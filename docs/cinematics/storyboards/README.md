@@ -60,7 +60,11 @@ slightly higher and wider settle, other places stay level and closer. With
 natural playback that same last pose and grade stay visible behind Results.
 Skip/Comfort and manual cameras retain their original control paths. This edit
 uses the real runout and camera, not a replay of a different finish or a static
-backdrop.
+backdrop. The recorded route finish (including a final-lap crossing) is what
+enables this film. The cue is live-only and leaves both the race replay and
+saved result unchanged. A stunt or checkpoint timer, a knockout, or the
+Endless collision limit takes the usual Results path without a finish-line
+camera.
 
 ## Live implementation review
 
@@ -89,7 +93,9 @@ Chromium Low and Medium; held frames show composition, not timing or FPS.
   portrait camera on the road side of the guardrail until the car clears it.
   The flight rises into the wide shoreline view, then visibly descends and
   slows into the title without changing road station. An uncut camera path
-  carries the near flight into the crane and returns to the title angle. At
+  carries the near flight into the crane and returns to the title angle. The
+  road cinematics own their lens: Home’s panel-fit crop does not carry into
+  the flight or title. At
   the final location edit the lens starts in the real Home view and the car
   enters quickly from the edge, instead of showing a sky-only angle before the
   showcase. The settled car and live Home use exactly the same camera.

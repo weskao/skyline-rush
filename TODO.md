@@ -5,6 +5,20 @@
 - [x] `tests/cyan-widebody-gt-browser.spec.js` 通過，涵蓋選車、重載與進入比賽。將縮圖方向寫入 `.claude/rules/raster-artwork.md`。
 - [ ] 完整 `make verify` 與此提交的 GitHub `quality-gate`。
 
+# 教學提示按鍵排版（2026-12-13）
+
+- [x] 修正 BOOST 提示擠壓 Shift 按鍵文字；按鍵不再斷行，提示文字仍可換行。
+- [x] LOCAL-CHROME RED：320×568、743×340、1024×768、1440×900 均重現 Shift 斷成兩行；GREEN：四尺寸通過，既有教學版型合計 12 項通過。實際遊戲截圖已檢視並傳送。
+- [ ] 完整 `make verify`、exact-HEAD GitHub `quality-gate`、實體裝置和完整互動驗收。
+
+# BOOST 與 Nitro HUD 色澤與動畫（2026-12-12）
+
+- [x] 使用 BOOST 按鈕色系提亮橘色填充，Nitro 三段使用按鈕的金色。補充能量時，掃光只經過已填充區。保留原有佈局、低量提示與減少動態設定。
+- [x] `node --test tests/sprint-color-tokens.test.js` 在 `c0e7b65c` 的兩個新增案例呈 RED。
+- [x] HUD、按鈕色彩、動畫與模組大小的指定單元測試 24 項通過，並完成正式建置。
+- [x] Chrome 實際遊戲通過桌機、手機直向／橫向、平板和模擬摺疊螢幕五項案例，含減少動態、關閉特效、強制色彩及摺疊後的進度條位置。
+- [ ] 完整 `make verify`、GitHub `quality-gate` 與實體裝置驗收。
+
 # CI：Cyan GT 重載後的車模輪詢（2026-12-12，develop）
 
 - [x] CI 48973259503 shard 12 / retry：重新載入後捕捉場景尚未掛載，`dressedAs` 直接讀取 undefined.player。以共用 helper 區分載入中的 undefined、程序模型 null 與實際 GLB id；原車庫裝備、尾燈、排氣孔及 shader 斷言均保留。
@@ -74,6 +88,14 @@
 - [x] 整合 R2 版 develop 時合併兩份驗證紀錄。保留 1,200 m 起的低沙丘與 1,630 m 燈塔底座。合併前的地形未通過新視線回歸，修正後 63 項指定測試與三項 Chrome 地標案例通過。
 - [ ] GitHub `quality-gate` 與完整 `make verify` 驗收。依指示未執行手機案例。
 
+## 東京夜行列車：日本電車物理建模音效與 HRTF 空間化（2026-12-12）
+
+- [x] 依實際機構合成日本通勤電車（E233 級）：變頻馬達 131 Hz、齒輪嚙合 916 Hz（90 km/h）、依轉向架配置的ガタンゴトン 軌縫節奏、高架低頻共振及距離低通。音高與節奏隨車速、車廂間距及都卜勒效應變化（`src/tokyo-train-voice.ts`）。
+- [x] 兩個 HRTF `PannerNode` 以線聲源方式定位車體兩半，包含前後與高度資訊；沒有 HRTF 時依序退回立體聲與單聲道。倒數 3-2-1 期間依畫面上的場景時間發聲。
+- [x] RED → GREEN：`tests/tokyo-train-voice.test.js` 新增 7 項。焦點單元測試 35/35 通過，連跑三次 audio、train、rail-bridge、cpu-audio-mix 及 module-size 均無失敗。typecheck 與 build 通過（LOCAL-NODE）。
+- [x] `tests/tokyo-spatial-audio-browser.spec.js`（LOCAL-CHROME，離線 PCM）連跑 3/3 通過。HRTF 的寬頻左右差小於 equal-power 聲像，因此改為檢查近側耳寬頻 ≥ 1.2×、高頻 ≥ 2×，且兩耳時間差方向正確。
+- [ ] 真實喇叭／耳機主觀聽感，以及手機直式與橫式實機驗收，尚未執行。
+
 ## 即時開場與全遊戲轉場（2026-12-10）
 
 - [x] 使用現有車型及賽道畫面作為生成參考；製作 22 張 16:9 PNG、兩張總覽及 [分鏡鏡頭表](docs/cinematics/storyboards/README.md)。缺檔測試先失敗，補齊後 4 項素材完整性測試通過。
@@ -112,6 +134,11 @@
 - [x] Add the cosmetic hinged gate and extend the four graphite nozzle lips by 0.032 model units. Update the jet origins with the geometry. Both editable Blender files clear the fixed rear hardware over all 76 frames and expose all four mouths at frame 39.
 - [x] Verify Low speed-triggered opening and closing in Chrome Free Drive, and High Inspect Boost/NITRO plus full decay. Lower VFX stays at zero draws during ordinary high-speed driving and uses one instanced draw during Boost/NITRO.
 - [ ] Confirm the hosted quality gate and review the final gate timing and jet look.
+
+## New player cars
+
+- [ ] Add `glacier-sprint-gt` to the game.
+- [ ] Add `solar-vortex-gt` to the game.
 
 ## Player car asset folders (2026-12-10)
 
@@ -7905,6 +7932,13 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [ ] Add focused regression tests and compare real WebGL captures on desktop, phone portrait/landscape and tablet; run make verify and exact-HEAD CI.
 - [ ] Expand migration family by family only after the pilot passes; obtain approval before merge.
 
+# 賽車儀表板文字換行
+
+- [x] Chrome WebGL 在 390×844 重現時速表位移 9 CSS px，在 1440×900 重現 12 CSS px。共用文字區預留兩行後，兩種尺寸的位移皆為 0。
+- [x] 375px 的中文長提示曾把錶面撐寬並上移 16.5 CSS px。固定窄版儀表寬度，並在 359px 以下為英文 AUTO 提示預留第三行。實際中英文文案在 320×568、375×667、390×844 與 844×390 切換時，錶面的垂直位置皆不變。
+- [x] Chrome WebGL 賽道與模式矩陣涵蓋 10 條經典賽道、6 條開發預覽賽道、11 個其他模式或每日挑戰，桌面及手機直向、橫向的儀表穩定性檢查通過。
+- [ ] 完整 `make verify`、此提交的 GitHub `quality-gate` 和手機實機。
+
 ## Cyan Widebody GT — feature/cyan-widebody-gt
 
 Original graphite/cyan GT concept: select an independent car in Garage, preserve all existing cars, use one shared race model and four correctly placed rear exhaust VFX anchors.
@@ -7918,3 +7952,10 @@ Original graphite/cyan GT concept: select an independent car in Garage, preserve
 - [x] 甩尾時以斜紋預告下一階段的 BOOST 燃料與 Nitro，入帳後沿用既有填充動畫。保留實際讀值、減少動態效果與重置按鈕的無障礙名稱和 R 快捷鍵。
 - [x] RED 時缺少 pendingDriftNitro。GREEN 通過 165 項聚焦測試（含全賽道甩尾、溢出換算與模組大小）、三項型別檢查與兩項橫向 Chrome 測試。658×320 驗證按鈕與能量狀態，844×390 以測試資料驗證 50% → 52% 和 0.5 → 0.6 格。截圖保存在本機 artifacts/hud-drift-5743/。
 - [ ] 完整 make verify 尚未確認。執行期間共享 develop 的 HEAD 變動，須在固定版本重驗。實機與確切提交的 quality-gate 待驗。
+
+## Sync UI overhaul with develop
+
+- [x] Preserved both task logs, cinematic replay status, the single pre-race skip control, Garage model warmup and shared track bloom. The world renderer fits the reduced 789-line ceiling.
+- [x] LOCAL-NODE: 81 focused tests passed. TypeScript, Vue and JavaScript checks, the production build and the production bundle guard passed.
+- [x] LOCAL-CHROME: opening replay, saved pre-race skip, portrait and landscape energy meters, and Tokyo train audio passed on the refreshed merge preview. Reviewed the live portrait BOOST and landscape NITRO frames.
+- [ ] Full `make verify`, GitHub `quality-gate`, and physical-device checks.

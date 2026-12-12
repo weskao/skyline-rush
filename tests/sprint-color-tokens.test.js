@@ -12,6 +12,8 @@ const app = read('src/App.vue');
 const aero = read('src/aero-vfx.js') + read('src/airflow-shaders.js'); // the flow shader moved to airflow-shaders.js
 const plume = read('src/sprint-plume.ts'); // the jet shaders moved here from aero-vfx.js
 const hud = read('src/race-hud.ts');
+const energy = read('src/race-energy-finish.css');
+const desktop = read('src/motorsport-reference-finish.css');
 
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 function hue(hex) {
@@ -71,6 +73,37 @@ test('the NITRO meter, HUD text and callout are NITRO gold', () => {
   assert.match(rules(style, /^\s*\.nitro-segment\.is-full$/)[0].body, /var\(--nitro/);
   assert.match(rules(style, /^\s*\.nitro-hud$/)[0].body, /color: var\(--nitro-text\)/);
   assert.match(rules(style, /^\s*\.event-callout\[data-kind="nitro"\]$/)[0].body, /color: var\(--nitro-text\)/);
+});
+
+test('the shared energy HUD brightens the BOOST button orange and paints every NITRO segment gold', () => {
+  const boost = rules(energy, /^body\.boost-draining \.telemetry #fuel-meter$/)[0].body;
+  assert.match(boost, /--charge-core: color-mix\(in srgb, var\(--boost\), white \d+%\)/);
+  assert.match(energy, /background: linear-gradient\(180deg, var\(--nitro-highlight\), var\(--nitro\)/);
+  assert.doesNotMatch(desktop, /\.nitro-meter[^\n]*\.nitro-segment[^\n]*background:/);
+});
+
+test('the energy meters wear their buttons\' bezel colours and burn a gated thrust flow', () => {
+  const ready = action => rules(buttons, new RegExp(`\\.touch-${action}\\[data-${action}-state="ready"\\]$`))[0].body.match(/--rim: ([^;]+);/)[1];
+  const boost = rules(energy, /^body\.boost-draining \.telemetry #fuel-meter$/)[0].body;
+  assert.match(boost, new RegExp(`--charge-core: ${ready('boost').replace(/[()]/g, '\\$&')};`), 'BOOST bar core = BOOST ready rim');
+  assert.match(boost, /--charge-base: var\(--boost\);/, 'no darkened orange under the BOOST bar');
+  const nitro = rules(energy, /^\.telemetry #nitro-meter$/)[0].body;
+  assert.match(nitro, new RegExp(`--nitro-key: ${ready('nitro').replace(/[()]/g, '\\$&')};`), 'full NITRO segment = NITRO ready rim');
+  // Low fuel keeps its red over the BOOST tint, glow included.
+  assert.match(rules(energy, /^body\.low-charge \.telemetry #fuel-meter$/)[0].body, /box-shadow: inset 0 0 0 1px #6b9aad80/);
+  const gated = energy.slice(energy.indexOf('/* Thrust flow'));
+  const media = gated.slice(gated.indexOf('@media (prefers-reduced-motion: no-preference) and (forced-colors: none)'));
+  for (const flow of [/body\[data-phase="racing"\]\.boost-draining:not\(\.vfx-comfort, \[data-vfx-enabled="false"\]\)[^{]*#fuel-meter > i::before \{[^}]*animation: energy-meter-flow/,
+    /body\[data-phase="racing"\]:not\(\.vfx-comfort, \[data-vfx-enabled="false"\]\)[^{]*\[data-nitro-state="active"\][^{]*::before \{[^}]*animation: energy-meter-flow/]) {
+    assert.match(media, flow);
+  }
+  assert.doesNotMatch(gated.slice(0, gated.indexOf('@media')), /animation:/, 'the base flow layer never animates outside the motion gate');
+});
+
+test('energy sweeps stay in the live fill and run once with motion enabled', () => {
+  assert.match(energy, /#fuel-meter > i \{[^}]*overflow: hidden/);
+  assert.match(energy, /@media \(prefers-reduced-motion: no-preference\) and \(forced-colors: none\) \{[^}]*body\[data-phase="racing"\]:not\(\.vfx-comfort, \[data-vfx-enabled="false"\]\)/);
+  assert.match(energy, /#fuel-meter\[data-refilling\].*> i,\s*#nitro-meter\[data-refilling="true"\].*> i\)::after\s*\{\s*animation: energy-meter-sheen var\(--dur-base\) linear;/);
 });
 
 test('the shared charge bar, BOOST status and speed ticks turn BOOST colour only while BOOST drains', () => {

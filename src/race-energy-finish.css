@@ -1,8 +1,13 @@
 /* One shared finish for the existing energy panel and speedometer.
    Paint only: the established portrait, hinged, touch and desktop docks own layout. */
+/* Registered so the charge bar cross-fades between cyan, BOOST orange and low red. */
+@property --charge-core { syntax: '<color>'; inherits: true; initial-value: #4cadca; }
+@property --charge-rim { syntax: '<color>'; inherits: true; initial-value: #afdfeb; }
+@property --charge-base { syntax: '<color>'; inherits: true; initial-value: #3e8ea6; }
 .telemetry #fuel-meter {
   --charge-core: #4cadca;
   --charge-rim: #afdfeb;
+  --charge-base: color-mix(in srgb, var(--charge-core), black 18%);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -10,15 +15,13 @@
   box-shadow: inset 0 0 0 1px #6b9aad80;
 }
 .telemetry #fuel-meter > i {
-  background: linear-gradient(180deg, var(--charge-rim), var(--charge-core) 72%, #162b3c);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--charge-rim), var(--charge-core) 55%, var(--charge-base));
   animation: none;
 }
-.telemetry #fuel-meter[data-refilling="pickup"] > i { filter: brightness(1.12); box-shadow: none; }
-.telemetry #fuel-meter[data-refilling="pickup"]::after { opacity: .38; }
-body:is(.vfx-comfort, [data-vfx-enabled="false"]) .telemetry #fuel-meter[data-refilling="pickup"]::after { opacity: 0; }
-@media (prefers-reduced-motion: reduce) {
-  .telemetry #fuel-meter[data-refilling="pickup"]::after { opacity: 0; }
-}
+.telemetry #fuel-meter[data-refilling="pickup"] > i { filter: none; box-shadow: none; }
+.telemetry #fuel-meter::after { content: none; }
 .telemetry #fuel-meter::before {
   content: '';
   position: absolute;
@@ -28,17 +31,29 @@ body:is(.vfx-comfort, [data-vfx-enabled="false"]) .telemetry #fuel-meter[data-re
   pointer-events: none;
 }
 .telemetry #fuel-meter[data-refilling="true"] { --charge-core: #43bad0; --charge-rim: #b5edf1; }
-body.boost-draining .telemetry #fuel-meter { --charge-core: color-mix(in srgb, var(--boost) 78%, #3c3530); --charge-rim: #ffdd9c; }
-body.low-charge .telemetry #fuel-meter { --charge-core: #c86b5b; --charge-rim: #efac93; }
-.telemetry #fuel-meter[data-refilling="true"]::after { animation-iteration-count: 1; opacity: .32; }
+/* BOOST drains in the BOOST button's own colours: its ready rim as the core, its held rim as the
+   highlight, and the full-strength token (not a darkened one) underneath, so the bar reads bright. */
+body.boost-draining .telemetry #fuel-meter {
+  --charge-core: color-mix(in srgb, var(--boost), white 15%);
+  --charge-rim: color-mix(in srgb, var(--boost), white 55%);
+  --charge-base: var(--boost);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--boost), white 15%), 0 0 6px color-mix(in srgb, var(--boost) 55%, transparent);
+}
+body.low-charge .telemetry #fuel-meter { --charge-core: #c86b5b; --charge-rim: #efac93; --charge-base: color-mix(in srgb, var(--charge-core), black 18%); box-shadow: inset 0 0 0 1px #6b9aad80; }
 
+/* Segments wear the NITRO button's bezel: its ready rim when full, its pressed rim while active. */
 .telemetry #nitro-meter {
-  --nitro-rail: #203247;
-  --nitro-key: #88b6df;
+  --nitro-rail: color-mix(in srgb, var(--nitro-deep) 35%, #203247);
+  --nitro-key: color-mix(in srgb, var(--nitro), white 25%);
+  --nitro-highlight: color-mix(in srgb, var(--nitro-text), white 30%);
 }
 /* Do not dim a full meter in a loop; the tutorial still owns its explicit reward. */
 body:not([data-tutorial-reward="nitro"]) .telemetry #nitro-meter { animation: none; }
-.telemetry #nitro-meter[data-nitro-state="active"] { --nitro-rail: #493753; --nitro-key: #d6addc; }
+.telemetry #nitro-meter[data-nitro-state="active"] {
+  --nitro-rail: var(--nitro-deep);
+  --nitro-key: color-mix(in srgb, var(--nitro), white 70%);
+  --nitro-highlight: color-mix(in srgb, var(--nitro-text), white 55%);
+}
 .telemetry #nitro-meter[data-nitro-state="disabled"] { --nitro-rail: #202933; --nitro-key: #8a99a5; }
 .telemetry #nitro-meter .nitro-segment {
   background: linear-gradient(#111b2a, var(--nitro-rail));
@@ -59,32 +74,84 @@ body:not([data-tutorial-reward="nitro"]) .telemetry #nitro-meter { animation: no
 }
 .telemetry #nitro-meter[data-nitro-state="active"] .nitro-segment,
 .telemetry #nitro-meter .nitro-segment.is-full { border-color: var(--nitro-key); }
-.telemetry #nitro-meter .nitro-segment:nth-child(n) > i {
-  background: linear-gradient(180deg, #b9e5ff, #579bd4 65%, #315571);
+/* Static glow, so a full or burning reserve still reads with every animation off. */
+.telemetry #nitro-meter:not([data-nitro-state="disabled"]) .nitro-segment.is-full,
+.telemetry #nitro-meter[data-nitro-state="active"] .nitro-segment { box-shadow: 0 0 6px color-mix(in srgb, var(--nitro) 55%, transparent); }
+.telemetry #nitro-meter .nitro-segment > i {
+  background: linear-gradient(180deg, var(--nitro-highlight), var(--nitro) 55%, color-mix(in srgb, var(--nitro), var(--nitro-text) 20%));
   animation: none;
 }
-.telemetry #nitro-meter .nitro-segment:nth-child(3) > i,
-.telemetry #nitro-meter[data-nitro-state="active"] .nitro-segment:nth-child(n) > i {
-  background: linear-gradient(180deg, #e2caec, #aa77be 65%, #644679);
-}
-.telemetry #nitro-meter[data-nitro-state="disabled"] .nitro-segment:nth-child(n) > i {
+.telemetry #nitro-meter[data-nitro-state="disabled"] .nitro-segment > i {
   background: #7b8c9b;
 }
-.telemetry #nitro-meter[data-refilling="true"] .nitro-segment > i::after { opacity: .38; }
+
+/* Clip the sheen to the live fill so empty reserve stays dark. */
+.telemetry :is(#fuel-meter > i, #nitro-meter .nitro-segment > i)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 25%, var(--nitro-highlight, var(--charge-rim)), transparent 75%);
+  transform: translateX(-75%);
+  opacity: 0;
+  animation: none;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  body[data-phase="racing"]:not(.vfx-comfort, [data-vfx-enabled="false"]) .telemetry
+  :is(#fuel-meter[data-refilling]:not([data-refilling="false"]) > i,
+    #nitro-meter[data-refilling="true"]:not([data-nitro-state="disabled"]) .nitro-segment:not(.is-full) > i)::after {
+    animation: energy-meter-sheen var(--dur-base) linear;
+  }
+}
+@keyframes energy-meter-sheen {
+  35% { opacity: .72; }
+  to { transform: translateX(75%); opacity: 0; }
+}
+
+/* Thrust flow: soft bands stream forward inside the live fill while BOOST or NITRO burns. */
+.telemetry :is(#fuel-meter > i, #nitro-meter .nitro-segment > i)::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 -12px;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 5px, rgb(255 255 255 / .34) 8px, transparent 11px 12px);
+  opacity: 0;
+  transition: opacity var(--dur-base) ease-out;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .telemetry #fuel-meter { transition: --charge-core var(--dur-base) ease-out, --charge-rim var(--dur-base) ease-out, --charge-base var(--dur-base) ease-out, box-shadow var(--dur-base) ease-out; }
+  body[data-phase="racing"].boost-draining:not(.vfx-comfort, [data-vfx-enabled="false"]) .telemetry #fuel-meter > i::before {
+    opacity: 1;
+    animation: energy-meter-flow .42s linear infinite;
+  }
+  body[data-phase="racing"]:not(.vfx-comfort, [data-vfx-enabled="false"]) .telemetry #nitro-meter[data-nitro-state="active"] .nitro-segment > i::before {
+    opacity: 1;
+    animation: energy-meter-flow .3s linear infinite;
+  }
+  /* A segment that just filled flares once, then holds steady. */
+  body:not(.vfx-comfort, [data-vfx-enabled="false"]) .telemetry #nitro-meter:not([data-nitro-state="disabled"]) .nitro-segment.is-full > i {
+    animation: nitro-segment-charged var(--dur-slow) var(--ease-out);
+  }
+}
+@keyframes energy-meter-flow { to { transform: translateX(12px); } }
+@keyframes nitro-segment-charged { from { filter: brightness(1.9) saturate(1.2); } }
 .telemetry .boost-status,
 .telemetry #nitro-status { font-variant-numeric: tabular-nums; }
 .telemetry #nitro-status { display: inline-block; line-height: 1.15; }
 .telemetry .nitro-hud { line-height: 1.15; }
-@media (orientation: portrait) and (max-width: 359px) {
-  /* Reserve the second line for CJK AUTO hints; a short BOOST/NITRO
-     caption must not drop the actual face onto the steering affordance. */
-  #live-speedometer #speed-caption { block-size: 2.3em; line-height: 1.15; }
+/* AUTO hints can wrap where BOOST fits on one line. Keep the dock height steady. */
+#live-speedometer #speed-caption { min-block-size: 2lh; line-height: 1.15; }
+@media (max-width: 760px) and (orientation: portrait) {
+  /* The compact face follows its dock width, including when AUTO wraps. */
+  .speedometer { width: 110px; }
 }
-.telemetry .boost-status[data-state="ready"] { color: #e1bd8b; }
-.telemetry #boost-status[data-state="active"] { color: #ffdda4; text-shadow: none; }
+@media (max-width: 359px) and (orientation: portrait) {
+  #live-speedometer #speed-caption:lang(en) { min-block-size: 3lh; }
+}
+.telemetry .boost-status[data-state="ready"] { color: var(--boost-text); }
+.telemetry #boost-status[data-state="active"] { color: var(--boost-text); text-shadow: none; }
 .telemetry .boost-status[data-state="standby"] { color: #a8b5c0; }
-.telemetry .nitro-hud:has(#nitro-meter[data-nitro-state="ready"]) #nitro-status { color: #d0eafd; }
-.telemetry .nitro-hud:has(#nitro-meter[data-nitro-state="active"]) #nitro-status { color: #eed8f4; }
+.telemetry .nitro-hud:has(#nitro-meter[data-nitro-state="active"]) #nitro-status { color: var(--nitro-text); }
 .telemetry .nitro-hud:has(#nitro-meter[data-nitro-state="disabled"]) #nitro-status { color: #aebbc6; }
 
 #speedometer-face .speed-bezel-detail { stroke: url(#speed-bezel-light); stroke-width: 1.25; fill: none; }
@@ -108,18 +175,14 @@ body[data-vfx-enabled="false"] .telemetry :is(#nitro-meter, #fuel-meter, #fuel-f
   animation: none;
   transition: none;
 }
-body[data-vfx-enabled="false"] .telemetry :is(#fuel-meter, #nitro-meter .nitro-segment > i)::after {
-  animation: none;
-  transition: none;
-  opacity: 0;
-}
 @media (forced-colors: active) {
   .telemetry :is(#fuel-meter, #nitro-meter .nitro-segment) { forced-color-adjust: none; background: Canvas; box-shadow: inset 0 0 0 1px GrayText; }
   .telemetry #nitro-meter .nitro-segment { border-color: GrayText; }
   .telemetry #nitro-meter .nitro-segment.is-full { border-color: Highlight; }
-  .telemetry #fuel-meter > i, .telemetry #nitro-meter .nitro-segment:nth-child(n) > i { background: Highlight; }
-  .telemetry #nitro-meter[data-nitro-state="disabled"] .nitro-segment:nth-child(n) > i { background: GrayText; }
-  .telemetry #fuel-meter::before, .telemetry :is(#fuel-meter, .nitro-segment > i)::after,
+  .telemetry #fuel-meter > i, .telemetry #nitro-meter .nitro-segment > i { background: Highlight; }
+  .telemetry #nitro-meter[data-nitro-state="disabled"] .nitro-segment > i { background: GrayText; }
+  .telemetry #fuel-meter::before, .telemetry :is(#fuel-meter > i, #nitro-meter .nitro-segment > i)::after,
+  .telemetry :is(#fuel-meter > i, #nitro-meter .nitro-segment > i)::before,
   #speedometer-face :is(.speed-bezel-detail, .speed-sprint-rim) { display: none; }
   .telemetry #boost-status, .telemetry .nitro-hud #nitro-status { color: CanvasText !important; }
 }

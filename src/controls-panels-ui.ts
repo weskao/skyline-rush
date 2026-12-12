@@ -44,7 +44,9 @@ export function setupControlPanels({
     if (!resumed) clearControls();
     if (!document.querySelector('dialog[open]') && !document.body.classList.contains('layout-editing')) {
       restorePerformanceNotice();
-      if (!resumed) gear.focus({ preventScroll: true });
+      // An opening can be skipped before this queued close event runs. Never steal the lobby's new focus.
+      const focused = document.activeElement;
+      if (!resumed && (!focused || focused === document.body || dialog.contains(focused))) gear.focus({ preventScroll: true });
     }
   });
   dialog.addEventListener('keydown', event => event.stopPropagation());

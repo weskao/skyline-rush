@@ -853,13 +853,7 @@
       height: 10px;
       border-radius: 1px;
       transform: skewX(-16deg);
-      border-color: #6a8caa;
-      background: #243345;
     }
-    & .nitro-segment.is-full { border-color: #b6eafe; }
-    & .nitro-meter:not(.is-low) .nitro-segment i { background: linear-gradient(180deg, #a8f1ff, #00b8e8 80%); }
-    & .nitro-meter:not(.is-low) .nitro-segment:nth-child(2) i { background: linear-gradient(180deg, #d0ffff, #42bbff 80%); }
-    & .nitro-meter:not(.is-low) .nitro-segment:nth-child(3) i { background: linear-gradient(180deg, #f9d0ff, #bc49bf 80%); }
   }
 }
 

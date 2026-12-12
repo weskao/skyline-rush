@@ -229,6 +229,10 @@ test('finish film keeps the car in portrait and both active fold panes without c
     [390, 844, undefined],
     [900, 700, { x: 462 / 900, y: 0, width: 438 / 900, height: 1 }, [-.18, 0]],
     [620, 840, { x: 0, y: 0, width: 1, height: 408 / 840 }, [0, .20]],
+    [900, 700, { x: 462 / 900, y: 0, width: 438 / 900, height: 1 }],
+    [900, 700, { x: 0, y: 0, width: 438 / 900, height: 1 }],
+    [620, 840, { x: 0, y: 0, width: 1, height: 408 / 840 }],
+    [620, 840, { x: 0, y: 432 / 840, width: 1, height: 408 / 840 }],
   ];
   const origin = new Vector3(), forward = new Vector3(0, 0, -1);
   const windowOf = shots => shots.map(({id,ms}) => [id,ms]);
@@ -246,6 +250,10 @@ test('finish film keeps the car in portrait and both active fold panes without c
     const area=pane ?? {x:0,y:0,width:1,height:1};
     for (let t=0;t<3500;t+=25) {
       director.draw(t,camera,origin,forward,()=>{
+        // Adapting to a tall pane must not scale the sideways tracking move
+        // out into the roadside scenery. Fit the car mainly along the road.
+        assert.ok(camera.position.x > 0 && camera.position.x < 8.25,
+          `finish camera left the authored road-side envelope at ${w}×${h}, ${t}ms: ${camera.position.x}`);
         camera.updateMatrixWorld();
         for (const x of [-1.1,1.1]) for (const y of [0,1.4]) for (const z of [-2.58,2.47]) {
           const p=new Vector3(x,y,z).project(camera), sx=(1+p.x)/2, sy=(1-p.y)/2;
@@ -431,10 +439,10 @@ test('lighting follows only submitted frames and clears when playback stops', ()
   assert.equal(director.presentedElapsed, null);
 });
 
-test('wide finish starts in the existing driving rig and eases into a rear-quarter camera', async () => {
+test('wide and phone portrait finish start in the existing driving rig and ease into a rear-quarter camera', async () => {
   const { finishShotsForViewport } = await import('../src/cinematic-shots.ts');
   const origin = new Vector3(), forward = new Vector3(0, 0, -1);
-  for (const aspect of [1.6, 844/390, 21/9]) {
+  for (const aspect of [1.6, 844/390, 21/9, 390/844]) {
     const camera = new PerspectiveCamera(57, aspect), director = createCinematicDirector();
     camera.position.set(0, 2.5, 9);
     camera.lookAt(0, .9, -8);
@@ -554,5 +562,62 @@ test('the full car has breathing room during the narrow studio reveal and orbit'
         assert.ok(Math.min(...x) >= min && Math.max(...x) <= max, `clipped in studio at ${ms}, aspect ${aspect}: ${x}`);
       }, active);
     }
+  }
+});
+
+test('folded finish eases the existing driving frame and optical centre together', async () => {
+  const { finishShotsForViewport } = await import('../src/cinematic-shots.ts');
+  const origin = new Vector3(), forward = new Vector3(0, 0, -1);
+  for (const [w, h, pane, liveLeft, liveTop] of [
+    [900, 700, { x: 462/900, y: 0, width: 438/900, height: 1 }, -.18, 0],
+    [620, 840, { x: 0, y: 0, width: 1, height: 408/840 }, 0, .20],
+  ]) {
+    const camera = new PerspectiveCamera(57, w/h), director = createCinematicDirector();
+    camera.position.set(0, 2.5, 9);
+    camera.lookAt(0, .9, -8);
+    camera.setViewOffset(camera.aspect, 1, liveLeft * camera.aspect, liveTop, camera.aspect, 1);
+    const liveEye = camera.position.clone(), liveProjection = camera.projectionMatrix.clone(), liveView = {...camera.view};
+    director.start(finishShotsForViewport(camera.aspect, true), 0, () => {});
+    let last = null;
+    for (let t = 0; t <= 460; t += 20) director.draw(t, camera, origin, forward, () => {
+      if (!t) {
+        assert.ok(camera.position.equals(liveEye));
+        assert.ok(camera.projectionMatrix.equals(liveProjection));
+      } else {
+        assert.ok(camera.position.distanceTo(last.eye) < 2);
+        assert.ok(Math.abs(camera.view.offsetX - last.x) < .015);
+        assert.ok(Math.abs(camera.view.offsetY - last.y) < .015);
+      }
+      last = { eye: camera.position.clone(), x: camera.view.offsetX, y: camera.view.offsetY };
+    }, pane);
+    const authored = createCinematicDirector(), cameraAtHandoff = new PerspectiveCamera(57, w/h);
+    authored.start(finishShotsForViewport(camera.aspect, true), 0, () => {});
+    authored.apply(460, cameraAtHandoff, origin, forward, pane);
+    assert.ok(last.eye.distanceTo(cameraAtHandoff.position) < 1e-9, 'entry ends at the authored film pose');
+    assert.ok(Math.abs(last.x - (.5 - pane.x - pane.width / 2) * camera.aspect) < 1e-9);
+    assert.ok(Math.abs(last.y - (.5 - pane.y - pane.height / 2)) < 1e-9);
+    assert.deepEqual(camera.view, liveView);
+    assert.ok(camera.projectionMatrix.equals(liveProjection));
+  }
+});
+
+test('the front wheel is readable before the midpoint of the opening close-up', () => {
+  const axle = new Vector3(1.08, .46, -1.29);
+  const tire = [-.36, .36].map(z => axle.clone().add(new Vector3(0, 0, z)));
+  for (const aspect of [390 / 844, 16 / 9]) {
+    const camera = new PerspectiveCamera(45, aspect), director = createCinematicDirector();
+    director.start(OPENING, 0, () => {});
+    for (const share of [.48, .55, .7, .9]) {
+      director.draw(openingAt('02-wheel-detail', share), camera, new Vector3(), new Vector3(0, 0, -1), () => {
+        camera.updateMatrixWorld();
+        const x = axle.clone().project(camera).x;
+        const edges = tire.map(point => point.clone().project(camera).x);
+        assert.ok(Math.abs(x) < .34 && edges.every(e => Math.abs(e) < .9), `wheel remains readable at ${share}, aspect ${aspect}: ${x}, ${edges}`);
+      });
+    }
+    const sample = time => director.draw(time, camera, new Vector3(), new Vector3(0, 0, -1), () => camera.position.clone());
+    const enter = openingAt('02-wheel-detail'), leave = openingAt('03-vehicle-reveal');
+    assert.ok(sample(enter).distanceTo(sample(enter + 1)) < .003, 'fender glide leaves the lamp without a jump');
+    assert.ok(sample(leave).distanceTo(sample(leave - 1)) < .003, 'the last close-up joins the wide pullback');
   }
 });

@@ -183,7 +183,14 @@ test('a new race starts clean after a held finish: no backdrop, grade or light f
   const lights = [], finishSkip = [], preludeSkip = [];
   const presentation = createPresentation(undefined, { finishCamera: () => true, racePrelude: () => true,
     showPreludeLight: shade => lights.push(shade), showFinishSkip: v => finishSkip.push(v), showPreludeSkip: v => preludeSkip.push(v) });
-  const done = { phase: 'finished', elapsed: 60, mode: 'classic', player: { speed: 60, distance: 5000 }, result: { position: 2, time: 60 } };
+  const { createRace } = await import('../src/game.js');
+  const { finishRace } = await import('../src/race-finish.js');
+  const done = createRace('coast');
+  done.phase = 'racing';
+  done.elapsed = 60;
+  done.player.speed = 60;
+  done.player.distance = done.length;
+  finishRace(done, done.length - 1, 1 / 60);
   presentation.update(done, 0, false, 0);
   assert.equal(presentation.update(done, .02, false, 4).finishBackdropMs, 3499);
   for (const restart of ['race again', 'restart from pause', 'track switch']) {

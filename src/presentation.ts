@@ -1,4 +1,5 @@
 import { createRaceHalfway, type HalfwayCue, type HalfwayRace } from './race-halfway.ts';
+import { crossedFinishLine } from './race-finish.js';
 import { finishCoastLimit, type FinishCoastRace } from './finish-coast.ts';
 import { POST_RACE, createGridCutPlayback } from './cinematic-shots.ts';
 import { createRacePrelude } from './race-prelude.ts';
@@ -7,7 +8,7 @@ export { bindRacePreludeUI } from './race-prelude-ui.ts';
 export { bindFinishCinematicUI } from './finish-cinematic-ui.ts';
 
 // Presentation time is independent of the fixed-step race clock and saved result.
-type PresentedRace = HalfwayRace & FinishCoastRace & { player: { speed: number } };
+type PresentedRace = HalfwayRace & FinishCoastRace & { player: { speed: number }; result?: object | null };
 interface PresentationState {
   results: boolean;
   finishDistance: number;
@@ -36,6 +37,7 @@ export function createPresentation(onHalfway?: (cue: HalfwayCue | null, leaving:
   let previousRace: PresentedRace | undefined;
   let previousPhase: string | null | undefined;
   let finish = 0, finishTravel = 0, finishClearance = 0, finishMode: 'legacy' | 'cinematic' | 'skipped' = 'legacy';
+  let submittedFinishMs: number | null = null;
   let go = 1;
   const state: PresentationState = { results: false, finishDistance: 0, finishProgress: 0, finishCameraMs: null, finishBackdropMs: null, preRaceCameraMs: null, preRaceFilm: false, count: 0, goPush: 0, halfway: null, halfwayStarted: false };
   const showFilm = (visible: boolean) => { state.preRaceFilm = visible; cinematic.showPreludeSkip?.(visible); };
@@ -50,18 +52,20 @@ export function createPresentation(onHalfway?: (cue: HalfwayCue | null, leaving:
     afterDraw() {
       if (state.preRaceCameraMs !== null) showFilm(true);
       cinematic.showPreludeLight?.(preludeCut(state.preRaceCameraMs));
+      if (state.finishCameraMs !== null) submittedFinishMs = state.finishCameraMs;
     },
     skipPrelude() { prelude.skip(); },
     skipFinish() { if (finishMode === 'cinematic') finishMode = 'skipped'; },
     update(race: PresentedRace, dt: number, calm = false, elapsedFrameTime = dt): PresentationState {
-      if (race !== previousRace) { previousRace = race; previousPhase = null; finish = 0; finishMode = 'legacy'; go = 1; }
+      if (race !== previousRace) { previousRace = race; previousPhase = null; finish = 0; finishMode = 'legacy'; submittedFinishMs = null; go = 1; }
       if (previousPhase === 'countdown' && race.phase === 'racing') go = 0;
       if (race.phase === 'racing') go = Math.min(1, go + dt / 0.6);
       const completed = race.phase === 'finished';
       const enteredFinish = completed && previousPhase !== 'finished';
       if (enteredFinish) {
-        finishMode = !calm && cinematic.finishCamera?.() ? 'cinematic' : 'legacy';
+        finishMode = crossedFinishLine(race.result) && !calm && cinematic.finishCamera?.() ? 'cinematic' : 'legacy';
         finish = 0;
+        submittedFinishMs = null;
         finishTravel = (race.player.speed || 0) * 0.12 * 0.6;
         finishClearance = finishCoastLimit(race, finishTravel);
       }
@@ -73,8 +77,8 @@ export function createPresentation(onHalfway?: (cue: HalfwayCue | null, leaving:
       else finish = 0;
       state.results = completed && finish >= gate;
       state.finishCameraMs = completed && finishMode === 'cinematic' && !state.results ? finish * 1000 : null;
-      // Freeze the final camera pose behind Results. Skip/Comfort do not keep a cinematic backdrop.
-      state.finishBackdropMs = state.results && finishMode === 'cinematic' ? FINISH_CAMERA_MS - 1 : null;
+      // A slow frame can skip the authored endpoint. Reuse the last image that actually had a finish camera.
+      state.finishBackdropMs = state.results && finishMode === 'cinematic' ? submittedFinishMs ?? FINISH_CAMERA_MS - 1 : null;
       cinematic.showFinishSkip?.(state.finishCameraMs !== null);
       state.finishProgress = completed && !calm ? Math.min(1, finish / 0.6) : 0;
       state.finishDistance = Math.min(finishClearance, finishTravel * state.finishProgress * (2 - state.finishProgress));

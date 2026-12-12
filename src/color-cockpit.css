@@ -174,6 +174,15 @@
       & > span { margin-top: 7px; }
     }
 
+    /* On narrow phones the enlarged map and raised left speed dial leave
+       the right-hand lane below charge for the actual countdown and GO. */
+    @media (width <= 380px) {
+      &[data-minimap-size="large"]:not([data-hud-map-visible="false"]) #countdown:not([data-step="loading"]) {
+        left: calc(100% - var(--color-phone-edge) - var(--color-phone-radar-w) / 2);
+        max-width: calc(var(--color-phone-radar-w) - 12px);
+      }
+    }
+
     & .telemetry { align-items: flex-start; }
     /* The slide pad stays fully interactive. Its resting hint is centered
        between 55vh and the bottom, so reserve its 44px radius plus a gap. */

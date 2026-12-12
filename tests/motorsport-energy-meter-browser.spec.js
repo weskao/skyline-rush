@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { captureHooks, test } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { expect, settled, waitForHome } from './helpers/test.js';
@@ -9,11 +10,21 @@ for (const [device, viewport, hasTouch, locale] of [
   ['pocket', { width: 320, height: 568 }, true, 'zh-TW'],
   ['short landscape', { width: 658, height: 320 }, true, 'en-US'],
   ['tablet', { width: 820, height: 1180 }, true, 'zh-TW'],
+  ['foldable', { width: 844, height: 390 }, true, 'en-US'],
 ]) test.describe(device, () => {
+  test.describe.configure({ timeout: ciTimeout(100000) });
   test.use({ viewport, hasTouch, isMobile: hasTouch, locale, reducedMotion: 'reduce' });
   test('energy meters show earned reserve, real BOOST and NITRO without shifting the instruments', async ({ gameplayPage: page }, info) => {
-    test.setTimeout(ciTimeout(100000));
     await waitForHome(page);
+    if (device === 'foldable') {
+      await page.evaluate(() => {
+        Object.defineProperty(window, 'viewport', { configurable: true, value: { segments: [
+          { left: 0, top: 0, width: 410, height: 390 }, { left: 434, top: 0, width: 410, height: 390 },
+        ] } });
+        window.dispatchEvent(new Event('resize'));
+      });
+      await expect(page.locator('body')).toHaveAttribute('data-fold-axis', 'vertical');
+    }
     await page.locator('#start-button').click();
     const body = page.locator('body'), fuel = page.locator('#fuel-meter'), nitro = page.locator('#nitro-meter');
     const dial = page.locator('#live-speedometer'), boostLabel = page.locator('#boost-status');
@@ -30,15 +41,27 @@ for (const [device, viewport, hasTouch, locale] of [
     await expect(nitro).toHaveAttribute('aria-valuenow', '0.6');
     await expect(nitro).toHaveAttribute('data-nitro-state', 'charging');
     const geometry = async () => Promise.all([dial, fuel, nitro].map(node => node.boundingBox()));
+    const fuelFill = fuel.locator('#fuel-fill'), nitroFills = nitro.locator('.nitro-segment > i');
+    const sweep = node => node.evaluate(el => getComputedStyle(el, '::after').animationName);
+    const expectSweeps = name => expect.poll(async () => Promise.all([sweep(fuelFill), sweep(nitroFills.first())])).toEqual([name, name]);
+    await expectSweeps('none');
+    for (const fill of await nitroFills.all()) await expect(fill).toHaveCSS('background-image', /rgb\(255, 209, 102\)/);
     const idle = await geometry();
     for (const box of idle) {
       expect(box.width).toBeGreaterThan(0);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
       expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
+      if (device === 'foldable') expect(box.x + box.width <= 410 || box.x >= 434).toBe(true);
     }
     const capture = async id => {
-      if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath(`${device}-${id}.png`), scale: 'css' });
+      if (!process.env.MOTORSPORT_VISUAL) return;
+      await page.screenshot({ path: info.outputPath(`${device}-${id}.png`), scale: 'css' });
+      if (id === 'boost') await writeFile(info.outputPath('meters.json'), JSON.stringify({
+        fuel: await fuel.boundingBox(), nitro: await nitro.boundingBox(),
+        boostButton: hasTouch ? await page.locator('#touch-controls [data-control="boost"]').boundingBox() : null,
+        nitroButton: hasTouch ? await page.locator('#touch-controls [data-control="nitro"]').boundingBox() : null,
+      }));
     };
     const reset = page.locator('#vehicle-reset-button');
     await expect(reset).toHaveAccessibleName(/.+/);
@@ -49,6 +72,8 @@ for (const [device, viewport, hasTouch, locale] of [
     await expect(body).toHaveClass(/\bboost-draining\b/);
     await expect(boostLabel).toHaveAttribute('data-state', 'active');
     await expect(fuel).toHaveAttribute('aria-valuetext', /BOOST/);
+    // Core = the BOOST button's ready rim (--boost mixed with 15% white), over the full-strength token.
+    await expect(fuelFill).toHaveCSS('background-image', /color\(srgb 1 0\.573[\d]* 0\.36[\d]*\) 55%, rgb\(255, 127, 63\)\)/);
     await expect(rim).toHaveCSS('opacity', '0.72');
     await expect(nitro).toHaveAttribute('data-nitro-state', 'charging');
     await capture('boost');
@@ -64,6 +89,45 @@ for (const [device, viewport, hasTouch, locale] of [
     expect(await geometry()).toEqual(idle);
     await capture('nitro');
     await page.keyboard.up('e');
+    if (device === 'desktop') {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      const flow = () => fuelFill.evaluate(el => getComputedStyle(el, '::before').animationName);
+      await page.keyboard.down('Shift');
+      await expect.poll(flow).toBe('energy-meter-flow');
+      await page.keyboard.up('Shift');
+      await expect.poll(flow).toBe('none');
+      const observeRefill = async () => {
+        // Ground regen can return the live tank to 100%. Make both test changes actual refills.
+        await page.evaluate(() => Object.assign(window.gameplay.race.player, { fuel: 20, nitro: .9 }));
+        await expect.poll(async () => Number(await fuel.getAttribute('aria-valuenow'))).toBeLessThan(36);
+        await expect(nitro).toHaveAttribute('aria-valuenow', '0.9');
+        return page.evaluate(timeout => new Promise(resolve => {
+          const fuel = document.querySelector('#fuel-meter');
+          const nitro = document.querySelector('#nitro-meter');
+          const fills = [document.querySelector('#fuel-fill'), nitro.querySelectorAll('.nitro-segment > i')[1]];
+          const result = { fuel: null, nitro: null };
+          const finish = () => { observer.disconnect(); clearTimeout(timer); resolve(result); };
+          const observer = new MutationObserver(() => {
+            // Read the computed animation on an actual refill frame, not after its short latch expires.
+            if (result.fuel === null && Number(fuel.getAttribute('aria-valuenow')) > 50 &&
+                fuel.matches('[data-refilling]:not([data-refilling="false"])'))
+              result.fuel = getComputedStyle(fills[0], '::after').animationName;
+            if (result.nitro === null && nitro.matches('[aria-valuenow="1.8"][data-refilling="true"]'))
+              result.nitro = getComputedStyle(fills[1], '::after').animationName;
+            if (result.fuel !== null && result.nitro !== null) finish();
+          });
+          const timer = setTimeout(finish, timeout);
+          for (const meter of [fuel,nitro]) observer.observe(meter, { attributes:true,
+            attributeFilter:['aria-valuenow','data-refilling'] });
+          Object.assign(window.gameplay.race.player, { fuel: 60, nitro: 1.8 });
+        }), ciTimeout(4500));
+      };
+      expect(await observeRefill()).toEqual({ fuel: 'energy-meter-sheen', nitro: 'energy-meter-sheen' });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      expect(await observeRefill()).toEqual({ fuel: 'none', nitro: 'none' });
+      await expectSweeps('none');
+      await page.evaluate(() => { window.gameplay.race.player.nitro = 1; });
+    }
     await page.locator('#pause-button').click();
     await settled(page.locator('#race-overlay'));
     await openSettingsSection(page, 'display');
@@ -74,7 +138,7 @@ for (const [device, viewport, hasTouch, locale] of [
     await page.locator('#resume-button').click();
     await expect(body).toHaveAttribute('data-phase', 'racing');
     await expect(nitro).toHaveAttribute('aria-valuenow', '1');
-    const paintedEnergy = [fuel, fuel.locator('#fuel-fill'), nitro, nitro.locator('.nitro-segment > i').first()];
+    const paintedEnergy = [fuel, fuelFill, nitro, nitroFills.first()];
     await capture('effects-off');
     for (const meter of paintedEnergy) {
       await expect(meter).toBeVisible();
