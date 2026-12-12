@@ -111,28 +111,27 @@ with high timing variance. The measurements do not establish a GPU-time trend or
 
 ### Japanese parcels render cost
 
-LOCAL-CHROME, same Mac and ANGLE Metal. Baseline `dd6ff63f` against `19beec7f` (Tokyo homes GLB
-`fc46790a`). The runs were interleaved base/candidate, three per side for each view and approach, each on a
+LOCAL-CHROME, same Mac and ANGLE Metal. Baseline `dd6ff63f` against `ca0cd5b9` for the walled
+approach and `1e7d2ae7` for the open one (Tokyo homes GLB `fc46790a`). The runs were interleaved base/candidate, three per side for each view and approach, each on a
 fresh page. Seed 12345, 60 warm-up steps and 180 measured steps, pinned at 28 m/s with identical input on both
 sides. The fixed-step thermal fixture was copied, not committed, to start at a given station and tier:
-- 1,290 → 1,376 m drives up to the walled parcel's first site (1.380 km; it has since moved to 3.200 km, not re-measured);
+- 7,505 → 7,591 m drives up to the walled parcel (7.640 km), ending where the phone views show it;
 - 1,985 → 2,071 m passes the open and the front-walled parcels.
 
 The table gives medians of the three per-run p50s. `scripts/thermal-compare.mjs` accepted each matched pair.
 
 | View and tier | Approach | Draws | Triangles | CPU submit p50, ms |
 | --- | --- | ---: | ---: | ---: |
-| 1440 × 900 @1× High | walled | 580 → 584 | 406,784 → 401,478 | 4.3 → 4.3 |
+| 1440 × 900 @1× High | walled | 426 → 432 | 407,462 → 408,216 | 3.1 → 3.1 |
 | 1440 × 900 @1× High | open | 494 → 494 | 420,156 → 416,216 | 4.2 → 3.4 |
-| 390 × 844 @2× Medium | walled | 414 → 418 | 225,365 → 224,121 | 3.2 → 2.8 |
+| 390 × 844 @2× Medium | walled | 287 → 293 | 195,767 → 196,471 | 2.7 → 2.7 |
 | 390 × 844 @2× Medium | open | 308 → 308 | 223,353 → 222,121 | 2.8 → 2.8 |
-| 844 × 390 @2× Ultra | walled | 580 → 584 | 406,784 → 401,478 | 3.2 → 3.2 |
+| 844 × 390 @2× Ultra | walled | 455 → 461 | 411,786 → 412,540 | 3.3 → 3.3 |
 | 844 × 390 @2× Ultra | open | 511 → 511 | 427,064 → 423,124 | 3.4 → 3.4 |
 
-- The four perimeter nodes add 4 draws while a walled parcel is in the window, and one texture for the wall
-  material. Shader programs are unchanged.
-- Triangles fall in every view, because the scanned garden no longer ships.
+- The walled approach adds 6 draws and about 700 triangles, plus one wall texture. The open approach adds no draws, and its
+  triangles fall because the scanned garden no longer ships. Shader programs are unchanged.
 - Frame interval held at 16.7 ms p50 (60 fps) in all 36 runs.
 - GPU timer queries gave five samples per run, and the per-run medians overlap: on High walled, base was
-  5.3–11.2 ms and candidate 5.7–11.5 ms. The data shows no GPU-time trend either way.
+  6.5–10.6 ms and candidate 10.0–10.1 ms. The data shows no GPU-time trend either way.
 - Physical-phone and thermal behaviour were not measured.
