@@ -12,7 +12,8 @@ function job(name) {
 }
 
 test('only main and develop run the browser suites; other branches opt in via full regression', () => {
-  assert.match(workflow, /workflow_dispatch:\s*\n\s+inputs:\s*\n\s+full_regression:/);
+  const dispatchInputs = workflow.match(/^  workflow_dispatch:\n    inputs:\n((?: {6,}[^\n]*\n)+)/m)?.[1] ?? '';
+  assert.match(dispatchInputs, /^      full_regression:/m);
   for (const name of ['browser-tests', 'world-tour-mid-race']) {
     const suite = job(name);
     assert.match(suite, /github\.ref == 'refs\/heads\/main' \|\| github\.ref == 'refs\/heads\/develop'/, name);
