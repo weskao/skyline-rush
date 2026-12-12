@@ -462,19 +462,21 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       if (opening && opening.venue !== 'home') { if (opening.studio) ensureGarageStage(); if (opening.road) race = opening.road; snapshot = true; }
       const modelPending = garageModel.frame(playerCarAssetQuality(visual.quality), race.phase, garageHomePreview || !!studioPose, studioPose ? garageStage?.modelHost ?? null : null, race.phase === 'ready' ? upcomingStage.modelHost : null, homeModelHost, !frames.hasRaceFrame(race));
       const preview = race.phase === 'ready', foldable = currentFoldableLayout(), recovery = recoveryView.update(race.phase, race.player.recovery);
+      // Garage has a live procedural replacement while the selected model downloads. Only the regular Home/race first frame waits.
+      const modelBlocksScene = modelPending && !(preview && garageHomePreview);
       // Rehearsal uses a ready-state race, but its authored road lens must not inherit the Home panel crop.
       const { homeStage, homeFit, heroPose, showroom, homeFov, portraitShift } = updateHomeCamera(race.trackId, visual, preview, !!(garageCamera || garageHomePreview), !!foldable, snapshot, !!upcomingStage.scene, upcomingStage.authoredShot || cinematicRoad);
       updateFoldableProjection(camera, garageCamera || photoView ? null : foldable, preview, !cinematicRoad && homeStage && !framedRoad(race.trackId), portraitShift);
       if (!showroom && !snapshot) homeShowroom.clear();
-      if (studioPose && garageStage && preview) { if (modelPending && !opening) return frames.wait(snapshot); const stage = garageStage, drawStudio = () => { renderPass.scene = stage.scene; stage.update(camera, studioPose, idleTime, motionPreference.matches || visual.comfortable); lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0; const hdrPractical = configureStudioBloom(bloom, visual.quality, !!opening?.ignition && visual.enabled && !visual.comfortable && !motionPreference.matches); if (garageWarmupPending && !opening) { garageWarmupPending = false; warmupShaders(renderer, stage.scene, camera, composer.readBuffer); } if (!opening && !snapshot) garagePaintWarmup.prepare(stage.scene, stage.modelHost.car, composer.readBuffer, 'studio'); return drawFrame(race, dt, snapshot, null, opening ? { ...opening, actor: stage.modelHost.car, hdrPractical } : undefined); };
+      if (studioPose && garageStage && preview) { const stage = garageStage, drawStudio = () => { renderPass.scene = stage.scene; stage.update(camera, studioPose, idleTime, motionPreference.matches || visual.comfortable); lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0; const hdrPractical = configureStudioBloom(bloom, visual.quality, !!opening?.ignition && visual.enabled && !visual.comfortable && !motionPreference.matches); if (garageWarmupPending && !opening && !modelPending) { garageWarmupPending = false; warmupShaders(renderer, stage.scene, camera, composer.readBuffer); } if (!opening && !snapshot && !modelPending) garagePaintWarmup.prepare(stage.scene, stage.modelHost.car, composer.readBuffer, 'studio'); return drawFrame(race, dt, snapshot, null, opening ? { ...opening, actor: stage.modelHost.car, hdrPractical } : undefined); };
         return opening ? preserveCameraView(camera, () => stage.drawOpeningStudio(drawStudio, opening.ignition === true)) : drawStudio(); } // Studio shares the renderer but an opening shot does not leave its camera behind.
       if (preview && upcomingStage.scene && (!opening || opening.venue === 'home')) {
-        if (modelPending && !opening) return frames.wait(snapshot);
+        if (modelBlocksScene && !opening) return frames.wait(snapshot);
         renderPass.scene = upcomingStage.scene; const stageArrival = opening?.venue === 'home' && !motionPreference.matches && !visual.comfortable && visual.enabled;
         upcomingStage.update(camera, idleTime, visual, motionPreference.matches || visual.comfortable, heroPose, homeFov, stageArrival);
         homeFraming.fitStage(homeFit, snapshot, upcomingStage.activeTrack ?? '', foldable && foldScenePane(foldable) || undefined, projectedCarBounds, upcomingStage.modelHost);
         lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0;
-        configureBloom(bloom, visual.quality, UPCOMING_HOME_BLOOM, UPCOMING_BLOOM_THRESHOLD); if (garageHomePreview && !snapshot && upcomingStage.modelHost) garagePaintWarmup.prepare(upcomingStage.scene, upcomingStage.modelHost.car, composer.readBuffer, upcomingStage.activeTrack ?? 'showcase');
+        configureBloom(bloom, visual.quality, UPCOMING_HOME_BLOOM, UPCOMING_BLOOM_THRESHOLD); if (garageHomePreview && !snapshot && !modelPending && upcomingStage.modelHost) garagePaintWarmup.prepare(upcomingStage.scene, upcomingStage.modelHost.car, composer.readBuffer, upcomingStage.activeTrack ?? 'showcase');
         return drawFrame(race, dt, snapshot, upcomingStage.activeTrack ?? race.trackId, opening ? { ...opening, actor: upcomingStage.modelHost?.car, onArrival: stageArrival ? cue => { upcomingStage.drawArrival(race, cue, dt, visual, false); return undefined; } : undefined } : undefined);
       }
       renderPass.scene = scene;
@@ -526,7 +528,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const sideTraffic = worldTourScene.detailedLook.traffic;
       if (!endlessActive) void sideTraffic.prefetch(trackId, visual.quality);
       if (coastAssets.update(trackId, visual.quality, race.phase === 'racing', visualPreset, visual.ultra, curvedClassic ? classicRoute : undefined, distance, race.endless ? race.seed : undefined, time, reducedMotion, opening?.venue === 'tokyo')) warmupPending = true; if (trackId === 'neon' && !preview && !car.recovery) { const y = neonRoofVisualAltitude(visualCar.distance, visualCar.altitude, tunnelRoofs.material.visible); if (y !== visualCar.altitude) visualCar = Object.assign(player.userData.roofPose ??= {}, visualCar, { altitude: y }); } // new materials compile before GO; only player pose adapts to original roof; the kits hide the fallback roof by material
-      if (!opening && (modelPending || race.phase !== 'racing' && !garageHomePreview && (coastLook.pending
+      if (!opening && (modelBlocksScene || race.phase !== 'racing' && !garageHomePreview && (coastLook.pending
         || coastAssets.sceneryPending(trackId, visual.quality, visual.ultra) || courseScene.pending(trackId, visual.quality) || !endlessActive && sideTraffic.pending(trackId, visual.quality)
         || (race.pickups.length > 0 && effects.pickupsLoading)))) return frames.wait(snapshot);
       if (fleet.sync(race, visual.quality)) flightVehicles.splice(1, rivals.length, ...rivals);
