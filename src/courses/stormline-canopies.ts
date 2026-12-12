@@ -1,19 +1,20 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { RoadSampler } from './stormline-scenery.ts';
 
-const STATIONS:Readonly<Record<string,readonly number[]>>={
-  'downcity-s':[130,490,875,1150],
-  'hairpin-east':[270,740,1180,1530],
+type Shelter = readonly [station:number,side:-1|1,deckLift?:number];
+const STATIONS:Readonly<Record<string,readonly Shelter[]>>={
+  'downcity-s':[[130,-1],[490,1],[684,1,2.62],[875,-1],[1150,1]],
+  'hairpin-east':[[270,-1],[740,1],[1180,-1],[1530,1]],
 };
 const FLOOR=-.25, FRAME=0x77868e, ROOF=0x344551, EDGE=0x566977, AMBER=0xc08d50;
 
 export function stormlineCanopyParts(edge:string,from:number,to:number,width:number,sample:RoadSampler) {
   const sites=STATIONS[edge]??[], stations:number[]=[], parts:{matrix:Matrix4;color:number;canopySoffit:boolean}[]=[];
   const up=new Vector3(0,1,0), axis=new Vector3(), along=new Vector3(), basis=new Matrix4(), yaw=new Quaternion();
-  for(const [i,s] of sites.entries()){
+  for(const [s,side,lift=0] of sites){
     if(s<from||s>=to)continue;
     stations.push(s);
-    const f=sample(edge,s), side=i%2===0?-1:1;
+    const f=sample(edge,s);
     axis.set(f.right[0],0,f.right[2]).normalize();
     along.crossVectors(axis,up);
     yaw.setFromRotationMatrix(basis.makeBasis(axis,up,along));
@@ -24,14 +25,14 @@ export function stormlineCanopyParts(edge:string,from:number,to:number,width:num
     }
     // Opaque shelter with an open frontage. The columns are rooted in the
     // same floor as the towers; no glass card extends across the car path.
-    box(0,4.28,0,8.6,.42,16.8,ROOF,true);
-    box(-side*4.15,4.11,0,.26,.34,16.4,EDGE);
-    box(side*4.13,4.05,0,.26,.31,16.4,FRAME);
+    box(0,4.28+lift,0,8.6,.42,16.8,ROOF,true);
+    box(-side*4.15,4.11+lift,0,.26,.34,16.4,EDGE);
+    box(side*4.13,4.05+lift,0,.26,.31,16.4,FRAME);
     for(const z of [-6.9,6.9]){
-      box(-side*3.15,1.99,z,.36,3.98,.36,FRAME);
-      box(side*3.25,1.99,z,.36,3.98,.36,FRAME);
-      box(0,3.93,z,7.3,.26,.39,EDGE);
-      box(-side*4.33,4.14,z,.13,.21,1.46,AMBER);
+      box(-side*3.15,1.99+lift/2,z,.36,3.98+lift,.36,FRAME);
+      box(side*3.25,1.99+lift/2,z,.36,3.98+lift,.36,FRAME);
+      box(0,3.93+lift,z,7.3,.26,.39,EDGE);
+      box(-side*4.33,4.14+lift,z,.13,.21,1.46,AMBER);
     }
   }
   return {stations,parts};
