@@ -77,3 +77,28 @@ for (const condition of ['returning', 'reduced motion', 'missing opening chunk']
     await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
   });
 }
+
+test('unread release waits in background and appears exactly once when the live opening film is interrupted by a hidden tab', async ({page,gameplayURL}) => {
+  test.setTimeout(ciTimeout(100_000));
+  await usePublishedNotesFixture(page);
+  await page.goto(gameplayURL);
+  await enter(page).click();
+  await expect(opening(page)).toBeVisible({timeout:ciTimeout(20_000)});
+  const visibility = hidden => {
+    Object.defineProperty(document, 'hidden', {configurable:true,get:() => hidden});
+    Object.defineProperty(document, 'visibilityState', {configurable:true,get:() => hidden ? 'hidden' : 'visible'});
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+  await page.evaluate(visibility,true);
+  await expect(opening(page)).toHaveCount(0);
+  await expect(notes(page)).toBeHidden();
+  expect(await notesRecord(page)).toBeNull();
+  await page.evaluate(visibility,false);
+  await expectReadyNotes(page);
+  await notes(page).locator('#release-continue').click();
+  await expect(notes(page)).toBeHidden();
+  await page.evaluate(visibility,true);
+  await page.evaluate(visibility,false);
+  await expect.poll(() => notesRecord(page)).toContain(nextVersion);
+  await expect(notes(page)).toBeHidden();
+});

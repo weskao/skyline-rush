@@ -196,6 +196,10 @@ export function setupReleaseNotesUI({ canOpen, canAutoOpen, beforeOpen, afterClo
   // The Vue image handler clears its source when the asset fails.
   // A higher-priority modal may have been open during the first ready-state check.
   document.addEventListener('close', () => queueMicrotask(maybeShowReleaseNotes), true);
+  // An opening film may settle while the tab is hidden, leaving the announcement unread.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) queueMicrotask(maybeShowReleaseNotes);
+  });
   updateReleaseView({ openHidden: !CURRENT_RELEASE, openOnStartup: startsAtStartup, openHasUpdate: hasUnreadRelease() });
 
   function finishStartupReleaseNotes() {
