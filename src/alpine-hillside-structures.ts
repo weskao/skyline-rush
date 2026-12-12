@@ -5,8 +5,10 @@ import { ALPINE_RACK_FROM, ALPINE_RACK_TO } from './alpine-rack-bed.ts';
 // These structural core boxes are authored at ground level. Visual placement
 // may deepen their foundations; the measured collision shapes stay unchanged.
 const FOUNDATION: Readonly<Record<string, readonly number[]>> = {
-  'stone-wall':[0], 'maintenance-hut':[0], 'rock-cut':[3], pine:[0], signal:[0,3],
+  'stone-wall':[0], 'maintenance-hut':[0], 'rock-cut':[3], pine:[0],
 };
+export const ALPINE_SIGNAL_MAST = 'Alpine signal mast footing';
+export const ALPINE_SIGNAL_BASE = 'Alpine signal concrete footing';
 const slopeHeight = (station: number, side: number, offset: number) =>
   terrainHeight('alpine',station,side,offset) ?? 0;
 
@@ -63,12 +65,17 @@ export function fitAlpineHillside(group: Group, station: number, lateral: number
       group.remove(...piers);
     }
   }
-  const anchors=FOUNDATION[group.name];
-  if (!anchors || offset<16 || scale<=0) return;
-  for(const index of anchors){
-    const base=group.children[index];
+  if (offset<16 || scale<=0) return;
+  const signal=group.name==='signal';
+  // Only structural pieces are seated on the slope. Lens order or palette
+  // must never affect the fitted support or deform the visible lamps.
+  const feet=signal
+    ? group.children.filter(part=>part.name===ALPINE_SIGNAL_MAST||part.name===ALPINE_SIGNAL_BASE)
+    : FOUNDATION[group.name]?.map(index=>group.children[index]);
+  if (!feet) return;
+  for(const base of feet){
     if(!base)continue;
-    const floor=alpineFoundationFloor(base,station,lateral,rise,scale,group.name==='signal',
+    const floor=alpineFoundationFloor(base,station,lateral,rise,scale,signal,
       finite&&group.name==='pine'&&group.userData.alpinePineRim===true);
     const top = base.position.y+base.scale.y/2;
     base.position.y = (floor+top)/2;

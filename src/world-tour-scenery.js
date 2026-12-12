@@ -17,7 +17,7 @@ import { fitCoastalFoundations } from './coastal-foundations.ts';
 import { COASTAL_OUTER_BANK, anchorCoastalWaterDetail } from './coastal-waterline.ts';
 import { alpineHutRoof } from './alpine-hut-roof.ts';
 import { buildAlpinePine } from './alpine-pine.ts';
-import { alpineChuteScenery, alpineRackScenery, fitAlpineHillside } from './alpine-hillside-structures.ts';
+import { ALPINE_SIGNAL_BASE, ALPINE_SIGNAL_MAST, alpineChuteScenery, alpineRackScenery, fitAlpineHillside } from './alpine-hillside-structures.ts';
 import { createCosmicDockingRail } from './cosmic-docking-rail.ts';
 import { styleCosmicHabitat } from './cosmic-habitat-material.ts';
 export { terrainHeight, TERRAIN_VISTAS, ROAD_CHARACTER } from './world-tour-terrain-profile.js';
@@ -227,9 +227,9 @@ export function createSceneryKit() {
       for(let z=-16;z<=16;z+=4)B(g,'#62574b',0,.3,z,8,.5,1.5);
       R(g,'#666967',-7,3,-11,.4,6);S(g,'#b5a17e',-7,6,-11,.8);
     },
-    signal(g){R(g,'#4d5150',0,5,0,.45,10);B(g,'#393f3c',0,10,0,2,4,1.5);
+    signal(g){R(g,'#4d5150',0,5,0,.45,10).name=ALPINE_SIGNAL_MAST;B(g,'#393f3c',0,10,0,2,4,1.5);
       S(g,'#ad554b',0,10.9,1,.6);S(g,'#6e996d',0,9,1,.6);
-      B(g,'#85857b',0,.6,0,2.2,1.2,2);
+      B(g,'#85857b',0,.6,0,2.2,1.2,2).name=ALPINE_SIGNAL_BASE;
     },
     'maintenance-hut'(g,pierFooting=false){B(g,'#8b8374',0,4,0,13,8,10);
       if(pierFooting){
