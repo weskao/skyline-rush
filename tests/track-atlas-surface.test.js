@@ -197,3 +197,24 @@ test('Aurora gallery spill follows the existing amber bay windows and does not a
   assert.doesNotMatch(low.fragmentShader,/auroraGallerySpill/);
  }finally{mat.dispose();}
 });
+
+test('Cosmic tunnel floors carry long paired violet reflections only under the existing roof bays',()=>{
+ const mat=new MeshStandardMaterial();
+ try{
+  const s=shader();s.fragmentShader+='\n#include <emissivemap_fragment>';
+  setAtlasRoadSurface(mat,'cosmic','high',0,NaN,5160);
+  mat.onBeforeCompile(s,undefined);
+  assert.match(s.fragmentShader,/orbitalReflection\s*=\s*hyperdriveInside\s*\*/);
+  assert.match(s.fragmentShader,/reflectionFlank\s*=\s*abs\(vAtlasRoadUV\.x-\.5\)/);
+  assert.match(s.fragmentShader,/reflectionRibbon[^;]*reflectionFlank/);
+  assert.match(s.fragmentShader,/totalEmissiveRadiance[^;]*orbitalReflection/);
+  assert.match(s.fragmentShader,/reflectionLength[^;]*hyperdriveBay/);
+  const materialVersion=mat.version;
+  assert.equal(setAtlasRoadSurface(mat,'taipei','medium',0,NaN,5160),false);
+  assert.equal(s.uniforms.atlasOrbitalDockOrigin.value.y,0);
+  assert.equal(mat.version,materialVersion);
+  assert.equal(setAtlasRoadSurface(mat,'cosmic','low'),true);
+  assert.equal(mat.map,null);
+  assert.equal(mat.transparent,false);
+ }finally{mat.dispose();}
+});

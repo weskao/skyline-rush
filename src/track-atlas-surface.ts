@@ -158,6 +158,7 @@ float orbitalPlateGloss = 0.;
 float orbitalPlateLight = 0.;
 float orbitalDockGlint = 0.;
 float hyperdriveGlint = 0.;
+float orbitalReflection = 0.;
 if (atlasOrbitalSheen > 0.) {
   // Two staggered plate seams per 24 m UV tile. This repeats exactly across
   // streaming rebases and fades before the near joints can flicker.
@@ -202,6 +203,18 @@ if (atlasOrbitalSheen > 0.) {
     hyperdriveGlint = hyperdriveInside*hyperdriveLamp*hyperdriveStripe*(1.-.6*orbitalPlateJoint);
     diffuseColor.rgb += vec3(.063,.036,.108)*hyperdriveGlint;
     orbitalPlateGloss += .12*hyperdriveGlint;
+    if(hyperdriveInside > 0.){
+      // Broken reflection ribbons sit under the outer fixtures, not on
+      // the center line. Fixed phase aligns with the same 24 m roof bays.
+      float reflectionFlank=abs(vAtlasRoadUV.x-.5);
+      float reflectionLength=(1.-smoothstep(2.5,10.7+hyperdriveAA,hyperdriveBay))
+        * (1.-smoothstep(.8,2.,hyperdriveAA));
+      float reflectionRibbon=max(1.-smoothstep(.010,.048,abs(reflectionFlank-.284)),
+        .78*(1.-smoothstep(.013,.046,abs(reflectionFlank-.400))));
+      orbitalReflection=hyperdriveInside*reflectionLength*reflectionRibbon*(1.-.75*orbitalPlateJoint);
+      diffuseColor.rgb+=vec3(.113,.057,.184)*orbitalReflection;
+      orbitalPlateGloss+=.16*orbitalReflection;
+    }
     float firstBay=orbitalDockStation-${COSMIC_DOCK_STATIONS[0].toFixed(1)};
     float rearBay=orbitalDockStation-${COSMIC_DOCK_STATIONS[1].toFixed(1)};
     float bayMetres=abs(firstBay)<abs(rearBay)?firstBay:rearBay;
@@ -304,7 +317,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v16';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v17';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;
@@ -319,7 +332,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
     shader.uniforms.atlasRoadIceRanges = { value: auroraIceRanges };
     shader.vertexShader = 'varying vec2 vAtlasRoadUV;\n' + shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvAtlasRoadUV = uv;');
     shader.fragmentShader = roadNoise + shader.fragmentShader.replace('#include <color_fragment>',roadColor)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(.24,.102,.024)*atlasRoadAmber; totalEmissiveRadiance += vec3(.065,.030,.009)*auroraGallerySpill; totalEmissiveRadiance += vec3(.032,.010,.062)*orbitalPlateLight; totalEmissiveRadiance += vec3(.061,.024,.008)*orbitalDockGlint; totalEmissiveRadiance += vec3(.083,.038,.14)*hyperdriveGlint;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(.24,.102,.024)*atlasRoadAmber; totalEmissiveRadiance += vec3(.065,.030,.009)*auroraGallerySpill; totalEmissiveRadiance += vec3(.032,.010,.062)*orbitalPlateLight; totalEmissiveRadiance += vec3(.061,.024,.008)*orbitalDockGlint; totalEmissiveRadiance += vec3(.083,.038,.14)*hyperdriveGlint; totalEmissiveRadiance += vec3(.105,.051,.172)*orbitalReflection;')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         if (atlasLakeIceGlare > 0.0) {
           // Preserve the lake's weak highlights and lamp cues. Only compressed
