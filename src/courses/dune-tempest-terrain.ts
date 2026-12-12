@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { routeLength, sampleRoute } from '../course-route-frame.ts';
 import { PLAYABLE_COURSE_GRAPH as graph, DUNE_TEMPEST_RUNTIME_METADATA as metadata } from './dune-tempest-runtime-adapter.ts';
 import { applyDuneBasinPatina, duneBasinRockLook } from './dune-basin-patina.ts';
+import { duneDescentRockLook } from './dune-descent-strata.ts';
 import { duneCrestBank, duneCrestQuality, duneCrestSpan } from './dune-crest-shale.ts';
 import type { VfxQuality } from '../vfx-settings.ts';
 
@@ -281,8 +282,8 @@ export function createDuneTerrain() {
   const group = new THREE.Group();
   group.name = 'Dune terrain';
   const material = new THREE.MeshStandardMaterial({ color: 0xd99445, roughness: 1, vertexColors: true });
-  const basinRock={value:0}, crestLook={value:0};
-  applyDuneBasinPatina(material,basinRock,crestLook);
+  const basinRock={value:0}, crestLook={value:0}, descentLook={value:0};
+  applyDuneBasinPatina(material,basinRock,crestLook,descentLook);
   const segments = TILE / CELL;
   // Both rock and sand use the same GPU material. Untinted tiles all share
   // one white palette buffer rather than allocating a duplicate per tile.
@@ -299,7 +300,7 @@ export function createDuneTerrain() {
     const geometry = new THREE.PlaneGeometry(TILE, TILE, segments, segments).rotateX(-Math.PI / 2);
     const x = (tx + .5) * TILE, z = (tz + .5) * TILE;
     const position = geometry.getAttribute('position');
-    let crestMask: Uint8Array | undefined;
+    let crestMask: Uint8Array | undefined, descentMask: Uint8Array | undefined;
     let colors: Float32Array | undefined, dustFrontCut=false, basinOutcrop=false, descentScour=false;
     for (let i = 0; i < position.count; i++) {
       const tx=x+position.getX(i), tz=z+position.getZ(i);
@@ -310,6 +311,8 @@ export function createDuneTerrain() {
       if (profile.front>.01)dustFrontCut=true;
       if (profile.outcrop>.15)basinOutcrop=true;
       if (profile.sandstone>.16)descentScour=true;
+      const strata=Math.round(255*THREE.MathUtils.smoothstep(profile.sandstone,.29,.80));
+      if(strata>0)(descentMask??=new Uint8Array(position.count))[i]=strata;
       if (profile.mesa>4 || profile.sandstone>.01 || profile.front>.01 || profile.drift>0 || profile.crust>.01 || profile.outcrop>.15) {
         colors ??= new Float32Array(position.count * 3).fill(1);
         colors.set(profile.mesa>4 ? basinRockTone(y,tx,tz,profile.mesa)
@@ -322,6 +325,7 @@ export function createDuneTerrain() {
     }
     geometry.setAttribute('color',colors ? new THREE.BufferAttribute(colors,3) : untinted);
     geometry.setAttribute('duneCrestShale',crestMask?new THREE.Uint8BufferAttribute(crestMask,1,true):unmasked);
+    geometry.setAttribute('duneDescentStrata',descentMask?new THREE.Uint8BufferAttribute(descentMask,1,true):unmasked);
     geometry.computeVertexNormals();
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = 'Dune sand terrain';
@@ -340,6 +344,7 @@ export function createDuneTerrain() {
       const station = !frame ? -Infinity : cut ? cut.start + cut.scale * frame.localS : (start ?? -Infinity) + frame.localS;
       basinRock.value = duneBasinRockLook(station, quality);
       crestLook.value = duneCrestQuality(quality);
+      descentLook.value = duneDescentRockLook(station,quality);
       // Exp2 fog already covers this distance. Limit software rasterization and GPU draw calls.
       for (const mesh of meshes) {
         const { x: tileX, z: tileZ } = mesh.position;
