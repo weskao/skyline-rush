@@ -86,7 +86,7 @@ main kit; these homes stand behind them.
 - Parcels (`src/tokyo-jp-parcels.ts`), placed whole or not at all against the lanes, roadside blocks, street
   scenery and both shortcuts, and only where no building stands between the outer lane and the front
   alongside and on the 35 m approach (`tokyoParcelSightline`; walled sites at 1.380 and 1.920 km stood behind kit houses):
-  - 3.200 km right: walled and gated, 3 m front yard with two pines;
+  - 7.640 km right: walled and gated, 3 m front yard with two pines;
   - 2.000 km left: open, no wall, with a maple and a hedge in the yard;
   - 2.074 km left: walled along its front only, flush with the lot.
   Low draws the house and wall boxes from the existing fallback pools (no plants, like the other yards).
