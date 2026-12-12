@@ -794,7 +794,7 @@ test('finite Coastal flight shrinks the collected tank at the chase camera witho
 });
 
 
-test('verified airborne Coastal and Stormline pickups omit only the displaced contact pulse',()=>{
+test('verified airborne shortcuts omit only the displaced pickup contact pulse',()=>{
   globalThis.devicePixelRatio=1;
   try {
     const sample=({track='coastal',altitude=6,inShortcut=true,endless=false,tier='tank'}={})=>{
@@ -833,6 +833,17 @@ test('verified airborne Coastal and Stormline pickups omit only the displaced co
       assert.equal(sample({track,tier,altitude:0}).pulse,true);
       assert.equal(sample({track,tier,endless:true}).pulse,true);
     }
+    const snow='frostbite-canyon';
+    for (const tier of ['cell','tank','overcharge']) {
+      const airborne=sample({track:snow,tier});
+      assert.equal(airborne.pulse,false,`no floating road mark on a Frostbite ${tier}`);
+      assert.equal(airborne.ring,true);
+      assert.equal(airborne.shards,true);
+      assert.equal(sample({track:snow,tier,altitude:0}).pulse,true);
+      assert.equal(sample({track:snow,tier,inShortcut:false}).pulse,true);
+      assert.equal(sample({track:snow,tier,endless:true}).pulse,true);
+    }
+    assert.deepEqual(sample({track:snow,tier:'can'}),sample({track:snow,tier:'can',inShortcut:false}));
     assert.equal(sample({track:'stormline-megacity',tier:'overcharge'}).pulse,true);
     assert.equal(sample({track:'monsoon-ruins'}).pulse,true);
   }finally{delete globalThis.devicePixelRatio;}
