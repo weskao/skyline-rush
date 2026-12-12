@@ -14,7 +14,7 @@ function withWarmLamps(base:THREE.MeshStandardMaterial):THREE.MeshStandardMateri
   // without adding a light source, separate draw, or transparent overlay.
   const lamps=base.clone();
   lamps.vertexColors=true;
-  lamps.customProgramCacheKey=()=> 'cosmic-docking-lenses-cladding-interior-window-roof-spill';
+  lamps.customProgramCacheKey=()=> 'cosmic-docking-lenses-cladding-interior-window-roof-spill-ribs';
   lamps.onBeforeCompile=shader=>{
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>','#include <common>\nvarying vec3 vDockingLocal;')
@@ -86,6 +86,18 @@ function withWarmLamps(base:THREE.MeshStandardMaterial):THREE.MeshStandardMateri
       // Local bounce on the opaque roof beside the four real lamp rows.
       vec4 dockingLampDistance = abs(vec4(vDockingLocal.z) - vec4(${COSMIC_DOCK_LAMPS.map(z=>z.toFixed(1)).join(', ')}));
       float dockingLampGap = min(min(dockingLampDistance.x,dockingLampDistance.y),min(dockingLampDistance.z,dockingLampDistance.w));
+      // Structural bands wrap the solid interior, sharing the lamp row
+      // locations. They are surface shading, not obstacles or light sources.
+      float dockRibFace = dockInterior * panelNear;
+      float dockRibAA = clamp(fwidth(vDockingLocal.z),.05,.50);
+      float dockRibMask = dockRibFace * (1.-smoothstep(.40,.69+dockRibAA,dockingLampGap));
+      float dockRibBevel = dockRibFace
+        * (1.-smoothstep(.025,.11+dockRibAA,abs(dockingLampGap-.43)));
+      float dockRibCorner = max(innerSide*smoothstep(11.,16.4,vDockingLocal.y),
+        innerRoof*smoothstep(6.,14.8,abs(vDockingLocal.x)));
+      float dockRibHighlight = dockRibBevel * dockRibCorner;
+      diffuseColor.rgb *= 1. - .47*dockRibMask;
+      diffuseColor.rgb += vec3(.15,.103,.068)*dockRibBevel;
       float dockingCeilingPool = innerRoof*dockInterior*panelNear
         *(1.-smoothstep(1.4,6.7,dockingLampGap))*(1.-smoothstep(4.8,15.2,abs(vDockingLocal.x)));
       diffuseColor.rgb += vec3(.126,.071,.028)*dockingCeilingPool;
@@ -112,6 +124,7 @@ function withWarmLamps(base:THREE.MeshStandardMaterial):THREE.MeshStandardMateri
       float dockingPortalTrim=dockingEndFace*max(dockLeg,max(dockBend,dockLintel))*dockSegments;
       totalEmissiveRadiance += dockingPortalTrim * vec3(.88,.48,.18);
       totalEmissiveRadiance += dockingCeilingPool * vec3(.068,.031,.011);
+      totalEmissiveRadiance += dockRibHighlight * vec3(.245,.118,.041);
       #endif
     `);
   };
