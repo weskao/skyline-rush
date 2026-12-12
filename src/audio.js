@@ -25,6 +25,9 @@ export function createSound(gapWarning = () => null) {
   // Loading stalls the main thread (shader warm-up ≈ 0.6 s desktop, 1.5 s at 6× CPU) but not the audio thread, so the
   // intro is queued this far ahead before the 3D world exists; update() then continues from nextStep.
   const PRELUDE = 8;
+  // The film can enter an unwarmed scene well after the initial queue. Keep enough score on the audio thread
+  // to cover that transition without scheduling shot accents early or changing the race scheduler.
+  const OPENING_LOOKAHEAD = 4.5;
   // Node tests have no document; a browser can show the page again without firing visibilitychange.
   const pageHidden = () => typeof document === 'undefined' ? hidden : document.hidden;
   const foreground = () => !hidden && !pageHidden() && !audioSessionInterrupted();
@@ -388,7 +391,7 @@ export function createSound(gapWarning = () => null) {
         const urgency = race.mode === 'checkpoint' && race.checkpoint?.timeLeft < 10 ? 1.1 :
           race.mode === 'stunt' && race.stuntLimit - race.elapsed < 20 ? 1.08 : 1;
         const sprint = active && song && song !== 'intro' ? sprintFactor(car.distance, race.length) * urgency : 1;
-        if (song) schedule(0.2, sprint);
+        if (song) schedule(opening ? OPENING_LOOKAHEAD : 0.2, sprint);
       }
     },
     dispose() { silenceCues(); context?.close().catch(ignore); context = null; },

@@ -122,9 +122,11 @@ export const createOpeningCutPlayback = () => createCutPlayback(openingCuts, ope
 export const createGridCutPlayback = () => createCutPlayback(gridCuts, preRaceCutShade, .28, 290);
 
 function finishSequence(approach: CinematicPose, pass: CinematicPose, hero: CinematicPose, compactClearance?: number) {
+  // A tall pane needs extra room along the road, not a truck across the guardrail.
+  const compactFit = compactClearance ? { compactClearance, keepRoadSide: true } : {};
   return [
-    { ...shot('20-finish-line', 1350, approach, pass), compactClearance, easeFromLiveMs: compactClearance ? undefined : 460 },
-    { ...shot('21-post-race', 2150, pass, hero), compactClearance },
+    { ...shot('20-finish-line', 1350, approach, pass), ...compactFit, easeFromLiveMs: 460 },
+    { ...shot('21-post-race', 2150, pass, hero), ...compactFit },
   ] as const satisfies readonly CinematicShot[];
 }
 
@@ -136,9 +138,9 @@ export const POST_RACE = finishSequence(
   pose([5.8, 2.55, -7.75], [0, 1.02, 2.55], 49),
 );
 const compactFinish = finishSequence(
-  pose([7.3, 1.6, -7.4], [0, .68, 3.0], 51),
-  pose([7.5, 1.92, -3.65], [0, .70, 1.15], 48),
-  pose([6.8, 2.55, -7.2], [0, .98, 2.7], 49),
+  pose([7.3, 1.6, -7.4], [0, .70, 1.2], 51),
+  pose([7.5, 1.92, -4.45], [0, .70, .25], 50),
+  pose([6.8, 2.55, -7.2], [0, .98, .95], 49),
   .65,
 );
 export const finishShotsForViewport = (aspect: number, split: boolean): readonly CinematicShot[] =>
