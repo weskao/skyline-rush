@@ -3,6 +3,29 @@ import { ciTimeout } from './helpers/ci.js';
 import { toggleSettingsSection } from './helpers/settings-browser.js';
 import { expectStableSpeedCaption } from './helpers/speed-caption-layout.js';
 
+for (const [width, height] of [[320, 568], [743, 340], [1024, 768], [1440, 900]]) {
+  test(`BOOST keyboard cue fits at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(() => localStorage.setItem('skyline-rush-locale', 'zh-TW'));
+    await page.goto('/');
+    await toggleSettingsSection(page, 'driving');
+    await page.locator('#tutorial-open').click();
+    for (const step of ['left', 'right', 'brake', 'drift', 'fly', 'boost']) {
+      await page.locator('#tutorial-skip-step').click();
+      await expect(page.locator('#tutorial-coach')).toHaveAttribute('data-step', step);
+    }
+    const cue = page.locator('#tutorial-cue');
+    await expect(cue.locator('kbd')).toHaveText('Shift', { timeout: ciTimeout(20000) });
+    const fit = await cue.evaluate(el => {
+      const key = el.querySelector('kbd'), range = document.createRange();
+      range.selectNodeContents(key);
+      return { lines: range.getClientRects().length, keyFits: key.scrollWidth <= key.clientWidth,
+        cueFits: el.scrollWidth <= el.clientWidth };
+    });
+    expect(fit).toEqual({ lines: 1, keyFits: true, cueFits: true });
+  });
+}
+
 // Layout contract: the same live lesson, controls and readable toast on every device class.
 const viewports = [
   { width: 320, height: 568, mobile: true },
