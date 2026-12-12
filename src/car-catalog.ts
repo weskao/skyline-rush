@@ -16,6 +16,7 @@ export const CARS = Object.freeze({
   roadster: { model: 'roadster2', defaultPaint: 'pearl', stars: 0 },
   'crimson-gt': { model: 'crimson-gt', defaultPaint: 'crimson', stars: GT_UNLOCK_STARS },
   'riftfin-t2': { model: 'riftfin-t2', defaultPaint: 'matte-gray', stars: RIFTFIN_UNLOCK_STARS },
+  'cyan-widebody-gt': { model: 'cyan-widebody-gt', defaultPaint: 'matte-gray', stars: 0 },
 } satisfies Record<string, CarEntry>);
 export type CarId = keyof typeof CARS;
 export const CAR_KEY = 'skyline-rush-car';

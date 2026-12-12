@@ -40,7 +40,7 @@ const leaked = assetLeak.concat(Object.entries(RELEASE_LEAK_MARKERS).flatMap(([m
 
 // These Garage cards ship in every release mode, outside the unpublished VFX fence.
 const publicArtwork = {
-  'garage-public/car-picker': ['roadster', 'crimson-gt'],
+  'garage-public/car-picker': ['roadster', 'crimson-gt', 'riftfin-t2', 'cyan-widebody-gt'],
   'garage-public/paint-cards': Object.keys(PAINTS),
   'garage-rewards-and-missions/raster': [
     'mission-race', 'mission-time', 'mission-drift', 'mission-combo',

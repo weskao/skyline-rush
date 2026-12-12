@@ -6,6 +6,7 @@ import { SKYFALL_MODELS } from './model-manifest-skyfall.ts';
 import { TOKYO_MODEL, TOKYO_TAXI_MODEL } from './model-manifest-tokyo.ts';
 import { TOKYO_BUS_MODEL } from './model-manifest-tokyo-traffic.ts';
 import { RIFTFIN_T2_MODEL } from './model-manifest-riftfin.ts';
+import { CYAN_GT_MODEL } from './model-manifest-cyan-gt.ts';
 import { TOKYO_HOMES_MODEL } from './tokyo-homes-manifest.ts';
 import { TOKYO_INFRA_MODEL } from './tokyo-street-infra-manifest.ts';
 import { TOKYO_YATAI_MODEL } from './tokyo-yatai-manifest.ts';
@@ -176,6 +177,7 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
     budgets: { triangles: 60_000, bytes: 1_500_000, textureMaxPx: 1024 },
   },
   [RIFTFIN_T2_MODEL.id]: RIFTFIN_T2_MODEL,
+  [CYAN_GT_MODEL.id]: CYAN_GT_MODEL,
   // Task 5 Coast close scenery (Medium+; Low keeps the procedural scenery). Poly Haven CC0 scans decimated with baked
   // normals, plus modelled palms, W-beam rail and street light. Each node is a top-level piece at the origin, pivot at
   // ground contact; `cliff_*_far` are the 2.5k-triangle copies the far headlands draw (coast-scenery-glb.ts).

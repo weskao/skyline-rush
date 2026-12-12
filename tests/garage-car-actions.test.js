@@ -40,7 +40,7 @@ test('the Garage refresh reports every car\'s access and each trial car\'s own s
   const { actions, panel } = setup(20);
   actions.refresh();
   assert.deepEqual(Object.keys(garageCars.access), Object.keys(CARS));
-  assert.deepEqual({ ...garageCars.access }, { roadster: 'owned', 'crimson-gt': 'owned', 'riftfin-t2': 'locked' });
+  assert.deepEqual({ ...garageCars.access }, { roadster: 'owned', 'crimson-gt': 'owned', 'riftfin-t2': 'locked', 'cyan-widebody-gt': 'owned' });
   assert.equal(garageCars.trials['riftfin-t2'], undefined);
   store.set(CAR_TRIALS['riftfin-t2'].key, String(Date.now() - 1000));
   actions.refresh();
