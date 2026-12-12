@@ -4,6 +4,12 @@
 - [x] Release routing checks reproduced the old default, then passed with the updated workflow. Focused CI, release and module-size tests passed (48 total), along with Make dry runs and actionlint.
 - [ ] Confirm the new production workflow on `main` with Vercel credentials and a live smoke check during the next authorized release.
 
+# CI：Cyan GT 重載後的車模輪詢（2026-12-12，develop）
+
+- [x] CI 48973259503 shard 12 / retry：重新載入後捕捉場景尚未掛載，`dressedAs` 直接讀取 undefined.player。以共用 helper 區分載入中的 undefined、程序模型 null 與實際 GLB id；原車庫裝備、尾燈、排氣孔及 shader 斷言均保留。
+- [x] LOCAL-NODE RED：`node --test tests/gameplay-browser-helper.test.js` 重現相同 TypeError；GREEN：新增回歸、module-size、browser-specs-load、browser-timeouts 共 57/57；完整 `node --test tests/*.test.js` 5318 通過、4 既有跳過、0 失敗；TS/Vue/JS 型別檢查及正式建置／bundle lock 通過。
+- [ ] 本機 Playwright 無 Chrome 執行檔（`/opt/google/chrome/chrome`），原 Cyan GT 瀏覽器情境及完整 exact-HEAD quality-gate 待遠端驗證。
+
 # 東京夜行：日式獨棟住宅
 
 - [x] 自 Tripo 的四組立體圖板擷取正面住宅，重建拓撲並烘焙 512 px 色圖。1.380、1.994、2.064 km 的三個地塊均通過接地、尺度、道路、路緣、鐵軌與街道道具淨距檢查。High／Ultra 使用 2,200 三角形，Medium 使用 796，Low 保留程序模型。
