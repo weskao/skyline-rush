@@ -9,7 +9,7 @@ import { acquireMonsoonCanopy, measureMonsoonFullCanopyBounds } from './monsoon-
 import { makeMonsoonCanopyToggle, monsoonLowerCrown } from './monsoon-lower-canopy.ts';
 import { monsoonTerrainMesh, setMonsoonDrainQuality } from './monsoon-terrain-mesh.ts';
 import { makeMonsoonRain } from './monsoon-scene-rain.ts';
-import { acquireMonsoonRidgeFern, usesMonsoonBroadleaf } from './monsoon-ridge-fern.ts';
+import { acquireMonsoonRidgeFern } from './monsoon-ridge-fern.ts';
 import { setMonsoonRoadFilm } from './monsoon-wet-road.ts';
 import { hasMonsoonCourtyardAshlar } from './monsoon-courtyard-ashlar.ts';
 import { hasMonsoonCourtyardStair } from './monsoon-courtyard-stair.ts';
@@ -295,28 +295,27 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
   }
   const flow = new THREE.Group(), mist = new THREE.Group(), leaves = new THREE.Group();
   const fernAt: THREE.Vector3[] = [], sway = new THREE.Object3D();
-  const ridgeFerns = (from + to) / 2 >= 9246;
+  const midpoint = (from + to) / 2;
+  const ridgeFerns = midpoint >= 9246;
   root.add(flow, mist, leaves);
   let cascade: THREE.ShaderMaterial | undefined, releaseRidgeFern: (() => void) | undefined;
   if (edgeId === 'ground') {
     cascade = makeLandmarks(root, from, to, stone, shadow, water, flow, mist);
-    // One instanced draw for the chunk's 12 ferns (was 12 meshes + 12 cone geometries).
+    // One instanced draw; all ground chunks reuse the same ten-triangle blades.
     if (quality !== 'low') {
-      const shared = usesMonsoonBroadleaf(from,to) ? acquireMonsoonRidgeFern() : undefined;
-      releaseRidgeFern = shared?.release;
-      const geometry = shared?.geometry ?? new THREE.ConeGeometry(1.3, 4.5, 5);
-      const ferns = new THREE.InstancedMesh(geometry, crown, 12);
-      ferns.userData.sharedMonsoonFern = Boolean(shared);
+      const shared = acquireMonsoonRidgeFern();
+      releaseRidgeFern = shared.release;
+      const ferns = new THREE.InstancedMesh(shared.geometry, crown, 12);
+      ferns.userData.sharedMonsoonFern = true;
       const fernTint = new THREE.Color();
       ferns.name = 'monsoon-wind-swaying-fern';
       for (let i = 0; i < 12; i++) {
         const s = from + (to - from) * seed(i * 8 + from);
         const side = (i % 2 ? 1 : -1) * (ridgeFerns ? 20 + 6 * seed(s + i * 19) : 23);
         const at = location(s, side);
-        if (shared) {
-          at.y = monsoonTerrainHeight(s, side) - .025;
-          ferns.setColorAt(i, fernTint.setRGB(.85 + .30 * seed(s+12), .94 + .22 * seed(s+22), .70 + .31 * seed(s+32)));
-        } else at.y += 2;
+        // The middle valley banks have coarser facets than the height field.
+        at.y = monsoonTerrainHeight(s, side) - (midpoint < 2613 || ridgeFerns ? .025 : .145);
+        ferns.setColorAt(i, fernTint.setRGB(.85 + .30 * seed(s+12), .94 + .22 * seed(s+22), .70 + .31 * seed(s+32)));
         fernAt.push(at);
       }
       leaves.add(ferns);
