@@ -15,8 +15,14 @@ test('the ignition close-up douses the platform rims only for that live shot', a
   // Hold a frame for optical inspection. The ordinary opening tests run the real clock.
   await page.route(url => url.pathname === '/src/cinematic-opening-clock.ts', async route => {
     const response = await route.fetch(), source = await response.text(), anchor = 'at(now) {';
+    const watchdog = 'remaining(now) {';
     expect(source).toContain(anchor);
-    await route.fulfill({ response, body: source.replace(anchor, anchor + ' return previous + window.holdStudioFilmAt;') });
+    expect(source).toContain(watchdog);
+    // Screenshot capture can exceed the real watchdog window while this test intentionally holds a shot.
+    // Give the watchdog the same controlled time; ordinary playback is tested with its real clock.
+    await route.fulfill({ response, body: source
+      .replace(anchor, anchor + ' return previous + window.holdStudioFilmAt;')
+      .replace(watchdog, watchdog + ' now = started + window.holdStudioFilmAt;') });
   });
   await page.route(url => url.pathname === '/src/garage-stage.ts', async route => {
     const response = await route.fetch(), source = await response.text(), anchor = 'scene.add(rim);';
