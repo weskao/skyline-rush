@@ -84,6 +84,20 @@ if (atlasCoastalWetOrigin.y > .5) {
       (.43 + .57*smoothstep(.29,.75,wetRibbon)) * (.58+.42*channels);
     diffuseColor.rgb *= mix(vec3(1.),vec3(.62,.69,.71),coastalDampFilm);
   }
+  // Short red and chalk kerb panels are painted on the existing seaward
+  // shoulder. Their absolute phase does not drift across UV rebases.
+  float coastalKerbSpan=max(
+    smoothstep(1200.,1224.,coastalWetStation)*(1.-smoothstep(1840.,1864.,coastalWetStation)),max(
+    smoothstep(3020.,3044.,coastalWetStation)*(1.-smoothstep(4580.,4604.,coastalWetStation)),
+    smoothstep(4740.,4764.,coastalWetStation)*(1.-smoothstep(6520.,6544.,coastalWetStation))));
+  float coastalKerbPhase=sin(coastalWetStation*.78539816);
+  float coastalKerbAA=clamp(fwidth(coastalKerbPhase),.06,.78);
+  float coastalKerbAcross=smoothstep(.963,.974,atlasUV.x)*(1.-smoothstep(.991,.999,atlasUV.x));
+  float coastalChalk=smoothstep(-coastalKerbAA,coastalKerbAA,coastalKerbPhase);
+  vec3 coastalKerbTint=mix(vec3(.36,.069,.045),vec3(.66,.60,.49),coastalChalk);
+  float coastalKerbGrain=.83+.21*atlasCoarse+.21*atlasFine;
+  diffuseColor.rgb=mix(diffuseColor.rgb,coastalKerbTint*coastalKerbGrain,
+    coastalKerbSpan*coastalKerbAcross*(1.-smoothstep(.015,.041,fwidth(atlasUV.x))));
 }
 float atlasBlackIce = 0.;
 float atlasLakeIceGlare = 0.;
@@ -290,7 +304,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v15';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v16';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;

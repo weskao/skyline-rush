@@ -7,6 +7,7 @@ test('the same water mesh blends only its distant border on finite medium and hi
   assert.equal(mesh.geometry.parameters.width,4000);
   assert.equal(mesh.geometry.parameters.height,4000);
   assert.equal(mesh.material.depthWrite,false);
+  assert.equal(mesh.material.forceSinglePass,true,'a flat transparent sheet presents only one face per pixel');
   const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <color_fragment>'};
   mesh.material.onBeforeCompile(shader,null);
   const edge=shader.uniforms.coastalWaterEdge;

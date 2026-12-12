@@ -6,6 +6,7 @@ export const usesUnifiedCoastalSea=(id:string,quality:string,endless:boolean)=>i
 export function createCoastalTourWater(){
   const material=new MeshStandardMaterial({
     color:'#376d7b',transparent:true,opacity:.75,metalness:.04,roughness:.86,depthWrite:false,side:DoubleSide,
+    forceSinglePass:true, // The flat transparent sheet presents one face per pixel.
   });
   const edge={value:0}, swellOrigin={value:new Vector2()}, swellTime={value:0};
   material.customProgramCacheKey=()=> 'coastal-tour-water-fade-swell-v3';
