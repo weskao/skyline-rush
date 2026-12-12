@@ -32,6 +32,7 @@ import { VFX_RANGES, vfxLabelKey } from './vfx-settings.ts';
         <label><span data-i18n="vfx.comfortable">Comfort mode</span> <input type="checkbox" data-vfx="comfortable" aria-describedby="settings-comfort-help"></label>
         <small id="settings-comfort-help" class="settings-option-help" data-i18n="vfx.comfortNote">Comfort removes flashes, shake, afterimages and blur. System reduced-motion preferences are always respected.</small>
         <label><span data-i18n="vfx.haptics">Haptic feedback</span> <input type="checkbox" data-vfx="haptics"></label>
+        <label><span data-i18n="cinematic.skipAlways">Always skip the pre-race cinematic</span> <input id="always-skip-race-prelude" type="checkbox"></label>
       </section>
       <details class="vfx-tuning"><summary data-i18n="vfx.tuning">Fine tuning</summary><label v-for="([label, min, max, step], key) in VFX_RANGES" class="vfx-range"><span :data-i18n="vfxLabelKey(key)">{{ label }}</span><output :for="`vfx-${key}`"></output><input :id="`vfx-${key}`" :aria-label="String(label)" :data-i18n-aria-label="vfxLabelKey(key)" :data-vfx="key" type="range" :min="min" :max="max" :step="step"></label></details>
       <HudSettings />

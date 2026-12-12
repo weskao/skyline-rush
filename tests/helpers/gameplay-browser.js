@@ -66,8 +66,11 @@ export const seedHeroCar = async page => {
 };
 /** MODEL_MANIFEST id those matrices must see on the car: the equipped car's GLB. */
 export const HERO_MODEL = (process.env.HERO_CAR && CARS[process.env.HERO_CAR]?.model) || CARS.roadster.model;
-/** MODEL_MANIFEST id of the GLB dressing the main scene's player car, or null while it is procedural. */
-export const dressedAs = page => page.evaluate(() => window.gameScene.player.children.find(part => part.userData.garageModel)?.userData.garageModel ?? null);
+/** GLB id, null for a procedural car, or undefined before the scene mounts after navigation. */
+export const dressedAs = page => page.evaluate(() => {
+  if (!window.gameScene) return undefined;
+  return window.gameScene.player.children.find(part => part.userData.garageModel)?.userData.garageModel ?? null;
+});
 
 // GLB roots in the main Home/race scene (Coming Soon and Garage stages have their own scenes),
 // compiled shader programs, and the hosts currently dressed (`#world[data-garage-model-instances]`).

@@ -1,18 +1,24 @@
-import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRiverbank } from './taipei-riverbank.ts';
+import { placeWorldTourLandmarks, syncCoastalSeaArch } from './world-tour-landmark-placement.js';
+import { filterTourDetailPlan } from './world-tour-detail-plan.js';
+import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRaceRoadside } from './taipei-race-roadside.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
 import { trackPoint, trackFrame } from './track-paths.ts';
+import { createCoastalTourWater } from './coastal-tour-water.ts';
+export { usesUnifiedCoastalSea } from './coastal-tour-water.ts';
+import { COASTAL_SEA_LEVEL } from './coastal-waterline.ts';
 import { ROAD_UV_METRES, roadRibbon } from './geometry.ts';
 import { createTokyoScenery } from './tokyo-scenery.ts';
 import { createTokyoShortcutRoad } from './tokyo-shortcut-road.ts';
 import { isTokyoLandmarkDistrict } from './tokyo-layout.ts'; import { tokyoSolids } from './tokyo-rail-bridge.ts';
 import { createTokyoCrosswalk, createTokyoPavingTile } from './tokyo-street.ts';
 import { createTokyoLanePaint } from './tokyo-lane-paint.ts';
-import { placeWorldTourLaneMarks } from './world-tour-details.js'; import { setAtlasRoadSurface } from './track-atlas-surface.ts';
-import { makeLandmark } from './world-tour-landmarks.js';
-import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, propParts, clearOfRoad, DETAIL_KINDS, detailSetPlan, PROP_REACH, tokyoPropsApart } from './world-tour-scenery.js';
+import { appendWorldTourDetailMarks, placeWorldTourLaneMarks, placeWorldTourRoadEdges, WORLD_TOUR_DETAIL_MARK_SLOTS } from './world-tour-details.js'; import { setAtlasRoadSurface } from './track-atlas-surface.ts';
+import { makeLandmark, updateWorldTourHeroVisibility } from './world-tour-landmarks.js';
+import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, clearOfRoad, DETAIL_KINDS, detailSetPlan, tokyoPropsApart } from './world-tour-scenery.js';
+import { solidParts } from './world-tour-solid-parts.js';
 import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldTourMotion } from './world-tour-motion.js';
-import { batchStaticChunk, poolStaticChunks, releaseStaticPool, mergeStaticMeshes } from './world-tour-batching.ts';
+import { batchStaticChunk, poolStaticChunks, releaseStaticPool, taipeiOpeningPoolBucket, mergeStaticMeshes } from './world-tour-batching.ts';
 import { buildShaderRack } from './world-tour-shader-rack.ts'; import { tokyoRoadDecalMesh } from './tokyo-road-decals.ts';
 import { createTokyoRoadMarkingMaterial, tokyoRoadMarkingMesh } from './tokyo-road-markings.ts';
 import { createEndlessObstacleWindow } from './endless-world-tour-window.js'; import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
@@ -60,21 +66,8 @@ export function landmarkSafePlan(id,chunk,low=false,endless=false){
   });
 }
 
-// Prop parts within reach of the car (lateral, along-road distance and height
-// relative to the road), so scenery that reaches into the road is solid.
-function solidParts(id,item){
-  const rise=terrainHeight(id,item.distance,item.side,item.offset),parts=[];
-  for(const b of propParts(item.kind)){
-    const left=item.side*item.offset+b.min.x*item.size,right=item.side*item.offset+b.max.x*item.size;
-    if(right>-PROP_REACH&&left<PROP_REACH)parts.push({from:item.distance-b.max.z*item.size,to:item.distance-b.min.z*item.size,
-      left,right,bottom:rise+b.min.y*item.size,top:rise+b.max.y*item.size,kind:item.kind});
-  }
-  return parts;
-}
-// LOD drops decorative props, never obstacles that are solid in the road.
-export function detailPlan(id,chunk,quality=false,endless=false){
-  const items=landmarkSafePlan(id,chunk,false,endless),slots=quality===true||quality==='low'?2:quality==='medium'?3:4;
-  return slots===4?items:items.filter(item=>item.slot<slots||solidParts(id,item).length);
+export function detailPlan(id,chunk,quality=false,endless=false,finiteVisual=!endless){
+  return filterTourDetailPlan(id,landmarkSafePlan(id,chunk,false,endless),quality,finiteVisual,solidParts);
 }
 // Every solid part on a World Tour road, sorted by distance; static per track, so cached for good.
 const obstacleCache=new Map();
@@ -107,7 +100,7 @@ export function createWorldTourScene(scene,vehicles){
   let pavingTile=null, taipeiPavingTile=null;
   const shoulders=new THREE.InstancedMesh(cube,shoulderMat,ROWS*2);
   shoulders.name='World Tour sidewalk';
-  const laneMarks=new THREE.InstancedMesh(cube,stripeMat,ROWS*3);
+  const laneMarks=new THREE.InstancedMesh(cube,stripeMat,ROWS*3+WORLD_TOUR_DETAIL_MARK_SLOTS);
   const skyline=new THREE.InstancedMesh(cube,architectureMat,94);
   const windows=new THREE.InstancedMesh(cube,windowMat,94*3);
   const terrain=new THREE.InstancedMesh(cone,terrainMat,92);
@@ -115,11 +108,8 @@ export function createWorldTourScene(scene,vehicles){
   for(const mesh of [roadEdges,shoulders,laneMarks,skyline,windows,terrain,asteroids]){
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;group.add(mesh);
   }
-  const water=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),new THREE.MeshStandardMaterial({
-    color:'#376d7b',transparent:true,opacity:.75,metalness:.04,roughness:.86,depthWrite:false,
-    side:THREE.DoubleSide,
-  }));
-  water.rotation.x=-Math.PI/2;group.add(water);
+  const {mesh:water,style:styleWater}=createCoastalTourWater();
+  group.add(water);
   const starPos=new Float32Array(1200*3);
   for(let i=0;i<1200;i++){
     starPos[i*3]=((seeded(i*31)-.5)*3000);
@@ -132,7 +122,7 @@ export function createWorldTourScene(scene,vehicles){
   stars.frustumCulled=false;group.add(stars);
 
   const heroGroup=new THREE.Group();group.add(heroGroup);
-  const sceneryLayer=new THREE.Group();sceneryLayer.name='Distance-anchored continuous scenery';group.add(sceneryLayer);const taipeiRiverbank=createTaipeiRiverbank(sceneryLayer);
+  const sceneryLayer=new THREE.Group();sceneryLayer.name='Distance-anchored continuous scenery';group.add(sceneryLayer);const taipeiRiverbank=createTaipeiRaceRoadside(sceneryLayer,group);
   let tokyo = null, branchRoad = null, marks = null, paintAtlas = null;
   function detachTokyo() {
     tokyo?.detach();
@@ -168,30 +158,35 @@ export function createWorldTourScene(scene,vehicles){
       if(chunks.has(index))continue;
       changed=true;
       const chunk=new THREE.Group();chunk.name='world-tour-'+id+'-chunk-'+index;chunk.userData.chunkIndex=index;
-      for(const item of [...detailPlan(id,index,level,true),...detailSetPlan(id,index,level,detailBlocks??=id==='tokyo'?tokyoDetailBlocker(landmarkBlocker(id)):landmarkBlocker(id),true)]){
+      for(const item of [...detailPlan(id,index,level,true,!endlessActive),...detailSetPlan(id,index,level,detailBlocks??=id==='tokyo'?tokyoDetailBlocker(landmarkBlocker(id)):landmarkBlocker(id),true,!endlessActive)]){
         const solid = id === 'tokyo' && solidParts(id, item).length > 0;
         if (tokyo?.active && !solid && (['train', 'rail-viaduct', 'night-shop', 'sign-stack'].includes(item.kind) || tokyoKitBlocks(item, level === 'high'))) continue;
         if (id === 'tokyo' && !endlessActive && !solid && blocksTokyoBranch(item)) continue;
-        const prop = tokyoStreamedProp(kit, tokyo?.active ? tokyo : undefined, id, item, level, !endlessActive);
+        const detailedAlpineProp = id==='alpine' && !endlessActive && level!=='low' &&
+          (item.kind==='rock-cut'||item.kind==='maintenance-hut') && solidParts(id,item).length===0;
+        const prop = detailedAlpineProp ? kit.build(id,item.kind,item.size,true)
+          : tokyoStreamedProp(kit, tokyo?.active ? tokyo : undefined, id, item, level, !endlessActive);
         kit.place(prop,id,item.distance,item.side*item.offset,
-          terrainHeight(id,item.distance,item.side,item.offset));
+          terrainHeight(id,item.distance,item.side,item.offset,level==='low'&&!endlessActive),!endlessActive);
         chunk.add(prop);
       }
-      const earth=kit.terrain(id,index,level==='low',true,tokyo?.active ? level==='medium'?'medium':'high' : null);
+      const earth=kit.terrain(id,index,level==='low',true,tokyo?.active ? level==='medium'?'medium':'high' : null,true,!endlessActive,level);
       if(earth)chunk.add(earth);
       const from = index * SCENERY_CHUNK_METRES, to = from + SCENERY_CHUNK_METRES;
       const flat = marks && tokyo?.active && level !== 'low' && tokyoRoadDecalMesh(marks, from, to);
       const paint = id === 'tokyo' && !endlessActive && paintAtlas && tokyoRoadMarkingMesh(paintAtlas, from, to, !!tokyo?.active);
       if (flat) chunk.add(flat);
       if (paint) chunk.add(paint);
-      chunk.add(tunnelKit.buildChunk(id,index,sections,!!tokyo?.active));
+      chunk.add(tunnelKit.buildChunk(id,index,sections,!!tokyo?.active,level==='low'));
       // One-time static batching keeps every model/material, greatly reducing
       // draw calls while the level streams through the camera.
       const stats=batchStaticChunk(chunk,3,id==='taipei'?60:Infinity);
       chunk.userData.batchStats=stats;
       sceneryLayer.add(chunk);chunks.set(index,chunk);
     }
-    if(changed)pooled=poolStaticChunks(sceneryLayer,chunks.values(),pooled,2,id==='taipei'?60:Infinity);
+    if(changed)pooled=poolStaticChunks(sceneryLayer,chunks.values(),pooled,
+      id==='taipei'&&level==='high'&&!endlessActive ? taipeiOpeningPoolBucket : 2,
+      id==='taipei' ? 60 : Infinity,id==='taipei');
   }
   const boostGroup=new THREE.Group();boostGroup.name='Playable speed tunnel';group.add(boostGroup);
   const portalGeo=new THREE.TorusGeometry(13,0.36,8,48);
@@ -227,7 +222,7 @@ export function createWorldTourScene(scene,vehicles){
   group.add(crosswalk,tokyoPaint.mesh);
 
   const dummy=new THREE.Object3D(),basis=new THREE.Matrix4(),world=new THREE.Vector3();
-  let active=null, heroMaterials=[],cachedOrigin=null,cachedQuality=null,homeId=null,homeOrigin=null,homePoint=null,cachedTunnel=null;
+  let active=null, heroMaterials=[],cachedOrigin=null,cachedQuality=null,homeId=null,homeOrigin=null,homePoint=null,cachedTunnel=null,cachedCosmicPreview=false;
   // One home sample per rebuild origin; callers pass the frame they already hold (its point is the centreline at s).
   const local=(id,s,x=0,y=0,origin=0,f=trackFrame(id,clamped(id,s),endlessActive),c=f.point)=>{
     if(homeId!==id||homeOrigin!==origin){homeId=id;homeOrigin=origin;homePoint=trackPoint(id,clamped(id,origin),endlessActive);}
@@ -247,14 +242,12 @@ export function createWorldTourScene(scene,vehicles){
     for(const hero of heroGroup.children)hero.traverse(o=>{if(o.userData.ownGeometry)o.geometry.dispose();}); // merged landmark buffers
     while(heroGroup.children.length)heroGroup.remove(heroGroup.children[0]);
   };
-  function configure(id){
+  function configure(id, natural=false){
     if(id===active)return;
     clearHeroes();clearChunks();sceneryTrack=null;active=id;
     if (id === 'tokyo') paintAtlas ??= createTokyoRoadMarkingMaterial();
     if (rack) releaseChunk(rack);
-    rack = buildShaderRack(id, kit, tunnelKit, marks, paintAtlas);
-    if (id === 'taipei') rack.add(taipeiRiverbank.shaderSample());
-    sceneryLayer.add(rack);
+    rack = buildShaderRack(id, kit, tunnelKit, marks, paintAtlas, {parent:sceneryLayer,extra:id==='taipei'?taipeiRiverbank.shaderSample():undefined});
     cachedOrigin=null;cachedQuality=null; // theme switch must invalidate world geometry
     const theme=WORLD_THEMES[id];
     roadMat.color.set(ROAD_CHARACTER[id].pavement);
@@ -280,7 +273,7 @@ export function createWorldTourScene(scene,vehicles){
     crosswalk.visible=tokyoPaint.mesh.visible=id==='tokyo';
     roadEdges.visible=laneMarks.visible=!crosswalk.visible;
     for(const item of theme.landmarks){
-      const hero=makeLandmark(item.kind,theme);mergeStaticMeshes(hero); // one draw per landmark material
+      const hero=makeLandmark(natural&&item.kind==='arch'?'coastal-sea-arch':item.kind,theme);mergeStaticMeshes(hero); // one draw per landmark material
       hero.userData.entry=item;
       heroGroup.add(hero);
       hero.traverse(object=>{if(object.isMesh)heroMaterials.push(object.material);});
@@ -308,17 +301,21 @@ export function createWorldTourScene(scene,vehicles){
         road.material = material ?? roadMat; branchRoad?.pave(road.material);
       },
     },
-    update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false,seed=0,liveRace=false){
+    update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false,seed=0,liveRace=false,hasReferencePlanet=false,preview=false){
       if (!Object.hasOwn(WORLD_THEMES, id)) { group.visible = false; return; }
       if(endlessActive!==endless){cachedOrigin=null;homeOrigin=null;clearChunks();}
-      endlessActive=endless; configure(id); setAtlasRoadSurface(roadMat,endless?'':id,quality);group.visible=true;
+      const natural=id==='coastal'&&quality!=='low'&&!endless;
+      endlessActive=endless; configure(id,natural);
+      if(id==='coastal'&&syncCoastalSeaArch(heroGroup,natural,heroMaterials,WORLD_THEMES.coastal))cachedOrigin=null;
+      group.visible=true;
       const theme=WORLD_THEMES[id],low=quality==='low',landscape=theme.prop;
       // The world is authored in camera-relative coordinates. Moving the
       // *entire group* by the centreline delta is exact; regenerating every
       // static InstancedMesh/road vertex each animation frame is not.
       // Before: >1000 CPU transforms + GPU instance-buffer uploads per frame.
       // Now: only when travelling into the next 12 m road sector.
-      const origin=Math.floor(Math.max(0,distance)/STEP)*STEP;
+      const origin=Math.floor(Math.max(0,distance)/STEP)*STEP, start=Math.max(0,origin-160);
+      setAtlasRoadSurface(roadMat,endless?'':id,quality,-1,NaN,id==='coastal'?start:NaN);
       const home=trackPoint(id,origin,endlessActive),current=trackPoint(id,distance,endlessActive);
       group.position.set(home.x-current.x,home.y-current.y,home.z-current.z);
       sceneryLayer.position.set(-home.x,-home.y,-home.z);
@@ -329,10 +326,10 @@ export function createWorldTourScene(scene,vehicles){
       motion.update(id,distance,quality,time,reducedMotion,endless,!!tokyo?.active,seed,tokyo?.hasShopKit);
       if (tokyo?.active) { tokyo.root.position.copy(sceneryLayer.position); tokyo.stream(distance,quality,time,seed,reducedMotion); }
       const tunnel=sections.find(s=>s.type==='boost-tunnel' && Math.abs(distance-(s.from+s.to)/2)<(id==='tokyo'?1300:1500));
-      const rebuild=cachedOrigin!==origin||cachedQuality!==quality||cachedTunnel!==tunnel?.from;
+      const cosmicPreview=id==='cosmic'&&preview;
+      const rebuild=cachedOrigin!==origin||cachedQuality!==quality||cachedTunnel!==tunnel?.from||cachedCosmicPreview!==cosmicPreview;
       if(rebuild){
-        cachedOrigin=origin;cachedQuality=quality;cachedTunnel=tunnel?.from;
-        const start=Math.max(0,origin-160);
+        cachedOrigin=origin;cachedQuality=quality;cachedTunnel=tunnel?.from;cachedCosmicPreview=cosmicPreview;
         for(let i=0;i<=ROWS;i++){
         const s=start+i*STEP,f=drawnFrame(id,s);
         for(let side=0;side<2;side++){
@@ -346,15 +343,10 @@ export function createWorldTourScene(scene,vehicles){
         const hole=sections.some(entry=>entry.type==='gap'&&s+STEP/2>=entry.from&&s+STEP/2<entry.to);
         indices.set(hole?[a,a,a,a,a,a]:[a,a+1,a+2,a+1,a+3,a+2],k);
         const character=ROAD_CHARACTER[id].markings, edgeFrame=drawnFrame(id,s+STEP*.5);
-        for(const side of [-1,1]){
-          const n=i*2+(side===1?1:0);
-          if(roadEdges.visible)instance(roadEdges,n,id,s+STEP*.5,side*11.8,.24,
-            [character==='mountain'?.25:.16,.14,STEP],origin,edgeFrame);
-          instance(shoulders,n,id,s+STEP*.5,side*(id==='taipei'?15.3:13.5),-.22,
-            [id==='taipei'?6.8:character==='orbital'?2.5:3.2,.42,STEP],origin,edgeFrame);
-        }
+        placeWorldTourRoadEdges(roadEdges,shoulders,instance,id,character,i,s+STEP*.5,origin,STEP,edgeFrame,!low&&!endless);
         if(laneMarks.visible)placeWorldTourLaneMarks(laneMarks,instance,id,character,i,s,origin,ROWS,STEP);
       }
+      appendWorldTourDetailMarks(laneMarks,instance,id,start,start+ROWS*STEP,origin,quality,endless);
       if(tokyoPaint.mesh.visible)tokyoPaint.update(start);
       geometry.attributes.position.needsUpdate=geometry.attributes.normal.needsUpdate=geometry.index.needsUpdate=true;
       geometry.attributes.uv.needsUpdate=true;
@@ -362,26 +354,15 @@ export function createWorldTourScene(scene,vehicles){
       // Retired generic roadside box/cone instances are not rendered.
       // Authored, persistent 120m chunks are streamed independently above.
       skyline.count=windows.count=terrain.count=asteroids.count=0;
-      for(const hero of heroGroup.children){
-        const entry=hero.userData.entry;
-        const offset=entry.offset||80;
-        const rise=entry.kind==='lighthouse'?terrainHeight(id,entry.at,entry.side,offset):0;
-        pose(hero,id,entry.at,entry.side*offset,rise,origin);
-        // Optional yaw turns a facade toward the showcase camera's sightline.
-        hero.rotateY(-entry.side*Math.PI*.5+(entry.yaw||0));
-        hero.scale.setScalar(entry.scale||1);
+      placeWorldTourLandmarks(heroGroup,id,pose,origin,!low&&!endless,low&&!endless,!cosmicPreview);
+      if(water.visible)water.position.set(0,COASTAL_SEA_LEVEL-home.y,-450); // Fixed sea level in world coordinates.
       }
-      if(water.visible)water.position.set(0,-33-home.y,-450); // Fixed sea level in world coordinates.
-      }
-      // Visibility updates are cheap and still run for every frame.
-      for(const hero of heroGroup.children){
-        hero.visible=!tokyo?.active&&Math.abs(distance-hero.userData.entry.at)<1900;
-      }
+      updateWorldTourHeroVisibility(heroGroup,distance,time,reducedMotion||low||endless,!!tokyo?.active,hasReferencePlanet);
       water.visible=landscape==='coast';
-      if(water.visible)water.material.opacity=low?.7:.85;
+      if(water.visible)styleWater(low,endless);
       if(stars.visible){
         stars.position.set(0,0,0);stars.geometry.setDrawRange(0,low?400:quality==='medium'?800:Infinity); // Fewer stars on weaker tiers.
-        if(!reducedMotion)stars.rotation.y=Math.sin(time*.015)*.015;
+        stars.rotation.y=reducedMotion?0:Math.sin(time*.015)*.015;
       }
       // Physical driving reward is granted by game.js; portals are only the
       // matching visible markers along the main driving lane.
@@ -426,7 +407,7 @@ export function createWorldTourScene(scene,vehicles){
       }
     },
     landmarks(){return tokyo?.active ? [tokyo.tower] : heroGroup.children;},
-    hide(){group.visible=false;},
+    hide(){group.visible=false;motion.parkAlpineTrain();},
     dispose(){
       branchRoad?.dispose();detachTokyo();motion.dispose();clearHeroes();clearChunks();kit.dispose();tunnelKit.dispose();group.removeFromParent();
       geometry.dispose();roadMat.dispose();glowMat.dispose();architectureMat.dispose();windowMat.dispose();terrainMat.dispose();stripeMat.dispose();shoulderMat.dispose();

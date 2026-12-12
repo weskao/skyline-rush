@@ -67,3 +67,74 @@ number of tiles and two drew one additional existing tile.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-runtime-dust-front.py
 ```
+
+## Editable route layout
+
+`dune-tempest-route-layout.blend` combines the 13.949 km mainline, the course's
+measured branch geometry, and 51 scenery placements using 51
+editable meshes. The 1 open flight gap have no deck across them;
+the gap is marked by an editor-only curve. The file does not
+replace runtime terrain, effects, rendering or gameplay collision.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-route-layout.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/verify-graph-layout.py -- dune-tempest
+```
+
+### Sheltered basin outcrops
+
+`dune-tempest-runtime-basin-outcrops.blend` contains 45 affected game tiles
+with exact height, topology and vertex colors. No additional runtime mesh or
+asset download is needed. Rebuild with:
+
+```sh
+blender -b --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-runtime-dust-front.py -- basin
+```
+
+The 19 streamed sandstone fin meshes now retain distinct wind-polished and
+sheltered mineral hues in `AtlasColor`. Positions and faces are unchanged.
+Reopen the portable composition and verify the exact race placements,
+triangle sequence and vertex palette:
+
+```sh
+blender -b assets-src/track-atlas-dune-tempest/dune-tempest-route-layout.blend \
+  -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/verify-runtime-fins.py
+```
+
+### All world-space terrain tiles
+
+The portable route contains the original 205 terrain tiles from the game.
+The new archive `dune-tempest-runtime-terrain.blend` adds only the 103
+outstanding tiles. It leaves the existing windward, wind-eroded descent
+and sheltered basin tiles separately editable, without duplicating any.
+Fine sand shader effects and live dust remain in the game.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-runtime-dust-front.py -- remaining
+python3 assets-src/verify-track-atlas-layouts.py --runtime dune-tempest
+```
+
+### Full native road and flight-pad shapes
+
+`dune-tempest-runtime-pavement.blend` brings in the actual 400 m gameplay
+ribbons, shoulders, only the two solid landing/takeoff pads and the 680 m
+finish runway. Fifty-six road marks share one mesh, and both runway rails
+share another. Route covers keep the flight gap physically open. Sand and
+weathered pavement carry their current base colors and UVs; the running
+shader is not baked into the assembly.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-runtime-pavement.py
+python3 assets-src/verify-track-atlas-layouts.py --runtime dune-tempest
+```
+
+### Four actual course landmarks
+
+`dune-tempest-runtime-arches.blend` retains each ring or arch and its stone
+legs as one editable mesh in its exact world pose, using one shared stone
+material. It does not replace any cave, route geometry or collision shape.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-runtime-arches.py
+python3 assets-src/verify-track-atlas-layouts.py --runtime dune-tempest
+```

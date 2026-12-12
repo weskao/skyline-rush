@@ -35,3 +35,109 @@ game frames had unchanged draws and +258 triangles in the existing terrain.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-waterfall-gorge.py
 ```
+
+## Roadside rain drains
+`monsoon-runtime-rain-drains.blend` captures 18 editable cross-section pieces
+(2,650 triangles) from six runtime windows. The ground material and index
+buffer are shared with the existing shoulder; live Low excludes the drain
+indices without reconstructing the visible terrain. No collider is added.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-drains.py
+```
+
+## Runtime forest silhouette
+`monsoon-runtime-canopy.blend` stores the three editable unit templates, with
+runtime colors and normals. World transforms and individual tones are applied
+by the existing forest instancing. This adds neither a mesh batch nor a
+triangle to the forest, and lowering quality still adjusts instance count
+without rebuilding or uploading tree data.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-canopy.py
+```
+
+## Editable route layout
+
+`monsoon-ruins-route-layout.blend` collects the 12.562 km measured race alignment,
+three shortcut guides or deck footprints and 541 scene objects using 297 editable
+mesh datablocks. It is a portable authoring file, not a browser download.
+Animated trees, real-time effects and physics still belong to the game.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-route-layout.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/verify-measured-layout.py -- monsoon-ruins
+```
+
+### Skybridge basalt shelves
+
+`monsoon-runtime-skybridge-outcrops.blend` preserves the five rock meshes
+baked into the outdoor side of the runtime terrain. The world placements and
+vertex colors come from the game; the archive adds no runtime asset download.
+
+```sh
+blender -b --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-skybridge-outcrops.py
+```
+
+### Whole-route valley banks
+
+`monsoon-runtime-valley.blend` contains 118 independently editable banks
+(33,624 faces) with shared material and game vertex colors. Continuous
+mileage groups include the finish runout. The separate rock shelves, rain
+drains, ferns and entrance pieces stay in their own collections.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-valley.py
+blender -b assets-src/track-atlas-monsoon-ruins/monsoon-ruins-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/verify-runtime-valley.py
+```
+
+### Continuous mud road and shortcut decks
+
+`monsoon-runtime-pavement.blend` exports 59 exact mud ribbons with their
+world transforms and the wet-film UV coordinate (metres along the route),
+including the actual game runout. Two visible solid decks are separate
+editable meshes. Kilometer and flight corridors stay as wire guides;
+the remaining corridor is not presented as a solid shortcut. Rain and
+runtime wet film are not baked into the Blender material.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-pavement.py
+blender -b assets-src/track-atlas-monsoon-ruins/monsoon-ruins-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/verify-runtime-pavement.py
+```
+
+### Whole-route forest placement controls
+
+Three point meshes preserve 5,017 stored trunk, canopy and crown positions
+each. Geometry Nodes connect them to three shared native templates; edit points
+or the scale/rotation attributes without splitting the trees into individual
+objects. Runtime tint is saved on each point for further authoring; the static
+preview uses the base template tint. Runtime quality/culling is not baked.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-forest.py
+blender -b assets-src/track-atlas-monsoon-ruins/monsoon-ruins-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/verify-runtime-forest.py
+```
+
+### Carved entry portals
+
+`monsoon-runtime-entry-portals.blend` contains the four roadside ruins
+at 144, 538, 806 and 1,310 m. The blocks, recessed lintels, vertex colors
+and buried footings are the actual geometry from the existing bank draw.
+The race applies its damp-ground shader separately.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-entry-portals.py
+blender -b assets-src/track-atlas-monsoon-ruins/monsoon-ruins-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/verify-runtime-entry-portals.py
+```
+
+### River and puddle surfaces
+
+`monsoon-runtime-water.blend` adds the ten original river ribbons and six
+puddles in their exact world positions. The six puddles share one editable
+mesh and all water pieces share one material. This is a still preview;
+screen-space reflection, rain animation and sorting are not simulated.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-water.py
+python3 assets-src/verify-track-atlas-layouts.py --runtime monsoon-ruins
+```

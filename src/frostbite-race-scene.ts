@@ -1,12 +1,18 @@
+import { addFrostbiteGlacierFascia } from './courses/frostbite-glacier-fascia.ts';
 import * as THREE from 'three';
 import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { FROSTBITE_CANYON_GRAPH as graph, FROSTBITE_SEED } from './courses/frostbite-canyon.ts';
 import { FROSTBITE_SPAN, FROSTBITE_TRACK, frostbiteFrame, frostbiteLeg } from './courses/frostbite-race.ts';
 import { frostbiteBasinDrift } from './courses/frostbite-basin-drift.ts';
+import { bakeFrostbiteBasinIce, buildFrostbiteBasinIce } from './courses/frostbite-basin-ice.ts';
+import { bakeFrostbiteShoulderAnchors, buildFrostbiteShoulderAnchors } from './courses/frostbite-shoulder-anchors.ts';
+import { createFrostbiteReflectorWindow } from './courses/frostbite-reflector-window.ts';
+import { animateFrostbiteMist } from './courses/frostbite-mist-flow.ts';
 import { addFrostbiteRoadIce } from './courses/frostbite-road-ice.ts';
+import { bakeFrostbiteCliffTerraces,buildFrostbiteCliffTerraces } from './courses/frostbite-cliff-terraces.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 import { buildFrostbiteSentinelRidges } from './courses/frostbite-sentinel-ridges.ts';
-import { bakeFrostbiteWaterfall, buildFrostbiteWaterfall } from './courses/frostbite-waterfall.ts';
+import { bakeFrostbiteWaterfall, buildFrostbiteWaterfall, frostbiteWaterfallStrata, markFrostbiteSlopeStrata } from './courses/frostbite-waterfall.ts';
 import { routeLength } from './course-route-frame.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { DECK_DEPTH } from './road-falls.ts';
@@ -130,13 +136,14 @@ function nearestRoad(x: number, z: number, from: number, to: number): number {
   return best;
 }
 
-function shortcutStructure(section: TrackSection, height: (x: number, z: number) => number, deckMaterial: THREE.Material, hazard: THREE.Material): THREE.Group {
+function shortcutStructure(section: TrackSection, height: (x: number, z: number) => number, deckMaterial: THREE.Material, hazard: THREE.Material, iceStrength:{value:number}): THREE.Group {
   const style = STYLES[frostbiteLeg((section.from + section.to) / 2).edgeId], kit = KIT[style];
   const { from, to } = section, x = section.x!, top = section.altitude! - SHORTCUT_TOLERANCE, under = top - DECK_DEPTH, span = !!section.span;
   const at = (s: number) => frostbiteFrame(s, span), put = (s: number, lateral: number, y: number, size: [number, number, number]) => matrixAt(s, lateral, y, size, span);
   const side = Math.sign(x), lateral = side * SUPPORT_LATERAL;
   const root = new THREE.Group(); root.name = style;
   const rail = new THREE.MeshStandardMaterial({ color: kit.rail, emissive: kit.rail, emissiveIntensity: kit.glow * .4, roughness: .35, metalness: .2 });
+  if(style==='glacier-ridge')addFrostbiteGlacierFascia(rail,iceStrength);
   const deck = empty(), rails = empty();
   extrude(deck, from, to, box(x - SHORTCUT_HALF_WIDTH, x + SHORTCUT_HALF_WIDTH, under, top), undefined, undefined, at);
   for (const edge of [x - SHORTCUT_HALF_WIDTH, x + SHORTCUT_HALF_WIDTH]) extrude(rails, from, to, box(edge - .3, edge + .3, under - .05, top + .35), undefined, undefined, at);
@@ -226,7 +233,25 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     chunks.push({ group: chunk, x: c.x, z: c.z, radius: CHUNK / 2 });
     group.add(chunk);
   }
+  const runoutReflectors: THREE.Vector3[]=[];
+  for(let extra=24;extra<=216;extra+=24){
+    const f=frameAt(LENGTH+extra);
+    for(const side of [-1,1]){
+      const p=new THREE.Vector3(f.point.x,f.point.y,f.point.z);
+      p.addScaledVector(new THREE.Vector3(...f.right),side*(ROAD_HALF+1.2));
+      p.addScaledVector(new THREE.Vector3(...f.up),.45);
+      runoutReflectors.push(p);
+    }
+  }
+  const reflectors = edgeReflectors(graph,graph.groundRoute.map(id=>({id,from:0,to:routeLength(graph,id)})),
+    ROAD_HALF,24,runoutReflectors);
+  const updateReflectors=createFrostbiteReflectorWindow(reflectors);
+  const shoulderAnchors=buildFrostbiteShoulderAnchors(TILE,reflectors,ROAD_HALF+1.2,height);
   const waterfall = buildFrostbiteWaterfall(TILE, height);
+  const strataTiles: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[] = [];
+  const waterfallMaterial = frostbiteWaterfallStrata(materials.terrain);
+  const basinIce = buildFrostbiteBasinIce(TILE,(x,z,y)=>height(x,z,y)+frostbiteBasinDrift(x,z));
+  const cliffTerraces = buildFrostbiteCliffTerraces(TILE,(x,z,y)=>height(x,z,y)+frostbiteBasinDrift(x,z));
   for (const [tile, fallbackY] of terrainTiles()) {
     const [tx, tz] = tile.split(',').map(Number), x0 = tx * TILE, z0 = tz * TILE, n = TILE / CELL;
     const plane = new THREE.PlaneGeometry(TILE, TILE, n, n).rotateX(-Math.PI / 2).translate(x0 + TILE / 2, 0, z0 + TILE / 2);
@@ -236,13 +261,19 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
       position.setY(i,height(x,z,fallbackY)+frostbiteBasinDrift(x,z));
     }
     plane.computeVertexNormals(); paintGlacier(plane);
-    const detail = waterfall.get(tile);
-    const terrain = detail ? bakeFrostbiteWaterfall(plane, detail) : plane;
+    const detail = waterfall.get(tile), ice = basinIce.get(tile), cliffs = cliffTerraces.get(tile);
+    if (cliffs) markFrostbiteSlopeStrata(plane);
+    const base = detail ? bakeFrostbiteWaterfall(plane, detail) : plane;
+    const banks = ice ? bakeFrostbiteBasinIce(base,ice) : base;
+    const terraces = cliffs ? bakeFrostbiteCliffTerraces(banks,cliffs) : banks;
+    const anchors = shoulderAnchors.get(tile);
+    const terrain = anchors ? bakeFrostbiteShoulderAnchors(terraces,anchors) : terraces;
     terrain.computeBoundingSphere();
     const mesh = new THREE.Mesh(terrain, materials.terrain), chunk = new THREE.Group();
+    if (detail || cliffs) strataTiles.push(mesh);
     mesh.name = 'canyon-terrain'; chunk.name = `frostbite-tile-${tile}`; chunk.add(mesh);
     const x = x0 + TILE / 2, z = z0 + TILE / 2, bounds = terrain.boundingSphere!;
-    const radius = detail ? bounds.radius + Math.hypot(bounds.center.x - x, bounds.center.z - z) : TILE * Math.SQRT1_2;
+    const radius = detail || ice || cliffs ? bounds.radius + Math.hypot(bounds.center.x - x, bounds.center.z - z) : TILE * Math.SQRT1_2;
     chunks.push({ group: chunk, x, z, radius });
     group.add(chunk);
   }
@@ -251,7 +282,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   const shortcuts = FROSTBITE_TRACK.sections.filter(s => s.type === 'shortcut');
   const structures = new THREE.Group(); structures.name = 'shortcut-structures';
   for (const s of shortcuts) {
-    const root = shortcutStructure(s, height, materials.deck, materials.hazard), c = frameAt((s.from + s.to) / 2).point;
+    const root = shortcutStructure(s, height, materials.deck, materials.hazard, iceStrength), c = frameAt((s.from + s.to) / 2).point;
     structures.add(root);
     chunks.push({ group: root, x: c.x, z: c.z, radius: (s.to - s.from) / 2 + 20 }); // culled like the road chunks
   }
@@ -275,7 +306,6 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   const arch = iceArch(graph, ground, 'glacier-gate', 150, 42);
   const crystals = crystalField(graph, ground, seed, graph.groundRoute.map((edgeId, i) =>
     ({ edgeId, from: 30, to: routeLength(graph, edgeId) - 30, side: i % 2 ? 1 : -1 })));
-  const reflectors = edgeReflectors(graph, graph.groundRoute.map(id => ({ id, from: 0, to: routeLength(graph, id) })), ROAD_HALF, 24);
   group.add(arch, crystals, reflectors);
   // Rift chasm mist under the span, beside the lower road (sheet inner edge 17 m out, ROAD_HALF is 12).
   const { from, to } = FROSTBITE_SPAN, mist = chasmMist(Array.from({ length: 6 }, (_, i) => {
@@ -283,29 +313,42 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     return { point: [f.point.x, f.point.y, f.point.z], right: f.right, lift: 4 + (i % 2) * 2 };
   }), 40);
   const mid = frostbiteFrame((from + to) / 2).point;
+  const updateMist = animateFrostbiteMist((mist.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>).material);
   chunks.push({ group: mist, x: mid.x, z: mid.z, radius: (to - from) / 2 + 60 });
   group.add(mist);
   for (const chunk of chunks) skipHiddenMatrixWork(chunk.group); // culled chunks + parked scene: no hidden matrix work
   scene.add(skipHiddenMatrixWork(group));
+  let disposed = false, strataEnabled = false;
 
   return {
     group,
-    update(distance: number,quality: VfxQuality = 'medium'): void {
+    update(distance: number,quality: VfxQuality = 'medium',time = 0,reducedMotion = false): void {
+      if (disposed) return;
       iceStrength.value = quality === 'low' ? 0 : 1;
+      if (strataEnabled !== (quality !== 'low')) {
+        strataEnabled = quality !== 'low';
+        for (const mesh of strataTiles) mesh.material = strataEnabled ? waterfallMaterial : materials.terrain;
+      }
       const { point: p, forward: f } = frostbiteFrame(distance);
       group.visible = true;
       group.position.set(-p.x, -p.y, -p.z);
+      updateReflectors(p.x,p.z);
       // Chase camera only: drop pieces fogged out or wholly behind the car (cheap: ~70 checks per frame).
       for (const c of chunks) {
         const dx = c.x - p.x, dz = c.z - p.z;
         c.group.visible = Math.hypot(dx, dz) < VIEW_RADIUS + c.radius && dx * f[0] + dz * f[2] > -BEHIND - c.radius;
       }
+      updateMist(time,mist.visible && quality!=='low' && !reducedMotion);
     },
     hide(): void { group.visible = false; },
     dispose(): void {
+      if (disposed) return;
+      disposed = true;
+      group.visible = false;
       group.removeFromParent();
-      const geometries = new Set<THREE.BufferGeometry>(), owned = new Set<THREE.Material>();
+      const geometries = new Set<THREE.BufferGeometry>(), owned = new Set<THREE.Material>([waterfallMaterial]);
       group.traverse(object => {
+        if (object instanceof THREE.InstancedMesh) object.dispose();
         if (object instanceof THREE.Mesh) { geometries.add(object.geometry); for (const m of [object.material].flat()) owned.add(m); }
       });
       geometries.forEach(g => g.dispose()); owned.forEach(m => m.dispose());

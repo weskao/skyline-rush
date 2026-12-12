@@ -8,13 +8,14 @@ test('Tokyo train audio is spatial, attenuated by distance and fades to silence 
   await page.route(url, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Audio verification</title>' }));
   await page.goto(url);
   const levels = await page.evaluate(async () => {
-    const { createNoiseBuffer, createTrainNoise } = await import('/src/audio-noise.ts');
+    const { createNoiseBuffer } = await import('/src/audio-noise.ts');
+    const { createTrainVoice } = await import('/src/tokyo-train-voice.ts');
     const { createParamMixer, writeEngineParams } = await import('/src/audio-engine-mix.ts');
     const { TOKYO_TRAIN, tokyoRailLateral } = await import('/src/tokyo-layout.ts');
     const { tokyoTrainState } = await import('/src/tokyo-train-motion.ts');
     const sampleRate = 48000, seconds = 4;
     const context = new OfflineAudioContext(2, sampleRate * seconds, sampleRate);
-    const train = createTrainNoise(context, createNoiseBuffer(context), context.destination);
+    const train = createTrainVoice(context, createNoiseBuffer(context), context.destination);
     const nodes = {
       oscillator: context.createOscillator(), filter: context.createBiquadFilter(),
       gain: context.createGain(), thrustGain: context.createGain(), windGain: context.createGain(),
@@ -34,18 +35,26 @@ test('Tokyo train audio is spatial, attenuated by distance and fades to silence 
       writeEngineParams(mixer, nodes, player, phase === 'racing', false, 0, 0, time, race);
     }
     const pcm = await context.startRendering();
-    return Array.from({ length: seconds }, (_, i) => [0, 1].map(channel => {
-      const data = pcm.getChannelData(channel);
-      let power = 0;
+    const [l, r] = [pcm.getChannelData(0), pcm.getChannelData(1)];
+    return Array.from({ length: seconds }, (_, i) => {
       const from = Math.floor((i + .8) * sampleRate), to = Math.floor((i + .98) * sampleRate);
-      for (let j = from; j < to; j++) power += data[j] ** 2;
-      return Math.sqrt(power / (to - from));
-    }));
+      const rms = (data, high) => { let p = 0; for (let j = from; j < to; j++) p += (high ? data[j] - data[j - 1] : data[j]) ** 2; return Math.sqrt(p / (to - from)); };
+      // Interaural lag (samples, ±1 ms): positive when the left ear hears it first.
+      let lag = 0, best = -Infinity;
+      for (let k = -48; k <= 48; k++) { let c = 0; for (let j = from + 48; j < to - 48; j++) c += l[j] * r[j + k]; if (c > best) { best = c; lag = k; } }
+      return { broad: [rms(l), rms(r)], high: [rms(l, true), rms(r, true)], lag };
+    });
   });
   const [left, right, far, quiet] = levels;
-  expect(left[0]).toBeGreaterThan(.001);
-  expect(left[0]).toBeGreaterThan(left[1] * 2);
-  expect(right[1]).toBeGreaterThan(right[0] * 2);
-  expect(Math.hypot(...far)).toBeLessThan(Math.hypot(...right) * .25);
-  expect(Math.hypot(...quiet)).toBeLessThan(Math.hypot(...right) * .01);
+  expect(left.broad[0]).toBeGreaterThan(.001);
+  // HRTF localizes as a head does: the near ear is louder overall, much louder in the highs (rail texture), and
+  // hears it first. Low rumble wraps round the head, so the broadband difference is smaller than an equal-power pan's.
+  expect(left.broad[0]).toBeGreaterThan(left.broad[1] * 1.2);
+  expect(right.broad[1]).toBeGreaterThan(right.broad[0] * 1.2);
+  expect(left.high[0]).toBeGreaterThan(left.high[1] * 2);
+  expect(right.high[1]).toBeGreaterThan(right.high[0] * 2);
+  expect(left.lag).toBeGreaterThan(0);
+  expect(right.lag).toBeLessThan(0);
+  expect(Math.hypot(...far.broad)).toBeLessThan(Math.hypot(...right.broad) * .25);
+  expect(Math.hypot(...quiet.broad)).toBeLessThan(Math.hypot(...right.broad) * .01);
 });

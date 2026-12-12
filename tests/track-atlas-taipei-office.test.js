@@ -50,3 +50,42 @@ test('the larger office arcade keeps five opaque material draws and does not app
     assert.equal(roadObstacles('taipei').length,41);
   } finally { tour.dispose(); }
 });
+
+test('the office flag is secured above the tower and uses the existing three colour batches', () => {
+  const office=makeLandmark('office');
+  office.updateMatrixWorld(true);
+  const pole=office.getObjectByName('taipei-office-flagpole');
+  const field=office.getObjectByName('taipei-office-flag-field');
+  const canton=office.getObjectByName('taipei-office-flag-canton');
+  const sun=office.getObjectByName('taipei-office-flag-sun');
+  assert.ok(pole&&field&&canton&&sun,'the rooftop silhouette has a pole, cloth, canton and white sun');
+  const [poleBounds,clothBounds,cantonBounds,sunBounds]=[pole,field,canton,sun].map(mesh=>new Box3().setFromObject(mesh));
+  assert.ok(poleBounds.min.y<68.51&&poleBounds.max.y>=clothBounds.max.y);
+  assert.ok(clothBounds.min.y>70&&clothBounds.max.x-poleBounds.max.x<7);
+  assert.ok(Math.abs(clothBounds.min.x-poleBounds.max.x)<.08,'the cloth starts at the mast');
+  assert.ok(cantonBounds.max.x<=clothBounds.getCenter(new Vector3()).x+.01&&cantonBounds.min.y>clothBounds.getCenter(new Vector3()).y-.2);
+  assert.ok(cantonBounds.min.x<sunBounds.min.x&&cantonBounds.max.x>sunBounds.max.x&&
+    cantonBounds.min.y<sunBounds.min.y&&cantonBounds.max.y>sunBounds.max.y);
+  const correctBatch=(mesh,name)=>assert.ok(office.children.some(child=>!child.name.startsWith('taipei-office-flag')
+    && child.material===mesh.material),name);
+  correctBatch(field,'reuse existing red brick material');
+  correctBatch(canton,'reuse existing navy material');
+  correctBatch(sun,'reuse existing limestone material');
+});
+
+test('the tower flag advances only during normal medium/high motion and does not move a landmark batch', () => {
+  const scene=new Scene(), tour=createWorldTourScene(scene), sections=RACE_TRACKS.taipei.sections;
+  try {
+    tour.update('taipei',1320,'high',sections,1.2);
+    const office=tour.landmarks().find(hero=>hero.userData.entry.kind==='office');
+    const phase=office.userData.officeFlagTime, transforms=office.children.map(mesh=>mesh.matrix.toArray());
+    assert.equal(phase.value,1.2);
+    tour.update('taipei',1320,'medium',sections,5.5);
+    assert.equal(phase.value,5.5);
+    tour.update('taipei',1320,'medium',sections,13,true);
+    assert.equal(phase.value,0,'reduced motion returns to the exact editable still pose');
+    tour.update('taipei',1320,'low',sections,15);
+    assert.equal(phase.value,0,'Low does not animate the cloth');
+    assert.deepEqual(office.children.map(mesh=>mesh.matrix.toArray()),transforms);
+  } finally {tour.dispose();}
+});

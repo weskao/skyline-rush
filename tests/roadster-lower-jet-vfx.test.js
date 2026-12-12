@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { addRoadsterDiffuserGate, createRoadsterRearEffects } from '../src/roadster-diffuser-gate.js';
 import { createRoadsterLowerJetVfx } from '../src/roadster-lower-jet-vfx.ts';
+import profile from '../assets-src/cars/roadster2/lower-outlet-photo-profile.json' with { type: 'json' };
 import { hasExplicitGaragePreviewTier, setGaragePreviewTier } from '../src/garage-preview-tier.ts';
 
 function setup() {
@@ -90,51 +91,73 @@ test('only an explicit tier choice enables the Studio extension (default upper d
   assert.match(aero, /car\.boosting, car\.nitroTime > 0/);
 });
 
-test('the rear gate opens with elapsed time at speed, with hysteresis and no passive jet draw', () => {
+const { recess, procedural: { slide } } = profile.gate;
+function rearGate() {
+  const vehicle = new THREE.Group(), local = new THREE.Group();
+  addRoadsterDiffuserGate(vehicle);
+  const [left, right] = ['diffuser_gate_l', 'diffuser_gate_r'].map(name => vehicle.getObjectByName(name));
+  const rest = right.position.clone(), restLeft = left.position.x;
+  assert.equal(restLeft, -rest.x, 'the pairs rest mirrored about the centreline');
+  // [sideways travel of the right pair, how far both pairs sit behind the frame]
+  const pose = () => {
+    assert.ok(Math.abs(left.position.x - restLeft + right.position.x - rest.x) < 1e-12, 'the pairs mirror each other');
+    assert.equal(left.position.z, right.position.z);
+    assert.equal(right.position.y, rest.y);
+    assert.equal(vehicle.getObjectByName('diffuser_gate').rotation.x, 0, 'nothing hinges');
+    return [right.position.x - rest.x, rest.z - right.position.z];
+  };
+  return { local, pose, rear: createRoadsterRearEffects(vehicle, local) };
+}
+const near = (value, target) => Math.abs(value - target) < 1e-9;
+
+test('the rear gate leaves drop in, then slide apart with elapsed time at speed, with hysteresis and no passive jet draw', () => {
   for (const fps of [30, 60, 120]) {
-    const vehicle = new THREE.Group(), local = new THREE.Group();
-    addRoadsterDiffuserGate(vehicle);
-    const gate = vehicle.getObjectByName('diffuser_gate');
-    const rear = createRoadsterRearEffects(vehicle, local);
+    const { local, pose, rear } = rearGate();
     const step = (frames, speed) => {
       for (let i = 0; i < frames; i++) rear.update(1 / fps, true, true, speed, false, false, false);
     };
     step(fps, 54);
-    assert.equal(Math.abs(gate.rotation.x), 0, 'below 200 km/h from closed');
-    step(fps / 6, 56);
-    assert.ok(gate.rotation.x < -.8 && gate.rotation.x > -.9, 'same partial pose at equal elapsed time');
+    assert.deepEqual(pose(), [0, 0], 'below 200 km/h from closed');
+    step(fps / 15, 56);
+    let [out, back] = pose();
+    assert.ok(out === 0 && back > 0 && back < recess, 'the leaves unlatch inward before they move sideways');
+    step(fps / 6 - fps / 15, 56);
+    [out, back] = pose();
+    assert.ok(near(back, recess) && out > slide * .04 && out < slide * .12, 'same partial pose at equal elapsed time');
     step(fps, 52);
     rear.update(0, false, false, 52, false, false, false);
     step(fps, 52);
-    assert.equal(gate.rotation.x, -1.48, 'remains open in the 180–200 km/h band');
+    [out, back] = pose();
+    assert.ok(near(out, slide) && near(back, recess), 'remains open in the 180–200 km/h band');
     assert.equal(local.children[0].visible, false, 'speed alone does not fire the jets');
     step(fps, 49);
-    assert.equal(Math.abs(gate.rotation.x), 0);
+    assert.deepEqual(pose(), [0, 0]);
   }
 });
 
 test('the lower jets wait for the gate and finish fading before it closes', () => {
-  const vehicle = new THREE.Group(), local = new THREE.Group();
-  addRoadsterDiffuserGate(vehicle);
-  const gate = vehicle.getObjectByName('diffuser_gate');
-  const rear = createRoadsterRearEffects(vehicle, local);
+  const { local, pose, rear } = rearGate();
   const jet = local.children[0];
   const frame = (boost, calm = false) => rear.update(1 / 60, !calm, true, 0, calm, boost, false);
   frame(true);
-  assert.ok(gate.rotation.x < 0 && !jet.visible);
+  assert.ok(pose()[1] > 0 && !jet.visible);
+  for (let i = 0; i < 12; i++) frame(true);
+  assert.ok(pose()[0] > 0 && pose()[0] < slide * .5 && !jet.visible, 'no jet through a half-open shutter');
   for (let i = 0; i < 30; i++) frame(true);
-  assert.equal(gate.rotation.x, -1.48);
+  assert.ok(near(pose()[0], slide));
   assert.ok(jet.visible);
   frame(false);
-  assert.equal(gate.rotation.x, -1.48);
+  assert.ok(near(pose()[0], slide));
   assert.ok(jet.visible);
   for (let i = 0; i < 100; i++) frame(false);
-  assert.ok(!jet.visible && gate.rotation.x === 0);
+  assert.ok(!jet.visible);
+  assert.deepEqual(pose(), [0, 0]);
   frame(true, true);
-  assert.equal(gate.rotation.x, -1.48, 'reduced motion jumps to the final state');
+  assert.ok(near(pose()[0], slide) && near(pose()[1], recess), 'reduced motion jumps to the final state');
   assert.equal(jet.visible, false);
   const gt = new THREE.Group(); gt.userData.garageModel = 'crimson-gt';
   rear.fit(gt);
   for (let i = 0; i < 30; i++) frame(true);
-  assert.ok(!jet.visible && gate.rotation.x === 0, 'no Roadster gate or jets on GT');
+  assert.ok(!jet.visible, 'no Roadster jets on GT');
+  assert.deepEqual(pose(), [0, 0], 'the unused fallback gate is left closed');
 });

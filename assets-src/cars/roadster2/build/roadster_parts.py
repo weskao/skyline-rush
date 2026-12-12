@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 import subprocess
 
+import bmesh
 import bpy
 
 from roadster_body import body_verts, canopy_verts, lower_skins, row_at, side_x
@@ -211,20 +212,78 @@ def rear_parts():
 
 
 def add_diffuser_gate(collection, material, animate=False):
-    profile = _lower_outlet_profile()["gate"]
-    fit = profile["authored"]
+    """Fixed frame with a window per lower mouth, plus a left and a right pair of shutter leaves.
+
+    Opening: both pairs drop behind the frame, then slide apart sideways into it
+    (src/roadster-diffuser-gate.js plays the same motion from the same profile).
+    """
+    outlets = _lower_outlet_profile()
+    profile, fit = outlets["gate"], outlets["gate"]["authored"]
+    depth, (half_w, half_h) = profile["thickness"], fit["window"]
+    windows = [(x, y - fit["y"]) for x, y, _ in outlets["authored"]["centers"]]
+
+    def box(x, y, w, h, z0, z1):
+        return _xy_prism([(x - w, y - h), (x + w, y - h), (x + w, y + h), (x - w, y + h)], z0, z1)
+
     polygon = [(x * fit["halfWidth"], y * fit["height"], 0) for x, y in profile["outline"]]
-    gate = part("diffuser_gate", collection, *extrude(polygon, (0, 0, profile["thickness"])), material)
-    gate.location = (0, -fit["z"], fit["y"])
-    for face in gate.data.polygons:
-        face.use_smooth = False
+    frame = part("diffuser_gate", collection, *extrude(polygon, (0, 0, depth)), material)
+    cutter = part("gate_window_cutter", collection,
+                  *merge(*[box(x, y, half_w, half_h, -depth, 2 * depth) for x, y in windows]), material)
+    mod = frame.modifiers.new("windows", "BOOLEAN")
+    mod.operation, mod.solver, mod.object = "DIFFERENCE", "EXACT", cutter
+    with bpy.context.temp_override(object=frame, active_object=frame):
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+    mesh = cutter.data
+    bpy.data.objects.remove(cutter)
+    bpy.data.meshes.remove(mesh)
+    # Only the rear face is ever seen (the plate sits in the diffuser): drop the back and the
+    # 13 mm walls, which keep the High GLB under its size cap.
+    bm = bmesh.new()
+    bm.from_mesh(frame.data)
+    bm.normal_update()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.y > -0.99], context="FACES")
+    bm.to_mesh(frame.data)
+    bm.free()
+
+    # One flush panel per mouth (no hidden back or edges). The outlets are mirrored, so both
+    # pairs are linked copies of the right pair's mesh, built about the pair's middle.
+    right = [(x, y) for x, y in windows if x > 0]
+    pair_x = sum(x for x, _ in right) / len(right)
+    w, h = half_w - profile["gap"], half_h - profile["gap"]
+    quads = [([(x - pair_x + dx, y + dy, depth) for dx, dy in ((-w, -h), (w, -h), (w, h), (-w, h))], [(0, 1, 2, 3)])
+             for x, y in right]
+    leaf_r = part("diffuser_gate_r", collection, *merge(*quads), material)
+    bm = bmesh.new()
+    bm.from_mesh(leaf_r.data)
+    bm.normal_update()
+    bm.faces.ensure_lookup_table()
+    # A lone face has no outside for recalc_face_normals to find: face the rear (three +z, Blender -y).
+    if bm.faces[0].normal.y > 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    bm.to_mesh(leaf_r.data)
+    bm.free()
+    leaf_l = bpy.data.objects.new("diffuser_gate_l", leaf_r.data)
+    collection.objects.link(leaf_l)
+    leaves = [(leaf_l, -1), (leaf_r, 1)]
+    rest = (0, -fit["z"], fit["y"])
+    frame.location = rest
+    for leaf, side in leaves:
+        leaf.location = (side * pair_x, *rest[1:])
+    for ob in (frame, leaf_r):
+        for face in ob.data.polygons:
+            face.use_smooth = False
     if animate:
-        for frame, angle in ((1, 0), (12, 0), (28, profile["angle"]),
-                             (51, profile["angle"]), (70, 0), (76, 0)):
-            gate.rotation_euler.x = angle
-            gate.keyframe_insert(data_path="rotation_euler", index=0, frame=frame, group="Rear diffuser gate")
-        gate.animation_data.action.name = "Rear diffuser gate | Closed - Open - Closed"
-    return gate
+        # Closed, drop behind the frame, slide apart, hold, slide back, rise flush.
+        back, out = rest[1] + profile["recess"], fit["slide"]
+        for leaf, side in leaves:
+            x0 = side * pair_x
+            for frame_no, x, y in ((1, x0, rest[1]), (12, x0, rest[1]), (17, x0, back), (28, x0 + side * out, back),
+                                   (51, x0 + side * out, back), (64, x0, back), (70, x0, rest[1]), (76, x0, rest[1])):
+                leaf.location = (x, y, rest[2])
+                for index in (0, 1):
+                    leaf.keyframe_insert(data_path="location", index=index, frame=frame_no, group="Rear diffuser gate")
+            leaf.animation_data.action.name = f"Rear diffuser gate {'L' if side < 0 else 'R'} | Closed - Open - Closed"
+    return frame
 
 
 def painted_body(collection, material):

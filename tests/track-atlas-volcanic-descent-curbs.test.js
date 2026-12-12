@@ -15,7 +15,7 @@ test('reflected descent kerbs are mounted on both shoulders but only on the outs
         const mesh=chunk.group.getObjectByName(side+'-terrain'), g=mesh.geometry;
         const starts=g.userData.descentKerbStations;
         if(!starts?.length){
-          assert.equal(g.attributes.color,undefined);
+          assert.equal(Boolean(g.attributes.color),g.userData.descentWallStart!==undefined);
           continue;
         }
         assert.ok(g.attributes.color);

@@ -2,13 +2,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Box3 } from 'three';
+import { Box3, Raycaster, Vector3 } from 'three';
 import { parseGlb } from '../scripts/assets/check-glb.mjs';
-import { TOKYO_HOME_PIECES, TOKYO_YARD_PIECES, TOKYO_HOMES_MODEL } from '../src/tokyo-homes-manifest.ts';
+import { TOKYO_HOME_PIECES, TOKYO_JP_PARCEL_PIECES, TOKYO_YARD_PIECES, TOKYO_HOMES_MODEL } from '../src/tokyo-homes-manifest.ts';
+import { TOKYO_JP_PARCELS, tokyoParcelParts } from '../src/tokyo-jp-parcels.ts';
 import {
-  TOKYO_ALLEY, TOKYO_HOME_BOUNDS, homeBox, homeCorner, homeSlabs, tokyoHomeGround, tokyoHomesPlan,
+  TOKYO_ALLEY, TOKYO_HOME_BOUNDS, homeBox, homeCorner, homeSlabs, tokyoHomeGround, tokyoHomesPlan, tokyoParcelHouse,
 } from '../src/tokyo-homes.ts';
-import { createClashIndex, footprintBoxes, placedSlabs } from '../src/tokyo-clash.ts';
+import { clashDepth, createClashIndex, footprintBoxes, placedSlabs } from '../src/tokyo-clash.ts';
 import { tokyoLayout, tokyoRunOn } from '../src/tokyo-clearance.ts';
 import { TOKYO_FOOTPRINTS } from '../src/tokyo-footprints.ts';
 import { roadsideSlabs, tokyoRoadsideBlocks } from '../src/tokyo-roadside.ts';
@@ -30,6 +31,107 @@ const corners = item => {
   return [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => homeCorner(item, x, z));
 };
 const houses = plan.items.filter(item => TOKYO_HOME_PIECES.includes(item.piece));
+/** Each parcel's plan items, matched to its parts by piece and exact place (undefined where a part is missing). */
+const parcels = TOKYO_JP_PARCELS.map(([at, lateral, kind, turn]) => {
+  const house = tokyoParcelHouse(at, lateral, turn);
+  return { at, lateral, kind, parts: tokyoParcelParts(kind, TOKYO_HOME_BOUNDS).map(({ piece, x, z }) => {
+    const [partAt, partLateral] = homeCorner(house, x, z);
+    return plan.items.find(item => item.piece === piece && Math.abs(item.at - partAt) < 1e-6 && Math.abs(item.lateral - partLateral) < 1e-6);
+  }) };
+});
+const parcelItems = new Set(parcels.flatMap(parcel => parcel.parts));
+const inParcel = item => parcelItems.has(item);
+/** Stretches the plan builds in: the lanes and each parcel's neighbourhood (a parcel may stand far past the lanes). */
+const windows = [[1300, 3800], ...TOKYO_JP_PARCELS.map(([at]) => [at - 60, at + 60])];
+const chunksOf = ([from, to]) => Array.from({ length: Math.floor(to / SCENERY_CHUNK_METRES) - Math.floor(from / SCENERY_CHUNK_METRES) + 1 },
+  (_, i) => Math.floor(from / SCENERY_CHUNK_METRES) + i);
+
+test('the Japanese house has a grounded detailed mesh and a cheaper matching LOD', async () => {
+  const { scene } = await parseGlb(readFileSync(new URL(`../public/${TOKYO_HOMES_MODEL.url}`, import.meta.url)));
+  scene.updateMatrixWorld(true);
+  const detailed = scene.getObjectByName('home_japanese');
+  const medium = scene.getObjectByName('home_japanese_medium');
+  assert.ok(detailed?.isMesh && medium?.isMesh, 'the scan and its LOD are in the shipped kit');
+  const box = new Box3().setFromObject(detailed);
+  const lodBox = new Box3().setFromObject(medium);
+  const triangles = mesh => (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3;
+  assert.ok(box.max.x - box.min.x >= 8 && box.max.x - box.min.x <= 10);
+  assert.ok(box.max.y >= 5 && box.max.y <= 8 && Math.abs(box.min.y) < .02);
+  assert.ok(box.min.distanceTo(lodBox.min) < .02 && box.max.distanceTo(lodBox.max) < .02);
+  assert.ok(triangles(detailed) <= 2200 && triangles(medium) <= 800);
+  assert.ok(triangles(medium) < triangles(detailed) / 2);
+  assert.equal(detailed.material, medium.material);
+  assert.ok(detailed.material.map);
+  const ray = new Raycaster(), origin = new Vector3(), towardHouse = new Vector3(0, 0, -1);
+  for (const mesh of [detailed, medium]) {
+    let filled = 0;
+    for (let column = -8; column <= 8; column++) {
+      for (let row = 3; row <= 11; row++) {
+        ray.set(origin.set(column * .3, row * .3, 10), towardHouse);
+        if (ray.intersectObject(mesh).length) filled++;
+      }
+    }
+    assert.ok(filled >= 130, `${mesh.name} silhouette leaves holes through the facade (${filled}/153 rays hit)`);
+  }
+  const scanLots = houses.filter(item => item.piece === 'home_japanese');
+  assert.equal(scanLots.length, 3);
+  for (const lot of scanLots) {
+    const width = (box.max.x - box.min.x) * lot.scale[0];
+    // The frontage is the parcel's nearest corner to the road: a bare house at lateral 32 fronts at 27.6 m.
+    const frontage = Math.min(...parcels.find(parcel => parcel.parts[0] === lot).parts.flatMap(corners).map(([, l]) => Math.abs(l)));
+    assert.ok(width >= 8 && width <= 10 && frontage < 28, `detached house on roadside lot ${lot.at} (frontage ${frontage.toFixed(1)} m)`);
+  }
+});
+
+test('the Japanese houses leave the surrounding residential kit and street fixtures clear', () => {
+  const index = createClashIndex();
+  for (const item of plan.items) if (!inParcel(item)) index.add(homeSlabs(item), item.piece);
+  for (const item of tokyoYataiPlan()) index.add(placedSlabs(item, TOKYO_YATAI_BOXES[item.node]), item.node);
+  for (const item of [...tokyoStreetInfraPlan(), ...tokyoResidentialPoles()]) index.add(tokyoInfraSlabs(item), item.piece);
+  for (const part of plan.items.filter(inParcel)) {
+    assert.equal(index.clash(homeSlabs(part)), undefined, `${part.piece} at ${part.at.toFixed(1)} is clear of reserved lots and fixtures`);
+  }
+});
+
+test('Japanese parcels: one walled and gated, one open with no wall, one walled along its front, each placed whole', () => {
+  for (const { at, kind, parts } of parcels) {
+    assert.ok(parts.every(Boolean), `${kind} parcel at ${at} is placed whole`);
+    assert.equal(new Set(parts.map(part => part.height)).size, 1, `${kind} parcel stands on one level`);
+    const count = test => parts.filter(part => test(part.piece)).length;
+    const perimeter = count(piece => TOKYO_JP_PARCEL_PIECES.includes(piece)), plants = count(piece => piece.startsWith('garden_'));
+    assert.equal(count(piece => piece === 'home_japanese'), 1);
+    if (kind === 'open') assert.equal(perimeter, 0, 'the open parcel has no wall');
+    else assert.ok(count(piece => piece === 'jp_gate') === 1 && count(piece => piece === 'jp_pillar') === 2, `${kind} parcel has a gate between pillars`);
+    if (kind === 'walled') assert.ok(count(piece => piece === 'jp_wall_corner') === 4 && count(piece => piece === 'jp_wall') >= 14, 'walled on all four sides');
+    assert.ok(kind === 'fronted' ? plants === 0 : plants >= 2, `${kind} parcel's yard planting`);
+  }
+  assert.ok(parcels[0].parts.some(part => part.piece === 'garden_pine') && parcels[1].parts.some(part => part.piece === 'garden_maple'),
+    'the walled and the open yards are planted differently');
+  assert.deepEqual(new Set(TOKYO_JP_PARCELS.map(([, , kind]) => kind)), new Set(['walled', 'open', 'fronted']));
+});
+
+test('every Japanese parcel shows from the road: no building between the driver and its front, alongside or on the approach', () => {
+  // The walled parcel first stood behind a kit house straight out (1380 m), then behind kit fronts on the approach (1920 m).
+  for (const { at, lateral, kind, parts } of parcels) {
+    const house = parts.find(part => part.piece === 'home_japanese'), side = Math.sign(lateral);
+    const near = item => Math.abs(item.at - at) < 60;
+    const buildings = [
+      ...tokyoLayout().filter(item => near(item) && TOKYO_FOOTPRINTS[item.piece]).map(item => [item.piece, placedSlabs(item, footprintBoxes(item.piece))]),
+      ...tokyoRoadsideBlocks(at - 60, at + 60).map(block => ['roadside block', roadsideSlabs(block)]),
+      ...plan.items.filter(item => near(item) && !inParcel(item)).map(item => [item.piece, homeSlabs(item)]),
+    ];
+    const [targetAt, targetLateral] = [house.at, house.lateral];
+    // A driver in the outer lane on that side, alongside and 20–35 m before the parcel, looking at the house over the
+    // lowest footprint band (kerb rails, work barriers) as the browser ray from the chase camera does.
+    for (const back of [0, 20, 35]) for (let t = .15; t < .96; t += .05) {
+      const point = { at: at - back + (targetAt - at + back) * t, lateral: side * 7.5 + (targetLateral - side * 7.5) * t };
+      const eye = placedSlabs({ ...point, yaw: 0, scale: [1, 1, 1] }, [[-.1, 2.7, -.1, .1, 3.2, .1]]);
+      for (const [name, slabs] of buildings) {
+        assert.ok(clashDepth(eye, slabs) <= .05, `${kind} parcel at ${at} is hidden by ${name} from ${back} m before it`);
+      }
+    }
+  }
+});
 
 test('tokyo-homes: plan bounds are the shipped GLB node bounds', async () => {
   const gltf = await parseGlb(readFileSync(new URL(`../public/${TOKYO_HOMES_MODEL.url}`, import.meta.url)));
@@ -55,8 +157,8 @@ test('tokyo-homes: a lived-in amount of housing down both sides', () => {
 test('tokyo-homes: every piece clears the kit, roadside blocks, props, run-ons, details and both shortcuts', () => {
   const index = createClashIndex();
   for (const item of tokyoLayout()) if (TOKYO_FOOTPRINTS[item.piece]) index.add(placedSlabs(item, footprintBoxes(item.piece)), `kit ${item.piece}@${item.at}`);
-  for (const block of tokyoRoadsideBlocks(1300, 3800)) index.add(roadsideSlabs(block), `roadside@${block.at}`);
-  for (let chunk = Math.floor(1300 / SCENERY_CHUNK_METRES); chunk <= Math.floor(3800 / SCENERY_CHUNK_METRES); chunk++) {
+  for (const window of windows) for (const block of tokyoRoadsideBlocks(...window)) index.add(roadsideSlabs(block), `roadside@${block.at}`);
+  for (const chunk of new Set(windows.flatMap(chunksOf))) {
     for (const prop of landmarkSafePlan('tokyo', chunk, false, true)) {
       index.add(tokyoPropSlabs(prop), `prop ${prop.kind}@${prop.s}`);
       for (const dx of tokyoRunOn(prop)) index.add(tokyoSpanSlabs(prop, dx), `run-on ${prop.kind}`);
@@ -75,7 +177,7 @@ test('tokyo-homes: every piece clears the kit, roadside blocks, props, run-ons, 
 
 test('tokyo-homes: nothing stands on the road or its kerb, measured in the world against the centreline', () => {
   const line = [];
-  for (let s = 1200; s <= 3900; s += 1) line.push(road.point(s, 0));
+  for (const [from, to] of [[1200, 3900], ...windows.slice(1).map(([from, to]) => [from - 20, to + 20])]) for (let s = from; s <= to; s += 1) line.push(road.point(s, 0));
   for (const item of plan.items) {
     for (const [at, lateral] of corners(item)) {
       const [x, z] = road.point(at, lateral);

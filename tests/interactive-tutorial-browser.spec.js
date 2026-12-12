@@ -18,8 +18,9 @@ test.beforeEach(async ({ page }) => {
 const coach = page => page.locator('#tutorial-coach');
 // AUTO defaults to on and rolls the car at GO; a spec about the held accelerator starts with it off.
 const autoOff = page => page.addInitScript(() => localStorage.setItem('skyline-rush-auto', 'off'));
-// BOOST now includes a 700 m timed stretch plus its approach. Slow CI can need over 30 s to drive it.
-const step = (page, name) => expect(coach(page)).toHaveAttribute('data-step', name, { timeout: ciTimeout(name === 'airChain' ? 30000 : 10000) });
+// BOOST covers 700 m; BRAKE crawls at 25 m/s toward a gate up to 2.4 s of approach speed away.
+// Both can take over 30 s of wall time under software WebGL; the engine must still judge the real gate.
+const step = (page, name) => expect(coach(page)).toHaveAttribute('data-step', name, { timeout: ciTimeout(name === 'airChain' || name === 'drift' ? 30000 : 10000) });
 const begin = async page => {
   await page.goto('/');
   await toggleSettingsSection(page, 'driving');
@@ -116,12 +117,14 @@ test('practice opens with the race countdown, stands still at GO, and THROTTLE t
   await toggleSettingsSection(page, 'driving');
   // The 3-2-1 runs on wall clock (3 s) while a slow runner spends that long on two expects: sample it in the page, per frame.
   await page.evaluate(() => {
-    const seen = window.__countdownFrames = { frames: 0, guide: 0, shown: false };
+    const seen = window.__countdownFrames = { frames: 0, guide: 0, shown: false, ready: false };
     const sample = () => {
       if (document.body.dataset.phase === 'countdown') {
         seen.frames++;
         if (document.querySelector('#tutorial-guide')) seen.guide++;
-        if (document.querySelector('#countdown')?.getClientRects().length) seen.shown = true;
+        const clock = document.querySelector('#countdown');
+        if (clock?.getClientRects().length) seen.shown = true;
+        if (/^[123]$/.test(clock?.dataset.step)) seen.ready = true;
       }
       if (document.body.dataset.phase !== 'racing') requestAnimationFrame(sample);
     };
@@ -130,6 +133,8 @@ test('practice opens with the race countdown, stands still at GO, and THROTTLE t
   await page.locator('#tutorial-open').click();
   // Never poll the live phase for 'countdown': a starved page can spend the whole 3-2-1 inside click() (develop CI 44946255115,
   // both attempts: Received "racing" for 30 s). The in-page sampler above records it per frame.
+  // The grid may still be preparing assets; only start the GO budget after a real countdown digit.
+  await expect.poll(() => page.evaluate(() => window.__countdownFrames.ready || document.body.dataset.phase === 'racing'), { timeout: ciTimeout(15000) }).toBe(true);
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(6000) });
   // The forward arrow waits for GO (user, 2026-11-08): none during 3-2-1, then it appears with the throttle cue.
   const counted = await page.evaluate(() => window.__countdownFrames);

@@ -16,7 +16,7 @@ test('Volcanic paint is baked into the opaque road shader at all tiers, with con
       assert.equal(road.material.transparent, false);
       assert.equal(road.material.depthWrite, true);
       const shader = { vertexShader: THREE.ShaderLib.standard.vertexShader,
-        fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+        fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} };
       road.material.onBeforeCompile(shader, null);
       assert.match(shader.vertexShader, /volcanicRoadUv = uv/);
       assert.match(shader.fragmentShader, /diffuseColor\.rgb = mix\(diffuseColor\.rgb, volcanicPaintColor, volcanicPaint\)/);

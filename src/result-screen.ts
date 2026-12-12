@@ -236,11 +236,24 @@ export function setupOverlayActions() {
   let primary = resume;
   const overlay = document.getElementById('race-overlay')!;
   const reader = document.getElementById('result-reader')!;
-  // Keep the browser's native scrolling keys when the reader itself has
-  // focus, rather than letting the window-level driving shortcuts take them.
+  // Short portrait Chromium can scroll the page instead of the focused reader.
+  // Keep driving shortcuts out and handle directional scrolling on the reader.
   reader.addEventListener('keydown', event => {
-    if (event.target === reader && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Enter'].includes(event.key))
-      event.stopPropagation();
+    if (event.target !== reader || !['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Enter'].includes(event.key)) return;
+    event.stopPropagation();
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        !(reader.scrollHeight > reader.clientHeight)) return;
+    const max = reader.scrollHeight - reader.clientHeight;
+    let top: number;
+    switch (event.key) {
+      case 'Home': top = 0; break;
+      case 'End': top = max; break;
+      case 'ArrowUp': top = reader.scrollTop - 40; break;
+      case 'ArrowDown': top = reader.scrollTop + 40; break;
+      default: return;
+    }
+    event.preventDefault();
+    reader.scrollTop = Math.max(0, Math.min(max, top));
   });
   const summary = overlay.querySelector('.overlay-summary')!;
   const actions = overlay.querySelector('.overlay-actions')!;

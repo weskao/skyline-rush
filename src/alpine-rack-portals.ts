@@ -1,4 +1,5 @@
 import { trackFrame } from './track-paths.ts';
+import { terrainHeight } from './world-tour-terrain-profile.js';
 import { alpineRackHeight, alpineRackPoint } from './alpine-rack-bed.ts';
 
 export const ALPINE_RACK_PORTALS = [
@@ -15,6 +16,7 @@ const FACADE=[
 ] as const;
 const STONE=[1.62,1.55,1.56], SNOW=[3.70,3.69,4.23], MORTAR=[1.19,1.13,1.21];
 const LINING=[.87,.86,.89], DEEP=[.18,.19,.23], END_ROCK=[1.38,1.42,1.48];
+const LENS=[5.1,3.02,1.32], RECESS=[.64,.51,.36];
 type Point = ReturnType<typeof alpineRackPoint>;
 type Section = readonly (readonly [number,number])[];
 
@@ -63,6 +65,16 @@ export function appendAlpineRackPortals(vertices:number[],triangles:number[],col
         polygon(n===2?SNOW:END_ROCK,bend(FACADE,n,b,0),bend(FACADE,n,a,0),bend(FACADE,n,b,1),bend(FACADE,n,a,1));
       }
     }
+    // Three crown fittings baked into the opaque bank. Each centre owns
+    // its whole fixture, so chunk boundaries cannot duplicate the lamps.
+    if(!low)for(const depth of [5,14,23]){
+      const s=front+leading*depth;
+      if(s<from||s>=to)continue;
+      polygon(RECESS,at(s-.85,23.78,4.97),at(s+.85,23.78,4.97),
+        at(s-.85,24.32,4.97),at(s+.85,24.32,4.97));
+      polygon(LENS,at(s-.67,23.94,4.89),at(s+.67,23.94,4.89),
+        at(s-.67,24.16,4.89),at(s+.67,24.16,4.89));
+    }
     if(front>=start&&front<end){
       for(let n=0;n<BORE.length-1;n++){
         polygon(MORTAR,bend(BORE,n,front,0),bend(BORE,n,front,1),bend(FACADE,n,front,0),bend(FACADE,n,front,1));
@@ -83,6 +95,23 @@ export function appendAlpineRackPortals(vertices:number[],triangles:number[],col
       for(let n=0;n<FACADE.length-1;n++)
         polygon(END_ROCK,bend(FACADE,n,back+leading*.12,0),bend(FACADE,n,back+leading*.12,1),rock);
       polygon(END_ROCK,at(back+leading*.12,30.1,-.95),at(back+leading*.12,18.65,-.95),rock);
+      // Plant the rear granite cheeks into the actual slope; the lower
+      // shoulder can be several metres below the raised rack floor here.
+      const heel=back+leading*.12, toe=back+leading*4.75;
+      const ground=(s:number,x:number)=>terrainHeight('alpine',s,-1,x)!-alpineRackHeight(s);
+      for(const [left,right] of [[18.65,22.1],[26.55,30.1]] as const){
+        const rim=(s:number,x:number,atHeel:boolean)=>at(s,x,
+          atHeel?Math.max(-.95,ground(s,x)+.14):ground(s,x)+.18);
+        const sunk=(s:number,x:number)=>at(s,x,ground(s,x)-.45);
+        const a=rim(heel,left,true),b=rim(heel,right,true),c=rim(toe,left,false),d=rim(toe,right,false);
+        const lowA=sunk(heel,left),lowB=sunk(heel,right),lowC=sunk(toe,left),lowD=sunk(toe,right);
+        polygon(END_ROCK,a,b,c,d);
+        polygon(STONE,lowA,a,lowC,c);
+        polygon(STONE,b,lowB,d,lowD);
+        polygon(MORTAR,lowB,lowA,b,a);
+        polygon(END_ROCK,lowC,lowD,c,d);
+      }
+
     }
   }
 }

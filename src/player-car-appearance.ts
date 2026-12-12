@@ -16,7 +16,7 @@ export function addPlayerCarTrim(instance: Object3D, id: string): void {
   const body = instance.getObjectByName('body') as Mesh | undefined;
   if (!body?.isMesh || !body.parent) return;
   if (id === 'crimson-gt') {
-    body.parent.add(createCrimsonGtSideDetails(body));
+    body.parent.add(createCrimsonGtSideDetails(body, !!instance.getObjectByName('door_handle_l')));
     return;
   }
   refineAuthoredRoadsterNose(instance);

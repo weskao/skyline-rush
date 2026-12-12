@@ -20,11 +20,12 @@ const BUILDINGS = ['tower_glass_a', 'tower_glass_b', 'block_retail_a', 'block_of
 function triangles(name) {
   const mesh = gltf.scene.getObjectByName(name), { geometry } = mesh, position = geometry.attributes.position, index = geometry.index;
   const corner = i => new Vector3().fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(mesh.matrixWorld);
+  const uv = i => { const j = index ? index.getX(i) : i; return [geometry.attributes.uv.getX(j), geometry.attributes.uv.getY(j)]; };
   const out = [], count = index ? index.count : position.count;
   for (let i = 0; i < count; i += 3) {
     const [a, b, c] = [corner(i), corner(i + 1), corner(i + 2)], cross = new Vector3().subVectors(b, a).cross(new Vector3().subVectors(c, a));
     const area = cross.length() / 2;
-    if (area > 1e-6) out.push({ a, b, c, normal: cross.normalize(), area });
+    if (area > 1e-6) out.push({ a, b, c, normal: cross.normalize(), area, uv: [uv(i), uv(i + 1), uv(i + 2)] });
   }
   return out;
 }
@@ -89,3 +90,23 @@ test('neon roadside: a storefront canopy runs along most of the podium', { skip:
   }
 });
 
+
+// The glass towers' sun ledges read in the game (owner, 2026-12-11): their street faces are the street lamp's warm
+// swatch, a lit floor line, not steel on dark glass (a metal mirrors the night sky: light steel changed 29 pixels of a
+// tower view). No cell is added: the atlas is 98.2% full.
+test('neon roadside: the glass towers\' sun ledges face the street as warm lit floor lines', { skip: !gltf }, () => {
+  const bounds = list => { const u = list.flatMap(t => t.uv.map(([x]) => x)), v = list.flatMap(t => t.uv.map(([, y]) => y)); return [Math.min(...u), Math.min(...v), Math.max(...u), Math.max(...v)]; };
+  // The street lamp head's underside wears lamp_warm (props.py street_lamp).
+  const lamp = triangles('street_lamp_lod0').filter(t => t.normal.y < -.95 && Math.min(t.a.y, t.b.y, t.c.y) > 8.9);
+  assert.ok(lamp.length >= 2, `street lamp head: ${lamp.length} triangles`);
+  const [lu, lv] = lamp[0].uv[0], pad = .002;
+  for (const name of ['tower_glass_a', 'tower_glass_b']) {
+    const { face } = measure(name);
+    const fronts = triangles(`${name}_lod0`).filter(t => t.normal.z > .95 && Math.min(t.a.y, t.b.y, t.c.y) > 6 && Math.abs(Math.max(t.a.y, t.b.y, t.c.y) - Math.min(t.a.y, t.b.y, t.c.y) - .3) < .02 && Math.min(t.a.z, t.b.z, t.c.z) >= face + .4);
+    assert.ok(fronts.length >= 6, `${name}: ${fronts.length} sun-ledge street faces`);
+    const [a0, b0, a1, b1] = bounds(fronts), box = [a0, b0, a1, b1].map(x => x.toFixed(4));
+    // Fitted faces span their whole cell: one 32 px swatch, and the lamp's texel inside it.
+    assert.ok(a1 - a0 < .02 && b1 - b0 < .02, `${name}: ledge faces span uv ${box}, more than one swatch cell`);
+    assert.ok(lu >= a0 - pad && lu <= a1 + pad && lv >= b0 - pad && lv <= b1 + pad, `${name}: ledge faces sample uv ${box}, not the lamp_warm swatch at ${lu.toFixed(4)}, ${lv.toFixed(4)}`);
+  }
+});

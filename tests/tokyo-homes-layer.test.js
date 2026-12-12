@@ -1,15 +1,15 @@
 // Tokyo residential lanes runtime: GLB pools streamed in a window, a procedural fallback for Low and failed loads.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BoxGeometry, Color, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D } from 'three';
+import { Box3, BoxGeometry, Color, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D } from 'three';
 import { TOKYO_HOME_PIECES, TOKYO_HOMES_MODEL, TOKYO_YARD_PIECES, tokyoHomeMedium } from '../src/tokyo-homes-manifest.ts';
-import { tokyoHomesPlan } from '../src/tokyo-homes.ts';
+import { TOKYO_HOME_BOUNDS, tokyoHomesPlan } from '../src/tokyo-homes.ts';
 import { createTokyoHomesLayer, TOKYO_HOMES_WINDOW } from '../src/tokyo-homes-layer.ts';
 import { createTokyoPlacer } from '../src/tokyo-placement.ts';
 
 const plan = tokyoHomesPlan();
 const houses = new Set(TOKYO_HOME_PIECES);
-const walls = new Set(['wall_block', 'wall_board', 'wall_gate']);
+const walls = new Set(['wall_block', 'wall_board', 'wall_gate', 'jp_wall', 'jp_wall_corner', 'jp_pillar', 'jp_gate']);
 const inWindow = (item, distance, quality) => {
   const origin = Math.floor(distance / TOKYO_HOMES_WINDOW.cell) * TOKYO_HOMES_WINDOW.cell;
   return item.at >= origin - TOKYO_HOMES_WINDOW.back && item.at <= origin + TOKYO_HOMES_WINDOW.ahead[quality];
@@ -33,6 +33,24 @@ function fakeKit() {
   return { source, lamp, borrowedDisposals: () => disposed };
 }
 const pools = (layer, name) => layer.root.children.filter(child => child.isInstancedMesh && child.name === name);
+
+test('tokyo-homes-layer: the roadside scan fallback keeps its roof inside the scanned lot', () => {
+  const distance = 1949, quality = 'low', layer = createTokyoHomesLayer(new Object3D());
+  layer.update(true, quality, distance, false, false);
+  const nearby = plan.items.filter(item => houses.has(item.piece) && inWindow(item, distance, quality));
+  const [roof] = pools(layer, 'Tokyo homes fallback roofs');
+  const [minX, minZ, maxX, maxZ] = TOKYO_HOME_BOUNDS.home_japanese;
+  roof.geometry.computeBoundingBox();
+  for (const [index, item] of nearby.entries()) {
+    if (item.piece !== 'home_japanese') continue;
+    const house = new Object3D(), matrix = new Matrix4();
+    createTokyoPlacer()(house, item);
+    roof.getMatrixAt(index, matrix);
+    const bounds = new Box3().copy(roof.geometry.boundingBox).applyMatrix4(matrix.premultiply(house.matrix.invert()));
+    assert.ok(bounds.min.x >= minX - .01 && bounds.max.x <= maxX + .01 && bounds.min.z >= minZ - .01 && bounds.max.z <= maxZ + .01);
+  }
+  layer.dispose();
+});
 
 test('tokyo-homes-layer: the fallback draws the plan on Low before any GLB, inside the streaming window', () => {
   const parent = new Object3D(), layer = createTokyoHomesLayer(parent);
