@@ -15,19 +15,20 @@ g.dispose();
 """
 
 
-def extract(market=False, *, gate=False):
-    kind = "Gate" if gate else "Market" if market else "Daylight"
+def extract(market=False, *, gate=False, return_land=False):
+    kind = "ReturnLand" if return_land else "Gate" if gate else "Market" if market else "Daylight"
     source = SOURCE.replace("createTaipeiDaylightGeometry", f"createTaipei{kind}Geometry")
     return json.loads(run(["node", "--input-type=module", "-e", source], cwd=HERE.parent.parent,
                           check=True, capture_output=True, text=True).stdout)
 
 
-def build(market=False, *, gate=False):
-    model = extract(market, gate=gate)
-    area = "Gate" if gate else "Market" if market else "Daylight"
+def build(market=False, *, gate=False, return_land=False):
+    model = extract(market, gate=gate, return_land=return_land)
+    area = "Return" if return_land else "Gate" if gate else "Market" if market else "Daylight"
     xyz, rgb, index = (model[key] for key in ("position", "color", "index"))
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    label = "Taipei gate plaza ground" if gate else "Taipei temple market ground" if market else "Taipei daylight block ground"
+    label = {"Return": "Taipei riverside land frontage", "Gate": "Taipei gate plaza ground",
+             "Market": "Taipei temple market ground", "Daylight": "Taipei daylight block ground"}[area]
     mesh = bpy.data.meshes.new(label)
     mesh.from_pydata(list(zip(xyz[::3],[-z for z in xyz[2::3]],xyz[1::3])),[],
                     list(zip(index[::3],index[1::3],index[2::3])))
@@ -53,4 +54,4 @@ def build(market=False, *, gate=False):
 
 
 if __name__ == "__main__":
-    build("--market" in sys.argv, gate="--gate" in sys.argv)
+    build("--market" in sys.argv, gate="--gate" in sys.argv, return_land="--return-land" in sys.argv)

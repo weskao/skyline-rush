@@ -31,5 +31,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("14 · Civic boulevard shelters", "taipei-runtime-office-shelters.blend"),
         ("15 · Temple market ground", "taipei-runtime-market-ground.blend"),
         ("16 · Gate plaza ground", "taipei-runtime-gate-ground.blend"),
+        ("17 · Riverside land frontage", "taipei-runtime-return-ground.blend"),
     ],
 })

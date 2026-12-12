@@ -19,12 +19,18 @@ const marketStrips=[
   [66,-.165,'#52616c'],
 ] as const;
 
+export const TAIPEI_RETURN_FROM=8870, TAIPEI_RETURN_TO=10340, TAIPEI_RETURN_STEP=36;
+const returnLand=[
+  [INNER,-.035,'#7c7c73'], [25,-.055,'#807866'], [34,-.14,'#696b57'],
+  [49,-.27,'#5d6554'], [60,-.67,'#576358'],
+] as const;
+
 function createTaipeiGroundRibbon(from:number,to:number,step:number,rowsOfColor:
-  readonly (readonly [number,number,string])[], taper:number){
+  readonly (readonly [number,number,string])[], taper:number,sides:readonly number[]=[-1,1]){
   const points:number[]=[], colors:number[]=[], indices:number[]=[];
   const swatches=rowsOfColor.map(([, ,color])=>new Color(color));
   const rows=Math.ceil((to-from)/step);
-  for(const side of [-1,1]){
+  for(const side of sides){
     for(let row=0;row<=rows;row++){
       const station=Math.min(to,from+row*step),f=trackFrame('taipei',station,true);
       const spread=.04+.96*MathUtils.smoothstep(Math.min(station-from,to-station),0,taper);
@@ -59,6 +65,11 @@ export function createTaipeiGateGeometry(){
 
 export function createTaipeiMarketGeometry(){
   return createTaipeiGroundRibbon(MARKET_FROM,MARKET_TO,24,marketStrips,80);
+}
+
+/** The real river stays on the other side. Join the land frontage to the existing curb. */
+export function createTaipeiReturnLandGeometry(){
+  return createTaipeiGroundRibbon(TAIPEI_RETURN_FROM,TAIPEI_RETURN_TO,TAIPEI_RETURN_STEP,returnLand,110,[-1]);
 }
 
 function createGround(parent:Group, name:string, from:number,to:number,make:()=>BufferGeometry,releaseHidden=false){

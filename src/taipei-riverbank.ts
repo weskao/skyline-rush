@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { trackFrame } from './track-paths.ts';
+import { TAIPEI_RETURN_FROM, TAIPEI_RETURN_TO } from './taipei-daylight-ground.ts';
+import { addTaipeiReturnLand } from './taipei-quay-index.ts';
 
 const FROM=7040, CORE_END=9560, RUNOUT_END=10220, SPAN=24, SHORE_WATER=76.7;
+const HIGH_RANGE_BACK=480, RETURN_FRONT_PAD=40;
 export const TAIPEI_RIVER_NAME='Taipei continuous quay and level river';
 export const TAIPEI_RIVER_WATER_Y=-3.25;
 const STONE=new THREE.Color('#6d7277'), WALL=new THREE.Color('#777b78'), CAP=new THREE.Color('#92918a');
@@ -149,17 +152,22 @@ export function createTaipeiRiverGeometry() {
   return {geometry,ranges};
 }
 
+export function createTaipeiQuayWithReturnLand(){
+  const first=Math.max(0,Math.floor((TAIPEI_RETURN_FROM-RETURN_FRONT_PAD-FROM-HIGH_RANGE_BACK)/SPAN));
+  return addTaipeiReturnLand(createTaipeiRiverGeometry(),FROM,SPAN,first);
+}
+
 /** Lazy persistent river; only the indexed distance range and one shader clock change between frames. */
 export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Group=parent) {
   const clock={value:0}, shimmer={value:1};
   let mesh:THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>|undefined;
   let material:THREE.MeshStandardMaterial|undefined;
-  let ranges:number[] = [];
+  let ranges:number[] = [], detailedRanges:number[] = [];
   let warmup:THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>|undefined;
   let rackOwnsSample=false;
   function makeMaterial() {
     const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.84,metalness:.06,side:THREE.DoubleSide});
-    material.customProgramCacheKey=()=> 'taipei-quay-ripple-v4';
+    material.customProgramCacheKey=()=> 'taipei-quay-ripple-v5';
     material.onBeforeCompile=shader=>{
       shader.uniforms.taipeiRiverTime=clock;
       shader.uniforms.taipeiRiverShimmer=shimmer;
@@ -168,6 +176,8 @@ export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Grou
         .replace('#include <begin_vertex>','#include <begin_vertex>\ntaipeiRiverV = riverCode; taipeiShoreHeight = position.y;');
       shader.fragmentShader=shader.fragmentShader
         .replace('#include <common>','#include <common>\nvarying vec3 taipeiRiverV;\nvarying float taipeiShoreHeight;\nuniform float taipeiRiverTime;\nuniform float taipeiRiverShimmer;')
+        .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nif(taipeiRiverV.z>7.5)roughnessFactor=.95;')
+        .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nif(taipeiRiverV.z>7.5)metalnessFactor=0.;')
         .replace('#include <emissivemap_fragment>', `
           #include <emissivemap_fragment>
           if (taipeiRiverV.z > 0.5 && taipeiRiverV.z < 1.5) {
@@ -212,8 +222,8 @@ export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Grou
   }
   function make() {
     clearWarmup();
-    const {geometry,ranges:bounds}=createTaipeiRiverGeometry();
-    ranges=bounds;
+    const {geometry,ranges:bounds,detailedRanges:detailed}=createTaipeiQuayWithReturnLand();
+    ranges=bounds;detailedRanges=detailed;
     const object=new THREE.Mesh(geometry,material??=makeMaterial());
     object.name=TAIPEI_RIVER_NAME;
     parent.add(object);
@@ -223,7 +233,7 @@ export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Grou
     clearWarmup();
     if(mesh){mesh.visible=false;mesh.removeFromParent();mesh.geometry.dispose();mesh=undefined;}
     material?.dispose();material=undefined;
-    ranges=[];
+    ranges=[];detailedRanges=[];
   }
   return {
     // The actual river buffers stay lazy. One triangle with the same attributes
@@ -250,9 +260,10 @@ export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Grou
       const active=mesh??=make();
       active.visible=true;
       const low=quality==='low';
-      const first=THREE.MathUtils.clamp(Math.floor((s-FROM-(low?320:480))/SPAN),0,ranges.length-1);
-      const last=THREE.MathUtils.clamp(Math.ceil((s-FROM+(low?840:1240))/SPAN),first,ranges.length-1);
-      const start=ranges[first], count=ranges[last]-start;
+      const bounds=!low&&s>TAIPEI_RETURN_FROM-RETURN_FRONT_PAD&&s<TAIPEI_RETURN_TO+120?detailedRanges:ranges;
+      const first=THREE.MathUtils.clamp(Math.floor((s-FROM-(low?320:HIGH_RANGE_BACK))/SPAN),0,bounds.length-1);
+      const last=THREE.MathUtils.clamp(Math.ceil((s-FROM+(low?840:1240))/SPAN),first,bounds.length-1);
+      const start=bounds[first], count=bounds[last]-start;
       if(active.geometry.drawRange.start!==start||active.geometry.drawRange.count!==count)active.geometry.setDrawRange(start,count);
       clock.value=reducedMotion||low?0:time;
       shimmer.value=low?.42:1;
