@@ -16,3 +16,50 @@ Rebuild from the repository root with Blender 4.3.2. The final argument is an op
 ```sh
 blender -b -t 2 --python assets-src/track-atlas-cosmic/build.py -- /tmp/atlas-cosmic.png
 ```
+
+## Editable route layout
+
+`cosmic-route-layout.blend` combines the 10 km track alignment, orbital
+panels, placed approach gate, curved hyperdrive tunnel sections and docking
+frames. Its 728 scene placements use 15 fully editable meshes without
+external Blender links. The 500 m flight corridor is a non-solid review
+guide. The runtime continues to own lighting, the animated effects, terrain
+and collision; no new browser download is needed.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/build-cosmic-layout.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/verify-cosmic-layout.py
+```
+
+## Open-deck service spines
+
+The 33 open-deck support assemblies share a single editable mesh in the
+native race layout. They leave the flight windows open and sit outside
+the road. In the game neighbouring blocks use the existing static pool.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/build-runtime-open-deck.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/build-cosmic-layout.py
+blender -b assets-src/track-atlas-cosmic/cosmic-route-layout.blend \
+  -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/verify-runtime-open-deck.py
+```
+
+### Continuous docking runway rails
+
+The native assembly includes 520 exact panels from 8.520 to 11.640 km on
+both sides, using a single editable geometry and original vertex colors.
+These authoring transforms do not add any game downloads, draws or
+colliders; track lighting and effects remain in the game.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/build-runtime-docking-rails.py
+python3 assets-src/verify-track-atlas-layouts.py --runtime cosmic
+```
+
+### Elevated open-deck curbs
+
+`cosmic-runtime-open-curbs.blend` mirrors the elevated sections of the existing
+shoulders at 5.536–7.250 and 7.700–8.520 km, keeping the central low-gravity gap.
+`build-runtime-open-curbs.py` reads the rendered shoulder instance matrices
+directly from Three.js. All 420 editable placements link to a single unit mesh;
+no separate model is downloaded or submitted as an extra runtime draw.

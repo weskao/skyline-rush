@@ -12,6 +12,7 @@ const SHELVES = [
   [.88, -41, '#835039'], [.74, -58, '#92634a'], [.59, -80, '#6c4538'],
   [.4, -89, '#825940'],
 ] as const;
+const BUTTRESS_DEPTH = [0, 0, .092, .11, .107, .075, .035] as const;
 const IRON = new Color('#ac6039'), SILT = new Color('#969178'), WET = new Color('#544b44');
 type Cut = { x:number; z:number; sin:number; cos:number; ground:number };
 export type CanyonBackdrop = Mesh<BufferGeometry,ShaderMaterial>;
@@ -53,10 +54,15 @@ export function appendCanyonRavine(cut:Cut, xyz:number[],colors:number[],tris:nu
     for(let i=0;i<steps;i++){
       const a=2*Math.PI*i/steps;
       const ridge=Math.sin(a*7)+.5*Math.sin(a*13+.41);
+      // Irregular ribs are strongest against the two side walls and taper
+      // toward the cut's ends. Preserve the clipped rim and its first seam.
+      const fault=(.54*Math.sin(a*5+.91)+.31*Math.cos(a*9-row*.25)+.17*Math.sin(a*17+.19*row))
+        * (.54+.46*Math.abs(Math.cos(a)));
       const crumb=row===0?0:.039*ridge;
-      const cross=Math.cos(a)*RAVINE_CROSS*(radius+crumb);
-      const along=Math.sin(a)*RAVINE_ALONG*(radius+crumb);
-      const tilt=row===0?0:ridge*(row%2===0?2.0:3.5);
+      const radial=row<2?radius+crumb:Math.min(1.065,radius+crumb+BUTTRESS_DEPTH[row]!*fault);
+      const cross=Math.cos(a)*RAVINE_CROSS*radial;
+      const along=Math.sin(a)*RAVINE_ALONG*radial;
+      const tilt=row===0?0:ridge*(row%2===0?2.0:3.5)+BUTTRESS_DEPTH[row]!*fault*55;
       position(cross,depth+tilt,along,rock,1+.11*ridge,a,row);
       if(row+1===SHELVES.length)continue;
       const l=first+row*steps+i, r=first+row*steps+(i+1)%steps;

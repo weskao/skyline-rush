@@ -1,7 +1,10 @@
 import { Color } from 'three';
+import { carveMonsoonLintel } from './monsoon-entry-engraving.ts';
 import { monsoonTerrainHeight, sampleMonsoonRoute } from './monsoon-ruins.ts';
 
 const stone = new Color('#525f53'), moss = new Color('#586844'), root = new Color('#394630');
+const cutStone = new Color('#303e34'), cutLip = new Color('#737b59');
+const ENGRAVED_CAPSTONES = new Set([4,8,12,17,24]);
 const leaf = new Color('#3e6733'), fresh = new Color('#557b40'), litter = new Color('#756d42');
 type Point = [number, number, number];
 
@@ -27,21 +30,28 @@ export function dressMonsoonEntry(from: number, to: number, side: -1 | 1,
       add(b, color); add(c, accent); add(d, accent);
       faces.push(i, i + 1, i + 2, i, i + 2, i + 3);
     };
-    const block = (x: number, z: number, width: number, depth: number, lo: number, hi: number) => {
+    const block = (x: number, z: number, width: number, depth: number, lo: number, hi: number, engraved = false) => {
       const a = x - width / 2, b = x + width / 2, c = z - depth / 2, d = z + depth / 2;
       const base: Point[] = [[a, lo, c], [b, lo, c], [b, lo, d], [a, lo, d]];
       const top: Point[] = [[a + .14, hi - .13, c + .19], [b - .18, hi + phase * .16, c + .06],
         [b - .28, hi - .05, d - .12], [a + .09, hi - phase * .23, d - .21]];
       for (let j = 0; j < 4; j++) {
         const next = (j + 1) % 4;
-        quad([base[j], base[next], top[next], top[j]], stone, moss);
+        const face=[base[j]!,base[next]!,top[next]!,top[j]!];
+        if (engraved && j===3) {
+          for (const {points,cut} of carveMonsoonLintel(face)) {
+            if (cut==='inset') quad(points,cutStone);
+            else if (cut==='bevel') quad(points,cutLip,stone);
+            else quad(points,stone,moss);
+          }
+        } else quad(face,stone,moss);
       }
       quad(top, moss, stone);
       quad(base, stone);
     };
     block(.2, -3.2, 3.2, 3.5, -1.4, 2.65 + .38 * phase);
     block(.4, .7, 3.4, 4.1, -1.5, 2.8 - .22 * phase);
-    block(.4 + phase * .13, -.6, 3.1, 5.9, 2.52, 3.33 + .19 * phase);
+    block(.4 + phase * .13, -.6, 3.1, 5.9, 2.52, 3.33 + .19 * phase, ENGRAVED_CAPSTONES.has(s / 92));
     block(-2.3, 4.7, 2.3, 2.3, -1.8, .95);
     // The dark stems connect to the capstone; two leaflets on each create a descending profile.
     for (const z of [-2.5, -.7, 1.23]) {

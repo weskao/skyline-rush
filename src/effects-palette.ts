@@ -8,3 +8,11 @@ export const spectrum: Rgb[] = [red, orange, gold, [0.15, 2, 0.65], blue, purple
 export const pickupColors: Record<string, Rgb | Rgb[]> = { cell: blue, can: orange, tank: gold, overcharge: spectrum };
 export const bonusStyles: Record<string, string> = { 'speed-pad': 'slipstream', 'air-pad': 'charge', 'recovery-pad': 'nitro', 'score-pad': 'risk', emp: 'mystery' };
 export const ringColors: Record<string, Rgb | Rgb[]> = { charge: [0.1, 1.8, 2.5], nitro: gold, slipstream: purple, risk: red, mystery: spectrum };
+
+const defaultDriftMist = { color:mist, size:.55, lift:.8, opacity:.3 };
+const canyonGravelDust = { color:[.77,.51,.32] as Rgb, size:.62, lift:.45, opacity:.27 };
+
+/** Keep the pooled drift spray close to the dry sandstone road, without emitting extra particles. */
+export function driftMistLook(trackId:string,quality:string,raining:boolean,endless:boolean) {
+  return trackId==='canyon' && quality!=='low' && !raining && !endless ? canyonGravelDust : defaultDriftMist;
+}
