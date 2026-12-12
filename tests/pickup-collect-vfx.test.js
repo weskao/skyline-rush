@@ -870,6 +870,15 @@ test('verified airborne shortcuts omit only the displaced pickup contact pulse',
       assert.equal(sample({track,tier,inShortcut:false}).pulse,true);
       assert.equal(sample({track,tier,endless:true}).pulse,true);
     }
+    for(const tier of ['cell','tank','overcharge']){
+      const track='cosmic', orbital=sample({track,tier});
+      assert.equal(orbital.pulse,false,`no floating road mark on a Cosmic ${tier}`);
+      assert.equal(orbital.ring,true);
+      assert.equal(orbital.shards,true);
+      assert.equal(sample({track,tier,altitude:0}).pulse,true);
+      assert.equal(sample({track,tier,inShortcut:false}).pulse,true);
+      assert.equal(sample({track,tier,endless:true}).pulse,true);
+    }
     assert.equal(sample({track:'skyfall-archipelago'}).pulse,true);
   }finally{delete globalThis.devicePixelRatio;}
 });
