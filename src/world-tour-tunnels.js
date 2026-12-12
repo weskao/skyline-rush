@@ -126,7 +126,7 @@ export function createTunnelKit(sceneryKit) {
       if(to<=from)continue;
       if(id==='cosmic'){
         cosmicShellMaterial??=createCosmicHyperdriveMaterial();
-        root.add(createCosmicHyperdriveShell(from,to,section.from,section.to,cosmicShellMaterial,!low));
+        root.add(createCosmicHyperdriveShell(from,to,section.from,section.to,cosmicShellMaterial,!low,finite&&!low));
         continue;
       }
       const phase=filtered.indexOf(section);

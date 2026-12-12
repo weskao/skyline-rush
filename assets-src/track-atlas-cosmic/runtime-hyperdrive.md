@@ -20,3 +20,11 @@ The native Blender material previews the seams using this layer; the game adds
 screen-space anti-aliasing and dim rivet marks on Medium and High. Low retains the
 original plain panels, and the rail conduits, gantry slabs, lights, and road
 clearance are unchanged.
+
+Finite Medium and High place amber consoles along the sloping lower walls and
+two thin lavender lens quads on each existing rib. The original curved shell,
+ceiling lamps, and driving/flight envelope are unchanged. The consoles share
+the opaque shell, with no additional material, actual light, transparency, or
+texture; Low and Endless retain their earlier consoles and ribs. The native
+source previews the geometry and baked colors; emissive shading remains
+runtime-only.

@@ -9,6 +9,7 @@ const WALL_SWATCH = [0x3a4051,0x596074,0x636980,0x474b63,0x515466,0x393d50,
   0x515466,0x474b63,0x636980,0x596074,0x3a4051].map(hex=>new THREE.Color(hex));
 const CABLE = new THREE.Color('#737993'), STEEL = new THREE.Color('#45495f');
 const LIGHT = new THREE.Color('#e1baff'), LAMP_LID = new THREE.Color('#75648d');
+const CONSOLE = new THREE.Color('#f0bd79');
 const GUIDE = new THREE.Color('#7466da');
 const BOX = new THREE.BoxGeometry(1,1,1);
 
@@ -16,7 +17,7 @@ export function createCosmicHyperdriveMaterial():THREE.MeshStandardMaterial {
   const material=new THREE.MeshStandardMaterial({
     vertexColors:true,roughness:.64,metalness:.17,side:THREE.DoubleSide,
   });
-  material.customProgramCacheKey=()=> 'cosmic-hyperdrive-opaque-v4';
+  material.customProgramCacheKey=()=> 'cosmic-hyperdrive-opaque-v5';
   material.onBeforeCompile=shader=>{
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>','#include <common>\nvarying vec2 vCosmicPanel;')
@@ -44,6 +45,9 @@ export function createCosmicHyperdriveMaterial():THREE.MeshStandardMaterial {
       #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
       float cosmicLamp = smoothstep(0.53,0.76,vColor.r) * smoothstep(0.63,0.9,vColor.b);
       totalEmissiveRadiance += cosmicLamp * vec3(0.50,0.25,0.83);
+      float cosmicConsole = smoothstep(.56,.81,vColor.r)
+        *smoothstep(.40,.62,vColor.r-vColor.b)*smoothstep(.23,.43,vColor.g);
+      totalEmissiveRadiance += cosmicConsole*vec3(.42,.21,.075);
       float cosmicGuide = smoothstep(0.54,0.70,vColor.b) * (1.0-smoothstep(0.20,0.26,vColor.r));
       totalEmissiveRadiance += cosmicGuide * vec3(0.37,0.23,0.86);
       // Surface spill from the existing 24 m rib lamps. Only the detailed
@@ -63,7 +67,7 @@ export function createCosmicHyperdriveMaterial():THREE.MeshStandardMaterial {
 
 /** One opaque section batch: a true swept shell at the streaming boundaries, plus repeatable ribs. */
 export function createCosmicHyperdriveShell(from:number,to:number,sectionFrom:number,sectionTo:number,
-  material:THREE.MeshStandardMaterial,panelDetails=true):THREE.Mesh {
+  material:THREE.MeshStandardMaterial,panelDetails=true,consoleDetails=false):THREE.Mesh {
   const xyz:number[]=[], rgb:number[]=[], indices:number[]=[], uv:number[]=[], primaryRibs:number[][]=[];
   type Frame=ReturnType<typeof trackFrame>;
   const point=(f:Frame,x:number,y:number,z:number,color:THREE.Color,u=0,v=0)=>{
@@ -106,19 +110,31 @@ export function createCosmicHyperdriveShell(from:number,to:number,sectionFrom:nu
   }
 
   const coords=BOX.attributes.position, topology=BOX.index!;
-  function box(f:Frame,x:number,y:number,z:number,w:number,h:number,d:number,ink:THREE.Color){
-    const start=xyz.length/3;
-    for(let i=0;i<coords.count;i++)point(f,x+coords.getX(i)*w,y+coords.getY(i)*h,z+coords.getZ(i)*d,ink);
+  function box(f:Frame,x:number,y:number,z:number,w:number,h:number,d:number,ink:THREE.Color,tilt=0){
+    const start=xyz.length/3, cos=Math.cos(tilt), sin=Math.sin(tilt);
+    for(let i=0;i<coords.count;i++){
+      const px=coords.getX(i)*w,py=coords.getY(i)*h;
+      point(f,x+px*cos-py*sin,y+px*sin+py*cos,z+coords.getZ(i)*d,ink);
+    }
     for(let i=0;i<topology.count;i++)indices.push(start+topology.getX(i));
   }
   function rib(s:number) {
     const f=trackFrame('cosmic',s,true);
     if(s!==sectionFrom&&s!==sectionTo)primaryRibs.push([f.point.x,f.point.y,f.point.z]);
-    const add=(x:number,y:number,z:number,w:number,h:number,d:number,ink:THREE.Color)=>box(f,x,y,z,w,h,d,ink);
+    const add=(x:number,y:number,z:number,w:number,h:number,d:number,ink:THREE.Color,tilt=0)=>box(f,x,y,z,w,h,d,ink,tilt);
     for(const side of [-1,1]){
       add(side*16.2,12.4,0,1.2,19.2,1.22,STEEL);
-      add(side*14.22,2.37,0,.48,1.1,2.3,LAMP_LID);
-      add(side*13.96,2.43,0,.09,.46,1.54,LIGHT);
+      if(consoleDetails){
+        // Seat a warm console in the sloped lower wall without using another batch.
+        add(side*14.87,2.42,0,1.55,1.16,3.2,LAMP_LID,-side*.47);
+        add(side*14.10,2.77,0,.10,.57,2.55,CONSOLE,-side*.47);
+        const x=side*15.58;
+        addQuad(point(f,x,8.15,-.31,LIGHT),point(f,x,11.19,-.31,LIGHT),
+          point(f,x,11.19,.31,LIGHT),point(f,x,8.15,.31,LIGHT));
+      }else{
+        add(side*14.22,2.37,0,.48,1.1,2.3,LAMP_LID);
+        add(side*13.96,2.43,0,.09,.46,1.54,LIGHT);
+      }
       add(side*9.8,21.45,0,3.92,.17,1.76,LAMP_LID);
       add(side*9.8,21.33,0,3.35,.11,1.34,LIGHT);
     }
