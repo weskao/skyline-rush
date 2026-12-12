@@ -11,9 +11,9 @@ objects = {
     o.name: o for o in bpy.context.scene.objects
     if o.get("source_file") == "monsoon-runtime-ridge-ferns.blend"
 }
-assert len(objects) == sum(len(tile["items"]) for tile in data["tiles"]) == 708
+assert len(objects) == sum(len(tile["items"]) for tile in data["tiles"]) == 796
 meshes = {obj.data for obj in objects.values()}
-assert len(meshes) == 1, "all 708 poses should link to a single editable mesh"
+assert len(meshes) == 1, "all 796 poses should link to a single editable mesh"
 mesh = meshes.pop()
 p, f = data["p"], data["f"]
 for vertex, (x, y, z) in zip(mesh.vertices, zip(p[::3], p[1::3], p[2::3], strict=True), strict=True):
@@ -29,4 +29,4 @@ for tile in data["tiles"]:
         assert max(abs(a - b) for u, v in zip(obj.matrix_world, match, strict=True)
                    for a, b in zip(u, v, strict=True)) < .002
         assert max(abs(a - min(b, 1)) for a, b in zip(obj.color[:3], item["color"], strict=True)) < 1e-6
-print("Verified 708 exact runtime fern poses and colors over one shared ten-triangle mesh.")
+print("Verified 796 exact runtime fern poses and colors over one shared ten-triangle mesh.")

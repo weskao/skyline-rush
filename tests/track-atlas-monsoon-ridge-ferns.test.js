@@ -5,12 +5,11 @@ import { createMonsoonRuinsRaceScene } from '../src/monsoon-ruins-race-scene.ts'
 import { createMonsoonRuinsChunk } from '../src/courses/monsoon-ruins-scene.ts';
 import { monsoonTerrainHeight, sampleMonsoonRoute } from '../src/courses/monsoon-ruins.ts';
 
-const inspect = (chunk, start, end) => {
+const inspect = (chunk, start, end, stock = false) => {
   const batches = [];
   chunk.group.traverse(node => { if (node.name === 'monsoon-wind-swaying-fern') batches.push(node); });
   assert.equal(batches.length, 1, 'reuse the existing fern draw');
   const [ferns] = batches;
-  assert.equal(ferns.count, 12);
   const { geometry } = ferns;
   assert.equal(geometry.type, 'BufferGeometry', 'broad blade silhouettes, not a cone');
   assert.equal(geometry.index.count / 3, 10, 'no additional triangles over the cone batch');
@@ -19,7 +18,8 @@ const inspect = (chunk, start, end) => {
   assert.ok(box.min.y >= 0 && box.max.y > .5 && box.max.y < 1.7);
   assert.ok(box.max.x - box.min.x > 2 && box.max.z - box.min.z > 2);
   const position = new Vector3(), matrix = new Matrix4();
-  chunk.update(0, true);
+  chunk.update(0, true, stock ? 'low' : undefined);
+  assert.equal(ferns.count, 12);
   for (let i=0;i<ferns.count;i++) {
     ferns.getMatrixAt(i, matrix);
     position.setFromMatrixPosition(matrix);
@@ -87,7 +87,7 @@ test('all Monsoon ground sections replace cone stand-ins with the same grounded 
   const between=createMonsoonRuinsChunk({from:3120,to:3360,quality:'high'});
   const low=createMonsoonRuinsChunk({from:480,to:720,quality:'low'});
   try {
-    const fern=inspect(first,480,720);
+    const fern=inspect(first,480,720,true);
     assert.equal(fern.geometry,late.group.getObjectByName('monsoon-wind-swaying-fern').geometry);
     assert.equal(inspect(between,3120,3360).geometry,fern.geometry);
     assert.equal(low.group.getObjectByName('monsoon-wind-swaying-fern'),undefined);
