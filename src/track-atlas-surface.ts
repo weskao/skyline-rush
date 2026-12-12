@@ -3,6 +3,7 @@ import type { VfxQuality } from './vfx-settings.ts';
 import { ROAD_UV_METRES, ROAD_UV_PERIOD } from './geometry.ts';
 import { CLASSIC_BEACON_SPACING_M } from './classic-gap-furniture.ts';
 import { AURORA_GALLERY_BAYS } from './aurora-gallery.ts';
+import { AURORA_ROAD_MIRROR_EMISSION, AURORA_ROAD_MIRROR_GLSL } from './aurora-road-mirror.ts';
 import { RACE_TRACKS } from './race-tracks.ts';
 import { COSMIC_DOCK_STATIONS, COSMIC_DOCK_LAMPS } from './cosmic-docking-layout.ts';
 
@@ -23,7 +24,7 @@ type HookState = {
   style: { value: Vector4 };
   paint: { value: number };
   wear: { value: number };
-  ice: { value: Vector2 };
+  ice: { value: Vector2 }; auroraClock: { value: Vector2 };
   dust: { value: number };
   orbitalSheen: { value: number };
   orbitalDock: { value: Vector2 };
@@ -37,7 +38,7 @@ const auroraIceRanges = new Vector4(firstIce?.from ?? 0, firstIce?.to ?? 0,
 
 const hyperdrive = RACE_TRACKS.cosmic.sections.find(section => section.type === 'boost-tunnel');
 
-const roadNoise = `
+const roadNoise = AURORA_ROAD_MIRROR_GLSL + `
 varying vec2 vAtlasRoadUV;
 uniform vec3 atlasGroundTint;
 uniform vec4 atlasRoadStyle;
@@ -311,18 +312,19 @@ if (atlasRoadPaintStrength > 0.0) {
 
 /** Existing PBR material and draw, with no new textures, GLB files or objects. */
 export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: string, quality: VfxQuality,
-  dustTime = -1, iceStation = NaN, worldTourUVStart = NaN): boolean {
+  visualTime = -1, iceStation = NaN, worldTourUVStart = NaN): boolean {
   const profile = quality !== 'low' && Object.hasOwn(profiles,trackId) ? profiles[trackId] : undefined;
   let state = live.get(material);
-  const dust = trackId==='canyon' && Number.isFinite(dustTime) ? dustTime : -1;
+  const dust = trackId==='canyon' && Number.isFinite(visualTime) ? visualTime : -1;
   const ice = trackId==='aurora' && Number.isFinite(iceStation);
   const origin = ice ? Math.floor(iceStation / ROAD_UV_PERIOD) * ROAD_UV_PERIOD : 0;
+  const mirror = ice && Number.isFinite(visualTime) && visualTime >= 0 ? quality==='high'?1:quality==='medium'?.65:0 : 0;
   const tourUV = Number.isFinite(worldTourUVStart);
   const coastal = tourUV && trackId==='coastal';
   const orbital = tourUV && trackId==='cosmic';
   const tourTile = tourUV ? Math.floor(worldTourUVStart / ROAD_UV_METRES) * ROAD_UV_METRES : 0;
   if(state){
-    state.dust.value=dust;state.ice.value.set(origin,ice ? 1 : 0);
+    state.dust.value=dust;state.ice.value.set(origin,ice ? 1 : 0);state.auroraClock.value.set(mirror ? visualTime : 0,mirror);
     state.coastalWet.value.set(coastal ? tourTile : 0,coastal ? 1 : 0);
     state.orbitalDock.value.set(orbital ? tourTile : 0,orbital ? 1 : 0);
   }
@@ -348,14 +350,14 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
   state = {
     id:trackId, original:material.onBeforeCompile, key:material.customProgramCacheKey,
     pigment:{value:new Color(color)},style:{value:new Vector4(grain,edge,seam,damp)},paint:{value:paint},wear:{value:tireWear},dust:{value:dust},
-    ice:{value:new Vector2(origin,ice ? 1 : 0)},orbitalSheen:{value:trackId==='cosmic' ? .49 : 0},
+    ice:{value:new Vector2(origin,ice ? 1 : 0)},auroraClock:{value:new Vector2(mirror ? visualTime : 0,mirror)},orbitalSheen:{value:trackId==='cosmic' ? .49 : 0},
     coastalWet:{value:new Vector2(coastal ? tourTile : 0,coastal ? 1 : 0)},
     orbitalDock:{value:new Vector2(orbital ? tourTile : 0,orbital ? 1 : 0)},
   };
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v20';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v21';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;
@@ -367,10 +369,10 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
     shader.uniforms.atlasOrbitalDockOrigin = hook.orbitalDock;
     shader.uniforms.atlasRoadIceOrigin = hook.ice;
     shader.uniforms.atlasCoastalWetOrigin = hook.coastalWet;
-    shader.uniforms.atlasRoadIceRanges = { value: auroraIceRanges };
+    Object.assign(shader.uniforms,{atlasRoadIceRanges:{value:auroraIceRanges},atlasAuroraRoadClock:hook.auroraClock});
     shader.vertexShader = 'varying vec2 vAtlasRoadUV;\n' + shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvAtlasRoadUV = uv;');
     shader.fragmentShader = roadNoise + shader.fragmentShader.replace('#include <color_fragment>',roadColor)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(.24,.102,.024)*atlasRoadAmber; totalEmissiveRadiance += vec3(.065,.030,.009)*auroraGallerySpill; totalEmissiveRadiance += vec3(.032,.010,.062)*orbitalPlateLight; totalEmissiveRadiance += vec3(.061,.024,.008)*orbitalDockGlint; totalEmissiveRadiance += vec3(.083,.038,.14)*hyperdriveGlint; totalEmissiveRadiance += vec3(.105,.051,.172)*orbitalReflection;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(.24,.102,.024)*atlasRoadAmber; totalEmissiveRadiance += vec3(.065,.030,.009)*auroraGallerySpill; totalEmissiveRadiance += vec3(.032,.010,.062)*orbitalPlateLight; totalEmissiveRadiance += vec3(.061,.024,.008)*orbitalDockGlint; totalEmissiveRadiance += vec3(.083,.038,.14)*hyperdriveGlint; totalEmissiveRadiance += vec3(.105,.051,.172)*orbitalReflection;' + AURORA_ROAD_MIRROR_EMISSION)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         if (atlasLakeIceGlare > 0.0) {
           // Preserve the lake's weak highlights and lamp cues. Only compressed
