@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TRACK_PALETTES } from '../src/track-palettes.ts';
+import { TRACK_PALETTES, classicCurbTint } from '../src/track-palettes.ts';
 import { COAST_PALETTE } from '../src/coast-visuals.ts';
 import { COURSE_RUNTIMES } from '../src/course-runtimes.ts';
 
@@ -29,4 +29,11 @@ test('typed palette catalog preserves the ten existing tracks and adds the separ
 
 test('Dune and Skyfall CourseGraph races keep distinct sky/fog identities', () => {
   assert.notEqual(TRACK_PALETTES['dune-tempest'].fog, TRACK_PALETTES['skyfall-archipelago'].fog);
+});
+
+test('Canyon concrete shoulders use warm mineral color and other classic maps keep their former curb color', () => {
+  assert.equal(classicCurbTint('canyon'), '#8c7160');
+  for (const id of ['coast', 'neon', 'aurora', 'spiral', 'tokyo', 'coastal']) {
+    assert.equal(classicCurbTint(id), '#2b4359');
+  }
 });

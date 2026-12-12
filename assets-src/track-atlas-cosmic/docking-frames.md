@@ -1,15 +1,23 @@
-# Cosmic Orbit docking approach
+# Cosmic Orbit docking bays
 
-`cosmic-docking-frames.blend` contains two route-placed instances of the same
-editable opaque frame. Both share the runtime's 360-vertex mesh, baked panel
-colors, and road-relative transforms. The file is an authoring export; the
-game builds the reusable geometry directly and does not load another asset.
+`cosmic-docking-frames.blend` contains the two playable-route bay placements at
+9,630 m and 10,250 m. Both use the same editable, opaque 448-vertex hull with
+baked panel colors. The 48 m interior has four warm overhead fixtures and an
+asymmetric starboard service wing and two-tone bands along the inner walls. The center and existing runway rails remain
+clear through the entire bay. It is a visual shell, not a new collider.
+
+Finite races use the enclosed mesh at Medium and High. Low and Endless retain
+the original shallow runtime frames. The game generates the two shared geometry
+variants directly; this Blender export is for authoring and does not require
+an extra runtime download.
 
 With the repository dependencies, Node 22.18+ and Blender 4.3+:
 
 ```sh
 blender -b --python-exit-code 1 -P assets-src/track-atlas-cosmic/build-docking-frames.py
+blender -b --python-exit-code 1 -P assets-src/track-atlas-cosmic/build-cosmic-layout.py
+blender -b --python-exit-code 1 -P assets-src/track-atlas-cosmic/verify-cosmic-layout.py
 ```
 
-The frames never add physics. The cross-member clears the visual flight
-envelope; the legs and their wider footings stay beyond the roadway.
+The verifier compares the hull faces, per-vertex colors and both world
+transforms in the portable layout with the current game geometry.

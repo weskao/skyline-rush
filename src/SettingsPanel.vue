@@ -56,10 +56,6 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
             </template>
             <template v-else-if="id === 'display'">
               <slot name="display" /><HudSourceArtwork />
-              <label class="setting race-prelude-setting">
-                <span>{{ tr('cinematic.skipAlways') }}</span>
-                <input id="always-skip-race-prelude" type="checkbox" />
-              </label>
               <button type="button" id="replay-cinematic-opening" class="setting"
                 aria-describedby="opening-replay-status">{{ tr('cinematic.replay') }}</button>
               <small id="opening-replay-status" role="status"></small>

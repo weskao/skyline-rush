@@ -95,6 +95,7 @@ export function setupGarageUI({
     if (records.some(record => record.target === dock)) { refreshGaragePresentation(); return; }
     previewInspection.invalidate();
     delete preview.dataset.carInFrame;
+    delete preview.dataset.carBounds;
     inspectStudioAfterFrame();
   });
   function showGarage(id: string = previewing): void {
@@ -161,6 +162,7 @@ export function setupGarageUI({
     if (!garageScreen.open) return;
     previewInspection.invalidate();
     delete preview.dataset.carInFrame;
+    delete preview.dataset.carBounds;
     syncWorldCamera();
     syncSkins();
   }
@@ -182,6 +184,7 @@ export function setupGarageUI({
     preview.dataset.cameraZoom = camera.zoom.toFixed(3);
     preview.dataset.cameraYaw = camera.yaw.toFixed(3);
     delete preview.dataset.carInFrame;
+    delete preview.dataset.carBounds;
     updateGarageStudioView({ angle, autoRotate: camera.autoRotate, mode: camera.mode, wing: camera.wing });
     syncWorldCamera();
     inspectStudioAfterFrame();
@@ -198,6 +201,7 @@ export function setupGarageUI({
     updateGarageStudioView({ page });
     if (page === 'studio') gestures.start();
     delete preview.dataset.carInFrame;
+    delete preview.dataset.carBounds;
     syncWorldCamera();
     getWorld()?.resize();
     syncSkins();
@@ -265,7 +269,7 @@ export function setupGarageUI({
     selected: (changed, wasPreview, playSound) => {
       if (changed) setEquippedPaint(getEquippedPaint()); // carry the equipped finish into the new car
       if (wasPreview) previewPaint(previewing);
-      showGarage();
+      showGarage(); if (garageScreen.open) syncWorldCamera();
       inspectStudioAfterFrame();
       if (playSound) cue?.(changed ? 'equip-confirmed' : 'ui');
     },
@@ -285,7 +289,7 @@ export function setupGarageUI({
     window.addEventListener('popstate', onGarageBack);
     dockObserver.observe(dock, { attributes: true, attributeFilter: ['data-view'] });
     const canvas = $('#world');
-    dockObserver.observe(canvas, { attributes: true, attributeFilter: ['data-garage-model-instances'] });
+    dockObserver.observe(canvas, { attributes: true, attributeFilter: ['data-garage-model-instances', 'data-frame-loading'] });
     cue?.('ui');
     preview.append(canvas);
     previewControls.append(dock);
@@ -347,7 +351,9 @@ export function setupGarageUI({
     setGarageMode(camera, camera.mode === 'flight' ? 'ground' : 'flight'), garageStudioView.angle,
   ));
   $('#garage-wing').addEventListener('click', () => setCamera(toggleGarageWing(camera), garageStudioView.angle));
-  $('#garage-doors').addEventListener('click',()=>{
+  // The Vue door switch is mounted only for an authored car.
+  garageScreen.addEventListener('click', event => {
+    if (!(event.target instanceof Element) || !event.target.closest('#garage-doors')) return;
     const home = garageStudioView.page === 'home';
     if (!doorControl.toggle(home)) return;
     if (home && doorControl.open) setCamera({ ...camera, yaw:2.04, pitch:.28, autoRotate:false, zoom:.82 });

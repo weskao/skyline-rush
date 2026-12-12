@@ -15,10 +15,10 @@ export const NEON_MODELS: Record<string, ModelManifestEntry> = {
     source: {
       master: 'assets-src/neon-city/neon-city.blend',
       script: 'assets-src/neon-city/build.py',
-      masterSha256: '4da5b41b3c095acf2e0fcfdcf43df655162d515ad225c97c37efea9b782b0669',
+      masterSha256: 'e5cf4a1b4e922229cbecd2c8e2597e448ff8ee9a6aa73e7b318a9f74d976f09f',
       scriptSha256: '710c052a3376cef76a411be56ec2a24be55a3e72edce8cb49fb8ef36c0bcf98f',
     },
-    glb: { sha256: 'e9ccaeb12ea0e2bae25c5784f45d14f7b96b0acd5b78deb5140358344a70afeb', bytes: 1_163_920 },
+    glb: { sha256: 'f9d4e693c5f6f213c33114d88789b23397ebe0066c10b109f93e2ca2ee27a27f', bytes: 1_163_624 },
     license: {
       id: 'CC0-1.0',
       creator: 'Poly Haven: Charlotte Baglioni, Dario Barresi, Amal Kumar, Dimitrios Savva, Rob Tuytel (wall, tile, plank, roof, bark and metal sets in assets-src/neon-city/sources.json); modules and atlas by Skyline Rush project',

@@ -51,7 +51,8 @@ test('desktop landing frames the actual car and leaves the road camera and Studi
   await garage.locator('#garage-studio-open').click();
   await expect(garage).toHaveAttribute('data-page','studio');
   await expect(brief).toBeHidden();
-  expect((await trim()).visible).toBe(false);
+  // Studio deliberately clears the Home bounds while its own first frame is being drawn.
+  await expect.poll(() => preview.evaluate(el => getComputedStyle(el, '::after').content)).toBe('none');
   await expect(toggle).toBeHidden();
   await expect(preview).toHaveAttribute('data-car-in-frame','true');
   await garage.locator('#garage-close').click();

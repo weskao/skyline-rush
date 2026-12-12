@@ -68,7 +68,7 @@ for (const unlocked of [false, true]) {
         assert.equal(cars.equipCar(id, storage, 0), canEquip, `equip ${id} at zero stars`);
         if (canEquip) assert.equal(cars.validateEquippedCar(0, storage), id, `race selection for ${id}`);
       }
-      assert.equal(cars.savedCar(storage), unlocked ? undefined : 'roadster');
+      assert.equal(cars.savedCar(storage), unlocked ? undefined : 'cyan-widebody-gt');
 
       const { default: store } = await server.ssrLoadModule('/src/Wave3DemoStore.vue');
       const html = await renderToString(createSSRApp(store, { port: createWave3LocalDemo() }));

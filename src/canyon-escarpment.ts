@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyCanyonRockPatina, canyonRockDetail } from './canyon-rock-patina.ts';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import { putInstance } from './geometry.ts';
 import { CANYON_GAP } from './track-profile-road.ts';
@@ -8,12 +9,12 @@ const BAY = 75, CAPACITY = 40;
 const FOOTPRINT = [[.54,-.34],[.48,.39],[.04,.57],[-.53,.26],[-.46,-.41],[.04,-.54]] as const;
 const STRATA = [
   [-.15,1.00,.00,'#89513d'],
-  [.17,.94,.03,'#a86848'],
-  [.21,.90,.02,'#724534'],
-  [.53,.78,-.03,'#c5865e'],
-  [.57,.70,-.055,'#8a4f3b'],
-  [.86,.60,-.10,'#b8744f'],
-  [.98,.43,-.13,'#d29873'],
+  [.17,.95,.03,'#a86848'],
+  [.21,.91,.02,'#724534'],
+  [.53,.83,-.03,'#c5865e'],
+  [.57,.77,-.055,'#8a4f3b'],
+  [.86,.75,-.10,'#b8744f'],
+  [.98,.66,-.12,'#d29873'],
 ] as const;
 
 /** An opaque, weathered sandstone template; every bay can share the same vertices. */
@@ -53,14 +54,17 @@ export function canyonCliffAt(bay: number, side: -1 | 1) {
 /** One visible batch replaces the finite route's old ConeGeometry. */
 export function createCanyonEscarpment(scene: THREE.Scene) {
   let mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
+  const sandstone = { value: 0 };
   let previous: ClassicRoad | undefined, previousBay = -1, previousCount = -1;
   return {
-    update(route: ClassicRoad, distance: number, quality: VfxQuality): void {
+    update(route: ClassicRoad, distance: number, quality: VfxQuality, surfaceQuality = quality): void {
       const elevation = route.elevation;
       if (!elevation) return;
+      sandstone.value = canyonRockDetail(surfaceQuality);
       if (!mesh) {
-        mesh = new THREE.InstancedMesh(createCanyonCliffGeometry(),
-          new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,flatShading:true}), CAPACITY);
+        const material = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,flatShading:true});
+        applyCanyonRockPatina(material, sandstone);
+        mesh = new THREE.InstancedMesh(createCanyonCliffGeometry(), material, CAPACITY);
         mesh.name = 'Canyon layered sandstone escarpment';
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         mesh.frustumCulled = false;

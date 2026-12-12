@@ -69,6 +69,8 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
   Hold only countdown time through a fixture, wait for the real scenery-ready numeral 3, assert
   its recorded state, then release the clock. Do not freeze DOM or replace the production HUD.
 
+- **Model polls must survive navigation before the scene mounts.** After reload, `dressedAs(page)` returns undefined until the capture hook creates the scene (different from null for a procedural car). Poll for the actual expected GLB id; do not swallow unrelated errors. Guard: `tests/gameplay-browser-helper.test.js` (develop CI 48973259503).
+
 ## Assert only what a player can see
 
 - **Accept earned rewards before measuring the mobile results dock.** The native acquisition dialog

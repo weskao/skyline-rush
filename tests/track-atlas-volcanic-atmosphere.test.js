@@ -14,7 +14,7 @@ test('soft volcanic ash, embers and haze keep the original depth-consistent draw
     for(const [name,kind,num,source] of defined){
       const a=hi.group.getObjectByName(name),b=twin.group.getObjectByName(name);
       assert.ok(a&&b);
-      assert.equal(a.material.customProgramCacheKey(),`volcanic-${kind}-shape-v1`);
+      assert.equal(a.material.customProgramCacheKey(),`volcanic-${kind}-shape-v${kind==='ember'?2:1}`);
       assert.equal(a.material.customProgramCacheKey(),b.material.customProgramCacheKey());
       assert.equal(a.geometry.attributes.position.count,num);
       assert.equal(a.material.transparent,true);
@@ -51,7 +51,10 @@ test('live volcanic Low hides atmosphere and skips ember uploads without rebuild
     assert.equal(gpu.version,version);
     world.update(VOLCANIC_ID,distance,4,false,'medium');
     assert.ok(fx.every(x=>x.visible && chunk.getObjectByName(x.name)===x));
-    assert.ok(gpu.version>version);
+    assert.equal(gpu.version,version,'even active embers only update a shader clock');
+    const shader={vertexShader:ShaderLib.points.vertexShader,fragmentShader:ShaderLib.points.fragmentShader,uniforms:{}};
+    fx[1].material.onBeforeCompile(shader,undefined);
+    assert.equal(shader.uniforms.atlasEmberClock.value,4);
     assert.ok(scene.getObjectByName('pooled-lava-light').intensity>0);
   } finally {world.dispose();}
 });

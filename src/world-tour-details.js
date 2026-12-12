@@ -1,20 +1,95 @@
+import { taipeiHeritageArcade } from './taipei-heritage-arcade.ts';
+import { cosmicOpenCurbRise } from './cosmic-open-curb.ts';
+import { appendTaipeiGateHatch } from './taipei-gate-hatch.ts';
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 import { RACE_TRACKS } from './game.js';
 import { trackFrame } from './track-paths.ts';
+import { COASTAL_SLIPWAY_STATION } from './coastal-slipway.ts';
 
 export function placeWorldTourLaneMarks(mesh, instance, id, character, row, station, origin, rows, step) {
   const offsets = character === 'urban' ? [-6, 0, 6]
     : character === 'expressway' ? [-5.4, 0, 5.4]
-    : character === 'orbital' ? [-10.6, 10.6] : [-10.5, 0, 10.5];
+    : character === 'orbital' ? [-10.6, 0, 10.6] : [-10.5, 0, 10.5];
   const frame = trackFrame(id, station + 2, true);
   mesh.count = rows * offsets.length;
   for (let line = 0; line < offsets.length; line++) {
     const lateral = offsets[line];
     const edge = Math.abs(lateral) > 9;
-    const width = edge ? .19 : character === 'mountain' ? .16 : .12;
-    const length = edge ? step : character === 'urban' ? 3.8 : 5;
+    const width = edge ? .19 : character === 'orbital' ? .24 : character === 'mountain' ? .16 : .12;
+    const length = edge ? step : character === 'orbital' ? 5.6 : character === 'urban' ? 3.8 : 5;
     instance(mesh, row * offsets.length + line, id, station + 2, lateral, .07, [width, .035, length], origin, frame);
   }
+}
+
+export function placeWorldTourRoadEdges(edges,shoulders,instance,id,character,row,station,origin,step,frame,finiteDetails) {
+  const curbRise=id==='cosmic'&&finiteDetails?cosmicOpenCurbRise(station):0;
+  const offset=id==='taipei'?15.3:13.5;
+  const width=id==='taipei'?6.8:character==='orbital'?2.5:3.2;
+  for(const side of [-1,1]){
+    const index=row*2+(side===1?1:0);
+    if(edges.visible)instance(edges,index,id,station,side*11.8,.24,
+      [character==='mountain'?.25:.16,.14,step],origin,frame);
+    instance(shoulders,index,id,station,side*offset,-.22+curbRise/2,
+      [width,.42+curbRise,step],origin,frame);
+  }
+}
+
+const TAIPEI_STUD_FROM=96, TAIPEI_STUD_TO=1700, TAIPEI_STUD_STEP=20;
+export const TAIPEI_APPROACH_STUD_SLOTS=2*Math.ceil((TAIPEI_STUD_TO-TAIPEI_STUD_FROM)/TAIPEI_STUD_STEP);
+const taipeiStudFrames=new Map();
+
+/** Small non-colliding markers inside the original lane-mark instance draw. */
+export function appendTaipeiApproachStuds(mesh,instance,id,from,to,origin,quality,endless) {
+  if(id!=='taipei'||quality==='low'||endless)return;
+  const first=TAIPEI_STUD_FROM+Math.max(0,Math.ceil((from-TAIPEI_STUD_FROM)/TAIPEI_STUD_STEP))*TAIPEI_STUD_STEP;
+  const end=Math.min(to,TAIPEI_STUD_TO);
+  let index=mesh.count;
+  for(let station=first;station<end;station+=TAIPEI_STUD_STEP) {
+    let frame=taipeiStudFrames.get(station);
+    if(!frame){
+      frame=trackFrame(id,station,true);
+      taipeiStudFrames.set(station,frame);
+    }
+    for(const side of [-1,1]) {
+      instance(mesh,index++,id,station,side*10.64,.047,[.31,.02,.58],origin,frame);
+    }
+  }
+  mesh.count=index;
+}
+
+const cosmicGuideFrames=new Map();
+const COSMIC_LAUNCH_DASH=[-132,-108,-84,-60,-36];
+const COSMIC_RETURN_DASH=[24,48,72,96,120];
+// Details only occur on one track at a time, so reserve the larger of the two sets.
+export const WORLD_TOUR_DETAIL_MARK_SLOTS=Math.max(TAIPEI_APPROACH_STUD_SLOTS,
+  2*(COSMIC_LAUNCH_DASH.length+COSMIC_RETURN_DASH.length));
+
+/** Ground cues for the actual flight lane. They borrow spare runway-mark
+ * slots instead of adding another draw, item, trigger or obstacle. */
+export function appendWorldTourDetailMarks(mesh,instance,id,from,to,origin,quality,endless){
+  appendTaipeiApproachStuds(mesh,instance,id,from,to,origin,quality,endless);
+  appendTaipeiGateHatch(mesh,instance,id,from,to,origin,quality,endless);
+  if(id!=='cosmic'||quality==='low'||endless)return;
+  const option=RACE_TRACKS.cosmic.sections.find(section=>section.type==='shortcut');
+  if(!option||option.x===undefined)return;
+  const flightLane=option.x;
+  let at=mesh.count;
+  const dash=(station,lane,length)=>{
+    if(station<from||station>=to)return;
+    let frame=cosmicGuideFrames.get(station);
+    if(!frame){
+      frame=trackFrame(id,station,true);
+      cosmicGuideFrames.set(station,frame);
+    }
+    for(const side of [-1,1])instance(mesh,at++,id,station,lane+side*.58,.062,[.22,.026,length],origin,frame);
+  };
+  COSMIC_LAUNCH_DASH.forEach((n,i)=>{
+    // Ease toward the real off-centre flight lane before the launch gate.
+    const t=i/(COSMIC_LAUNCH_DASH.length-1);
+    dash(option.from+n,flightLane*(.55+.45*t*t*(3-2*t)),7.5);
+  });
+  COSMIC_RETURN_DASH.forEach((n,i)=>dash(option.to+n,flightLane*(1-i*.12),5.7));
+  mesh.count=at;
 }
 
 // Decorative, non-colliding detail sets that sit behind each World Tour street (11C).
@@ -27,6 +102,7 @@ export const DETAIL_KINDS = Object.freeze({
   cosmic: ['drone','billboard','beacon-mast'],
 });
 const WATER = new Set(['ship', 'sea-spray']);
+const COASTAL_WALL_WAVES = new Map([[39, 118], [54, 138]]);
 const hash = (a, b) => {
   const n = Math.sin(a * 91.17 + b * 47.53) * 43758.5453;
   return n - Math.floor(n);
@@ -34,7 +110,7 @@ const hash = (a, b) => {
 
 // `blocks` (optional) reports a landmark sightline hit; such details move across
 // the road or farther out, and drop only when no clear spot exists.
-export function detailSetPlan(trackId, chunk, quality = 'high', blocks = null, endless = false) {
+export function detailSetPlan(trackId, chunk, quality = 'high', blocks = null, endless = false, finiteVisual = !endless) {
   const kinds = DETAIL_KINDS[trackId];
   if (!kinds) return [];
   const length = RACE_TRACKS[trackId].length, items = [];
@@ -43,13 +119,19 @@ export function detailSetPlan(trackId, chunk, quality = 'high', blocks = null, e
   const sides = quality === 'high' ? [-1, 1] : [chunk % 4 < 2 ? -1 : 1];
   for (const side of sides) {
     const seed = chunk * 13 + (side === 1 ? 5 : 0);
-    const distance = chunk * 120 + 40 + hash(seed, 3) * 40;
+    const seaward = trackId==='coastal'&&finiteVisual&&side===1;
+    // Align the already present high-tier wave with the far end of the ramp.
+    const slipwayWash = seaward && chunk===Math.floor(COASTAL_SLIPWAY_STATION/120);
+    const distance = slipwayWash?COASTAL_SLIPWAY_STATION:chunk*120+40+hash(seed,3)*40;
     if (!endless && distance > length) continue;
     // Ships and spray stay on the open-water (right) side of the coast road.
     const pool = kinds.filter(kind => !WATER.has(kind) || side === 1);
-    const kind = pool[Math.floor(hash(seed, trackId.length) * pool.length)];
+    // Both ends of the seawall face breakers. Reuse each seaward billboard
+    // slot and its existing water-side placement rather than add another effect.
+    const wallWave=slipwayWash?112:seaward?COASTAL_WALL_WAVES.get(chunk):undefined;
+    const kind = wallWave!==undefined?'sea-spray':pool[Math.floor(hash(seed, trackId.length) * pool.length)];
     items.push({ distance, side, kind, size: .9 + hash(seed, 7) * .3,
-      offset: (kind === 'ship' ? 110 : kind === 'sea-spray' ? 51 : 48) + Math.round(hash(seed, 11) * 14) });
+      offset: wallWave??((kind === 'ship' ? 110 : kind === 'sea-spray' ? 51 : 48) + Math.round(hash(seed, 11) * 14)) });
   }
   if (!blocks) return items;
   return items.map(item => blocks(item) ? [
@@ -129,8 +211,9 @@ function coastalSprayMaterial(material) {
 // Models built from the scenery kit's primitives: x across the road, y up, z along it.
 // Boxes in three shared kit colours plus two glows (G), so a chunk's parts batch into a handful of draws.
 const DARK = '#303a41', CREAM = '#c6c0ad', ACCENT = '#a45d47';
-export function detailModels({ B, R, G }) {
+export function detailModels({ B, R, G, vertexMaterial }) {
   return {
+    'heritage-arcade':g=>g.add(taipeiHeritageArcade(vertexMaterial())),
     spectators(g){B(g,DARK,0,1,0,6,2,16);B(g,DARK,1.8,2.6,0,3,1.2,16);B(g,DARK,1.5,6.2,0,6.5,.4,17);
       for(const z of [-8,8])R(g,DARK,4.4,3.1,z,.15,6.2);B(g,ACCENT,-1.5,2.5,0,.9,1,15);B(g,CREAM,1.2,3.8,0,.9,1,15);
     },

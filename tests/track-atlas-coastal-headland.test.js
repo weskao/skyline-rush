@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSceneryKit, terrainHeight } from '../src/world-tour-scenery.js';
+import { coastalHeadlandTints } from '../src/coastal-windward-headland.ts';
 
 test('the Coastal Horizon headland shapes and shades both existing ground banks without adding draws',()=>{
   const kit=createSceneryKit();
@@ -39,4 +40,25 @@ test('coastal cliff dressing stays against the low-tier interpolated banks',()=>
       assert.ok(Math.abs(terrainHeight('coastal',s,side,lateral)-drawn)<.8);
     }
   }
+});
+
+test('headland split exposes darker sea-facing stone and a warm stratified inland face',()=>{
+  const inland=coastalHeadlandTints(3150,4350,-1,101);
+  const shore=coastalHeadlandTints(3150,4350,1,101);
+  const band=(tint,ring)=>Array.from({length:101},(_,i)=>tint.getY(i*4+ring));
+  const rock=band(inland,2);
+  const sea=band(shore,2);
+  assert.ok(Math.min(...rock)<.38);
+  assert.ok(rock.some(v=>v>.99));
+  assert.ok(Math.min(...sea)<.35);
+  assert.ok(sea.some(v=>v>1.04),'light salt patches remain visible on the dark rock');
+  assert.ok(band(inland,0).every(v=>v>.68 && v<1.24),'do not black out the driving edge');
+});
+
+test('sheltered bay tint separates dark olive shrubs from exposed sand with no end seam',()=>{
+  const green=coastalHeadlandTints(7050,9550,-1,201);
+  const ratios=Array.from({length:201},(_,i)=>green.getX(i*4+2)/green.getY(i*4+2));
+  assert.ok(Math.min(...ratios)<.85,'dark olive scrub needs a greener channel than bare sand');
+  assert.ok(Math.max(...ratios)>1.28,'bare sand pockets retain ochre');
+  assert.deepEqual(Array.from(coastalHeadlandTints(10520,10760,1,15).array).slice(0,12),Array(12).fill(1));
 });

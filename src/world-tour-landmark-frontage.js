@@ -1,3 +1,5 @@
+import { useTaipeiHeritageArcades } from './taipei-heritage-arcade.ts';
+import { useTaipeiTempleLowFrontages } from './taipei-market-stall.ts';
 import { Box3 } from 'three';
 import { trackFrame, trackPoint } from './track-paths.ts';
 import { createSceneryKit, isSolidProp } from './world-tour-scenery.js';
@@ -39,4 +41,19 @@ export function relocateTaipeiShelter(item, placed, blocks) {
     }
     return item;
   } finally { kit.dispose(); }
+}
+
+/** Keep the headland exposed and the sheltered dunes free of tropical props. */
+export function useCoastalVerge(plan,solid){
+  return plan.filter(item=>{
+    const inlandPier=item.kind==='pier'&&item.side===-1;
+    const headland=inlandPier&&item.distance>=2900&&item.distance<4700;
+    const bay=(inlandPier||item.kind==='palm')&&item.distance>=6650&&item.distance<10520;
+    return !(headland||bay)||solid(item);
+  });
+}
+
+export function useTaipeiFrontages(plan,solid,heritage){
+  const trimmed=useTaipeiTempleLowFrontages(plan,solid);
+  return heritage?useTaipeiHeritageArcades(trimmed,solid):trimmed;
 }

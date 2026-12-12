@@ -1,7 +1,11 @@
+import { appendAlpineDescentValley } from './alpine-descent-valley.ts';
+import { ALPINE_SCREE_RANGE, appendAlpineChuteScree } from './alpine-chute-scree.ts';
 import * as THREE from 'three';
 import { trackFrame } from './track-paths.ts';
 import { appendAlpineRackBed } from './alpine-rack-bed.ts';
+import { appendAlpineDescentParapets, appendAlpineUphillParapets } from './alpine-descent-parapet.ts';
 import { appendAlpineRackGallery } from './alpine-rack-gallery.ts';
+import { appendAlpineRackCatenary } from './alpine-rack-catenary.ts';
 import { appendAlpineRackPortals } from './alpine-rack-portals.ts';
 import { terrainHeight } from './world-tour-terrain-profile.js';
 
@@ -9,12 +13,20 @@ const WALLS = [
   [190, 620, -1], [865, 1440, -1], [1640, 2030, -1],
   [2185, 2695, 1], [2870, 3050, -1],
 ] as const;
+export function alpineSupersededBankProp(kind:string,station:number):boolean {
+  if(kind==='stone-wall')return WALLS.some(([from,to])=>station>=from&&station<to);
+  return (kind==='rock-cut'||kind==='rail-track')&&station>=ALPINE_SCREE_RANGE[0]&&station<ALPINE_SCREE_RANGE[1];
+}
 const FACE = 17.6;
 const END_TAPER = 15;
+// Off-road coping and a recessed, shaded bed; rises are above the original slope.
+const DRAIN = [[16.36,.02,1.31],[16.51,.40,.92],[16.68,.15,.54],
+  [17.21,.15,.84],[17.40,.40,1.24],[17.57,.02,1.19]] as const;
 
 // Snow collects high and in the folds; the shoulder stays visually separate.
 const RINGS = [0,.14,.38,.65];
-const fillMountainColors = (start: number, end: number, side: number, rows: number) => {
+const fillMountainColors = (start: number, end: number, side: number, vertices: readonly number[]) => {
+  const rows = vertices.length / 12;
   const colors: number[] = [];
   for (let row=0;row<rows;row++) {
     const s=start+(end-start)*row/(rows-1);
@@ -22,10 +34,15 @@ const fillMountainColors = (start: number, end: number, side: number, rows: numb
       const broad=Math.sin(s*.019+side*2.2-ring*.64);
       const narrow=Math.sin(s*.043+ring*2.08);
       const falloff=RINGS[ring] ?? 0;
-      const snow=THREE.MathUtils.smoothstep(falloff+.20*broad+.14*narrow,.28,.87);
+      const drift=falloff+.20*broad+.14*narrow;
+      const rise=vertices[(row*4+ring)*3+1]!-vertices[row*12+1]!;
+      // The lowered peak-view meadow keeps exposed ground. Higher windward folds
+      // gather cold drifts; the same absolute station produces the same seam and LOD color.
+      const snow=ring<2?THREE.MathUtils.smoothstep(drift,.28,.87)
+        :THREE.MathUtils.smoothstep(drift,.27,.78)*THREE.MathUtils.smoothstep(rise,7,30);
       const shading=.99+.12*broad+.085*narrow;
-      colors.push(shading*(1.18+snow*3.8),shading*(1.12+snow*3.15),
-        shading*(1.32+snow*4.45));
+      colors.push(shading*(1.18+snow*4.65),shading*(1.12+snow*4.0),
+        shading*(1.32+snow*5.6));
     }
   }
   return colors;
@@ -40,9 +57,11 @@ const litTriangle = (a: Point,b: Point,c: Point) => {
 
 /** Lay quarried granite into the existing uphill mesh, not over the road. */
 export function styleAlpineTerrain(vertices: number[], triangles: number[],
-  start: number, end: number, side: number, low: boolean) {
-  const colors = fillMountainColors(start,end,side,vertices.length/12);
-  const grid = low ? 4 : 3;
+  start: number, end: number, side: number, low: boolean, finite: boolean, medium: boolean) {
+  const colors = fillMountainColors(start,end,side,vertices);
+  if(finite)appendAlpineDescentValley(vertices,triangles,colors,start,end,side);
+  // Medium keeps the silhouette and three courses; wider blocks reduce only cladding geometry.
+  const grid = low ? 4 : medium ? 6 : 3;
   const courses = low ? 2 : 3;
   const frames = new Map<number, ReturnType<typeof trackFrame>>();
   const row = (s: number, lead: number, tail: number, rise: number, lateral: number) => {
@@ -70,6 +89,18 @@ export function styleAlpineTerrain(vertices: number[], triangles: number[],
   for (const [lead,tail,wallSide] of WALLS) {
     if (side!==wallSide || end<=lead || start>=tail) continue;
     const from=Math.max(start,lead), to=Math.min(end,tail);
+    // Follow the same world-distance rows at each streamed seam. The inlet
+    // and outlet taper into the hillside, not into the playable shoulder.
+    const drainStep = low || medium ? 24 : 12;
+    for(let s=from;s<to;){
+      const t=Math.min(to,(Math.floor(s/drainStep)+1)*drainStep);
+      for(let i=1;i<DRAIN.length;i++){
+        const [x,up,shade]=DRAIN[i-1]!, [nextX,nextUp]=DRAIN[i]!;
+        quad(row(s,lead,tail,up,x),row(t,lead,tail,up,x),
+          row(s,lead,tail,nextUp,nextX),row(t,lead,tail,nextUp,nextX),shade,i===3);
+      }
+      s=t;
+    }
     const visit = (offset: number, render: (a: number,b: number,block: number) => void) => {
       const first=Math.floor((from-offset)/grid);
       for(let block=first;block*grid+offset<to;block++){
@@ -99,7 +130,12 @@ export function styleAlpineTerrain(vertices: number[], triangles: number[],
       });
     }
   }
+  appendAlpineChuteScree(vertices,triangles,colors,start,end,side,low);
+  appendAlpineUphillParapets(vertices,triangles,colors,start,end,side,low);
+  appendAlpineDescentParapets(vertices,triangles,colors,start,end,side,low);
   appendAlpineRackBed(vertices,triangles,colors,start,end,side,low);
+  // Rails and overhead wire are laid before the two original structural tails.
+  appendAlpineRackCatenary(vertices,triangles,colors,start,end,side,low);
   appendAlpineRackGallery(vertices,triangles,colors,start,end,side,low);
   appendAlpineRackPortals(vertices,triangles,colors,start,end,side,low);
   return new THREE.Float32BufferAttribute(colors,3);

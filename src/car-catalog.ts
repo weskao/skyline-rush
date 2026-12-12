@@ -16,6 +16,7 @@ export const CARS = Object.freeze({
   roadster: { model: 'roadster2', defaultPaint: 'pearl', stars: 0 },
   'crimson-gt': { model: 'crimson-gt', defaultPaint: 'crimson', stars: GT_UNLOCK_STARS },
   'riftfin-t2': { model: 'riftfin-t2', defaultPaint: 'matte-gray', stars: RIFTFIN_UNLOCK_STARS },
+  'cyan-widebody-gt': { model: 'cyan-widebody-gt', defaultPaint: 'matte-gray', stars: 0 },
 } satisfies Record<string, CarEntry>);
 export type CarId = keyof typeof CARS;
 export const CAR_KEY = 'skyline-rush-car';
@@ -28,8 +29,6 @@ export const CAR_TRIALS = Object.freeze({
 export type TrialCar = keyof typeof CAR_TRIALS;
 export type TrialField = typeof CAR_TRIALS[TrialCar]['cloud'];
 export const hasTrial = (id: CarId): id is TrialCar => Object.hasOwn(CAR_TRIALS, id);
-/** The Riftfin's canopy is one piece: no door preview, no door switch. */
-export const hasDoors = (id: string): boolean => id !== 'riftfin-t2';
 const TRIAL_MS = 24 * 60 * 60 * 1000;
 export type CarAccess = 'locked' | 'trial' | 'owned';
 
@@ -62,6 +61,8 @@ export function startTrial(id: TrialCar, stars: number, storage?: HistoryStorage
 const CAR_PAINTS_KEY = 'skyline-rush-car-paints'; // { [car]: paint id }; the Roadster keeps the older single-paint key
 
 export const isCar = (id: unknown): id is CarId => typeof id === 'string' && Object.hasOwn(CARS, id);
+/** Every selectable car has two real doors (`GARAGE_DOOR_MODELS`); the contract test keeps a new car honest. */
+export const hasDoors = (id: string): boolean => isCar(id);
 export const defaultPaint = (car: CarId): string => CARS[car].defaultPaint;
 export const carArtwork = (id: CarId): string => `feature-assets/garage-public/car-picker/${id}@3x.webp`;
 export const earnedCars = (stars: number): CarId[] =>

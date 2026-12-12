@@ -1,4 +1,4 @@
-import type { BufferGeometry, InstancedMesh, Mesh } from 'three';
+import { Color, MathUtils, MeshBasicMaterial, type BufferGeometry, type InstancedMesh, type Mesh } from 'three';
 import { setRoadRow } from './geometry.ts';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import type { TrackConfig } from './game-types.ts';
@@ -16,6 +16,9 @@ interface RoadMeshes {
 export const CLASSIC_ROAD_STEP = 12, CLASSIC_ROAD_HALF = 12;
 export const CLASSIC_CURB = Object.freeze({ lateral: 12.4, centreY: .38, width: .55, height: .76 });
 const STEP = CLASSIC_ROAD_STEP, ROAD_HALF = CLASSIC_ROAD_HALF;
+const WHITE_PAINT = new Color(0xffffff), CANYON_CENTRE_PAINT = new Color('#eab24b');
+const AURORA_FROST_EDGE = new Color('#b6c5cc'), AURORA_CENTRE_PAINT = new Color('#d4a854');
+const CANYON_CENTRE_OFFSETS = [-.24, .24] as const;
 
 /** Snap authored section boundaries once per build; roadside dressing shares the curb's exact rows. */
 export function classicRoadBoundaries(sections: readonly Section[]): ReadonlyMap<number,number> {
@@ -31,6 +34,23 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
   const { road, laneLines, curbs, edgeLines, railLights, tunnelRoofs, tunnelWalls, shortcutDeck, surfaceMarks } = meshes;
   const batch = Object.values(meshes), geometry = road.geometry, baseIndices = geometry.index!.array.slice();
   let activeRoute: ClassicRoad | undefined, activeTrack: string, activeSections: readonly Section[], activeTile: number, activeSparse: boolean;
+  let activeIce = false;
+  const edgePaint = edgeLines.material instanceof MeshBasicMaterial ? edgeLines.material.color : undefined;
+  const legacyEdgePaint = edgePaint?.clone();
+  const roofCue = Array.isArray(tunnelRoofs.material) ? undefined : tunnelRoofs.material;
+  const legacyRoofOpacity = roofCue?.opacity ?? .4;
+  // Allocate the shared paint attribute up front; changing maps updates colors, not the shader variant.
+  laneLines.setColorAt(0, WHITE_PAINT);
+  let lanePaint: 'white'|'canyon'|'aurora' = 'white';
+  function setLanePaint(next: typeof lanePaint) {
+    if (lanePaint === next) return false;
+    lanePaint = next;
+    laneLines.count = segments * (next === 'canyon' ? 2 : 3);
+    for (let i = 0; i < laneLines.count; i++)
+      laneLines.setColorAt(i, next === 'canyon' ? CANYON_CENTRE_PAINT : next === 'aurora' && i % 3 === 1 ? AURORA_CENTRE_PAINT : WHITE_PAINT);
+    laneLines.instanceColor!.needsUpdate = true;
+    return true;
+  }
 
   function strip(mesh: InstancedMesh, index: number, route: ClassicRoad, origin: RoadOrigin,
     start: number, end: number, lane: number, y: number, width: number, height: number, overlap = .15) {
@@ -42,7 +62,7 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
       width, height, Math.hypot(dx, dy, dz) + overlap, -Math.atan2(dx, -dz), Math.atan2(dy, Math.hypot(dx, dz)));
   }
 
-  function rebuild(route: ClassicRoad, tile: number, sections: readonly Section[], sparse: boolean, curved: boolean) {
+  function rebuild(route: ClassicRoad, tile: number, sections: readonly Section[], sparse: boolean, curved: boolean, opaqueIce: boolean) {
     const origin: RoadOrigin = [...route.point(tile), route.elevation?.(tile) ?? 0];
     const index = geometry.index!;
     const start = tile - 5 * STEP;
@@ -68,17 +88,22 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
       strip(shortcutDeck, i, route, origin, d, next, deck ? section.x ?? 0 : 0,
         deck ? (section.altitude ?? 0) - shortcutTolerance : -1000, 6, .12);
       if (surfaceMarks.visible) {
-        const uphill = section?.type === 'uphill', marked = uphill || section?.type === 'ice';
+        const uphill = section?.type === 'uphill', marked = uphill || !opaqueIce && section?.type === 'ice';
         strip(surfaceMarks, i, route, origin, d, uphill ? d + 3 : next, 0,
           marked ? .035 : -1000, uphill ? 1.2 : 23, .025);
       }
-      for (let lane = 0; lane < 3; lane++) strip(laneLines, i * 3 + lane, route, origin, d, Math.min(d + 4.7, next),
-        (lane - 1) * 5, gap ? -1000 : .018, .11, .02, 0);
+      if (lanePaint === 'canyon') {
+        for (let lane = 0; lane < 2; lane++) strip(laneLines, i * 2 + lane, route, origin, d, next,
+          CANYON_CENTRE_OFFSETS[lane]!, gap ? -1000 : .018, .19, .02, .08);
+      } else {
+        for (let lane = 0; lane < 3; lane++) strip(laneLines, i * 3 + lane, route, origin, d, Math.min(d + 4.7, next),
+          (lane - 1) * 5, gap ? -1000 : .018, .11, .02, 0);
+      }
       for (const side of [-1, 1]) {
         const at = i * 2 + (side + 1) / 2;
         strip(curbs, at, route, origin, d, next, side * CLASSIC_CURB.lateral, gap ? -1000 : CLASSIC_CURB.centreY, CLASSIC_CURB.width, CLASSIC_CURB.height);
         strip(edgeLines, at, route, origin, d, next, side * 11.5, gap ? -1000 : .023, .12, .02);
-        strip(railLights, at, route, origin, d, next, side * 12.1, gap ? -1000 : .68, .045, .04);
+        if (!opaqueIce) strip(railLights, at, route, origin, d, next, side * 12.1, gap ? -1000 : .68, .045, .04);
       }
     }
     geometry.attributes.position!.needsUpdate = geometry.attributes.normal!.needsUpdate = geometry.attributes.uv!.needsUpdate = index.needsUpdate = true;
@@ -88,11 +113,21 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
   }
 
   return {
-    update(track: string, route: ClassicRoad, distance: number, sections: readonly Section[], sparse: boolean, curved: boolean) {
+    update(track: string, route: ClassicRoad, distance: number, sections: readonly Section[], sparse: boolean, curved: boolean, atlasPaint = true, opaqueIce = false, visualAltitude = 0) {
+      const paintChanged = setLanePaint(atlasPaint && track === 'canyon' ? 'canyon' : opaqueIce ? 'aurora' : 'white');
+      // The authored snow route has painted shoulders and isolated reflectors, not a continuous luminous rail.
+      railLights.visible = !opaqueIce;
+      if (activeIce !== opaqueIce && edgePaint && legacyEdgePaint)
+        edgePaint.copy(opaqueIce ? AURORA_FROST_EDGE : legacyEdgePaint);
+      // Keep the 4 m clearance cue, but only emphasize it as the visible car approaches it.
+      if (roofCue?.transparent) roofCue.opacity = opaqueIce
+        ? MathUtils.lerp(.12, legacyRoofOpacity, MathUtils.smoothstep(visualAltitude || 0, .55, 2.65))
+        : legacyRoofOpacity;
       const tile = Math.floor(distance / STEP) * STEP;
-      if (tile !== activeTile || track !== activeTrack || route !== activeRoute || sections !== activeSections || sparse !== activeSparse) {
-        rebuild(route, tile, sections, sparse, curved);
+      if (paintChanged || tile !== activeTile || track !== activeTrack || route !== activeRoute || sections !== activeSections || sparse !== activeSparse || opaqueIce !== activeIce) {
+        rebuild(route, tile, sections, sparse, curved, opaqueIce);
         activeTile = tile; activeTrack = track; activeRoute = route; activeSections = sections; activeSparse = sparse;
+        activeIce = opaqueIce;
       }
       const [x, z] = route.point(distance), [originX, originZ] = route.point(tile);
       const y = (route.elevation?.(tile) ?? 0) - (route.elevation?.(distance) ?? 0);
