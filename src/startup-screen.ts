@@ -102,6 +102,16 @@ function setupStartup() {
 
   retry.addEventListener('click', () => location.reload());
 
+  function enterLobby(onEnter: () => void) {
+    if (entered) return;
+    finishAudio(true);
+    entered = true;
+    app.inert = false;
+    viewport.abort();
+    app.querySelector<HTMLElement>('#start-button')?.focus({ preventScroll: true });
+    onEnter();
+  }
+
   return {
     sound, deviceSelection,
     get entered() { return entered; },
@@ -150,33 +160,38 @@ function setupStartup() {
       if (failed) return;
       root.dataset.stage = '3';
       progress.hidden = true;
+      // Optional and fetched while Enter waits: a failed cinematic chunk must never block Home.
+      const opening = import('./cinematic-opening.ts').then(({ setupCinematicOpening }) => setupCinematicOpening(app, sound), () => null);
       enter.hidden = false;
       enter.focus({ preventScroll: true });
       enter.addEventListener('click', async () => {
         enter.disabled = true;
         const motion = root.dataset.motion;
         const animated = canAnimate();
+        const cinematic = motion === 'high' || motion === 'medium';
         const arrival = animated ? prepareHomeArrival(app, motion === 'low') : [];
-        if (animated) {
-          const cinematic = motion === 'high' || motion === 'medium';
-          if (cinematic) root.dataset.entering = 'true';
+        if (animated && cinematic) root.dataset.entering = 'true';
+        const film = animated ? await Promise.race([opening, new Promise<null>(done => setTimeout(done, 800, null))]) : null;
+        // First visit: the film takes the scene under the opaque splash, which then dissolves onto its first shot.
+        let filmStarted = false;
+        if (!failed && film?.pending()) {
+          enterLobby(onEnter);
+          filmStarted = film.firstVisit();
+          if (filmStarted) await new Promise(next => requestAnimationFrame(() => requestAnimationFrame(next)));
+        }
+        if (animated && !failed) {
           exit = root.animate([{ opacity: 1 }, { opacity: 1, offset: .22 }, { opacity: 0 }],
-            { duration: cinematic ? 360 : 240, easing: 'ease-in', fill: 'forwards' });
+            { duration: filmStarted ? 640 : cinematic ? 360 : 240, easing: 'ease-in', fill: 'forwards' });
           await exit.finished.catch(() => {});
         }
         if (failed) { arrival.forEach(animation => animation.cancel()); return; }
-        finishAudio(true);
         root.hidden = true;
         delete root.dataset.entering;
-        entered = true;
-        app.inert = false;
-        const playback = canAnimate() ? 'play' : 'cancel';
+        enterLobby(onEnter);
+        // The film plays Home's arrival when it ends; a skip shows Home at once.
+        const playback = canAnimate() && !filmStarted ? 'play' : 'cancel';
         arrival.forEach(animation => animation[playback]());
-        viewport.abort();
-        app.querySelector<HTMLElement>('#start-button')?.focus({ preventScroll: true });
-        onEnter();
-        // Optional: a failed cinematic chunk must never delay or block Home.
-        void import('./cinematic-opening.ts').then(({ setupCinematicOpening }) => setupCinematicOpening(app, sound).firstVisit()).catch(() => {});
+        if (!film) void opening.then(late => late?.firstVisit());
       }, { once: true });
     },
     fail(reason: 'module' | 'renderer' | 'track') {

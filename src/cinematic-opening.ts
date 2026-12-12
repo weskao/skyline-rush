@@ -75,10 +75,10 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
   let seen = true;
   try { seen = localStorage.getItem(SEEN) === '1'; } catch { /* Never replay automatically when storage is blocked. */ }
 
-  function play() {
+  function play(): boolean {
     const canvas = gameCanvas();
     if (active || !canvas || document.hidden || blockedMotion(media) || document.body.dataset.phase !== 'ready'
-      || document.querySelector('dialog[open]') || canvas.hasAttribute('data-frame-loading')) return;
+      || document.querySelector('dialog[open]') || canvas.hasAttribute('data-frame-loading')) return false;
     const locale = document.documentElement.lang === 'zh-TW' ? 'zh-TW' : 'en';
     const overlay = document.createElement('dialog');
     const skip = document.createElement('button');
@@ -112,7 +112,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
     const started = performance.now();
     const watchdog = createOpeningWatchdog(started);
     const director = beginWorldOpening(canvas, started, finish);
-    if (!director) return;
+    if (!director) return false;
     try {
       overlay.id = 'cinematic-opening';
       overlay.setAttribute('data-native-touch', '');
@@ -170,6 +170,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
     } catch {
       director.stop('cancel');
     }
+    return active;
   }
 
   app.querySelector('#replay-cinematic-opening')?.addEventListener('click', () => {
@@ -177,5 +178,5 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
     dialog?.close();
     play();
   });
-  return { firstVisit: () => { if (!seen) play(); } };
+  return { pending: () => !seen, firstVisit: () => !seen && play() };
 }

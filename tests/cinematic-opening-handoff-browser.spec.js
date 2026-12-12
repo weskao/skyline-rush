@@ -53,3 +53,25 @@ for (const [name, { segments, ...device }] of Object.entries(LAYOUTS)) {
     });
   });
 }
+
+// The other join: Enter dissolves the splash onto the film's first shot. The lobby never shows between them.
+test('Enter dissolves the splash straight onto the film, never through Home', async ({ page, gameplayURL }) => {
+  test.setTimeout(ciTimeout(150_000));
+  await page.goto(gameplayURL);
+  const enter = page.getByRole('button', { name: 'Enter game', exact: true });
+  await enter.waitFor({ timeout: ciTimeout(90_000) });
+  await page.evaluate(() => {
+    const app = document.querySelector('#app'), splash = document.querySelector('#startup');
+    window.__lobbyFrames = 0;
+    const watch = () => {
+      if (app.dataset.cinematicOpening === 'true') return;
+      if (splash.hidden || Number(getComputedStyle(splash).opacity) < 1) window.__lobbyFrames++;
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
+  await enter.click();
+  await expect(page.locator('#cinematic-opening')).toBeVisible({ timeout: ciTimeout(30_000) });
+  expect(await page.evaluate(() => window.__lobbyFrames), 'frames where Home showed through before the film').toBe(0);
+  await expect(page.locator('#startup')).toBeHidden({ timeout: ciTimeout(5_000) });
+});
