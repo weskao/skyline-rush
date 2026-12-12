@@ -26,7 +26,7 @@ shell = [obj for obj in parts if obj.get("source_file") == "cosmic-orbital-shell
 assert len({obj.data for obj in shell}) == 1
 shell_source = run_path(str(here / "build-orbital-shell.py"))["extract"]()
 assert len(shell) == len(shell_source["instances"]) and 132 <= len(shell) <= 145
-assert len(parts) - len(shell) == 1059
+assert len(parts) - len(shell) == 1557
 assert {1080,1200,1320} <= {row["chunk"] * 120 for row in shell_source["instances"]}
 shell_basis = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
 shell_inverse = shell_basis.inverted()
@@ -96,10 +96,13 @@ assert all(tuple(face.vertices)==tuple(f[3*j:3*j+3]) for j,face in enumerate(mes
 curbs = [obj for obj in parts if obj.get("source_file")=="cosmic-runtime-open-curbs.blend"]
 source = run_path(str(here / "build-runtime-open-curbs.py"))
 layout = source["extract"]()
-assert len(curbs) == len(layout["instances"]) == 420
+assert len(curbs) == len(layout["instances"]) == 918
 assert len({obj.data for obj in curbs}) == 1
 curb_map = {(obj["race_station_m"],obj["runtime_side"]):obj for obj in curbs}
-assert len(curb_map) == 420
+stations = (*range(1082,2772,12), *range(3626,4920,12),
+            *range(5546,7250,12), *range(7706,8520,12))
+assert set(curb_map) == {(s,side) for s in stations for side in (-1,1)}
+assert sum(s >= 5536 for s,side in curb_map) == 420
 for row in layout["instances"]:
     placed = curb_map[row["s"],row["side"]]
     want = source["matrix_for"](row["m"])
