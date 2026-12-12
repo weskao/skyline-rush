@@ -33,8 +33,8 @@ export function setCanyonRoadsidePatina(layers: readonly {material:MeshStandardM
 
 function applyRockPatina(material: MeshStandardMaterial, strength: {value:number}, mask: boolean, lithic: boolean, entryCuts=false) {
   material.customProgramCacheKey = () => entryCuts ? 'canyon-entry-cut-weathering-v1' : lithic ? 'canyon-escarpment-lithic-v2'
-    : mask ? 'canyon-sandstone-patina-v4-masked' : 'canyon-sandstone-patina-v4';
-  const varying = 'varying vec3 vCanyonStone;' + (mask ? ' varying float vCanyonPatinaMask;' : '');
+    : mask ? 'canyon-sandstone-patina-v5-masked' : 'canyon-sandstone-patina-v4';
+  const varying = 'varying vec3 vCanyonStone;' + (mask ? ' varying float vCanyonPatinaMask; varying float vCanyonFractureFace;' : '');
   const detail = mask ? 'atlasSandstoneDetail * vCanyonPatinaMask' : 'atlasSandstoneDetail';
   const worldFace = mask || lithic ? '' : `
           // Broad stains run obliquely across the repeated baked courses.
@@ -46,9 +46,9 @@ function applyRockPatina(material: MeshStandardMaterial, strength: {value:number
   material.onBeforeCompile = shader => {
     shader.uniforms.atlasSandstoneDetail = strength;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\n' + varying + (mask ? ' attribute float atlasPatinaMask;' : ''))
+      .replace('#include <common>', '#include <common>\n' + varying + (mask ? ' attribute float atlasPatinaMask; attribute float atlasFractureFace;' : ''))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        ${mask ? 'vCanyonPatinaMask = atlasPatinaMask;' : ''}
+        ${mask ? 'vCanyonPatinaMask = atlasPatinaMask; vCanyonFractureFace = atlasFractureFace;' : ''}
         #ifdef USE_INSTANCING
           vCanyonStone = (instanceMatrix * vec4(position, 1.)).xyz;
         #else
@@ -57,6 +57,25 @@ function applyRockPatina(material: MeshStandardMaterial, strength: {value:number
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + varying + ' uniform float atlasSandstoneDetail;')
       .replace('#include <color_fragment>', `#include <color_fragment>
+        ${mask ? `
+        float canyonFractureStrength = atlasSandstoneDetail * vCanyonFractureFace;
+        if (canyonFractureStrength > 0.) {
+          // Uneven pockets and lighter aggregate on the existing exposed ends.
+          vec3 chip = vCanyonStone;
+          float chipWarp = .19*sin(dot(chip,vec3(3.2,5.9,-2.3)))
+            + .11*sin(dot(chip,vec3(5.4,-8.7,3.1)));
+          float chipPhase = dot(chip,vec3(.83,.62,-.67))+chipWarp;
+          float fractureAA = fwidth(chipPhase);
+          float fractureFade = 1.-smoothstep(.09,.37,fractureAA);
+          float chipCell = floor(chipPhase+.5);
+          float chipOffset = abs(fract(chipPhase+.5)-.5);
+          float chipTear = sin(dot(chip,vec3(1.9,-2.4,1.3))+chipCell*12.373);
+          float crackedFace = (1.-smoothstep(.015,.054+fractureAA,chipOffset))
+            * smoothstep(-.48,.73,chipTear);
+          float wornFacet = sin(dot(chip,vec3(2.48,-4.07,2.06))+chipWarp*2.21)
+            * sin(dot(chip,vec3(1.17,3.49,2.67))-chipWarp);
+          diffuseColor.rgb *= 1.+canyonFractureStrength*fractureFade*(.23*wornFacet-.51*crackedFace);
+        }` : ''}
         float canyonPatinaStrength = ${detail};
         if (canyonPatinaStrength > 0.) {
           vec3 p = vCanyonStone;

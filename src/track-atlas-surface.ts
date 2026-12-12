@@ -243,6 +243,23 @@ if (atlasRoadTireWear > 0.) {
   float aa = clamp(fwidth(vAtlasRoadUV.x),.003,.042);
   float rubber = (1.-smoothstep(.008,.020+aa,wheelTrack))*(1.-smoothstep(.018,.042,aa));
   float wearDensity = .58 + .19*turn + .13*sin(6.283185*atlasWearPhase*4.+1.7) + .11*atlasCoarse;
+  // Canyon's existing wash of rubber sits on weathered charcoal aggregate.
+  // The 64-tile period matches the streaming rebase, including at tile seams.
+  vec2 canyonAggregateCell = vec2(vAtlasRoadUV.x*204.+6.*sin(6.283185*(vAtlasRoadUV.y*.5+atlasUV.x*3.)),
+    vAtlasRoadUV.y*224.+11.*sin(atlasUV.x*29.)+3.*sin(6.283185*vAtlasRoadUV.y*.125));
+  vec2 canyonAggregateAA = fwidth(canyonAggregateCell);
+  float canyonAggregateFade = 1.-smoothstep(.31,.87,max(canyonAggregateAA.x,canyonAggregateAA.y));
+  vec2 canyonAggregateSeed = floor(vec2(canyonAggregateCell.x,mod(canyonAggregateCell.y,14336.)));
+  float canyonAggregate = (atlasGrain(vec2(dot(canyonAggregateSeed,vec2(11.13,-3.01)),
+    dot(canyonAggregateSeed,vec2(3.69,17.27))))-.5)*canyonAggregateFade;
+  float canyonGranular = .53+.25*sin(6.283185*(vAtlasRoadUV.y*.125+atlasUV.x*.83))
+    +.18*sin(6.283185*(vAtlasRoadUV.y*.4375-atlasUV.x*1.83));
+  float canyonShoulder = smoothstep(.55,.99,abs(2.*atlasUV.x-1.)+.07*canyonGranular);
+  diffuseColor.rgb = mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.78,.83,.89),
+    .64-.39*canyonShoulder);
+  diffuseColor.rgb *= 1.+.17*canyonAggregate+.085*(canyonGranular-.5);
+  diffuseColor.rgb = mix(diffuseColor.rgb,atlasGroundTint,
+    canyonShoulder*(.14+.12*canyonGranular));
   diffuseColor.rgb *= 1.-atlasRoadTireWear*rubber*wearDensity;
 }
 if (atlasRoadDustClock>=0. && atlasEdge>.005) {
@@ -319,7 +336,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v18';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v19';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;

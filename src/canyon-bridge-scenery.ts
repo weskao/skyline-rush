@@ -18,9 +18,10 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
   const fasciaJointSpans: {from:number,to:number,station:number,side:number}[] = [];
   const pierBodySpans: {from:number;to:number;station:number}[] = [];
   const fasciaPatinaSpans: {from:number;to:number}[] = [];
+  const fractureFaces: number[] = [];
   const tint=new THREE.Color(), pose=new THREE.Object3D(), point=new THREE.Vector3();
   const unitBox=new THREE.BoxGeometry(1,1,1);
-  const pos=unitBox.getAttribute('position'),ix=unitBox.index!;
+  const pos=unitBox.getAttribute('position'), normal=unitBox.getAttribute('normal'), ix=unitBox.index!;
   const emit=(p: THREE.Vector3)=>{xyz.push(p.x,p.y,p.z);colors.push(tint.r,tint.g,tint.b);};
   const at=(station:number,lane:number,dy:number)=>{
     const [x,z]=route.point(station,lane);
@@ -62,7 +63,7 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
     }
     fasciaJointSpans.push({from:first+2,to:first+10,station:mid,side});
   };
-  const box=(s:number,lane:number,dy:number,width:number,height:number,depth:number,color:string,pier=false,breakToward=0)=>{
+  const box=(s:number,lane:number,dy:number,width:number,height:number,depth:number,color:string,pier=false,breakToward=0,fractureToward=0)=>{
     pose.position.copy(at(s,lane,dy));
     pose.quaternion.setFromAxisAngle(UP,-route.heading(s));
     pose.scale.set(width,height,depth);
@@ -71,6 +72,7 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
     const start=xyz.length/3;
     for(let j=0;j<pos.count;j++){
       point.fromBufferAttribute(pos,j);
+      if (fractureToward && normal.getZ(j) === fractureToward) fractureFaces.push(start+j);
       if(pier){
         // Duplicate face corners get the same stain from the same local point.
         const h=point.y+.5;
@@ -124,7 +126,7 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
       const lane=(i-4)*2.6;
       const s=end+direction*(1.3+(i*7%4)*.24);
       const near=-1.26-(i%3)*.22;
-      box(s,lane,near,2.55,1.65-(i%3)*.13,2.08,CONCRETE[i%4]!);
+      box(s,lane,near,2.55,1.65-(i%3)*.13,2.08,CONCRETE[i%4]!,false,0,direction);
       if(i%2===1)box(s+direction*.18,lane+.55,near-1.04,.085,.097,2.61,STEEL,false,direction);
     }
   }
@@ -140,6 +142,9 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geometry.setAttribute('atlasPatinaMask',new THREE.Uint8BufferAttribute(
     new Uint8Array(xyz.length/3).fill(1,bridgeStructuralVertices),1));
+  const fractureMask = new Uint8Array(xyz.length/3);
+  for (const vertex of fractureFaces) fractureMask[vertex] = 1;
+  geometry.setAttribute('atlasFractureFace',new THREE.Uint8BufferAttribute(fractureMask,1));
   geometry.setIndex(tris);
   geometry.computeVertexNormals();
   return geometry;
