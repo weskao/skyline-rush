@@ -323,7 +323,8 @@ body[data-fold-axis="horizontal"] #garage-screen .garage-layout[data-demo-catalo
   }
   body:not([data-fold-axis]) #garage-screen .garage-cars {
     display: grid;
-    grid-template-columns: minmax(0, 900px) minmax(200px, 1fr);
+    /* The car row takes the spare width; a 900px cap left four cards too narrow for their names. */
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 320px);
     align-items: center;
     gap: 0 16px;
   }
