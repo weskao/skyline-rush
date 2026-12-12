@@ -203,6 +203,16 @@ if (atlasOrbitalSheen > 0.) {
   if (atlasOrbitalDockOrigin.y > .5) {
     float orbitalDockStation = vAtlasRoadUV.y * ${ROAD_UV_METRES.toFixed(1)} + atlasOrbitalDockOrigin.x;
     float orbitalStation = orbitalDockStation;
+    // Elongated, muted rail glints on the station's open deck, not a reflection pass.
+    if(orbitalStation>1230. && orbitalStation<2080.){
+      float frontageSpan=smoothstep(1230.,1380.,orbitalStation)*(1.-smoothstep(1900.,2080.,orbitalStation));
+      float frontageFlank=smoothstep(.43,.64,flank)*(1.-smoothstep(.79,.99,flank));
+      float frontagePulse=1.-smoothstep(.055,.31+filterWidth,abs(fract(vAtlasRoadUV.y*2.+.14)-.5));
+      float frontageSheen=frontageSpan*frontageFlank*(.18+.82*frontagePulse)*(1.-.65*orbitalPlateJoint);
+      diffuseColor.rgb+=vec3(.086,.054,.147)*frontageSheen;
+      orbitalPlateGloss+=.075*frontageSheen;
+      orbitalPlateLight+=.31*frontageSheen;
+    }
     // Violet spill under the right-hand service approach; the central racing line stays dark.
     float orbitalServiceApproach = smoothstep(3520.,3710.,orbitalStation)*(1.-smoothstep(4660.,4880.,orbitalStation));
     float orbitalServiceSide = smoothstep(.65,.88,vAtlasRoadUV.x)*(1.-smoothstep(.90,1.,vAtlasRoadUV.x));
