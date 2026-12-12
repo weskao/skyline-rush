@@ -41,7 +41,7 @@ test('parapet sections are outside the swept road width and match both sides at 
     try{
       for(const side of [0,1])for(let j=0;j<ring;j++){
         const last=new Vector3().fromBufferAttribute(p,(side+1)*sideCount-ring+j);
-        const first=new Vector3().fromBufferAttribute(q,side*sideCount+j);
+        const first=new Vector3().fromBufferAttribute(q,side*(q.count/2)+j);
         assert.deepEqual(last.toArray(),first.toArray());
         const local=last.sub(point);
         assert.ok(Math.abs(local.dot(right))>width/2+.06);
@@ -67,4 +67,33 @@ test('switching the actual Stormline race quality restores the original rail wit
     runtime.update(7800,0,true,'medium');
     assert.ok(object.visible&&!legacy.visible);
   }finally{runtime.dispose();}
+});
+
+test('straight steel segments collapse without changing the nine-point cross-section or color',()=>{
+  const sampler=(_edge,dist)=>({point:[dist,0,0],right:[0,0,1],up:[0,1,0]});
+  const geometry=stormlineDeckParapetGeometry('hairpin-east',0,240,22,sampler);
+  try{
+    const pos=geometry.attributes.position, color=geometry.attributes.color;
+    assert.equal(pos.count,72,'keep terminal rings and nearby normal-transition rings');
+    assert.equal(geometry.index.count/3,96);
+    for(let start=0;start<72;start+=36){
+      for(let j=0;j<9;j++){
+        const k=start+j,last=k+27;
+        assert.equal(pos.getX(k),0);
+        assert.equal(pos.getX(last),240);
+        assert.equal(pos.getY(k),pos.getY(last));
+        assert.equal(pos.getZ(k),pos.getZ(last));
+        assert.deepEqual(new Vector3().fromBufferAttribute(color,k),new Vector3().fromBufferAttribute(color,last));
+      }
+    }
+  }finally{geometry.dispose();}
+});
+
+test('a real straight tail submits fewer steel faces while a hairpin keeps bends',()=>{
+  const tail=stormlineDeckParapetGeometry('hairpin-east',1650,1750,22,sampleStormlineRoad);
+  const curve=stormlineDeckParapetGeometry('hairpin-east',480,720,22,sampleStormlineRoad);
+  try{
+    assert.ok(tail.index.count/3<=96,'collapse flat straight rows into long quads');
+    assert.ok(curve.index.count/3>=640,'hairpin retains actual curvature');
+  }finally{tail.dispose();curve.dispose();}
 });
