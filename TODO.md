@@ -122,6 +122,11 @@
 - [x] Verify Low speed-triggered opening and closing in Chrome Free Drive, and High Inspect Boost/NITRO plus full decay. Lower VFX stays at zero draws during ordinary high-speed driving and uses one instanced draw during Boost/NITRO.
 - [ ] Confirm the hosted quality gate and review the final gate timing and jet look.
 
+## New player cars
+
+- [ ] Add `glacier-sprint-gt` to the game.
+- [ ] Add `solar-vortex-gt` to the game.
+
 ## Player car asset folders (2026-12-10)
 
 - [x] Group Stratosway R2 and Vantaire GT under `cars/<model-id>/` in both Blender sources and shipped models. Preserve model IDs, document the paths and update build tools and consumers. The path regression failed against the old manifest and passed after the move. All 18 relocated GLBs, Blender files and PNGs are byte-identical.
