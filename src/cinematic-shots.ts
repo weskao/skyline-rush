@@ -109,10 +109,13 @@ export const PRE_RACE = [
   // Any clearance fits the shot to the active pane: on a fold the aerial is composed inside the scene pane.
   { ...shot('16-race-preparation', 1050, pose([-11, 14, -14], [0, .25, 23], 57), pose([-5.7, 6.3, -9.5], [0, .5, 13], 54)), compactClearance: .01 },
   // Track across the outside front quarter, keeping the nose readable before the flank move.
-  { ...shot('17-starting-grid', 800, pose([-8.2, 1.18, 7.2], [0, .68, .24], 45), gridPassEnd, 'out'), ...gridFit, dipOnEntry: true },
+  { ...shot('17-starting-grid', 800, pose([-8.2, 1.18, 7.2], [0, .68, .24], 45), gridPassEnd, 'out'), ...gridFit, dipOnEntry: true,
+    impact: [{ at: 40, ms: 260, shake: .035, kick: .1, punch: 1.5 }] },
   { ...shot('18-race-countdown', 650, gridPassEnd, gridDetail), ...gridFit, compactClearanceTo: gridDetailFit.compactClearance },
   // The film pose lifts over the tail while the real rig, lens and projection take over.
-  { ...shot('19-gameplay-handoff', 500, gridDetail, pose([-1.5, 3, -4.2], [0, 1, 0], 50), 'smooth', true), ...gridDetailFit },
+  // The engine-blip hit is over by 300 ms, so the last frames are the untouched live rig.
+  { ...shot('19-gameplay-handoff', 500, gridDetail, pose([-1.5, 3, -4.2], [0, 1, 0], 50), 'smooth', true), ...gridDetailFit,
+    impact: [{ at: 0, ms: 300, shake: .03, kick: .1, punch: 1.5 }] },
 ] as const satisfies readonly CinematicShot[];
 
 const openingCuts = editPoints(OPENING), gridCuts = editPoints(PRE_RACE);
@@ -153,10 +156,13 @@ export const createGridCutPlayback = () => createCutPlayback(gridCuts, preRaceCu
 
 type FinishMove = { approach: CinematicPose; low: CinematicPose; flank: CinematicPose; fit?: Pick<CinematicShot, 'compactClearance' | 'keepRoadSide'> };
 // One move out of the driving rig in every layout: low behind the tail, up the flank, back to a rear-quarter hero.
-function finishSequence({ approach, low, flank, fit }: FinishMove, hero: CinematicPose) {
+function finishSequence({ approach, low, flank, fit }: FinishMove, hero: CinematicPose, heroImpact?: CinematicShot['impact']) {
   return [
-    { ...shot('20-finish-line', 1350, approach, flank), via: low, ...fit, towardRoadCentre: true, easeFromLiveMs: 460 },
-    { ...shot('21-post-race', 2150, flank, hero), ...fit, towardRoadCentre: true },
+    // Crossing the line, then the whoosh as the lens passes low behind the tail.
+    { ...shot('20-finish-line', 1350, approach, flank), via: low, ...fit, towardRoadCentre: true, easeFromLiveMs: 460,
+      impact: [{ at: 0, ms: 420, shake: .06, kick: .18, punch: 3 }, { at: 675, ms: 420, shake: .05, kick: .2, punch: 3 }] },
+    // Any hero hit ends before the hold, so the pose kept behind Results is the authored one.
+    { ...shot('21-post-race', 2150, flank, hero), ...fit, towardRoadCentre: true, impact: heroImpact },
   ] as const satisfies readonly CinematicShot[];
 }
 
@@ -175,9 +181,10 @@ const compactFinish: FinishMove = {
 // Places other than first settle level and close; the winner's last move rises to a wider frame.
 const levelHero = pose([5.3, 2, -6.9], [0, .98, 2.3], 47), winnerHero = pose([6.2, 3.1, -8.4], [0, 1, 2.6], 50);
 const compactLevelHero = pose([3.6, 2.1, -7.5], [-.35, .85, -.2], 47), compactWinnerHero = pose([4.3, 3.5, -8.9], [-.35, .9, -.2], 50);
+const winnerHit = [{ at: 1600, ms: 450, shake: .04, kick: .15, punch: 2.5 }] as const;
 export const POST_RACE = finishSequence(wideFinish, levelHero);
-const finishTables = [POST_RACE, finishSequence(wideFinish, winnerHero),
-  finishSequence(compactFinish, compactLevelHero), finishSequence(compactFinish, compactWinnerHero)];
+const finishTables = [POST_RACE, finishSequence(wideFinish, winnerHero, winnerHit),
+  finishSequence(compactFinish, compactLevelHero), finishSequence(compactFinish, compactWinnerHero, winnerHit)];
 /** `winner` is the recorded place read from the result; the film never writes it. */
 export const finishShotsForViewport = (aspect: number, split: boolean, winner = false): readonly CinematicShot[] =>
   finishTables[(split || aspect < .82 ? 2 : 0) + (winner ? 1 : 0)];

@@ -28,7 +28,7 @@ function liveCamera({ w, h, shift }) {
 const snapshot = camera => ({ eye: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov,
   view: camera.view?.enabled ? [camera.view.offsetX, camera.view.offsetY] : [0, 0] });
 /** Draws one film frame and returns what the lens actually was inside the submit. */
-function frameAt(director, camera, ms, layout, laneX = 0) {
+function frameAt(director, camera, ms, layout, laneX = 0, motion = false) {
   return director.draw(ms, camera, origin, forward, () => {
     camera.updateMatrixWorld();
     const lens = camera.clone(); // the director restores the live camera after the submit
@@ -36,7 +36,7 @@ function frameAt(director, camera, ms, layout, laneX = 0) {
       const p = point.clone().project(lens);
       return [(1 + p.x) / 2, (1 - p.y) / 2];
     } };
-  }, layout.pane, laneX);
+  }, layout.pane, laneX, motion);
 }
 const inPane = ([x, y], pane = { x: 0, y: 0, width: 1, height: 1 }, margin = .01) =>
   x > pane.x + margin && x < pane.x + pane.width - margin && y > pane.y + margin && y < pane.y + pane.height - margin;
@@ -274,5 +274,26 @@ test('the opening aerial keeps the player\'s car inside the active pane, folds i
     assert.equal(sampleCinematic(PRE_RACE, ms).shot.id, '16-race-preparation');
     for (const point of hull) assert.ok(inPane(frame.screen(point), layout.pane), `${layout.name}: car left the pane at ${ms} ms (${frame.screen(point)})`);
     assert.ok(frame.eye.y > 5, `${layout.name}: the establishing shot stays an aerial`);
+  }
+});
+
+test('race hits ride on the films as data: felt at each beat, gone at the handoff and the hold, car still in frame', () => {
+  const beats = shots => shots.flatMap(shot => (shot.impact ?? []).map(hit => `${shot.id}+${hit.at}`)).join();
+  assert.equal(beats(PRE_RACE), '17-starting-grid+40,19-gameplay-handoff+0');
+  assert.equal(beats(finishShotsForViewport(16 / 9, false)), '20-finish-line+0,20-finish-line+675');
+  assert.equal(beats(finishShotsForViewport(16 / 9, false, true)), '20-finish-line+0,20-finish-line+675,21-post-race+1600');
+  assert.equal(beats(finishShotsForViewport(.46, false, true)), beats(finishShotsForViewport(16 / 9, false, true)), 'compact frames get the same beats');
+  const films = [[PRE_RACE, 1050, 3000, [1130, 2560]], [finishShotsForViewport(16 / 9, false, true), 0, 3500, [60, 740, 3000]],
+    [finishShotsForViewport(.46, true, true), 0, 3500, [60, 740, 3000]]];
+  for (const layout of LAYOUTS) for (const [shots, from, end, hits] of films) {
+    const calm = start(shots), moved = start(shots), camera = liveCamera(layout);
+    const a = ms => frameAt(calm, camera, ms, layout, 2.5), b = ms => frameAt(moved, camera, ms, layout, 2.5, true);
+    for (const ms of hits) assert.ok(!sameLens(a(ms), b(ms), .004), `${layout.name}: a hit is felt at ${ms} ms`);
+    // The film's first frame and its last one (the live rig, or the hero held behind Results) carry no hit.
+    for (const ms of [0, end - 1]) assert.ok(sameLens(a(ms), b(ms), 1e-6), `${layout.name}: no hit at ${ms} ms`);
+    const centre = origin.clone().setY(.7);
+    for (let ms = from; ms < end; ms += 20) {
+      if (inPane(a(ms).screen(centre), layout.pane)) assert.ok(inPane(b(ms).screen(centre), layout.pane), `${layout.name}: a hit pushes the car out of the pane at ${ms} ms`);
+    }
   }
 });

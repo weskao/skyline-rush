@@ -421,6 +421,7 @@ rather than copy either game's footage or presentation timing.
   scene pane owns the framing on folds; the move picks the outside of the
   player’s starting lane so the next car is not in the foreground. [Crucible midpoint recipe](../../designs/crucible/pre-race-starting-grid.json).
 - **Timing:** 1.05 s cue, 0.80 s duration. Ease-out. The only grid light dip is on this entry.
+- **Impact:** A light trackside thump 0.04 s into the shot, as the dip opens (0.26 s).
 - **Lighting and grade:** Track key and car reflections. Rivals visible only when mode has them.
 - **Audio:** Engine idle layer.
 - **Entry and exit:** Lateral match → behind-player framing.
@@ -456,6 +457,7 @@ rather than copy either game's footage or presentation timing.
 - **Live framing:** Rises from the detail into the chase or first-person rig the
   driver selected; pose, lens and fold projection all reach the live values on the last frame.
 - **Timing:** 2.50 s cue, 0.50 s duration. Ease-out. The film is 3.00 s in total.
+- **Impact:** Engine-blip hit on entry, gone after 0.30 s, so the last frames are the untouched live rig.
 - **Lighting and grade:** Live game lighting. No cinematic mask in active driving.
 - **Audio:** Existing start cue only.
 - **Entry and exit:** Release camera ownership before first game step.
@@ -470,6 +472,8 @@ rather than copy either game's footage or presentation timing.
 - **Eye and aim:** Low trackside facing the line; track through crossing.
 - **Trajectory and lens:** Short follow from a safe lateral point. Vertical FOV: 46.
 - **Timing:** 0.00 s cue, 1.35 s duration. Ease-out.
+- **Impact:** Two hits: crossing the line (0.00 s, starts from zero on the live frame) and the
+  whoosh as the lens passes low behind the tail (0.675 s). Each lasts 0.42 s.
 - **Lighting and grade:** Respect time of day; restrained highlight. Optional purely presentational slowdown.
 - **Live framing:** Eases out of the driving camera over 0.46 s, sweeps down to
   0.55 m beside the rear wheel (medium-close) and out to a side-on flank at 45°.
@@ -494,6 +498,8 @@ rather than copy either game's footage or presentation timing.
   below (2.0 m up, 47°); first place rises to 3.1 m and settles wider at 50°. The
   place is read from the finished result and never written.
 - **Timing:** 1.35 s cue, 2.15 s duration. Ease-in-out.
+- **Impact:** First place only: one hit 1.60 s into the shot, over 0.10 s before the hold, so the
+  pose kept behind Results is the authored one.
 - **Lighting and grade:** Neutral race lighting; warmer live victory accent only when first. Winners and non-winners remain distinct.
 - **Audio:** Bridge to existing result audio.
 - **Entry and exit:** Reveal results; preserve actions and focus.
