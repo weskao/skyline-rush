@@ -38,6 +38,12 @@ const GROVE_FOOTINGS = [
   // Six seated infill firs around the 3.300 km reference chase window.
   [3380,-35,3.361,18], [3450,-35,-.217,16], [3630,-35,-.412,17],
   [3440,35,4.263,18], [3510,35,4.609,16], [3695,35,-.279,18],
+  // Second row on the actual snow shelves, behind the original shoulder trees.
+  // Each seat was probed around its circular trunk footprint and checked for overlap.
+  [3204,-43,13.668,15], [3281,43,20.128,16], [3338,52,1.971,14],
+  [3357,-47,2.997,17], [3412,-48,4.711,15], [3466,46,7.378,13],
+  [3592,-42,18.754,12], [3629,-52,1.588,18], [3667,-52,2.718,13],
+  [3686,-51,2.728,16], [3705,51,6.321,19], [3743,49,9.364,14],
 ] as const;
 export const AURORA_FIR_COMPANIONS = GROVE_FOOTINGS.map(([station,lane,foot,height]) => ({
   station,lane,seat:foot+.96,height,radius:height*.21,trunkHeight:Math.max(4.4,height*.26),trunkWidth:.95+height*.047,

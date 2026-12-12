@@ -54,12 +54,12 @@ test('the upper S-bend fir belt stays seated on both opaque snow shoulders', () 
   const layers=scenery.groups.aurora.children;
   try {
     const priorWindow=auroraFirCompanions(2880,4260,'high');
-    const added=priorWindow.filter(({station})=>station>=3000);
+    const added=priorWindow.filter(({station})=>newStations.includes(station));
     assert.deepEqual(added.map(({station})=>station),newStations);
     assert.ok(added.filter(({lane})=>lane<0).length>=6);
     assert.ok(added.filter(({lane})=>lane>0).length>=6);
     assert.equal(auroraFirCompanions(2880,4260,'low').length,0);
-    const mid=auroraFirCompanions(2880,3780,'medium').filter(({station})=>station>=3000);
+    const mid=auroraFirCompanions(2880,3780,'medium').filter(({station})=>newStations.includes(station));
     assert.ok(mid.length>=5&&mid.length<added.length);
     assert.ok(mid.some(({lane})=>lane<0)&&mid.some(({lane})=>lane>0));
     scenery.update('aurora',route,3000,'high',true);
@@ -90,4 +90,41 @@ test('the upper S-bend fir belt stays seated on both opaque snow shoulders', () 
     scenery.update('aurora',route,3000,'high',false);
     assert.deepEqual(layers.map(layer=>layer.count),[24,24,24,24], 'Endless keeps existing fir silhouettes');
   } finally { terrain.dispose(); scenery.dispose(); }
+});
+
+
+test('the back row of the S-bend makes a continuous forest without new draw batches or free-floating trunks',()=>{
+  const stations=[3204,3281,3338,3357,3412,3466,3592,3629,3667,3686,3705,3743];
+  const scene=new Scene(), route=classicRoadRoute('aurora'), terrain=createAuroraEscarpment(scene);
+  const scenery=createClassicTrackScenery(scene), matrix=new Matrix4();
+  try{
+    const window=auroraFirCompanions(2880,4260,'high');
+    const back=window.filter(x=>stations.includes(x.station));
+    assert.deepEqual(back.map(x=>x.station),stations,'include the measured backside trees in a regular race window');
+    assert.equal(auroraFirCompanions(2880,4260,'low').length,0);
+    const mid=auroraFirCompanions(2880,3780,'medium').filter(x=>stations.includes(x.station));
+    assert.ok(mid.length>=4&&mid.length<back.length);
+    const root=scenery.groups.aurora;scenery.update('aurora',route,3000,'high',true);
+    assert.equal(root.children.length,4);
+    const [needle,trunk,snow]=root.children;
+    assert.equal(needle.count,24+window.length);
+    assert.equal(trunk.count,needle.count);assert.equal(snow.count,needle.count);
+    const referenceRoots=window.filter(x=>!stations.includes(x.station)).map(x=>[...route.point(x.station,x.lane),x.radius]);
+    for(const x of back){
+      terrain.update(route,x.station,'high');scene.updateMatrixWorld(true);
+      const [ox,oz]=route.point(x.station), rock=scene.getObjectByName('Aurora snow-layered escarpment');
+      const [px,pz]=route.point(x.station,x.lane), index=24+window.indexOf(x);
+      trunk.getMatrixAt(index,matrix);
+      const base=new Vector3().setFromMatrixPosition(matrix),h=base.y-route.elevation(x.station)-x.trunkHeight/2;
+      assert.ok(Math.hypot(px-base.x,pz-base.z)<.002);
+      assert.ok(Math.abs(x.lane)-x.radius>=37,'back row stays clear of the visible roadway');
+      assert.ok(referenceRoots.every(([tx,tz,r])=>Math.hypot(px-tx,pz-tz)>r+x.radius+4.5));
+      for(let i=0;i<17;i++){
+        const a=i*Math.PI/8, rim=i===16?0:.23*x.trunkWidth;
+        const ray=new Raycaster(new Vector3(px-ox+rim*Math.cos(a),85,pz-oz+rim*Math.sin(a)),new Vector3(0,-1,0));
+        const hit=ray.intersectObject(rock,false)[0];
+        assert.ok(hit&&hit.point.y-h>.10&&hit.point.y-h<1.30,`firmly seated trunk at ${x.station} m`);
+      }
+    }
+  }finally{terrain.dispose();scenery.dispose();}
 });
