@@ -11,7 +11,7 @@ const COPY = {
   'zh-TW': { kicker: '載入賽道', status: '準備場景中', done: '準備完成' },
 } as const;
 
-/** One hand-off for Home route changes, regardless of the control that selected them. */
+/** One hand-off for route changes from Home or an active race session. */
 export function setupTrackLoading() {
   const root = document.querySelector<HTMLElement>('#track-loading')!;
   const canvas = document.querySelector<HTMLCanvasElement>('#world')!;
@@ -20,6 +20,7 @@ export function setupTrackLoading() {
     '.track-loading-meta', '.track-loading-fill', '.track-loading-status'].map(selector => part(selector));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let current: string | null = null, pending: string | null = null, shownAt = 0;
+  let raceCover: string | null = null;
   let restoreFocus: HTMLElement | null = null;
   let showTimer: ReturnType<typeof setTimeout> | undefined, giveUpTimer: ReturnType<typeof setTimeout> | undefined;
   let leaveTimer: ReturnType<typeof setTimeout> | undefined, fillAnimation: Animation | undefined;
@@ -69,6 +70,7 @@ export function setupTrackLoading() {
     if (document.activeElement === root && restoreFocus?.isConnected) restoreFocus.focus({ preventScroll: true });
     restoreFocus = null;
     root.hidden = true;
+    raceCover = null;
     fillAnimation?.cancel();
     fill.style.transform = '';
     root.removeAttribute('aria-busy');
@@ -82,26 +84,49 @@ export function setupTrackLoading() {
     leaveTimer = setTimeout(() => leave(ready), Math.max(0, MIN_VISIBLE_MS - (performance.now() - shownAt)));
   }
 
-  canvas.addEventListener('skyline:showcase-frame', event => end((event as CustomEvent<string>).detail));
+  function clear(): void {
+    pending = null;
+    clearTimeout(showTimer); clearTimeout(giveUpTimer); clearTimeout(leaveTimer);
+    hide();
+  }
+
+  function cover(id: string, race: boolean): boolean {
+    if (id === current || !document.querySelector('#startup[hidden]')) return false;
+    clear();
+    pending = id;
+    if (race) raceCover = id;
+    show(id);
+    if (!race) giveUpTimer = setTimeout(() => end(id, false), GIVE_UP_MS);
+    return true;
+  }
+
+  canvas.addEventListener('skyline:showcase-frame', event => {
+    if (raceCover === null) end((event as CustomEvent<string>).detail);
+  });
+  canvas.addEventListener('skyline:race-grid-frame', event => {
+    if (raceCover !== null) end((event as CustomEvent<string>).detail);
+  });
   return {
     /** A confirmed chooser pick: cover Home before the chooser's exit reveals it, so Home never flashes the old map. */
-    cover(id: string): void {
-      if (id === current || !document.querySelector('#startup[hidden]')) return;
-      clearTimeout(showTimer); clearTimeout(giveUpTimer); clearTimeout(leaveTimer);
-      hide();
-      pending = id;
-      show(id);
-      giveUpTimer = setTimeout(() => end(id, false), GIVE_UP_MS);
+    cover(id: string): void { cover(id, false); },
+    async coverRace(id: string, stillCurrent: () => boolean): Promise<boolean> {
+      if (!cover(id, true)) return false;
+      // Paint the opaque cover before building the incoming race and warming its scene.
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      if (raceCover !== id) return false;
+      if (stillCurrent()) return true;
+      clear();
+      return false;
     },
+    get raceCovered(): boolean { return raceCover !== null; },
+    coversPreviousRace(id: string): boolean { return raceCover !== null && raceCover !== id; },
+    releaseRaceCover(): void { if (raceCover !== null) clear(); },
     observe(id: string, home: boolean, fallback?: HTMLImageElement): void {
       const changed = current !== null && current !== id;
       current = id;
-      if (!home) {
-        pending = null;
-        clearTimeout(showTimer); clearTimeout(giveUpTimer); clearTimeout(leaveTimer);
-        hide();
-        return;
-      }
+      if (!home && raceCover === id) return;
+      if (!home) { clear(); return; }
+      if (raceCover !== null) clear();
       // initial boot is owned by startup; same route never flashes; a cover the route did not follow is released
       if (!changed) { if (pending !== null && pending !== id) end(pending, false); return; }
       if (pending === id && !root.hidden) { // already covered at confirm: wait for this route's own frame or poster
@@ -109,9 +134,7 @@ export function setupTrackLoading() {
         else if (fallback) void fallback.decode().then(() => end(id), () => end(id, false));
         return;
       }
-      clearTimeout(showTimer); clearTimeout(giveUpTimer); clearTimeout(leaveTimer);
-      hide();
-      pending = null;
+      clear();
       if (!document.querySelector('#startup[hidden]') || (fallback?.complete && fallback.naturalWidth > 0)) return;
       pending = id;
       const scheduled = showTimer = setTimeout(() => show(id), SHOW_AFTER_MS);

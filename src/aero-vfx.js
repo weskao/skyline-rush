@@ -172,7 +172,7 @@ export function createAeroVFX(scene, vehicle, ground, roadsterStudio = false) { 
         airflowPattern: flow.material.uniforms.skinPattern.value,
         trailPattern: ribbon.material.uniforms.skinPattern.value };
     },
-    update(race, dt, origin, options, reducedMotion, sprintFrame = null, studioDemo = false, explicitLowerDemo = false, cinematicRoad = false) {
+    update(race, dt, origin, options, reducedMotion, sprintFrame = null, studioDemo = false, explicitLowerDemo = false, cinematicRoad = false, preRaceMs = 0) {
       if (!local.visible) return { strength: 0, ignition: 0, nozzle: direction, reveal: 0 };
       settings = options;
       dt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1);
@@ -224,7 +224,8 @@ export function createAeroVFX(scene, vehicle, ground, roadsterStudio = false) { 
       }
       // Play on the first race frame; GO is not another launch. A direct start may skip countdown.
       const launching = !cinematicRoad && launchSkinActive && (race.phase === 'countdown' || active) && lastPhase === 'ready';
-      const countdownFlare = launchSkinActive && (race.phase === 'countdown' || lastPhase === 'countdown' && (race.phase === 'paused' || active && race.countdown === 0)) ? race.countdown : undefined;
+      // The film animates the flare on its own clock while the actual 3-2-1 stays at three.
+      const countdownFlare = launchSkinActive && (race.phase === 'countdown' || lastPhase === 'countdown' && (race.phase === 'paused' || active && race.countdown === 0)) ? race.countdown - preRaceMs / 1000 : undefined;
       const flared = launching && flare.trigger(current, vehicle.quaternion, 1.1); // reference direct-start burst; countdown renderer uses 1.4 s
       if (!flared && ((boost && !wasBoosting) || (nitroActive && !wasNitro) || launching)) {
         shockAge = 0; shockPosition.copy(current); shock.quaternion.copy(vehicle.quaternion);

@@ -1,3 +1,10 @@
+# Results → Next Track
+
+- [x] RED on the original code in desktop, touch portrait and touch landscape Chrome: Results closed with the loader hidden and no destination label. GREEN in all three viewports: Neon Downtown has an opaque cover before Results closes, zero outgoing scene submissions under the cover, and its own grid frame before the cover exits.
+- [x] RED in `tests/race-prelude.test.js`: the covered grid exposed Skip. GREEN: cover exit gates the opening film, Skip, and countdown. The browser regression sees the equipped launch flare animate while the film holds the race clock at three, then sees all three digits. It also exercises the Settings opt-out in touch landscape.
+- [x] Rebased local checks passed for module size, TS/Vue/JS, the production build and 28 browser cases covering Results, track loading, the opening film, Tokyo countdown and Cup recovery. The long Cup recovery case passed alone after a timeout in the parallel run. Reviewed the desktop, touch portrait and touch landscape WebGL captures. Both Coast Results views and the Neon Ultra racing frame were pixel-identical to the rebased baseline.
+- [ ] Complete the full local verification gate, check real touch hardware and verify the pushed commit's GitHub `quality-gate`.
+
 # 車庫蒼鋒 GT 選車縮圖
 
 - [x] 舊圖在車庫顯示右側車尾。以 `assets-src/cars/cyan-widebody-gt/cyan-widebody-gt.blend` 從右前方重繪為 432×198 透明 WebP，與其他三款同樣車頭朝右。

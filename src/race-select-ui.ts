@@ -376,7 +376,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
       showTracks();
     },
     cupCount,
-    showTracks,
+    showTracks, trackLoading,
     applyTrack, focusLobbyTrack,
     ensureRouteMaps,
     /** Live route map for the HUD tick (rebuilt when the track changes). */
