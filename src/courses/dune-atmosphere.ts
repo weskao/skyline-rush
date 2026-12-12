@@ -16,19 +16,23 @@ export function duneDustWallMix(id:string,preset:string,endless:boolean,quality:
     ? 1-duneDaylightMix(id,preset,endless,quality,metres) : 0;
 }
 
+// World-space front. At the first reference bend the low shelf occupies
+// the right-hand sky; the rock silhouette and road horizon stay clear.
+export const DUNE_DUST_WALL_LOBE = { span: [.82,-.57], clearSide: .015, fullSide: .35 } as const;
+
 export const DUNE_DUST_WALL_GLSL = `
 vec3 duneDustWall(vec3 dir,vec3 skyColor,float strength,float clock) {
-  // The upwind wall stays in the south-east sky instead of sliding with the camera.
-  float side=dir.x+dir.z*.27;
-  if (side < .09 || dir.y <= -.04 || dir.y > .74 || dir.z >= .24) return skyColor;
+  float side=dot(dir.xz,vec2(${DUNE_DUST_WALL_LOBE.span.join(',')}));
+  if (side < ${DUNE_DUST_WALL_LOBE.clearSide} || dir.y <= -.04 || dir.y > .74 || dir.z >= .24) return skyColor;
   vec2 wind=vec2(side*14.0-clock*.053,dir.y*9.5-clock*.014);
   float slope=noise(wind*.53)*.61+noise(wind*1.53)*.28+noise(wind*3.1)*.11;
-  float shelf=.32+.27*slope+.04*sin(side*12.0);
-  float wall=smoothstep(.18,.51,side + .16*(slope-.45))*(1.0-smoothstep(shelf-.095,shelf+.10,dir.y));
+  float shelf=.29+.29*slope+.04*sin(side*12.0);
+  float wall=smoothstep(${DUNE_DUST_WALL_LOBE.clearSide}+.07,${DUNE_DUST_WALL_LOBE.fullSide},
+    side + .13*(slope-.45))*(1.0-smoothstep(shelf-.095,shelf+.10,dir.y));
   wall*=smoothstep(-.04,.075,dir.y)*smoothstep(-.24,.34,-dir.z);
-  float sunEdge=clamp(smoothstep(.38,.74,slope + .085*side)*.70
+  float sunEdge=clamp(smoothstep(.36,.70,slope + .085*side)*.70
     + .28*smoothstep(shelf-.19,shelf+.02,dir.y),0.0,1.0);
-  vec3 dust=mix(vec3(.156,.074,.027),vec3(.61,.366,.134),sunEdge);
-  return mix(skyColor,dust,wall*strength*.84);
+  vec3 dust=mix(vec3(.145,.071,.033),vec3(.67,.402,.176),sunEdge);
+  return mix(skyColor,dust,wall*strength*.86);
 }
 `;
