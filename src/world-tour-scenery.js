@@ -18,12 +18,12 @@ import { COASTAL_OUTER_BANK, anchorCoastalWaterDetail } from './coastal-waterlin
 import { alpineHutRoof } from './alpine-hut-roof.ts';
 import { alpineChuteScenery, alpineRackScenery, fitAlpineHillside } from './alpine-hillside-structures.ts';
 import { createCosmicDockingRail } from './cosmic-docking-rail.ts';
+import { styleCosmicHabitat } from './cosmic-habitat-material.ts';
 export { terrainHeight, TERRAIN_VISTAS, ROAD_CHARACTER } from './world-tour-terrain-profile.js';
 import { isTokyoLandmarkDistrict, isTokyoStationDistrict } from './tokyo-layout.ts';
 import { createTokyoStreets } from './tokyo-streets.ts';
 export { DETAIL_KINDS, detailSetPlan } from './world-tour-details.js';
 export { blocksTokyoBranch, tokyoPropsApart, tokyoPropSlabs, tokyoRunOnShifts, tokyoSpanSlabs } from './tokyo-prop-slabs.js';
-
 // Absolute distance anchors: reusing a chunk never restarts an animation or
 // causes the same roadside block to jump back to the camera.
 export const SCENERY_CHUNK_METRES = 120;
@@ -89,7 +89,6 @@ function rawSceneryPlan(trackId, chunk, low, endless) {
   }
   return items;
 }
-
 // Part boxes of each prop model at size 1, measured once from the real geometry
 // (static models, so the cache never goes stale). They drive road clearance and collision.
 const partCache = new Map();
@@ -340,6 +339,7 @@ export function createSceneryKit() {
     if(trackId==='taipei'&&kind==='traffic-light'&&detailedStaticProp){
       taipeiTrafficLights.append(g,props[kind]);
     }else props[kind](g,trackId==='alpine'&&detailedStaticProp,size);
+    if(trackId==='cosmic'&&kind==='habitat'&&detailedStaticProp)styleCosmicHabitat(g,materials);
     g.scale.setScalar(size);
     return g;
   }

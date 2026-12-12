@@ -8,7 +8,7 @@ import { DETAIL_KINDS, SCENERY_CHUNK_METRES, SCENERY_KINDS } from './world-tour-
 import { batchStaticChunk } from './world-tour-batching.ts';
 
 interface SceneryKit {
-  build(id: string, kind: string): Object3D;
+  build(id: string, kind: string, size?:number, detailedStaticProp?:boolean): Object3D;
   terrain(id: string, chunk: number, low?: boolean, endless?: boolean, streets?: string | null): Object3D | null;
 }
 interface TunnelKit {
@@ -23,7 +23,8 @@ export function buildShaderRack(id: string, kit: SceneryKit, tunnelKit: TunnelKi
   sample.visible = false;
   const kinds: string[] = [...(SCENERY_KINDS as Record<string, string[]>)[id]!,
     ...(DETAIL_KINDS as Record<string, string[]>)[id]!];
-  for (const kind of kinds) for (let i = 0; i < 3; i++) sample.add(kit.build(id, kind));
+  const build=(kind:string)=>kit.build(id,kind,1,id==='cosmic'&&kind==='habitat');
+  for (const kind of kinds) for (let i = 0; i < 3; i++) sample.add(build(kind));
   const earth = kit.terrain(id, 0);
   if (earth) sample.add(earth);
   const streets = id === 'tokyo' && kit.terrain(id, 0, false, false, 'medium');
@@ -36,7 +37,7 @@ export function buildShaderRack(id: string, kit: SceneryKit, tunnelKit: TunnelKi
   sample.add(tunnelKit.buildChunk(id, 0, tunnelStyles.map(type => ({ type, from: 0, to: SCENERY_CHUNK_METRES }))));
   batchStaticChunk(sample);
   // Plain variants, as in a chunk with under three copies.
-  for (const kind of kinds) sample.add(kit.build(id, kind));
+  for (const kind of kinds) sample.add(build(kind));
   for (const plain of tunnelKit.plainSamples(id)) sample.add(plain);
   if (mount?.extra) sample.add(mount.extra);
   mount?.parent.add(sample);
