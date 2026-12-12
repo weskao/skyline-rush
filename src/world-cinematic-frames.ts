@@ -1,4 +1,4 @@
-import { Quaternion, Vector3, type Object3D, type PerspectiveCamera } from 'three';
+import { Quaternion, Vector3, type Color, type Object3D, type PerspectiveCamera } from 'three';
 import { createCinematicDirector, type CinematicEnd, type CinematicPane } from './cinematic-director.ts';
 import { OPENING, PRE_RACE, finishShotsForViewport } from './cinematic-shots.ts';
 import { createFlightHighlightControl, createIgnitionPractical } from './cinematic-lighting.ts';
@@ -6,6 +6,7 @@ import { createHomeArrival, type HomeArrivalCue } from './cinematic-home-arrival
 import { openingLocation } from './cinematic-locations.ts';
 import { createOpeningClock } from './cinematic-opening-clock.ts';
 import { createNavigationMotion, drawNavigationMove, type CinematicNavigationMove } from './cinematic-navigation.ts';
+import { makeVictoryGrade } from './cinematic-victory-grade.ts';
 import type { CinematicRaceClock } from './cinematic-race-clock.ts';
 
 export interface OpeningDrawFrame { now: number; actor?: Object3D; venue: string; hdrPractical?: boolean; onArrival?: (cue: HomeArrivalCue) => (() => void) | undefined }
@@ -27,6 +28,7 @@ export interface WorldCinematicCamera {
   canvas: HTMLCanvasElement;
   camera: PerspectiveCamera;
   player: Object3D;
+  finishTint?: Color;
   allowRaceMotion: () => boolean;
   getGarageView?: () => CinematicGarageView | null;
   getScenePane?: () => CinematicPane | undefined;
@@ -35,9 +37,10 @@ export interface WorldCinematicCamera {
 }
 
 /** The usual World camera remains authoritative and is restored before leaving the actual draw. */
-export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMotion, getGarageView, getScenePane, reportNavigation }: WorldCinematicCamera) {
+export function createWorldCinematicFrames({ canvas, camera, player, finishTint, allowRaceMotion, getGarageView, getScenePane, reportNavigation }: WorldCinematicCamera) {
   const opening = createCinematicDirector(), grid = createCinematicDirector(), finish = createCinematicDirector();
   const practicals = new WeakMap<Object3D, ReturnType<typeof createIgnitionPractical>>();
+  const gradeFinish = makeVictoryGrade(finishTint);
   const arrive = createHomeArrival(), flightHighlights = createFlightHighlightControl(player);
   const facing = new Vector3(), position = new Vector3(), rotation = new Quaternion();
   const clock = createOpeningClock(), navigation = createNavigationMotion();
@@ -91,7 +94,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
         finishShots = shots;
         finish.start(shots, 0, () => {});
       }
-      return render(finish, finishMs, submit, player, finishPane);
+      return render(finish, finishMs, () => gradeFinish(race, finish.shot, finish.progress, submit), player, finishPane);
     }
     if (finish.active) finish.stop('cancel');
     const time = race.phase === 'countdown' && typeof preRaceMs === 'number' ? preRaceMs : null;

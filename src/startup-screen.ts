@@ -53,7 +53,7 @@ function setupStartup() {
   const deviceSelection = readInitialDeviceVisuals();
   const copy = COPY[locale];
   const viewport = new AbortController();
-  let entered = false;
+  let entered = false, openingPending = false;
   let ready = false;
   let failed = false;
   let preparingTrack = false;
@@ -105,6 +105,7 @@ function setupStartup() {
   return {
     sound, deviceSelection,
     get entered() { return entered; },
+    get openingPending() { return openingPending; },
     get waitingForFrame() { return !entered && !ready && !failed && !preparingTrack; },
     step(step: 1 | 2) {
       if (step === 1) viewport.abort(); // The game owns segment changes after it mounts.
@@ -134,7 +135,7 @@ function setupStartup() {
       sound.primeStartupMusic();
       return requestAnimationFrame(frame);
     },
-    async ready(onEnter: () => void) {
+    async ready(onEnter: () => void, onOpeningSettled: () => void = () => {}) {
       if (!this.waitingForFrame) return;
       ready = true;
       const completion = advanceProgress(3);
@@ -168,6 +169,7 @@ function setupStartup() {
         finishAudio(true);
         root.hidden = true;
         delete root.dataset.entering;
+        openingPending = true;
         entered = true;
         app.inert = false;
         const playback = canAnimate() ? 'play' : 'cancel';
@@ -175,8 +177,9 @@ function setupStartup() {
         viewport.abort();
         app.querySelector<HTMLElement>('#start-button')?.focus({ preventScroll: true });
         onEnter();
-        // Optional: a failed cinematic chunk must never delay or block Home.
-        void import('./cinematic-opening.ts').then(({ setupCinematicOpening }) => setupCinematicOpening(app, sound).firstVisit()).catch(() => {});
+        // Home is already usable. Only automatic announcements wait for the optional opening.
+        void import('./cinematic-opening.ts').then(({ setupCinematicOpening }) => setupCinematicOpening(app, sound).firstVisit())
+          .catch(() => {}).then(() => { openingPending = false; onOpeningSettled(); });
       }, { once: true });
     },
     fail(reason: 'module' | 'renderer' | 'track') {

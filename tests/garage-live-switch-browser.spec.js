@@ -16,9 +16,19 @@ for (const view of ['road', 'studio']) {
   test(`Garage ${view} keeps rendering while the target car is downloading`, async ({ gameplayPage: page }, info) => {
     test.setTimeout(ciTimeout(120_000));
     const world = page.locator('#world');
+    const garage = page.locator('#garage-screen');
     await page.locator('#garage-button').click();
     await useGarageRoadView(page);
-    if (view === 'studio') await page.locator('#garage-studio-open').click();
+    const drawingRoad = () => page.evaluate(() => window.gameScene.composer.passes[0].scene === window.gameScene.scene);
+    await expect.poll(drawingRoad, { timeout: ciTimeout(25_000) }).toBe(true);
+    if (view === 'studio') {
+      await garage.locator('#garage-studio-open').click();
+      await expect(garage).toHaveAttribute('data-page', 'studio');
+      // A loaded Roadster on the Road is not proof that the intended Studio has presented.
+      await expect.poll(drawingRoad, { timeout: ciTimeout(25_000) }).toBe(false);
+      await expect.poll(async () => JSON.parse(await world.getAttribute('data-garage-model-instances') ?? '{}').studio,
+        { timeout: ciTimeout(25_000) }).toBeTruthy();
+    }
     const modelIds = () => page.evaluate(() => {
       const ids = [];
       window.gameScene.composer.passes[0].scene.traverse(o => { if (o.userData.garageModel) ids.push(o.userData.garageModel); });
@@ -63,7 +73,8 @@ for (const view of ['road', 'studio']) {
       renderModels: await modelIds(),
       lifecycle: await world.getAttribute('data-garage-model'),
     }), { timeout: ciTimeout(25_000) }).toEqual({ renderModels: ['crimson-gt'], lifecycle: 'model' });
-    expect(await stats()).toMatchObject({ sceneChanges: 0, hidden: 0, sameCanvas: true});
+    expect(await stats()).toMatchObject({ sceneChanges: 0, hidden: 0, sameCanvas: true });
+    expect(await drawingRoad()).toBe(view === 'road');
     if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath(`${view}-complete.png`) });
   });
 }

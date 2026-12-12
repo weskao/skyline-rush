@@ -6,6 +6,8 @@ export interface CinematicRaceClock {
   readonly countdown?: number;
   readonly mode?: string;
   readonly standingStart?: boolean;
+  readonly result?: { readonly position?: number; readonly success?: boolean } | null;
+  readonly rivals?: readonly unknown[];
   readonly grid?: readonly { id: string; x: number }[];
 }
 

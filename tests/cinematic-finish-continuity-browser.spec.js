@@ -14,6 +14,7 @@ for (const { type, viewport, segments } of [
       test.setTimeout(ciTimeout(135_000));
       await page.addInitScript(segments => {
         localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'medium', enabled: true, comfortable: false }));
+        localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1');
         if (segments) Object.defineProperty(window, 'viewport', { configurable: true, value: { segments } });
         window.finishContinuity = [];
       }, segments);
@@ -34,10 +35,10 @@ for (const { type, viewport, segments } of [
       });
       await page.route(url => url.pathname === '/src/world-cinematic-frames.ts', async route => {
         const response = await route.fetch(), source = await response.text();
-        const anchor = 'return render(finish, finishMs, submit, player, finishPane);';
+        const anchor = 'return render(finish, finishMs, () => gradeFinish(race, finish.shot, finish.progress, submit), player, finishPane);';
         expect(source).toContain(anchor);
         await route.fulfill({ response, body: source.replace(anchor, `return render(finish, finishMs, () => {
-          const submitted = submit();
+          const submitted = gradeFinish(race, finish.shot, finish.progress, submit);
           const world = new Vector3(0, .65, 0).applyMatrix4(player.matrixWorld).project(camera);
           const local = camera.position.clone().sub(player.position);
           window.finishContinuity.push({ time: finishMs, role: window.finishFrameRole, shot: finish.shot, relative: local.toArray(),

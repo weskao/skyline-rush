@@ -78,7 +78,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
   let seen = true;
   try { seen = localStorage.getItem(SEEN) === '1'; } catch { /* Never replay automatically when storage is blocked. */ }
 
-  function play(settings?: HTMLDialogElement) {
+  function play(settings?: HTMLDialogElement, onSettled?: () => void) {
     const reason = motionBlock(media);
     if (reason) return reason;
     const canvas = gameCanvas();
@@ -107,6 +107,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
       if (document.body.dataset.phase === 'ready' && !document.hidden && !settings?.open) {
         app.querySelector<HTMLElement>('#start-button')?.focus({ preventScroll: true });
       }
+      onSettled?.();
     };
     const started = performance.now();
     const watchdog = createOpeningWatchdog(started);
@@ -193,5 +194,9 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
     status.textContent = t(reason);
     status.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
   });
-  return { firstVisit: () => { if (!seen) play(); } };
+  return {
+    firstVisit: () => new Promise<void>(resolve => {
+      if (seen || play(undefined, resolve)) resolve();
+    }),
+  };
 }

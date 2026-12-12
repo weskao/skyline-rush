@@ -159,7 +159,7 @@ const notice = setupPerformanceNotice({ downgraded: vfx.deviceSelection.downgrad
 
 const { renderReleaseNotes, maybeShowReleaseNotes, finishStartupReleaseNotes } = setupReleaseNotesUI({
   canOpen: () => race.phase === 'ready' && !tutorial,
-  canAutoOpen: () => startup.entered && !!world && !document.hidden,
+  canAutoOpen: () => startup.entered && !startup.openingPending && !!world && !document.hidden,
   beforeOpen: () => { controls.clear(); toggleSettings(false); notice.hide(); },
   afterClose: () => notice.restore(race.phase === 'ready'),
   reducedMotion, startsAtStartup: !startup.entered,
@@ -556,7 +556,7 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
       }
       if (drawn && startup.waitingForFrame) {
         cancelAnimationFrame(animationId); // The opaque startup screen only needs the first lobby frame.
-        startup.ready(() => { controls.clear(); sound.cue('ui'); finishStartupReleaseNotes(); animationId = requestAnimationFrame(frame); });
+        startup.ready(() => { controls.clear(); sound.cue('ui'); finishStartupReleaseNotes(); animationId = requestAnimationFrame(frame); }, maybeShowReleaseNotes);
       }
       if (drawn) afterRendererSubmit(renderStarted, world.deepPerf, presentation.afterDraw);
     }
