@@ -154,3 +154,47 @@ test('the prewarmed race keeps one shared broadleaf mesh when using Low at the c
     assert.equal(new Set(visible.map(mesh=>mesh.geometry)).size,1,'share one buffer instead of per-chunk cones');
   } finally { race.dispose(); }
 });
+
+test('the left forest approach to the falls has rooted understory clumps using the existing fern batch',()=>{
+  const chunk=createMonsoonRuinsChunk({from:6000,to:6240,quality:'high'});
+  const low=createMonsoonRuinsChunk({from:6000,to:6240,quality:'low'});
+  const batch=chunk.group.getObjectByName('monsoon-wind-swaying-fern');
+  const objects=[];
+  chunk.group.traverse(o=>{if(o.name===batch.name)objects.push(o);});
+  assert.equal(objects.length,1);
+  assert.equal(batch.count,12);
+  assert.equal(batch.geometry.index.count/3,10);
+  const matrix=new Matrix4(), p=new Vector3(), scale=new Vector3(), seed=n=>{
+    const hash=Math.sin(n*127.1+78.233)*43758.5453;
+    return hash-Math.floor(hash);
+  };
+  const seen=[];
+  try{
+    chunk.update(0,true,'high');
+    for(let i=0;i<batch.count;i++){
+      batch.getMatrixAt(i,matrix);
+      p.setFromMatrixPosition(matrix);scale.setFromMatrixScale(matrix);
+      const station=6000+240*seed(i*8+6000), side=i%2?1:-1;
+      const f=sampleMonsoonRoute('ground',station);
+      const lateral=(p.x-f.point[0])*f.right[0]+(p.z-f.point[2])*f.right[2];
+      assert.ok(Math.abs(p.y-(monsoonTerrainHeight(station,lateral)-.145))<.015);
+      if(side<0&&station>=6080){
+        assert.ok(lateral<-19.5&&lateral>-23);
+        assert.ok(scale.x>1.4&&scale.y>1.5,'left gorge understory must read as a scaled leafy clump');
+        assert.ok(Math.abs(lateral)-1.95*scale.x>15.5);
+        seen.push([i,matrix.toArray()]);
+      }else{
+        assert.ok(Math.abs(lateral-23*side)<.002);
+        assert.ok(Math.abs(scale.x-1)<.00001);
+      }
+    }
+    assert.ok(seen.length>=3);
+    chunk.update(4,false,'high');
+    for(const [i,clump] of seen){batch.getMatrixAt(i,matrix);assert.notDeepEqual(matrix.toArray(),clump);}
+    chunk.update(9,true,'high');
+    for(const [i,clump] of seen){batch.getMatrixAt(i,matrix);assert.deepEqual(matrix.toArray(),clump);}
+    chunk.update(9,true,'low');
+    for(const [i] of seen){batch.getMatrixAt(i,matrix);assert.ok(Math.abs(new Vector3().setFromMatrixScale(matrix).x-1)<.00001);}
+    assert.equal(low.group.getObjectByName(batch.name),undefined);
+  }finally{chunk.dispose();low.dispose();}
+});

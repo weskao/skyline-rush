@@ -9,7 +9,7 @@ import { acquireMonsoonCanopy, measureMonsoonFullCanopyBounds } from './monsoon-
 import { makeMonsoonCanopyToggle, monsoonLowerCrown, shiftMonsoonCrown } from './monsoon-lower-canopy.ts';
 import { monsoonTerrainMesh, setMonsoonDrainQuality } from './monsoon-terrain-mesh.ts';
 import { makeMonsoonRain } from './monsoon-scene-rain.ts';
-import { acquireMonsoonRidgeFern } from './monsoon-ridge-fern.ts';
+import { createMonsoonVergeFerns } from './monsoon-ridge-fern.ts';
 import { setMonsoonRoadFilm } from './monsoon-wet-road.ts';
 import { hasMonsoonCourtyardAshlar } from './monsoon-courtyard-ashlar.ts';
 import { hasMonsoonCourtyardStair } from './monsoon-courtyard-stair.ts';
@@ -295,31 +295,13 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
     forest=makeForest(root, from, to, quality, bark, foliage, crown);
   }
   const flow = new THREE.Group(), mist = new THREE.Group(), leaves = new THREE.Group();
-  const fernAt: THREE.Vector3[] = [], sway = new THREE.Object3D();
-  const midpoint = (from + to) / 2;
-  const ridgeFerns = midpoint >= 9246;
   root.add(flow, mist, leaves);
-  let cascade: THREE.ShaderMaterial | undefined, releaseRidgeFern: (() => void) | undefined;
+  let cascade: THREE.ShaderMaterial | undefined, ferns: ReturnType<typeof createMonsoonVergeFerns> | undefined;
   if (edgeId === 'ground') {
     cascade = makeLandmarks(root, from, to, stone, shadow, water, flow, mist);
-    // One instanced draw; all ground chunks reuse the same ten-triangle blades.
     if (quality !== 'low') {
-      const shared = acquireMonsoonRidgeFern();
-      releaseRidgeFern = shared.release;
-      const ferns = new THREE.InstancedMesh(shared.geometry, crown, 12);
-      ferns.userData.sharedMonsoonFern = true;
-      const fernTint = new THREE.Color();
-      ferns.name = 'monsoon-wind-swaying-fern';
-      for (let i = 0; i < 12; i++) {
-        const s = from + (to - from) * seed(i * 8 + from);
-        const side = (i % 2 ? 1 : -1) * (ridgeFerns ? 20 + 6 * seed(s + i * 19) : 23);
-        const at = location(s, side);
-        // The middle valley banks have coarser facets than the height field.
-        at.y = monsoonTerrainHeight(s, side) - (midpoint < 2613 || ridgeFerns ? .025 : .145);
-        ferns.setColorAt(i, fernTint.setRGB(.85 + .30 * seed(s+12), .94 + .22 * seed(s+22), .70 + .31 * seed(s+32)));
-        fernAt.push(at);
-      }
-      leaves.add(ferns);
+      ferns=createMonsoonVergeFerns(from,to,crown,seed,location);
+      leaves.add(ferns.mesh);
     }
     for (let s = Math.ceil(from / 125) * 125; s < to; s += 125) {
       const depth = monsoonWetContact('ground', s).depth;
@@ -339,7 +321,7 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
   const mistFlow=(mist.children[0] as THREE.Mesh<THREE.BufferGeometry,THREE.ShaderMaterial> | undefined)?.material;
   const backing = from<=5300&&5300<to?root.getObjectByName('guardian fractured backing'):undefined;
   let disposed = false;
-  let lastFernTime=Number.NaN, lastFernReduced=false, wetRoad=false;
+  let wetRoad=false;
   let lastNearBank=true;
   function update(timeSeconds: number, reducedMotion = false, activeQuality:Quality = quality, distantCanopy=false, nearBank=true) {
     if (disposed) return;
@@ -355,16 +337,7 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
     }
     animateRain(t, reducedMotion, activeQuality);
     forest?.update(activeQuality,distantCanopy);
-    const ferns = leaves.children[0] as THREE.InstancedMesh | undefined;
-    const fernTime=reducedMotion?0:t;
-    if (ferns && (fernTime!==lastFernTime || reducedMotion!==lastFernReduced)) {
-      lastFernTime=fernTime; lastFernReduced=reducedMotion;
-      fernAt.forEach((at, i) => {
-        sway.position.copy(at); sway.rotation.z = reducedMotion ? 0 : .12 * Math.sin(t * .7 + i);
-        sway.updateMatrix(); ferns.setMatrixAt(i, sway.matrix);
-      });
-      ferns.instanceMatrix.needsUpdate = true;
-    }
+    ferns?.update(t,reducedMotion,activeQuality==='low');
     if (cascade) updateScenicFlow(cascade, t, reducedMotion);
     if (mistFlow) updateScenicFlow(mistFlow, t, reducedMotion);
     mist.children.forEach((fog, i) => {
@@ -387,7 +360,7 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
       }
     });
     forest?.release();
-    releaseRidgeFern?.();
+    ferns?.release();
     geometries.forEach(geometry => geometry.dispose());
     materials.forEach(material => material.dispose());
     root.removeFromParent();
