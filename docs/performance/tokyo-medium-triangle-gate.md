@@ -124,3 +124,21 @@ above isolate the 4,138 triangles removed from the distant shortcut trim.
 
 The final run passed the 140,000-triangle gate by 451 triangles. All 35 required captures passed the
 repository verifier. [Before](https://github.com/weskao/skyline-rush/actions/runs/48026103176/job/147397176675) · [After](https://github.com/weskao/skyline-rush/actions/runs/48038645953/job/147443574272)
+
+## Blender roadside blocks (2026-12-11)
+
+Medium, High and Ultra replace the 53 procedural roadside facades (0–3,120 m) with the `tokyo-roadside` GLB
+(`src/tokyo-roadside-kit.ts`): five variants, each one `InstancedMesh` per material and LOD band, streamed in the
+street chunk window. Medium draws the `_medium` nodes (134–248 triangles a block). The gate is unchanged.
+
+Phase 5 Tokyo 1440×900 Medium, LOCAL-CHROME (Apple M4, ANGLE Metal), three runs per side, base `35e9efa0`:
+
+| Side | Triangles | Cars | Scenery | Draws |
+| --- | --- | --- | --- | --- |
+| base `35e9efa0` | 148,042 / 148,730 / 148,192 | 28,034 / 27,842 / 28,034 | 120,008 / 120,888 / 120,158 | 538 / 521 / 539 |
+| head (kit) | 160,124 / 160,814 / 160,238 | 28,034 | 132,090 / 132,780 / 132,204 | 556 / 552 / 535 |
+
+About +12,000 scenery triangles and up to +18 draws: the kit pools (at most ten per tier in the camera pass, plus
+their shadow and wet-road reflection draws) are a fixed cost that does not grow with the number of blocks in view,
+while the procedural facades rode inside the street mesh. The median sample stays 7,800 under the 140,000 ceiling.
+This counts submitted geometry only; GPU time, FPS and thermal behaviour were not measured.
