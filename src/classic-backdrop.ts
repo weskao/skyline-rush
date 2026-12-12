@@ -4,6 +4,7 @@ import { canyonDistantMesas, createCanyonFarMesa, useCanyonDistantMesa } from '.
 import { AURORA_CURTAIN_GLSL, auroraCurtainDetail } from './aurora-sky-curtains.ts';
 import { AURORA_ICE_COLOR, AURORA_ICE_UNIFORMS, makeAuroraIce } from './aurora-lakeshore-ice.ts';
 import { RAVINE_ALONG, RAVINE_CROSS } from './canyon-ravine.ts';
+import { CANYON_FLOOR_COLOR, CANYON_FLOOR_UNIFORMS } from './canyon-floor-patina.ts';
 import { COSMIC_PLANET_GLSL, cosmicFlightDustMix } from './courses/cosmic-sky.ts';
 import { DUNE_DUST_WALL_GLSL, duneDaylightMix, duneDustWallMix } from './courses/dune-atmosphere.ts';
 import * as THREE from 'three';
@@ -182,13 +183,14 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
   const sun = new THREE.Mesh(new THREE.SphereGeometry(65, 32, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.5, 1.35, 0.5), fog: false }));
   sun.position.set(-355, 88, -1600);
   scene.add(sun);
-  const auroraIce = makeAuroraIce();
+  const auroraIce = makeAuroraIce(), canyonFloorOrigin={value:new THREE.Vector3()};
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000), new THREE.ShaderMaterial({
-    uniforms: { ...auroraIce, auroraCurtains, time: { value: 0 }, ground: { value: new THREE.Color('#0a233b') }, fogColor: { value: new THREE.Color('#94758a') }, water: { value: 1 }, canyonRavine: { value: new THREE.Vector4(0, 0, 0, 0) } },
+    uniforms: { ...auroraIce, auroraCurtains, canyonFloorOrigin, time: { value: 0 }, ground: { value: new THREE.Color('#0a233b') }, fogColor: { value: new THREE.Color('#94758a') }, water: { value: 1 }, canyonRavine: { value: new THREE.Vector4(0, 0, 0, 0) } },
     vertexShader: 'varying vec3 p; void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
     fragmentShader: `varying vec3 p; uniform float time,water; uniform vec3 ground,fogColor; uniform vec4 canyonRavine;
       ${AURORA_ICE_UNIFORMS}
       ${AURORA_CURTAIN_GLSL}
+      ${CANYON_FLOOR_UNIFORMS}
       void main(){
         vec2 heading = canyonRavine.zw;
         if (dot(heading,heading)>.5) {
@@ -204,6 +206,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
         col=mix(ground,col,water);
         float terrainRange=distance(p,cameraPosition);
         ${AURORA_ICE_COLOR}
+        ${CANYON_FLOOR_COLOR}
         if (auroraTailSnow>0. && auroraCurtains>0.) {
           // Let far snow meet the cool horizon rather than looking like a flat white stripe.
           float aerialDepth=smoothstep(85.,310.,terrainRange);
@@ -314,7 +317,9 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     u.cloudSun.value=id==='tokyo'?.12:1;
     sky.visible=id!=='spiral'; // Sky Spiral draws its own dome.
   }
-  function updateSky(id: string, preset: string, endless: boolean, quality: string, time: number, distance=0) {
+  function updateSky(id: string, preset: string, endless: boolean, quality: string, time: number, distance=0, origin?:{x:number;z:number}|null) {
+    const floorStrength=origin && useCanyonDistantMesa(id,preset,endless,quality) ? quality==='high'?1:.65 : 0;
+    canyonFloorOrigin.value.set(floorStrength ? origin!.x : 0,floorStrength ? origin!.z : 0,floorStrength);
     const skyStyle=atlasCloudStructure(id,preset,endless,quality);
     sky.material.uniforms.time.value=time;
     coastalHeadlandMix.value=coastalShelteredSky(id,preset,endless,quality,distance);
