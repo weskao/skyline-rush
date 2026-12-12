@@ -9,7 +9,7 @@ import { garageSkinState, garageSkinEntry, selectGarageSkin, equipGarageSkin, se
 import GarageDriftPreview from './GarageDriftPreview.vue';
 import GaragePreviewTier from './GaragePreviewTier.vue';
 import type { SkinCategory, SkinId } from './garage-skin-catalog.ts';
-import { garageStudioView } from './garage-view-state.ts';
+import { garageEffectFocus, garageStudioView } from './garage-view-state.ts';
 import { GARAGE_RELEASE_MODE } from '#garage-release-config';
 
 const cue = inject<(name: string) => void>('game-audio-cue', () => {});
@@ -45,6 +45,7 @@ const skinLabel = (id: SkinId, locale: string): string => GARAGE_SKINS.find(s =>
 const activeDrift = computed(() => liveLoadout.value.find(item => item.category === 'drift-trail')!);
 function previewSkin(id: SkinId, category: SkinCategory) {
   selectGarageSkin(id);
+  garageEffectFocus.value = category;
   showingDrift.value = category === 'drift-trail';
   if (showingDrift.value) void nextTick(() => driftPreview.value?.scrollIntoView({ block: 'nearest' }));
 }

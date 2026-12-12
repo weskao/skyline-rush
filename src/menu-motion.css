@@ -1,6 +1,6 @@
 /* Animate existing content groups, not the viewport, live canvas or safe-area docks. */
 @keyframes motorsport-menu-in {
-  from { opacity: .72; translate: var(--menu-travel, 18px) 0; }
+  from { opacity: .72; translate: var(--menu-travel, 18px) var(--menu-rise, 0px); }
   to { opacity: 1; translate: none; }
 }
 @keyframes motorsport-overlay-in {
@@ -26,9 +26,11 @@
   body:not(.vfx-comfort) #race-overlay:not([hidden]) > .overlay-content > :is(.overlay-summary, #result-reader:not([hidden]), .overlay-actions) {
     animation: motorsport-overlay-in var(--dur-base) var(--ease-out);
   }
-  @media (pointer: coarse), (max-width: 760px) {
-    :is(#lobby-mode-options, #track-chooser, #garage-screen, #photo-screen) { --menu-travel: 10px; }
+  /* Same compact family as the exit (menu-motion.ts COMPACT_MENU_QUERY): a short vertical move. */
+  @media (max-width: 900px), (max-height: 500px) {
+    :is(#lobby-mode-options, #track-chooser, #garage-screen, #photo-screen) { --menu-travel: 0px; --menu-rise: 8px; }
   }
+  body[data-fold-axis] :is(#lobby-mode-options, #track-chooser, #garage-screen, #photo-screen) { --menu-travel: 0px; --menu-rise: 8px; }
 }
 
 :is(#lobby-mode-options, #track-chooser)[data-menu-leaving],

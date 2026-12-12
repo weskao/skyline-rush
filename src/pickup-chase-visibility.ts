@@ -1,5 +1,8 @@
 import { MathUtils } from 'three';
 
+/** Tracks whose road pickups clear the chase view as the car reaches them (not in Endless). */
+export const CHASE_CLEAR_PICKUPS: ReadonlySet<string> = new Set(['canyon','aurora','alpine','taipei','cosmic','coastal','monsoon-ruins','frostbite-canyon','dune-tempest','skyfall-archipelago','volcanic-crown','stormline-megacity']);
+
 /** Keep approaching markers at full scale until they are right over the chase silhouette. */
 export function chasePickupTier(trackId: string, endless: boolean, inShortcut: boolean): 'tank'|'cell'|null {
   if (endless) return null;

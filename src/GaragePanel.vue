@@ -9,6 +9,7 @@ import { GARAGE_ANGLES } from './garage-camera.ts';
 import { collectibleIconUrl } from './collectible-icons.ts';
 import { PAINTS } from './appearance.ts';
 import { CARS, hasDoors, loadCarPaint } from './car-catalog.ts';
+import GarageWheelRims from '#wheel-rim-ui';
 import GarageCarPicker from './GarageCarPicker.vue';
 import CloseButton from './CloseButton.vue';
 import PanelNavButton from './PanelNavButton.vue';
@@ -96,6 +97,7 @@ onUnmounted(() => unsubscribe?.());
 const copy = computed(() => locale.value === 'zh-TW' ? {
   showroomShort: '展示間', vehicle: '展示車輛', shown: '目前顯示', showroom: '3D 車輛展示間', title: '車庫', open: '檢視模式', back: '結束檢視',
   trial: '試用中', finish: '目前車漆', access: '車款資格', included: '標準配備', starGate: (need: number) => `${need} 顆星解鎖`,
+  doorUnavailable: '此車款不支援開門展示',
   hint: '拖曳旋轉，雙指或滾輪縮放', angles: ['車頭', '車尾', '側面', '俯視', '斜後方'], free: '自由視角', angle: '鏡頭角度', prevAngle: '上一個角度', nextAngle: '下一個角度',
   left: '向左旋轉', right: '向右旋轉', zoomIn: '放大', zoomOut: '縮小',
   auto: '環繞', reset: '重設鏡頭', undo: '復原車漆', ground: '平地', flight: '飛行', wing: '尾翼', collection: '車漆收藏',
@@ -106,6 +108,7 @@ const copy = computed(() => locale.value === 'zh-TW' ? {
 } : {
   showroomShort: 'Showroom', vehicle: 'Showcase vehicle', shown: 'On display', showroom: '3D vehicle showroom', title: 'Garage', open: 'Inspect', back: 'Done',
   trial: 'On trial', finish: 'Current finish', access: 'Vehicle access', included: 'Standard issue', starGate: (need: number) => `${need} stars to unlock`,
+  doorUnavailable: 'Door preview unavailable',
   hint: 'Drag to rotate. Pinch or scroll to zoom.', angles: ['Front', 'Rear', 'Side', 'Top', '3/4 view'], free: 'Free view', angle: 'Camera angle', prevAngle: 'Previous angle', nextAngle: 'Next angle',
   left: 'Rotate left', right: 'Rotate right', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
   auto: 'Orbit', reset: 'Reset camera', undo: 'Undo paint', ground: 'Ground', flight: 'Flight', wing: 'Wing', collection: 'Paint collection',
@@ -115,6 +118,8 @@ const copy = computed(() => locale.value === 'zh-TW' ? {
   store: wave3DemoEnabled ? 'Demo Store' : 'Store Preview', collectionTab: 'Collection', claimReady: (count: number) => `${count} ready to claim`,
 });
 const shownCar = computed(() => garageCars.previewCar ?? garageStudioView.car);
+const canPreviewDoors = computed(() => hasDoors(shownCar.value));
+const doorAvailability = computed(() => canPreviewDoors.value ? '' : copy.value.doorUnavailable);
 const shownPaint = computed(() => garageCars.previewCar
   ? loadCarPaint(shownCar.value, garageStudioView.ownedPaints) : garageView.selected);
 const starGate = computed(() => CARS[shownCar.value].stars);
@@ -142,7 +147,9 @@ const isPreviewingPaint = (id: string): boolean =>
     <div class="garage-layout" :data-active-section="section" :data-demo-store="wave3DemoEnabled && section === 'store' ? '' : undefined"
       :data-demo-catalog="wave3DemoEnabled && (section === 'store' || section === 'collection') ? '' : undefined">
       <section class="garage-visual" data-scroll-cue :aria-label="copy.showroom">
-        <div id="garage-preview" class="garage-preview" tabindex="0" role="group" :aria-label="copy.hint" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown + -">
+        <div id="garage-preview" class="garage-preview" tabindex="0" role="group" :aria-label="copy.hint"
+          :aria-describedby="canPreviewDoors ? undefined : 'garage-door-availability'" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown + -">
+          <p id="garage-door-availability" class="garage-door-availability" role="status">{{ doorAvailability }}</p>
           <p v-show="garageStudioView.page === 'studio'" class="garage-hint">{{ copy.hint }}</p>
         </div>
         <aside class="garage-showroom-brief" :aria-label="copy.vehicle">
@@ -171,7 +178,7 @@ const isPreviewingPaint = (id: string): boolean =>
             <button type="button" id="garage-wing" role="switch" :aria-checked="garageStudioView.wing">
               <CollectibleIcon name="wing" />{{ copy.wing }}<span class="garage-switch-track" aria-hidden="true"></span>
             </button>
-            <GarageDoorToggle v-if="hasDoors(shownCar)"
+            <GarageDoorToggle v-if="canPreviewDoors"
               :locale="locale" :open="garageStudioView.doorsOpen" :disabled="garageStudioView.mode === 'flight'" />
             <GarageLightingToggle :locale="locale" />
           </div>
@@ -211,6 +218,7 @@ const isPreviewingPaint = (id: string): boolean =>
         <span id="garage-claim-count" class="garage-visually-hidden" role="status">{{ claimable ? copy.claimReady(claimable) : '' }}</span>
         <div id="garage-catalog-scroll" ref="catalog" class="garage-catalog-scroll" data-scroll-cue>
           <GarageCarPicker v-show="section === 'cars'" :locale="locale" />
+          <GarageWheelRims v-if="wave3DemoExperience && section === 'cars'" :port="wave3DemoExperience" :locale="locale" :active="true" />
           <section v-show="section === 'paints'" class="garage-paints">
             <h3>{{ copy.collection }}</h3>
             <div class="paint-options" role="group" aria-label="Preview car finish" data-i18n-aria-label="garage.finishes">

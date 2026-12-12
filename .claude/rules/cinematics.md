@@ -44,3 +44,7 @@ paths:
   handoff. Capture actual WebGL frames or recordings at desktop, phone portrait and landscape,
   tablet and emulated folds in `artifacts/cinematics/`. Treat framerate, visual match,
   simulated profiles and physical-device acceptance as separate results.
+- Enter → opening is one dissolve: on a first visit the film starts under the opaque startup
+  splash, which then fades onto its first shot; the lobby never shows between them (the old
+  fade-to-Home-then-import showed Home for 17 frames, then cut). Guard:
+  `tests/cinematic-opening-handoff-browser.spec.js` (*Enter dissolves the splash*).

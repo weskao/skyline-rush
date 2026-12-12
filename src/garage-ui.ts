@@ -4,13 +4,14 @@ import { PORTRAIT_GARAGE_SHOWROOM } from './garage-showroom-layout.ts';
 import { garagePresentation } from './garage-presentation.ts';
 export { garagePresentation } from './garage-presentation.ts';
 import { PAINTS, type PaintPreset } from './appearance.ts';
-import { defaultPaint, equippedCar, isCar, loadCarPaint, reloadCar, validateEquippedCar } from './car-catalog.ts';
+import { defaultPaint, equippedCar, loadCarPaint, reloadCar, validateEquippedCar } from './car-catalog.ts';
 import { setWave3DemoAccount } from '#wave3-demo-race';
 import { SKIN_CATEGORIES } from './garage-skin-catalog.ts';
 import { currentGarageSkins, selectedGarageSkins, cancelGarageSkinPreview, subscribeGarageSkins, setGarageSkinAccount } from '#garage-skin-runtime';
 import type { SkinCategory, SkinId } from './garage-skin-catalog.ts';
 import type { GaragePose } from './track-preview.ts';
-import { garageSectionView, garageCars, garageStudioView, updateGarageStudioView, updateGarageView } from './garage-view-state.ts';
+import { garageEffectFocus, garageSectionView, garageCars, garageStudioView, updateGarageStudioView, updateGarageView } from './garage-view-state.ts';
+import { followGarageEffect } from './garage-effect-camera.ts';
 import { defaultGarageCamera, dragGarageCamera, garagePreset, stepGarageAngle, toggleGarageOrbit, zoomGarageCamera, setGarageMode, toggleGarageWing, garageSectionCamera } from './garage-camera.ts';
 import { setupGarageStudioGestures } from './garage-studio-gestures.ts';
 import { createGaragePreviewInspection, type GarageInspectionWorld } from './garage-preview-inspection.ts';
@@ -18,7 +19,7 @@ import type { GarageCamera } from './garage-camera.ts';
 import type { GarageLighting } from './garage-stage.ts';
 import { t } from './i18n.ts';
 import { setupGarageCarActions } from './garage-car-actions.ts';
-import type { AcquisitionActionFor } from './acquisition-reveal.ts';
+import { acquisitionGarageActions } from './acquisition-garage-actions.ts';
 type Paint = PaintPreset;
 interface GarageWorld extends GarageInspectionWorld {
   previewAppearance(paint: Paint): void;
@@ -70,7 +71,6 @@ export function setupGarageUI({
   let camera = defaultGarageCamera();
   const doorControl=createGarageDoorControl(refreshGaragePresentation);
   const previewInspection = createGaragePreviewInspection(garageScreen, preview, getWorld);
-  const inspectStudioAfterFrame = previewInspection.inspect;
   function syncSkins(): void {
     const equipped = currentGarageSkins();
     const inGarage = garageScreen.open;
@@ -83,7 +83,7 @@ export function setupGarageUI({
       preview.setAttribute(`data-skin-preview-${category}`, selected[category]);
       preview.setAttribute(`data-skin-equipped-${category}`, equipped[category]);
     }
-    inspectStudioAfterFrame();
+    previewInspection.inspect();
   }
   subscribeGarageSkins(equipped => {
     syncSkins();
@@ -96,7 +96,7 @@ export function setupGarageUI({
     previewInspection.invalidate();
     delete preview.dataset.carInFrame;
     delete preview.dataset.carBounds;
-    inspectStudioAfterFrame();
+    previewInspection.inspect();
   });
   function showGarage(id: string = previewing): void {
     const stars = getStars();
@@ -126,7 +126,7 @@ export function setupGarageUI({
     previousPaint = null;
     setEquippedPaint(loadCarPaint(after, owned()));
     previewPaint(getEquippedPaint());
-    inspectStudioAfterFrame();
+    previewInspection.inspect();
   }
   let pendingCarRestore = false;
   function adoptCar(): void {
@@ -187,7 +187,7 @@ export function setupGarageUI({
     delete preview.dataset.carBounds;
     updateGarageStudioView({ angle, autoRotate: camera.autoRotate, mode: camera.mode, wing: camera.wing });
     syncWorldCamera();
-    inspectStudioAfterFrame();
+    previewInspection.inspect();
   }
   const currentCameraYaw = () => camera.autoRotate ? getWorld()?.getGarageCameraYaw?.() ?? camera.yaw : camera.yaw;
   function rotateCamera(dx: number, dy: number): void {
@@ -206,7 +206,7 @@ export function setupGarageUI({
     getWorld()?.resize();
     syncSkins();
     followSection();
-    inspectStudioAfterFrame();
+    previewInspection.inspect();
     queueMicrotask(() => {
       if (garageScreen.open && garageStudioView.page === page) (page === 'studio' ? preview : $('#garage-studio-open')).focus({ preventScroll: true });
     });
@@ -226,12 +226,13 @@ export function setupGarageUI({
     if (page === 'home' || page === 'studio') history.back();
     else { leavingGarage = false; garageScreen.close(); }
   }
-  function followSection(): void {
+  function followSection(effect?: string): void {
     if (!garageScreen.open || garageStudioView.page !== 'studio') return;
-    const next = garageSectionCamera(garageSectionView.value, camera);
+    const next = garageSectionCamera(garageSectionView.value, camera, effect);
     if (next) setCamera(next.camera, next.angle);
   }
-  watch(garageSectionView, followSection, { flush: 'sync' });
+  followGarageEffect(() => garageScreen.open && garageStudioView.page === 'studio', followSection);
+  watch(garageSectionView, () => followSection(), { flush: 'sync' });
 
   function equipPaint(id: string): boolean {
     if (!owned().includes(id)) return false;
@@ -265,12 +266,12 @@ export function setupGarageUI({
   });
   const carActions = setupGarageCarActions(garageScreen, {
     getStars, syncProgress,
-    preview: id => { getWorld()?.previewAppearance(PAINTS[loadCarPaint(id, owned())]!); syncWorldCamera(); inspectStudioAfterFrame(); },
+    preview: id => { getWorld()?.previewAppearance(PAINTS[loadCarPaint(id, owned())]!); syncWorldCamera(); previewInspection.inspect(); },
     selected: (changed, wasPreview, playSound) => {
       if (changed) setEquippedPaint(getEquippedPaint()); // carry the equipped finish into the new car
       if (wasPreview) previewPaint(previewing);
       showGarage(); if (garageScreen.open) syncWorldCamera();
-      inspectStudioAfterFrame();
+      previewInspection.inspect();
       if (playSound) cue?.(changed ? 'equip-confirmed' : 'ui');
     },
     onTrialExpired: () => { if (garageScreen.open) { applyCar(() => validateEquippedCar(getStars())); showGarage(); } },
@@ -383,17 +384,10 @@ export function setupGarageUI({
     camera: () => camera, setCamera, rotate: rotateCamera, zoom: zoomCamera, clearControls,
   });
   showGarage();
-  const acquisitionGarage: AcquisitionActionFor = item => {
-    const { id } = item;
-    if (item.kind === 'car' && isCar(id)) {
-      return { kind: 'drive', apply: () => carActions.equip(id, false), isApplied: () => equippedCar() === id };
-    }
-    if (item.kind === 'paint' && Object.hasOwn(PAINTS, id)) {
-      return { kind: 'paint', apply: () => equipPaint(id), isApplied: () => getEquippedPaint() === id };
-    }
-  };
+  const acquisitionGarage = acquisitionGarageActions({
+    equipCar: id => carActions.equip(id, false), equipPaint, equippedPaint: getEquippedPaint });
   const getGarageView = () => garageScreen.open ? {
-    page: garageStudioView.page, section: garageSectionView.value, vehicle: garageCars.previewCar ?? garageStudioView.car,
+    page: garageStudioView.page, section: garageSectionView.value, vehicle: garageCars.previewCar ?? garageStudioView.car, effect: garageEffectFocus.value,
   } : null;
   return { showGarage, adoptCar, syncSkins, previewPaint, startRace, acquisitionGarage, getGarageView };
 }

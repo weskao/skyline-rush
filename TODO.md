@@ -1,3 +1,16 @@
+# 車庫蒼鋒 GT 選車縮圖
+
+- [x] 舊圖在車庫顯示右側車尾。以 `assets-src/cars/cyan-widebody-gt/cyan-widebody-gt.blend` 從右前方重繪為 432×198 透明 WebP，與其他三款同樣車頭朝右。
+- [x] `tests/garage-public-artwork-browser.spec.js` 的方向檢查在舊圖 RED。重繪後，正式版與 Pages 試玩版各 8 項通過。檢視 Chrome 桌面、手機直向和橫向截圖，蒼鋒 GT 的車身與車名完整可見。截圖位於 `.artifacts/cyan-picker/`。
+- [x] `tests/cyan-widebody-gt-browser.spec.js` 通過，涵蓋選車、重載與進入比賽。將縮圖方向寫入 `.claude/rules/raster-artwork.md`。
+- [ ] 完整 `make verify` 與此提交的 GitHub `quality-gate`。
+
+# CI：Cyan GT 重載後的車模輪詢（2026-12-12，develop）
+
+- [x] CI 48973259503 shard 12 / retry：重新載入後捕捉場景尚未掛載，`dressedAs` 直接讀取 undefined.player。以共用 helper 區分載入中的 undefined、程序模型 null 與實際 GLB id；原車庫裝備、尾燈、排氣孔及 shader 斷言均保留。
+- [x] LOCAL-NODE RED：`node --test tests/gameplay-browser-helper.test.js` 重現相同 TypeError；GREEN：新增回歸、module-size、browser-specs-load、browser-timeouts 共 57/57；完整 `node --test tests/*.test.js` 5318 通過、4 既有跳過、0 失敗；TS/Vue/JS 型別檢查及正式建置／bundle lock 通過。
+- [ ] 本機 Playwright 無 Chrome 執行檔（`/opt/google/chrome/chrome`），原 Cyan GT 瀏覽器情境及完整 exact-HEAD quality-gate 待遠端驗證。
+
 # Release hosting
 
 - [x] Default to Vercel in `/release` and `make deploy`. Keep GitHub Pages and Netlify as explicit options.
@@ -78,11 +91,13 @@
   - [ ] 首次切入東京與實機效能驗收。
 - [x] 賽前動畫播完或跳過後，才顯示、播放完整 3、2、1 倒數。支援觸控／點擊任意處、Esc／空白鍵，以及「設定 → 顯示」一律跳過。
   - [x] 第 17 鏡從真實起跑格的車頭外側取景，窄幅沿賽道前移，不跨越護欄；五種 Chromium 模擬版面（含書本式與桌上式折疊）均驗證實際畫面及跳過後的第 3 秒倒數。
+  - [x] 第 16–19 鏡重導為一段 3 秒連續鏡頭：空拍、車頭外側中景、車尾外側輪胎與排氣近景，再升入玩家自己的行駛視角；只保留空拍接地面的一次光影銜接，最後一格等於實際行駛鏡頭。載入畫面、暫停後重新開始、再賽一次及換賽道都從影片第一格開始，其間不出現普通追車鏡頭、駕駛 HUD 或觸控控制；折疊裝置的空拍與近景留在場景窗格內。`tests/cinematic-race-films.test.js` 13 項與 `tests/race-film-handoff-browser.spec.js` 7 項（六種 Chromium 模擬版面）皆先失敗再通過；Coast、Tokyo、Neon、Alpine 各六種版面的實際 WebGL 畫面已擷取並抽樣檢視。這不等同實機或畫格率驗收。
 - [x] 開場換景與賽前遠近鏡使用短幅光影銜接，仍只渲染實際遊戲場景、不干擾跳過與倒數。
   - [x] 低畫格率如果剛好跨過整段過光，下一張已繪製畫面保留短而較淡的光影尾段，不增加渲染或延後倒數。Coast→Tokyo 和起跑格兩個斷點皆先重現失敗再修正。
   - [x] 開場可在畫面任意處點擊／輕觸，或用 Esc／空白鍵跳過；中英提示依輸入方式切換。桌面滑鼠、繁中手機觸控及設定重播後以空白鍵跳過，皆驗證回首頁焦點且不誤觸開賽。
 - [x] 完賽後以呈現時鐘播放終點鏡頭，提供「查看結算」即時略過，不改官方計時、名次、物理、獎勵和存檔。
   - [x] 終點由行駛視角接到車身側後方，正常播完保留同一鏡頭當結算背景；手機與折疊使用獨立安全構圖，略過／減少動態不保留電影鏡頭。
+  - [x] 第 20–21 鏡在所有版面都由行駛視角緩出（窄幅與折疊不再硬切）：低角度掠過後輪、升到車側，再收到結算背後的車尾側後方定格。鏡頭取靠路中央的一側並在過線時鎖定，不跨越護欄；第一名收鏡略高、略廣，其餘名次平視較近，只讀取名次，不改計時、名次與獎勵。單元測試先失敗再通過；Coast、Tokyo、Neon、Alpine 各六種版面的實際 WebGL 畫面已擷取並抽樣檢視。這不等同實機驗收。
   - [x] 結算直接進入獎勵車庫使用車庫鏡頭；原本的返回首頁及重試互不影響。真實 Vantaire GT 解鎖在一般與減少動態下均重驗通過。
 - [x] 車庫進出、換車、套用賽道及回大廳使用短幅即時鏡頭；返回模式／賽道選單時依畫面尺寸做方向性轉場，保留原控制焦點及下載流程。
 - [x] 車庫檢視、車漆、特效和返回車庫清單共用現有即時場景與短幅鏡頭；保留返回焦點。
@@ -3500,6 +3515,11 @@ VFX `fa5da581` already ancestors; Rewards `01637c6c` merged as `8ef63fd8` (zero 
 
 - [x] Create an actionable **Go-language** backend implementation plan covering Firebase Auth, Firestore transactions/rules, Go service contracts, server-side race verification, mission progress, idempotent settlement, inventory/store boundaries, anti-cheat and TDD. Use the [Wave 3 economy E2E handoff, §8](docs/superpowers/plans/2026-11-13-wave3-economy-e2e-plan.md#8-未來後端接入規劃) for the economy API drafts and rollout order. The local-demo frontend was merged in [`f23aeb2d`](https://github.com/weskao/skyline-rush/commit/f23aeb2db8afc6107116fafccf47a19ae2a9f5d0).
 - [ ] **Prerequisites:** Explicit future implementation authorization; verified Wave 3 frontend/CI baseline; current API/source audit; supported Go version/toolchain; Node 22+; Java 21 and Firebase emulators; dedicated non-production Firebase/GCP project and least-privilege IAM; approved architecture, budgets, privacy/data-retention policy and rollback owner. No credentials committed to this public repo.
+- [ ] **後端接入優先項目｜同帳號只允許一個有效遊戲工作階段。** 涵蓋同一瀏覽器的多分頁、多視窗，以及不同瀏覽器或裝置。
+  - 由後端保存每個帳號唯一的有效工作階段，並以後端資料作為進度、成績與獎勵的唯一可信來源。以原子操作取得或轉移工作階段，防止兩端同時成為有效來源。
+  - 後端對受保護的請求驗證 token 的有效性、到期時間、帳號及綁定的工作階段，並在寫入時確認該工作階段仍然有效。登出、到期或被接管後，拒絕舊端送出的請求，包含離線後補送的寫入。
+  - 第二個分頁或裝置預設提示已有遊戲進行中，由玩家確認後才接管並撤銷舊工作階段。舊端收到失效通知後停止寫入，離線單機遊玩仍可使用。
+  - 驗收涵蓋同瀏覽器多分頁、跨瀏覽器、桌機與手機同時啟動、接管、token 到期與斷線重連。確認任何時刻最多只有一個有效工作階段，舊端無法覆寫進度或重複結算。
 - [ ] **Anti-cheat prerequisite:** Threat-model the client-side race engine and decide how the Go server can *actually verify* eligible completions (server-owned sessions/challenges plus trusted deterministic replay/authoritative simulation when feasible). Auth/App Check/nonce/client telemetry or a browser signature alone are NOT anti-cheat proof; no trustworthy proof means **no redeemable or paid reward grants**.
 - [ ] **Zero regression while backend is absent/down:** Keep existing offline/local racing, tracks, controls, physics, NITRO/FLY/BOOST, tutorials, results/history, PAINTS, Garage/VFX free trials, Coming Soon Store/Rewards previews, localization, and existing local/Cloud Save behavior operational. Never make a Go request mandatory before starting or continuing a race or opening Garage.
 - [ ] **Fail-closed privileged actions:** Without verified Go authority, never create persistent achievement/reward, new paid entitlement, currency balance, purchase, or claim success. Show honest `pending/unavailable/unverified` while retaining existing playable and preview behavior.

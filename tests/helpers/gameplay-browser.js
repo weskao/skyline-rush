@@ -7,6 +7,11 @@ import { CARS } from '../../src/car-catalog.ts';
 // Inspect the real scene and seed distant scenarios without shipping test hooks in the app.
 export async function captureHooks(page, mainEdits = []) {
   await markStartupSeen(page);
+  await sceneHooks(page, mainEdits);
+}
+
+/** captureHooks without skipping the startup: for specs that watch the first-run opening. */
+export async function sceneHooks(page, mainEdits = []) {
   for (const [file, anchor, replacement] of [
     ['main.js', 'let race = createRace();', 'let race = createRace(); window.gameplay = { get race() { return race; } };'],
     ['world.js', 'scene.add(player);', 'scene.add(player); window.gameScene = { scene, player, renderer, camera, composer, get rivals() { return rivals; }, get upcoming() { return upcomingStage; } };'],
@@ -66,8 +71,11 @@ export const seedHeroCar = async page => {
 };
 /** MODEL_MANIFEST id those matrices must see on the car: the equipped car's GLB. */
 export const HERO_MODEL = (process.env.HERO_CAR && CARS[process.env.HERO_CAR]?.model) || CARS.roadster.model;
-/** MODEL_MANIFEST id of the GLB dressing the main scene's player car, or null while it is procedural. */
-export const dressedAs = page => page.evaluate(() => window.gameScene.player.children.find(part => part.userData.garageModel)?.userData.garageModel ?? null);
+/** GLB id, null for a procedural car, or undefined before the scene mounts after navigation. */
+export const dressedAs = page => page.evaluate(() => {
+  if (!window.gameScene) return undefined;
+  return window.gameScene.player.children.find(part => part.userData.garageModel)?.userData.garageModel ?? null;
+});
 
 // GLB roots in the main Home/race scene (Coming Soon and Garage stages have their own scenes),
 // compiled shader programs, and the hosts currently dressed (`#world[data-garage-model-instances]`).

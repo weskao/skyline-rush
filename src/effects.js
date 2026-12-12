@@ -15,11 +15,10 @@ import { createMiniBoostStreaks } from './mini-boost-streaks.js';
 import { LIFT_PORTS, liftPort } from './lift-ports.js';
 import { createNitroSparks } from './nitro-sparks.ts';
 import { createParticlePool } from './effects-particle-pool.js';
-import { chasePickupTier, closePickupScale } from './pickup-chase-visibility.ts';
+import { CHASE_CLEAR_PICKUPS, chasePickupTier, closePickupScale } from './pickup-chase-visibility.ts';
 import { blue, bonusStyles, driftMistLook, gas, gold, mist, orange, pickupColors, purple, ringColors } from './effects-palette.ts';
 
 // These finite routes have a verified near-camera pickup absorption occlusion.
-const CHASE_CLEAR_PICKUPS = new Set(['canyon','aurora','alpine','taipei','cosmic','coastal','monsoon-ruins','frostbite-canyon','dune-tempest','skyfall-archipelago','volcanic-crown','stormline-megacity']);
 
 const COUNT = 480, flatShadow = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
 export const RING_POOL_CAPACITY = 48; // densest 900 m view of one colour: 18 with trains and rows (tests/ring-rows.test.js)
@@ -142,6 +141,8 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
       const originZ = classicRoute ? -classicRoute.point(distance)[1] : distance;
       const enabled = options.enabled !== false;
       const active = enabled && !preview && race.phase === 'racing' && dt > 0;
+      // The opening film's own road (cinematic-rehearsal.ts) plays the racing effects of its staged beats; a race never sets cinematicRoad.
+      const filmFx = cinematicRoad && enabled && !options.comfortable, filmBeat = filmFx && dt > 0;
       const lowQuality = options.quality === 'low';
       const closeTier = chasePickupTier(race.trackId,Boolean(race.endless),Boolean(car.inShortcut));
       const pickupFrame = { distance, center, roadCenter, worldPoint: options.worldPoint, worldFrame: options.worldFrame, enabled, reducedMotion, clearChaseView: !race.endless && CHASE_CLEAR_PICKUPS.has(race.trackId), clearCloseTank:closeTier==='tank', clearCosmicAbsorb:!race.endless && race.trackId==='cosmic', car, pose: vehicles?.[0], roadNormal: roadNormal.set(0, 0, 1).applyQuaternion(roadShadow?.quaternion ?? flatShadow) };
@@ -155,14 +156,15 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
         for (const item of items) {
           // The close Home introduction hides pickup markers only in this
           // preview draw. Assets and live race state remain unchanged.
-          if (cinematicRoad || source === 0 && preview && clearCarBay) break;
+          // The film road carries only its staged pickup (no gates), clear of the Home car bay; Comfort and VFX Off hide it with the rest of the beat.
+          if (cinematicRoad ? source === 1 || !filmFx : source === 0 && preview && clearCarBay) break;
           const collected = source === 0 ? item.taken : item.hit;
           const ringType = bonusStyles[item.type] ?? item.type;
           // A respawned item receives another effect; the take's deadline identifies its generation.
           const takeToken = item.downUntil ?? true;
           if (collected && seen.get(item) !== takeToken) {
             seen.set(item, takeToken);
-            if (previousRace === race && active) {
+            if (previousRace === race && (active || filmBeat)) {
               if (source === 1 || item.tier !== 'can') burst(item, reducedMotion ? 6 : lowQuality ? 12 : 32,
                 source === 0 ? pickupColors[item.tier] : ringColors[ringType], car.speed);
               if (source === 0) collectVfx.spawn(item.tier, item, { quality: options.quality, reducedMotion, follow: true, markerTime: flowTime });
@@ -215,7 +217,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
       beamMaterial.opacity = reducedMotion ? 0.3 : 0.3 + Math.sin(flowTime * 4) * 0.1;
       previousRace = race;
       const sprayingWeather = active && !reducedMotion && car.altitude < 0.2 && isRaining(racePreset(race), race.trackId);
-      if ((active || cinematicRoad && enabled && dt > 0 && !options.comfortable) && !reducedMotion && car.drift && car.altitude < 0.2) {
+      if ((active || filmBeat) && !reducedMotion && car.drift && car.altitude < 0.2) {
         const driftMist=driftMistLook(race.trackId,options.quality ?? 'high',sprayingWeather,Boolean(race.endless));
         driftEmission = Math.min(8, driftEmission + dt * (lowQuality ? 16 : 60));
         while (driftEmission >= 1) {
@@ -253,11 +255,11 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
       }
       if (car.landing !== lastLanding) {
         lastLanding = car.landing;
-        if (lastLanding && active) burst(lastLanding, 65, mist, car.speed, true);
+        if (lastLanding && (active || filmBeat)) burst(lastLanding, 65, mist, car.speed, true);
         if (lastLanding?.chain && active) burst(lastLanding, reducedMotion ? 6 : lowQuality ? 12 : 40, blue, car.speed);
       }
       // NITRO sparks leave the player's rear ports through this pool (nitro-sparks.ts): none in calm modes or with VFX off.
-      if (active || cinematicRoad && enabled && !options.comfortable) nitroSparks.update(vehicles?.[0], car, headingAt(car.distance), center, originZ, dt, options.quality ?? 'high', reducedMotion);
+      if (active || filmFx) nitroSparks.update(vehicles?.[0], car, headingAt(car.distance), center, originZ, dt, options.quality ?? 'high', reducedMotion);
       for (let source = 0; source <= race.rivals.length; source++) {
         const driver = source === 0 ? car : race.rivals[source - 1];
         const pose = vehicles?.[source];
@@ -374,7 +376,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
         magnetRing.material.opacity = Math.min(1, magnet) * (reducedMotion ? .3 : .3 + Math.sin(flowTime * 5) * .08);
       }
       statusTint.update(race, vehicles, dt, { quality: options.quality, reducedMotion, preview, playerEnabled: enabled, emit: active ? statusEmit : null });
-      if (race.phase === 'countdown' || race.phase === 'ready') {
+      if (!cinematicRoad && (race.phase === 'countdown' || race.phase === 'ready')) { // the film road stays on 'ready': keep its touchdown seen
         lastImpact = null; lastLanding = null; lastShieldBlock = null;
       }
       return rewarm; // true: new pickup materials entered the scene, the caller warms their shaders

@@ -1,6 +1,9 @@
+import { isCar, type CarId } from './car-catalog.ts';
+import { wheelRim, type WheelRimPick } from './wheel-rim-catalog.ts';
+import { normalizeRimPreferences, type WheelRimPreferences } from './wheel-rim-preference.ts';
 import { DEMO_BALANCE_LIMIT, DEMO_QUOTE_LIFETIME_MS, DEMO_RETENTION_MS, DEMO_REPLAY_LIMIT, WAVE3_CATALOG_VERSION, WAVE3_EXPERIENCE_VERSION, sameDemoScope, validDemoEconomy } from './wave3-experience-contract.ts';
 import type { ExperienceSnapshot, ExperienceResult, Wave3ExperiencePort, GameEvent, RaceCompletion, Wave3Status, DemoOperationScope, DemoRedemptionQuote } from './wave3-experience-contract.ts';
-import { DEMO_ELIGIBLE_MODES, DEMO_MISSION_CLAIM_REWARD, DEMO_START_POINTS, canAwardFirstFinish, demoMissionBonus, demoOffer, demoRaceReward, insufficientDemo } from './wave3-demo-settlement.ts';
+import { DEMO_ELIGIBLE_MODES, DEMO_MISSION_CLAIM_REWARD, DEMO_START_POINTS, canAwardFirstFinish, demoMissionBonus, demoOffer as effectOffer, demoRaceReward, insufficientDemo } from './wave3-demo-settlement.ts';
 import { MISSION_DEFINITIONS, createMissionPeriodState, missionPeriodBounds, missionPeriodId, projectMissionState, reduceMissionEvent } from './wave3-demo-missions.ts';
 
 export type Wave3DemoCheckpoint = Readonly<{
@@ -10,6 +13,12 @@ export type Wave3DemoCheckpoint = Readonly<{
   generation?: string;
   missionTime?: number;
 }>;
+/** Rim inventory is trial-only; the shared settlement module also ships in locked builds. */
+const demoOffer = (id: string) => {
+  const rim = wheelRim(id);
+  return rim ? { currency: 'coins' as const, cost: rim.cost } : effectOffer(id);
+};
+
 const BASE_GOALS: Readonly<Record<string, number>> = Object.freeze({
   'mission-race': 1, 'mission-time': 1, 'mission-drift': 2, 'mission-combo': 1,
 });
@@ -39,6 +48,7 @@ export function createWave3LocalDemo(options: {
   const listeners = new Set<(value: ExperienceSnapshot) => void>();
   let accountId = options.initialScope?.accountId ?? 'guest';
   let demoPoints = DEMO_START_POINTS, equippedPreview: string | null = null;
+  let equippedWheelRims: WheelRimPreferences = {};
   let coins = 0, diamonds = 0, firstFinishes = new Set<string>();
   let seenEvents = new Set<string>(), settled = new Set<string>(), redeemed = new Set<string>();
   let missionTime = now();
@@ -67,6 +77,7 @@ export function createWave3LocalDemo(options: {
       version: WAVE3_EXPERIENCE_VERSION, catalogVersion: WAVE3_CATALOG_VERSION,
       mode: 'local-demo', authority: 'local', syncState: 'local-only',
       accountId, demoPoints, equippedPreview, updatedAt: now(),
+      ...(Object.keys(equippedWheelRims).length ? { equippedWheelRims: Object.freeze({ ...equippedWheelRims }) } : {}),
       demoInventory: Object.freeze([...redeemed]),
       demoEconomy: Object.freeze({ coins, diamonds, firstFinishes: Object.freeze([...firstFinishes]) }),
       missions: Object.freeze(Object.fromEntries(Object.entries(missions).map(([id, progress]) => [id, Object.freeze({ ...progress })]))),
@@ -93,7 +104,7 @@ export function createWave3LocalDemo(options: {
     validId(c.completionId) && validId(c.trackId) && validTime(c.occurredAt) &&
     typeof c.mode === 'string' && typeof c.eligible === 'boolean' && validScope(c);
   const clear = () => {
-    demoPoints = DEMO_START_POINTS; equippedPreview = null;
+    demoPoints = DEMO_START_POINTS; equippedPreview = null; equippedWheelRims = {};
     coins = 0; diamonds = 0; firstFinishes = new Set();
     seenEvents = new Set(); settled = new Set(); redeemed = new Set();
     missionTime = now();
@@ -169,7 +180,8 @@ export function createWave3LocalDemo(options: {
       diamonds = incoming.demoEconomy?.diamonds ?? 0;
       firstFinishes = new Set(incoming.demoEconomy?.firstFinishes);
       redeemed = new Set(incoming.demoInventory);
-      equippedPreview = incoming.equippedPreview;
+      equippedPreview = incoming.equippedPreview && !wheelRim(incoming.equippedPreview) ? incoming.equippedPreview : null;
+      equippedWheelRims = normalizeRimPreferences(incoming.equippedWheelRims, incoming.demoInventory);
       seenEvents = new Set(value.seenEvents);
       settled = new Set(value.settledCompletions);
       missions = { ...blankMissions(), ...Object.fromEntries(Object.entries(incoming.missions)
@@ -266,7 +278,19 @@ export function createWave3LocalDemo(options: {
       equippedPreview = null;
       return result('completed', publish());
     },
+    equipWheelRim(car: CarId, rim: WheelRimPick, expectedScope?: DemoOperationScope) {
+      if (expectedScope && !sameDemoScope(expectedScope, scope())) return result('expired');
+      const style = wheelRim(rim);
+      if (!isCar(car) || (rim !== 'factory' && !style)) return result('invalid');
+      if (style && !redeemed.has(style.id)) return result('ineligible');
+      if ((equippedWheelRims[car] ?? 'factory') === rim) return result('duplicate');
+      const next = { ...equippedWheelRims };
+      if (style) next[car] = style.id; else delete next[car];
+      equippedWheelRims = next;
+      return result('completed', publish());
+    },
     equipPreview(itemId: string, expectedScope?: DemoOperationScope) {
+      if (wheelRim(itemId)) return result('invalid');
       if (expectedScope && !sameDemoScope(expectedScope, scope())) return result('expired');
       if (!redeemed.has(itemId)) return result('ineligible');
       if (options.applyEquipment && !options.applyEquipment(itemId, accountId)) return result('unavailable');

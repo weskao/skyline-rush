@@ -5,10 +5,14 @@ import { createAeroVFX } from '../src/aero-vfx.js';
 import { createEffects } from '../src/effects.js';
 import { createCinematicRehearsal } from '../src/cinematic-rehearsal.ts';
 import { openingLocation } from '../src/cinematic-locations.ts';
+import { OPENING } from '../src/cinematic-shots.ts';
 import { vfxSettings } from '../src/vfx-settings.ts';
 
+// Film time of a moment inside a shot, so retiming the table moves the sample with it.
+const filmMs = (id, ms) => OPENING.slice(0, OPENING.findIndex(shot => shot.id === id)).reduce((sum, shot) => sum + shot.ms, 0) + ms;
+
 test('opening NITRO reuses the rear-port renderer without advancing a real race', () => {
-  const road = createCinematicRehearsal().road(openingLocation(10_450));
+  const road = createCinematicRehearsal().road(openingLocation(filmMs('08-nitro', 600)));
   const scene = new Scene(), vehicle = new Group(), origin = new Vector3();
   vehicle.userData.body = new Mesh(new BoxGeometry(2, 1, 4));
   const aero = createAeroVFX(scene, vehicle);
@@ -26,7 +30,7 @@ test('Tokyo rehearsal can emit low-tier tyre mist without drawing gameplay marke
   const dpr = globalThis.devicePixelRatio;
   globalThis.devicePixelRatio = 1;
   try {
-    const road = createCinematicRehearsal().road(openingLocation(8_990));
+    const road = createCinematicRehearsal().road(openingLocation(filmMs('07-drift', 500)));
     const scene = new Scene(), effects = createEffects(scene, () => 0);
     const mist = scene.children.find(node => node.isPoints).geometry.attributes.alpha.array;
     const opts = vfxSettings({ quality: 'low', enabled: true });

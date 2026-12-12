@@ -71,6 +71,10 @@ When adding or updating Garage, HUD, Store, Rewards or any other transparent ico
 ## Garage art in production builds
 
 Keep shared car-picker and paint-card WebPs under `public/feature-assets/garage-public/`.
+Render every car-picker thumbnail from the right-front three-quarter angle with the nose
+pointing toward the right edge. Review the new or revised card beside the other cars in the
+Garage at display size to confirm the direction and framing match.
+
 The locked build removes the entire `garage-vfx-skins/` tree. Both mission boards use
 the existing WebPs in `garage-rewards-and-missions/raster/`. Check the actual `dist`
 image URLs and decode dimensions with `tests/garage-public-artwork-browser.spec.js`
