@@ -15,10 +15,12 @@ test('the sheltered bay path stays on the original opaque bank, joining the shor
     assert.equal(a.material,b.material);
     assert.equal(a.material.transparent,false);
     assert.equal(a.material.map,null);
-    assert.deepEqual(b.geometry.index.array,plain.geometry.index.array);
-    for(const key of ['position','normal','color'])assert.deepEqual(b.geometry.attributes[key].array,plain.geometry.attributes[key].array);
+    const original=plain.geometry.index.count;
+    assert.deepEqual(b.geometry.index.array.slice(0,original),plain.geometry.index.array);
+    assert.equal(b.geometry.userData.coastalBayBluff.startIndex,original);
+    for(const key of ['position','normal','color'])assert.deepEqual(b.geometry.attributes[key].array.slice(0,plain.geometry.attributes[key].array.length),plain.geometry.attributes[key].array);
     assert.equal(attr.count,a.geometry.attributes.position.count);
-    const next=b.geometry.getAttribute('coastalPathSite'), rows=attr.count/8;
+    const next=b.geometry.getAttribute('coastalPathSite'), rows=plain.geometry.attributes.position.count/8;
     for(let side=0;side<2;side++)for(let ring=0;ring<4;ring++){
       const index=side*rows*4+(rows-1)*4+ring, first=side*rows*4+ring;
       assert.equal(attr.getX(index),next.getX(first));

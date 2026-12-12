@@ -1,3 +1,4 @@
+import { COASTAL_BAY_ROCK_SITE } from './coastal-bay-bluff.ts';
 import { Float32BufferAttribute, MathUtils, Mesh, MeshStandardMaterial, type Material } from 'three';
 
 export const COASTAL_PATH_FROM=6730, COASTAL_PATH_TO=10280;
@@ -26,12 +27,13 @@ export function dressCoastalBayPath(bank:Mesh, materials:Map<string,Material>,
   let material=materials.get(key);
   if(!material && bank.material instanceof MeshStandardMaterial){
     material=bank.material.clone();
-    material.customProgramCacheKey=()=>key+'-mosaic-v1';
+    material.customProgramCacheKey=()=>key+'-mosaic-stone-v2';
     material.onBeforeCompile=shader=>{
       shader.uniforms.coastalBreeze=coastalBreeze;
-      shader.vertexShader='attribute vec2 coastalPathSite; varying vec2 vCoastalPath; uniform float coastalBreeze;\n'
+      shader.vertexShader='attribute vec2 coastalPathSite; varying vec2 vCoastalPath; varying vec3 vBayWorld; uniform float coastalBreeze;\n'
         + shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
           vCoastalPath=coastalPathSite;
+          vBayWorld=position;
           if (coastalPathSite.x < -.5 && coastalBreeze > 0.) {
             // Absolute vertices keep the phase continuous as terrain chunks are recycled.
             float phase = dot(position.xz,vec2(.17,.051));
@@ -39,8 +41,27 @@ export function dressCoastalBayPath(bank:Mesh, materials:Map<string,Material>,
             transformed.xz += vec2(-.15,.09)*gust*smoothstep(0.,.5,coastalBreeze);
           }
         `);
-      shader.fragmentShader='varying vec2 vCoastalPath;\n'+shader.fragmentShader
+      shader.fragmentShader='varying vec2 vCoastalPath; varying vec3 vBayWorld;\n'+shader.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
+          if (vCoastalPath.y >= ${COASTAL_BAY_ROCK_SITE.toFixed(1)}) {
+            vec3 p = vBayWorld;
+            float depth = clamp(vCoastalPath.y-${COASTAL_BAY_ROCK_SITE.toFixed(1)},0.,1.);
+            float profile = smoothstep(0.,.12,depth) * (1.-smoothstep(155.,440.,length(vViewPosition)));
+            float windCut = sin(p.x*.113+p.z*.072+.35*sin(p.z*.163));
+            float layer = dot(p,vec3(.091,.49,-.079)) + .48*windCut + .18*sin(p.z*.32+p.x*.26);
+            float joint = dot(p,vec3(.19,.068,.149)) + .31*sin(p.y*.28+p.z*.10);
+            float pixel = clamp(length(vViewPosition)*.00057,.018,.19);
+            float seam = (1.-smoothstep(.025,.065+pixel,abs(fract(layer)-.5)))
+              * smoothstep(-.62,.56,sin(floor(layer)*2.52+p.z*.23));
+            float split = (1.-smoothstep(.015,.045+pixel,abs(fract(joint)-.5)))
+              * smoothstep(-.35,.69,sin(p.y*.45+floor(joint)*3.1));
+            float dry = smoothstep(-.71,.73,windCut*.67+sin(layer*1.85)*.36);
+            vec3 stone = mix(vec3(.083,.093,.103),vec3(.286,.239,.176),dry);
+            stone *= 1.-.43*seam-.27*split;
+            stone = mix(stone,vec3(.080,.107,.111),.48*smoothstep(.69,1.,depth));
+            diffuseColor.rgb = mix(diffuseColor.rgb,stone,profile*.87);
+          }
+
           float sta=vCoastalPath.x;
           float wind=sta-${COASTAL_PATH_FROM.toFixed(1)};
           float coastalPathFade=smoothstep(${COASTAL_PATH_FROM.toFixed(1)},${(COASTAL_PATH_FROM+110).toFixed(1)},sta)

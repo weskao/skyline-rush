@@ -23,7 +23,7 @@ landscape=[obj for obj in parts if obj not in lighthouse and obj not in (sea_arc
 assert sea_arch["race_station_m"]==5060 and len(sea_arch.data.polygons)==164
 arch_heights=[(sea_arch.matrix_world @ vertex.co).z for vertex in sea_arch.data.vertices]
 assert min(arch_heights)<-33 and 9<max(arch_heights)<45
-assert len(landscape) == 766 and len({obj.data for obj in landscape}) == 239
+assert len(landscape) == 799 and len({obj.data for obj in landscape}) == 272
 assert len(lighthouse)==66 and {obj["race_station_m"] for obj in lighthouse}=={1630}
 assert {obj["lift_m"] for obj in lighthouse}=={10.5}
 assert len({obj.data.materials[0] for obj in lighthouse})==5
@@ -183,5 +183,30 @@ for obj in ledges:
         assert max(abs(a-b) for a,b in zip(color_layer[first+i].color[:3],part["c"][3*i:3*i+3]))<1e-6
     for i,face in enumerate(obj.data.polygons[original_polygon_count:]):
         assert tuple(v-first for v in face.vertices)==tuple(part["i"][3*i:3*i+3])
+bay = [obj for obj in parts if obj.get("source_file") == "coastal-runtime-bay-bluff.blend"]
+bay.sort(key=lambda obj: obj["offshore_bluff_station_m"])
+source = run_path(str(here / "build-runtime-tidal-bluff.py"))["extract"](True)
+assert len(bay) == len(source) == 33
+assert [obj["offshore_bluff_station_m"] for obj in bay] == list(range(6600, 10560, 120))
+assert sum(len(obj.data.polygons) for obj in bay) == 1320
+for obj, section in zip(bay, source, strict=True):
+    lip = by_station_side[obj["offshore_bluff_station_m"], "seaward"]
+    ink = obj.data.color_attributes["AtlasColor"].data
+    assert len(obj.data.vertices) == len(ink) == 33
+    for i, vertex in enumerate(obj.data.vertices):
+        current = obj.matrix_world @ vertex.co
+        x,y,z = section["position"][3*i:3*i+3]
+        assert max(abs(a-b) for a,b in zip(current,(x,-z,y))) < .001
+        assert max(abs(a-b) for a,b in zip(ink[i].color[:3],section["color"][3*i:3*i+3])) < 1e-6
+        if i%3==0:
+            top = lip.matrix_world @ lip.data.vertices[i//3*4+3].co
+            assert (top-current).length < .001
+    assert all(tuple(f.vertices)==tuple(section["triangles"][i]) for i,f in enumerate(obj.data.polygons))
+for a,b in zip(bay,bay[1:]):
+    for k in range(3):
+        end = a.matrix_world @ a.data.vertices[-3+k].co
+        start = b.matrix_world @ b.data.vertices[k].co
+        assert (end-start).length < .001
+assert all(min((obj.matrix_world @ v.co).z for v in obj.data.vertices)<-33 for obj in bay[2:-2])
 assert not bpy.data.libraries
-print("766 landscape placements, 239 editable meshes, 66 keeper compound parts, 54 dune clusters, 29 bay verge markers, 1 matched coastal slipway, 10 editable windward ledge sites")
+print("799 landscape placements, 272 editable meshes and 33 sheltered bay rock-foot segments, 66 keeper compound parts, 54 dune clusters, 29 bay verge markers, 1 matched coastal slipway, 10 editable windward ledge sites")

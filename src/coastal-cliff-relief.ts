@@ -1,3 +1,4 @@
+import { appendCoastalBayBluff, COASTAL_BAY_BLUFF_FROM, COASTAL_BAY_BLUFF_TO } from './coastal-bay-bluff.ts';
 import { coastalWindwardLedges } from './coastal-windward-ledges.ts';
 import { coastalInlandWall } from './coastal-retaining-wall.ts';
 import { coastalHeadlandNet } from './coastal-headland-net.ts';
@@ -42,9 +43,12 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
   start: number, end: number, rows: number, finiteDetails=false, coastalBreeze={value:0}): Group {
   const cliff = root.children[0];
   if(root.children.length!==1 || !(cliff instanceof Mesh) || !(cliff.material instanceof MeshStandardMaterial)) return root;
-  if(finiteDetails&&end>COASTAL_PATH_FROM&&start<COASTAL_PATH_TO){
+  const bayPath=finiteDetails&&end>COASTAL_PATH_FROM&&start<COASTAL_PATH_TO;
+  const bayCliff=finiteDetails&&start>=COASTAL_BAY_BLUFF_FROM&&end<=COASTAL_BAY_BLUFF_TO;
+  if(bayPath||bayCliff){
     dressCoastalBayPath(cliff,materials,start,end,rows,coastalBreeze);
-    appendCoastalBayGroundDetails(cliff,start,end);
+    if(bayPath)appendCoastalBayGroundDetails(cliff,start,end);
+    if(bayCliff)appendCoastalBayBluff(cliff,start,end,rows);
     return root;
   }
   const cape=finiteDetails && start<CAPE_TO && end>CAPE_FROM;
