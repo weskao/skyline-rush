@@ -9,7 +9,10 @@ const DETAILED_RANGES = [RANGES[0],[1140,2070],RANGES[2]] as const;
 const OFFSET = -24.5;
 // Group adjacent repeat panels into short service buildings with distinct
 // roof heights, without adding a mesh or changing the shell's road offset.
-const FRONTAGE_ROOFS = [1.05,1.17,.89,1.10,1.01] as const;
+const FRONTAGE_ROOFS = [
+  1.05,1.17,.89,1.10,1.01, // approach: retain its established beats
+  .95,1.12,1.22,1.08,.91,1.17,1.04,.93,1.15,1.03,.96,1.04, // near the debris-weave then return to open deck
+] as const;
 function frontageRoof(station:number) {
   return FRONTAGE_ROOFS[Math.floor((station-1140)/57)] ?? 1;
 }
