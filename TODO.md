@@ -36,6 +36,14 @@
 - [x] 整合 R2 版 develop 時合併兩份驗證紀錄。保留 1,200 m 起的低沙丘與 1,630 m 燈塔底座。合併前的地形未通過新視線回歸，修正後 63 項指定測試與三項 Chrome 地標案例通過。
 - [ ] GitHub `quality-gate` 與完整 `make verify` 驗收。依指示未執行手機案例。
 
+## 東京夜行列車：日本電車物理建模音效與 HRTF 空間化（2026-12-12）
+
+- [x] 依實際機構合成日本通勤電車（E233 級）：變頻馬達 131 Hz、齒輪嚙合 916 Hz（90 km/h）、依轉向架配置的ガタンゴトン 軌縫節奏、高架低頻共振及距離低通。音高與節奏隨車速、車廂間距及都卜勒效應變化（`src/tokyo-train-voice.ts`）。
+- [x] 兩個 HRTF `PannerNode` 以線聲源方式定位車體兩半，包含前後與高度資訊；沒有 HRTF 時依序退回立體聲與單聲道。倒數 3-2-1 期間依畫面上的場景時間發聲。
+- [x] RED → GREEN：`tests/tokyo-train-voice.test.js` 新增 7 項。焦點單元測試 35/35 通過，連跑三次 audio、train、rail-bridge、cpu-audio-mix 及 module-size 均無失敗。typecheck 與 build 通過（LOCAL-NODE）。
+- [x] `tests/tokyo-spatial-audio-browser.spec.js`（LOCAL-CHROME，離線 PCM）連跑 3/3 通過。HRTF 的寬頻左右差小於 equal-power 聲像，因此改為檢查近側耳寬頻 ≥ 1.2×、高頻 ≥ 2×，且兩耳時間差方向正確。
+- [ ] 真實喇叭／耳機主觀聽感，以及手機直式與橫式實機驗收，尚未執行。
+
 ## 即時開場與全遊戲轉場（2026-12-10）
 
 - [x] 使用現有車型及賽道畫面作為生成參考；製作 22 張 16:9 PNG、兩張總覽及 [分鏡鏡頭表](docs/cinematics/storyboards/README.md)。缺檔測試先失敗，補齊後 4 項素材完整性測試通過。
