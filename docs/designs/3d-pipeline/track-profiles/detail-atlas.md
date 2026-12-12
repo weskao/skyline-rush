@@ -125,6 +125,8 @@ ATLAS_FIXED_M=90,3400 ATLAS_QUALITY=high ATLAS_VIEW=landscape \
 
 固定模式只取一張賽道的指定主線里程。可在兩個提交用相同畫質、視窗、`ATLAS_SWEEP_LANE_M` 和 `ATLAS_ALTITUDE` 重拍；輸出 PNG 和 `fixed-poses.json`，其中有四輪探測、車身深度及單幀繪製資料。它不操作車輛跑完整賽道，也不能代替飛行捷徑或實機驗收。加上 `ATLAS_FIXED_CAMERA=cockpit` 可用遊戲的第一人稱鏡頭重拍；在駕駛位看不到完整車身，所以 JSON 將車身深度記為 `null`，仍會執行輪心與 WebGL 檢查。
 
+同鏡位 A/B 可加 `ATLAS_RNG_SEED=2012298317`。它只讓測試頁面的隨機序列可重播（無號 32 位十進位整數），不改正式遊戲，省略時保留現有行為。固定鏡位、實跑、渲染預算及重進報告會記錄所選的 `rngSeed`；比較時也要固定時鐘、視窗、畫質及鏡頭。相同種子不保證不同裝置的像素相同。
+
 ### 隨連續實跑拍起跳、飛越與落地
 
 ```sh
@@ -244,3 +246,8 @@ ATLAS_RENDER_REENTRY=1 ATLAS_SOFTWARE_WEBGL=1 ATLAS_VIEW=landscape ATLAS_QUALITY
 | 雨林失落神殿 | [守護神殿](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-guardian-race.blend)、[玄武岩瀑布峽谷](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-waterfall-gorge.blend)、[濕石側溝](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-rain-drains.blend)、[原路面](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-pavement.blend)、[全線雨林](../../../../assets-src/track-atlas-monsoon-ruins/monsoon-runtime-forest.blend) | 階梯、柱廊、瀑布、側溝、59 段泥路、兩座甲板與 5,017 株雙側雨林 |
 | 熔火天脊 | [玄武岩岸](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-basalt.blend)、[蒸氣廊](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-gallery.blend)、[熔流槽岩岸](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-lava-banks.blend)、[下坡擋牆](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-descent-kerbs.blend)、[全線路基與緩衝](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-pavement.blend)、[坡面與熔流帶](../../../../assets-src/track-atlas-volcanic-crown/volcanic-crown-runtime-valley.blend) | 起跑節理、蒸氣廊、擋牆、原路基、1.5 km 終點緩衝和 71 道熔流帶 |
 | 極地冰原峽谷 | [冰塔](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-sentinel-ridges.blend)、[冰瀑與背岩](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-waterfall.blend)、[盆地冰稜](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-basin-ice.blend)、[遠端冰脊](../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-basin-horizon.blend) | 前段三群共 18 座冰晶、冰瀑、終點盆地冰稜與六片可編輯的冰脊剪影 |
+
+
+### 十二張主線高畫質實跑對照基準
+
+在 `0a5508b89467f6529292ba2084f412633731844a` 使用固定 QA 隨機序列，在軟體 Chromium/WebGL 以高畫質橫式、正常動態實跑十二張主線。十二張都完賽、四個圖集站均載入；共 1,975 次取樣和 7,720 次輪心探測，無報告的穿入、碰撞、墜落或 WebGL 錯誤。取樣的最大不透明車身遮擋為 1.6%。每張另保存四段原圖對照畫格與一張衝線前畫格，共 60 張正式競賽畫面。這是固定提交的主線基準，並非後續提交的全線原圖與動態簽核，也不包含實機 FPS／溫升。

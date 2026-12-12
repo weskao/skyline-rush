@@ -1,4 +1,4 @@
-import { createAuroraFarRidge } from './aurora-far-ridge.ts';
+import { auroraLakeSnowmassStrength, createAuroraFarRidge } from './aurora-far-ridge.ts';
 import { COASTAL_LOW_CLOUD_GLSL, coastalMarineCloudDetail } from './coastal-marine-clouds.ts';
 import { canyonDistantMesas, createCanyonFarMesa, useCanyonDistantMesa } from './canyon-far-mesas.ts';
 import { AURORA_CURTAIN_GLSL, auroraCurtainDetail } from './aurora-sky-curtains.ts';
@@ -225,14 +225,34 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
   seaLines.instanceMatrix.needsUpdate = true;
   const originalMountainGeometry:THREE.BufferGeometry=new THREE.ConeGeometry(1,1,7);
   const distantRock = material('#374762'), coastalHeadlandMix = { value: 0 }, alpinePeakTone = { value: 0 }, canyonPeakTone = { value: 0 };
+  const auroraLakeSnowmass = { value: 0 };
   distantRock.onBeforeCompile = shader => {
+    shader.uniforms.auroraLakeSnowmass = auroraLakeSnowmass;
     shader.uniforms.coastalHeadlandMix = coastalHeadlandMix;
     shader.uniforms.alpinePeakTone = alpinePeakTone;
     shader.uniforms.canyonPeakTone = canyonPeakTone;
-    shader.vertexShader = 'uniform float coastalHeadlandMix; varying float vMountainCrest;\n' + shader.vertexShader.replace(
+    shader.vertexShader = 'uniform float coastalHeadlandMix, auroraLakeSnowmass; varying float vMountainCrest, vAuroraLakePeak; varying vec2 vAuroraLakeFace;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', `#include <begin_vertex>
       vMountainCrest = position.y;
+      vAuroraLakePeak = 0.;
+      vAuroraLakeFace = position.xz;
       #ifdef USE_INSTANCING
+        if (auroraLakeSnowmass > .0) {
+          float acrossLake = instanceMatrix[3].x;
+          float lakeMask = smoothstep(655.,1300.,acrossLake);
+          float crest = clamp(position.y + .5, 0., 1.);
+          float summitGap = (acrossLake - 1560.) / 245.;
+          float mainSummit = exp(-summitGap * summitGap);
+          float variation = .83 + .22 * cos(acrossLake*.021);
+          transformed.y += auroraLakeSnowmass*lakeMask*crest*(.84*variation + 1.25*mainSummit);
+          vAuroraLakePeak = auroraLakeSnowmass*lakeMask;
+          transformed.x *= 1. + .34*vAuroraLakePeak;
+          // The backdrop uses scaled, yaw-only instance bases. Invert their
+          // horizontal projection to spread the existing far-shore foothills.
+          vec2 axisX = instanceMatrix[0].xz, axisZ = instanceMatrix[2].xz;
+          vec2 worldShift = vec2(axisX.x/dot(axisX,axisX),axisZ.x/dot(axisZ,axisZ));
+          transformed.xz += worldShift * vAuroraLakePeak * (160. + 260.*lakeMask);
+        }
         if (coastalHeadlandMix > 0.) {
           float crest = clamp(position.y + .5, 0., 1.);
           float headlandPhase = instanceMatrix[3].x*.0117 + instanceMatrix[3].z*.0031;
@@ -242,7 +262,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
         }
       #endif
     `);
-    shader.fragmentShader = 'uniform float alpinePeakTone; uniform float canyonPeakTone; varying float vMountainCrest;\n' +
+    shader.fragmentShader = 'uniform float alpinePeakTone; uniform float canyonPeakTone; varying float vMountainCrest, vAuroraLakePeak; varying vec2 vAuroraLakeFace;\n' +
       shader.fragmentShader.replace('#include <color_fragment>', `
         #include <color_fragment>
         if(alpinePeakTone>.5){
@@ -258,6 +278,16 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           if(canyonPeakTone>.5){
             float canyonMesaHaze = smoothstep(680.,1900.,vFogDepth);
             gl_FragColor.rgb = mix(gl_FragColor.rgb,vec3(.52,.43,.49),.30 + .33*canyonMesaHaze);
+          } else if(vAuroraLakePeak>.0){
+            // At this distance the scene fog erases the lit facets. Reintroduce
+            // subdued snow and rock variations, not white daytime mountains.
+            float slope = vMountainCrest - .24*abs(vAuroraLakeFace.y);
+            float gully = .12*sin(vAuroraLakeFace.x*15.6 + vAuroraLakeFace.y*7.1)
+              + .054*sin(vAuroraLakeFace.x*43. - vAuroraLakeFace.y*13.);
+            float snow = smoothstep(-.07,.22,slope + gully);
+            vec3 iceRock = mix(vec3(.043,.115,.172),vec3(.32,.40,.50),snow);
+            float haze = smoothstep(900.,1950.,vFogDepth);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb,iceRock,(.90 - .21*haze)*vAuroraLakePeak);
           }
         #endif
     `);
@@ -294,6 +324,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     sky.material.uniforms.cosmicFlightDust.value=cosmicFlightDustMix(id,preset,endless,quality,distance);
     const curtains=auroraCurtainDetail(id,preset,endless,quality);
     sky.material.uniforms.auroraCurtains.value=curtains;
+    auroraLakeSnowmass.value=auroraLakeSnowmassStrength(curtains,distance);
     const nextShape=useAlpineDistantValley(id,preset,endless,quality) ? 'alpine'
       : useCanyonDistantMesa(id,preset,endless,quality) ? 'canyon' : 'legacy';
     if(mountainShape!==nextShape){

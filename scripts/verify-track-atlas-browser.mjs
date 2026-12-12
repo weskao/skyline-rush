@@ -1,4 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
+import { parseAtlasRngSeed, seedAtlasPageRng } from './atlas-rng.mjs';
 import { summariseAtlasDriveBudget } from './atlas-drive-budget.mjs';
 import { join } from 'node:path';
 import { parseAtlasFixedClock, parseAtlasFixedMetres, parseAtlasOrbitAngle, resolveAtlasDepthMethod, supportsAtlasFixedRunout } from './atlas-fixed-poses.mjs';
@@ -6,6 +7,8 @@ import { atlasReentryVisits, finishAtlasReentry, usableAtlasBudgetRow } from './
 import { TRACK_DETAIL_STATIONS } from '../src/track-detail-look.ts';
 import { raceTrack } from '../src/race-tracks.ts';
 
+const rngSeed = parseAtlasRngSeed(process.env.ATLAS_RNG_SEED);
+const rngEvidence = rngSeed === null ? {} : { rngSeed };
 const tracks = process.argv.slice(2);
 const driveDune = process.env.ATLAS_DUNE_DRIVE === '1';
 const fullCanyon = process.env.ATLAS_CANYON_FULL_DRIVE === '1';
@@ -107,13 +110,14 @@ try {
   browser = await chromium.launch({ ...launch, args: ['--enable-unsafe-swiftshader', ...(software ? ['--use-angle=swiftshader'] : [])] });
   const summary = [];
   const budgetReport = {source: software ? 'swiftshader-static-render-counters' : 'browser-static-render-counters',
-    viewport, motion, deviceScaleFactor: software ? softwarePixelRatio : 1, rows: []};
+    ...rngEvidence, viewport, motion, deviceScaleFactor: software ? softwarePixelRatio : 1, rows: []};
   for (const id of reentry ? pick.slice(0,1) : pick) {
     const page = await browser.newPage({ viewport, reducedMotion:motion, hasTouch:view !== 'desktop', isMobile:view !== 'desktop', deviceScaleFactor: software ? softwarePixelRatio : 1 });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error' && message.text().startsWith('THREE.')) errors.push(message.text()); });
     try {
+      if (rngSeed !== null) await page.addInitScript(seedAtlasPageRng,rngSeed);
       await page.goto(server.resolvedUrls.local[0] + fixture);
       // A fresh Vite optimization can reload the first page before its module is ready.
       try { await page.waitForFunction(() => window.atlasReady,{},{timeout:45000}); }
@@ -149,7 +153,7 @@ try {
           console.log(JSON.stringify(shot));
         }
         if (output) await writeFile(join(output,'fixed-poses.json'),JSON.stringify({
-          id,viewport,quality,lane,altitude,camera:fixedCamera,...(fixedOrbit ? {orbitDegrees:fixedOrbit} : {}),...(runout ? {runout:true} : {}),motion,depthMethod,timeOffset,...(absoluteTime === null ? {} : {absoluteTime}),deviceScaleFactor:software ? softwarePixelRatio : 1,poses,errors,
+          ...rngEvidence,id,viewport,quality,lane,altitude,camera:fixedCamera,...(fixedOrbit ? {orbitDegrees:fixedOrbit} : {}),...(runout ? {runout:true} : {}),motion,depthMethod,timeOffset,...(absoluteTime === null ? {} : {absoluteTime}),deviceScaleFactor:software ? softwarePixelRatio : 1,poses,errors,
         },null,2));
         if (errors.length) { console.error(errors);process.exitCode=1; }
         continue;
@@ -212,7 +216,7 @@ try {
         };
       }
       const sweep = spacing && !driveOnly ? await page.evaluate(args => window.atlasSweep(...args), [id, quality, altitude, spacing, maskCar, checkGround, lane, fullCar, sceneryOnly]) : null;
-      const report = { id, quality, altitude, view, motion, stationSolo, maskCar, checkGround, lane, fullCar, sceneryOnly, rows, sweep, drive, errors };
+      const report = {...rngEvidence, id, quality, altitude, view, motion, stationSolo, maskCar, checkGround, lane, fullCar, sceneryOnly, rows, sweep, drive, errors };
       summary.push(report);
       if (output) await writeFile(join(output, id + '.json'), JSON.stringify(report, null, 2));
       console.log(id, JSON.stringify({ mounted: rows.filter(x=>x.mounted).length, framed:rows.filter(x=>x.inFrustum).length,
