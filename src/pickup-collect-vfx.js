@@ -20,8 +20,8 @@ export const pickupCueSource = (cue, pickups) =>
   pickups.find(item => item.tier === cue.item && item.distance === cue.distance && item.x === cue.x) ?? cue;
 
 /** Cap only the model that is already being collected, not the approach marker or reward. */
-export function absorbingPickupScale(size, tier, closeTank, closeCosmic, distance, cross, altitude, coastalFlightTank = false) {
-  const cap = coastalFlightTank && tier === 'tank' ? .045
+export function absorbingPickupScale(size, tier, closeTank, closeCosmic, distance, cross, altitude, flightTankSightline = false) {
+  const cap = flightTankSightline && tier === 'tank' ? .045
     : closeTank && tier === 'tank' ? .115
     : closeCosmic && (tier === 'can' || tier === 'cell') ? .055 : 1;
   const nearChase = cap < 1 && Math.abs(distance) < 12 && Math.abs(cross) < 2.8 && Math.abs(altitude) < 2.1;
@@ -304,7 +304,7 @@ export function createPickupCollectVfx(scene, player, camera) {
       const size = frame.clearChaseView ? (1 - q) ** 4 : 1 - pull * .98;
       marker.scale.multiplyScalar(absorbingPickupScale(size, tier, frame.clearCloseTank, frame.clearCosmicAbsorb,
         frame.distance - event.distance, frame.car?.x - event.x, frame.car?.altitude - event.altitude,
-        frame.coastalShortcutFlight && event.altitude > .2));
+        frame.clearFlightTank && event.altitude > .2));
       marker.rotation.y += q * q * (tier === 'overcharge' ? 6.2 : 4.5);
       marker.updateMatrix();
       pool.add(tier, marker.matrix);

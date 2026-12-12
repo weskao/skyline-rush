@@ -20,6 +20,6 @@ export function closePickupScale(ahead: number, cross: number, vertical: number)
 export function pickupHasGroundContact(trackId:string,endless:boolean,inShortcut:boolean,tier:string,altitude:number):boolean {
   if(endless||!inShortcut||!(altitude>.2))return true;
   if(trackId==='coastal')return tier!=='tank';
-  if(trackId==='frostbite-canyon')return tier!=='cell'&&tier!=='tank'&&tier!=='overcharge';
+  if(trackId==='frostbite-canyon'||trackId==='volcanic-crown')return tier!=='cell'&&tier!=='tank'&&tier!=='overcharge';
   return trackId!=='stormline-megacity'||(tier!=='tank'&&tier!=='cell');
 }

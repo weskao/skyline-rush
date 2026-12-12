@@ -766,7 +766,7 @@ test('Monsoon tank scales down only in the last metres of the same flight lane a
 });
 
 
-test('finite Coastal flight shrinks the collected tank at the chase camera without touching approach cues',()=>{
+test('finite Coastal and Volcanic flights shrink collected tanks without touching approach cues',()=>{
   globalThis.devicePixelRatio=1;
   try {
     const sample=(track,inShortcut=true,endless=false,taken=true,shift=0)=>{
@@ -789,6 +789,13 @@ test('finite Coastal flight shrinks the collected tank at the chase camera witho
     assert.equal(sample('coastal',true,false,false).scale.x,sample('coastal',false,false,false).scale.x);
     assert.equal(sample('coastal',true,true).scale.x,sample('coastal',false,true).scale.x);
     assert.equal(sample('coastal',true,false,true,4).scale.x,sample('coastal',false,false,true,4).scale.x);
+    const lava='volcanic-crown', lavaAir=sample(lava), lavaGround=sample(lava,false);
+    assert.ok(lavaAir.scale.x>0&&lavaAir.scale.x<=lavaGround.scale.x*.41,
+      'collected airborne Volcanic tank clears the chase camera');
+    assert.deepEqual(lavaAir.position.toArray(),lavaGround.position.toArray());
+    assert.equal(sample(lava,true,false,false).scale.x,sample(lava,false,false,false).scale.x);
+    assert.equal(sample(lava,true,true).scale.x,sample(lava,false,true).scale.x);
+    assert.equal(sample(lava,true,false,true,4).scale.x,sample(lava,false,false,true,4).scale.x);
     assert.equal(sample('coast',true).scale.x,sample('coast',false).scale.x);
   }finally{delete globalThis.devicePixelRatio;}
 });
@@ -844,6 +851,15 @@ test('verified airborne shortcuts omit only the displaced pickup contact pulse',
       assert.equal(sample({track:snow,tier,endless:true}).pulse,true);
     }
     assert.deepEqual(sample({track:snow,tier:'can'}),sample({track:snow,tier:'can',inShortcut:false}));
+    for (const tier of ['cell','tank','overcharge']) {
+      const track='volcanic-crown', lava=sample({track,tier});
+      assert.equal(lava.pulse,false,`no floating road mark on a Volcanic ${tier}`);
+      assert.equal(lava.ring,true);
+      assert.equal(lava.shards,true);
+      assert.equal(sample({track,tier,altitude:0}).pulse,true);
+      assert.equal(sample({track,tier,inShortcut:false}).pulse,true);
+      assert.equal(sample({track,tier,endless:true}).pulse,true);
+    }
     assert.equal(sample({track:'stormline-megacity',tier:'overcharge'}).pulse,true);
     assert.equal(sample({track:'monsoon-ruins'}).pulse,true);
   }finally{delete globalThis.devicePixelRatio;}
