@@ -505,7 +505,7 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
   requestAnimationFrame(maybeShowReleaseNotes);
   if (raceSelect.isUpcomingSelected()) showTracks(); else showHomeStatus(); // restore the preview only after World exists
   previewPaint(equippedPaint);
-  let previousTime = performance.now(), accumulator = 0, hudElapsed = 0, wasCalm = calmMotion();
+  let previousTime = performance.now(), accumulator = 0, hudElapsed = 0, hudFilm = false, wasCalm = calmMotion();
   const perfOverlay = createPerfOverlay(location.search, () => world.inspectRenderLoad(), !!import.meta.env.VITE_DIAG);
   const fps = setupFpsUI(scale => world.setRenderScale(scale), world.deepPerf);
   const demand = createRenderDemand(), lifecycle = setupRenderLifecycle($('#world'), demand); // on-demand drawing: paused/covered only
@@ -561,9 +561,9 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
       if (drawn) afterRendererSubmit(renderStarted, world.deepPerf, presentation.afterDraw);
     }
     sound.update(race, presentationState.halfwayStarted, countingDown && (countdownBlocked || world.raceFramePending(race)));
-    hudElapsed += dt; if (hudElapsed >= 0.075 || previousPhase !== race.phase) {
+    hudElapsed += dt; if (hudElapsed >= 0.075 || previousPhase !== race.phase || hudFilm !== presentationState.preRaceFilm) {
       updateUI(now / 1000, input); if (tutorial) renderTutorial();
-      hudElapsed = 0;
+      hudElapsed = 0; hudFilm = presentationState.preRaceFilm; // the film hands straight to the digit, never the bare HUD
     }
     perfOverlay?.record(now, rawDelta, race.phase === 'racing', drawn);
     world.deepPerf?.finish(drawn, fps.targetFps, fps.renderScale);
