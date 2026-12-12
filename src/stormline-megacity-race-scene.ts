@@ -22,6 +22,7 @@ const CHUNK = 300, VIEW_RADIUS = 1500, BEHIND = 300;
 /** Deck top = corridor floor (altitude - tolerance), the slab the simulation treats as solid (`stepDeck`). */
 function deckGeometry(from: number, to: number, x: number, top: number, closedEnds: boolean): THREE.BufferGeometry {
   const positions: number[] = [], indices: number[] = [], uv: number[] = [], rows = Math.max(1, Math.ceil((to - from) / 6));
+  const across: number[] = [];
   const corners = [[-1, 0], [1, 0], [1, -DECK_DEPTH], [-1, -DECK_DEPTH]] as const;
   corners.forEach(([side, drop], k) => {
     const [nextSide, nextDrop] = corners[(k + 1) % corners.length], first = positions.length / 3;
@@ -31,6 +32,7 @@ function deckGeometry(from: number, to: number, x: number, top: number, closedEn
       for (const [j, [o, lift]] of ends.entries()) {
         positions.push(f.point.x + f.right[0] * o + f.up[0] * lift, f.point.y + f.right[1] * o + f.up[1] * lift, f.point.z + f.right[2] * o + f.up[2] * lift);
         uv.push(station, k === 0 ? 4 : k === 2 ? j * 2 - 1 : 2 + j);
+        across.push(k === 0 ? j * 255 : 0);
       }
     }
     for (let i = 0; i < rows; i++) { const p = first + i * 2; indices.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); }
@@ -46,6 +48,7 @@ function deckGeometry(from: number, to: number, x: number, top: number, closedEn
           f.point.y + f.right[1] * offset + f.up[1] * lift,
           f.point.z + f.right[2] * offset + f.up[2] * lift);
         uv.push(station, drop === 0 ? 6 : 5);
+        across.push(0);
       }
       const faces = end === 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
       for (const vertex of faces) indices.push(first + vertex);
@@ -54,6 +57,7 @@ function deckGeometry(from: number, to: number, x: number, top: number, closedEn
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('stormlineDeckAcross', new THREE.Uint8BufferAttribute(across, 1, true));
   g.setIndex(indices); g.computeVertexNormals(); g.computeBoundingSphere();
   return g;
 }

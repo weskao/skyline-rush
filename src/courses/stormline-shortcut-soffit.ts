@@ -1,24 +1,42 @@
 import type { MeshStandardMaterial } from 'three';
 
-/** Reuse the opaque shortcut slab; its top surface keeps the original material. */
+/** Reuse the opaque shortcut slab; top, side and bottom have independent finishes. */
 export function addStormlineShortcutSoffit(material: MeshStandardMaterial, enabled: { value: number }, firstSpan: [number, number]): void {
-  material.customProgramCacheKey = () => 'stormline-shortcut-soffit-v4';
+  material.customProgramCacheKey = () => 'stormline-shortcut-soffit-v5';
   material.onBeforeCompile = shader => {
     shader.uniforms.atlasStormlineSoffit = enabled;
     shader.uniforms.atlasStormlineFirstSoffitSpan = { value: firstSpan };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vStormlineSoffit;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStormlineSoffit = uv;');
+      .replace('#include <common>', '#include <common>\nvarying vec2 vStormlineSoffit; attribute float stormlineDeckAcross; varying float vStormlineDeckAcross;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStormlineSoffit = uv; vStormlineDeckAcross = stormlineDeckAcross;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vStormlineSoffit; uniform float atlasStormlineSoffit; uniform vec2 atlasStormlineFirstSoffitSpan;')
+      .replace('#include <common>', '#include <common>\nvarying vec2 vStormlineSoffit; varying float vStormlineDeckAcross; uniform float atlasStormlineSoffit; uniform vec2 atlasStormlineFirstSoffitSpan;')
       .replace('#include <color_fragment>', `
         #include <color_fragment>
         // The front floodway underside is dark concrete with broad transverse
         // crossmembers in the reference. Use the already-authored metric UVs;
-        // do not change the traversable top, physical headroom or second deck.
+        // the traversable top, physical headroom and second deck keep their geometry.
         bool stormlineFirstDeck = atlasStormlineSoffit > .5
           && vStormlineSoffit.x >= atlasStormlineFirstSoffitSpan.x
           && vStormlineSoffit.x <= atlasStormlineFirstSoffitSpan.y;
+        bool stormlineFirstTop = stormlineFirstDeck
+          && vStormlineSoffit.y > 3.5 && vStormlineSoffit.y < 4.5;
+        float stormlineTopGuide = 0.;
+        if (stormlineFirstTop) {
+          float across = vStormlineDeckAcross;
+          float margin = abs(abs(across-.5)-.447);
+          float guideAA = clamp(fwidth(across),.003,.048);
+          float guideFade=1.-smoothstep(.025,.095,fwidth(across));
+          stormlineTopGuide=(1.-smoothstep(.013,.017+guideAA,margin))*guideFade;
+          float jointPhase=vStormlineSoffit.x/11.5;
+          float jointAA=clamp(fwidth(jointPhase),.003,.065);
+          float joint=(1.-smoothstep(.025,.064+jointAA,abs(fract(jointPhase+.5)-.5)))
+            *(1.-smoothstep(.14,.34,fwidth(jointPhase)));
+          float damp=.54+.17*sin(across*14.+vStormlineSoffit.x*.037)
+            +.19*sin(across*33.-vStormlineSoffit.x*.012);
+          vec3 wetSteel=mix(vec3(.035,.043,.062),vec3(.082,.100,.126),damp);
+          diffuseColor.rgb=mix(diffuseColor.rgb,wetSteel,.83)*(1.-.32*joint);
+        }
         bool stormlineFirstUnderside = stormlineFirstDeck && abs(vStormlineSoffit.y) <= 1.;
         bool stormlineFirstFascia = stormlineFirstDeck
           && vStormlineSoffit.y >= 2. && vStormlineSoffit.y <= 3.;
@@ -49,6 +67,10 @@ export function addStormlineShortcutSoffit(material: MeshStandardMaterial, enabl
       `)
       .replace('#include <emissivemap_fragment>', `
         #include <emissivemap_fragment>
+        if (stormlineFirstTop) {
+          totalEmissiveRadiance *= .18;
+          totalEmissiveRadiance += vec3(.022,.132,.169)*stormlineTopGuide;
+        }
         if (stormlineFirstFascia) {
           totalEmissiveRadiance *= .14;
           // Side UVs run in opposite height directions. Keep a narrow guide on

@@ -117,7 +117,7 @@ export function createStormlineFloodway() {
 
   const material=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.83,metalness:.12});
   const clock={value:0}, motion={value:1};
-  material.customProgramCacheKey=()=> 'stormline-floodway-v4';
+  material.customProgramCacheKey=()=> 'stormline-floodway-v5';
   material.onBeforeCompile=shader=>{
     shader.uniforms.atlasFloodClock=clock;shader.uniforms.atlasFloodMotion=motion;
     shader.vertexShader=shader.vertexShader
@@ -155,9 +155,20 @@ export function createStormlineFloodway() {
           float deposited=smoothstep(.28,.86,.55*swell+.32*ripple+.23*eddy+1.15*footprint*.03);
           float wall=1.-smoothstep(.045,.175,min(stream.y,1.-stream.y));
           float nearWallFoam=wall*smoothstep(.03,.92,.57*swell+.43*eddy);
-          float foam=clamp(deposited*.82+nearWallFoam*.4,0.,1.);
-          diffuseColor.rgb*=1.+.17*ripple*atlasFloodMotion*antiAlias;
-          diffuseColor.rgb+=vec3(.28,.36,.39)*foam*atlasFloodMotion*antiAlias;
+          // The water moves along the canal, so bands are longer longitudinally
+          // than across its width. Keep broken foam distinct from diffuse glints.
+          float floodStrand=widthMetres*.62+.84*sin(along*.24+widthMetres*.36)
+            +.23*sin(along*.61-widthMetres*.86);
+          float floodCrossFootprint=fwidth(floodStrand);
+          float strandCentre=abs(fract(floodStrand+.5)-.5);
+          float breakUp=smoothstep(.04,.81,.65*sin(along*.37+floor(floodStrand+.5)*4.39+widthMetres*.38)
+            +.35*sin(along*.81+widthMetres*1.17));
+          float stormlineFoamRibbons=(1.-smoothstep(.057,.222+min(floodCrossFootprint,.085),strandCentre))
+            *(1.-smoothstep(.23,.60,floodCrossFootprint))*breakUp;
+          float foam=clamp(deposited*.34+nearWallFoam*.32,0.,1.);
+          diffuseColor.rgb*=1.+.15*ripple*atlasFloodMotion*antiAlias;
+          diffuseColor.rgb+=vec3(.26,.34,.38)*foam*atlasFloodMotion*antiAlias;
+          diffuseColor.rgb+=vec3(.29,.38,.44)*stormlineFoamRibbons*atlasFloodMotion*antiAlias;
         } else if (vStormlineFloodFlow.x < -.5 && atlasFloodMotion>0.) {
           vec2 slope=vStormlineFloodFlow.yz;
           float seamUV=slope.x/8.6+slope.y*.12;
