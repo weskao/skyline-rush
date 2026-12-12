@@ -94,11 +94,35 @@ for (const [device, viewport, hasTouch, locale] of [
       await expect.poll(flow).toBe('energy-meter-flow');
       await page.keyboard.up('Shift');
       await expect.poll(flow).toBe('none');
-      await page.evaluate(() => { Object.assign(window.gameplay.race.player, { fuel: 60, nitro: 1.8 }); });
-      await expect.poll(() => sweep(nitroFills.nth(1))).toBe('energy-meter-sheen');
-      await expect.poll(() => sweep(fuelFill)).toBe('energy-meter-sheen');
+      const observeRefill = async () => {
+        // Ground regen can return the live tank to 100%. Make both test changes actual refills.
+        await page.evaluate(() => Object.assign(window.gameplay.race.player, { fuel: 20, nitro: .9 }));
+        await expect.poll(async () => Number(await fuel.getAttribute('aria-valuenow'))).toBeLessThan(36);
+        await expect(nitro).toHaveAttribute('aria-valuenow', '0.9');
+        return page.evaluate(timeout => new Promise(resolve => {
+          const fuel = document.querySelector('#fuel-meter');
+          const nitro = document.querySelector('#nitro-meter');
+          const fills = [document.querySelector('#fuel-fill'), nitro.querySelectorAll('.nitro-segment > i')[1]];
+          const result = { fuel: null, nitro: null };
+          const finish = () => { observer.disconnect(); clearTimeout(timer); resolve(result); };
+          const observer = new MutationObserver(() => {
+            // Read the computed animation on an actual refill frame, not after its short latch expires.
+            if (result.fuel === null && Number(fuel.getAttribute('aria-valuenow')) > 50 &&
+                fuel.matches('[data-refilling]:not([data-refilling="false"])'))
+              result.fuel = getComputedStyle(fills[0], '::after').animationName;
+            if (result.nitro === null && nitro.matches('[aria-valuenow="1.8"][data-refilling="true"]'))
+              result.nitro = getComputedStyle(fills[1], '::after').animationName;
+            if (result.fuel !== null && result.nitro !== null) finish();
+          });
+          const timer = setTimeout(finish, timeout);
+          for (const meter of [fuel,nitro]) observer.observe(meter, { attributes:true,
+            attributeFilter:['aria-valuenow','data-refilling'] });
+          Object.assign(window.gameplay.race.player, { fuel: 60, nitro: 1.8 });
+        }), ciTimeout(4500));
+      };
+      expect(await observeRefill()).toEqual({ fuel: 'energy-meter-sheen', nitro: 'energy-meter-sheen' });
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await expect.poll(() => sweep(nitroFills.nth(1))).toBe('none');
+      expect(await observeRefill()).toEqual({ fuel: 'none', nitro: 'none' });
       await expectSweeps('none');
       await page.evaluate(() => { window.gameplay.race.player.nitro = 1; });
     }
