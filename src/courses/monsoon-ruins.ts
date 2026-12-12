@@ -54,6 +54,8 @@ const obstacles: readonly Obstacle[] = [
   { id: 'canopy-rubble', kind: 'ruin-debris', edgeId: 'canopy-ruins', at: 9860, lateral: -6, radius: 2.8, height: 2.1 },
   { id: 'final-column', kind: 'collapsed-column', edgeId: 'ground', at: 11580, lateral: 7, radius: 2.7, height: 3 },
 ];
+export const MONSOON_WATERFALL_PLACEMENT = Object.freeze({ distance: 6740, lateral: 94 });
+
 export const MONSOON_RUINS_COURSE = {
   id: 'monsoon-ruins', graphVersion: 1, length: LENGTH,
   start: 'start', finish: 'finish', roadWidth: 27,
@@ -68,7 +70,7 @@ export const MONSOON_RUINS_COURSE = {
   landmarks: [
     { id: 'guardian-temple', distance: 5300, lateral: -135, height: 78 },
     { id: 'river-valley', distance: 3500, lateral: 110, height: -38 },
-    { id: 'triple-waterfall', distance: 6740, lateral: 115, height: 42 },
+    { id: 'triple-waterfall', ...MONSOON_WATERFALL_PLACEMENT, height: 42 },
     { id: 'ancient-viaduct', distance: 6950, lateral: -84, height: 34 },
     { id: 'jungle-finish-gate', distance: 12240, lateral: 0, height: 14 },
   ],

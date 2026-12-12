@@ -1,3 +1,7 @@
+import { createAuroraLakeRail } from './aurora-lake-rail.ts';
+import { spruceGeometry, setAuroraFirProfile } from './aurora-fir-profile.ts';
+import { auroraForestBand, auroraFirCompanions, AURORA_FIR_COMPANIONS, type AuroraFirCompanion } from './aurora-forest-bands.ts';
+import { applyCanyonRockPatina, canyonRockDetail } from './canyon-rock-patina.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { raceTrack } from './race-tracks.ts';
@@ -8,6 +12,7 @@ import type { VfxQuality } from './vfx-settings.ts';
 import { createCanyonBridgeScenery } from './canyon-bridge-scenery.ts';
 import { createCanyonRunoff } from './canyon-runoff.ts';
 import { createCanyonFinishShelf } from './canyon-finish-shelf.ts';
+import { createCanyonChevrons } from './canyon-chevrons.ts';
 import { canyonEntryAt, canyonMesaAt } from './canyon-mesa-scenery.ts';
 import type { CanyonBackdrop } from './canyon-ravine.ts';
 
@@ -22,7 +27,7 @@ const CURB_POST_SEAT = CLASSIC_CURB.height / 2 - .02;
 const CANYON_CURB_ROWS = classicRoadBoundaries(raceTrack('canyon')?.sections ?? []);
 const AURORA_SECTIONS = raceTrack('aurora')?.sections ?? [];
 const AURORA_CURB_ROWS = classicRoadBoundaries(AURORA_SECTIONS);
-const AURORA_LENGTH = profileLength('aurora'), LAKESHORE_END = 1990;
+const AURORA_CURB_END = profileLength('aurora') + 220, LAKESHORE_END = 1990;
 type Mesh = THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 interface Kit {
   group: THREE.Group;
@@ -31,6 +36,8 @@ interface Kit {
   route?: ClassicRoad;
   previousQuality: VfxQuality | null;
   previousFirst: number | null;
+  previousFinite?: boolean;
+  companions?: number;
 }
 const THEMES: Record<Theme, { body: string; trim: string; accent: string; detail: string; name: string }> = {
   neon: { body: '#33475b', trim: '#6aa6c6', accent: '#80e9ff', detail: '#c98a5e', name: 'billboards' },
@@ -41,14 +48,18 @@ const THEMES: Record<Theme, { body: string; trim: string; accent: string; detail
 // Layer boundaries share footprints, but not normals or color; narrow oxide seams
 // read on the road-facing facets without floating plates or extra material passes.
 function sandstoneGeometry(): THREE.BufferGeometry {
-  const profile = [[0, 1], [.23, .85], [.27, .87], [.56, .71], [.61, .74], [1, .45]];
+  const profile = [[0, 1], [.23, .92], [.27, .88], [.56, .81], [.61, .84], [1, .68]];
   const strata = ['#995434', '#653525', '#ad6746', '#7b402b', '#c07b52'];
   const ring = [[-.53,-.28], [-.31,-.5], [.49,-.32], [.45,.47], [-.49,.39]];
   const vertices: number[] = [], colors: number[] = [], indices: number[] = [];
   const point = (level: number, i: number): number[] => {
     const [height, width] = profile[level];
     const [x, z] = ring[i % ring.length];
-    return [x * width + height * .066, height - .5, z * width + height * .03];
+    // Weathered corners drift independently up the slab. Keep the foot and
+    // summit elevations intact so the three instanced bands stay seated.
+    const drift = .03 * height * Math.sin(i * 1.94 + level * .71);
+    const seam = .075 * height * (1 - height) * Math.sin(i * 1.63 + level * .44);
+    return [x * width + height * .066 + drift, height - .5 + seam, z * width + height * .03 - drift * .6];
   };
   const add = (color: string, ...points: number[][]): number => {
     const first = vertices.length / 3;
@@ -69,20 +80,6 @@ function sandstoneGeometry(): THREE.BufferGeometry {
   result.setIndex(indices);
   result.computeVertexNormals();
   return result;
-}
-
-function spruceGeometry(snow: boolean): THREE.BufferGeometry {
-  const tiers = [[-.42, .29, .97], [-.16, .33, .79], [.11, .39, .56]];
-  const parts = tiers.map(([base, height, radius]) => {
-    const fraction = snow ? .6 : 1;
-    const tier = new THREE.ConeGeometry(radius * fraction * (snow ? 1.03 : 1), height * fraction, 7);
-    if (snow) tier.translate(0, .006, 0);
-    tier.translate(0, base + height * (1 - fraction / 2), 0);
-    return tier;
-  });
-  const mesh = mergeGeometries(parts);
-  for (const part of parts) part.dispose();
-  return mesh;
 }
 
 function tintGeometry(geometry: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
@@ -178,6 +175,7 @@ function auroraDetailGeometry(): THREE.BufferGeometry {
 export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonBackdrop) {
   const kits = {} as Record<Theme, Kit>;
   const canyonBridge = createCanyonBridgeScenery(scene,backdrop), runoff = createCanyonRunoff(scene), finishShelf = createCanyonFinishShelf(scene);
+  const chevrons = createCanyonChevrons(scene);
   const groups = {} as Record<Theme, THREE.Group>;
   const position = new THREE.Vector3(), rotation = new THREE.Quaternion();
   const size = new THREE.Vector3(), matrix = new THREE.Matrix4();
@@ -188,6 +186,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
     matrix.compose(position, rotation, size);
     mesh.setMatrixAt(index, matrix);
   };
+  const sandstone = { value: 0 };
   for (const id of CLASSIC_SCENIC_TRACKS) {
     const group = new THREE.Group();
     group.name = `Phase 4 ${id} roadside details`;
@@ -217,11 +216,13 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       accent.emissive.set('#4eb3dc');
       accent.emissiveIntensity = .4;
     }
-    const meshes = [new THREE.InstancedMesh(bodyGeometry, material(color.body, bodyGeometry), TOTAL),
-      new THREE.InstancedMesh(trimGeometry, material(color.trim, trimGeometry), TOTAL),
-      new THREE.InstancedMesh(accentGeometry, accent, TOTAL),
+    const trees = TOTAL + (id==='aurora' ? AURORA_FIR_COMPANIONS.length : 0);
+    const meshes = [new THREE.InstancedMesh(bodyGeometry, material(color.body, bodyGeometry), trees),
+      new THREE.InstancedMesh(trimGeometry, material(color.trim, trimGeometry), trees),
+      new THREE.InstancedMesh(accentGeometry, accent, trees),
       // Fourth layer: human-scale roadside props (billboards, guardrail ends, marked snowbanks).
       new THREE.InstancedMesh(detailGeometry, material(color.detail, detailGeometry), TOTAL)] as [Mesh, Mesh, Mesh, Mesh];
+    if (id === 'canyon') for (const rock of meshes.slice(0,3)) applyCanyonRockPatina(rock.material, sandstone);
     // Retain classic object names (including the former van and stand batches) for diagnostics.
     meshes[3].name = `${id} ${color.name}`;
     for (const mesh of meshes) {
@@ -231,11 +232,15 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
     }
     kits[id] = { group, meshes, slots: Array(TOTAL).fill(NaN), previousQuality: null, previousFirst: null };
   }
-  const place = (id: Theme, route: ClassicRoad, index: number, distance: number): void => {
-    const side = index % 2 ? 1 : -1, lane = side * (49 + (index * 11 % 33));
+  const lakeRail=createAuroraLakeRail(scene);
+  const place = (id: Theme, route: ClassicRoad, index: number, distance: number, finite: boolean, companion?: AuroraFirCompanion): void => {
+    const authored = id==='aurora' && finite && Boolean(route.elevation);
+    // Authored firs outside the sampled lake/bend bands still belong to an absolute world station.
+    const seed = authored ? Math.abs(Math.round(distance/STEP)) : index;
+    const side = seed % 2 ? 1 : -1, lane = side * (49 + (seed * 11 % 33));
     const [x,z] = route.point(distance, lane);
     const [body, trim, accent, detail] = kits[id].meshes;
-    const heightOffset = route.elevation?.(distance) ?? 0;
+    const heightOffset = (route.elevation?.(distance) ?? 0) + (companion?.seat ?? 0);
     const placeMesh: typeof compose = (mesh, slot, x, y, z, width, height, depth) =>
       compose(mesh, slot, x, y + heightOffset, z, width, height, depth);
     // A lap turns through every bearing, so its props turn with the road. Open roads keep them square to the start.
@@ -268,10 +273,10 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
           (az + bz) / 2 + curbUp.z, 1, 1, hairpin ? 1 : .76);
         rotation.setFromAxisAngle(UP, savedYaw);
       }
-    } else {
+    } else if (!companion) {
       const start = AURORA_CURB_ROWS.get(distance) ?? distance;
       const end = AURORA_CURB_ROWS.get(distance + CLASSIC_ROAD_STEP) ?? distance + CLASSIC_ROAD_STEP;
-      if (!route.elevation || start < 0 || end > AURORA_LENGTH
+      if (!route.elevation || start < 0 || end > AURORA_CURB_END
         || AURORA_SECTIONS.some(section => section.type === 'tunnel' && start < section.to && end > section.from)) {
         placeMesh(detail, index, near, -1000, dz, 1, 1, 1);
       } else {
@@ -308,53 +313,76 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       const [rx, rz] = route.point(distance, rockLane + rockSide * 8);
       placeMesh(accent, index, rx, height * .34 + floor, rz, width * .75, height * .68, depth * (29/35));
     } else {
-      const height = 18 + index % 5 * 3.2;
-      const canopyCenter = height * .46 + 2, crownRadius = height * .21;
-      placeMesh(body, index, x, canopyCenter, z, crownRadius, height, crownRadius);
-      placeMesh(trim, index, x, 2.4, z, 2.1, 7, 2.1);
-      placeMesh(accent, index, x, canopyCenter, z, crownRadius, height, crownRadius);
+      const forest=companion ?? auroraForestBand(distance, authored);
+      if(authored) rotation.setFromAxisAngle(UP,-route.heading(distance)+Math.round(distance/STEP)*2.399963);
+      const [tx,tz]=forest ? route.point(distance,forest.lane) : [x,z];
+      const height=forest?.height ?? 18 + seed % 5 * 3.2;
+      const canopyCenter=height * .46 + 2, crownRadius=forest?.radius ?? height * .21;
+      const trunkHeight=forest?.trunkHeight ?? 7, trunkWidth=forest?.trunkWidth ?? 2.1;
+      placeMesh(body,index,tx,canopyCenter,tz,crownRadius,height,crownRadius);
+      placeMesh(trim,index,tx,trunkHeight/2-1.1,tz,trunkWidth,trunkHeight,trunkWidth);
+      placeMesh(accent,index,tx,canopyCenter,tz,crownRadius,height,crownRadius);
     }
   };
   return {
     groups,
-    update(trackId: string, route: ClassicRoad, distance: number, quality: VfxQuality): void {
+    update(trackId: string, route: ClassicRoad, distance: number, quality: VfxQuality, finite = true): void {
       for (const id of CLASSIC_SCENIC_TRACKS) groups[id].visible = id === trackId;
+      if(trackId!=='aurora'||!Number.isFinite(distance))lakeRail.dispose();
       if (trackId !== 'canyon' || !Number.isFinite(distance)) { canyonBridge.hide(); runoff.hide(); finishShelf.hide(); }
+      if (trackId !== 'canyon' || quality==='low' || !finite || !Number.isFinite(distance)) chevrons.dispose();
       if (!CLASSIC_SCENIC_TRACKS.some(id => id === trackId) || !Number.isFinite(distance)) return;
       const id = trackId as Theme, kit = kits[id];
       const first = (Math.floor(distance / STEP) - 2) * STEP;
       const active = DENSITY[quality];
+      if(id==='aurora' && (route!==kit.route || finite!==kit.previousFinite))
+        setAuroraFirProfile(kit.meshes[0],kit.meshes[2],finite && Boolean(route.elevation));
       // The ring capacity must match the VISIBLE tier. Cycling all 24 slots
       // while drawing only 8 leaves low-tier players staring at empty gaps.
       const rebuild = route !== kit.route || kit.previousQuality !== quality
+        || (id === 'aurora' && kit.previousFinite !== finite)
         || (kit.previousFirst !== null && first < kit.previousFirst);
+      if(id==='aurora' && rebuild) {
+        // Keep the stock low-quality and endless palette. Expose bark beneath authored snow crowns.
+        const bark = finite && Boolean(route.elevation) && quality!=='low';
+        kit.meshes[1].material.color.set(bark ? '#413932' : THEMES.aurora.trim);
+      }
       let moved = rebuild;
       for (let i = 0; i < active; i++) {
         let d = rebuild ? first + i * STEP : kit.slots[i];
         if (d < first) d += Math.ceil((first - d) / (active * STEP)) * active * STEP;
-        if (rebuild || d !== kit.slots[i]) { kit.slots[i] = d; place(id, route, i, d); moved = true; }
+        if (rebuild || d !== kit.slots[i]) { kit.slots[i] = d; place(id, route, i, d, finite); moved = true; }
       }
       kit.route = route;
       kit.previousFirst = first;
-      for (const mesh of kit.meshes) {
-        mesh.count = active;
+      kit.previousFinite = finite;
+      if (id==='aurora'&&moved) {
+        const trees=finite&&route.elevation ? auroraFirCompanions(first,first+(active-1)*STEP,quality) : [];
+        trees.forEach((tree,i)=>place(id,route,active+i,tree.station,finite,tree));
+        kit.companions=trees.length;
+      }
+      for (const [layer,mesh] of kit.meshes.entries()) {
+        mesh.count = active + (layer<3 ? kit.companions ?? 0 : 0);
         if (moved) mesh.instanceMatrix.needsUpdate = true;
       }
       kit.previousQuality = quality;
       const [x,z] = route.point(distance);
       kit.group.position.set(-x, -(route.elevation?.(distance) ?? 0), -z);
+      if(id==='aurora')lakeRail.update(route,distance,quality,finite,kit.group.position);
       if (id === 'canyon') {
-        canyonBridge.update(route,distance,kit.group.position);
+        sandstone.value = canyonRockDetail(quality);
+        canyonBridge.update(route,distance,kit.group.position,finite ? quality : 'low');
         finishShelf.update(route,distance,kit.group.position);
+        if(quality!=='low'&&finite)chevrons.update(route,distance,kit.group.position);
         if(quality==='low')runoff.hide();else runoff.update(route,distance,kit.group.position);
       }
     },
     hide(): void {
       for (const id of CLASSIC_SCENIC_TRACKS) groups[id].visible = false;
-      canyonBridge.hide(); runoff.hide(); finishShelf.hide();
+      canyonBridge.hide(); runoff.hide(); finishShelf.hide(); chevrons.dispose(); lakeRail.hide();
     },
     dispose(): void {
-      canyonBridge.dispose(); runoff.dispose(); finishShelf.dispose();
+      canyonBridge.dispose(); runoff.dispose(); finishShelf.dispose(); chevrons.dispose(); lakeRail.dispose();
       for (const id of CLASSIC_SCENIC_TRACKS) {
         const kit = kits[id];
         scene.remove(kit.group);

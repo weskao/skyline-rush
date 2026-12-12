@@ -37,3 +37,36 @@ test('Canyon entry strata seat below the ledge and stay fixed between graphics t
     assert.ok(nearInland>=32&&farOutboard>=8,'inland cuts and short outboard ledges alternate');
   }finally{kit.dispose();}
 });
+
+test('two entry cliff windows join inland rock cuts without encroaching on any route segment',()=>{
+  const scene=new THREE.Scene(), kit=createClassicTrackScenery(scene), route=classicRoadRoute('canyon');
+  const m=new THREE.Matrix4(), at=new THREE.Vector3(), v=new THREE.Vector3(), scale=new THREE.Vector3(), quat=new THREE.Quaternion();
+  const rocks=kit.groups.canyon.children.slice(0,3);
+  const road=Array.from({length:2501},(_,i)=>route.point(i*4));
+  try{
+    let continuous=0,open=0;
+    for(let s=0;s<3400;s+=60){
+      kit.update('canyon',route,s,'low');
+      kit.update('canyon',route,s,'high');
+      rocks[0].getMatrixAt(2,m);m.decompose(at,quat,scale);
+      const [x,z]=route.point(s),[rx,rz]=route.point(s,1);
+      const lateral=(at.x-x)*(rx-x)+(at.z-z)*(rz-z);
+      if(scale.z>=65) {
+        assert.ok(lateral<0);
+        assert.ok((s>=480&&s<=1380)||(s>=1740&&s<=2700));
+        continuous++;
+      }
+      if(lateral>0){assert.ok(scale.z<36);open++;}
+      for(const rock of rocks){
+        rock.getMatrixAt(2,m);
+        const pos=rock.geometry.attributes.position;
+        for(let i=0;i<pos.count;i++){
+          v.fromBufferAttribute(pos,i).applyMatrix4(m);
+          assert.ok(road.every(([x,z])=>(x-v.x)**2+(z-v.z)**2>17**2),'visible rock must clear all road segments around chase camera');
+        }
+      }
+    }
+    assert.ok(continuous>=20,'inland two windows form recognizable slabs, not disconnected towers');
+    assert.ok(open>=10,'outboard vistas are preserved');
+  }finally{kit.dispose();}
+});

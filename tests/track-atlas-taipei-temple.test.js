@@ -49,3 +49,43 @@ test('the temple is mounted toward the street, clear of road, and merges to the 
     assert.equal(roadObstacles('taipei').length,41);
   } finally { tour.dispose(); }
 });
+
+test('temple roof tiles and glowing paper lanterns match the market reference without adding a material batch',()=>{
+  const temple=makeLandmark('temple');
+  const eaves=temple.children.filter(o=>o.name==='taipei-swept-eave');
+  const lanterns=temple.children.filter(o=>o.name==='taipei-temple-paper-lantern');
+  const opaquePillars=temple.children.filter(o=>o.material===lanterns[0]?.material&&o.name!==lanterns[0]?.name);
+  assert.equal(lanterns.length,4,'identify the original lantern shells for the paper glow');
+  assert.ok(opaquePillars.length>=4,'keep lantern shells and painted pillars in the same material batch');
+  assert.ok(eaves.every(o=>o.material.color.r>o.material.color.g&&o.geometry.hasAttribute('uv')),
+    'terracotta tile slopes have roof-local positions');
+  const marker=lanterns[0].geometry.attributes.uv;
+  const pillarUv=opaquePillars[0].geometry.attributes.uv;
+  assert.ok(Array.from({length:marker.count},(_,i)=>marker.getY(i)).every(v=>v>=2));
+  assert.ok(Array.from({length:pillarUv.count},(_,i)=>pillarUv.getY(i)).every(v=>v<=1));
+  const shader=()=>({uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',
+    fragmentShader:'#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>'});
+  const lit=shader(),tiled=shader();
+  lanterns[0].material.onBeforeCompile(lit);
+  eaves[0].material.onBeforeCompile(tiled);
+  assert.match(lit.fragmentShader,/templePaperUv.y\s*>=\s*2.0/);
+  assert.match(tiled.fragmentShader,/fwidth/);
+  assert.equal(lit.uniforms.templeLanternTime,temple.userData.templeLanternTime);
+});
+
+test('temple lantern glow has one bounded clock and holds during reduced motion, Low and Endless',()=>{
+ const scene=new Scene(), tour=createWorldTourScene(scene);
+ try{
+  const entry=WORLD_THEMES.taipei.landmarks.find(x=>x.kind==='temple');
+  const sections=RACE_TRACKS.taipei.sections;
+  tour.update('taipei',entry.at,'high',sections,1.3);
+  const temple=tour.landmarks().find(x=>x.userData.entry===entry), clock=temple.userData.templeLanternTime;
+  assert.equal(clock.value,1.3);
+  tour.update('taipei',entry.at,'medium',sections,13);
+  assert.equal(clock.value,13);
+  for (const [tier,reduced,endless] of [['high',true,false],['low',false,false],['high',false,true]]){
+    tour.update('taipei',entry.at,tier,sections,25,reduced,endless);
+    assert.equal(clock.value,0);
+  }
+ }finally{tour.dispose();}
+});
