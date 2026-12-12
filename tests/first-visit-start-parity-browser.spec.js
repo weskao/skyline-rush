@@ -61,22 +61,27 @@ test('closing the first choice and returning from practice keep the selected rac
   await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(12000) });
 });
 
-test('old guide and completed-practice records both bypass first-start choice', async ({ browser, baseURL }) => {
-  for (const key of ['skyline-rush-guide-seen', 'skyline-rush-tutorial-completed']) {
-    const page = await browser.newPage({ baseURL });
-    try {
-      await page.addInitScript(key => {
-        localStorage.setItem(key, '1');
-        localStorage.setItem('skyline-rush-whats-new-seen-v1', '999.0.0');
-      }, key);
+test.describe('returning player with a legacy record', () => {
+  test.use({ startupSeen: false, cinematicSeen: false });
+
+  for (const [record, key] of [
+    ['old guide', 'skyline-rush-guide-seen'],
+    ['completed practice', 'skyline-rush-tutorial-completed'],
+  ]) {
+    test(`${record} bypasses the first-start choice after dismissing the new opening`, async ({ page }) => {
+      await page.addInitScript(key => localStorage.setItem(key, '1'), key);
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       await page.locator('#startup-enter').click();
-      await page.locator('#start-button').click();
+      const opening = page.locator('#cinematic-opening');
+      const start = page.locator('#start-button');
+      await opening.getByRole('button', { name: 'Skip opening', exact: true }).click();
+      await expect(opening).toBeHidden();
+      await expect(start).toBeFocused();
+      await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
+      await start.click();
       await expect(page.locator('body')).toHaveAttribute('data-phase', /countdown|racing/);
       await expect(page.locator('#guide-screen')).toBeHidden();
       await expect(page.locator('#tutorial-coach')).toBeHidden();
-    } finally {
-      await page.close();
-    }
+    });
   }
 });

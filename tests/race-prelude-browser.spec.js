@@ -42,25 +42,36 @@ async function expectRestoredCountdown(page, touch = false) {
 
 test('the pre-race film owns focus before the ordinary 3–2–1 countdown', async ({ gameplayPage: page }) => {
   test.setTimeout(ciTimeout(100_000));
-  await page.evaluate(() => {
+  await page.evaluate(selectors => {
     window.preludeCountdownSamples = [];
+    window.firstPreludeFilm = null;
     const number = document.querySelector('#countdown-number');
     const track = () => {
-      if (document.body.hasAttribute('data-race-prelude') || document.querySelector('#countdown').hidden) return;
+      if (document.body.hasAttribute('data-race-prelude')) {
+        if (!window.firstPreludeFilm) {
+          const skip = document.querySelector('#skip-race-prelude');
+          const visible = node => node && !node.hidden && getComputedStyle(node).visibility === 'visible' && !!node.getClientRects().length;
+          window.firstPreludeFilm = {
+            film: !!visible(skip), focused: document.activeElement === skip,
+            hud: selectors.map(selector => !!visible(document.querySelector(selector))),
+            countdownHidden: !visible(document.querySelector('#countdown')), countdown: window.gameplay.race.countdown,
+          };
+        }
+        return;
+      }
+      if (document.querySelector('#countdown').hidden) return;
       const value = number.textContent;
       if (['3', '2', '1'].includes(value) && value !== window.preludeCountdownSamples.at(-1)) window.preludeCountdownSamples.push(value);
     };
     new MutationObserver(track).observe(document.body, {
       subtree: true, childList: true, attributes: true, attributeFilter: ['data-race-prelude', 'hidden', 'data-step'],
     });
-  });
+  }, hud);
   await watchFirstDigit(page);
   await start(page);
-  await expect(film(page)).toBeVisible({ timeout: ciTimeout(25_000) });
-  await expect(film(page)).toBeFocused();
-  await expectFilmHudHidden(page);
-  await expect(clock(page)).toBeHidden();
-  expect(await page.evaluate(() => window.gameplay.race.countdown)).toBe(3);
+  // Sample the same live film frame, rather than serially polling across its end.
+  await expect.poll(() => page.evaluate(() => window.firstPreludeFilm), { timeout: ciTimeout(25_000) })
+    .toEqual({ film: true, focused: true, hud: Array(hud.length).fill(false), countdownHidden: true, countdown: 3 });
   await expect(film(page)).toBeHidden({ timeout: ciTimeout(16_000) });
   await expectRestoredCountdown(page);
   await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(12_000) });
@@ -124,6 +135,20 @@ test('Always skip persists after reload and leaves the normal countdown', async 
   await page.locator('#settings-button').click();
   await page.locator('[data-settings-section="display"]').click();
   const pref = page.getByRole('checkbox', { name: 'Always skip the pre-race cinematic' });
+  // Both preferences must use the shared settings row and toggle geometry.
+  const toggleStyles = locator => locator.evaluate(input => {
+    const style = getComputedStyle(input);
+    const thumb = getComputedStyle(input, '::before');
+    const row = getComputedStyle(input.closest('label'));
+    return {
+      width: style.width, height: style.height, radius: style.borderRadius,
+      appearance: style.appearance, thumbWidth: thumb.width, thumbHeight: thumb.height,
+      thumbRadius: thumb.borderRadius, rowDisplay: row.display,
+      rowMinHeight: row.minHeight, rowGap: row.gap, rowPadding: row.padding,
+    };
+  });
+  const haptics = page.locator('[data-vfx="haptics"]');
+  expect(await toggleStyles(pref)).toEqual(await toggleStyles(haptics));
   await pref.check();
   await page.reload();
   expect(await page.evaluate(() => localStorage.getItem('skyline-rush-skip-race-prelude-v1'))).toBe('1');

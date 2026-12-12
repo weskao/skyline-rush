@@ -1,4 +1,4 @@
-# Check main, develop, feature, fix and hotfix branches (except disabled MODE-00) / PR; deploy only on main dispatch or release tags.
+# Check main, develop, feature, fix and hotfix branches (except disabled MODE-00) / PR; publish on main or release-tag dispatch.
 # Browser and World Tour suites run only on main and develop (or an explicit full regression); other branches get unit + cloud-save.
 # Docs/media-only pushes and PRs skip every suite on any branch (see the changes job).
 name: CI
@@ -15,11 +15,15 @@ on:
       - 'fix/**'
       - 'hotfix/**'
       - '!feature/mode00-objective-contract'
-    tags: ['v*']
   pull_request:
   # Workflow dispatch remains available; an explicit [full-regression] push also enables the full gate.
   workflow_dispatch:
     inputs:
+      platform:
+        description: 'Production hosting platform (main and release tags)'
+        type: choice
+        options: [vercel, github-pages]
+        default: vercel
       full_regression:
         description: 'Run browser and World Tour suites for final refactor verification'
         type: boolean
@@ -31,7 +35,7 @@ concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
-# `/release` pushes `docs: release X` to main and its tag together. The tag run covers that commit (unit tests,
+# `/release` pushes `docs: release X` to main and dispatches the release tag. The tag run covers that commit (unit tests,
 # release-verified, deploy), so every job skips the main-push run of the same commit; the browser suites also skip
 # tag runs, because release-verified proves the code already passed them on main.
 jobs:
@@ -391,7 +395,7 @@ jobs:
 
   deploy:
     # Public Garage VFX FREE TRIAL was approved; stage the reviewed trial artifact for the next release.
-    # This only applies to explicitly gated main dispatch / v* tag deployment, not feature pushes.
+    # This only applies to explicitly gated main or v* tag dispatches.
     # The default pnpm run build remains fail-closed (coming-soon) in unit-tests.
     # From 0.33.0 the Wave 3 preview store syncs signed-in wallets to Firestore; the public 1.0.0 keeps
     # both settings and only zeroes the data (docs/cloud-save.md#reset-at-the-public-100).
@@ -399,7 +403,7 @@ jobs:
       GARAGE_VFX_RELEASE_MODE: trial
       VITE_WAVE3_FIRESTORE_PREVIEW: '1'
     # A tag run skips browser and cloud suites; a manual run skips release-verified.
-    if: ${{ !cancelled() && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || startsWith(github.ref, 'refs/tags/v')) && needs.unit-tests.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.browser-tests.result) && contains(fromJSON('["success", "skipped"]'), needs.cloud-save.result) && contains(fromJSON('["success", "skipped"]'), needs.world-tour-mid-race.result) && contains(fromJSON('["success", "skipped"]'), needs.quality-gate.result) && contains(fromJSON('["success", "skipped"]'), needs.release-verified.result) }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && contains(fromJSON('["vercel", "github-pages"]'), inputs.platform) && needs.unit-tests.result == 'success' && ((github.ref == 'refs/heads/main' && needs.quality-gate.result == 'success') || needs.release-verified.result == 'success') }}
     needs: [unit-tests, browser-tests, cloud-save, world-tour-mid-race, quality-gate, release-verified]
     runs-on: ubuntu-latest
     permissions:
@@ -407,11 +411,11 @@ jobs:
       pages: write
       id-token: write
     concurrency:
-      group: github-pages
+      group: skyline-rush-production
       cancel-in-progress: false
     environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      name: ${{ inputs.platform == 'github-pages' && 'github-pages' || 'vercel' }}
+      url: ${{ steps.deployment.outputs.page_url || vars.VERCEL_PRODUCTION_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -421,8 +425,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # Call vite directly: a --base flag passed to pnpm run build would reach the bundle assertion, not vite.
-      - run: pnpm exec vite build --base=/skyline-rush/ && node scripts/assert-production-locked.mjs
+      - env:
+          SITE_BASE: ${{ inputs.platform == 'github-pages' && '/skyline-rush/' || '/' }}
+        run: pnpm exec vite build --base="$SITE_BASE" && node scripts/assert-production-locked.mjs
       - name: Check asset paths match the Pages base
+        if: inputs.platform == 'github-pages'
         run: |
           for p in $(grep -oE '(src|href)="/[^"]*"' dist/index.html | cut -d'"' -f2); do
             case "$p" in
@@ -431,22 +438,41 @@ jobs:
             esac
           done
       - uses: actions/configure-pages@v5
+        if: inputs.platform == 'github-pages'
       # A failed-job rerun can leave the previous Pages artifact in this run.
       # Use the run attempt in both steps so deploy-pages selects exactly one archive.
       - uses: actions/upload-pages-artifact@v3
+        if: inputs.platform == 'github-pages'
         with:
           name: github-pages-${{ github.run_attempt }}
           path: dist
       - uses: actions/deploy-pages@v4
+        if: inputs.platform == 'github-pages'
         id: deployment
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+      - name: Deploy verified build to Vercel
+        if: inputs.platform == 'vercel'
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PRODUCTION_URL: ${{ vars.VERCEL_PRODUCTION_URL }}
+        run: |
+          : "${VERCEL_ORG_ID:?Set VERCEL_ORG_ID}" "${VERCEL_PROJECT_ID:?Set VERCEL_PROJECT_ID}" \
+            "${VERCEL_TOKEN:?Set VERCEL_TOKEN}" "${VERCEL_PRODUCTION_URL:?Set VERCEL_PRODUCTION_URL}"
+          mkdir -p .vercel/output
+          mv dist .vercel/output/static
+          printf '{"version":3}\n' > .vercel/output/config.json
+          npx --yes vercel@68 deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN" \
+            --meta "githubCommitSha=$GITHUB_SHA" --meta "githubCommitRef=$GITHUB_REF_NAME"
       - name: Verify public website
         env:
-          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          PAGE_URL: ${{ steps.deployment.outputs.page_url || vars.VERCEL_PRODUCTION_URL }}
+          OUTPUT_DIR: ${{ inputs.platform == 'vercel' && '.vercel/output/static' || 'dist' }}
         # The title alone passes on a blank page; also require the new entry script to be served.
         run: |
-          js=$(grep -oE 'src="[^"]*\.js"' dist/index.html | cut -d'"' -f2)
+          js=$(grep -oE 'src="[^"]*\.js"' "$OUTPUT_DIR/index.html" | cut -d'"' -f2)
           origin=$(echo "$PAGE_URL" | grep -oE '^https?://[^/]+')
           for i in 1 2 3 4 5 6; do
             html=$(curl --fail --silent --show-error "$PAGE_URL") && grep -q 'Skyline Rush' <<<"$html" && grep -qF "$js" <<<"$html" && break

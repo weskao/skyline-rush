@@ -5,6 +5,8 @@ import { OPENING_CUES } from './cinematic-audio.ts';
 import { createOpeningCutPlayback } from './cinematic-shots.ts';
 import { mountCinematicCutLight } from './cinematic-cut-light.ts';
 import { createOpeningWatchdog } from './cinematic-opening-clock.ts';
+import type { CinematicEnd } from './cinematic-director.ts';
+import { prepareHomeArrival } from './home-arrival.ts';
 import { t } from './i18n.ts';
 
 const SEEN = 'skyline-rush-opening-v1';
@@ -94,7 +96,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
     const options = { signal: end.signal };
     let raf = 0, fallback = 0;
     const inertBefore = app.inert;
-    const finish = () => {
+    const finish = (reason: CinematicEnd) => {
       active = false;
       end.abort();
       cancelAnimationFrame(raf);
@@ -104,6 +106,13 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
       delete app.dataset.cinematicOpening;
       delete canvas.dataset.cinematicScene;
       sound.setOpening(false);
+      // The film ended on the settled car: Home's controls and masthead ease in around it. Skip and cancel show Home at once.
+      if (reason === 'complete' && !motionBlock(media)) {
+        const reveal = prepareHomeArrival(app, document.querySelector<HTMLElement>('#startup')?.dataset.motion === 'low');
+        const timing = reveal[0]?.effect?.getTiming();
+        if (timing) reveal.push(app.animate([{ opacity: 0 }, { opacity: 1 }], { pseudoElement: '::before', id: 'home-arrival', duration: timing.duration, easing: timing.easing }));
+        reveal.forEach(animation => animation.play());
+      }
       if (document.body.dataset.phase === 'ready' && !document.hidden && !settings?.open) {
         app.querySelector<HTMLElement>('#start-button')?.focus({ preventScroll: true });
       }
@@ -195,8 +204,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
     status.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
   });
   return {
-    firstVisit: () => new Promise<void>(resolve => {
-      if (seen || play(undefined, resolve)) resolve();
-    }),
+    pending: () => !seen,
+    firstVisit: (onSettled?: () => void) => !seen && play(undefined, onSettled) === null,
   };
 }

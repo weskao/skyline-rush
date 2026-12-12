@@ -6,6 +6,22 @@
 - [x] Chrome 實際遊戲通過桌機、手機直向／橫向、平板和模擬摺疊螢幕五項案例，含減少動態、關閉特效、強制色彩及摺疊後的進度條位置。
 - [ ] 完整 `make verify`、GitHub `quality-gate` 與實體裝置驗收。
 
+# Release hosting
+
+- [x] Default to Vercel in `/release` and `make deploy`. Keep GitHub Pages and Netlify as explicit options.
+- [x] Release routing checks reproduced the old default, then passed with the updated workflow. Focused CI, release and module-size tests passed (48 total), along with Make dry runs and actionlint.
+- [ ] Confirm the new production workflow on `main` with Vercel credentials and a live smoke check during the next authorized release.
+
+# 東京夜行：日式獨棟住宅
+
+- [x] 自 Tripo 的四組立體圖板擷取正面住宅，重建拓撲並烘焙 512 px 色圖。1.380、1.994、2.064 km 的三個地塊均通過接地、尺度、道路、路緣、鐵軌與街道道具淨距檢查。High／Ultra 使用 2,200 三角形，Medium 使用 796，Low 保留程序模型。
+- [x] RED（LOCAL-NODE，`97679481`）：`node --test --test-name-pattern='Japanese house has' tests/tokyo-homes.test.js` 因既有 GLB 缺少掃描住宅及 Medium 節點失敗。
+- [x] 修正初版網格孔洞的 RED（LOCAL-NODE，153 條立面取樣射線僅 18 條命中）。最終 GLB 兩層 LOD 都通過輪廓、足跡與材質測試，經 `check-glb --promote` 驗證並更新 manifest。
+- [x] 模組大小 3/3、`pnpm test` 5,280 項通過、4 項跳過，正式建置通過。LOCAL-CHROME 的 Tokyo 住宅 4 項與既有 Tokyo 正式建置進場案例通過。桌面 High、直向觸控視窗 Medium、橫向觸控視窗 Ultra 均檢視實際追車 WebGL 畫面。
+- [x] Low 屋簷淨距 RED／GREEN：原通用屋簷會伸出掃描住宅的地塊；專用足跡檢查先失敗，限制於地塊內後通過。
+- [x] LOCAL-CHROME 住宅區前後各三輪。各視窗增加一個 draw call、1,592–4,400 個三角形，幀間隔 p50／p95 維持 33.3／33.4 ms。詳見 `assets-src/tokyo-homes/asset-brief.md`。
+- [ ] 完整 `make verify`、此提交的 GitHub `quality-gate` 與實體手機效能。
+
 # 移除失效的「護欄輔助」設定（2026-12-11，`refactor/remove-rail-assist`）
 
 - [x] v0.33.0 操控（`player-lateral.js`）不讀取 `railAssist`，Settings 開關已無作用。移除設定欄位、輸入旗標、面板勾選框與 en／zh-TW 文案；舊存檔中的值會被丟棄。
@@ -26,6 +42,23 @@
 - [x] RED：`91b5188` 的 CI #48745633246 shard 11 與 retry 皆在切換車漆時由 165 增至 169 programs，geometries 維持 555。同步共用 clearcoat variant 預熱與逐一車漆的 GPU 計數檢查；未改畫質或車漆。
 - [x] 本機 `node --test tests/matte-paint-finish.test.js` 4/4、`node --test tests/module-size.test.js` 3/3、TS/Vue/JS 型別檢查通過。
 - [ ] 完整 `make verify`、正式建置、實際 WebGL 與跨車型/跨裝置視覺驗收、exact-HEAD CI quality-gate。此環境的 GitHub tarball 依賴下載受阻，稀疏 checkout 缺少 public 素材；完整驗收保留未勾選。
+
+## Garage doors for every player car (2026-12-11)
+
+- [x] RED on the original packaged assets. The catalog guard passed both Roadster LODs, failed both Crimson GT LODs on missing handles, and failed both Riftfin T2 LODs on the missing Garage action.
+- [x] Use one Garage preview controller with per-model opening profiles. Roadster keeps its dihedral motion. Crimson GT uses a conventional front-hinged swing; the LOW source follows the scalloped flank at its loft stations for the moving shut lines and pulls.
+- [x] Built, baked, promoted and pinned Crimson GT High and Low. High changed from 31,890 triangles, 1,226,212 bytes and 67 draws to 33,306 triangles, 1,235,788 bytes and 69 draws. Low changed from 18,336 triangles, 555,348 bytes and 67 draws to 19,044 triangles, 567,680 bytes and 69 draws. Texture ceiling remains 1024 px. Roadster and Riftfin GLBs retained their original bytes.
+- [x] Captured and reviewed Roadster and Crimson GT closed and open in the built Chrome WebGL Garage at 1440×900, 390×844 and 844×390. All three capture cases passed with the High GLB verified on desktop and Low GLB on the phone viewports. Images are in `.artifacts/garage-doors/lod-captures/`. The GT's shut line is partly interrupted under the closed side lighting and needs another close surface review.
+- [x] The production build and focused Crimson GT, shared-door and module-size tests passed. The catalog guard passes Roadster and Crimson GT in both LODs. Its two Riftfin cases were RED here and are GREEN below (6/6).
+- [x] The existing Crimson GT Chrome scene regression passed on retry and inspected the hinge rotation. The Roadster dev-server case timed out before mounting on both attempts. The built Chrome captures exercised the Roadster open and close action at all three sizes.
+- [x] Riftfin T2 doors (built on the merged `feature/riftfin-t2-car` body). `assets-src/cars/riftfin-t2/build.py` splits the shell into sibling root meshes `body` (paint), `body_trim` and `glass_canopy`, adds modelled shut lines and a flush pull per side (`door_handle_l/r`), and shares its aperture and hinge with `src/roadster-door-aperture.ts` through `assets-src/cars/riftfin-t2/door-fit.json`. The leaf is cut from the real body and glass triangles; hinge at the front edge, outward swing, independent sides. `hasDoors` is now true for every car. RED→GREEN: `tests/garage-door-contract.test.js` 2 Riftfin cases failed on "must expose the Garage door switch", now 6/6; `tests/front-hinged-doors.test.js` is new and sweeps the full travel (20 steps) against the shell and the four tyres in world space, and checks both LODs.
+- [x] Riftfin T2 numbers, High: 41,932 → 42,568 triangles (+636), 151,484 → 159,528 B (+8,044), 23 → 25 draws. Low: 21,818 → 22,454 triangles (+636), 98,872 → 106,724 B (+7,852), 23 → 25 draws. Texture ceiling unchanged (no textures). Environment: LOCAL-NODE `check-glb.mjs` counts, not GPU time. Roadster and Crimson GT GLB bytes are unchanged.
+- [x] Real WebGL (LOCAL-CHROME, built bundle): Riftfin closed and open at 1440×900 (High), 390×844 and 844×390 (Low), `tests/garage-roadster-doors-browser.spec.js` "Riftfin Studio door captures" 3/3. Images in `.artifacts/garage-doors/production-captures/riftfin-t2-*`. Inspected: the front-hinged door clears the front wheel and fender at full travel, the shut lines and pull move with the door, the Doors switch shows and toggles.
+- [x] Cyan Widebody GT uses its own front-hinge fit, shut lines and moving pulls in both packaged LODs. The unchanged catalog guard failed both Cyan cases before the fix and passed all eight after it. The focused model, full-travel clearance and module-size checks passed 28/28.
+- [x] Built Chrome Garage captures confirm the Cyan GT shut line, handle, open panel and exposed cabin at 1440×900 (High), 390×844 (Low) and 844×390 (Low). All three capture scenarios passed. Images are in `.artifacts/garage-doors/cyan-push-verification/`.
+- [ ] No mirrors exist in the shipped Riftfin GLB, so mirror clearance is not applicable; adding mirrors is a separate model change. `body_trim` carries no faces in the door aperture, so it has no door leaf.
+- [ ] Open finding (not fixed, Garage UI code untouched): on an owned car, the first Doors click is ignored after another car's door open/close cycle in the same Studio session (reproduced on Crimson GT as well as Riftfin; the second click works). The Riftfin capture test therefore selects Riftfin first.
+- [ ] Complete catalog-wide GREEN and `make verify`. Exact-commit GitHub CI requires a later authorized push.
 
 # World Tour 著色器與燈塔可見性（2026-12-10）
 
@@ -53,11 +86,13 @@
   - [ ] 首次切入東京與實機效能驗收。
 - [x] 賽前動畫播完或跳過後，才顯示、播放完整 3、2、1 倒數。支援觸控／點擊任意處、Esc／空白鍵，以及「設定 → 顯示」一律跳過。
   - [x] 第 17 鏡從真實起跑格的車頭外側取景，窄幅沿賽道前移，不跨越護欄；五種 Chromium 模擬版面（含書本式與桌上式折疊）均驗證實際畫面及跳過後的第 3 秒倒數。
+  - [x] 第 16–19 鏡重導為一段 3 秒連續鏡頭：空拍、車頭外側中景、車尾外側輪胎與排氣近景，再升入玩家自己的行駛視角；只保留空拍接地面的一次光影銜接，最後一格等於實際行駛鏡頭。載入畫面、暫停後重新開始、再賽一次及換賽道都從影片第一格開始，其間不出現普通追車鏡頭、駕駛 HUD 或觸控控制；折疊裝置的空拍與近景留在場景窗格內。`tests/cinematic-race-films.test.js` 13 項與 `tests/race-film-handoff-browser.spec.js` 7 項（六種 Chromium 模擬版面）皆先失敗再通過；Coast、Tokyo、Neon、Alpine 各六種版面的實際 WebGL 畫面已擷取並抽樣檢視。這不等同實機或畫格率驗收。
 - [x] 開場換景與賽前遠近鏡使用短幅光影銜接，仍只渲染實際遊戲場景、不干擾跳過與倒數。
   - [x] 低畫格率如果剛好跨過整段過光，下一張已繪製畫面保留短而較淡的光影尾段，不增加渲染或延後倒數。Coast→Tokyo 和起跑格兩個斷點皆先重現失敗再修正。
   - [x] 開場可在畫面任意處點擊／輕觸，或用 Esc／空白鍵跳過；中英提示依輸入方式切換。桌面滑鼠、繁中手機觸控及設定重播後以空白鍵跳過，皆驗證回首頁焦點且不誤觸開賽。
 - [x] 完賽後以呈現時鐘播放終點鏡頭，提供「查看結算」即時略過，不改官方計時、名次、物理、獎勵和存檔。
   - [x] 終點由行駛視角接到車身側後方，正常播完保留同一鏡頭當結算背景；手機與折疊使用獨立安全構圖，略過／減少動態不保留電影鏡頭。
+  - [x] 第 20–21 鏡在所有版面都由行駛視角緩出（窄幅與折疊不再硬切）：低角度掠過後輪、升到車側，再收到結算背後的車尾側後方定格。鏡頭取靠路中央的一側並在過線時鎖定，不跨越護欄；第一名收鏡略高、略廣，其餘名次平視較近，只讀取名次，不改計時、名次與獎勵。單元測試先失敗再通過；Coast、Tokyo、Neon、Alpine 各六種版面的實際 WebGL 畫面已擷取並抽樣檢視。這不等同實機驗收。
   - [x] 結算直接進入獎勵車庫使用車庫鏡頭；原本的返回首頁及重試互不影響。真實 Vantaire GT 解鎖在一般與減少動態下均重驗通過。
 - [x] 車庫進出、換車、套用賽道及回大廳使用短幅即時鏡頭；返回模式／賽道選單時依畫面尺寸做方向性轉場，保留原控制焦點及下載流程。
 - [x] 車庫檢視、車漆、特效和返回車庫清單共用現有即時場景與短幅鏡頭；保留返回焦點。
@@ -694,7 +729,8 @@ Owner (zh-TW): 「請根據參考圖 對於路邊一般的建築進行更細緻�
 - [x] Performance, LOCAL-CHROME, 390x844 DPR 3, `scripts/thermal-baseline.mjs neon`, ABAB 3 runs per side, base `556d765a` vs `d89a502c`: draws unchanged (racing 302-303, Home 251), triangles +4.3-4.7% (racing ~274k → ~286k), 60 fps both; GPU frame per-run medians racing 3.71 → 4.20 ms (+0.49 ms; runs 4.41/3.71/3.69 vs 4.02/4.20/4.25), Home 3.68 → 3.60 ms. The racing GPU cost is the added triangles, the owner-requested fidelity; noisy shared host, re-measure on a physical device before release.
 - [x] Real WebGL captures, High, station 1000 m and the Home track preview, desktop 1280x720, phone portrait 390x844 and landscape 844x390 (before = base worktree, after = this branch): street-level change is the canopy band and ledge lines on the podiums; the Home preview keeps the Neon landmark.
 - [x] Checks: `node --test` focused (neon-*, model-manifest, prop-reuse, module-size) 203/203; typecheck pass; `pnpm test` 5190 pass + 1 timing flake (`model-asset-loader` "slow GLB times out", load average 100+) that passes 3/3 alone; Neon browser specs pass after the load dropped. `make verify` (7.1 h, load 65-115 from four parallel sessions) ended red on load timeouts: 31/32 re-run specs pass, the remaining one (`showcase-camera-actions-parity` 844x390) fails on origin `556d765a` too, not this change.
-- [ ] Follow-up (Session A / later): the far `skyline_tower_*` props and the Low procedural boxes are not part of this pass. The tower sun ledges (dark steel on dark glass) read faintly; a lighter cell would need atlas room (98.2% full).
+- [ ] Follow-up (Session A / later): the far `skyline_tower_*` props and the Low procedural boxes are not part of this pass.
+- [x] Tower sun ledges read in the game (owner, 2026-12-11): `LEDGE` faces moved from `steel_dark` to the existing `lamp_warm` swatch, a warm lit floor line (frame 03); no new cell, GLB 10,740 triangles and 47 draws unchanged. `steel_light` was tried first and changed 29 pixels of a tower view (a metal mirrors the night sky). Guard: `tests/neon-roadside-detail.test.js` (*sun ledges face the street as warm lit floor lines*), RED on the previous GLB. Real WebGL High captures at 1000 m and 9250 m (desktop, phone portrait and landscape): the lines show on both glass towers with a soft bloom, no blow-out.
 
 # Neon rooftop support (2026-11-25)
 
@@ -7865,3 +7901,11 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] 375px 的中文長提示曾把錶面撐寬並上移 16.5 CSS px。固定窄版儀表寬度，並在 359px 以下為英文 AUTO 提示預留第三行。實際中英文文案在 320×568、375×667、390×844 與 844×390 切換時，錶面的垂直位置皆不變。
 - [x] Chrome WebGL 賽道與模式矩陣涵蓋 10 條經典賽道、6 條開發預覽賽道、11 個其他模式或每日挑戰，桌面及手機直向、橫向的儀表穩定性檢查通過。
 - [ ] 完整 `make verify`、此提交的 GitHub `quality-gate` 和手機實機。
+
+## Cyan Widebody GT — feature/cyan-widebody-gt
+
+Original graphite/cyan GT concept: select an independent car in Garage, preserve all existing cars, use one shared race model and four correctly placed rear exhaust VFX anchors.
+
+- [x] Reference, Blender source, high/low GLB and actual offline rear-quarter preview.
+- [x] Structural GLB checks and deterministic regression tests for catalogue access, rig pivots, four outlets, tail lamps and LOD budget.
+- [ ] Full local verification and exact-HEAD quality-gate; actual desktop/mobile WebGL captures, cross-track clearance and owner art sign-off. No merge or deployment.

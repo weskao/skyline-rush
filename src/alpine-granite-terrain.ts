@@ -40,9 +40,10 @@ const litTriangle = (a: Point,b: Point,c: Point) => {
 
 /** Lay quarried granite into the existing uphill mesh, not over the road. */
 export function styleAlpineTerrain(vertices: number[], triangles: number[],
-  start: number, end: number, side: number, low: boolean) {
+  start: number, end: number, side: number, low: boolean, medium = false) {
   const colors = fillMountainColors(start,end,side,vertices.length/12);
-  const grid = low ? 4 : 3;
+  // Medium keeps the silhouette and three courses; wider blocks reduce only cladding geometry.
+  const grid = low ? 4 : medium ? 6 : 3;
   const courses = low ? 2 : 3;
   const frames = new Map<number, ReturnType<typeof trackFrame>>();
   const row = (s: number, lead: number, tail: number, rise: number, lateral: number) => {

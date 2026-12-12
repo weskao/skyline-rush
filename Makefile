@@ -2,7 +2,7 @@
 PNPM := pnpm
 .DEFAULT_GOAL := dev
 
-.PHONY: build help setup dev dev-diag dev-unlocked dev-feature test-unlocked phone phone-diag phone-unlocked perf perf-modes perf-phone run verify deploy deploy-netlify stop-old-dev reclaim-dev-port
+.PHONY: build help setup dev dev-diag dev-unlocked dev-feature test-unlocked phone phone-diag phone-unlocked perf perf-modes perf-phone run verify deploy publish-github publish-vercel deploy-netlify stop-old-dev reclaim-dev-port
 
 # Dev servers run inside local Auth/Firestore emulators: Google sign-in uses fake accounts and never
 # touches production saves. VITE_FIREBASE_EMULATOR points the page at them; Ctrl+C stops both.
@@ -132,9 +132,15 @@ verify: node_modules ## `make verify`: type checks, units, production build, bro
 help: ## `make help`: list these commands
 	@awk -F':.*## ' '/^[a-z-]+:.*## /{printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-# Requires an authenticated GitHub CLI; CI checks the pushed main branch before publishing.
-deploy: ## `make deploy`: trigger CI checks and GitHub Pages deployment of remote main
-	gh workflow run ci.yml --ref main
+# CI checks remote main or the specified release tag before publishing.
+RELEASE_REF ?= main
+deploy: publish-vercel ## Publish to Vercel (default)
+
+publish-vercel: ## Publish remote main (or RELEASE_REF=vX.Y.Z) to Vercel
+	gh workflow run ci.yml --ref "$(RELEASE_REF)" -f platform=vercel
+
+publish-github: ## Publish remote main (or RELEASE_REF=vX.Y.Z) to GitHub Pages
+	gh workflow run ci.yml --ref "$(RELEASE_REF)" -f platform=github-pages
 
 # Deploys the current checkout straight from this Mac; needs `pnpm dlx netlify-cli login` once per machine.
 # GARAGE_VFX_RELEASE_MODE and VITE_WAVE3_FIRESTORE_PREVIEW match the Pages deploy pins in ci.yml. The site has Netlify visitor access protection

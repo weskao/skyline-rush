@@ -885,9 +885,9 @@ const visibleBounds = page => page.locator('#touch-controls button, .touch-pad, 
   }));
 
 // Drag 30px right inside the pad, let the bank settle, return |--flight-bank|, then lift the finger (race already running).
-const dragBank = async (page, send) => {
+const dragBank = async (page, send, lock) => {
   await slideFrom(send, await centerOf(page.locator('.touch-pad'), 0.3), 30, 0);
-  await page.waitForTimeout(500);
+  await expect.poll(async () => Math.abs(await bank(page))).toBeCloseTo(30 * 5 / lock, 1);
   const value = Math.abs(await bank(page));
   await send('touchEnd');
   return value;
@@ -1049,7 +1049,7 @@ for (const sizes of [[[390, 844], [320, 740]], [[844, 390]]]) {
         expect(await savedControls(page)).toMatchObject({ fullLock: lock });
         await page.getByRole('button', { name: 'Start race' }).tap();
         await expect(page.locator('#race-status')).toHaveText('RACING');
-        await eachSize(page, async (width, height, size) => { (measured[size] ??= {})[lock] = await dragBank(page, send); });
+        await eachSize(page, async (width, height, size) => { (measured[size] ??= {})[lock] = await dragBank(page, send, lock); });
       }
       for (const [size, bySize] of Object.entries(measured)) {
         expect(bySize[80], `${size} Low still steers`).toBeGreaterThan(0.5);

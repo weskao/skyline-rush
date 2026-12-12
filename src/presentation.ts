@@ -16,6 +16,8 @@ interface PresentationState {
   finishCameraMs: number | null;
   finishBackdropMs: number | null;
   preRaceCameraMs: number | null;
+  /** The film owns the screen: false while a loader still covers its warm-up frame. */
+  preRaceFilm: boolean;
   count: number;
   goPush: number;
   halfway: HalfwayCue | null;
@@ -37,15 +39,18 @@ export function createPresentation(onHalfway?: (cue: HalfwayCue | null, leaving:
   let finish = 0, finishTravel = 0, finishClearance = 0, finishMode: 'legacy' | 'cinematic' | 'skipped' = 'legacy';
   let submittedFinishMs: number | null = null;
   let go = 1;
-  const state: PresentationState = { results: false, finishDistance: 0, finishProgress: 0, finishCameraMs: null, finishBackdropMs: null, preRaceCameraMs: null, count: 0, goPush: 0, halfway: null, halfwayStarted: false };
+  const state: PresentationState = { results: false, finishDistance: 0, finishProgress: 0, finishCameraMs: null, finishBackdropMs: null, preRaceCameraMs: null, preRaceFilm: false, count: 0, goPush: 0, halfway: null, halfwayStarted: false };
+  const showFilm = (visible: boolean) => { state.preRaceFilm = visible; cinematic.showPreludeSkip?.(visible); };
   return {
     beforeCountdown(race: CinematicRaceClock, elapsed: number, calm: boolean, waiting: boolean) {
       state.preRaceCameraMs = prelude.frame(race, elapsed, !calm && !!cinematic.racePrelude?.(), waiting);
-      cinematic.showPreludeSkip?.(state.preRaceCameraMs !== null);
+      showFilm(state.preRaceCameraMs !== null && !waiting);
       // A draw can clear readiness later in this same frame, before the prelude has been offered.
       return waiting || prelude.hold;
     },
+    // Only a submitted frame reaches here: the film's first frame takes the screen in the task that drew it.
     afterDraw() {
+      if (state.preRaceCameraMs !== null) showFilm(true);
       cinematic.showPreludeLight?.(preludeCut(state.preRaceCameraMs));
       if (state.finishCameraMs !== null) submittedFinishMs = state.finishCameraMs;
     },

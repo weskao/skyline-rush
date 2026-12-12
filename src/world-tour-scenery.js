@@ -141,12 +141,11 @@ export function clearOfRoad(item, clearance=ROAD_CLEARANCE) {
   const reach = item.side === 1 ? -Math.min(...parts.map(b => b.min.x)) : Math.max(...parts.map(b => b.max.x));
   return { ...item, offset: Math.max(item.offset, clearance + reach * item.size) };
 }
-
 const GEO = {
   box:new THREE.BoxGeometry(1,1,1),
   rod:new THREE.CylinderGeometry(1,1,1,8),
   rock:new THREE.IcosahedronGeometry(1,1),
-  orb:new THREE.SphereGeometry(1,10,8),
+  orb:new THREE.SphereGeometry(1,10,8), alpineOrb:new THREE.SphereGeometry(1,10,4), // same poles/equator
   roof:new THREE.ConeGeometry(1,1,5),
   torus:new THREE.TorusGeometry(1,.13,5,24),
 };
@@ -167,7 +166,7 @@ export function createSceneryKit() {
   /** @type {THREE.Group | undefined} */
   let coastalSeaWall;
   const R=(g,c,x,y,z,r,h)=>add(g,'rod',c,x,y,z,r,h,r);
-  const S=(g,c,x,y,z,r)=>add(g,'orb',c,x,y,z,r,r,r);
+  const S=(g,c,x,y,z,r,geo='orb')=>add(g,geo,c,x,y,z,r,r,r);
   const P=(g,c,x,y,z,r,h)=>add(g,'roof',c,x,y,z,r,h,r);
   const STONE='#66695f', CREAM='#c6c0ad', DARK='#303a41', WOOD='#806a52', LIGHT='#b8b0a1';
   const roof=(g,c,w,h,z=0)=>{B(g,c,0,h,z,w,1.6,w*.56);P(g,c,0,h+2,z,w*.58,4);};
@@ -243,15 +242,15 @@ export function createSceneryKit() {
     pine(g){R(g,'#554b3c',0,5,0,1.4,10);
       for(const [y,r,h] of [[9,5,11],[14,4,10],[18,3.1,9]])P(g,'#35574b',0,y,0,r,h);
     },
-    'rock-cut'(g){for(const [x,r,h] of [[-6,8,18],[0,10,24],[6,7,14]])S(g,'#6d7168',x,h*.5,0,r);
+    'rock-cut'(g){for(const [x,r,h] of [[-6,8,18],[0,10,24],[6,7,14]])S(g,'#6d7168',x,h*.5,0,r,'alpineOrb');
       B(g,'#51574e',0,1,4,23,2,4);
     },
     'rail-track'(g){for(const x of [-3,3])B(g,'#767a76',x,.6,0,.28,.3,38);
       for(let z=-16;z<=16;z+=4)B(g,'#62574b',0,.3,z,8,.5,1.5);
-      R(g,'#666967',-7,3,-11,.4,6);S(g,'#b5a17e',-7,6,-11,.8);
+      R(g,'#666967',-7,3,-11,.4,6);S(g,'#b5a17e',-7,6,-11,.8,'alpineOrb');
     },
     signal(g){R(g,'#4d5150',0,5,0,.45,10);B(g,'#393f3c',0,10,0,2,4,1.5);
-      S(g,'#ad554b',0,10.9,1,.6);S(g,'#6e996d',0,9,1,.6);
+      S(g,'#ad554b',0,10.9,1,.6,'alpineOrb');S(g,'#6e996d',0,9,1,.6,'alpineOrb');
       B(g,'#85857b',0,.6,0,2.2,1.2,2);
     },
     'maintenance-hut'(g){B(g,'#8b8374',0,4,0,13,8,10);roof(g,'#4f605a',15,9);
@@ -348,7 +347,7 @@ export function createSceneryKit() {
   }
   // Absolute distance noise keeps sculpted terrain continuous across chunks.
   /** @param {import('./tokyo-streets.ts').TokyoStreetQuality | null} [streets] */
-  function terrain(trackId,chunk,low=false,endless=false,streets=null){
+  function terrain(trackId,chunk,low=false,endless=false,streets=null,level='high'){
     if(trackId==='cosmic')return createCosmicDockingRail(chunk*SCENERY_CHUNK_METRES,
       endless?(chunk+1)*SCENERY_CHUNK_METRES:Math.min((chunk+1)*SCENERY_CHUNK_METRES,RACE_TRACKS.cosmic.length),low,material('#fafbff'));
     if(!['alpine','coastal','tokyo'].includes(trackId))return null;
@@ -381,7 +380,7 @@ export function createSceneryKit() {
       }
       const geometry=new THREE.BufferGeometry();
       geometry.userData.baseTerrainVertices=vertices.length/3;
-      if(trackId==='alpine')geometry.setAttribute('color',styleAlpineTerrain(vertices,index,start,end,side,low));
+      if(trackId==='alpine')geometry.setAttribute('color',styleAlpineTerrain(vertices,index,start,end,side,low,level==='medium'));
       if(trackId==='coastal')geometry.setAttribute('color',coastalHeadlandTints(start,end,side,strips+1));
       geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
       geometry.setIndex(index);

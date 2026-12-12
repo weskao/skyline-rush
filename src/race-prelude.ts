@@ -32,7 +32,9 @@ export function createRacePrelude() {
         active = false; done = hold = true;
         return null;
       }
-      if (done || (waiting && !active)) return null;
+      if (done) return null;
+      // The frame that warms the grid is already the film's first frame; its clock starts once that frame is on screen.
+      if (waiting && !active) return 0;
       hold = true;
       if (!active) { active = true; return 0; }
       const step = Number.isFinite(dt) ? Math.max(0, dt) * 1000 : 0;

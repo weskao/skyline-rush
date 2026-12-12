@@ -93,9 +93,9 @@ test('desktop Cars keeps the live showroom between Home’s top navigation and t
       expect(nav.width).toBeGreaterThanOrEqual(dock.width - 24);
       expect(row.y).toBeGreaterThanOrEqual(nav.y + nav.height);
     }
-    expect(row.y + row.height).toBeLessThanOrEqual(dock.y + dock.height);
+    expect(row.y + row.height, stage + ' car row is inside the dock').toBeLessThanOrEqual(dock.y + dock.height);
     measures[stage] = { box, dock, nav, row };
-    for (const id of ['roadster', 'crimson-gt', 'riftfin-t2']) {
+    for (const id of ['roadster', 'crimson-gt', 'riftfin-t2', 'cyan-widebody-gt']) {
       await expect(garage.locator(`[data-car="${id}"]`)).toBeInViewport({ ratio: .99 });
     }
     await expect(selectSection('paints')).toBeInViewport({ ratio: .99 });
@@ -125,6 +125,13 @@ test('desktop Cars keeps the live showroom between Home’s top navigation and t
   await selectSection('cars').click();
   await expect(cars).toBeInViewport();
   await expect(garage.locator('canvas')).toHaveCount(1);
+
+  // At the desktop dock breakpoint the car art must still leave space for labels and both 44px trial actions.
+  await page.setViewportSize({ width: 1200, height: 760 });
+  for (const control of await garage.locator('.garage-car-options > button, [data-car-trial]').all()) {
+    await expect(control).toBeInViewport({ ratio: .99 });
+    expect((await control.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  }
 
   await writeFile(info.outputPath('garage-desktop-geometry.json'), JSON.stringify({
     viewport: { width: 1440, height: 900 },
