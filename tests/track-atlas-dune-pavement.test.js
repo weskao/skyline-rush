@@ -25,16 +25,33 @@ test('Dune weathered pavement has a continuous phase and still draws one drivabl
     const on=shader(), off=shader();
     pa.material.onBeforeCompile(on);
     assert.ok(on.uniforms.atlasRoadPaintStrength.value>0);
-    assert.match(on.fragmentShader,/atlasPaintedDash/);
+    assert.match(on.fragmentShader,/atlasPaintedCenter/);
     assert.equal(sand.geometry.getAttribute('uv'),undefined);
     const geometry=pa.geometry;
     a.update(0,'low',false);
     pa.material.onBeforeCompile(off);
-    assert.doesNotMatch(off.fragmentShader,/atlasPaintedDash/);
+    assert.doesNotMatch(off.fragmentShader,/atlasPaintedCenter/);
     assert.equal(pa.geometry,geometry);
     a.update(1,'high',false);
     const back=shader();pa.material.onBeforeCompile(back);
-    assert.match(back.fragmentShader,/atlasPaintedDash/);
+    assert.match(back.fragmentShader,/atlasPaintedCenter/);
     assert.equal(a.group.children.filter(x=>x.name==='Dune road').length,1);
   }finally{a.dispose();b.dispose();untouched.dispose();}
+});
+
+
+test('Dune reference paint has paired center lines and anti-aliased edges without additional road geometry',()=>{
+  const course='rock-gate-descent', high=build(course,0,127,'high'), low=build(course,0,127,'low');
+  const shape=(node)=>[Array.from(node.geometry.getAttribute('position').array),Array.from(node.geometry.index.array)];
+  try{
+    const highRoad=road(high),lowRoad=road(low), on=shader(),off=shader();
+    highRoad.material.onBeforeCompile(on);
+    lowRoad.material.onBeforeCompile(off);
+    assert.deepEqual(shape(highRoad),shape(lowRoad),'paint is the same physical ribbon');
+    assert.match(on.fragmentShader,/abs\(atlasStripe\s*-\s*\.012\)/,'reference has a pair of parallel center lines');
+    assert.match(on.fragmentShader,/fwidth\(vAtlasRoadUV\.x\)/,'fade or filter projected subpixel paint');
+    assert.match(on.fragmentShader,/atlasPaintedEdge/);
+    assert.doesNotMatch(off.fragmentShader,/atlasPaintedEdge/);
+    assert.equal(high.group.children.filter(x=>x.name==='Dune road').length,1);
+  }finally{high.dispose();low.dispose();}
 });

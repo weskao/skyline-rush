@@ -212,13 +212,17 @@ if (atlasRoadPaintStrength > 0.0) {
   vec2 atlasPebbleCell = vAtlasRoadUV * vec2(960.,670.);
   float atlasGritClamp = 1.-smoothstep(.48,1.4,max(fwidth(atlasPebbleCell.x),fwidth(atlasPebbleCell.y)));
   diffuseColor.rgb *= 1. + .16*(atlasGrain(floor(atlasPebbleCell))-.5)*atlasGritClamp;
+  // Chalk pairs and verge lines in the Dune art board. Fade the stripes
+  // before they merge below a pixel without widening the road.
   float atlasStripe = abs(atlasUV.x-.5);
-  float atlasPaintedDash = (1.-smoothstep(.002,.0055,atlasStripe))
-    * smoothstep(.17,.20,atlasUV.y) * (1.-smoothstep(.42,.47,atlasUV.y));
-  float atlasPaintedEdge = (1.-smoothstep(.002,.005,abs(atlasStripe-.462)));
-  float atlasWear = .73 + .33 * atlasCoarse + .21 * atlasFine;
-  float atlasPaint = atlasRoadPaintStrength * atlasWear * max(atlasPaintedDash,atlasPaintedEdge*.78);
-  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.57,.49,.37),atlasPaint);
+  float atlasPaintPixel = fwidth(vAtlasRoadUV.x);
+  float atlasPaintAA = clamp(atlasPaintPixel * .55,.0004,.006);
+  float atlasPaintedCenter = 1.-smoothstep(.0028,.0028+atlasPaintAA,abs(atlasStripe-.012));
+  float atlasPaintedEdge = 1.-smoothstep(.0038,.0038+atlasPaintAA,abs(atlasStripe-.462));
+  float atlasWear = .81 + .25 * atlasCoarse + .16 * atlasFine;
+  float atlasPaint = atlasRoadPaintStrength * atlasWear *
+    max(atlasPaintedCenter,atlasPaintedEdge*.81) * (1.-smoothstep(.007,.025,atlasPaintPixel));
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.65,.59,.49),atlasPaint);
 }
 `;
 
@@ -268,7 +272,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v12';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v13';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;
