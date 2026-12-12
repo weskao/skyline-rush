@@ -1,5 +1,12 @@
 import { MathUtils } from 'three';
 
+export function cosmicRunoutHorizonY(id:string,endless:boolean,distance:number){
+  // The original fixed foreground is -6 m. The existing orbital deck
+  // descends 29 m below the finish over its 1.5 km drawn continuation.
+  if(id!=='cosmic'||endless||!Number.isFinite(distance))return -6;
+  return -6-30*MathUtils.smoothstep(distance,9750,10000);
+}
+
 export function cosmicFlightDustMix(id:string,preset:string,endless:boolean,quality:string,distance:number){
   if(id!=='cosmic'||preset!=='track'||endless||quality==='low'||!Number.isFinite(distance))return 0;
   return MathUtils.smoothstep(distance,3410,3570)*(1-MathUtils.smoothstep(distance,4830,5000));
