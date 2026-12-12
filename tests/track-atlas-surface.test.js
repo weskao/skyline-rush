@@ -177,3 +177,23 @@ test('lakeshore ice only compresses the strongest direct sheen in the first Auro
   assert.doesNotMatch(low.fragmentShader,/atlasLakeIceGlare/);
  }finally{mat.dispose();}
 });
+
+
+test('Aurora gallery spill follows the existing amber bay windows and does not add or reflect a physical light',()=>{
+ const mat=new MeshStandardMaterial();
+ try{
+  const f=shader();f.fragmentShader+='\n#include <emissivemap_fragment>';
+  setAtlasRoadSurface(mat,'aurora','high',-1,4224);mat.onBeforeCompile(f,undefined);
+  assert.match(f.fragmentShader,/float\s+auroraGalleryFrom\s*=\s*4060\.0/);
+  assert.match(f.fragmentShader,/float\s+auroraGalleryTo\s*=\s*4440\.0/);
+  assert.match(f.fragmentShader,/min\(auroraBayStart\s*\+\s*auroraGallerySpacing,\s*auroraGalleryTo\)/,
+   'the last partial bay uses its real center');
+  assert.match(f.fragmentShader,/fwidth\(station\)/);
+  assert.match(f.fragmentShader,/auroraGallerySpill\s*=.*atlasUV\.x/s);
+  assert.match(f.fragmentShader,/totalEmissiveRadiance\s*\+=.*auroraGallerySpill/);
+  assert.equal(mat.map,null);assert.equal(mat.transparent,false);
+  setAtlasRoadSurface(mat,'aurora','low',-1,4224);
+  const low=shader();mat.onBeforeCompile(low,undefined);
+  assert.doesNotMatch(low.fragmentShader,/auroraGallerySpill/);
+ }finally{mat.dispose();}
+});

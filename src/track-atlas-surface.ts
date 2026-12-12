@@ -2,6 +2,7 @@ import { Color, Vector2, Vector4, type MeshStandardMaterial } from 'three';
 import type { VfxQuality } from './vfx-settings.ts';
 import { ROAD_UV_METRES, ROAD_UV_PERIOD } from './geometry.ts';
 import { CLASSIC_BEACON_SPACING_M } from './classic-gap-furniture.ts';
+import { AURORA_GALLERY_BAYS } from './aurora-gallery.ts';
 import { RACE_TRACKS } from './race-tracks.ts';
 import { COSMIC_DOCK_STATIONS, COSMIC_DOCK_LAMPS } from './cosmic-docking-layout.ts';
 
@@ -88,6 +89,7 @@ float atlasBlackIce = 0.;
 float atlasLakeIceGlare = 0.;
 float atlasIceScratch = 0.;
 float atlasRoadAmber = 0.;
+float auroraGallerySpill = 0.;
 if (atlasRoadIceOrigin.y > .5) {
   // This branch is uniform across the road; take derivatives before the sector mask.
   float iceScratchCell = atlasUV.x*76.;
@@ -123,6 +125,20 @@ if (atlasRoadIceOrigin.y > .5) {
   float reflectorStreak = (1.-smoothstep(1.0,6.2+reflectorBlur,abs(reflectorAlong+1.35)))
     * (1.-smoothstep(.55,1.8,reflectorBlur));
   atlasRoadAmber = reflectorStreak*reflectorRim*(.09+.43*atlasBlackIce)*(.88+.24*atlasFine);
+  const float auroraGalleryFrom=${AURORA_GALLERY_BAYS.from.toFixed(1)};
+  const float auroraGalleryTo=${AURORA_GALLERY_BAYS.to.toFixed(1)};
+  const float auroraGallerySpacing=${AURORA_GALLERY_BAYS.spacing.toFixed(1)};
+  float auroraGalleryAA=clamp(fwidth(station),.05,2.);
+  float auroraGalleryMask=smoothstep(0.,7.,min(station-auroraGalleryFrom,auroraGalleryTo-station));
+  if(auroraGalleryMask > 0.) {
+    float auroraBayStart=auroraGalleryFrom+auroraGallerySpacing*floor((station-auroraGalleryFrom)/auroraGallerySpacing);
+    float auroraBayEnd=min(auroraBayStart + auroraGallerySpacing, auroraGalleryTo);
+    float auroraLampDistance=abs(station-(auroraBayStart+auroraBayEnd)*.5);
+    float auroraLampPool=(1.-smoothstep(1.5,8.+auroraGalleryAA,auroraLampDistance)) *
+      (1.-smoothstep(.9,2.,auroraGalleryAA));
+    auroraGallerySpill=auroraGalleryMask*auroraLampPool*smoothstep(.72,.97,atlasUV.x)*(.86+.24*atlasFine);
+    diffuseColor.rgb+=vec3(.052,.024,.008)*auroraGallerySpill;
+  }
 }
 float orbitalPlateGloss = 0.;
 float orbitalPlateLight = 0.;
@@ -274,7 +290,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v14';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v15';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;
@@ -289,7 +305,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
     shader.uniforms.atlasRoadIceRanges = { value: auroraIceRanges };
     shader.vertexShader = 'varying vec2 vAtlasRoadUV;\n' + shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvAtlasRoadUV = uv;');
     shader.fragmentShader = roadNoise + shader.fragmentShader.replace('#include <color_fragment>',roadColor)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(.24,.102,.024)*atlasRoadAmber; totalEmissiveRadiance += vec3(.032,.010,.062)*orbitalPlateLight; totalEmissiveRadiance += vec3(.061,.024,.008)*orbitalDockGlint; totalEmissiveRadiance += vec3(.083,.038,.14)*hyperdriveGlint;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(.24,.102,.024)*atlasRoadAmber; totalEmissiveRadiance += vec3(.065,.030,.009)*auroraGallerySpill; totalEmissiveRadiance += vec3(.032,.010,.062)*orbitalPlateLight; totalEmissiveRadiance += vec3(.061,.024,.008)*orbitalDockGlint; totalEmissiveRadiance += vec3(.083,.038,.14)*hyperdriveGlint;')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         if (atlasLakeIceGlare > 0.0) {
           // Preserve the lake's weak highlights and lamp cues. Only compressed

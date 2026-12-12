@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { ClassicRoad } from './classic-road-routes.ts';
 
-const FROM=4060, TO=4440, BAY=24;
+export const AURORA_GALLERY_BAYS={from:4060,to:4440,spacing:24} as const;
+const {from:FROM,to:TO,spacing:BAY}=AURORA_GALLERY_BAYS;
 export const AURORA_GALLERY_NAME='Aurora side avalanche gallery';
 const CONCRETE=new THREE.Color('#6d7581'), WET_CONCRETE=new THREE.Color('#444e5a');
 const DARK=new THREE.Color('#313a49'), EAVE=new THREE.Color('#4d525e');
