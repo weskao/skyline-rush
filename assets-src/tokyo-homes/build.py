@@ -13,6 +13,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "tokyo-afterdark")]
 
 from kit_geometry import Piece, delivery_materials
 from homes import apartment, flat, kominka, shed
+from japanese import japanese_house
 from yard import alley_lane, garden_hedge, garden_maple, garden_pine, wall_block, wall_board, wall_gate
 
 HOMES = {"home_kominka": kominka, "home_flat": flat, "home_shed": shed, "home_apartment": apartment}
@@ -46,6 +47,8 @@ def build():
         low = min(vertex.co.z for vertex in obj.data.vertices)
         assert obj.data.loop_triangles and -1e-4 <= low <= .05, (name, low)
         print(name, len(obj.data.loop_triangles))
+    japanese_house(output)  # from the jp-house / jp-perimeter masters (jp_masters.py)
+    bpy.data.orphans_purge(do_recursive=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "tokyo-homes.blend"))
 

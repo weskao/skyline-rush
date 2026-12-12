@@ -241,6 +241,22 @@ test('portrait results reparent live details without losing controls or focus on
     onReaderKey({ target: reader, key: 'Tab', stopPropagation: () => intercepted++ });
     onReaderKey({ target: login, key: 'Enter', stopPropagation: () => intercepted++ });
     assert.equal(intercepted, 4);
+    Object.assign(reader, { scrollHeight: 500, clientHeight: 100, scrollTop: 0 });
+    let prevented = 0;
+    const pressReader = (key, modifiers = {}) => onReaderKey({
+      target: reader, key, stopPropagation() {}, preventDefault: () => prevented++, ...modifiers,
+    });
+    pressReader('ArrowDown');
+    assert.equal(reader.scrollTop, 40);
+    pressReader('ArrowUp');
+    assert.equal(reader.scrollTop, 0);
+    pressReader('End');
+    assert.equal(reader.scrollTop, 400);
+    pressReader('Home');
+    assert.equal(reader.scrollTop, 0);
+    pressReader('ArrowDown', { ctrlKey: true });
+    assert.equal(reader.scrollTop, 0);
+    assert.equal(prevented, 4);
     reader.scrollTop = 172;
     controls.focus();
     assert.equal(focused, nodes['next-button']);

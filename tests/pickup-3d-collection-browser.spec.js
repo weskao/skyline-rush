@@ -9,10 +9,9 @@ const expectedModel = process.env.PICKUP_TEST_MODEL;
 async function startRace(page) {
   await page.locator('#start-button').click();
   if (await page.locator('#tutorial-exit').isVisible()) await page.locator('#tutorial-exit').click();
-  // This spec seeds pickups and tests the renderer. Let the next real game tick start the race.
-  await page.evaluate(() => {
-    if (window.gameplay.race.phase === 'countdown') window.gameplay.race.countdown = 0;
-  });
+  // Wait for the actual grid and prelude to finish before measuring the race renderer.
+  await expect(page.locator('#race-status')).toHaveText(/COUNTDOWN|RACING/);
+  await expect(page.locator('#countdown')).not.toHaveAttribute('data-step', 'loading', { timeout: ciTimeout(15000) });
   await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(10000) });
 }
 // A pickup the player has just taken: the renderer starts that tier's collection effect on its next frame.
