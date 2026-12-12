@@ -35,6 +35,8 @@ const near = (actual, expected, label) => {
   assert.ok(actual, `${label}: node exists`);
   actual.forEach((value, axis) => assert.ok(Math.abs(value - expected[axis]) < 1e-4, `${label} axis ${axis}: ${value} vs ${expected[axis]}`));
 };
+/** The car's body is three meshes (paint `body`, `body_trim`, `glass_canopy`) so each door leaf can be cut from its own; this walks all three. */
+const bodyOf = scene => ({ traverse: visit => ['body', 'body_trim', 'glass_canopy'].forEach(name => scene.getObjectByName(name).traverse(visit)) });
 const shown = async url => {
   const { scene } = await parseGlb(read(url));
   fitToRoadsterSize(scene);
@@ -103,7 +105,7 @@ for (const lod of ['high', 'low']) {
     const { scene } = await parseGlb(read(urls[lod]));
     const materials = root => {
       const found = new Map();
-      scene.getObjectByName(root).traverse(o => { if (o.isMesh) found.set(o.material.name, o.material); });
+      (root === 'body' ? bodyOf(scene) : scene.getObjectByName(root)).traverse(o => { if (o.isMesh) found.set(o.material.name, o.material); });
       return found;
     };
     const body = materials('body');
@@ -140,7 +142,7 @@ for (const lod of ['high', 'low']) {
   test(`riftfin-t2 ${lod} GLB: the painted body surface is smooth (few creased triangle pairs)`, async () => {
     const { scene } = await parseGlb(read(urls[lod]));
     let paint;
-    scene.getObjectByName('body').traverse(o => { if (o.isMesh && o.material.name === 'riftfin_paint') paint = o; });
+    bodyOf(scene).traverse(o => { if (o.isMesh && o.material.name === 'riftfin_paint') paint = o; });
     const share = creasedShare(paint.geometry);
     assert.ok(share < CREASE_LIMIT[lod], `creased share ${share.toFixed(4)} under ${CREASE_LIMIT[lod]}`);
   });
@@ -150,7 +152,7 @@ for (const lod of ['high', 'low']) {
   test(`riftfin-t2 ${lod} GLB: left and right are the same shape, with a fin on each rear shoulder`, async () => {
     const { scene } = await parseGlb(read(urls[lod]));
     scene.updateMatrixWorld(true);
-    const { gap, fins, shoulder } = sideProfile(scene.getObjectByName('body'));
+    const { gap, fins, shoulder } = sideProfile(bodyOf(scene));
     assert.ok(gap < SIDE_GAP[lod], `largest left/right difference of the roof line or the flank: ${gap.toFixed(3)} m under ${SIDE_GAP[lod]}`);
     fins.forEach((fin, i) => assert.ok(fin - shoulder[i] > FIN_RISE, `fin ${i ? 'right' : 'left'} stands ${(fin - shoulder[i]).toFixed(3)} m over its shoulder`));
   });
@@ -159,7 +161,7 @@ for (const lod of ['high', 'low']) {
   test(`riftfin-t2 ${lod} GLB: the canopy glass is a smooth surface, not crumpled`, async () => {
     const { scene } = await parseGlb(read(urls[lod]));
     let glass;
-    scene.getObjectByName('body').traverse(o => { if (o.isMesh && o.material.name === 'riftfin_glass') glass = o; });
+    bodyOf(scene).traverse(o => { if (o.isMesh && o.material.name === 'riftfin_glass') glass = o; });
     scene.updateMatrixWorld(true);
     const { area, rim } = outline(glass);
     assert.ok(area > 1.5 && rim * rim / area < RAGGED, `two whole panes: ${area.toFixed(2)} m2, outline squared over area ${(rim * rim / area).toFixed(1)}`);
@@ -195,7 +197,7 @@ for (const lod of ['high', 'low']) {
 function details(scene) {
   scene.updateMatrixWorld(true);
   const hub = HUBS.wheel_fr, p = new Vector3(), n = new Vector3();
-  const each = (root, material, visit) => scene.getObjectByName(root).traverse(o => {
+  const each = (root, material, visit) => (root === 'body' ? bodyOf(scene) : scene.getObjectByName(root)).traverse(o => {
     if (!o.isMesh || o.material.name !== material) return;
     const pos = o.geometry.getAttribute('position'), nor = o.geometry.getAttribute('normal'), index = o.geometry.index;
     const at = i => p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).clone();
