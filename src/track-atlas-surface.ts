@@ -85,6 +85,7 @@ if (atlasCoastalWetOrigin.y > .5) {
   }
 }
 float atlasBlackIce = 0.;
+float atlasLakeIceGlare = 0.;
 float atlasIceScratch = 0.;
 float atlasRoadAmber = 0.;
 if (atlasRoadIceOrigin.y > .5) {
@@ -97,6 +98,7 @@ if (atlasRoadIceOrigin.y > .5) {
   vec2 glazeSpan = smoothstep(starts,starts+1.5,vec2(station))
     * (1.-smoothstep(ends-1.5,ends,vec2(station)));
   atlasBlackIce = max(glazeSpan.x,glazeSpan.y);
+  atlasLakeIceGlare = glazeSpan.x;
   float glazeGrain = sin(station*.043 + atlasUV.x*13.)*.12 + atlasCoarse*.1;
   float frostRim = smoothstep(.74,.99,abs(atlasUV.x*2.-1.)+glazeGrain);
   // Thin, interrupted traces follow the ribbon rather than repeating every UV tile.
@@ -272,7 +274,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v13';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v14';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;
@@ -288,6 +290,19 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
     shader.vertexShader = 'varying vec2 vAtlasRoadUV;\n' + shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvAtlasRoadUV = uv;');
     shader.fragmentShader = roadNoise + shader.fragmentShader.replace('#include <color_fragment>',roadColor)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(.24,.102,.024)*atlasRoadAmber; totalEmissiveRadiance += vec3(.032,.010,.062)*orbitalPlateLight; totalEmissiveRadiance += vec3(.061,.024,.008)*orbitalDockGlint; totalEmissiveRadiance += vec3(.083,.038,.14)*hyperdriveGlint;')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        if (atlasLakeIceGlare > 0.0) {
+          // Preserve the lake's weak highlights and lamp cues. Only compressed
+          // direct sheen in the first ice sector caused the white roadside patch.
+          float lakeIcePeak=max(reflectedLight.directSpecular.r,
+            max(reflectedLight.directSpecular.g,reflectedLight.directSpecular.b));
+          const float lakeIceKnee=.095;
+          const float lakeIceShoulder=.115;
+          float lakeIceExcess=max(0.0,lakeIcePeak-lakeIceKnee);
+          float lakeIceSoft=min(lakeIcePeak,lakeIceKnee+
+            lakeIceShoulder*lakeIceExcess/(lakeIceShoulder+lakeIceExcess));
+          reflectedLight.directSpecular *= mix(1.0,lakeIceSoft/max(lakeIcePeak,.0001),atlasLakeIceGlare);
+        }`)
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
         roughnessFactor=clamp(roughnessFactor-atlasRoadStyle.w*atlasEdge,0.0,1.0);
         roughnessFactor = mix(roughnessFactor,.68,coastalDampFilm*.94);

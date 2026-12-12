@@ -158,3 +158,22 @@ test('Aurora asphalt shows short alternating amber glints aligned with world-spa
   assert.equal(mat.transparent,false);
  }finally{mat.dispose();}
 });
+
+
+test('lakeshore ice only compresses the strongest direct sheen in the first Aurora glaze sector',()=>{
+ const mat=new MeshStandardMaterial();try{
+  setAtlasRoadSurface(mat,'aurora','high',-1,1120);
+  const f=shader();f.fragmentShader+='\n#include <lights_fragment_end>';
+  mat.onBeforeCompile(f,undefined);
+  assert.match(f.fragmentShader,/atlasLakeIceGlare\s*=\s*glazeSpan\.x/,
+    'only the lakeshore glaze may enter the direct glint limit');
+  assert.match(f.fragmentShader,/float\s+lakeIceExcess\s*=\s*max\(0\.0,\s*lakeIcePeak\s*-\s*lakeIceKnee\)/,
+    'leave weak specular highlights unchanged');
+  assert.match(f.fragmentShader,/reflectedLight\.directSpecular\s*\*=\s*mix/);
+  assert.doesNotMatch(f.fragmentShader,/reflectedLight\.indirectSpecular\s*\*=|reflectedLight\.directDiffuse\s*\*=/);
+  const low=shader();low.fragmentShader+='\n#include <lights_fragment_end>';
+  setAtlasRoadSurface(mat,'aurora','low',-1,1120);
+  mat.onBeforeCompile(low,undefined);
+  assert.doesNotMatch(low.fragmentShader,/atlasLakeIceGlare/);
+ }finally{mat.dispose();}
+});
