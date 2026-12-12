@@ -17,6 +17,20 @@ test('the finite detailed 4.248 km exterior maintenance ring has a real outboard
     assert.ok(installed.material.depthWrite&&!installed.material.transparent);
     const p=installed.geometry.getAttribute('position');
     assert.ok(p.count<=480&&installed.geometry.index.count/3<=240,'keep one small opaque batch');
+    const topBands=[
+      {from:22,to:36,max:3.4},
+      {from:4,to:20,max:4.8},
+      {from:-14,to:2,max:6.2},
+    ];
+    for(const row of topBands) {
+      const heights=[];
+      for(let i=0;i<p.count;i++){
+        const z=p.getZ(i);
+        if(p.getX(i)<-16&&z>=row.from&&z<=row.to)heights.push(p.getY(i));
+      }
+      assert.ok(Math.abs(Math.max(...heights)-row.max)<.001,
+        `closed outboard service step ending at ${row.to} m must reach ${row.max} m`);
+    }
     const palette=installed.geometry.getAttribute('color');
     let panels=0;
     for(let i=0;i<palette.count;i++){

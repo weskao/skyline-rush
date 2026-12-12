@@ -20,14 +20,18 @@ function platformGeometry() {
   part(0,-1.25,0,62,2.5,76,'#555c73');
   for(const side of [-1,1]){
     part(side*29.9,-3.05,0,2.1,2.5,76,'#3c4057');
-    part(0,1.1,side*37,58,2.2,2.1,'#373b55');
+    if(side<0)part(0,1.1,-37,58,2.2,2.1,'#373b55');
     for(const z of [-22,22]){
       part(side*21.8,-11.5,z,6.2,20,7.2,'#424659');
-      part(side*25.3,-5.5,z,12,2.4,5.2,'#606277',side*.57);
+      if(side<0||z<0)part(side*25.3,-5.5,z,12,2.4,5.2,'#606277',side*.57);
     }
     // Pale metal on the six existing side inserts, not an emissive guidance light.
     for(const z of [-25,0,25])part(side*32.1,-2.8,z,.28,.75,6.4,'#e3cffb');
   }
+  // Closed, unlit machinery rises away from the approach. It cannot read as a flight lane.
+  part(-24,1.7,29,14,3.4,14,'#515c6f');
+  part(-24,2.4,12,14,4.8,16,'#596578');
+  part(-24,3.1,-6,14,6.2,16,'#626c81');
   cached=mergeGeometries(pieces);
   pieces.forEach(geo=>geo.dispose());
   return cached;
