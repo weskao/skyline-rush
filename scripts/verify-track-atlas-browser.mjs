@@ -23,6 +23,9 @@ const driveCanyon = fullCanyon || process.env.ATLAS_CANYON_DRIVE === '1';
 const driveClassic=driveCanyon||fullAurora||Boolean(tourTrack||measuredTrack);
 const driveOnly = driveDune || driveClassic;
 const driveBudget = process.env.ATLAS_DRIVE_BUDGET === '1';
+const depthMethod = process.env.ATLAS_DEPTH_METHOD ?? 'color';
+if (!['color','direct'].includes(depthMethod)) throw Error('Unknown atlas depth method');
+if (depthMethod==='direct'&&!fullClassic) throw Error('Direct depth requires a full replay');
 if (driveBudget && !fullClassic) throw Error('Drive budget requires a full replay');
 const pick = tracks.length ? tracks : driveDune ? ['dune-tempest'] : driveCanyon ? ['canyon'] : fullAurora ? ['aurora'] : tourTrack ? [tourTrack] : measuredTrack ? [measuredTrack] : Object.keys(TRACK_DETAIL_STATIONS);
 if ((measuredTrack&&(driveDune||driveCanyon||fullAurora||tourTrack||pick.some(id=>id!==measuredTrack))) || (tourTrack&&(driveDune||driveCanyon||fullAurora||pick.some(id=>id!==tourTrack))) || (fullAurora&&(driveDune||driveCanyon||pick.some(id=>id!=='aurora'))) || (driveDune && driveCanyon) || (driveDune && pick.some(id => id !== 'dune-tempest')) ||
@@ -166,11 +169,15 @@ try {
       }
       // Each page has its own render context and must prime the target race.
       if (fullCar || fullClassic) {
-        const { unobstructed, obstructed, restored } = await page.evaluate(
-          args => window.atlasCoverageSelfCheck(...args), [id, quality]);
+        const { unobstructed, obstructed, directUnobstructed, directObstructed, restored } = await page.evaluate(
+          args => window.atlasCoverageSelfCheck(...args), [id, quality, depthMethod]);
         if (!restored || unobstructed.expected < 100 || unobstructed.visible < unobstructed.expected * .98 ||
             obstructed.expected !== unobstructed.expected || obstructed.visible !== 0)
           throw Error('Full-car depth probe self-check failed: ' + JSON.stringify({ unobstructed, obstructed, restored }));
+        if(depthMethod==='direct'&&(!directUnobstructed||directUnobstructed.expected<100||
+           directUnobstructed.visible!==directUnobstructed.expected||
+           directObstructed?.expected!==directUnobstructed.expected||directObstructed.visible!==0))
+          throw Error('Direct depth probe self-check failed: '+JSON.stringify({directUnobstructed,directObstructed}));
       }
       const rows = [];
       for (let station = 0; !driveOnly && !sweepOnly && station < 4; station++) {
@@ -179,7 +186,7 @@ try {
         if (output && result.mounted) await page.screenshot({ path: join(output, id + '-' + station + '.png') });
       }
       const drive = driveDune ? await page.evaluate(q => window.atlasDriveDune(q), quality)
-        : driveClassic ? await page.evaluate(args => window.atlasDriveClassic(...args), [id, quality, fullClassic, classicRoute, driveBudget, replayPhotos]) : null;
+        : driveClassic ? await page.evaluate(args => window.atlasDriveClassic(...args), [id, quality, fullClassic, classicRoute, driveBudget, replayPhotos,depthMethod]) : null;
       if (replayPhotos.length) {
         if (drive.photos.length !== replayPhotos.length) throw Error('The replay did not reach every requested photo metre');
         for (const photo of drive.photos) {

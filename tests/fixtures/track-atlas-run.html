@@ -2,6 +2,7 @@
 <script type="module">
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3 } from 'three';
 import { measureAvatarCoverage, measureOpaqueAvatarCoverage, measurePresentedAvatarCoverage, withoutRaceTraffic } from './atlas-avatar-coverage.mjs';
+import { measureDirectOpaqueAvatarCoverage } from './atlas-depth-mask.mjs';
 import { atlasLandmarkInFrustum } from './atlas-landmark-frustum.mjs';
 import { atlasClassicSoloInput, atlasSoloCruiseSpeed } from './atlas-classic-solo.mjs';
 import { createAtlasGraphPilot } from './atlas-graph-solo.mjs';
@@ -124,7 +125,7 @@ function wheelIntrusions(includeGraphRunout = false) {
   }
   return {wheels:wheels.length,surfaces:surfaces.length,hits};
 }
-window.atlasCoverageSelfCheck=async(id,quality)=>{
+window.atlasCoverageSelfCheck=async(id,quality,depthMethod='color')=>{
   prepareRace(id,quality);
   poseAt(0,0);world.resetRaceCamera();
   await waitForAtlasFrame();
@@ -138,9 +139,11 @@ window.atlasCoverageSelfCheck=async(id,quality)=>{
   const render={renderer,render:()=>renderer.render(stage,eye)};
   try {
     const unobstructed=measureAvatarCoverage(render,stage,marker);
+    const directUnobstructed=depthMethod==='direct'?measureDirectOpaqueAvatarCoverage(renderer,stage,eye,marker):null;
     panel.visible=true;
     const obstructed=measureAvatarCoverage(render,stage,marker);
-    return {unobstructed,obstructed,restored:target.material===material&&panel.visible};
+    const directObstructed=depthMethod==='direct'?measureDirectOpaqueAvatarCoverage(renderer,stage,eye,marker):null;
+    return {unobstructed,obstructed,directUnobstructed,directObstructed,restored:target.material===material&&panel.visible};
   } finally { shape.dispose();block.dispose();material.dispose(); }
 };
 window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround, lane=0, fullCar=false, sceneryOnly=false)=>{
@@ -397,7 +400,7 @@ window.atlasDriveDune=async(quality)=>{
 };
 // Follow real Canyon physics from a known approach, rather than teleporting
 // the car through the gap. The solo replay isolates scene depth from traffic.
-window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=false,photoMetres=[])=>{
+window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=false,photoMetres=[],depthMethod='color')=>{
   prepareRace(id,quality);
   if(full&&quality!=='low'){
     // Prime the shared landmark loader, then restart the actual physics at the grid.
@@ -484,7 +487,9 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
       const image=activeComposer.renderer.domElement.toDataURL('image/png');
       const branch=race.course?.cars.get('YOU')?.travel;
       const avatar=graph?.children.find(node=>node.userData.body && node.userData.wheels);
-      const coverage=measurePresentedAvatarCoverage(activeComposer,graph,avatar);
+      const coverage=depthMethod==='direct'
+        ?measureDirectOpaqueAvatarCoverage(activeComposer.renderer,graph,camera,avatar)
+        :measurePresentedAvatarCoverage(activeComposer,graph,avatar);
       const close=race.pickups.filter(p=>Math.abs(p.distance-car.distance)<16)
         .map(p=>({tier:p.tier,offset:p.distance-car.distance,x:p.x,altitude:p.altitude,taken:p.taken,downUntil:p.downUntil}));
       while(car.distance>=photoMetres[photos.length]){
@@ -507,7 +512,9 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
     }else if(!nearGap)continue;
     const avatar=graph?.children.find(o=>o.userData.body&&o.userData.wheels);
     const coverage=withoutRaceTraffic(graph,()=>full
-      ? measureOpaqueAvatarCoverage(activeComposer,graph,avatar)
+      ? (depthMethod==='direct'
+        ? measureDirectOpaqueAvatarCoverage(activeComposer.renderer,graph,camera,avatar)
+        : measureOpaqueAvatarCoverage(activeComposer,graph,avatar))
       : measureAvatarCoverage(activeComposer,graph,avatar));
     const fraction=coverage.expected?coverage.missing/coverage.expected:1;
     const projection=world.inspectShowcase()[0];
@@ -520,7 +527,7 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
     frames++;
     if(frames%8===0)await new Promise(r=>setTimeout(r,16));
   }
-  return {frames,crossed,exited,peakSpeed,minGapAltitude:gap?minGapAltitude:null,maxMissingPercent:maxMissing,maxMissingAt,falls:car.falls,problems,
+  return {depthMethod,frames,crossed,exited,peakSpeed,minGapAltitude:gap?minGapAltitude:null,maxMissingPercent:maxMissing,maxMissingAt,falls:car.falls,problems,
     ...(driveBudget?{renderSamples}:{}),
     ...(photoMetres.length?{photos}:{}),
     ...(full?{finished:race.phase==='finished'&&(graphCar?graphCar.travel.finished:car.distance===race.length),distance:car.distance,stations:[...stations].sort(),wheelChecks,collisions,ghostFrames,shortcutMetres:Math.round(shortcutMetres),shortcutChecks:markedShortcut,flightGaps:[...flightChecks.values()],rejections:race.course?.rejections??0}:{})};
