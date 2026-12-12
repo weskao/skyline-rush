@@ -5,7 +5,7 @@ import { createIgnitionPractical } from './cinematic-lighting.ts';
 import { createHomeArrival, type HomeArrivalCue } from './cinematic-home-arrival.ts';
 import { openingLocation } from './cinematic-locations.ts';
 import { createOpeningClock } from './cinematic-opening-clock.ts';
-import { createNavigationMotion, drawNavigationMove, type CinematicNavigationMove } from './cinematic-navigation.ts';
+import { createNavigationMotion, type CinematicNavigationMove } from './cinematic-navigation.ts';
 import type { CinematicRaceClock } from './cinematic-race-clock.ts';
 
 export interface OpeningDrawFrame { now: number; actor?: Object3D; venue: string; hdrPractical?: boolean; onArrival?: (cue: HomeArrivalCue) => (() => void) | undefined }
@@ -21,7 +21,7 @@ export function beginWorldOpening(canvas: HTMLCanvasElement, now: number, clear:
   return session.director;
 }
 
-export interface CinematicGarageView { page: 'home' | 'studio'; section: string; vehicle: string }
+export interface CinematicGarageView { page: 'home' | 'studio'; section: string; vehicle: string; effect?: string }
 
 export interface WorldCinematicCamera {
   canvas: HTMLCanvasElement;
@@ -31,11 +31,13 @@ export interface WorldCinematicCamera {
   getGarageView?: () => CinematicGarageView | null;
   getScenePane?: () => CinematicPane | undefined;
   reportNavigation?: (move: CinematicNavigationMove | null) => void;
+  /** The car the menu camera is framing when it is not the race player (the Garage studio car). */
+  getStageActor?: () => Object3D | undefined;
   onHomeArrivalEnd?: () => void;
 }
 
 /** The usual World camera remains authoritative and is restored before leaving the actual draw. */
-export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMotion, getGarageView, getScenePane, reportNavigation }: WorldCinematicCamera) {
+export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMotion, getGarageView, getScenePane, reportNavigation, getStageActor }: WorldCinematicCamera) {
   const opening = createCinematicDirector(), grid = createCinematicDirector(), finish = createCinematicDirector();
   const practicals = new WeakMap<Object3D, ReturnType<typeof createIgnitionPractical>>();
   const arrive = createHomeArrival();
@@ -45,6 +47,9 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
   let lastPhase: string | null = null;
   let reportedMove: CinematicNavigationMove | null = null;
   let finishShots: ReturnType<typeof finishShotsForViewport> | undefined;
+  // The finish film's presented pose becomes the start of the move out of Results.
+  let finishSubmit: () => unknown = () => undefined;
+  const recordFinish = () => { navigation.record(camera, player); return finishSubmit(); };
   function render<T>(director: Controller, time: number, submit: () => T, actor = player, pane?: CinematicPane, laneX = 0): T {
     actor.getWorldPosition(position);
     actor.getWorldQuaternion(rotation);
@@ -77,7 +82,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
     const garage = menuReady ? getGarageView?.() : null;
     const menu = menuReady || phaseChanged ? navigation.sample({
       phase: race.phase, garage: Boolean(garage), trackId: race.trackId,
-      vehicle: garage?.vehicle, garagePage: garage?.page, garageSection: garage?.section,
+      vehicle: garage?.vehicle, garagePage: garage?.page, garageSection: garage?.section, effect: garage?.effect,
     }, performance.now(), menuReady && allowRaceMotion()) : null;
     if (reportedMove !== (menu?.name ?? null)) {
       reportedMove = menu?.name ?? null;
@@ -89,13 +94,14 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
         finishShots = shots;
         finish.start(shots, 0, () => {});
       }
-      return render(finish, finishMs, submit, player, finishPane);
+      finishSubmit = submit;
+      return render(finish, finishMs, recordFinish as () => T, player, finishPane);
     }
     if (finish.active) finish.stop('cancel');
     const time = race.phase === 'countdown' && typeof preRaceMs === 'number' ? preRaceMs : null;
     if (time === null) {
       if (grid.active) grid.stop('cancel');
-      return menu ? drawNavigationMove(camera, menu, submit) : submit();
+      return menuReady ? navigation.present(camera, garage ? getStageActor?.() ?? player : player, menu, submit) : submit();
     }
     if (!grid.active) grid.start(PRE_RACE, 0, () => {});
     const pane = getScenePane?.();
