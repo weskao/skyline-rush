@@ -63,6 +63,12 @@ window.__wave3DemoFixture = {
   grantRace(index = 1) { return port.settleCompletion({ schemaVersion:1, completionId: `race-demo-000${index}`,
     trackId:'coast', mode:'classic', eligible:true, occurredAt:1700000000000, accountId:port.getSnapshot().accountId }); },
   setAccount(account) { port.setAccount(account); },
+  fundRimTest(coins) {
+    const checkpoint = port.getCheckpoint();
+    return port.restoreCheckpoint({ ...checkpoint, snapshot: {
+      ...checkpoint.snapshot, demoEconomy: { coins, diamonds: 0, firstFinishes: [] },
+    } });
+  },
   snapshot() { return port.getSnapshot(); },
   cues() { return cues; },
   deferRedemption(receiptOnly = false) {

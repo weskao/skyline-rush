@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { RIM_MODEL_DIR, WHEEL_RIMS } from '../src/wheel-rim-catalog.ts';
 import { PAINTS } from '../src/appearance.ts';
 
 // Each marker is a string its development-only module needs at runtime, so minification cannot strip it.
@@ -33,9 +34,18 @@ if (locked) {
   // Must equal SKIN_PICK_STORAGE_KEY in src/garage-skin-preference.ts (trial runtime only).
   RELEASE_LEAK_MARKERS['skyline-rush-garage-skin-picks'] = 'garage skin pick storage (trial runtime)';
 }
+const demoEnabled = mode === 'trial' || (mode === 'released' && process.env.VITE_WAVE3_FIRESTORE_PREVIEW === '1');
+if (!demoEnabled) {
+  for (const { id } of WHEEL_RIMS) RELEASE_LEAK_MARKERS[id] = 'unreleased Wheel Rim Studio catalog';
+}
+const rimAssets = demoEnabled
+  ? WHEEL_RIMS.flatMap(({ file }) => [`dist/${RIM_MODEL_DIR}${file}.glb`, `dist/feature-assets/wheel-rims/${file}.webp`])
+      .filter(path => !existsSync(path)).map(path => `demo wheel rim asset missing: ${path}`)
+  : [`dist/${RIM_MODEL_DIR}`, 'dist/feature-assets/wheel-rims'].filter(existsSync)
+      .map(path => `unreleased demo wheel rim asset directory: ${path}`);
 const assetLeak = locked && existsSync('dist/feature-assets/garage-vfx-skins')
   ? ['unreleased garage asset directory in dist/feature-assets/garage-vfx-skins'] : [];
-const leaked = assetLeak.concat(Object.entries(RELEASE_LEAK_MARKERS).flatMap(([marker, what]) =>
+const leaked = assetLeak.concat(rimAssets, Object.entries(RELEASE_LEAK_MARKERS).flatMap(([marker, what]) =>
   files.filter(path => readFileSync(path, 'utf8').includes(marker)).map(path => `${what} in ${path}`)));
 
 // These Garage cards ship in every release mode, outside the unpublished VFX fence.
