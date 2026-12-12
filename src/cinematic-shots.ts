@@ -9,7 +9,7 @@ export interface CinematicShot {
   from: CinematicPose;
   to: CinematicPose;
   via?: CinematicPose;
-  easing?: 'in' | 'out' | 'smooth' | 'linear';
+  easing?: 'in' | 'out' | 'smooth' | 'linear' | 'settle';
   live?: boolean;
   /** Preserve the real camera and projection; the actor moves into its framing. */
   liveOnly?: boolean;
@@ -52,8 +52,8 @@ export const OPENING = [
   // Act 1, ignition. The authored Roadster blade is at Z -2.514 in model units. Aim through
   // its off-centre segment; the fender can enter without revealing the rear.
   { ...shot('01-awakening', 1200, pose([2.2, .66, 3.96], [.49, .66, 2.514], 30), lampEnd, 'out'), ...studioFit },
-  // The same move leaves the lamp and tracks the painted fender back to the wheel.
-  { ...shot('02-wheel-detail', 1200, lampEnd, wheelEnd), ...studioFit },
+  // Glide away from the lamp early enough to hold the full wheel before the pullback.
+  { ...shot('02-wheel-detail', 1200, lampEnd, wheelEnd, 'settle'), ...studioFit },
   { ...shot('03-vehicle-reveal', 1200, wheelEnd, studioHero, 'out'), ...studioFit, via: pose([5.9, 1.25, 6.25], [0, .6, 0], 41) },
   // The orbit turns the body through the key light (the paint beat) and settles low on the lit rear quarter.
   { ...shot('04-orbital-camera', 2000, studioHero, rearQuarter), ...studioFit, via: pose([7.5, 2.5, -.97], [0, .55, .12], 43) },
@@ -196,7 +196,9 @@ export function sampleCinematic(shots: readonly CinematicShot[], ms: number) {
     if (!Number.isFinite(shot.ms) || shot.ms <= 0) continue;
     if (remaining < shot.ms) {
       const u = remaining / shot.ms;
-      const progress = shot.easing === 'linear' ? u : shot.easing === 'in' ? u * u : shot.easing === 'out' ? 1 - (1 - u) ** 3 : u * u * (3 - 2 * u);
+      const smooth = u * u * (3 - 2 * u);
+      const progress = shot.easing === 'linear' ? u : shot.easing === 'in' ? u * u : shot.easing === 'out' ? 1 - (1 - u) ** 3
+        : shot.easing === 'settle' ? smooth * (2 - smooth) : smooth;
       return { shot, index, progress, shotElapsed: remaining };
     }
     remaining -= shot.ms;

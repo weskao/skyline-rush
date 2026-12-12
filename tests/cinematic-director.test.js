@@ -600,3 +600,24 @@ test('folded finish eases the existing driving frame and optical centre together
     assert.ok(camera.projectionMatrix.equals(liveProjection));
   }
 });
+
+test('the front wheel is readable before the midpoint of the opening close-up', () => {
+  const axle = new Vector3(1.08, .46, -1.29);
+  const tire = [-.36, .36].map(z => axle.clone().add(new Vector3(0, 0, z)));
+  for (const aspect of [390 / 844, 16 / 9]) {
+    const camera = new PerspectiveCamera(45, aspect), director = createCinematicDirector();
+    director.start(OPENING, 0, () => {});
+    for (const share of [.48, .55, .7, .9]) {
+      director.draw(openingAt('02-wheel-detail', share), camera, new Vector3(), new Vector3(0, 0, -1), () => {
+        camera.updateMatrixWorld();
+        const x = axle.clone().project(camera).x;
+        const edges = tire.map(point => point.clone().project(camera).x);
+        assert.ok(Math.abs(x) < .34 && edges.every(e => Math.abs(e) < .9), `wheel remains readable at ${share}, aspect ${aspect}: ${x}, ${edges}`);
+      });
+    }
+    const sample = time => director.draw(time, camera, new Vector3(), new Vector3(0, 0, -1), () => camera.position.clone());
+    const enter = openingAt('02-wheel-detail'), leave = openingAt('03-vehicle-reveal');
+    assert.ok(sample(enter).distanceTo(sample(enter + 1)) < .003, 'fender glide leaves the lamp without a jump');
+    assert.ok(sample(leave).distanceTo(sample(leave - 1)) < .003, 'the last close-up joins the wide pullback');
+  }
+});
