@@ -13,7 +13,7 @@ function withWarmLamps(base:THREE.MeshStandardMaterial):THREE.MeshStandardMateri
   // without adding a light source, separate draw, or transparent overlay.
   const lamps=base.clone();
   lamps.vertexColors=true;
-  lamps.customProgramCacheKey=()=> 'cosmic-docking-lenses-cladding';
+  lamps.customProgramCacheKey=()=> 'cosmic-docking-lenses-cladding-interior';
   lamps.onBeforeCompile=shader=>{
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>','#include <common>\nvarying vec3 vDockingLocal;')
@@ -42,6 +42,32 @@ function withWarmLamps(base:THREE.MeshStandardMaterial):THREE.MeshStandardMateri
         *(1.-smoothstep(.28,.49,vColor.r-vColor.b));
       diffuseColor.rgb *= 1. + dockCladding*dockJointFade*
         (.15*dockTone-.54*max(dockJoint.x,dockJoint.y));
+      // The inward faces of the existing legs and underside of the roof
+      // share one repeating alloy panel finish. The lens and portal lips
+      // sit at different heights/planes and remain as authored.
+      float innerSide = (1.-smoothstep(.028,.086,abs(abs(vDockingLocal.x)-19.15)))
+        *smoothstep(2.0,2.55,vDockingLocal.y)*(1.-smoothstep(19.0,20.3,vDockingLocal.y))
+        *smoothstep(.61,.83,abs(vDockingLocal.y-4.2));
+      float innerRoof = (1.-smoothstep(.022,.085,abs(vDockingLocal.y-22.6)))
+        *smoothstep(1.3,2.1,abs(vDockingLocal.x))*(1.-smoothstep(16.0,18.7,abs(vDockingLocal.x)));
+      float dockInterior=max(innerSide,innerRoof)
+        *(1.-smoothstep(21.65,23.6,abs(vDockingLocal.z)))
+        *(1.-smoothstep(.22,.42,vColor.r-vColor.b));
+      vec2 wallPlate=vec2((vDockingLocal.z+24.)/8.6,vDockingLocal.y/4.75);
+      vec2 roofPlate=vec2((vDockingLocal.z+24.)/8.6,abs(vDockingLocal.x)/3.75);
+      vec2 panelGrid=mix(wallPlate,roofPlate,innerRoof);
+      vec2 panelAA=min(fwidth(panelGrid),vec2(.22));
+      vec2 edge=fract(panelGrid + vec2(.43*mod(floor(panelGrid.y),2.),0.));
+      float panelGap=max(1.-smoothstep(.026,.075+panelAA.x,abs(edge.x-.50)),
+        1.-smoothstep(.022,.061+panelAA.y,abs(edge.y-.50)));
+      float panelBevel=max(1.-smoothstep(.014,.045+panelAA.x,abs(edge.x-.605)),
+        .72*(1.-smoothstep(.013,.038+panelAA.y,abs(edge.y-.607))));
+      // Do not leave faint seams on the far second bay or at skyline distance.
+      float panelNear=1.-smoothstep(140.,248.,length(vViewPosition));
+      float panelInk=(1.-smoothstep(.11,.29,max(panelAA.x,panelAA.y)))*dockInterior*panelNear;
+      float grain=sin(dot(floor(panelGrid),vec2(1.79,2.22)));
+      diffuseColor.rgb *= 1.+panelInk*(.18*grain-.53*panelGap);
+      diffuseColor.rgb += vec3(.027,.033,.048)*panelInk*panelBevel;
       #endif
       `)
       .replace('#include <emissivemap_fragment>',`
