@@ -43,9 +43,11 @@ const location = (distance: number, side: number, edgeId: MonsoonEdgeId = 'groun
   const f = sampleMonsoonRoute(edgeId, distance);
   return new THREE.Vector3(...f.point).addScaledVector(vec(f.right), side);
 };
-const box = (group: THREE.Group, name: string, size: [number, number, number],
+const box = (group: THREE.Group, name: string, size: [number, number, number] | THREE.BoxGeometry,
   at: THREE.Vector3, material: THREE.Material, patina: boolean | 'relief' | 'steps' = false) => {
-  const mesh = new THREE.Mesh(patina ? makeMonsoonPatinaBox(size, at, patina === 'steps' ? 'steps' : patina === 'relief') : new THREE.BoxGeometry(...size), material);
+  const geometry = size instanceof THREE.BoxGeometry ? size : patina
+    ? makeMonsoonPatinaBox(size, at, patina === 'steps' ? 'steps' : patina === 'relief') : new THREE.BoxGeometry(...size);
+  const mesh = new THREE.Mesh(geometry, material);
   mesh.name = name;
   mesh.position.copy(at);
   mesh.castShadow = true;
@@ -177,6 +179,9 @@ function makeLandmarks(group: THREE.Group, from: number, to: number,
     const yaw=root.rotation.y, up=new THREE.Vector3(0,1,0), positioned=(p:THREE.Vector3)=>p.applyAxisAngle(up,yaw).add(root.position);
     group.add(root);
     const mistMaterial = createScenicMist(palette.falls);
+    // Reuse geometry, not the independently positioned and sorted mist draws.
+    const plungeGeometry = new THREE.BoxGeometry(22, .25, 14);
+    const mistGeometry = new THREE.PlaneGeometry(26, 7);
     for (let i = 0; i < 3; i++) {
       const {x,width,height,ledgeY,ledgeZ,fallZ} = monsoonCascadeAt(i);
       const ledge=box(root, 'waterfall basalt ledge', [24, 7, 15],
@@ -186,9 +191,9 @@ function makeLandmarks(group: THREE.Group, from: number, to: number,
       fall.name = 'animated-waterfall-cascade';
       fall.position.copy(positioned(new THREE.Vector3(x,height/2,fallZ))); fall.rotation.y=yaw;
       flow.add(fall);
-      box(root, 'misty-waterfall-plunge-basin', [22, .25, 14],
+      box(root, 'misty-waterfall-plunge-basin', plungeGeometry,
         new THREE.Vector3(x, .1, 5), water);
-      const fog = new THREE.Mesh(new THREE.PlaneGeometry(26, 7), mistMaterial);
+      const fog = new THREE.Mesh(mistGeometry, mistMaterial);
       fog.position.copy(positioned(new THREE.Vector3(x,5,6))); fog.rotation.y=yaw;
       mist.add(fog);
     }

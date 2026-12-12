@@ -117,3 +117,29 @@ test('plunge mist fades out on all four plane edges and its rising texture freez
     assert.equal(material.uniforms.flowTime.value,0);
   }finally{chunk.dispose();}
 });
+
+test('the same three plunge pools and mist sheets share their respective meshes without losing separate animation or disposal',()=>{
+  const chunk=createMonsoonRuinsChunk({from:6720,to:6790,quality:'high'});
+  try{
+    const mist=chunk.group.getObjectByName('monsoon-mist-sheets').children;
+    const pools=chunk.group.getObjectByName('monsoon-river-gorge-triple-waterfall').children
+      .filter(node=>node.name==='misty-waterfall-plunge-basin');
+    for(const group of [mist,pools]){
+      assert.equal(group.length,3,'preserves all three meshes and draws');
+      assert.equal(new Set(group.map(node=>node.geometry)).size,1,'one template for the three identical shapes');
+      assert.equal(new Set(group.map(node=>node.position.x)).size,3,'each node keeps an independent location');
+    }
+    assert.ok(pools.every(pool=>pool.castShadow&&pool.receiveShadow));
+    assert.ok(mist.every(sheet=>!sheet.material.depthWrite));
+    let released=0;
+    for(const mesh of [mist[0],pools[0]])mesh.geometry.addEventListener('dispose',()=>released++);
+    chunk.update(0,true); // initial normal frame already phases the second and third plumes.
+    const positions=mist.map(sheet=>sheet.position.x);
+    chunk.update(2,false);
+    assert.ok(mist.some((sheet,i)=>sheet.position.x!==positions[i]));
+    chunk.update(2,true);
+    assert.deepEqual(mist.map(sheet=>sheet.position.x),positions);
+    chunk.dispose();chunk.dispose();
+    assert.equal(released,2,'both shared shapes are released exactly once');
+  }finally{chunk.dispose();}
+});
