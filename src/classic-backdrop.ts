@@ -91,7 +91,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           skyHorizon=vec3(.093,.124,.160);
           warm=0.0;
         } else if (polarDaylight) {
-          skyTop=vec3(.30,.47,.63);
+          skyTop=vec3(.215,.385,.60);
           skyHorizon=vec3(.59,.69,.77);
           warm=0.0;
         } else if (canyonDaylight) {
@@ -149,7 +149,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           col=mix(col,stormLayer,stormCloudLedge*.83*cloudOpacity);
         } else if (polarDaylight) {
           float overcast=smoothstep(.36,.68,cloud)*(1.-smoothstep(.66,.91,h));
-          vec3 iceCloud=mix(vec3(.47,.58,.68),vec3(.83,.86,.88),smoothstep(.38,.70,cloud));
+          vec3 iceCloud=mix(vec3(.405,.55,.69),vec3(.83,.86,.88),smoothstep(.38,.70,cloud));
           col=mix(col,iceCloud,overcast*.76*cloudOpacity);
         } else if (canyonDaylight) {
           float wisps=smoothstep(.57,.72,cloud)*smoothstep(.018,.15,h)*(1.-smoothstep(.47,.78,h));
