@@ -4,7 +4,7 @@ import { PORTRAIT_GARAGE_SHOWROOM } from './garage-showroom-layout.ts';
 import { garagePresentation } from './garage-presentation.ts';
 export { garagePresentation } from './garage-presentation.ts';
 import { PAINTS, type PaintPreset } from './appearance.ts';
-import { defaultPaint, equippedCar, isCar, loadCarPaint, reloadCar, validateEquippedCar } from './car-catalog.ts';
+import { defaultPaint, equippedCar, loadCarPaint, reloadCar, validateEquippedCar } from './car-catalog.ts';
 import { setWave3DemoAccount } from '#wave3-demo-race';
 import { createGarageSkinSync } from './garage-skin-sync.ts';
 import { cancelGarageSkinPreview, subscribeGarageSkins, setGarageSkinAccount } from '#garage-skin-runtime';
@@ -19,7 +19,7 @@ import type { GarageCamera } from './garage-camera.ts';
 import type { GarageLighting } from './garage-stage.ts';
 import { t } from './i18n.ts';
 import { setupGarageCarActions } from './garage-car-actions.ts';
-import type { AcquisitionActionFor } from './acquisition-reveal.ts';
+import { acquisitionGarageActions } from './acquisition-garage-actions.ts';
 type Paint = PaintPreset;
 interface GarageWorld extends GarageInspectionWorld {
   previewAppearance(paint: Paint): void;
@@ -373,15 +373,8 @@ export function setupGarageUI({
     camera: () => camera, setCamera, rotate: rotateCamera, zoom: zoomCamera, clearControls,
   });
   showGarage();
-  const acquisitionGarage: AcquisitionActionFor = item => {
-    const { id } = item;
-    if (item.kind === 'car' && isCar(id)) {
-      return { kind: 'drive', apply: () => carActions.equip(id, false), isApplied: () => equippedCar() === id };
-    }
-    if (item.kind === 'paint' && Object.hasOwn(PAINTS, id)) {
-      return { kind: 'paint', apply: () => equipPaint(id), isApplied: () => getEquippedPaint() === id };
-    }
-  };
+  const acquisitionGarage = acquisitionGarageActions({
+    equipCar: id => carActions.equip(id, false), equipPaint, equippedPaint: getEquippedPaint });
   const getGarageView = () => garageScreen.open ? {
     page: garageStudioView.page, section: garageSectionView.value, vehicle: garageCars.previewCar ?? garageStudioView.car, effect: garageEffectFocus.value,
   } : null;
