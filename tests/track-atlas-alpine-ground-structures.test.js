@@ -3,7 +3,7 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { createSceneryKit, propParts, terrainHeight } from '../src/world-tour-scenery.js';
 
-const anchors=[['stone-wall',0],['maintenance-hut',0],['rock-cut',3]];
+const anchors=[['stone-wall',0],['maintenance-hut',0],['rock-cut',3],['signal',0],['signal',3]];
 const top=mesh=>mesh.position.y+mesh.scale.y/2;
 const bottom=mesh=>mesh.position.y-mesh.scale.y/2;
 

@@ -61,3 +61,42 @@ test('Dune striated fin bases meet the visible sand mesh rather than floating',a
   }
   terrain.dispose();
 });
+
+test('Dune mineral bands differ on exposed and sheltered fin faces without re-seeding across a stream split',()=>{
+  const scene=new THREE.Scene(),id='rock-gate-descent';
+  const cuts=[[0,length(id)],[0,340],[340,720],[720,length(id)]];
+  const pieces=cuts.map(([lo,hi])=>createDuneTempestVisualChunk(scene,id,lo,hi,length,sample));
+  try{
+    const layers=pieces.map(s=>s.group.getObjectByName(name).geometry.getAttribute('color'));
+    assert.deepEqual(layers.slice(1).flatMap(a=>Array.from(a.array)),Array.from(layers[0].array));
+    // Within one band a brightness-only coating retains the same red/green ratio.
+    // The lee-side mineral colour is a different hue, not a new mesh or a light.
+    const coats=Array.from({length:5},(_,i)=>layers[0].getX(20+i)/layers[0].getY(20+i));
+    assert.ok(Math.max(...coats)-Math.min(...coats)>.14,'same-band windward and lee sides need distinct hues');
+  }finally{pieces.forEach(s=>s.dispose());}
+});
+
+test('Dune fin fractures reuse the existing rock draw and scale with live quality changes',()=>{
+  const scene=new THREE.Scene(), id='rock-gate-descent';
+  const chunk=createDuneTempestVisualChunk(scene,id,0,length(id),length,sample,'high');
+  try{
+    const mesh=chunk.group.getObjectByName(name),{geometry,material}=mesh;
+    const indices=geometry.index.array.slice(),positions=geometry.attributes.position.array.slice();
+    const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',
+      fragmentShader:'#include <common>\n#include <color_fragment>'};
+    material.onBeforeCompile(shader);
+    const detail=shader.uniforms.atlasSandstoneDetail;
+    assert.ok(detail.value>.7);
+    assert.match(shader.fragmentShader,/canyonVerticalJoint/);
+    assert.match(shader.vertexShader,/vCanyonStone = position/);
+    chunk.update(1,'medium',false);
+    assert.ok(detail.value>.3&&detail.value<.7);
+    chunk.update(2,'low',true);
+    assert.equal(detail.value,0);
+    assert.equal(mesh.material,material);
+    assert.equal(mesh.geometry,geometry);
+    assert.deepEqual(geometry.index.array,indices);
+    assert.deepEqual(geometry.attributes.position.array,positions);
+    assert.equal(chunk.group.children.filter(x=>x.name===name).length,1);
+  }finally{chunk.dispose();}
+});

@@ -1,9 +1,22 @@
 import type { MeshBasicMaterial, PointsMaterial } from 'three';
 
 /** Shape particles inside their existing sprite draw; there are no textures or new buffer updates. */
-export function styleVolcanicParticle(material: PointsMaterial, kind: 'ash' | 'ember'): void {
-  material.customProgramCacheKey = () => `volcanic-${kind}-shape-v1`;
+export function styleVolcanicParticle(material: PointsMaterial, kind: 'ash' | 'ember', emberClock?: {value:number}): void {
+  material.customProgramCacheKey = () => `volcanic-${kind}-shape-v${emberClock?2:1}`;
   material.onBeforeCompile = shader => {
+    if (emberClock) {
+      shader.uniforms.atlasEmberClock = emberClock;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec3 atlasEmberDrift; uniform float atlasEmberClock;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          float emberIndex = atlasEmberDrift.z;
+          float emberAge = fract(atlasEmberClock / (2.8 + mod(emberIndex,5.)*.29) + emberIndex*.61803398875);
+          float emberClimb = 1. - (1.-emberAge)*(1.-emberAge);
+          float emberWind = (6. + 1.5*sin((emberIndex+1.)*2. + emberAge*12.)) * emberAge;
+          transformed.xz += atlasEmberDrift.xy * emberWind;
+          transformed.y += emberClimb * (10. + mod(emberIndex,8.));
+        `);
+    }
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_particle_fragment>', `
       #include <map_particle_fragment>
       vec2 volcanoSprite = (gl_PointCoord - 0.5) * 2.0;

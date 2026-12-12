@@ -10,7 +10,7 @@ code="""
 import {createStormlineFloodway} from './src/courses/stormline-floodway.ts';
 const asset=createStormlineFloodway(), g=asset.mesh.geometry;
 console.log(JSON.stringify({position:[...g.attributes.position.array],color:[...g.attributes.color.array],
-  flow:[...g.attributes.stormlineFloodFlow.array], faces:[...g.index.array], length:asset.length}));
+  flow:[...g.attributes.stormlineFloodFlow.array], faces:[...g.index.array], basins:g.userData.catchBasins, length:asset.length}));
 asset.dispose();
 """
 d=json.loads(run(['node','--input-type=module','-e',code],cwd=here.parent.parent,
@@ -31,7 +31,10 @@ for vertex,rgb in zip(colors.data,zip(c[::3],c[1::3],c[2::3])):
 flow=d['flow']
 mask=mesh.attributes.new('WaterMask','FLOAT','POINT')
 for i,v in enumerate(mask.data):
-    v.value=flow[i*3]
+    v.value=max(0,flow[i*3])
+slope=mesh.attributes.new('ConcreteSlopeMask','FLOAT','POINT')
+for i,v in enumerate(slope.data):
+    v.value=max(0,-flow[i*3])
 uv=mesh.uv_layers.new(name='FlowUV')
 for loop in mesh.loops:
     i=loop.vertex_index*3
@@ -46,6 +49,10 @@ palette.layer_name='AtlasColor'
 material.node_tree.links.new(palette.outputs['Color'],shader.inputs['Base Color'])
 obj=bpy.data.objects.new('Stormline floodway · banks and water',mesh)
 scene.collection.objects.link(obj)
+for basin in d['basins']:
+    group = obj.vertex_groups.new(name=f"Catch basin · {basin['s']:04d} m")
+    group.add(list(range(basin['from'], basin['to'])), 1.0, 'REPLACE')
+
 mesh.materials.append(material)
 scene['runtime_source']='src/courses/stormline-floodway.ts'
 scene.unit_settings.system='METRIC'

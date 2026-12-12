@@ -1,8 +1,10 @@
 <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0}canvas{width:100vw;height:100vh;display:block}</style><canvas id="world" width="640" height="360"></canvas>
 <script type="module">
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3 } from 'three';
-import { measureAvatarCoverage, measureOpaqueAvatarCoverage, withoutRaceTraffic } from './atlas-avatar-coverage.mjs';
-import { canyonSoloReplayInput } from './atlas-canyon-solo.mjs';
+import { measureAvatarCoverage, measureOpaqueAvatarCoverage, measurePresentedAvatarCoverage, withoutRaceTraffic } from './atlas-avatar-coverage.mjs';
+import { atlasLandmarkInFrustum } from './atlas-landmark-frustum.mjs';
+import { atlasClassicSoloInput, atlasSoloCruiseSpeed } from './atlas-classic-solo.mjs';
+import { createAtlasGraphPilot } from './atlas-graph-solo.mjs';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { createWorld } from '../../src/world.js';
 import { createRace, stepRace } from '../../src/game.js';
@@ -72,6 +74,15 @@ function prepareRace(id,quality) {
     race.phase='racing';
   }
 }
+async function waitForAtlasFrame() {
+  // The production race waits for the selected car asset before presenting its first frame.
+  const deadline=performance.now()+14000;
+  do {
+    if(world.render(race,1/60,2,{throttle:true}) && activeComposer)return;
+    await new Promise(r=>setTimeout(r,35));
+  } while(performance.now()<deadline);
+  throw Error('No presented atlas race frame for '+race.trackId);
+}
 function poseAt(s, altitude, branch, lane=0) {
   const t=race.course;
   Object.assign(race.player,{distance:s,x:lane,speed:25,altitude,miniBoost:0});
@@ -93,7 +104,7 @@ function poseAt(s, altitude, branch, lane=0) {
     }
   }
 }
-const roadLabels=/^(classic-road|race-road|physical-road|basalt-road-foundation|canyon-terrain|Canyon (?:broken bridge structure|layered sandstone escarpment|hairpin runoff outlets|finish · outer shelf)|city-floor|Dune road|Dune sand terrain|monsoon-course|monsoon-jungle-river-valley-terrain|Skyfall .*(playable road|island terraces)|stormline:road:|(?:right|left)-terrain|(?:alpine|coastal) sculpted .* terrain)/;
+const roadLabels=/^(classic-road|race-road|physical-road|basalt-road-foundation|canyon-terrain|Canyon (?:broken bridge structure|layered sandstone escarpment|hairpin runoff outlets|finish · outer shelf)|Aurora (?:curb snowbank|snow-layered escarpment|side avalanche gallery)|city-floor|Dune road|Dune sand terrain|monsoon-course|monsoon-jungle-river-valley-terrain|Skyfall .*(playable road|island terraces)|stormline:road:|(?:right|left)-terrain|(?:alpine|coastal) sculpted .* terrain)/;
 function wheelIntrusions() {
   const player=graph?.children.find(node=>node.userData.body&&node.userData.wheels);
   const authored=graph?.getObjectByName('World Tour authored scenery');
@@ -112,10 +123,10 @@ function wheelIntrusions() {
   }
   return {wheels:wheels.length,surfaces:surfaces.length,hits};
 }
-window.atlasCoverageSelfCheck=(id,quality)=>{
+window.atlasCoverageSelfCheck=async(id,quality)=>{
   prepareRace(id,quality);
   poseAt(0,0);world.resetRaceCamera();
-  world.render(race,1/60,2,{throttle:true});
+  await waitForAtlasFrame();
   const renderer=activeComposer.renderer;
   const stage=new Scene(), eye=new PerspectiveCamera(50,renderer.domElement.width/renderer.domElement.height,.1,30);
   eye.position.z=7;
@@ -235,8 +246,10 @@ window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround, la
   if(!checks.atlasFrames)checks.failures.push({s:first,reason:'no atlas landmark frames were rendered',warmup});
   return {...checks,seenStations:[...seenStations].sort()};
 };
-window.atlasRun=async (id,station,quality='medium',altitude=0)=>{
+window.atlasRun=async (id,station,quality='medium',altitude=0,solo=false)=>{
   prepareRace(id,quality);
+  if(solo){race.traffic.length=0;race.rivals.length=0;}
+  await waitForAtlasFrame();
   const candidates=atlasPlans(id)[station];
   const offsets=[...new Set(candidates.map(o=>o.metres))];
   let best=null;
@@ -252,8 +265,8 @@ window.atlasRun=async (id,station,quality='medium',altitude=0)=>{
       if(node?.name==='Atlas station '+station && camera){
         const projected=node.getWorldPosition(new Vector3()).project(camera);
         const actor=world.inspectShowcase()[0];
-        best={mounted:true,stage:node.name,target,position:node.position.toArray(),
-          projected:projected.toArray(), inFrustum:projected.z>-1&&projected.z<1&&Math.abs(projected.x)<1&&Math.abs(projected.y)<1,
+        best={mounted:true,stage:node.name,target,sampleMetres:s,position:node.position.toArray(),
+          projected:projected.toArray(), inFrustum:atlasLandmarkInFrustum(camera,node),
           player:actor.visible,playerScreenX:actor.x,playerScreenY:actor.y,...world.inspectRenderLoad()};
         if(frame>5&&best.inFrustum){
           hideAtlas=true;
@@ -273,8 +286,59 @@ window.atlasRun=async (id,station,quality='medium',altitude=0)=>{
   }
   return best??{mounted:false,player:world.inspectShowcase()[0].visible};
 };
+// Drive-free camera comparisons. Physics acceptance still uses the replay.
+window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase',timeOffset=0,orbitDegrees=0)=>{
+  prepareRace(id,quality); race.traffic.length=0; race.rivals.length=0;
+  poseAt(metres,altitude,undefined,lane); world.resetRaceCamera();
+  if (view==='cockpit') world.cycleCamera();
+  await waitForAtlasFrame();
+  for (let frame=0;frame<24;frame++) {
+    world.render(race,1/60,race.elapsed+timeOffset+frame/60,{throttle:true,steer:0});
+    if (frame%4===0) await new Promise(resolve=>setTimeout(resolve,28));
+  }
+  const avatar=graph?.children.find(node=>node.userData.body && node.userData.wheels);
+  if (!activeComposer || !avatar) throw Error('No player render at the requested atlas pose');
+  if (orbitDegrees) {
+    // This is a test-fixture camera only. The race and wheel probes are unchanged.
+    const pivot=avatar.getWorldPosition(new Vector3());
+    const offset=camera.position.clone().sub(pivot)
+      .applyAxisAngle(new Vector3(0,1,0),Math.PI*orbitDegrees/180);
+    camera.position.copy(pivot).add(offset);
+    camera.lookAt(pivot);
+    camera.updateMatrixWorld(true);
+  }
+  const renderer=activeComposer.renderer;
+  renderer.info.reset();activeComposer.render(0);
+  const load=world.inspectRenderLoad();
+  return {metres,quality,lane,altitude,camera:view,load,wheels:wheelIntrusions(),
+    depth:view==='cockpit'?null:measurePresentedAvatarCoverage(activeComposer,graph,avatar),
+    glError:renderer.getContext().getError()};
+};
+window.atlasRenderBudget=async(id,quality)=>{
+  prepareRace(id,quality);
+  race.traffic.length=0;
+  race.rivals.length=0;
+  let mounted=false,inFrustum=false;
+  if(quality==='low'){
+    poseAt(Math.max(0,atlasPlans(id)[0][0].metres-54),0);
+    world.resetRaceCamera();
+    await waitForAtlasFrame();
+    const root=graph?.getObjectByName('Track atlas landmark detail');
+    mounted=Boolean(root?.visible&&root.children.some(node=>node.visible));
+  }else{
+    const result=await window.atlasRun(id,0,quality,0);
+    mounted=result.mounted===true;
+    inFrustum=result.inFrustum===true&&result.changedPixels>0;
+  }
+  const renderer=activeComposer.renderer;
+  renderer.info.reset();
+  activeComposer.render(0);
+  return {id,quality,station:0,metres:race.player.distance,mounted,inFrustum,
+    load:world.inspectRenderLoad(),glError:renderer.getContext().getError()};
+};
 window.atlasDriveDune=async(quality)=>{
   prepareRace('dune-tempest',quality);
+  await waitForAtlasFrame();
   const car=race.course.cars.get('YOU'), route=race.course.spec.graph;
   const edge='canyon-air-crossing', gapEnd=race.course.spec.noRoad[edge][0][1];
   const q=new Vector3(), problems=[];
@@ -312,33 +376,53 @@ window.atlasDriveDune=async(quality)=>{
 };
 // Follow real Canyon physics from a known approach, rather than teleporting
 // the car through the gap. The solo replay isolates scene depth from traffic.
-window.atlasDriveCanyon=async (quality,full=false,route='road')=>{
-  prepareRace('canyon',quality);
+window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=false,photoMetres=[])=>{
+  prepareRace(id,quality);
   if(full){
     // Prime the shared landmark loader, then restart the actual physics at the grid.
-    poseAt(atlasPlans('canyon')[0][0].metres-65,0);
-    for(let i=0;i<65;i++){
+    poseAt(Math.max(0,atlasPlans(id)[0][0].metres-65),0);
+    const warmUntil=performance.now()+14000;
+    let warmed=false;
+    do {
       world.render(race,1/60,2,{throttle:true});
-      const ready=graph?.getObjectByName('Track atlas landmark detail');
-      if(ready?.visible&&ready.children.length===4)break;
-      await new Promise(r=>setTimeout(r,25));
-    }
-    race=undefined;prepareRace('canyon',quality);
+      if(graph?.getObjectByName('Track atlas landmark detail')?.children.length===4){warmed=true;break;}
+      await new Promise(r=>setTimeout(r,35));
+    }while(performance.now()<warmUntil);
+    if(!warmed)throw Error('Atlas stations did not finish loading for '+id+'; no validated full replay');
+    race=undefined;prepareRace(id,quality);
   }
+  await waitForAtlasFrame();
   const gap=race.sections.find(s=>s.type==='gap'),car=race.player;
-  const shortcut=route==='shortcut'?race.sections.find(s=>s.type==='shortcut'):undefined;
+  const shortcuts=route==='shortcut'?race.sections.filter(s=>s.type==='shortcut'):[];
+  const markedShortcut=shortcuts.map(s=>({from:s.from,length:s.to-s.from,covered:0}));
+  const useGraphPilot=route==='flight'||(full&&route==='road'&&id==='skyfall-archipelago');
+  const pilot=useGraphPilot?createAtlasGraphPilot(race.course.spec,route):null;
+  const graphCar=pilot?race.course.cars.get('YOU'):null;
+  const flightChecks=new Map((pilot?.expected??[]).map(id=>[id,{id,steps:0,minAltitude:Infinity}]));
   race.traffic.length=0;race.rivals.length=0;
-  if(!full)Object.assign(car,{distance:gap.from-220,speed:69,x:0});
+  const bores=full?race.sections.filter(s=>s.type==='tunnel'||s.type==='boost-tunnel'):[];
+  if(!full&&gap)Object.assign(car,{distance:gap.from-220,speed:69,x:0});
   world.resetRaceCamera();
-  let frames=0, crossed=false, exited=false, peakSpeed=0, minGapAltitude=Infinity, maxMissing=0;
-  const problems=[],stations=new Set();
+  let frames=0, crossed=false, exited=false, peakSpeed=0, minGapAltitude=Infinity, maxMissing=0, maxMissingAt=null;
+  const problems=[],stations=new Set(),renderSamples=[],photos=[];
   let wheelChecks=0,lastSample=-Infinity,collisions=0,ghostFrames=0,shortcutMetres=0;
-  for(let i=0;i<(full?60*200:700)&&race.phase==='racing'&&(full||car.distance<gap.to+145)&&!car.recovery;i++){
-    const input=canyonSoloReplayInput(car,gap,full,shortcut);
+  const maxSteps=full?Math.ceil(60*(race.length/44+40)):700;
+  for(let i=0;i<maxSteps&&race.phase==='racing'&&(full||car.distance<gap.to+145)&&!car.recovery;i++){
+    const activeShortcut=shortcuts.length===1?0:shortcuts.findIndex(s=>car.distance>=s.from-225&&car.distance<s.to+2);
+    const flight=pilot?.step(graphCar.travel,car);
+    if(flight?.inGap){
+      const mark=flightChecks.get(graphCar.travel.currentEdgeId);
+      mark.steps++;
+      mark.minAltitude=Math.min(mark.minAltitude,car.altitude);
+    }
+    const input=flight?.input??atlasClassicSoloInput(car,gap,full,shortcuts[activeShortcut],atlasSoloCruiseSpeed(id));
     const before=car.distance;
     stepRace(race,input,1/60);
-    if(car.inShortcut)shortcutMetres+=car.distance-before;
-    const inGap=car.distance>=gap.from&&car.distance<gap.to;
+    if(car.inShortcut){
+      shortcutMetres+=car.distance-before;
+      if(markedShortcut[activeShortcut])markedShortcut[activeShortcut].covered+=car.distance-before;
+    }
+    const inGap=!!gap&&car.distance>=gap.from&&car.distance<gap.to;
     crossed ||= inGap;exited ||= crossed&&car.distance>=gap.to;
     if(inGap)minGapAltitude=Math.min(minGapAltitude,car.altitude);
     peakSpeed=Math.max(peakSpeed,car.speed);
@@ -346,12 +430,15 @@ window.atlasDriveCanyon=async (quality,full=false,route='road')=>{
       problems.push({distance:car.distance,reason:'scene collision during solo replay'});
       collisions=car.collisions;
     }
-    const nearGap=car.distance>=gap.from-85&&car.distance<=gap.to+105;
+    const nearGap=flight?.nearGap||(gap&&car.distance>=gap.from-85&&car.distance<=gap.to+105);
     // The finish podium is a different scene; the last racing frame and
     // independently sampled runout cover the end of the playable road.
     if(race.phase!=='racing')break;
-    const nearShortcut=shortcut&&car.distance>=shortcut.from-40&&car.distance<=shortcut.to+65;
-    if(i%5!==0||(full&&!nearGap&&car.distance-lastSample<(nearShortcut?20:80)))continue;
+    const nearShortcut=shortcuts.some(s=>car.distance>=s.from-40&&car.distance<=s.to+65);
+    const nearBore=bores.some(bore=>car.distance>=bore.from-35&&car.distance<=bore.to+35);
+    const probeDue=i%5===0 && (!full || nearGap || car.distance-lastSample>=(nearShortcut||nearBore?20:80));
+    const photoDue=car.distance>=photoMetres[photos.length];
+    if(!probeDue&&!photoDue)continue;
     // Browser QA renders the true stepped state at sampled poses, not every
     // physics tick; snap the chase rig only between widely spaced captures.
     if(full&&!nearGap)world.resetRaceCamera();
@@ -360,10 +447,29 @@ window.atlasDriveCanyon=async (quality,full=false,route='road')=>{
     const ghost=car.effects.ghost;
     let presented;
     try{
-      if(full&&ghost>0){car.effects.ghost=0;ghostFrames++;}
-      presented=world.render(race,5/60,race.elapsed,input);
+      if(full&&ghost>0){car.effects.ghost=0;if(probeDue)ghostFrames++;}
+      presented=world.render(race,probeDue?5/60:1/60,race.elapsed,input);
     }finally{car.effects.ghost=ghost;}
     if(!presented){problems.push({distance:car.distance,reason:'no gameplay frame'});continue;}
+    // Capture gameplay counters before the photo and occlusion masks render
+    // additional passes in the same WebGL context.
+    if(probeDue&&driveBudget){
+      renderSamples.push({metres:Math.round(car.distance*100)/100,...world.inspectRenderLoad()});
+    }
+    if(photoDue){
+      // Save the present color framebuffer before depth-mask passes replace it.
+      const image=activeComposer.renderer.domElement.toDataURL('image/png');
+      const branch=race.course?.cars.get('YOU')?.travel;
+      const avatar=graph?.children.find(node=>node.userData.body && node.userData.wheels);
+      const coverage=measurePresentedAvatarCoverage(activeComposer,graph,avatar);
+      const close=race.pickups.filter(p=>Math.abs(p.distance-car.distance)<16)
+        .map(p=>({tier:p.tier,offset:p.distance-car.distance,x:p.x,altitude:p.altitude,taken:p.taken,downUntil:p.downUntil}));
+      while(car.distance>=photoMetres[photos.length]){
+        photos.push({target:photoMetres[photos.length],metres:car.distance,altitude:car.altitude,
+          ...(branch?{edge:branch.currentEdgeId,edgeMetres:branch.localS}:{}),image,coverage,close,carX:car.x,elapsed:race.elapsed});
+      }
+    }
+    if(!probeDue)continue;
     if(full){
       const stage=graph?.getObjectByName('Track atlas landmark detail');
       const kit=stage?.visible&&stage.children.find(node=>node.visible);
@@ -383,13 +489,18 @@ window.atlasDriveCanyon=async (quality,full=false,route='road')=>{
     const fraction=coverage.expected?coverage.missing/coverage.expected:1;
     const projection=world.inspectShowcase()[0];
     if(!projection.visible||Math.abs(projection.x)>=1||Math.abs(projection.y)>=1||Math.abs(projection.z)>=1||fraction>.12)
-      problems.push({distance:car.distance,coverage,projection:[projection.x,projection.y,projection.z]});
-    maxMissing=Math.max(maxMissing,Math.round(fraction*1000)/10);
+      problems.push({distance:car.distance,coverage,projection:[projection.x,projection.y,projection.z],eye:camera.position.toArray(),
+        car:avatar.position.toArray(),quaternion:camera.quaternion.toArray(),aspect:camera.aspect,fov:camera.fov,
+        projectionMatrix:camera.projectionMatrix.toArray(),x:car.x,altitude:car.altitude,edge:graphCar?.travel.currentEdgeId});
+    const missing=Math.round(fraction*1000)/10;
+    if(missing>maxMissing){maxMissing=missing;maxMissingAt=Math.round(car.distance*100)/100;}
     frames++;
     if(frames%8===0)await new Promise(r=>setTimeout(r,16));
   }
-  return {frames,crossed,exited,peakSpeed,minGapAltitude,maxMissingPercent:maxMissing,falls:car.falls,problems,
-    ...(full?{finished:race.phase==='finished'&&car.distance===race.length,distance:car.distance,stations:[...stations].sort(),wheelChecks,collisions,ghostFrames,shortcutMetres:Math.round(shortcutMetres)}:{})};
+  return {frames,crossed,exited,peakSpeed,minGapAltitude:gap?minGapAltitude:null,maxMissingPercent:maxMissing,maxMissingAt,falls:car.falls,problems,
+    ...(driveBudget?{renderSamples}:{}),
+    ...(photoMetres.length?{photos}:{}),
+    ...(full?{finished:race.phase==='finished'&&(graphCar?graphCar.travel.finished:car.distance===race.length),distance:car.distance,stations:[...stations].sort(),wheelChecks,collisions,ghostFrames,shortcutMetres:Math.round(shortcutMetres),shortcutChecks:markedShortcut,flightGaps:[...flightChecks.values()],rejections:race.course?.rejections??0}:{})};
 };
 window.atlasReady=true;
 </script>

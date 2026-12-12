@@ -107,3 +107,31 @@ test('dense city triangle-heavy props keep local culling bounds and every instan
     geometry.dispose(); material.dispose();
   }
 });
+
+test('Taipei can retain stable GPU batches and spatially split heavy meshes at the same time', () => {
+  const layer = new THREE.Group(), geometry = new THREE.SphereGeometry(2,12,8);
+  const material = new THREE.MeshStandardMaterial();
+  const chunks = [0,1].map(i=>{
+    const chunk=new THREE.Group();
+    chunk.userData.chunkIndex=i;
+    for(const x of [4+i,9+i,72+i,77+i]){
+      const mesh=new THREE.Mesh(geometry,material);
+      mesh.position.x=x;chunk.add(mesh);
+    }
+    layer.add(chunk);return chunk;
+  });
+  let pool;
+  try{
+    pool=poolStaticChunks(layer,chunks,null,2,60,true);
+    assert.equal(pool.children.length,2,'retained buckets must still honor the 60 m spatial cell');
+    const originals=[...pool.children];
+    assert.deepEqual(originals.map(batch=>batch.count),[4,4]);
+    pool=poolStaticChunks(layer,chunks,pool,2,60,true);
+    assert.deepEqual(pool.children,originals,'stable cells keep their existing meshes');
+    pool=poolStaticChunks(layer,chunks,pool,2,Infinity,true);
+    assert.equal(pool.children.length,1,'changing only the cell invalidates retained buckets');
+  }finally{
+    releaseStaticPool(pool);
+    geometry.dispose();material.dispose();
+  }
+});

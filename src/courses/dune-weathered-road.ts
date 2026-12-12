@@ -2,15 +2,14 @@ import { BufferAttribute } from 'three';
 import { routeLength } from '../course-route-frame.ts';
 import { PLAYABLE_COURSE_GRAPH as graph } from './dune-tempest-runtime-adapter.ts';
 
-const PAVEMENT = new Set(['rock-gate-descent','canyon-approach','natural-arch-pass','finish-sprint']);
 const runStarts = new Map<string,number>();
 let walked=0;
 for(const edgeId of graph.groundRoute){
-  if(PAVEMENT.has(edgeId))runStarts.set(edgeId,walked);
+  runStarts.set(edgeId,walked);
   walked+=routeLength(graph,edgeId);
 }
 
-export const isDuneWeatheredPavement = (edgeId:string) => PAVEMENT.has(edgeId);
+export const isDuneWeatheredPavement = (edgeId:string) => runStarts.has(edgeId);
 
 /** Reuse the shared road shader's wrap without reseeding a dash between chunks. */
 export function dunePavementUV(edgeId:string,start:number,end:number,rows:number) {

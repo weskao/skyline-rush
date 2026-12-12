@@ -44,13 +44,13 @@ test('lake-facing Aurora snowbanks seat on real pitched curb caps, with no verte
   const origin = new THREE.Vector3(), seat = new THREE.Vector3(), point = new THREE.Vector3(), up = new THREE.Vector3();
   const ray = new THREE.Raycaster(), probeMesh = new THREE.Mesh(bank.geometry, bank.material);
   const rayStart = new THREE.Vector3(), rayTarget = new THREE.Vector3();
-  let lakeRays = 0;
-  for (let sector = 0; sector <= length + 60; sector += 60) {
+  let lakeRays = 0, runoutMarkers = 0;
+  for (let sector = 0; sector <= length + 300; sector += 60) {
     scenery.update('aurora', route, sector, 'medium');
     scenery.update('aurora', route, sector, 'low');
     bank.getMatrixAt(2, bankMatrix);
-    if (sector + 12 > length || sections.some(s => s.type === 'tunnel' && sector < s.to && sector + 12 > s.from)) {
-      assert.ok(seat.setFromMatrixPosition(bankMatrix).y < -800, 'no bank at a tunnel wall or beyond race end');
+    if (sector + 12 > length + 220 || sections.some(s => s.type === 'tunnel' && sector < s.to && sector + 12 > s.from)) {
+      assert.ok(seat.setFromMatrixPosition(bankMatrix).y < -800, 'no bank at a tunnel wall or beyond the reviewed 220 m runout');
       continue;
     }
     render.update('aurora', route, sector, sections, false, true);
@@ -68,6 +68,7 @@ test('lake-facing Aurora snowbanks seat on real pitched curb caps, with no verte
       assert.ok(route.offset(point.x, point.z, 32) > ROAD_LIMIT + CAR_HALF_WIDTH + .2,
         `body projection outside car reach at ${sector}m`);
     }
+    if (sector > length) runoutMarkers++;
     if (!lake) continue;
     probeMesh.matrixWorld.copy(bankMatrix);
     for (const z of [-.75, .35]) {
@@ -81,5 +82,6 @@ test('lake-facing Aurora snowbanks seat on real pitched curb caps, with no verte
     }
   }
   assert.equal(lakeRays, 68);
+  assert.equal(runoutMarkers,4,'four reflectors continue past the finish on the true curb');
   box.dispose(); road.geometry.dispose(); material.dispose(); scenery.dispose();
 });

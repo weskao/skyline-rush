@@ -8,6 +8,7 @@ import { DECK_DEPTH } from './road-falls.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
 const CHUNK = 240, VIEW_RADIUS = 1500, BEHIND = 300;
+const FOLIAGE_FAR = 1050, FOLIAGE_NEAR = 900;
 function deckGeometry(from: number, to: number, x: number, top: number): THREE.BufferGeometry {
   const vertices: number[] = [], indices: number[] = [];
   const rows = Math.max(1, Math.ceil((to - from) / 6));
@@ -41,8 +42,8 @@ export function createMonsoonRuinsRaceScene(scene: THREE.Scene) {
   const group = new THREE.Group();
   group.name = 'Monsoon Ruins race'; group.visible = false;
   const chunks: {
-    group: THREE.Group; x: number; z: number; radius: number;
-    update: (time: number, reduce?: boolean, quality?: VfxQuality) => void; dispose: () => void;
+    group: THREE.Group; x: number; z: number; radius: number; distant:boolean;
+    update: (time: number, reduce?: boolean, quality?: VfxQuality, distant?:boolean) => void; dispose: () => void;
   }[] = [];
   // Source scene distances are authored 0..12500; the shared graph spline's
   // measured odometer differs slightly. Both share the same world-space road.
@@ -54,7 +55,7 @@ export function createMonsoonRuinsRaceScene(scene: THREE.Scene) {
     // Obstacles are visual-only until the 1D game's collision adapter is wired.
     chunk.group.traverse(object => { if (object.name.startsWith('solid-')) object.visible = false; });
     const p = sampleMonsoonRoute('ground', (from + to) / 2).point;
-    chunks.push({ ...chunk, x: p[0], z: p[2], radius: CHUNK / 2 + 80 });
+    chunks.push({ ...chunk, x: p[0], z: p[2], radius: CHUNK / 2 + 80, distant:false });
     group.add(chunk.group);
   }
   const materials = {
@@ -90,10 +91,14 @@ export function createMonsoonRuinsRaceScene(scene: THREE.Scene) {
       group.position.set(-point.x, -point.y, -point.z);
       for (const chunk of chunks) {
         const dx = chunk.x - point.x, dz = chunk.z - point.z;
-        const visible = Math.hypot(dx, dz) < VIEW_RADIUS + chunk.radius &&
-          dx * forward[0] + dz * forward[2] > -BEHIND - chunk.radius;
+        const separation=dx*dx+dz*dz, reach=VIEW_RADIUS+chunk.radius;
+        const visible = separation < reach*reach && dx*forward[0]+dz*forward[2]>-BEHIND-chunk.radius;
         chunk.group.visible = visible;
-        if (visible) chunk.update(time, reducedMotion, quality);
+        if (visible) {
+          const cutoff=chunk.distant?FOLIAGE_NEAR:FOLIAGE_FAR;
+          chunk.distant=separation>cutoff*cutoff;
+          chunk.update(time,reducedMotion,quality,chunk.distant);
+        }
       }
     },
     hide(): void { group.visible = false; },

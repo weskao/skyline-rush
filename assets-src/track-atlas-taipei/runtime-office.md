@@ -15,6 +15,24 @@ blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-o
 
 This file contains the office, not the larger streetscape, palms, or asphalt.
 
+The roof flag is four editable parts: mast, red field, navy canton and white
+sun. The three cloth meshes have a neutral shape and two driven sine/cosine
+shape keys reproducing the in-game wind displacement; frame 1 is the fixed
+reduced-motion look. The game appends the cloth to the same opaque brick,
+dark and trim batches and updates one uniform. Standard building vertices
+are unchanged. Low quality, reduced motion and Endless keep the still pose.
+
+## Sidewalk planting
+
+`taipei-runtime-office-planting.blend` contains 13 editable sandstone planters
+and low hedges along the left approach from 1.169 to 1.651 km. Each section
+retains the race model's vertex colors, metres and world position. The game
+draws the sections in one opaque batch, outside the pooled scenery chunks.
+
+```sh
+blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-market-barriers.py -- --office-planting
+```
+
 ## City gate and temple
 
 `taipei-runtime-gate.blend` and `taipei-runtime-temple.blend` use the same
@@ -27,4 +45,24 @@ the game batches parts by material. They do not add downloads or collisions.
 ```sh
 blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-office.py -- gate
 blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-office.py -- temple
+```
+
+The temple roofs keep separate UVs for the terracotta and jade eaves. Four
+editable paper lanterns carry an amber emission preview. Tile seam shading
+and the small paper lantern brightness cycle are runtime effects using
+the existing opaque roof and pillar batches; the Blender preview is still.
+Reduced motion, Low and Endless hold the game lanterns at a fixed brightness.
+
+The gate contains one editable staggered mortar mesh on the two front stone panels and both lower side walls; it replaces the former individual decoration boxes and shares the existing shadow material.
+
+### Cheng’en Gate east plaza
+
+`taipei-runtime-gate-planting.blend` contains the nine sandstone hedge planters
+on the outer edge of the right pavement, as placed in finite Medium/High races.
+The native layout compares each vertex position, palette, and face with the
+shared runtime batch. Rebuild the gate planter file independently of the office
+planters and market barriers:
+
+```sh
+blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-market-barriers.py -- --gate-planting
 ```
