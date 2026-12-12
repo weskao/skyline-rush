@@ -138,7 +138,7 @@ const art = (file: string) => `${import.meta.env.BASE_URL}feature-assets/wheel-r
         <strong>{{ t('car.' + car, undefined, locale) }}</strong>
         <Wave3CurrencyAmount currency="coins" :amount="coins" :locale="locale" />
       </header>
-      <p>{{ tr('Buy once with Demo Coins. Apply separately to each car. No real-money payment.', '使用試玩金幣購買一次，三台車可各自套用。不涉及真實貨幣付款。') }}</p>
+      <p>{{ tr('Buy once with Demo Coins. Apply separately to each car. No real-money payment.', '使用試玩金幣購買一次，每台車可各自套用。不涉及真實貨幣付款。') }}</p>
       <div class="rim-options" role="group" :aria-label="tr('Preview wheel rims', '預覽輪框')">
         <button type="button" data-rim-style="factory" :disabled="pending"
           :aria-pressed="picked === 'factory'" @click="select('factory')">

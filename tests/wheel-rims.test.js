@@ -40,6 +40,11 @@ import { WHEEL_RIMS } from '../src/wheel-rim-catalog.ts';
 import { createRimFitter } from '../src/wheel-rim-fit.ts';
 import { readWheelGlb } from './helpers/wheel-rim-glb.js';
 
+test('Traditional Chinese wheel shop explains shared ownership without a fixed car count', async () => {
+  const panel = await readFile(new URL('../src/GarageWheelRims.vue', import.meta.url), 'utf8');
+  assert.ok(panel.includes('使用試玩金幣購買一次，每台車可各自套用。'));
+});
+
 const corners = ['fl', 'fr', 'rl', 'rr'];
 const read = path => readWheelGlb(new URL('../public/' + path, import.meta.url));
 test('each shipped Three.js rim is a single draw, under the shared budget, with a matching 3× thumbnail', async () => {
