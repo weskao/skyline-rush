@@ -4,6 +4,7 @@ import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { FROSTBITE_CANYON_GRAPH as graph, FROSTBITE_SEED } from './courses/frostbite-canyon.ts';
 import { FROSTBITE_SPAN, FROSTBITE_TRACK, frostbiteFrame, frostbiteLeg } from './courses/frostbite-race.ts';
 import { frostbiteBasinDrift } from './courses/frostbite-basin-drift.ts';
+import { buildFrostbiteBasinHorizon } from './courses/frostbite-basin-horizon.ts';
 import { bakeFrostbiteBasinIce, buildFrostbiteBasinIce } from './courses/frostbite-basin-ice.ts';
 import { bakeFrostbiteShoulderAnchors, buildFrostbiteShoulderAnchors } from './courses/frostbite-shoulder-anchors.ts';
 import { createFrostbiteReflectorWindow } from './courses/frostbite-reflector-window.ts';
@@ -256,6 +257,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   const basinGround = (x:number,z:number,y:number)=>height(x,z,y)+frostbiteBasinDrift(x,z);
   const basinIce=buildFrostbiteBasinIce(TILE,basinGround);
   const basinForeground=buildFrostbiteBasinIce(TILE,basinGround,true);
+  const basinHorizon=buildFrostbiteBasinHorizon(TILE,basinGround);
   const cliffTerraces = buildFrostbiteCliffTerraces(TILE,(x,z,y)=>height(x,z,y)+frostbiteBasinDrift(x,z));
   const bankRanges: { geometry: THREE.BufferGeometry; lowCount: number; low: THREE.Sphere; full: THREE.Sphere; chunk: typeof chunks[number]; baseRadius: number; fullRadius: number }[] = [];
   const bankGround = (x:number,z:number,y:number)=>height(x,z,y)+frostbiteBasinDrift(x,z);
@@ -280,11 +282,12 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     const stock = anchors ? bakeFrostbiteShoulderAnchors(terraces,anchors) : terraces;
     stock.computeBoundingSphere();
     const low = stock.boundingSphere!;
-    const foreground=basinForeground.get(tile), bank=hairpin||slate||Boolean(foreground);
+    const foreground=basinForeground.get(tile), horizon=basinHorizon.get(tile), bank=hairpin||slate||Boolean(foreground||horizon);
     const lowCount = stock.index!.count;
     const ledged = hairpin ? bakeFrostbiteBankDetail(stock, buildFrostbiteHairpinWall(bankGround), 'hairpinWall')
       : slate ? bakeFrostbiteBankDetail(stock, buildFrostbiteWaterfallSlate(bankGround), 'waterfallSlate') : stock;
-    const terrain=foreground?bakeFrostbiteBasinIce(ledged,foreground,true):ledged;
+    const shaped=foreground?bakeFrostbiteBasinIce(ledged,foreground,true):ledged;
+    const terrain=horizon?bakeFrostbiteBankDetail(shaped,horizon,"basinHorizon"):shaped;
     if (bank) terrain.computeBoundingSphere();
     const mesh = new THREE.Mesh(terrain, materials.terrain), chunk = new THREE.Group();
     if (detail || cliffs || hairpin || slate) strataTiles.push({ mesh, material: slate ? slateMaterial : waterfallMaterial });
@@ -341,18 +344,22 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   group.add(mist);
   for (const chunk of chunks) skipHiddenMatrixWork(chunk.group); // culled chunks + parked scene: no hidden matrix work
   scene.add(skipHiddenMatrixWork(group));
-  let disposed = false, strataEnabled: boolean | undefined;
+  let disposed = false, strataEnabled: boolean | undefined, horizonEnabled: boolean | undefined;
 
   return {
     group,
     update(distance: number,quality: VfxQuality = 'medium',time = 0,reducedMotion = false): void {
       if (disposed) return;
       iceStrength.value = quality === 'low' ? 0 : 1;
-      if (strataEnabled !== (quality !== 'low')) {
+      // The receding basin silhouettes are outside the useful view on the approach.
+      const nearHorizon = quality !== 'low' && distance >= 11300;
+      if (strataEnabled !== (quality !== 'low') || horizonEnabled !== nearHorizon) {
         strataEnabled = quality !== 'low';
+        horizonEnabled = nearHorizon;
         for (const { mesh, material } of strataTiles) mesh.material = strataEnabled ? material : materials.terrain;
         for (const { geometry, lowCount, low, full, chunk, baseRadius, fullRadius } of bankRanges) {
-          geometry.setDrawRange(0,strataEnabled ? geometry.index!.count : lowCount);
+          const upper = nearHorizon ? undefined : geometry.userData.basinHorizonIndex as number | undefined;
+          geometry.setDrawRange(0,strataEnabled ? upper ?? geometry.index!.count : lowCount);
           geometry.boundingSphere = strataEnabled ? full : low;
           chunk.radius = strataEnabled ? fullRadius : baseRadius;
         }

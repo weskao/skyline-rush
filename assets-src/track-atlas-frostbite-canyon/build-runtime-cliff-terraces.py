@@ -29,7 +29,7 @@ const append = (g, first, last, name) => {
 sceneRoot.traverse(mesh=>{
   const g=mesh.geometry, first=g?.userData.cliffTerraceStart;
   if(first!==undefined)
-    append(g,first,g.userData.shoulderAnchorStart??g.userData.hairpinWallVertex??g.userData.waterfallSlateVertex??g.attributes.position.count,
+    append(g,first,g.userData.shoulderAnchorStart??g.userData.hairpinWallVertex??g.userData.waterfallSlateVertex??g.userData.basinHorizonVertex??g.attributes.position.count,
       'Frostbite cliff terraces · tile '+output.length);
 });
 sceneRoot.traverse(mesh=>{

@@ -18,7 +18,7 @@ sceneRoot.traverse(mesh=>{
     const first=g.userData[start];
     if(first===undefined)continue;
     const marks=[g.userData.cliffTerraceStart,g.userData.shoulderAnchorStart,g.userData.hairpinWallStart,
-      g.userData.waterfallSlateStart,g.userData.basinForegroundStart];
+      g.userData.waterfallSlateStart,g.userData.basinForegroundStart,g.userData.basinHorizonVertex];
     const last=Math.min(g.attributes.position.count,...marks.filter(value=>Number.isInteger(value)&&value>first));
     const points=[...g.attributes.position.array].slice(first*3,last*3);
     const colors=[...g.attributes.color.array].slice(first*3,last*3);

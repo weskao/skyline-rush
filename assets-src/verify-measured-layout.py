@@ -10,7 +10,7 @@ length, parts, meshes, windows = {
     "monsoon-ruins": (12562, 691, 315, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
     "volcanic-crown": (15963, 603, 435, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
     "stormline-megacity": (14458, 1782, 130, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
-    "frostbite-canyon": (13799, 1911, 205, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
+    "frostbite-canyon": (13799, 1917, 211, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
 scene = bpy.context.scene
@@ -143,6 +143,9 @@ if track == "volcanic-crown":
     assert len(wall.data.color_attributes["AtlasColor"].data) == len(wall.data.vertices)
     assert magma.get("static_preview_of")
 if track == "frostbite-canyon":
+    horizons=[o for o in assets if o.get("source_file")=="frostbite-runtime-basin-horizon.blend"]
+    assert len(horizons)==6 and len({o.get("runtime_horizon_tile") for o in horizons})==6
+    assert all(len(o.data.vertices)==72 and len(o.data.polygons)==140 and "AtlasColor" in o.data.color_attributes for o in horizons)
     basin = [obj for obj in assets if obj.get("source_file") == "frostbite-runtime-basin-ice.blend"]
     assert len(basin) == len({o.data for o in basin}) == 7
     assert sum(len(o.data.vertices) for o in basin) == 675
