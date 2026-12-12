@@ -47,6 +47,8 @@ function bridge(from: number, to: number, lane: number, altitude: number): THREE
 export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
   const group = new THREE.Group();
   group.name = 'Volcanic Crown race'; group.visible = false;
+  const sharedHeatPlane = new THREE.PlaneGeometry(14,8);
+  let disposed = false;
   const chunks: {
     group: THREE.Group; x: number; z: number; radius: number;
     update: ReturnType<typeof createVolcanicCrownChunk>['update']; dispose: () => void;
@@ -63,7 +65,7 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
     const length = runtime.edgeLength(edgeId);
     const count = Math.ceil(length / VOLCANIC_CHUNK_METERS);
     for (let i = 0; i < count; i++) {
-      const chunk = createVolcanicCrownChunk(edgeId, i, 'medium');
+      const chunk = createVolcanicCrownChunk(edgeId, i, 'medium', false, sharedHeatPlane);
       if (edgeId === 'ground-2' && i === count-1 && chunk.group.getObjectByName('volcanic-gallery-steam')) {
         // The exit vents can enter the camera before the old heat card would:
         // pack both already world-positioned banks to free the draw they reuse.
@@ -122,7 +124,7 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
       emissiveIntensity: .14, transparent: true, opacity: .38, depthWrite: false }),
     pylons: new THREE.MeshStandardMaterial({ color: '#ff8d4e', emissive: '#ff642b', emissiveIntensity: .65 }),
   };
-  const extraGeometry: THREE.BufferGeometry[] = [];
+  const extraGeometry: THREE.BufferGeometry[] = [sharedHeatPlane];
   for (const s of VOLCANIC_TRACK.sections.filter(section => section.type === 'shortcut' && section.deck)) {
     const geo = bridge(s.from, s.to, s.x ?? 0, (s.altitude ?? 0) - SHORTCUT_TOLERANCE);
     const mesh = new THREE.Mesh(geo, materials.deck);
@@ -174,6 +176,8 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
     },
     hide(): void { group.visible = false; },
     dispose(): void {
+      if(disposed)return;
+      disposed=true;
       group.removeFromParent();
       chunks.forEach(chunk => chunk.dispose());
       extraGeometry.forEach(g => g.dispose());

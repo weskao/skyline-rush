@@ -173,6 +173,7 @@ function addFlightGuide(group:THREE.Group,edgeId:string,from:number,to:number,
 }
 export function createVolcanicCrownChunk(
   edgeId:string,chunkIndex:number,quality:Quality='medium',reducedMotion=false,
+  sharedHeatPlane?:THREE.PlaneGeometry,
 ):Chunk {
   const edge=VOLCANIC_CROWN_EDGES.find(item=>item.id===edgeId);
   if(!edge)throw new Error('Unknown Volcanic Crown edge: '+edgeId);
@@ -264,7 +265,7 @@ export function createVolcanicCrownChunk(
   const steam = gallery && quality !== 'low' ? createVolcanicGallerySteam(edgeId, from, edge.width / 2) : null;
   if (steam) group.add(steam);
   const shimmer=quality==='low'||gallery?null:new THREE.Mesh(
-    new THREE.PlaneGeometry(14,8),new THREE.MeshBasicMaterial({
+    sharedHeatPlane??new THREE.PlaneGeometry(14,8),new THREE.MeshBasicMaterial({
       color:'#ee7c38',transparent:true,opacity:.08,depthWrite:false,side:THREE.DoubleSide,
       forceSinglePass:true, // a plane never shows both faces at one pixel: the back-then-front passes would repeat each other
     }));
@@ -360,7 +361,8 @@ export function createVolcanicCrownChunk(
     const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>();
     group.traverse(o=>{
       if(o instanceof THREE.Mesh||o instanceof THREE.Points){
-        geometries.add(o.geometry);
+        // The race releases the shared heat plane after all chunks are retired.
+        if(o.geometry!==sharedHeatPlane)geometries.add(o.geometry);
         const list=Array.isArray(o.material)?o.material:[o.material];
         list.forEach(m=>materials.add(m));
       }
