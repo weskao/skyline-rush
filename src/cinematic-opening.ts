@@ -6,6 +6,7 @@ import { createOpeningCutPlayback } from './cinematic-shots.ts';
 import { mountCinematicCutLight } from './cinematic-cut-light.ts';
 import { createOpeningWatchdog } from './cinematic-opening-clock.ts';
 import { t } from './i18n.ts';
+import { focusLobbyTrack } from './race-lobby-ui.ts';
 
 const SEEN = 'skyline-rush-opening-v1';
 const copy = {
@@ -105,7 +106,9 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
       delete canvas.dataset.cinematicScene;
       sound.setOpening(false);
       if (document.body.dataset.phase === 'ready' && !document.hidden && !settings?.open) {
-        app.querySelector<HTMLElement>('#start-button')?.focus({ preventScroll: true });
+        const start = app.querySelector<HTMLButtonElement>('#start-button');
+        if (start && !start.disabled) start.focus({ preventScroll: true });
+        else focusLobbyTrack();
       }
       onSettled?.();
     };

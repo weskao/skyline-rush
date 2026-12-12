@@ -54,7 +54,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, finishTint,
     facing.set(0, 0, -1).applyQuaternion(rotation);
     return director.draw(time, camera, position, facing, submit, pane, laneX);
   }
-  function draw<T>(race: CinematicRaceClock, submit: () => T, frame?: OpeningDrawFrame, finishMs?: number | null, preRaceMs?: number | null): T {
+  function draw<T>(race: CinematicRaceClock, submit: () => T, frame?: OpeningDrawFrame, finishMs?: number | null, preRaceMs?: number | null, showcaseId?: string | null): T {
     if (opening.active) {
       if (race.phase === 'ready') {
         const actor = frame?.actor ?? player;
@@ -81,7 +81,8 @@ export function createWorldCinematicFrames({ canvas, camera, player, finishTint,
     lastPhase = race.phase;
     const garage = menuReady ? getGarageView?.() : null;
     const menu = menuReady || phaseChanged ? navigation.sample({
-      phase: race.phase, garage: Boolean(garage), trackId: race.trackId,
+      // The committed showroom track can differ from the playable race route.
+      phase: race.phase, garage: Boolean(garage), trackId: showcaseId ?? race.trackId,
       vehicle: garage?.vehicle, garagePage: garage?.page, garageSection: garage?.section,
     }, performance.now(), menuReady && allowRaceMotion()) : null;
     if (reportedMove !== (menu?.name ?? null)) {
