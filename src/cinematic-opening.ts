@@ -5,6 +5,8 @@ import { OPENING_CUES } from './cinematic-audio.ts';
 import { createOpeningCutPlayback } from './cinematic-shots.ts';
 import { mountCinematicCutLight } from './cinematic-cut-light.ts';
 import { createOpeningWatchdog } from './cinematic-opening-clock.ts';
+import type { CinematicEnd } from './cinematic-director.ts';
+import { prepareHomeArrival } from './home-arrival.ts';
 import { t } from './i18n.ts';
 
 const SEEN = 'skyline-rush-opening-v1';
@@ -73,10 +75,10 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
   let seen = true;
   try { seen = localStorage.getItem(SEEN) === '1'; } catch { /* Never replay automatically when storage is blocked. */ }
 
-  function play() {
+  function play(): boolean {
     const canvas = gameCanvas();
     if (active || !canvas || document.hidden || blockedMotion(media) || document.body.dataset.phase !== 'ready'
-      || document.querySelector('dialog[open]') || canvas.hasAttribute('data-frame-loading')) return;
+      || document.querySelector('dialog[open]') || canvas.hasAttribute('data-frame-loading')) return false;
     const locale = document.documentElement.lang === 'zh-TW' ? 'zh-TW' : 'en';
     const overlay = document.createElement('dialog');
     const skip = document.createElement('button');
@@ -86,7 +88,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
     const options = { signal: end.signal };
     let raf = 0, fallback = 0;
     const inertBefore = app.inert;
-    const finish = () => {
+    const finish = (reason: CinematicEnd) => {
       active = false;
       end.abort();
       cancelAnimationFrame(raf);
@@ -96,6 +98,13 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
       delete app.dataset.cinematicOpening;
       delete canvas.dataset.cinematicScene;
       sound.setOpening(false);
+      // The film ended on the settled car: Home's controls and masthead ease in around it. Skip and cancel show Home at once.
+      if (reason === 'complete' && !blockedMotion(media)) {
+        const reveal = prepareHomeArrival(app, document.querySelector<HTMLElement>('#startup')?.dataset.motion === 'low');
+        const timing = reveal[0]?.effect?.getTiming();
+        if (timing) reveal.push(app.animate([{ opacity: 0 }, { opacity: 1 }], { pseudoElement: '::before', id: 'home-arrival', duration: timing.duration, easing: timing.easing }));
+        reveal.forEach(animation => animation.play());
+      }
       if (document.body.dataset.phase === 'ready' && !document.hidden) {
         app.querySelector<HTMLElement>('#start-button')?.focus({ preventScroll: true });
       }
@@ -103,7 +112,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
     const started = performance.now();
     const watchdog = createOpeningWatchdog(started);
     const director = beginWorldOpening(canvas, started, finish);
-    if (!director) return;
+    if (!director) return false;
     try {
       overlay.id = 'cinematic-opening';
       overlay.setAttribute('data-native-touch', '');
@@ -161,6 +170,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
     } catch {
       director.stop('cancel');
     }
+    return active;
   }
 
   app.querySelector('#replay-cinematic-opening')?.addEventListener('click', () => {
@@ -168,5 +178,5 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
     dialog?.close();
     play();
   });
-  return { firstVisit: () => { if (!seen) play(); } };
+  return { pending: () => !seen, firstVisit: () => !seen && play() };
 }

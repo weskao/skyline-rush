@@ -3,6 +3,8 @@
 #app[data-cinematic-opening] :has([data-cinematic-scene]) > :not([data-cinematic-scene], :has([data-cinematic-scene])) {
   opacity: 0 !important;
 }
+/* Desktop Home paints its masthead plate on #app itself; it must not letterbox the film. */
+#app[data-cinematic-opening]::before { opacity: 0 !important; }
 #cinematic-opening {
   position: fixed;
   inset: 0;

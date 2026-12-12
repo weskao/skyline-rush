@@ -1,4 +1,5 @@
 import type { CarId } from './car-catalog.ts';
+import { effectFocus } from './cinematic-navigation.ts';
 /** Studio camera is an event-driven snapshot; only the renderer reads it each frame. */
 export interface GarageCamera {
   yaw: number;
@@ -88,9 +89,15 @@ export function garageFramedDistance(
 }
 
 const SECTION_ANGLES: Readonly<Record<string, string>> = { paints: 'side', effects: 'rear' };
-/** Inspect-mode camera for a Garage section: Effects faces the exhaust, Paints the flank, Cars orbits; others keep it. */
-export function garageSectionCamera(section: string, camera: GarageCamera): { camera: GarageCamera; angle: string } | null {
-  const angle = SECTION_ANGLES[section];
+/** Low side for wheel and body-flow effects: under the sill line, above the 0.08 drag limit. */
+const LOW_SIDE_PITCH = .1;
+/**
+ * Inspect-mode camera for a Garage section: Effects faces the exhaust (or the wheels for a
+ * wheel/body-flow effect, see `effectFocus`), Paints the flank, Cars orbits; others keep it.
+ */
+export function garageSectionCamera(section: string, camera: GarageCamera, effect?: string): { camera: GarageCamera; angle: string } | null {
+  const low = section === 'effects' && effectFocus(effect) === 'side';
+  const angle = low ? 'side' : SECTION_ANGLES[section];
   const base = section === 'cars' ? defaultGarageCamera() : angle ? garagePreset(angle) : null;
-  return base && { camera: { ...base, zoom: camera.zoom, mode: camera.mode, wing: camera.wing }, angle: angle ?? '' };
+  return base && { camera: { ...base, ...(low && { pitch: LOW_SIDE_PITCH }), zoom: camera.zoom, mode: camera.mode, wing: camera.wing }, angle: angle ?? '' };
 }
