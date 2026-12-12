@@ -8,6 +8,7 @@ import { createOpeningWatchdog } from './cinematic-opening-clock.ts';
 import type { CinematicEnd } from './cinematic-director.ts';
 import { prepareHomeArrival } from './home-arrival.ts';
 import { t } from './i18n.ts';
+import { focusLobbyTrack } from './race-lobby-ui.ts';
 
 const SEEN = 'skyline-rush-opening-v1';
 const copy = {
@@ -114,7 +115,9 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
         reveal.forEach(animation => animation.play());
       }
       if (document.body.dataset.phase === 'ready' && !document.hidden && !settings?.open) {
-        app.querySelector<HTMLElement>('#start-button')?.focus({ preventScroll: true });
+        const start = app.querySelector<HTMLButtonElement>('#start-button');
+        if (start && !start.disabled) start.focus({ preventScroll: true });
+        else focusLobbyTrack();
       }
       onSettled?.();
     };

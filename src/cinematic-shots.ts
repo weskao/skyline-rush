@@ -137,10 +137,10 @@ function createCutPlayback(points: readonly number[], sample: (elapsed: number) 
       lastAuthored = 0;
     }
     const authored = sample(elapsed), prior = shown;
-    if (prior !== null && !lastAuthored && !authored
+    if (prior !== null && Math.max(lastAuthored, authored) < recovery
         && points.some(at => prior < at && at < elapsed && elapsed - at <= lookbackMs)) {
-      // The first submitted image after a late cut still gets a brief fade.
-      // No extra render, replayed frame or pause of either clock.
+      // A dropped frame can skip the peak even if both samples catch the faint edges.
+      // Give the first submitted view a short fade without another render or pausing either clock.
       rescuedAt = elapsed;
     }
     const remaining = rescuedAt === null ? 0 : Math.max(0, 1 - (elapsed - rescuedAt) / 140);

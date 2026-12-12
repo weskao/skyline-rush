@@ -50,21 +50,35 @@ test('the ignition close-up douses the platform rims only for that live shot', a
   const light = page.locator('#cinematic-opening .cinematic-cut-light');
   const opacity = () => light.evaluate(node => Number(getComputedStyle(node).opacity));
   const seek = ms => page.evaluate(value => { window.holdStudioFilmAt = value; }, ms);
-  await seek(1380);
+  await seek(1700);
+  await page.waitForFunction(() => window.studioRimFrames['02-wheel-detail'], null, { timeout: ciTimeout(22_000) });
+  expect(await page.evaluate(() => window.studioRimFrames['02-wheel-detail'])).toEqual([true, true]);
+  await expect.poll(opacity).toBe(0);
+
+  // The first authored dip now marks the showroom-to-Tokyo cut.
+  await seek(5530);
   await expect.poll(opacity).toBeGreaterThan(.2);
   const outgoing = await opacity();
-  await seek(1450);
+  await seek(5600);
   await expect.poll(opacity).toBeGreaterThan(outgoing);
   const peak = await opacity();
   expect(peak).toBeLessThan(1);
   await expect(page.locator('#cinematic-opening button')).toBeVisible();
-  await seek(1540);
+  await seek(5690);
   await expect.poll(opacity).toBeLessThan(peak);
   expect(await opacity()).toBeGreaterThan(0);
-  await seek(2200);
+  await seek(5900);
   await expect.poll(opacity).toBe(0);
-  await page.waitForFunction(() => window.studioRimFrames['02-wheel-detail'], null, { timeout: ciTimeout(22_000) });
-  expect(await page.evaluate(() => window.studioRimFrames['02-wheel-detail'])).toEqual([true, true]);
+  // Jump past the strongest part of the edit after showing only its faint outgoing edge.
+  await seek(5460);
+  await expect.poll(opacity).toBeCloseTo(.009, 2);
+  await seek(5835);
+  await expect(page.locator('#cinematic-opening')).toHaveAttribute('data-shot', '05-launch');
+  await expect.poll(opacity).toBeCloseTo(.44, 2);
+  await seek(5895);
+  await expect.poll(opacity).toBeCloseTo(.144, 2);
+  await seek(5975);
+  await expect.poll(opacity).toBe(0);
   await page.keyboard.press('Escape');
   await expect(page.locator('#start-button')).toBeFocused();
 });
