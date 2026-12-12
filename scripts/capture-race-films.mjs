@@ -90,7 +90,10 @@ async function capture(track, layoutName) {
   const { page, context } = await openRace(track, layoutName);
   try {
     const grid = film !== 'finish', departure = film === 'departure';
-    if (departure) await shoot(page, track, layoutName, 'home', 30);
+    if (departure) {
+      await page.locator('#world:not([data-frame-loading])').waitFor({ timeout: 60_000 });
+      await shoot(page, track, layoutName, 'home', 30);
+    }
     await page.evaluate(pin => { window.raceFilmPin = pin; }, grid ? 0 : null);
     await page.locator('#start-button').click();
     if (grid) {
