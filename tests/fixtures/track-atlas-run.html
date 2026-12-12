@@ -125,7 +125,7 @@ function wheelIntrusions(includeGraphRunout = false) {
   }
   return {wheels:wheels.length,surfaces:surfaces.length,hits};
 }
-window.atlasCoverageSelfCheck=async(id,quality,depthMethod='color')=>{
+window.atlasCoverageSelfCheck=async(id,quality,depthMethod='color',inspectOverlay=false)=>{
   prepareRace(id,quality);
   poseAt(0,0);world.resetRaceCamera();
   await waitForAtlasFrame();
@@ -134,6 +134,7 @@ window.atlasCoverageSelfCheck=async(id,quality,depthMethod='color')=>{
   eye.position.z=7;
   const marker=new Group(), material=new MeshBasicMaterial({color:0x444444,transparent:true});
   const shape=new BoxGeometry(1.5,1,1), block=new BoxGeometry(4,4,.4);
+  const tint=inspectOverlay?new MeshBasicMaterial({color:0x00ccff,opacity:.65,transparent:true,depthWrite:false}):null;
   const target=new Mesh(shape,material), panel=new Mesh(block,material);
   panel.position.z=3;panel.visible=false;marker.add(target);stage.add(marker,panel);
   const render={renderer,render:()=>renderer.render(stage,eye)};
@@ -143,8 +144,16 @@ window.atlasCoverageSelfCheck=async(id,quality,depthMethod='color')=>{
     panel.visible=true;
     const obstructed=measureAvatarCoverage(render,stage,marker);
     const directObstructed=depthMethod==='direct'?measureDirectOpaqueAvatarCoverage(renderer,stage,eye,marker):null;
-    return {unobstructed,obstructed,directUnobstructed,directObstructed,restored:target.material===material&&panel.visible};
-  } finally { shape.dispose();block.dispose();material.dispose(); }
+    let transparentUnobstructed,transparentCovered;
+    if(tint){
+      panel.material=tint;panel.visible=false;
+      transparentUnobstructed=measureDirectOpaqueAvatarCoverage(renderer,stage,eye,marker,true);
+      panel.visible=true;
+      transparentCovered=measureDirectOpaqueAvatarCoverage(renderer,stage,eye,marker,true);
+    }
+    return {unobstructed,obstructed,directUnobstructed,directObstructed,
+      ...(tint?{transparentUnobstructed,transparentCovered}:{}),restored:target.material===material&&panel.visible&&panel.material===(tint??material)};
+  } finally { shape.dispose();block.dispose();material.dispose();tint?.dispose(); }
 };
 window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround, lane=0, fullCar=false, sceneryOnly=false)=>{
   prepareRace(id,quality);
@@ -400,7 +409,7 @@ window.atlasDriveDune=async(quality)=>{
 };
 // Follow real Canyon physics from a known approach, rather than teleporting
 // the car through the gap. The solo replay isolates scene depth from traffic.
-window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=false,photoMetres=[],depthMethod='color')=>{
+window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=false,photoMetres=[],depthMethod='color',inspectOverlay=false)=>{
   prepareRace(id,quality);
   if(full&&quality!=='low'){
     // Prime the shared landmark loader, then restart the actual physics at the grid.
@@ -430,7 +439,7 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
   if(!full&&gap)Object.assign(car,{distance:gap.from-220,speed:69,x:0});
   world.resetRaceCamera();
   let frames=0, crossed=false, exited=false, peakSpeed=0, minGapAltitude=Infinity, maxMissing=0, maxMissingAt=null;
-  const problems=[],stations=new Set(),renderSamples=[],photos=[];
+  const problems=[],stations=new Set(),renderSamples=[],photos=[],overlaySamples=[];
   let wheelChecks=0,lastSample=-Infinity,collisions=0,ghostFrames=0,shortcutMetres=0;
   const maxSteps=full?Math.ceil(60*(race.length/44+40)):700;
   for(let i=0;i<maxSteps&&race.phase==='racing'&&(full||car.distance<gap.to+145)&&!car.recovery;i++){
@@ -513,9 +522,11 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
     const avatar=graph?.children.find(o=>o.userData.body&&o.userData.wheels);
     const coverage=withoutRaceTraffic(graph,()=>full
       ? (depthMethod==='direct'
-        ? measureDirectOpaqueAvatarCoverage(activeComposer.renderer,graph,camera,avatar)
+        ? measureDirectOpaqueAvatarCoverage(activeComposer.renderer,graph,camera,avatar,inspectOverlay)
         : measureOpaqueAvatarCoverage(activeComposer,graph,avatar))
       : measureAvatarCoverage(activeComposer,graph,avatar));
+    if(coverage.overlay)overlaySamples.push({metres:Math.round(car.distance*100)/100,
+      altitude:Math.round(car.altitude*100)/100,...coverage.overlay});
     const fraction=coverage.expected?coverage.missing/coverage.expected:1;
     const projection=world.inspectShowcase()[0];
     if(!projection.visible||Math.abs(projection.x)>=1||Math.abs(projection.y)>=1||Math.abs(projection.z)>=1||fraction>.12)
@@ -529,6 +540,7 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
   }
   return {depthMethod,frames,crossed,exited,peakSpeed,minGapAltitude:gap?minGapAltitude:null,maxMissingPercent:maxMissing,maxMissingAt,falls:car.falls,problems,
     ...(driveBudget?{renderSamples}:{}),
+    ...(inspectOverlay?{overlaySamples}:{}),
     ...(photoMetres.length?{photos}:{}),
     ...(full?{finished:race.phase==='finished'&&(graphCar?graphCar.travel.finished:car.distance===race.length),distance:car.distance,stations:[...stations].sort(),wheelChecks,collisions,ghostFrames,shortcutMetres:Math.round(shortcutMetres),shortcutChecks:markedShortcut,flightGaps:[...flightChecks.values()],rejections:race.course?.rejections??0}:{})};
 };

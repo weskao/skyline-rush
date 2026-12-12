@@ -12,6 +12,22 @@ export function countDepthSilhouette(isolated, behindScene) {
   return {expected,visible,missing:expected-visible};
 }
 
+/** Only inspect the opaque-visible car silhouette, not a bounding rectangle. */
+export function countAvatarOverlay(mask, clear, drawn) {
+  if(mask.length!==clear.length||mask.length!==drawn.length||mask.length%4)
+    throw new RangeError('Overlay probes require matching RGBA buffers');
+  let pixels=0,touched=0,strong=0,maxDelta=0;
+  for(let i=0;i<mask.length;i+=4){
+    if(mask[i]<160)continue;
+    pixels++;
+    const d=Math.max(Math.abs(clear[i]-drawn[i]),Math.abs(clear[i+1]-drawn[i+1]),Math.abs(clear[i+2]-drawn[i+2]));
+    if(d>=12)touched++;
+    if(d>=48)strong++;
+    maxDelta=Math.max(maxDelta,d);
+  }
+  return {pixels,touched,strong,maxDelta};
+}
+
 const black=new Color(0);
 const white=new MeshBasicMaterial({color:0xffffff,toneMapped:false,fog:false});
 const caches=new WeakMap();
@@ -22,7 +38,7 @@ const opaque=m=>m?.visible&&m.depthTest&&m.depthWrite&&m.opacity>=.9;
  * keeps shadow, bloom, FXAA and tone-mapped edge colours out of the result.
  * It only runs in browser QA and never changes the presented framebuffer.
  */
-export function measureDirectOpaqueAvatarCoverage(renderer,scene,camera,avatar) {
+export function measureDirectOpaqueAvatarCoverage(renderer,scene,camera,avatar,inspectOverlay=false) {
   if(!renderer||!scene||!camera||!avatar)return {expected:0,visible:0,missing:0};
   const {x:w,y:h}=renderer.getDrawingBufferSize(new Vector2());
   if(!w||!h)return {expected:0,visible:0,missing:0};
@@ -46,6 +62,7 @@ export function measureDirectOpaqueAvatarCoverage(renderer,scene,camera,avatar) 
   if(!carMaterials.length)return {expected:0,visible:0,missing:0};
   const prevTarget=renderer.getRenderTarget(), background=scene.background, autoClear=renderer.autoClear;
   const depthMaterials=new Map();
+  let coverage;
   try{
     for(const [o,m] of carMaterials)o.material=Array.isArray(m)?m.map(()=>white):white;
     for(const o of hidden)o.visible=false;
@@ -73,12 +90,42 @@ export function measureDirectOpaqueAvatarCoverage(renderer,scene,camera,avatar) 
     renderer.autoClear=false;
     renderer.render(scene,camera);
     renderer.readRenderTargetPixels(cache.target,0,0,w,h,cache.blocked);
-    return countDepthSilhouette(cache.baseline,cache.blocked);
+    coverage=countDepthSilhouette(cache.baseline,cache.blocked);
   }finally{
     for(const [m,[colorWrite,depthWrite]] of depthMaterials){m.colorWrite=colorWrite;m.depthWrite=depthWrite;}
     for(const [o,m] of carMaterials){o.material=m;o.visible=true;}
     for(const o of hidden)o.visible=true;
     for(const o of occluders)o.visible=true;
     scene.background=background;renderer.autoClear=autoClear;renderer.setRenderTarget(prevTarget);
+  }
+  if(inspectOverlay)coverage.overlay=measureAvatarOverlay(renderer,scene,camera,members,cache,w,h,coverage.visible);
+  return coverage;
+}
+
+/** Reversible raw-color A/B; the race does not step between draws. */
+function measureAvatarOverlay(renderer,scene,camera,members,cache,w,h,visible) {
+  const effects=[];
+  scene.traverseVisible(o=>{
+    if(members.has(o)||!(o.isMesh||o.isLine||o.isPoints||o.isSprite))return;
+    if([o.material].flat().every(m=>m?.visible&&m.transparent))effects.push(o);
+  });
+  if(!effects.length||!visible)return {pixels:visible,touched:0,strong:0,maxDelta:0};
+  if(cache.withEffects?.length!==cache.blocked.length){
+    cache.withEffects=new Uint8Array(cache.blocked.length);
+    cache.withoutEffects=new Uint8Array(cache.blocked.length);
+  }
+  const prevTarget=renderer.getRenderTarget(), autoClear=renderer.autoClear;
+  try{
+    renderer.autoClear=true;renderer.setRenderTarget(cache.target);
+    renderer.render(scene,camera);
+    renderer.readRenderTargetPixels(cache.target,0,0,w,h,cache.withEffects);
+    for(const o of effects)o.visible=false;
+    renderer.render(scene,camera);
+    renderer.readRenderTargetPixels(cache.target,0,0,w,h,cache.withoutEffects);
+    return countAvatarOverlay(cache.blocked,cache.withoutEffects,cache.withEffects);
+  }finally{
+    for(const o of effects)o.visible=true;
+    renderer.autoClear=autoClear;
+    renderer.setRenderTarget(prevTarget);
   }
 }
