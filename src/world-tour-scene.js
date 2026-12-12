@@ -1,5 +1,5 @@
 import { placeWorldTourLandmarks, syncCoastalSeaArch } from './world-tour-landmark-placement.js';
-import { filterTourDetailPlan } from './world-tour-detail-plan.js';
+import { filterTourDetailPlan, useAuthoredStaticProp } from './world-tour-detail-plan.js';
 import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRaceRoadside } from './taipei-race-roadside.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
@@ -108,7 +108,7 @@ export function createWorldTourScene(scene,vehicles){
   for(const mesh of [roadEdges,shoulders,laneMarks,skyline,windows,terrain,asteroids]){
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;group.add(mesh);
   }
-  const {mesh:water,style:styleWater}=createCoastalTourWater();
+  const {mesh:water,style:styleWater,animate:animateWater}=createCoastalTourWater();
   group.add(water);
   const starPos=new Float32Array(1200*3);
   for(let i=0;i<1200;i++){
@@ -162,9 +162,8 @@ export function createWorldTourScene(scene,vehicles){
         const solid = id === 'tokyo' && solidParts(id, item).length > 0;
         if (tokyo?.active && !solid && (['train', 'rail-viaduct', 'night-shop', 'sign-stack'].includes(item.kind) || tokyoKitBlocks(item, level === 'high'))) continue;
         if (id === 'tokyo' && !endlessActive && !solid && blocksTokyoBranch(item)) continue;
-        const detailedAlpineProp = id==='alpine' && !endlessActive && level!=='low' &&
-          (item.kind==='rock-cut'||item.kind==='maintenance-hut') && solidParts(id,item).length===0;
-        const prop = detailedAlpineProp ? kit.build(id,item.kind,item.size,true)
+        const prop = useAuthoredStaticProp(id,item,level,!endlessActive,solidParts)
+          ? kit.build(id,item.kind,item.size,true)
           : tokyoStreamedProp(kit, tokyo?.active ? tokyo : undefined, id, item, level, !endlessActive);
         kit.place(prop,id,item.distance,item.side*item.offset,
           terrainHeight(id,item.distance,item.side,item.offset,level==='low'&&!endlessActive),!endlessActive);
@@ -177,7 +176,7 @@ export function createWorldTourScene(scene,vehicles){
       const paint = id === 'tokyo' && !endlessActive && paintAtlas && tokyoRoadMarkingMesh(paintAtlas, from, to, !!tokyo?.active);
       if (flat) chunk.add(flat);
       if (paint) chunk.add(paint);
-      chunk.add(tunnelKit.buildChunk(id,index,sections,!!tokyo?.active,level==='low'));
+      chunk.add(tunnelKit.buildChunk(id,index,sections,!!tokyo?.active,level==='low',!endlessActive));
       // One-time static batching keeps every model/material, greatly reducing
       // draw calls while the level streams through the camera.
       const stats=batchStaticChunk(chunk,3,id==='taipei'?60:Infinity);
@@ -315,7 +314,7 @@ export function createWorldTourScene(scene,vehicles){
       // Before: >1000 CPU transforms + GPU instance-buffer uploads per frame.
       // Now: only when travelling into the next 12 m road sector.
       const origin=Math.floor(Math.max(0,distance)/STEP)*STEP, start=Math.max(0,origin-160);
-      setAtlasRoadSurface(roadMat,endless?'':id,quality,-1,NaN,id==='coastal'?start:NaN);
+      setAtlasRoadSurface(roadMat,endless?'':id,quality,-1,NaN,start);
       const home=trackPoint(id,origin,endlessActive),current=trackPoint(id,distance,endlessActive);
       group.position.set(home.x-current.x,home.y-current.y,home.z-current.z);
       sceneryLayer.position.set(-home.x,-home.y,-home.z);
@@ -359,7 +358,7 @@ export function createWorldTourScene(scene,vehicles){
       }
       updateWorldTourHeroVisibility(heroGroup,distance,time,reducedMotion||low||endless,!!tokyo?.active,hasReferencePlanet);
       water.visible=landscape==='coast';
-      if(water.visible)styleWater(low,endless);
+      if(water.visible){styleWater(low,endless);animateWater(current.x,current.z,time,reducedMotion);}
       if(stars.visible){
         stars.position.set(0,0,0);stars.geometry.setDrawRange(0,low?400:quality==='medium'?800:Infinity); // Fewer stars on weaker tiers.
         stars.rotation.y=reducedMotion?0:Math.sin(time*.015)*.015;

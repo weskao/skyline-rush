@@ -1,4 +1,4 @@
-"""Export the three placed waterfall carriers and the shared cliff-lip mesh."""
+"""Export all placed waterfall carriers and the shared cliff-lip mesh."""
 import json
 from pathlib import Path
 from subprocess import run
@@ -67,12 +67,12 @@ def main():
             scene.collection.objects.link(frame)
             transform=Matrix(tuple(tuple(values[col*4+row] for col in range(4)) for row in range(4)))
             frame.matrix_world=basis@transform@inverse
-    assert len(scene.objects)==8 and len(bpy.data.meshes)==5
+    assert len(scene.objects)==10 and len(bpy.data.meshes)==6
     scene.unit_settings.system='METRIC'
     scene['runtime_source']='src/courses/skyfall-cascades.ts'
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(here/'skyfall-runtime-cascades.blend'),compress=True)
-    print('4 water carriers with runtime UVs and 4 cliff lips sharing one mesh')
+    print('5 water carriers with runtime UVs and 5 cliff lips sharing one mesh')
 
 
 if __name__ == "__main__":

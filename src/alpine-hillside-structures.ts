@@ -5,15 +5,19 @@ import { ALPINE_RACK_FROM, ALPINE_RACK_TO } from './alpine-rack-bed.ts';
 // These structural core boxes are authored at ground level. Visual placement
 // may deepen their foundations; the measured collision shapes stay unchanged.
 const FOUNDATION: Readonly<Record<string, readonly number[]>> = {
-  'stone-wall':[0], 'maintenance-hut':[0], 'rock-cut':[3], pine:[0], signal:[0,3],
+  'stone-wall':[0], 'maintenance-hut':[0], 'rock-cut':[3], pine:[0],
 };
+export const ALPINE_SIGNAL_MAST = 'Alpine signal mast footing';
+export const ALPINE_SIGNAL_BASE = 'Alpine signal concrete footing';
 const slopeHeight = (station: number, side: number, offset: number) =>
   terrainHeight('alpine',station,side,offset) ?? 0;
 
-function alpineFoundationFloor(base:Object3D,station:number,lateral:number,rise:number,scale:number,signal:boolean) {
+function alpineFoundationFloor(base:Object3D,station:number,lateral:number,rise:number,scale:number,signal:boolean,roundFoot=false) {
     const side=Math.sign(lateral);
     let ground = rise + .65;
-    for (const x of [-.5,.5]) for (const z of [-.5,0,.5]) {
+    // Box meshes cover ±.5, but the shared cylinder trunk has unit radius.
+    const edge=roundFoot?1.12:.5;
+    for (const x of [-edge,edge]) for (const z of [-edge,0,edge]) {
       const cross = Math.abs(lateral+(base.position.x+x*base.scale.x)*scale);
       const along = station-(base.position.z+z*base.scale.z)*scale;
       ground = Math.min(ground,slopeHeight(along,side,cross));
@@ -24,8 +28,21 @@ function alpineFoundationFloor(base:Object3D,station:number,lateral:number,rise:
     return Math.min(0,(ground-rise-.65)/scale);
 }
 
-export function fitAlpineHillside(group: Group, station: number, lateral: number, rise: number) {
+export function fitAlpineHillside(group: Group, station: number, lateral: number, rise: number, finite = true) {
   const side = Math.sign(lateral), offset = Math.abs(lateral), scale = group.scale.x;
+  if(finite&&group.name==='rock-cut'&&group.children[0]?.name==='Alpine granite facet'
+    &&isAlpineSeatedRockFrontage(station,side)&&scale>0){
+    const footing=group.children[3]!;
+    const buriedTop=alpineFoundationFloor(footing,station,lateral,rise,scale,false);
+    footing.scale.y=1.8;
+    footing.position.y=buriedTop-footing.scale.y/2;
+    for(const facet of group.children.slice(0,3)){
+      const cross=Math.abs(lateral+facet.position.x*scale);
+      const level=slopeHeight(station-facet.position.z*scale,side,cross);
+      facet.position.y=(level-rise)/scale+facet.scale.y*.21;
+    }
+    return;
+  }
   if (group.name === 'snowbreak') {
     const reach = 8 * scale;
     const grade = (slopeHeight(station+reach,side,offset)-slopeHeight(station-reach,side,offset))/(2*reach);
@@ -48,12 +65,18 @@ export function fitAlpineHillside(group: Group, station: number, lateral: number
       group.remove(...piers);
     }
   }
-  const anchors=FOUNDATION[group.name];
-  if (!anchors || offset<16 || scale<=0) return;
-  for(const index of anchors){
-    const base=group.children[index];
+  if (offset<16 || scale<=0) return;
+  const signal=group.name==='signal';
+  // Only structural pieces are seated on the slope. Lens order or palette
+  // must never affect the fitted support or deform the visible lamps.
+  const feet=signal
+    ? group.children.filter(part=>part.name===ALPINE_SIGNAL_MAST||part.name===ALPINE_SIGNAL_BASE)
+    : FOUNDATION[group.name]?.map(index=>group.children[index]);
+  if (!feet) return;
+  for(const base of feet){
     if(!base)continue;
-    const floor=alpineFoundationFloor(base,station,lateral,rise,scale,group.name==='signal');
+    const floor=alpineFoundationFloor(base,station,lateral,rise,scale,signal,
+      finite&&group.name==='pine'&&group.userData.alpinePineRim===true);
     const top = base.position.y+base.scale.y/2;
     base.position.y = (floor+top)/2;
     base.scale.y = top-floor;
@@ -61,6 +84,33 @@ export function fitAlpineHillside(group: Group, station: number, lateral: number
 }
 
 type Slot = {distance: number; side: number; slot: number; offset: number; kind: string};
+
+// The original uphill and ridge views expose granite instead of giant hut foundations.
+// Keep the actual anchors and neighboring isolated maintenance huts.
+const ROCK_FRONTAGE_SPOTS = new Map<number,number>([
+  [1008,1],[1059,-1],[1182,1],[1219,1],[1251,1],[1296,1],[1344,-1],[1388,1],
+  [8623,-1],[8691,-1],[9976,-1],[10027,-1],
+]);
+
+// Existing non-solid cuts visible in uphill, rail-gallery and ridge reviews.
+const EXPOSED_NATURAL_ROCKS = new Map<number,number>([
+  [2298,1],[2327,1],[2380,-1],[2451,1],
+  [3190,1],[3255,1],[3436,1],[3464,1],[3501,1],[3647,1],[3672,1],[3706,1],[3770,1],
+  [8504,1],[8656,1],[8686,1],[10004,-1],
+]);
+
+export function isAlpineSeatedRockFrontage(station:number,side:number){
+  const metre=Math.round(station);
+  return ROCK_FRONTAGE_SPOTS.get(metre)===side||EXPOSED_NATURAL_ROCKS.get(metre)===side;
+}
+
+export function useAlpineRockFrontages<T extends Slot>(items:T[],solid:(item:T)=>boolean){
+  return items.map(item=>{
+    if(item.kind!=='maintenance-hut'||ROCK_FRONTAGE_SPOTS.get(Math.round(item.distance))!==item.side||solid(item))return item;
+    const rock={...item,kind:'rock-cut'};
+    return solid(rock)?item:rock;
+  });
+}
 
 /** Fit the chute fences around the view to the peak, using two terrain rings. */
 export function alpineChuteScenery<T extends Slot>(item: T, chunk: number, step: number, solid: (item:T)=>boolean) {

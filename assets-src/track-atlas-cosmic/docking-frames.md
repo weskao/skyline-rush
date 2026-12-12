@@ -1,10 +1,12 @@
 # Cosmic Orbit docking bays
 
 `cosmic-docking-frames.blend` contains the two playable-route bay placements at
-9,630 m and 10,250 m. Both use the same editable, opaque 448-vertex hull with
-baked panel colors. The 48 m interior has four warm overhead fixtures and an
-asymmetric starboard service wing and two-tone bands along the inner walls. The center and existing runway rails remain
-clear through the entire bay. It is a visual shell, not a new collider.
+9,630 m and 10,250 m. Both use the same editable, opaque 536-vertex hull with
+baked panel colors. The 48 m interior has four warm overhead fixtures and
+two-tone bands along the inner walls. A stepped starboard podium, mid deck,
+roof shoulder, and equipment crown give the approach a station silhouette. The
+entrance lenses share the opaque batch; the center and runway rails stay clear.
+It is a visual shell, not a new collider.
 
 Finite races use the enclosed mesh at Medium and High. Low and Endless retain
 the original shallow runtime frames. The game generates the two shared geometry

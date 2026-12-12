@@ -7,8 +7,8 @@ import bpy
 track = sys.argv[sys.argv.index("--")+1]
 here = Path(__file__).resolve().parent
 length, roads, alternates, objects, meshes, gaps = {
-    "dune-tempest": (13949, 12, 2, 386, 330, {"canyon-air-crossing": (60, 994.9073)}),
-    "skyfall-archipelago": (16462, 8, 0, 691, 439, {"a-air": (276.0432, 793.6242),
+    "dune-tempest": (13949, 12, 2, 441, 334, {"canyon-air-crossing": (60, 994.9073)}),
+    "skyfall-archipelago": (16462, 8, 0, 733, 450, {"a-air": (276.0432, 793.6242),
               "b-air": (156.2394, 555.5177), "c-air": (296.9673, 915.6493)}),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
@@ -33,10 +33,17 @@ if track == "dune-tempest":
     arches = [o for o in placements if o.get("source_file") == "dune-tempest-runtime-arches.blend"]
     assert len(arches) == 4 and len({o.data.materials[0] for o in arches}) == 1
     assert {o["runtime_arch_key"] for o in arches} == {"monumental-stone-ring", "natural-rock-arch", "narrow-canyon-exit", "sunset-finish-stretch"}
+    markers = [obj for obj in placements if obj.get("source_file") == "dune-tempest-runtime-basin-markers.blend"]
+    assert {obj.name.partition(" · ")[0] for obj in markers} == {"sandstorm-climb", "natural-arch-pass", "stone-ring-outlet"}
+    assert len(markers) == 3 and len({o.data for o in markers}) == 3
+    assert sorted(len(o.data.polygons) for o in markers) == [42, 42, 84]
     road_assets = [obj for obj in placements if obj.get("source_file") == "dune-tempest-runtime-pavement.blend"]
     assert len(road_assets) == 156 and len({o.data for o in road_assets}) == 100
     assert sum(o["runtime_kind"] == "Dune road" for o in road_assets) == 48
     assert all(o.hide_render and o.display_type == "WIRE" for o in solids)
+    talus = [o for o in placements if o.get("source_file") == "dune-tempest-runtime-basin-talus.blend"]
+    assert len(talus) == 52 and len({o.data for o in talus}) == 1
+    assert {o["basin_talus_index"] for o in talus} == set(range(52))
     names = {"dune-tempest-runtime-terrain.blend", "dune-tempest-runtime-dust-front.blend",
              "dune-tempest-runtime-basin-outcrops.blend", "dune-tempest-runtime-descent-scour.blend"}
     ground = [obj for obj in placements if obj.get("source_file") in names]
@@ -54,6 +61,10 @@ if track == "skyfall-archipelago":
     assert len(surface) == 133 and len({o.data for o in surface}) == 63
     assert sum(o["runtime_kind"] == "road" for o in surface) == 50
     assert all(o.hide_render and o.display_type == "WIRE" for o in solids)
+    cliffs = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-curved-cliffs.blend"]
+    assert len(cliffs) == len({obj.data for obj in cliffs}) == 2
+    assert {obj["source_edge"] for obj in cliffs} == {"approach", "descent"}
+    assert all(obj.data.color_attributes.get("AtlasColor") for obj in cliffs)
     clouds = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-cloud-ocean.blend"]
     assert len(clouds) == 96 and len({obj.data for obj in clouds}) == 1
     assert clouds[0].data.color_attributes.get("AtlasCloudRGBA")
@@ -67,20 +78,32 @@ if track == "skyfall-archipelago":
         for part, count in parts.items():
             assert sum(obj.name.startswith(f"{span} · {part} ") for obj in members) == count
     islands = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-island-strata.blend"]
+    flight = [obj for obj in islands if "flight_bank_key" in obj]
+    ground = [obj for obj in islands if "flight_bank_key" not in obj]
     shared = {obj.data for obj in islands}
-    assert len(islands) == 84 and len(shared) == 2
-    assert sorted(sum(obj.data == geo for obj in islands) for geo in shared) == [42, 42]
-    assert len({tuple(obj.matrix_world.translation) for obj in islands}) == 84
-    crags = [obj for obj in islands if obj.name.startswith("Approach crag · ")]
-    assert len(crags) == 8 and len({obj.data for obj in crags}) == 1
-    caps = [obj for obj in islands if obj.name.startswith("Approach turf cap · ")]
-    assert len(caps) == 8 and len({obj.data for obj in caps}) == 1
+    assert len(islands) == 116 and len(shared) == 4
+    assert sorted(sum(obj.data == geo for obj in islands) for geo in shared) == [6, 6, 52, 52]
+    assert len(ground) == 104 and len({tuple(obj.matrix_world.translation) for obj in ground}) == 104
+    assert len(flight) == 12 and len({obj["flight_bank_key"] for obj in flight}) == 12
+    for edge in ("a-air", "b-air", "c-air"):
+        members = [obj for obj in flight if f" {edge}:" in obj["flight_bank_key"]]
+        assert sorted(len(obj.data.polygons) for obj in members) == [140, 140, 504, 504]
+    crags = [obj for obj in ground if obj.name.startswith("Approach crag · ")]
+    caps = [obj for obj in ground if obj.name.startswith("Approach turf cap · ")]
+    assert len(crags) == len(caps) == 14
+    assert len({obj.data for obj in crags}) == len({obj.data for obj in caps}) == 1
     assert crags[0].data is not caps[0].data
+    descent = [obj for obj in ground if "descent_outcrop_key" in obj]
+    assert len(descent) == 8 and len({obj["descent_outcrop_key"] for obj in descent}) == 8
+    assert sum(obj.data == crags[0].data for obj in descent) == 4
+    assert sum(obj.data == caps[0].data for obj in descent) == 4
     tint = caps[0].data.color_attributes["AtlasColor"]
     assert len(tint.data) == len(caps[0].data.vertices)
     assert len({tuple(c.color[:3]) for c in tint.data}) >= 3
     checkpoints = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-checkpoints.blend"]
-    assert len(checkpoints) == 4 and len({obj.data for obj in checkpoints}) == 1
-    assert len({obj.material_slots[0].material for obj in checkpoints}) == 2
+    assert {obj.name for obj in checkpoints} == {
+        f"Skyfall checkpoint ring {node}-merge" for node in ("a", "b", "c")}
+    assert len(checkpoints) == 3 and len({obj.data for obj in checkpoints}) == 1
+    assert len({obj.material_slots[0].material for obj in checkpoints}) == 1
 assert not bpy.data.libraries
 print(f"{track}: {length} m, {len(gaps)} verified open flight gaps, {objects} scenery placements")

@@ -36,24 +36,41 @@ test('embers rise from the exact lava ribbon on one GPU clock with no position u
   low.dispose();
 });
 
-test('the wet road returns restrained lamp reflections using absolute-distance ribbon UV and no extra pass', () => {
+test('the wet road returns restrained lamp reflections using continuous UV and correctly scoped shader programs', () => {
   const sample = (_edge,s) => ({ point:[0,2,-s], up:[0,1,0], right:[1,0,0] });
   const make = (start,end,quality) => createStormlineChunk('night-start',start,end,sample,quality);
-  const a=make(0,160,'medium'), b=make(160,320,'medium'), low=make(0,160,'low');
-  for (const c of [a,b,low]) assert.equal(c.group.children.some(x=>x.name.includes('reflection')),false);
-  const road=(c)=>c.group.getObjectByName('stormline:road:night-start');
-  const [ra,rb,rl]=[a,b,low].map(road), uva=ra.geometry.getAttribute('uv'), uvb=rb.geometry.getAttribute('uv');
-  assert.equal(uva.getY(uva.count-1),uvb.getY(0));
-  assert.equal(rl.geometry.getAttribute('uv'),undefined);
-  assert.equal(ra.material.customProgramCacheKey(), rb.material.customProgramCacheKey());
-  assert.notEqual(ra.material.customProgramCacheKey(),rl.material.customProgramCacheKey());
-  const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>'};
-  ra.material.onBeforeCompile(shader);
-  assert.match(shader.fragmentShader,/atlasWetReflectedV/);
-  assert.equal(shader.uniforms.atlasStreetDrainEnabled?.value,1);
-  assert.match(shader.fragmentShader,/dot\(normal, normalize\(vViewPosition\)\)/);
-  assert.equal(ra.geometry.index.count,rl.geometry.index.count);
-  for (const c of [a,b,low]) c.dispose();
+  const chunks=[make(0,160,'medium'),make(160,320,'medium'),make(390,451,'medium'),make(0,160,'low')];
+  const road = chunk => chunk.group.getObjectByName('stormline:road:night-start');
+  function compile(mesh){
+    const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>'};
+    mesh.material.onBeforeCompile(shader);
+    return shader;
+  }
+  try{
+    for(const c of chunks)assert.equal(c.group.children.some(x=>x.name.includes('reflection')),false);
+    const [ra,rb,rc,rl]=chunks.map(road);
+    const uva=ra.geometry.getAttribute('uv'),uvb=rb.geometry.getAttribute('uv');
+    assert.equal(uva.getY(uva.count-1),uvb.getY(0));
+    assert.equal(rl.geometry.getAttribute('uv'),undefined);
+    const keys=chunks.map(c=>road(c).material.customProgramCacheKey());
+    assert.notEqual(keys[0],keys[1],'a lamp-free road uses no lamp uniforms or loop');
+    assert.equal(keys[0],keys[2],'two one-lamp chunks share the same GLSL program, not lamp positions');
+    assert.notEqual(keys[0],keys[3]);
+    assert.notEqual(keys[1],keys[3]);
+    const a=compile(ra),b=compile(rb),c=compile(rc);
+    for(const shader of [a,b,c]){
+      assert.match(shader.fragmentShader,/atlasWetReflectedV/);
+      assert.equal(shader.uniforms.atlasStreetDrainEnabled?.value,1);
+      assert.match(shader.fragmentShader,/dot\(normal, normalize\(vViewPosition\)\)/);
+    }
+    assert.equal(a.vertexShader,c.vertexShader);
+    assert.equal(a.fragmentShader,c.fragmentShader);
+    assert.deepEqual(a.uniforms.atlasStreetWarmLamps.value.map(v=>v.toArray()),[[84,.18]]);
+    assert.deepEqual(c.uniforms.atlasStreetWarmLamps.value.map(v=>v.toArray()),[[420,.82]]);
+    assert.equal(b.uniforms.atlasStreetWarmLamps,undefined);
+    assert.doesNotMatch(b.fragmentShader,/atlasStreetWarmLamps/);
+    assert.equal(ra.geometry.index.count,rl.geometry.index.count);
+  }finally{chunks.forEach(c=>c.dispose());}
 });
 
 test('Frostbite uses static ice colour in the same road mesh with matching chunk boundary colour', () => {

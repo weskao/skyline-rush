@@ -18,7 +18,7 @@ export function setMonsoonRoadFilm(material:MeshStandardMaterial, active:boolean
   const original={onBeforeCompile:material.onBeforeCompile,customProgramCacheKey:material.customProgramCacheKey};
   originals.set(material,original);
   const key=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>key+'|monsoon-wet-road-v4';
+  material.customProgramCacheKey=()=>key+'|monsoon-wet-road-v5';
   material.onBeforeCompile=function(shader,renderer){
     original.onBeforeCompile.call(this,shader,renderer);
     shader.vertexShader='varying vec2 vMonsoonRoadUV;\n'+shader.vertexShader
@@ -39,6 +39,11 @@ export function setMonsoonRoadFilm(material:MeshStandardMaterial, active:boolean
         monsoonAsphaltGrain = mix(monsoonAsphaltGrain,.50,smoothstep(.35,1.4,monsoonGrainFootprint));
         diffuseColor.rgb *= 1.0 - .18 * monsoonWetFilm - .09 * monsoonRunnels
           + .055 * (monsoonAsphaltGrain-.5) * monsoonWetFilm;
+        // The flooded reference reads as cool slate, not the old ochre mud.
+        // Retain the broken runoff values and leave the edge-paint mix below.
+        float monsoonMineralBase = dot(diffuseColor.rgb, vec3(.2126,.7152,.0722));
+        vec3 monsoonSlateAggregate = monsoonMineralBase * mix(vec3(.89,.96,1.04),vec3(.76,.89,1.04),monsoonWetFilm);
+        diffuseColor.rgb = mix(diffuseColor.rgb,monsoonSlateAggregate,.74);
         // 18 cm of faded paint, offset 70 cm from each 27 m road edge.
         float monsoonRoadEdge = min(vMonsoonRoadUV.x, 1.0-vMonsoonRoadUV.x);
         float monsoonEdgeAA = max(fwidth(monsoonRoadEdge),.00035);

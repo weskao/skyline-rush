@@ -111,7 +111,10 @@ Three point meshes preserve 5,017 stored trunk, canopy and crown positions
 each. Geometry Nodes connect them to three shared native templates; edit points
 or the scale/rotation attributes without splitting the trees into individual
 objects. Runtime tint is saved on each point for further authoring; the static
-preview uses the base template tint. Runtime quality/culling is not baked.
+preview uses the base template tint. The 15,051 evaluated instances match
+the current runtime positions, rotations, scales and point tints, including
+the lowered crowns at the entry and ridge. Runtime quality/culling is not
+baked.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-forest.py
@@ -140,4 +143,18 @@ screen-space reflection, rain animation and sorting are not simulated.
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-water.py
 python3 assets-src/verify-track-atlas-layouts.py --runtime monsoon-ruins
+```
+
+### Ground-verge ferns
+
+`monsoon-runtime-ridge-ferns.blend` holds the 708 linked ground-verge
+plants for all 59 chunks, including the run-out. All poses share a
+ten-triangle mesh, with individual transforms and tints. The editable
+pose is the game's reduced-motion rest pose; wind animation is live
+only in Three.js. This is scenery, not collision geometry.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-ridge-ferns.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-route-layout.py
+blender -b assets-src/track-atlas-monsoon-ruins/monsoon-ruins-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/verify-runtime-ridge-ferns.py
 ```

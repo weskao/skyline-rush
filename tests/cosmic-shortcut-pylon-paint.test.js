@@ -4,13 +4,13 @@ import { BoxGeometry, InstancedMesh, Matrix4, MeshStandardMaterial } from 'three
 import * as pylons from '../src/shortcut-pylon-render.ts';
 
 test('Cosmic flight pylons use a static purple marker finish only on finite medium and high',()=>{
-  assert.equal(typeof pylons.installCosmicShortcutPylonPaint,'function');
+  assert.equal(typeof pylons.installShortcutPylonPaint,'function');
   const material=new MeshStandardMaterial({ color: '#d9dcda' });
   const geometry=new BoxGeometry();
   const mesh=new InstancedMesh(geometry,material,8);
   const sections=[{type:'shortcut',from:3000,to:3500,x:-6,altitude:4}];
   try {
-    const updatePaint=pylons.installCosmicShortcutPylonPaint(material);
+    const updatePaint=pylons.installShortcutPylonPaint(material);
     const shader={
       uniforms:{},
       vertexShader:'#include <common>\n#include <begin_vertex>',

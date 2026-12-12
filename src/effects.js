@@ -15,7 +15,8 @@ import { createMiniBoostStreaks } from './mini-boost-streaks.js';
 import { LIFT_PORTS, liftPort } from './lift-ports.js';
 import { createNitroSparks } from './nitro-sparks.ts';
 import { createParticlePool } from './effects-particle-pool.js';
-import { CHASE_CLEAR_PICKUPS, chasePickupTier, closePickupScale } from './pickup-chase-visibility.ts';
+import { CHASE_CLEAR_PICKUPS, chasePickupTier, closePickupScale, pickupHasGroundContact } from './pickup-chase-visibility.ts';
+import { createGateFacing } from './ring-gate-facing.ts';
 import { blue, bonusStyles, driftMistLook, gas, gold, mist, orange, pickupColors, purple, ringColors } from './effects-palette.ts';
 
 // These finite routes have a verified near-camera pickup absorption occlusion.
@@ -62,7 +63,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
   const emissions = new Float64Array(RACE_DRIVER_IDS.length), strengths = new Float64Array(RACE_DRIVER_IDS.length);
   const nozzles = new Uint8Array(RACE_DRIVER_IDS.length);
   const nozzlePosition = new THREE.Vector3(), nozzleVelocity = new THREE.Vector3();
-  const gateBasis = new THREE.Matrix4(), gateRight = new THREE.Vector3(), gateUp = new THREE.Vector3(), gateBack = new THREE.Vector3(), point = [0, 0, 0]; // worldPoint `out`, read before the next call
+  const point = [0, 0, 0]; // worldPoint `out`, read before the next call
   const ringGeometry = new THREE.TorusGeometry(1, 0.012, 6, 64);
   const rainbow = new Float32Array(ringGeometry.attributes.position.count * 3), tint = new THREE.Color();
   for (let i = 0; i < ringGeometry.attributes.position.count; i++) {
@@ -75,7 +76,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
   // One instanced pool per material, each warmed by its parked instance (marker-pool.js); capacity covers the densest 900 m view.
   const ringPool = createMarkerPool('Race rings', ringGeometry, ringMaterials, RING_POOL_CAPACITY);
   const pickupMarkers = createPickupMarkers(128, { renderer, envMap: pickupEnvironment, distant: true }), pickupPool = pickupMarkers.pool;
-  const gates = ringPool.group, marker = new THREE.Object3D(), gateFrames = new WeakMap(), rivalCues = createRivalCues();
+  const gates = ringPool.group, marker = new THREE.Object3D(), gateFacing = createGateFacing(), rivalCues = createRivalCues();
   const pickupViewport = new THREE.Vector2();
   scene.add(gates, ...pickupMarkers.objects);
   const collectVfx = createPickupCollectVfx(scene, player, camera), roadNormal = new THREE.Vector3();
@@ -145,7 +146,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
       const filmFx = cinematicRoad && enabled && !options.comfortable, filmBeat = filmFx && dt > 0;
       const lowQuality = options.quality === 'low';
       const closeTier = chasePickupTier(race.trackId,Boolean(race.endless),Boolean(car.inShortcut));
-      const pickupFrame = { distance, center, roadCenter, worldPoint: options.worldPoint, worldFrame: options.worldFrame, enabled, reducedMotion, clearChaseView: !race.endless && CHASE_CLEAR_PICKUPS.has(race.trackId), clearCloseTank:closeTier==='tank', clearCosmicAbsorb:!race.endless && race.trackId==='cosmic', car, pose: vehicles?.[0], roadNormal: roadNormal.set(0, 0, 1).applyQuaternion(roadShadow?.quaternion ?? flatShadow) };
+      const pickupFrame = { distance, center, trackId:race.trackId, endless:!!race.endless, roadCenter, worldPoint: options.worldPoint, worldFrame: options.worldFrame, enabled, reducedMotion, clearChaseView: !race.endless && CHASE_CLEAR_PICKUPS.has(race.trackId), clearCloseTank:closeTier==='tank', clearFlightTank:!race.endless&&(race.trackId==='coastal'||race.trackId==='volcanic-crown')&&!!car.inShortcut, clearCosmicAbsorb:!race.endless && race.trackId==='cosmic', car, pose: vehicles?.[0], roadNormal: roadNormal.set(0, 0, 1).applyQuaternion(roadShadow?.quaternion ?? flatShadow) };
       points.visible = enabled;
       if (skids) skids.mesh.visible = enabled;
       let beam = 0;
@@ -167,7 +168,10 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
             if (previousRace === race && (active || filmBeat)) {
               if (source === 1 || item.tier !== 'can') burst(item, reducedMotion ? 6 : lowQuality ? 12 : 32,
                 source === 0 ? pickupColors[item.tier] : ringColors[ringType], car.speed);
-              if (source === 0) collectVfx.spawn(item.tier, item, { quality: options.quality, reducedMotion, follow: true, markerTime: flowTime });
+              if (source === 0) collectVfx.spawn(item.tier, item, {
+                quality: options.quality, reducedMotion, follow: true, markerTime: flowTime,
+                groundContact: pickupHasGroundContact(race.trackId,!!race.endless,!!car.inShortcut,item.tier,item.altitude),
+              });
             }
           }
           if (collected || item.downUntil > race.elapsed || item.distance <= distance || item.distance > distance + 900) continue; // gone until it respawns
@@ -176,16 +180,8 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
             item.altitude + (source === 0 ? 0.85 : 0), distance, item, point));
           else mesh.position.set(roadCenter(item.distance) + item.x - center,
             item.altitude + (source === 0 ? 0.85 : 0), -(item.distance - distance));
-          if (source === 1 && options.worldFrame) {
-            // (a new race brings new gate objects; the WeakMap lets old ones go).
-            let facing = gateFrames.get(item);
-            if (!facing || item.spin) { // a spinning hoop re-bases before its swivel
-              const frame = options.worldFrame(item.distance, item);
-              if (!facing) gateFrames.set(item, facing = new THREE.Quaternion());
-              facing.setFromRotationMatrix(gateBasis.makeBasis(gateRight.fromArray(frame.right), gateUp.fromArray(frame.up), gateBack.fromArray(frame.forward).negate()));
-            }
-            mesh.quaternion.copy(facing);
-          } else if (source === 0) {
+          if (source === 1 && options.worldFrame) mesh.quaternion.copy(gateFacing(item, options.worldFrame));
+          else if (source === 0) {
             pickupMarkers.place(mesh, item, flowTime, reducedMotion, camera?.quaternion);
             if (closeTier===item.tier && item.distance-distance<5.5 && (closeTier!=='cell'||item.altitude>.2)) {
               // Appearance only: the air marker stays prominent until the last

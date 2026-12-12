@@ -3,7 +3,19 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { trackFrame } from './track-paths.ts';
 
 const RANGES = [[260,840],[1380,2070],[2470,3320]] as const;
+// The reference shows the second station against the debris-weave bend.
+// Keep the earlier planet-view gap and the legacy Low/Endless frontage.
+const DETAILED_RANGES = [RANGES[0],[1140,2070],RANGES[2]] as const;
 const OFFSET = -24.5;
+// Group adjacent repeat panels into short service buildings with distinct
+// roof heights, without adding a mesh or changing the shell's road offset.
+const FRONTAGE_ROOFS = [
+  1.05,1.17,.89,1.10,1.01, // approach: retain its established beats
+  .95,1.12,1.22,1.08,.91,1.17,1.04,.93,1.15,1.03,.96,1.04, // near the debris-weave then return to open deck
+] as const;
+function frontageRoof(station:number) {
+  return FRONTAGE_ROOFS[Math.floor((station-1140)/57)] ?? 1;
+}
 let shared: THREE.BufferGeometry | undefined;
 
 const stationMaterials=new WeakMap<THREE.MeshStandardMaterial,THREE.MeshStandardMaterial>();
@@ -15,7 +27,7 @@ function withRecessedLamps(base:THREE.MeshStandardMaterial) {
   facade.vertexColors=true;
   facade.emissive.set('#7d64ad');
   facade.emissiveIntensity=.14;
-  facade.customProgramCacheKey=()=>'cosmic-station-facade-v1';
+  facade.customProgramCacheKey=()=>'cosmic-station-facade-v2';
   facade.onBeforeCompile=shader=>{
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>','#include <common>\nvarying vec3 vOrbitalStationLocal;')
@@ -30,6 +42,24 @@ function withRecessedLamps(base:THREE.MeshStandardMaterial) {
         float stationSeam = 1. - smoothstep(.035,.15,abs(vOrbitalStationLocal.y-12.4));
         float stationPanel = mix(.87,1.08,smoothstep(.12,.39,abs(vOrbitalStationLocal.z)));
         diffuseColor.rgb *= mix(1.,stationPanel*(1.- .27*max(stationRib,stationSeam)),stationSide*(1.-warmLens));
+        // The broad upper plating is broken into shaded service bays. This is
+        // stationary surface detail on the existing shell, not another lamp.
+        float stationBayCoordinate = vOrbitalStationLocal.z*2. + .5;
+        float stationBayAA = fwidth(stationBayCoordinate);
+        float bayDistance = abs(fract(stationBayCoordinate)-.5);
+        float bayOpening = 1.-smoothstep(.29,.37+stationBayAA,bayDistance);
+        float bayFrame = (1.-smoothstep(.36,.455+stationBayAA,bayDistance))-bayOpening;
+        float bayHeight = smoothstep(12.65,13.24,vOrbitalStationLocal.y)
+          *(1.-smoothstep(15.60,16.03,vOrbitalStationLocal.y));
+        float bayRoof = smoothstep(15.58,15.88,vOrbitalStationLocal.y)
+          *(1.-smoothstep(16.02,16.35,vOrbitalStationLocal.y));
+        float stationServiceBay = stationSide * (1. - warmLens)
+          * (1.-smoothstep(.065,.23,stationBayAA));
+        float insetShade = bayOpening*bayHeight*stationServiceBay;
+        diffuseColor.rgb *= 1.-insetShade*vec3(.55,.50,.38);
+        diffuseColor.rgb += vec3(.022,.026,.045)*stationServiceBay
+          *max(0.,bayHeight*bayFrame+.8*bayRoof*bayOpening);
+
         #endif`)
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
         #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
@@ -75,13 +105,14 @@ function shellGeometry() {
 /** Stream independent stretches of side wall; gaps retain views of the exterior. */
 export function createCosmicStationShell(start:number,end:number,low:boolean,material:THREE.MeshStandardMaterial,finiteDetails=true) {
   const step=low?28:19;
-  const spans=RANGES.flatMap(([a,b])=>{
+  const detailed=!low&&finiteDetails;
+  const spans=(detailed?DETAILED_RANGES:RANGES).flatMap(([a,b])=>{
     const from=Math.max(start,a),to=Math.min(end,b);
     if(to<=from)return [];
     return Array.from({length:Math.ceil((to-from)/step)},(_,i)=>[from+i*step,Math.min(to,from+(i+1)*step)] as const);
   });
   if(!spans.length)return null;
-  const hull=new THREE.InstancedMesh(shellGeometry(),!low&&finiteDetails?withRecessedLamps(material):material,spans.length);
+  const hull=new THREE.InstancedMesh(shellGeometry(),detailed?withRecessedLamps(material):material,spans.length);
   const matrix=new THREE.Matrix4(), scaled=new THREE.Matrix4();
   const left=new THREE.Vector3(), right=new THREE.Vector3(), up=new THREE.Vector3(), back=new THREE.Vector3(), y=new THREE.Vector3(0,1,0);
   const center=new THREE.Vector3();
@@ -93,13 +124,14 @@ export function createCosmicStationShell(start:number,end:number,low:boolean,mat
     at(from,left);at(to,back);
     center.addVectors(left,back).multiplyScalar(.5);
     back.sub(left);
-    scaled.makeScale(1,1,back.length()+.03);
+    scaled.makeScale(1,detailed?frontageRoof(from):1,back.length()+.03);
     back.normalize().negate();
     right.crossVectors(y,back).normalize();
     up.crossVectors(back,right).normalize();
     hull.setMatrixAt(i,matrix.makeBasis(right,up,back).multiply(scaled).setPosition(center));
   });
   hull.name='Cosmic orbital station outer shell';
+  hull.userData.batchCount=spans.length; // streamed chunk owns the instance matrix, not shellGeometry()
   hull.instanceMatrix.needsUpdate=true;
   hull.computeBoundingSphere();
   const chunk=new THREE.Group();

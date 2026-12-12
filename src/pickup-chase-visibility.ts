@@ -16,3 +16,19 @@ export function closePickupScale(ahead: number, cross: number, vertical: number)
     MathUtils.smoothstep(Math.abs(cross),.85,2.8),MathUtils.smoothstep(Math.abs(vertical),.6,2.1));
   return .15+.85*blend;
 }
+
+
+/** Road-surface decals stay grounded. Keep the airborne collection ring,
+ * fitted vehicle effect and reward on the validated flight cameras. */
+export function pickupHasGroundContact(trackId:string,endless:boolean,inShortcut:boolean,tier:string,altitude:number):boolean {
+  if(endless||!inShortcut||!(altitude>.2))return true;
+  if(trackId==='coastal')return tier!=='tank';
+  if(trackId==='cosmic'||trackId==='frostbite-canyon'||trackId==='volcanic-crown'||trackId==='monsoon-ruins')
+    return tier!=='cell'&&tier!=='tank'&&tier!=='overcharge';
+  return trackId!=='stormline-megacity'||(tier!=='tank'&&tier!=='cell');
+}
+
+/** Keep the gold hoop readable without washing over the tail on Aurora's finishing stretch. */
+export function pickupTankHoopStrength(trackId:string,endless:boolean,distance:number,altitude:number):number {
+  return trackId==='aurora'&&!endless&&altitude<=.2&&distance>=9470&&distance<=9950?.16:1;
+}

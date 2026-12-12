@@ -1,5 +1,6 @@
 import { taipeiHeritageArcade } from './taipei-heritage-arcade.ts';
 import { cosmicOpenCurbRise } from './cosmic-open-curb.ts';
+import { setCosmicCurbLamps } from './cosmic-curb-lamps.ts';
 import { appendTaipeiGateHatch } from './taipei-gate-hatch.ts';
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 import { RACE_TRACKS } from './game.js';
@@ -22,6 +23,7 @@ export function placeWorldTourLaneMarks(mesh, instance, id, character, row, stat
 }
 
 export function placeWorldTourRoadEdges(edges,shoulders,instance,id,character,row,station,origin,step,frame,finiteDetails) {
+  if(row===0)setCosmicCurbLamps(shoulders.material,id==='cosmic'&&finiteDetails,id==='cosmic');
   const curbRise=id==='cosmic'&&finiteDetails?cosmicOpenCurbRise(station):0;
   const offset=id==='taipei'?15.3:13.5;
   const width=id==='taipei'?6.8:character==='orbital'?2.5:3.2;
@@ -130,6 +132,11 @@ export function detailSetPlan(trackId, chunk, quality = 'high', blocks = null, e
     // slot and its existing water-side placement rather than add another effect.
     const wallWave=slipwayWash?112:seaward?COASTAL_WALL_WAVES.get(chunk):undefined;
     const kind = wallWave!==undefined?'sea-spray':pool[Math.floor(hash(seed, trackId.length) * pool.length)];
+    // Keep the east gate arch legible on approach without removing other street furniture.
+    const taipeiGateFront=trackId==='taipei'&&side===1&&distance>=1950&&distance<2090;
+    // Let the orbital stations and seawall infrastructure define their own silhouettes.
+    const clearFrontage=taipeiGateFront||trackId==='cosmic'||trackId==='coastal'&&distance>=4900&&distance<6450;
+    if(finiteVisual&&clearFrontage&&kind==='billboard')continue;
     items.push({ distance, side, kind, size: .9 + hash(seed, 7) * .3,
       offset: wallWave??((kind === 'ship' ? 110 : kind === 'sea-spray' ? 51 : 48) + Math.round(hash(seed, 11) * 14)) });
   }

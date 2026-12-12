@@ -50,7 +50,8 @@ test('live Stormline Low hides the shelter if the city batch has already been wa
     city.update(7800,0,false,'high');
     const found=[];
     city.group.traverse(o=>{if(o.userData.canopyFirstInstance!==undefined)found.push(o);});
-    assert.equal(found.length,8);
+    assert.equal(found.length,8,'the extra shelter reuses an already dressed chunk');
+    assert.equal(found.reduce((n,m)=>n+m.count-m.userData.canopyFirstInstance,0),99);
     const graph=PLAYABLE_COURSE_GRAPH;
     const allRoad=graph.groundRoute.flatMap(id=>Array.from({length:Math.ceil(stormlineRuntimeLength(id)/8)},
       (_,i)=>sampleStormlineRoad(id,i*8).point));
@@ -96,4 +97,42 @@ test('each existing rain shelter marks only its roof underside for an opaque war
     }
     assert.equal(cases[2].group.getObjectByName(name).geometry.getAttribute('atlasStormFacade'),undefined);
   }finally{cases.forEach(c=>c.dispose());}
+});
+
+test('the open midcity right-hand service deck has a taller opaque canopy and clears all routes',()=>{
+  const id='downcity-s',name='stormline:buildings:'+id;
+  const high=createStormlineChunk(id,600,900,sampleStormlineRoad,'high');
+  const mid=createStormlineChunk(id,600,900,sampleStormlineRoad,'medium');
+  const low=createStormlineChunk(id,600,900,sampleStormlineRoad,'low');
+  const road=PLAYABLE_COURSE_GRAPH.edges.flatMap(e=>Array.from({length:Math.ceil(stormlineRuntimeLength(e.id)/8)+1},(_,i)=>({
+    point:sampleStormlineRoad(e.id,Math.min(i*8,stormlineRuntimeLength(e.id))).point, width:e.width,
+  })));
+  const m=new Matrix4(),p=new Vector3();
+  try {
+    const f=sampleStormlineRoad(id,684),centre=new Vector3(...f.point),right=new Vector3(...f.right);
+    for(const c of [high,mid]){
+      const batch=c.group.getObjectByName(name), {canopyFirstInstance,canopyStations}=batch.userData;
+      const i=canopyStations.indexOf(684);
+      assert.ok(i>=0,'from 7.725 km, add a visible deck ahead on the right');
+      const first=canopyFirstInstance+i*11;
+      assert.equal(c.group.children.filter(x=>x.name===name).length,1);
+      assert.ok(!batch.material.transparent&&batch.material.depthWrite);
+      assert.equal(batch.geometry.attributes.atlasStormFacade.getZ(first),-1);
+      let highest=0,grounded=0;
+      for(let n=first;n<first+11;n++){
+        batch.getMatrixAt(n,m);
+        for(const x of [-.5,.5])for(const y of [-.5,.5])for(const z of [-.5,.5]){
+          p.set(x,y,z).applyMatrix4(m);
+          highest=Math.max(highest,p.y);
+          if(Math.abs(p.y+.25)<.01)grounded++;
+          assert.ok(p.clone().sub(centre).dot(right)>18,'nothing spans the playing ribbon');
+          for(const site of road)
+            assert.ok(Math.hypot(p.x-site.point[0],p.z-site.point[2])>site.width/2+7,'clear every ground and flight lane');
+        }
+      }
+      assert.ok(highest>6.5 && highest<7.5,'raised mezzanine silhouette, no overhead crossing');
+      assert.equal(grounded,16,'four deck supports meet the original city floor');
+    }
+    assert.equal(low.group.getObjectByName(name).userData.canopyStations,undefined);
+  }finally{for(const c of [high,mid,low])c.dispose();}
 });
