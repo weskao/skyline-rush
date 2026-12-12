@@ -601,19 +601,21 @@ Baseline: **67 independently generated WebP concept images**, plus confirmed mis
 <!-- garage-concept-checkpoint:begin -->
 ### 車庫概念圖交付紀錄（獨立審查未完成）
 
-- 已封裝 13 / 67；[54 個待補或待重做項目](concept-art/garage-brand-consistent-overhaul/manifest.json)。
+- 已封裝 67 / 67 張基準圖、1 張補充圖；[0 個待補或待重做項目](concept-art/garage-brand-consistent-overhaul/manifest.json)。
 - 已封裝 WebP 通過識別、解碼、尺寸、原圖唯一性與連結驗證。原始 PNG 未裁切、未放大，保留在設計素材庫。
 - [圖示盤點](concept-art/garage-brand-consistent-overhaul/icon-inventory.json)：128 個既有素材已解碼，0 個確認缺項。
 - 所有概念圖仍待獨立審查：車款、商品、字詞、裝置比例及未被虛構的功能；遊戲 UI 實作未開始。
-- desktop/：3 張。
-- foldable-folded/：1 張。
-- foldable-segmented/：1 張。
-- foldable-unfolded/：1 張。
-- mobile-portrait/：1 張。
-- overview/：2 張。
-- shop-categories/：1 張。
-- tablet-landscape/：1 張。
-- tablet-portrait/：1 張。
-- ultrawide/：1 張。
+- desktop/：6 張。
+- foldable-folded/：6 張。
+- foldable-segmented/：6 張。
+- foldable-unfolded/：6 張。
+- interaction-states/：1 張。
+- mobile-landscape/：6 張。
+- mobile-portrait/：6 張。
+- overview/：6 張。
+- shop-categories/：7 張。
+- tablet-landscape/：6 張。
+- tablet-portrait/：6 張。
+- ultrawide/：6 張。
 
 <!-- garage-concept-checkpoint:end -->
