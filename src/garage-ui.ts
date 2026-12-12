@@ -6,8 +6,8 @@ export { garagePresentation } from './garage-presentation.ts';
 import { PAINTS, type PaintPreset } from './appearance.ts';
 import { defaultPaint, equippedCar, isCar, loadCarPaint, reloadCar, validateEquippedCar } from './car-catalog.ts';
 import { setWave3DemoAccount } from '#wave3-demo-race';
-import { SKIN_CATEGORIES } from './garage-skin-catalog.ts';
-import { currentGarageSkins, selectedGarageSkins, cancelGarageSkinPreview, subscribeGarageSkins, setGarageSkinAccount } from '#garage-skin-runtime';
+import { createGarageSkinSync } from './garage-skin-sync.ts';
+import { cancelGarageSkinPreview, subscribeGarageSkins, setGarageSkinAccount } from '#garage-skin-runtime';
 import type { SkinCategory, SkinId } from './garage-skin-catalog.ts';
 import type { GaragePose } from './track-preview.ts';
 import { garageEffectFocus, garageSectionView, garageCars, garageStudioView, updateGarageStudioView, updateGarageView } from './garage-view-state.ts';
@@ -72,20 +72,7 @@ export function setupGarageUI({
   const doorControl=createGarageDoorControl(refreshGaragePresentation);
   const previewInspection = createGaragePreviewInspection(garageScreen, preview, getWorld);
   const inspectStudioAfterFrame = previewInspection.inspect;
-  function syncSkins(): void {
-    const equipped = currentGarageSkins();
-    const inGarage = garageScreen.open;
-    const selected = inGarage ? selectedGarageSkins() : equipped;
-    getWorld()?.setCosmeticSkins?.(equipped);
-    getWorld()?.setGarageSkinPreview?.(
-      selected, inGarage && garageStudioView.page === 'home', !inGarage || garageStudioView.effectsVisible,
-    );
-    for (const category of SKIN_CATEGORIES) {
-      preview.setAttribute(`data-skin-preview-${category}`, selected[category]);
-      preview.setAttribute(`data-skin-equipped-${category}`, equipped[category]);
-    }
-    inspectStudioAfterFrame();
-  }
+  const syncSkins = createGarageSkinSync(garageScreen, preview, getWorld, inspectStudioAfterFrame);
   subscribeGarageSkins(equipped => {
     syncSkins();
     if (equipped && garageScreen.open && !garageStudioView.effectsVisible) garageStudioView.effectsReminder++;
