@@ -150,6 +150,17 @@ ATLAS_RENDER_BUDGET=1 ATLAS_SOFTWARE_WEBGL=1 ATLAS_VIEW=landscape \
 
 以相同固定鏡位比較環境動畫時，分別設定 `ATLAS_MOTION=no-preference` 與 `ATLAS_MOTION=reduce`，同模式再各取 `ATLAS_FIXED_TIME_OFFSET_S=0` 和 `12`。每組用不同的 `ATLAS_CAPTURE_DIR`。時間偏移只改渲染時鐘，不推進車輛或重新擺位。PNG 保存遊戲正常畫面，車身深度遮罩只寫入 JSON，不覆蓋畫面；固定鏡位仍不代表實跑或實機結果。
 
+四份資料取自同一提交後，可由 [固定鏡位動態比對工具](../../../../scripts/compare-track-atlas-motion.py) 一次核對。下列目錄依序是正常 0 秒、正常 12 秒、減少動態 0 秒及減少動態 12 秒；每份固定鏡位錄製需加 `ATLAS_DEPTH_METHOD=direct`：
+
+```sh
+python3 scripts/compare-track-atlas-motion.py \
+  --normal captures/normal-0 captures/normal-12 \
+  --reduced captures/reduced-0 captures/reduced-12 \
+  --output captures/motion.json --require-reduced-still
+```
+
+鏡位、畫質、里程、視窗或時鐘不一致時不產出結論；任何輪心或 WebGL 異常也會拒絕。輸出逐點列出全畫面與上半部的色差像素，終點後截圖保留離終點的距離。只有預期畫面完全止動時才加 `--require-reduced-still`；沒有像素變化不代表動態遺失，仍需看該鏡位是否能見到指定的動態物件。這不是全線回放、原畫吻合或實機測速。
+
 ### 全線回放的繪製峰值
 
 在完整回放指令加入 `ATLAS_DRIVE_BUDGET=1`，會在可選截圖的車身深度遮罩與一般遮擋探測前，記錄該遊戲畫面的繪製、三角面、貼圖與幾何數，輸出 p50、p95、峰值及峰值里程。設 `ATLAS_CAPTURE_DIR` 可保留逐點數據。離散影格的分位數不是硬體幀時間，兩個版本須用相同路線、畫質與視窗重跑。
