@@ -60,13 +60,15 @@ export function buildTaipeiBusShelter(g: Group, box: Part, post: Part, civic: bo
 export function createTaipeiStaticPropKit(material:()=>Material) {
   const signal=createTaipeiOpaquePropCache('Taipei baked traffic light',material);
   const shelter=createTaipeiOpaquePropCache('Taipei civic boulevard bus shelter',material);
+  const scooter=createTaipeiOpaquePropCache('Taipei parked scooter',material);
   return {
     append(group:Group,kind:string,buildParts:(g:Group,civic?:boolean)=>void):boolean {
       if(kind==='traffic-light')signal.append(group,buildParts);
       else if(kind==='bus-stop')shelter.append(group,g=>buildParts(g,true));
+      else if(kind==='scooter')scooter.append(group,g=>buildParts(g,true));
       else return false;
       return true;
     },
-    dispose():void { signal.dispose(); shelter.dispose(); },
+    dispose():void { signal.dispose(); shelter.dispose(); scooter.dispose(); },
   };
 }

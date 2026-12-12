@@ -259,3 +259,5 @@ ATLAS_RENDER_REENTRY=1 ATLAS_SOFTWARE_WEBGL=1 ATLAS_VIEW=landscape ATLAS_QUALITY
 - 雨林失落神殿在兩段近岸增加既有蕨葉實例，不多分配繪製批次；低畫質維持原樣，重進賽道的暖機資源計數穩定。見[雨林逐段驗證](monsoon-ruins/TODO.md)。
 
 - 台北河堤回程的陸側地坪併入既有河岸批次。相較單獨地坪版本，畫面不變，八個有效鏡位各少一次繪製，低畫質維持原畫面；以固定鏡位複驗暖機後的資源。[台北逐段驗證](taipei/TODO.md)。
+
+- 台北古都的街側機車共用一份網格與材質，高畫質軟體回放 p95 繪製 408 → 378，低畫質抽查逐像素相同。[機車與實跑驗證](taipei/TODO.md)。

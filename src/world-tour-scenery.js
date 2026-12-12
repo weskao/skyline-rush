@@ -4,6 +4,7 @@ import { prepareCoastalTerrainBank, stylePackedCoastalTerrain } from './coastal-
 import { atlasCorridor, boulevardPalm, boulevardTree } from './world-tour-boulevard.js';
 import { isTaipeiMarketSlot, taipeiMarketStall } from './taipei-market-stall.ts';
 import { buildTaipeiBusShelter, createTaipeiStaticPropKit } from './taipei-traffic-light.ts';
+import { buildTaipeiScooter } from './taipei-scooter.ts';
 import { createWorldTourPropMaterials } from './world-tour-prop-materials.js';
 import * as THREE from 'three';
 import { RACE_TRACKS, ROAD_LIMIT } from './game.js';
@@ -173,7 +174,7 @@ export function createSceneryKit() {
       B(g,'#ad6d50',0,5,9.2,12,1.1,3);B(g,'#d0be93',0,24,2,17,2,14);
       B(g,'#6e967c',8,9,10,1.3,6,4);
     },
-    scooter(g){wheels(g,0);B(g,'#647f87',0,1.9,-.3,3.3,1.5,1.6);
+    scooter(g,grounded=false){if(grounded){buildTaipeiScooter(g,B,R);return;}wheels(g,0);B(g,'#647f87',0,1.9,-.3,3.3,1.5,1.6);
       B(g,'#9c4d43',.55,3.1,0,1.3,1.8,1.4);B(g,'#242e32',-1.1,3.4,0,1.9,.7,1.4);
       B(g,'#dbccad',1.4,4.4,0,.85,.35,2.5);
     },

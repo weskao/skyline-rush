@@ -11,7 +11,7 @@ scene = bpy.context.scene
 road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 720 and len({obj.data for obj in parts}) == 198
+assert len(parts) == 815 and len({obj.data for obj in parts}) == 199
 rows = road.data.attributes["RaceStationM"].data
 for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 1.12, 71), ("temple", 5150, 1.25, -75)]:
     members = [obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}.blend"]
@@ -264,4 +264,5 @@ for j, vert in enumerate(mesh.vertices):
     assert (vert.co - Vector((x, -z, y))).length < .00001
     assert max(abs(a-b) for a,b in zip(ink[j].color[:3], c[3*j:3*j+3])) < .000001
 assert all(tuple(face.vertices) == tuple(f[3*j:3*j+3]) for j, face in enumerate(mesh.polygons))
+run_path(str(here/"verify-runtime-scooters.py"))
 print(f"{len(parts)} Taipei placements, {len({obj.data for obj in parts})} meshes, connected quay, editable landmarks and route anchors verified")
