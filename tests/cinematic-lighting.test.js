@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BoxGeometry, Mesh, MeshStandardMaterial, Object3D } from 'three';
+import { BoxGeometry, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Object3D } from 'three';
 import { createIgnitionPractical } from '../src/cinematic-lighting.ts';
 
 test('the ignition uses only the existing headlamp material and restores it after rendering', () => {
@@ -108,4 +108,26 @@ test('the opening grade brightens only the actual ignition lens, then restores n
   assert.equal(pass.enabled, false);
   assert.equal(ignition.draw('01-awakening', 1, intensity), 2.4);
   assert.equal(intensity(), 1);
+});
+
+test('the flight softens specular hotspots on coated live materials only, easing them back before the aerial', async () => {
+  const { createFlightHighlightControl } = await import('../src/cinematic-lighting.ts');
+  const car = new Object3D(), geo = new BoxGeometry();
+  const paint = new MeshPhysicalMaterial({ roughness: .245, clearcoat: .9, clearcoatRoughness: .245, metalness: .2, color: '#d9d4c4' });
+  const glass = new MeshPhysicalMaterial({ roughness: .2, clearcoat: .6, clearcoatRoughness: .2, metalness: .05 });
+  const wheel = new MeshStandardMaterial({ roughness: .29, envMapIntensity: .3 });
+  car.add(new Mesh(geo, [paint, glass]), new Mesh(geo, paint), new Mesh(geo, wheel));
+  const { draw } = createFlightHighlightControl(car), color = paint.color.clone();
+  const read = () => [paint.roughness, paint.clearcoatRoughness, glass.roughness, wheel.roughness];
+  assert.deepEqual(draw(0, read), [.245, .245, .2, .29]);
+  assert.deepEqual(draw(.52, read), [.54, .60, .54, .29]);
+  const towardAerial = draw(.89, read);
+  assert.ok(towardAerial[0] > .245 && towardAerial[0] < .54);
+  assert.deepEqual(draw(1, read), [.245, .245, .2, .29]);
+  assert.throws(() => draw(.5, () => { throw Error('interrupted frame'); }), /interrupted/);
+  assert.deepEqual(read(), [.245, .245, .2, .29]);
+  assert.ok(paint.color.equals(color));
+  assert.equal(paint.metalness, .2);
+  assert.equal(paint.clearcoat, .9);
+  assert.equal(wheel.envMapIntensity, .3);
 });

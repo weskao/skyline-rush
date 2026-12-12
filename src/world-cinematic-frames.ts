@@ -1,7 +1,7 @@
 import { Quaternion, Vector3, type Object3D, type PerspectiveCamera } from 'three';
 import { createCinematicDirector, type CinematicEnd, type CinematicPane } from './cinematic-director.ts';
 import { OPENING, PRE_RACE, finishShotsForViewport } from './cinematic-shots.ts';
-import { createIgnitionPractical } from './cinematic-lighting.ts';
+import { createFlightHighlightControl, createIgnitionPractical } from './cinematic-lighting.ts';
 import { createHomeArrival, type HomeArrivalCue } from './cinematic-home-arrival.ts';
 import { openingLocation } from './cinematic-locations.ts';
 import { createOpeningClock } from './cinematic-opening-clock.ts';
@@ -38,7 +38,7 @@ export interface WorldCinematicCamera {
 export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMotion, getGarageView, getScenePane, reportNavigation }: WorldCinematicCamera) {
   const opening = createCinematicDirector(), grid = createCinematicDirector(), finish = createCinematicDirector();
   const practicals = new WeakMap<Object3D, ReturnType<typeof createIgnitionPractical>>();
-  const arrive = createHomeArrival();
+  const arrive = createHomeArrival(), flightHighlights = createFlightHighlightControl(player);
   const facing = new Vector3(), position = new Vector3(), rotation = new Quaternion();
   const clock = createOpeningClock(), navigation = createNavigationMotion();
   initialized.set(canvas, { director: opening, clock });
@@ -60,6 +60,8 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
         const practical = lighting;
         return render(opening, frame?.now ?? clock.latest, () => {
           if (opening.shot !== '01-awakening') practical.clear();
+          if (opening.shot === '09-rocket-flight' && frame?.venue === 'coast') return flightHighlights.draw(opening.progress, submit);
+          flightHighlights.clear();
           if (opening.shot === '12-main-menu' && frame?.venue === 'home') {
             return arrive(actor, camera, opening.progress, cue => {
               const restoreLayer = frame.onArrival?.(cue);
@@ -71,7 +73,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
       }
       opening.stop('cancel');
     }
-    practicals.get(player)?.clear();
+    practicals.get(player)?.clear(); flightHighlights.clear();
     const menuReady = race.phase === 'ready', phaseChanged = race.phase !== lastPhase;
     lastPhase = race.phase;
     const garage = menuReady ? getGarageView?.() : null;
