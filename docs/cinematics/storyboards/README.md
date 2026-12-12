@@ -520,6 +520,48 @@ rather than copy either game's footage or presentation timing.
 - **Integration owner:** Home arrival controller and World showcase camera.
 - **Implemented:** `home` move (0.45 s, ease-out). It starts from whatever camera was presented on the previous frame, including the finish camera held behind Results. It blends yaw on the shortest arc about the car, so body and road direction match on arrival, and settles on the live Home rig. Reduced Motion, Comfort and VFX Off change immediately.
 
+## Acquisition paint premiere
+
+A newly acquired paint plays in the shared reveal (`presentAcquisition`) on the player's equipped
+car, before the hero framing of the car premiere. The shot table is `paintShots` in
+`src/acquisition-car-camera.ts`. Each pose is yaw, pitch, bounds fill, longitudinal focus and
+vertical FOV relative to the car, plus the key light's azimuth about the car (radians from the
+nose; π is straight behind it). One continuous smoothstep camera, no cuts. The existing short light
+dip marks each beat. No keyframe PNG: the table was tuned on real WebGL captures of the reveal,
+because Crucible was not available. `revealLoadout` (`src/acquisition-stage-loadout.ts`) puts the
+paint on the stage's own copy of the model, so nothing equipped is ever written. Skip, finish, a
+failed model and a lost context therefore have nothing to restore. Reduced Motion, Comfort,
+VFX Off and Low show the paint card unchanged. Guards: `tests/acquisition-paint-premiere.test.js`,
+`tests/acquisition-paint-premiere-browser.spec.js`; captures:
+`tests/acquisition-paint-premiere-capture-browser.spec.js` (`CAPTURE_PAINT=1`).
+
+### P1 Flake
+
+- **Purpose:** Read the colour and its metallic flake up close.
+- **Eye and aim:** Low on the rear-quarter flank, cropped into the body (fill 1.6 → 1.4), looking
+  forward along the panel.
+- **Trajectory and lens:** Slides forward along the flank. Vertical FOV 24 → 26.
+- **Timing:** 0.00–1.70 s.
+- **Lighting:** The key starts behind the car (2.7 rad) and sweeps to the side (1.6 rad), so the
+  highlight runs along the panel.
+
+### P2 Clearcoat
+
+- **Purpose:** Show the clearcoat reflection across the whole silhouette.
+- **Eye and aim:** Near-level profile (pitch .05), the whole car in frame with the nose clear of the pane edge (fill .86).
+- **Trajectory and lens:** Continues from P1 to the side. Vertical FOV 30.
+- **Timing:** 1.70–3.30 s.
+- **Lighting:** The key keeps sweeping towards the nose (1.6 → .7 rad); the reflection travels
+  from tail to front.
+
+### P3 Hero
+
+- **Purpose:** Hand over to the reveal copy on the same framing as the car premiere.
+- **Eye and aim, lens:** Equal to the car premiere's hero pose on every axis.
+- **Timing:** 3.30 s, settling at 4.50 s; still from 5.20 s.
+- **Lighting:** The car premiere's studio key (atan2(3, 5)). The copy is hidden in P1 and P2 and
+  returns here.
+
 ## Runtime and acceptance contracts
 
 - Startup uses only loaded assets, never gates the menu on optional scenes, and allows skip
