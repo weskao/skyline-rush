@@ -286,6 +286,12 @@ export function createDuneTerrain() {
   const basinRock={value:0}, crestLook={value:0}, descentLook={value:0};
   applyDuneBasinPatina(material,basinRock,crestLook,descentLook);
   const segments = TILE / CELL;
+  // Every tile deforms the same lattice. Share static indices/UVs for this
+  // terrain's lifetime; positions/normals remain specific to each tile.
+  const grid = new THREE.PlaneGeometry(TILE, TILE, segments, segments).rotateX(-Math.PI / 2);
+  const gridIndex = grid.index!;
+  const gridPosition = grid.attributes.position;
+  const gridUV = grid.attributes.uv;
   // Both rock and sand use the same GPU material. Untinted tiles all share
   // one white palette buffer rather than allocating a duplicate per tile.
   const untinted = new THREE.Float32BufferAttribute(new Float32Array((segments+1)**2*3).fill(1),3);
@@ -298,7 +304,10 @@ export function createDuneTerrain() {
     for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
       nearby.push(...(roads.get(`${tx + dx},${tz + dz}`) ?? []));
     }
-    const geometry = new THREE.PlaneGeometry(TILE, TILE, segments, segments).rotateX(-Math.PI / 2);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setIndex(gridIndex);
+    geometry.setAttribute('position', gridPosition.clone());
+    geometry.setAttribute('uv', gridUV);
     const x = (tx + .5) * TILE, z = (tz + .5) * TILE;
     const position = geometry.getAttribute('position');
     let crestMask: Uint8Array | undefined, descentMask: Uint8Array | undefined;
@@ -380,6 +389,7 @@ export function createDuneTerrain() {
     },
     dispose() {
       talus?.dispose();
+      // No tile disposes its geometry individually while these attributes are live.
       meshes.forEach(mesh => mesh.geometry.dispose());
       material.dispose();
       group.removeFromParent();
