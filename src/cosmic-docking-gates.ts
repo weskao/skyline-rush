@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { trackFrame } from './track-paths.ts';
 
 import { COSMIC_DOCK_STATIONS, COSMIC_DOCK_LAMPS } from './cosmic-docking-layout.ts';
+const DOCK_PODIUM_WINDOWS = [[30.2,13.4,26.52,4.1],[37,13.4,26.52,5.1]] as const;
 const gateGeometry=new Map<boolean,THREE.BufferGeometry>();
 const lampMaterials=new WeakMap<THREE.MeshStandardMaterial,THREE.MeshStandardMaterial>();
 
@@ -13,7 +14,7 @@ function withWarmLamps(base:THREE.MeshStandardMaterial):THREE.MeshStandardMateri
   // without adding a light source, separate draw, or transparent overlay.
   const lamps=base.clone();
   lamps.vertexColors=true;
-  lamps.customProgramCacheKey=()=> 'cosmic-docking-lenses-cladding-interior';
+  lamps.customProgramCacheKey=()=> 'cosmic-docking-lenses-cladding-interior-window-spill';
   lamps.onBeforeCompile=shader=>{
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>','#include <common>\nvarying vec3 vDockingLocal;')
@@ -42,6 +43,20 @@ function withWarmLamps(base:THREE.MeshStandardMaterial):THREE.MeshStandardMateri
         *(1.-smoothstep(.28,.49,vColor.r-vColor.b));
       diffuseColor.rgb *= 1. + dockCladding*dockJointFade*
         (.15*dockTone-.54*max(dockJoint.x,dockJoint.y));
+      // Local warm spill under the two real podium lenses; not a scene light.
+      // The narrow signed mask omits the lens planes and the rear of either bay.
+      const vec2 dockWindowCenters=vec2(${DOCK_PODIUM_WINDOWS.map(w=>w[0].toFixed(1)).join(', ')});
+      const vec2 dockWindowSpan=vec2(${DOCK_PODIUM_WINDOWS.map(w=>(w[3]/2).toFixed(2)).join(', ')});
+      const float dockWindowLevel=${DOCK_PODIUM_WINDOWS[0][1].toFixed(1)};
+      float dockWindowSpillFace=1.-smoothstep(.008,.018,abs(vDockingLocal.z-26.5));
+      float belowWindow=clamp(dockWindowLevel-vDockingLocal.y,0.,5.);
+      vec2 windowDif=abs(vec2(vDockingLocal.x)-dockWindowCenters);
+      vec2 windowReach=1.-smoothstep(dockWindowSpan*.55+dockWindowSpan*.12*belowWindow,
+        dockWindowSpan+.62+.33*belowWindow,windowDif);
+      float dockWindowDown=smoothstep(.12,.47,belowWindow)*(1.-smoothstep(2.45,4.95,belowWindow));
+      float dockWindowSpill=dockWindowSpillFace*dockWindowDown*max(windowReach.x,windowReach.y)
+        *(1.-smoothstep(151.,270.,length(vViewPosition)));
+      diffuseColor.rgb += vec3(.197,.084,.027)*dockWindowSpill;
       // The inward faces of the existing legs and underside of the roof
       // share one repeating alloy panel finish. The lens and portal lips
       // sit at different heights/planes and remain as authored.
@@ -144,7 +159,7 @@ function geometry(enclosed:boolean){
     add(35,17.8,0,14,.65,53.2,'#858596');
     // Opaque lenses reuse the warm roof-lamp material and do not emit light
     // onto the road. Face them toward the forward racing approach (+Z).
-    for(const [x,y,z,width] of [[30.2,13.4,26.52,4.1],[37,13.4,26.52,5.1],
+    for(const [x,y,z,width] of [...DOCK_PODIUM_WINDOWS,
       [31,20.3,19.52,6.6],[18.5,29.4,11.52,7.2]] as const){
       addPart(new THREE.PlaneGeometry(width,.47).translate(x,y,z),'#edba76');
     }
