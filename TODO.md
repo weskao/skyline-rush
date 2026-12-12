@@ -1,3 +1,9 @@
+# Release hosting
+
+- [x] Default to Vercel in `/release` and `make deploy`. Keep GitHub Pages and Netlify as explicit options.
+- [x] Release routing checks reproduced the old default, then passed with the updated workflow. Focused CI, release and module-size tests passed (48 total), along with Make dry runs and actionlint.
+- [ ] Confirm the new production workflow on `main` with Vercel credentials and a live smoke check during the next authorized release.
+
 # 東京夜行：日式獨棟住宅
 
 - [x] 自 Tripo 的四組立體圖板擷取正面住宅，重建拓撲並烘焙 512 px 色圖。1.380、1.994、2.064 km 的三個地塊均通過接地、尺度、道路、路緣、鐵軌與街道道具淨距檢查。High／Ultra 使用 2,200 三角形，Medium 使用 796，Low 保留程序模型。
