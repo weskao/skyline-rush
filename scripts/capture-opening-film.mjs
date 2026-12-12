@@ -5,7 +5,7 @@
 // --live does not hold the clock: frames are approximate in time but keep time-driven effects (smoke, sparks).
 // --beats adds the staged effect beats (pickup ahead, its collect, the landing dust). A held frame keeps the burst the unheld frames before it fired.
 // --out names the folder under artifacts/cinematics/ (default: opening).
-// Output: artifacts/cinematics/opening/<layout>/<shot>-<a|b|c>.png plus handoff.png and home.png.
+// Output: artifacts/cinematics/<out, default opening>/<layout>/<shot>-<a|b|c>.png plus handoff.png and home.png.
 import { createServer } from 'vite';
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
