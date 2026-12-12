@@ -1,5 +1,6 @@
 import { playerCarAssetQuality } from './player-car-appearance.ts';
 import { inspectLandmarks } from './world-landmark-inspection.js';
+import { inspectShowcase } from './world-showcase-inspection.js';
 import { createHomeShowroom } from './home-showroom.js';
 import { createTaipeiDusk } from './taipei-boulevard-dusk.ts';
 import { createClassicCliffs } from './classic-cliffs.ts';
@@ -818,28 +819,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     },
     inspectRenderLoad() { return {drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,carTriangles:flightVehicles.reduce((sum,car)=>sum+drawnTriangles(car,camera),0),textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries}; },
     inspectPrograms() { return renderer.info.programs.length; }, // QA only: shader programs compiled so far
-    inspectShowcase() {
-      camera.updateMatrixWorld(true);
-      return [player,...rivals].map((mesh,i)=>{
-        const projected=mesh.getWorldPosition(new THREE.Vector3()).project(camera);
-        const body=mesh.userData.body,vertices=body.geometry.attributes.position;
-        const point=new THREE.Vector3();
-        let minX=Infinity,maxX=-Infinity;
-        for(let j=0;j<vertices.count;j++) {
-          point.fromBufferAttribute(vertices,j).applyMatrix4(body.matrixWorld).project(camera);
-          minX=Math.min(minX,point.x);maxX=Math.max(maxX,point.x);
-        }
-        return {name:i===0?'YOU':'RIVAL '+i,visible:mesh.visible,
-          x:projected.x,y:projected.y,z:projected.z,
-          screenWidth:maxX-minX,jetsVisible:mesh.userData.jets.visible,
-          worldY:mesh.position.y,
-          ...(i===0?{bodyClearShare:showroomClearShare(camera.position,smoothLook,camera),
-            carBounds:(() => {
-              const bounds=projectedCarBounds(camera.position,smoothLook,true,undefined,camera.fov);
-              return bounds;
-            })()}:{})};
-      });
-    },
+    inspectShowcase() { return inspectShowcase(camera, player, rivals, smoothLook, showroomClearShare, projectedCarBounds); },
     inspectLandmarks() { return inspectLandmarks(scene, camera, showcaseLandmarks()); },
     dispose() {
       homeFraming.dispose(); homeShowroom.dispose(); sizing.dispose(); coastLook.dispose(); garageModel?.dispose(); upcomingStage.dispose(); garageStage?.dispose(); stopLocaleSigns(); // the GLB leaves the cars before their materials are disposed
