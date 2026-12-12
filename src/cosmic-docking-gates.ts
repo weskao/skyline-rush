@@ -13,13 +13,37 @@ function withWarmLamps(base:THREE.MeshStandardMaterial):THREE.MeshStandardMateri
   // without adding a light source, separate draw, or transparent overlay.
   const lamps=base.clone();
   lamps.vertexColors=true;
-  lamps.customProgramCacheKey=()=> 'cosmic-docking-lenses-v2';
+  lamps.customProgramCacheKey=()=> 'cosmic-docking-lenses-cladding';
   lamps.onBeforeCompile=shader=>{
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>','#include <common>\nvarying vec3 vDockingLocal;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\nvDockingLocal = position;');
     shader.fragmentShader=shader.fragmentShader
       .replace('#include <common>','#include <common>\nvarying vec3 vDockingLocal;')
+      .replace('#include <color_fragment>',`
+      #include <color_fragment>
+      #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
+      // Break up only the opaque right-hand service podium. Leave the
+      // approach face of the portal, roof, flight aperture and lenses alone.
+      vec3 dockFace=vec3(vDockingLocal.xy,abs(vDockingLocal.z));
+      float dockApproach=1.-smoothstep(.04,.16,abs(dockFace.z-26.5));
+      float dockOutside=(1.-smoothstep(.04,.16,abs(dockFace.x-42.)))
+        *(1.-smoothstep(25.5,26.45,dockFace.z));
+      float dockHousingBounds=smoothstep(26.05,26.85,dockFace.x)
+        *smoothstep(1.6,2.25,dockFace.y)*(1.-smoothstep(16.9,17.7,dockFace.y));
+      vec2 dockHousingTile=vec2(mix(dockFace.x,vDockingLocal.z,dockOutside),dockFace.y)/vec2(5.1,3.6);
+      vec2 dockHousingAA = fwidth(dockHousingTile);
+      dockHousingTile.x+=mod(floor(dockHousingTile.y),2.)*.5;
+      vec2 dockHousingEdge=abs(fract(dockHousingTile+.5)-.5);
+      float dockJointFade=1.-smoothstep(.10,.36,max(dockHousingAA.x,dockHousingAA.y));
+      vec2 dockJoint=1.-smoothstep(vec2(.025),vec2(.075)+dockHousingAA,dockHousingEdge);
+      float dockTone=sin(dot(floor(dockHousingTile),vec2(2.19,1.42)));
+      float dockCladding=max(dockApproach,dockOutside)*dockHousingBounds
+        *(1.-smoothstep(.28,.49,vColor.r-vColor.b));
+      diffuseColor.rgb *= 1. + dockCladding*dockJointFade*
+        (.15*dockTone-.54*max(dockJoint.x,dockJoint.y));
+      #endif
+      `)
       .replace('#include <emissivemap_fragment>',`
       #include <emissivemap_fragment>
       #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
