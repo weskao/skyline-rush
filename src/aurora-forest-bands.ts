@@ -44,6 +44,9 @@ const GROVE_FOOTINGS = [
   [3357,-47,2.997,17], [3412,-48,4.711,15], [3466,46,7.378,13],
   [3592,-42,18.754,12], [3629,-52,1.588,18], [3667,-52,2.718,13],
   [3686,-51,2.728,16], [3705,51,6.321,19], [3743,49,9.364,14],
+  // The late saddle only gets trees on measured exposed rock, never on the distant snow plane.
+  [7522,-44,10.574,19], [7588,65,3.200,15], [7746,-43,5.086,17],
+  [7783,44,5.263,10], [7830,44,9.865,13],
 ] as const;
 export const AURORA_FIR_COMPANIONS = GROVE_FOOTINGS.map(([station,lane,foot,height]) => ({
   station,lane,seat:foot+.96,height,radius:height*.21,trunkHeight:Math.max(4.4,height*.26),trunkWidth:.95+height*.047,

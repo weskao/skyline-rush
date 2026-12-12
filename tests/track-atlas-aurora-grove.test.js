@@ -128,3 +128,39 @@ test('the back row of the S-bend makes a continuous forest without new draw batc
     }
   }finally{terrain.dispose();scenery.dispose();}
 });
+
+
+test('late switchback firs occupy the existing snowy ridges and never widen the visible instancing bands',()=>{
+  const route=classicRoadRoute('aurora'),scene=new Scene(),terrain=createAuroraEscarpment(scene);
+  const kit=createClassicTrackScenery(scene),matrix=new Matrix4();
+  try{
+    const trees=auroraFirCompanions(7560,8940,'high');
+    const firstWindow=auroraFirCompanions(7440,8820,'high');
+    assert.deepEqual(firstWindow.map(x=>x.station),[7522,7588,7746,7783,7830]);
+    assert.ok(auroraFirCompanions(7440,8340,'medium').length>=2);
+    assert.deepEqual(auroraFirCompanions(7440,8820,'low'),[]);
+    // Update at a fixed ring window that includes every late-ridge tree.
+    kit.update('aurora',route,7560,'high',true);
+    const layers=kit.groups.aurora.children,[leaves,trunks,snow]=layers;
+    assert.deepEqual(layers.map(l=>l.count),[29,29,29,24]);
+    for(const [i,t] of firstWindow.entries()){
+      terrain.update(route,t.station,'high');scene.updateMatrixWorld(true);
+      const rock=scene.getObjectByName('Aurora snow-layered escarpment'),[ox,oz]=route.point(t.station);
+      const [px,pz]=route.point(t.station,t.lane);
+      trunks.getMatrixAt(24+i,matrix);const v=new Vector3().setFromMatrixPosition(matrix);
+      const foot=v.y-route.elevation(t.station)-t.trunkHeight/2;
+      assert.ok(Math.hypot(px-v.x,pz-v.z)<.002 && Math.abs(t.lane)-t.radius>=39);
+      for(let j=0;j<17;j++){
+        const a=j*Math.PI/8,r=j===16?0:.23*t.trunkWidth;
+        const ray=new Raycaster(new Vector3(px-ox+r*Math.cos(a),85,pz-oz+r*Math.sin(a)),new Vector3(0,-1,0));
+        const hit=ray.intersectObject(rock,false)[0];
+        assert.ok(hit && hit.point.y-foot>.1 && hit.point.y-foot<1.2,`seat late fir ${t.station}m on real snow`);
+      }
+      leaves.getMatrixAt(24+i,matrix);const a=[...matrix.elements];
+      snow.getMatrixAt(24+i,matrix);assert.deepEqual(matrix.elements,a);
+    }
+    assert.deepEqual(trees.map(x=>x.station),[7588,7746,7783,7830]);
+    kit.update('aurora',route,7560,'high',false);
+    assert.deepEqual(layers.map(l=>l.count),[24,24,24,24]);
+  }finally{terrain.dispose();kit.dispose();}
+});
