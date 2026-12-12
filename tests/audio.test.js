@@ -883,6 +883,47 @@ test('opening music stays queued before rendering and hands off once to the orig
   assert.equal(made.length, 1, 'opening and lobby share the same audio context');
 });
 
+test('a renderer stall after the initial opening queue has drained cannot leave the film score silent', t => {
+  const { nodes, made, sound } = installTracked(t);
+  const race = createRace();
+  sound.setOpening(true);
+  sound.setMusic(true, 0.7);
+  const clock = made[0];
+  const t0 = 10, resumed = 13;
+  for (let frame = 0; frame <= t0 * 60; frame++) { clock.currentTime = frame / 60; sound.update(race); }
+  clock.currentTime = resumed; // Audio advances while the main thread submits no game frame.
+  const notes = musicNotes(nodes);
+  const onsets = [...new Set(notes.map(note => note.started))].sort((a, b) => a - b);
+  const carried = onsets.filter(at => at >= t0 && at < resumed);
+  assert.ok(carried.length >= 8, `score continues throughout the stalled render, got ${carried.length} distinct note times`);
+  const interval = 15 / 112;
+  const marks = [t0, ...carried, resumed];
+  for (let i = 1; i < marks.length; i++) {
+    assert.ok(marks[i] - marks[i - 1] <= 4 * interval + 1e-6, `no abnormal gap from ${marks[i - 1]} to ${marks[i]}`);
+  }
+  const last = onsets.at(-1);
+  assert.ok(last > resumed && last < t0 + 5, 'audio protects the transition without queueing the entire film');
+  assert.ok(onsets.every(at => Math.abs((at - onsets[0]) / interval - Math.round((at - onsets[0]) / interval)) < 1e-6));
+  sound.update(race);
+  const continued = musicNotes(nodes);
+  assert.ok(continued.length > notes.length);
+  // Separate authored layers may intentionally share a pitch and onset. Refilling may never
+  // add onsets inside the already queued portion of the score.
+  assert.ok(continued.slice(notes.length).every(note => note.started > last));
+  sound.update(race);
+  assert.equal(musicNotes(nodes).length, continued.length, 'a second render at the same audio time queues nothing twice');
+
+  // Playback completion and Skip both release the same opening score.
+  sound.setOpening(false);
+  const lobby = musicNotes(nodes).slice(continued.length);
+  assert.ok(continued.filter(n => n.started > resumed).every(n => n.stopped === undefined));
+  assert.ok(lobby.some(note => note.started < resumed + .25 && note.frequency.value === midiHz(57)));
+  clock.currentTime = resumed + .1;
+  sound.setMusic(false);
+  assert.equal(musicBus(nodes).gain.value, 0);
+  assert.ok(lobby.filter(n => n.started > clock.currentTime).every(n => n.stopped === undefined));
+});
+
 test('muted startup never creates an audio context or queues the opening track', t => {
   const { made, sound } = installTracked(t);
   sound.setOpening(true);

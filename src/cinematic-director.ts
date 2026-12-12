@@ -72,7 +72,9 @@ export function createCinematicDirector() {
     const blend = shot.via ? segment * segment * (3 - 2 * segment) : progress;
     orient(from, origin, eye, qA, pullback, sideScale);
     orient(to, origin, toEye, qB, pullback, sideScale);
-    const baseShare = shot.live ? progress : 1 - entryMix(frame);
+    // Without an existing split projection there is no live pane framing to preserve.
+    const canEaseEntry = !pane || !shot.compactClearance || camera.view?.enabled;
+    const baseShare = shot.live ? progress : canEaseEntry ? 1 - entryMix(frame) : 0;
     const lens = from.fov + (to.fov - from.fov) * blend;
     camera.position.lerp(eye.lerp(toEye, blend), 1 - baseShare);
     camera.quaternion.slerp(qA.slerp(qB, blend), 1 - baseShare).normalize();
@@ -107,7 +109,13 @@ export function createCinematicDirector() {
       const shifted = !frame?.shot.liveOnly && !fitPane && camera.aspect < .8 && camera.view?.enabled;
       if (fitPane) {
         const x = (.5 - fitPane.x - fitPane.width / 2) * camera.aspect, y = .5 - fitPane.y - fitPane.height / 2;
-        camera.setViewOffset(camera.aspect, 1, x, y, camera.aspect, 1);
+        // Blend the lens shift with the driving-camera entry, not on a separate cut.
+        const mix = liveView?.enabled ? entryMix(frame) : 1;
+        if (mix > 0) {
+          const fromX = liveView?.enabled ? liveView.offsetX / liveView.fullWidth * camera.aspect : 0;
+          const fromY = liveView?.enabled ? liveView.offsetY / liveView.fullHeight : 0;
+          camera.setViewOffset(camera.aspect, 1, fromX + (x - fromX) * mix, fromY + (y - fromY) * mix, camera.aspect, 1);
+        }
       } else if (shifted) camera.clearViewOffset();
       try {
         const result = submit();
