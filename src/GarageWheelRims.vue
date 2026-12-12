@@ -134,23 +134,30 @@ const art = (file: string) => `${import.meta.env.BASE_URL}feature-assets/wheel-r
   <component ref="panel" :is="store ? 'section' : 'details'" class="wheel-shop" :open="store ? undefined : open" :data-rim-panel="store ? 'store' : 'garage'" @toggle="toggle">
     <summary v-if="!store">{{ tr('Wheel Rim Studio', '輪框工作室') }}</summary>
     <div v-if="store || open" class="wheel-shop-content" @keydown.esc="quote && !$event.defaultPrevented && ($event.preventDefault(), $event.stopPropagation(), cancel())">
-      <header>
-        <strong>{{ t('car.' + car, undefined, locale) }}</strong>
+      <header :class="{ 'rim-pit-rail': store }">
+        <div v-if="store" class="rim-pit-identity">
+          <span class="rim-pit-label">{{ tr('Wheel collection', '輪框展區') }}</span>
+          <strong>{{ t('car.' + car, undefined, locale) }}</strong>
+        </div>
+        <strong v-else>{{ t('car.' + car, undefined, locale) }}</strong>
         <Wave3CurrencyAmount currency="coins" :amount="coins" :locale="locale" />
       </header>
       <p>{{ tr('Buy once with Demo Coins. Apply separately to each car. No real-money payment.', '使用試玩金幣購買一次，每台車可各自套用。不涉及真實貨幣付款。') }}</p>
       <div class="rim-options" role="group" :aria-label="tr('Preview wheel rims', '預覽輪框')">
-        <button type="button" data-rim-style="factory" :disabled="pending"
+        <button type="button" class="rim-card" data-rim-style="factory" :disabled="pending"
           :aria-pressed="picked === 'factory'" @click="select('factory')">
-          <span class="rim-factory-icon" aria-hidden="true"></span>
-          <span>{{ tr('Factory', '原廠') }}</span><small v-if="equipped === 'factory'">{{ tr('Applied', '已套用') }}</small>
+          <span v-if="store" class="rim-card-code" aria-hidden="true">OEM</span>
+          <span class="rim-card-art"><span class="rim-factory-icon" aria-hidden="true"></span></span>
+          <span class="rim-card-name">{{ tr('Factory', '原廠') }}</span>
+          <small v-if="equipped === 'factory'" class="rim-card-state" data-state="equipped">{{ tr('Applied', '已套用') }}</small>
         </button>
-        <button v-for="rim in WHEEL_RIMS" :key="rim.id" type="button" :data-rim-style="rim.id"
+        <button v-for="(rim, index) in WHEEL_RIMS" :key="rim.id" type="button" class="rim-card" :data-rim-style="rim.id"
           :aria-pressed="picked === rim.id" :disabled="pending" @click="select(rim.id)">
-          <img :src="art(rim.file)" width="72" height="72" alt="" loading="lazy" draggable="false">
-          <span>{{ rim.name[lang] }}</span>
-          <small v-if="equipped === rim.id">{{ tr('Applied', '已套用') }}</small>
-          <small v-else-if="owns(rim.id)">{{ tr('Purchased', '已購買') }}</small>
+          <span v-if="store" class="rim-card-code" aria-hidden="true">{{ '0' + (index + 1) }}</span>
+          <span class="rim-card-art"><img :src="art(rim.file)" width="72" height="72" alt="" :loading="store ? 'eager' : 'lazy'" draggable="false"></span>
+          <span class="rim-card-name">{{ rim.name[lang] }}</span>
+          <small v-if="equipped === rim.id" class="rim-card-state" data-state="equipped">{{ tr('Applied', '已套用') }}</small>
+          <small v-else-if="owns(rim.id)" class="rim-card-state" data-state="owned">{{ tr('Purchased', '已購買') }}</small>
           <Wave3CurrencyAmount v-else currency="coins" :amount="rim.cost" :locale="locale" />
         </button>
       </div>
@@ -211,7 +218,8 @@ const art = (file: string) => `${import.meta.env.BASE_URL}feature-assets/wheel-r
   background: radial-gradient(ellipse at 48% 29%, #344859, transparent 60%), linear-gradient(#172735, #101d2a);
 }
 .rim-options button[aria-pressed="true"] { border-color: #8dccde; background-color: #1b3444; box-shadow: inset 0 -3px #80c5d8; }
-.rim-options button > :nth-child(2) { font-weight: 700; line-height: 1.25; }
+.rim-card-name { font-weight: 700; line-height: 1.25; }
+.rim-card-art { display: grid; place-items: center; width: 100%; }
 .rim-options button > small { color: #b6d8e3; }
 .rim-options img, .rim-factory-icon { width: min(100%, 72px); height: auto; aspect-ratio: 1; object-fit: contain; }
 .rim-factory-icon {
@@ -232,3 +240,4 @@ const art = (file: string) => `${import.meta.env.BASE_URL}feature-assets/wheel-r
   .rim-factory-icon { background: none; border: 2px solid CanvasText; border-radius: 50%; clip-path: none; }
 }
 </style>
+<style scoped src="./wheel-rim-showroom.css"></style>

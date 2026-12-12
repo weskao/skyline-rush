@@ -90,6 +90,57 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     await expect(page.locator('[data-rim-panel="store"] [data-rim-style="factory"]')).toBeVisible();
   });
 
+  test('wheel display bays keep real controls readable with pointer, keyboard and narrow touch layouts', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(url);
+    await page.getByRole('button', { name: 'Wheel rims', exact: true }).click();
+    const shop = page.locator('[data-rim-panel="store"]');
+    const cards = shop.locator('[data-rim-style]');
+    const factory = cards.first();
+    const crescent = cards.nth(1);
+    await expect(shop.locator('.rim-pit-label')).toHaveText('Wheel collection');
+    await expect(cards).toHaveCount(6);
+    await expect(crescent.locator('.rim-card-art img')).toHaveJSProperty('naturalWidth', 216);
+    await expect(crescent.locator('.rim-card-art img')).toHaveAttribute('loading', 'eager');
+    await expect(crescent).toHaveAccessibleName(/Crescent Arc.*160/);
+    await expect(factory).toHaveAttribute('aria-pressed', 'true');
+    await expect(factory.locator('.rim-card-state')).toHaveText('Applied');
+    await crescent.focus();
+    await page.keyboard.press('Space');
+    await expect(crescent).toHaveAttribute('aria-pressed', 'true');
+    await expect(factory).toHaveAttribute('aria-pressed', 'false');
+    await expect(crescent.locator('.rim-card-art')).toHaveCSS('position', 'relative');
+    await expect(shop.locator('[data-rim-finish] strong')).toHaveText('Blue titanium');
+    for (const [width, height] of [[1440,900],[820,1180],[390,844],[320,568],[667,320]]) {
+      await page.setViewportSize({width,height});
+      await expect.poll(() => shop.evaluate(el => {
+        const bounds = el.getBoundingClientRect();
+        return [...el.querySelectorAll('[data-rim-style]')].every(card => {
+          const box = card.getBoundingClientRect();
+          return box.width >= 44 && box.height >= 44 && box.left >= bounds.left && box.right <= bounds.right + 1 &&
+            card.scrollWidth <= card.clientWidth + 1;
+        });
+      })).toBe(true);
+      await expect(crescent).toHaveAttribute('aria-pressed', 'true');
+    }
+    await page.emulateMedia({forcedColors:'active', reducedMotion:'reduce'});
+    await expect(crescent).toHaveCSS('outline-style', 'solid');
+    await expect(crescent).toHaveCSS('transition-duration', '0s');
+    await page.evaluate(() => window.__wave3DemoFixture.fundRimTest(500));
+    const buy = shop.getByRole('button', { name: /Buy rim.*160/ });
+    await buy.click();
+    const confirm = shop.getByRole('button', { name: 'Confirm purchase', exact: true });
+    await expect(confirm).toBeFocused();
+    await confirm.click();
+    await expect(crescent.locator('.rim-card-state')).toHaveText('Purchased');
+    await shop.getByRole('button', { name: 'Apply to this car', exact: true }).click();
+    await expect(crescent.locator('.rim-card-state')).toHaveText('Applied');
+    const saved = await page.evaluate(() => window.__wave3DemoFixture.snapshot());
+    expect(saved.demoEconomy.coins).toBe(340);
+    expect(saved.equippedWheelRims).toEqual({roadster:'rim-arc-3'});
+
+  });
+
   test('wide preview aligns the primary action above the paired secondary actions', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(url);
