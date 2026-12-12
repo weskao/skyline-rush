@@ -14,10 +14,10 @@ export function createCinematicRehearsal() {
       race = createRace(location.venue);
       roads.set(location.venue, race);
     }
-    const { venue: _venue, ...pose } = location;
-    const drift = location.venue === 'tokyo' && location.steering > .35
+    const { distance, x, speed, altitude, verticalSpeed, steering, boosting, thrusting } = location;
+    const drift = location.venue === 'tokyo' && steering > .35
       ? { time: .4, dir: 1, grace: 0, nitro: 0 } : null;
-    Object.assign(race.player, pose, { drift, nitroTime: location.boosting ? 1 : 0 });
+    Object.assign(race.player, { distance, x, speed, altitude, verticalSpeed, steering, boosting, thrusting, drift, nitroTime: location.nitro ? 1 : 0 });
     return race;
   }
   return { road, studio, clear: () => roads.clear() };

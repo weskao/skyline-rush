@@ -1,4 +1,4 @@
-import { OPENING, sampleCinematic } from './cinematic-shots.ts';
+import { OPENING, sampleCinematic, type CinematicShot } from './cinematic-shots.ts';
 import { TOKYO_RAIL, TOKYO_TOWER } from './tokyo-layout.ts';
 
 type RoadVenue = 'coast' | 'tokyo';
@@ -10,55 +10,83 @@ interface RoadShot {
   altitude: number;
   verticalSpeed: number;
   steering: number;
+  /** NITRO, BOOST and FLY are separate beats: at most one is lit at a time. */
+  nitro: boolean;
   boosting: boolean;
   thrusting: boolean;
+  landed?: boolean;
   protectHighlights?: boolean;
 }
 export type OpeningLocation = { venue: 'garage'; ignition: boolean } | { venue: 'home' } | RoadShot;
-const coast = (travel: Partial<RoadShot> = {}): RoadShot => ({
-  venue: 'coast', distance: 920, x: 0, speed: 0, altitude: 0, verticalSpeed: 0, steering: 0, boosting: false, thrusting: false, ...travel,
+const road = (venue: RoadVenue, travel: Partial<RoadShot>): RoadShot => ({
+  venue, distance: 0, x: 0, speed: 0, altitude: 0, verticalSpeed: 0, steering: 0, nitro: false, boosting: false, thrusting: false, ...travel,
 });
 
-const FLIGHT_CREST = 2.75, FLIGHT_END = 4, FLIGHT_HEIGHT = 14;
-const flightTravel = (seconds: number) => 68 * seconds + 4 * seconds * seconds;
-const climbTravel = flightTravel(FLIGHT_CREST), climbSpeed = 68 + 8 * FLIGHT_CREST;
-const glideDuration = FLIGHT_END - FLIGHT_CREST, glideTravel = 270 - climbTravel;
+// Film ms at which each shot starts, and the shot ms of its first camera hit, read from the one shot table.
+const starts: Record<string, number> = {}, hits: Record<string, number> = {};
+{
+  let at = 0;
+  for (const shot of OPENING as readonly CinematicShot[]) {
+    starts[shot.id] = at;
+    hits[shot.id] = shot.impact?.[0]?.at ?? 0;
+    at += shot.ms;
+  }
+}
+const ms = (id: string) => OPENING.find(shot => shot.id === id)!.ms, seconds = (id: string) => ms(id) / 1000;
 
-/** Continuous forward velocity and altitude up to the grounded title composition. */
+// Tokyo, tower approach: from a crawl to cruise during the launch, then through the establishing wide.
+const CRUISE = 58, CRAWL = 10, LAUNCH = seconds('05-launch'), TOWER_LANE = -1.4;
+const launchTravel = (CRAWL + CRUISE) / 2 * LAUNCH;
+const towerStart = TOKYO_TOWER.preview - 22 - CRUISE * seconds('06-tokyo-night') - launchTravel;
+function tokyoTower(t: number): RoadShot {
+  const launch = Math.min(t, LAUNCH), cruise = t - launch, gain = (CRUISE - CRAWL) / LAUNCH;
+  return road('tokyo', { distance: towerStart + CRAWL * launch + gain * launch * launch / 2 + CRUISE * cruise, x: TOWER_LANE, speed: CRAWL + gain * launch });
+}
+
+// Tokyo, station: one run under the rail lights. Drift, then NITRO on its camera hit, then BOOST on its own.
+const DRIFT = seconds('07-drift'), NITRO = seconds('08-nitro'), NITRO_GAIN = 24, BOOST_GAIN = 30;
+// Whole-ms sums: a trigger lands on exactly the frame of its camera hit.
+const nitroAt = (ms('07-drift') + hits['08-nitro']) / 1000, nitroEnd = DRIFT + NITRO, boostAt = (ms('07-drift') + ms('08-nitro') + hits['08b-boost']) / 1000;
+function tokyoStation(t: number): RoadShot {
+  const slide = t < DRIFT + .1 ? Math.sin((t + .25) / (DRIFT + .35) * Math.PI) : 0;
+  const burn = Math.min(Math.max(0, t - nitroAt), nitroEnd - nitroAt), held = Math.max(0, t - nitroEnd), boost = Math.max(0, t - boostAt);
+  const nitroSpeed = NITRO_GAIN * burn;
+  return road('tokyo', {
+    distance: TOKYO_RAIL.from - 4 + CRUISE * t + NITRO_GAIN * burn * burn / 2 + nitroSpeed * held + BOOST_GAIN * boost * boost / 2,
+    x: slide * 1.75 - 1.4, steering: .6 * slide, speed: CRUISE + nitroSpeed + BOOST_GAIN * boost,
+    nitro: t >= nitroAt && t < nitroEnd, boosting: t >= boostAt,
+  });
+}
+
+// Coast: lift-off on the take-off hit, crest, a descent that still has weight at touchdown, then a roll to rest under the title.
+const LIFT = hits['09-rocket-flight'] / 1000, CREST = 2.1, TOUCHDOWN = (ms('09-rocket-flight') + hits['10-skyline-reveal']) / 1000;
+const REST = seconds('09-rocket-flight') + seconds('10-skyline-reveal') + seconds('11-logo-reveal') - .3;
+const FLIGHT_HEIGHT = 14, SINK = 2.5, climbSpeed = 68 + 8 * CREST, climbTravel = 68 * CREST + 4 * CREST * CREST;
+const brakeTravel = climbSpeed * (REST - CREST) / 2.5;
 function coastFlight(t: number): RoadShot {
-  const rising = t <= FLIGHT_CREST;
-  const p = rising ? t / FLIGHT_CREST : (t - FLIGHT_CREST) / glideDuration, left = 1 - p;
-  const eased = p * p * (3 - 2 * p), slope = 6 * p * left;
-  // Hermite deceleration starts at the approach speed and stops at the overlook.
-  const distance = rising ? flightTravel(t) : climbTravel + glideTravel * eased + climbSpeed * glideDuration * p * left * left;
-  const speed = rising ? 68 + 8 * t : glideTravel / glideDuration * slope + climbSpeed * left * (1 - 3 * p);
-  return coast({ distance: 1080 + distance, speed, altitude: FLIGHT_HEIGHT * (rising ? eased : 1 - eased),
-    verticalSpeed: FLIGHT_HEIGHT * slope / (rising ? FLIGHT_CREST : -glideDuration), thrusting: t < 3.1,
-    protectHighlights: true });
+  const flying = t >= LIFT && t < TOUCHDOWN, rising = t <= CREST;
+  const p = rising ? Math.max(0, t - LIFT) / (CREST - LIFT) : (t - CREST) / (TOUCHDOWN - CREST);
+  // Rise eases both ends; the fall (SINK < 3) reaches the road still descending.
+  const shape = rising ? p * p * (3 - 2 * p) : 1 - p * p * (SINK - (SINK - 1) * p);
+  const slope = rising ? 6 * p * (1 - p) / (CREST - LIFT) : -p * (2 * SINK - 3 * (SINK - 1) * p) / (TOUCHDOWN - CREST);
+  const left = 1 - Math.min(1, Math.max(0, t - CREST) / (REST - CREST));
+  return road('coast', {
+    distance: 1350 - climbTravel - brakeTravel + (rising ? 68 * t + 4 * t * t : climbTravel + brakeTravel * (1 - left ** 2.5)),
+    speed: rising ? 68 + 8 * t : climbSpeed * left ** 1.5,
+    altitude: flying ? FLIGHT_HEIGHT * shape : 0, verticalSpeed: flying ? FLIGHT_HEIGHT * slope : 0,
+    thrusting: flying && t < CREST + .4, landed: t >= TOUCHDOWN || undefined, protectHighlights: true,
+  });
 }
 
 /** The animation owns its own road station and actor, never the Home track choice or live race. */
 export function openingLocation(elapsedMs: number): OpeningLocation | null {
   const frame = sampleCinematic(OPENING, elapsedMs);
   if (!frame) return null;
-  if (frame.index < 4) return { venue: 'garage', ignition: frame.shot.id === '01-awakening' };
-  if (frame.index === 4) {
-    const t = Math.max(0, elapsedMs - 6000) / 1000;
-    return coast({ distance: 920 + 9 * t + 20 * t * t, speed: 9 + 40 * t });
-  }
-  if (frame.index <= 7) {
-    const t = (elapsedMs - 7200) / 1000;
-    const drift = t >= 1 && t < 2.6 ? Math.sin((t - 1) / 1.6 * Math.PI) : 0;
-    const boosting = frame.index === 7;
-    const boostTime = Math.max(0, t - 2.5);
-    // An establishing shot from the actual tower approach, then a hard cut to
-    // one continuous drift and nitro pass under the station's lights.
-    const start = frame.index === 5 ? TOKYO_TOWER.preview - 95 : TOKYO_RAIL.from - 76;
-    return coast({ venue: 'tokyo', distance: start + 58 * t + 12 * boostTime ** 2,
-      x: drift * 1.75 - 1.4, steering: .6 * drift, speed: 58 + 24 * boostTime, boosting });
-  }
-  if (frame.index <= 9) return coastFlight((elapsedMs - 11000) / 1000);
-  if (frame.index === 10) return coast({ distance: 1350, protectHighlights: true });
+  const since = (id: string) => (elapsedMs - starts[id]) / 1000;
+  if (elapsedMs < starts['05-launch']) return { venue: 'garage', ignition: frame.shot.id === '01-awakening' };
+  if (elapsedMs < starts['07-drift']) return tokyoTower(since('05-launch'));
+  if (elapsedMs < starts['09-rocket-flight']) return tokyoStation(since('07-drift'));
+  if (elapsedMs < starts['12-main-menu']) return coastFlight(since('09-rocket-flight'));
   return { venue: 'home' };
 }
 

@@ -1,3 +1,5 @@
+import type { CinematicImpact } from './cinematic-impact.ts';
+
 /** Camera offsets: [right, height, forward] in metres relative to the featured car. FOV is vertical. */
 type Offset = readonly [number, number, number];
 export interface CinematicPose { eye: Offset; target: Offset; fov: number }
@@ -18,6 +20,8 @@ export interface CinematicShot {
   dipOnEntry?: boolean;
   /** Time to leave the live driving camera rather than snapping to the first film pose. */
   easeFromLiveMs?: number;
+  /** Camera hits (shake, kick, lens punch) in shot time; applied only when motion effects are allowed. */
+  impact?: readonly CinematicImpact[];
 }
 const pose = (eye: Offset, target: Offset, fov: number): CinematicPose => ({ eye, target, fov });
 const shot = (id: string, ms: number, from: CinematicPose, to: CinematicPose, easing: CinematicShot['easing'] = 'smooth', live = false): CinematicShot => ({
@@ -25,33 +29,46 @@ const shot = (id: string, ms: number, from: CinematicPose, to: CinematicPose, ea
 });
 
 const hero = pose([-5.7, 1.65, 5.4], [0, .65, 0], 43);
+// Edits inside an act share one pose and one fit, so the move never breaks; an act changes on a light dip.
 const studioFit = { compactClearance: .93 };
+const lampEnd = pose([1.98, .63, 3.73], [.49, .65, 2.514], 28);
 const wheelEnd = pose([3.4, .71, 1.22], [1.08, .46, 1.29], 30);
 const studioHero = pose([5.05, 1.37, 5.6], [0, .62, 0], 39);
-const tokyoDriftExit = pose([7, 1.65, -5.9], [0, .84, -.9], 52);
+const rearQuarter = pose([3.8, 1.42, -6.9], [0, .7, -.36], 46);
+const towerFit = { compactClearance: .15 };
+const towerStart = pose([3.2, 1.82, -8.15], [0, .94, 4.15], 55);
+const tokyoDriftExit = pose([5.6, 1.35, -5.3], [0, .8, -.6], 51);
+const tokyoChase = pose([.1, 1.75, -5.5], [0, .75, 2.6], 58);
 const tokyoStepFit = { compactClearance: .43, keepRoadSide: true };
 const coastFlightEnd = pose([7.05, .82, -8.2], [0, .95, -1.25], 54);
 const coastTitleStart = pose([4.65, 2.2, -8.45], [0, .92, 1.35], 47);
 const coastFit = { compactClearance: .39, keepRoadSide: true };
 
 export const OPENING = [
-  // The authored Roadster blade is at Z -2.514 in model units. Aim through
+  // Act 1, ignition. The authored Roadster blade is at Z -2.514 in model units. Aim through
   // its off-centre segment; the fender can enter without revealing the rear.
-  shot('01-awakening', 1450, pose([2.2, .66, 3.96], [.49, .66, 2.514], 30), pose([1.98, .63, 3.73], [.49, .65, 2.514], 28), 'out'),
-  { ...shot('02-wheel-detail', 1550, pose([3.6, .60, 2.15], [1.12, .48, 1.35], 31), wheelEnd), ...studioFit },
-  { ...shot('03-vehicle-reveal', 1450, wheelEnd, studioHero, 'out'), ...studioFit, via: pose([5.9, 1.25, 6.25], [0, .6, 0], 41) },
-  { ...shot('04-orbital-camera', 1550, studioHero, pose([5.55, 4.3, -5.55], [0, .5, 0], 44)),
-    ...studioFit, via: pose([7.4, 3.35, -2.15], [0, .5, 0], 43) },
-  { ...shot('05-launch', 1200, pose([-1.6, .72, -6], [0, 1.3, 10], 47), pose([1.1, .82, -7.9], [0, 1.7, 18], 49), 'in'), dipOnEntry: true },
-  { ...shot('06-tokyo-night', 1250, pose([3.2, 1.82, -8.15], [0, .94, 4.15], 55), pose([3, 1.62, -7.7], [0, .88, 3.92], 54), 'out'), compactClearance: .15, dipOnEntry: true },
-  { ...shot('07-drift', 1250, pose([6.4, 1.48, -5.3], [0, .79, -.85], 51), tokyoDriftExit), ...tokyoStepFit, dipOnEntry: true },
-  // Widen into the chase while the same car accelerates; don't cut across its motion.
-  { ...shot('08-nitro', 1300, tokyoDriftExit, pose([-.05, 1.7, -6.8], [0, 1.2, 18], 61)),
-    ...tokyoStepFit, via: pose([.2, 1.5, -6.45], [0, .6, 8], 50) },
-  { ...shot('09-rocket-flight', 1850, pose([6.8, .48, -6.35], [0, .83, -1.3], 51), coastFlightEnd), ...coastFit, dipOnEntry: true },
-  // Keep the car on the same screen side while the crane rises and then returns to road level.
-  { ...shot('10-skyline-reveal', 2150, coastFlightEnd, coastTitleStart), ...coastFit, via: pose([10.3, 9.4, -13.2], [0, .78, 3.5], 57) },
-  { ...shot('11-logo-reveal', 1400, coastTitleStart, pose([4.2, 1.83, -7.1], [0, .90, 1.12], 46), 'out'), ...coastFit },
+  { ...shot('01-awakening', 1200, pose([2.2, .66, 3.96], [.49, .66, 2.514], 30), lampEnd, 'out'), ...studioFit },
+  // The same move leaves the lamp and tracks the painted fender back to the wheel.
+  { ...shot('02-wheel-detail', 1200, lampEnd, wheelEnd), ...studioFit },
+  { ...shot('03-vehicle-reveal', 1200, wheelEnd, studioHero, 'out'), ...studioFit, via: pose([5.9, 1.25, 6.25], [0, .6, 0], 41) },
+  // The orbit turns the body through the key light (the paint beat) and settles low on the lit rear quarter.
+  { ...shot('04-orbital-camera', 2000, studioHero, rearQuarter), ...studioFit, via: pose([7.5, 2.5, -.97], [0, .55, .12], 43) },
+  // Act 2, speed. A match cut on the rear quarter: the car pulls away and the camera rises into the establishing wide.
+  { ...shot('05-launch', 1100, rearQuarter, towerStart, 'in'), ...towerFit, dipOnEntry: true },
+  { ...shot('06-tokyo-night', 1200, towerStart, pose([4.6, 3.1, -11.2], [0, 1.2, 6.5], 57), 'out'), ...towerFit },
+  { ...shot('07-drift', 1250, pose([6.9, .8, -4.95], [0, .7, -.2], 50), tokyoDriftExit), ...tokyoStepFit, dipOnEntry: true },
+  { ...shot('08-nitro', 1200, tokyoDriftExit, tokyoChase), ...tokyoStepFit,
+    impact: [{ at: 120, ms: 520, shake: .05, kick: .32, punch: 5 }] },
+  // The hit drops the camera from the chase to the low rear quarter, where the boost jets burn.
+  { ...shot('08b-boost', 1250, tokyoChase, pose([3.3, .75, -5.6], [-.35, .7, .6], 46)), ...tokyoStepFit,
+    impact: [{ at: 400, ms: 480, shake: .07, kick: .22, punch: 6 }] },
+  // Act 3, flight.
+  { ...shot('09-rocket-flight', 1500, pose([6.8, .48, -6.35], [0, .83, -1.3], 51), coastFlightEnd), ...coastFit, dipOnEntry: true,
+    impact: [{ at: 60, ms: 520, shake: .06, kick: .28, punch: 4.5 }] },
+  { ...shot('10-skyline-reveal', 2100, coastFlightEnd, coastTitleStart), ...coastFit, via: pose([10.3, 9.4, -13.2], [0, .78, 3.5], 57),
+    impact: [{ at: 1750, ms: 330, shake: .09, kick: .12, punch: 2 }] },
+  // Act 4, title and arrival.
+  { ...shot('11-logo-reveal', 1200, coastTitleStart, pose([4.2, 1.83, -7.1], [0, .90, 1.12], 46), 'out'), ...coastFit },
   { ...shot('12-main-menu', 1600, hero, hero, 'linear', true), liveOnly: true, dipOnEntry: true },
 ] as const satisfies readonly CinematicShot[];
 
