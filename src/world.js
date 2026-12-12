@@ -13,7 +13,7 @@ import { createRoomEnvironment } from './room-environment.ts';
 import { createWeatherPoints, centerWeatherOn } from './weather-points.ts';
 import { createSectionSignMaterials } from './section-sign-materials.ts';
 import { createCoastLook } from './coast-look.ts';
-import { tokyoSunny, tourLight, updateWorldTourLamps } from './world-tour-lighting.ts';
+import { createTourBoreLighting, tokyoSunny, updateWorldTourLamps } from './world-tour-lighting.ts';
 import { applyTrackLighting, configureBloom, configureCanyonAtlasKeyDirection, configureStormlineAtlasKey, configureRaceFilmBloom, configureStudioBloom, upcomingRaceLighting, UPCOMING_BLOOM_THRESHOLD, UPCOMING_HOME_BLOOM } from './upcoming-lighting.ts'; import { configureRaceLookBloom, createTrackDetailLook } from './track-detail-look.ts'; import { createTrackAtlasScene } from './track-atlas-scene.ts';
 import { createClassicBackdrop } from './classic-backdrop.ts';
 import { classicBridgeTowersVisible, createBridgeTowers, updateBridgeTowers } from './bridge-towers.ts';
@@ -125,8 +125,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const ambient = new THREE.HemisphereLight('#90bcff', '#15273f', 1.7), detailLook = createTrackDetailLook(ambient);
   scene.add(ambient);
   const sunlight = new THREE.DirectionalLight('#ffb88a', 2.3);
-  const tunnelLights = [-1,1].map(()=>new THREE.PointLight('#b5a27b',0,35,2));
-  tunnelLights.forEach(light=>{light.visible=false;scene.add(light);});
+  const updateTourBore = createTourBoreLighting(scene, ambient, sunlight, TOUR_IDS, trackLocalPosition);
   const roadsideLamps=[-1,1].map(()=>new THREE.PointLight('#d0bd9b',0,46,2));
   const openingTokyoRoadLights = createOpeningTokyoRoadLights(roadsideLamps);
   roadsideLamps.forEach(light=>{light.visible=false;scene.add(light);});
@@ -480,22 +479,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const graphCentre = race.course ? graphOrigin(race.course, graphPlayer) : null;
       if (graphCentre) for (let axis = 0; axis < 3; axis++) courseOriginPoint[axis] = graphCentre[axis];
       const origin = graphCentre ? aeroOrigin.set(...graphCentre) : curvedClassic || trackId === 'spiral' || framedRoad(trackId, endlessActive) ? trackPoint(trackId,distance) : null, center = origin ? origin.x : roadCenter(distance);
-      // Smooth mountain bore lighting over 38 m for road readability.
-      const tour=TOUR_IDS.has(trackId);
-      const bore=tour&&trackId==='alpine'?race.sections.find(s=>
-        (s.type==='tunnel'||s.type==='boost-tunnel')&&distance>=s.from&&distance<=s.to):null;
-      const tunnelFade=bore?Math.min(1,(distance-bore.from)/38,(bore.to-distance)/38):0;
-      if(tour){
-        const light=tourLight(trackId,sunny);
-        ambient.intensity=light.fill*(1-.67*tunnelFade);
-        sunlight.intensity=light.sun*(1-.88*tunnelFade);
-        tunnelLights.forEach((light,i)=>{
-          light.visible=trackId==='alpine'; // constant per track: a changing visible-light count recompiles every lit shader (black flash at the bore)
-          light.intensity=.65*tunnelFade;
-          light.color.set(i===0?'#ba9c74':'#9c9989');
-          light.position.fromArray(trackLocalPosition(trackId,distance+21,(i===0?-1:1)*11.7,8,distance));
-        });
-      }else tunnelLights.forEach(light=>light.visible=false);
+      updateTourBore(trackId, race.sections, distance, sunny);
       updateWorldTourLamps(roadsideLamps, trackId, distance, reducedMotion, trackLocalPosition, sunny, opening?.venue === 'tokyo' && visual.enabled);
       sea.material.uniforms.time.value = reducedMotion ? 0 : time;
       updateAuroraIce(auroraIce, trackId, origin, distance, endlessActive, visual.quality);
@@ -525,7 +509,10 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         for (const m of [laneLines, curbs, edgeLines, railLights, pillars, shortcutDeck, tunnelRoofs, tunnelWalls]) m.visible = true; if(trackId==='aurora'&&curvedClassic&&!endlessActive)tunnelWalls.visible=false;
         poles.visible = lamps.visible = showClassicLamps;
       }
-      if (opening?.venue === 'tokyo') openingTokyoRoadLights.apply(worldTourScene.openingRoadMaterial());
+      if (opening?.venue === 'tokyo') {
+        const tourRoad = worldTourScene.road;
+        openingTokyoRoadLights.apply(tourRoad.visible && tourRoad.parent?.visible ? tourRoad.material : null);
+      }
       if (setAtlasRoadSurface(roadMaterial, road.visible && !endlessActive ? trackId : '', visual.quality, visualPreset==='track' ? reducedMotion ? 0 : time : -1, opaqueIce ? distance : NaN)) warmupPending = true;
       if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic, !endlessActive, opaqueIce, visualCar.altitude);
       atlasScene.update(trackId,distance,visual.quality,origin,!endlessActive&&!garageHomePreview,!!graphCentre);

@@ -406,7 +406,6 @@ export function createWorldTourScene(scene,vehicles){
         }
       }
     },
-    openingRoadMaterial(){ return road.visible && group.visible ? road.material : null; },
     landmarks(){return tokyo?.active ? [tokyo.tower] : heroGroup.children;},
     hide(){group.visible=false;motion.parkAlpineTrain();},
     dispose(){
