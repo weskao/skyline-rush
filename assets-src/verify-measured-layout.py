@@ -1,4 +1,5 @@
 """Check native measured-route layouts against the published race windows."""
+from collections import Counter
 from pathlib import Path
 import sys
 
@@ -7,7 +8,7 @@ import bpy
 here = Path(__file__).resolve().parent
 track = sys.argv[sys.argv.index("--") + 1]
 length, parts, meshes, windows = {
-    "monsoon-ruins": (12562, 691, 315, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
+    "monsoon-ruins": (12562, 1027, 315, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
     "volcanic-crown": (15963, 603, 435, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
     "stormline-megacity": (14458, 1782, 130, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
     "frostbite-canyon": (13799, 1917, 211, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
@@ -79,12 +80,13 @@ if track == "monsoon-ruins":
     ferns = [obj for obj in assets if obj.get("source_file") == "monsoon-runtime-ridge-ferns.blend"]
     assert len(drains) == 24 and len({obj.data for obj in drains}) == 24
     assert all("AtlasColor" in obj.data.color_attributes for obj in drains)
-    assert len(ferns) == 372 and len({obj.data for obj in ferns}) == 1
+    assert len(ferns) == 708 and len({obj.data for obj in ferns}) == 1
     assert len(ferns[0].data.polygons) == 10
     outcrops = [obj for obj in assets if obj.get("source_file") == "monsoon-runtime-skybridge-outcrops.blend"]
     assert len(outcrops) == 5 and all(len(obj.data.polygons) == 28 for obj in outcrops)
     assert all("AtlasColor" in obj.data.color_attributes for obj in outcrops)
-    assert {obj["chunk_start_m"] for obj in ferns} == set(range(0, 2640, 240)) | set(range(9360, 14000, 240))
+    # All finite tiles now reuse the same grounded broadleaf model, including the runout.
+    assert Counter(obj["chunk_start_m"] for obj in ferns) == Counter({s: 12 for s in range(0, 14000, 240)})
 
 if track == "stormline-megacity":
     parapets = [o for o in assets if o.get("source_file") == "stormline-runtime-deck-parapets.blend"]
