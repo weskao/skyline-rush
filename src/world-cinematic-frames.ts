@@ -7,6 +7,7 @@ import { createHomeArrival, type HomeArrivalCue } from './cinematic-home-arrival
 import { openingLocation } from './cinematic-locations.ts';
 import { createOpeningClock } from './cinematic-opening-clock.ts';
 import { createNavigationMotion, type CinematicNavigationMove } from './cinematic-navigation.ts';
+import { createRaceDeparture } from './cinematic-departure.ts';
 import type { CinematicRaceClock } from './cinematic-race-clock.ts';
 
 export interface OpeningDrawFrame { now: number; actor?: Object3D; venue: string; hdrPractical?: boolean; onArrival?: (cue: HomeArrivalCue) => (() => void) | undefined }
@@ -56,6 +57,10 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
   let finishSubmit: () => unknown = () => undefined;
   const recordFinish = () => { navigation.record(camera, player); return finishSubmit(); };
   let finishSide = 0;
+  // A race started from Home: shot 16 leaves the pose Home last presented about the car.
+  const departure = createRaceDeparture();
+  let gridSubmit: () => unknown = () => undefined, gridMs = 0;
+  const departSubmit = () => departure.draw(camera, player, gridMs, gridSubmit);
   function render<T>(director: Controller, time: number, submit: () => T, actor = player, pane?: CinematicPane, laneX = 0): T {
     actor.getWorldPosition(position);
     actor.getWorldQuaternion(rotation);
@@ -119,13 +124,18 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
     const time = race.phase === 'countdown' && typeof preRaceMs === 'number' ? preRaceMs : null;
     if (time === null) {
       if (grid.active) grid.stop('cancel');
-      return menuReady ? navigation.present(camera, garage ? getStageActor?.() ?? player : player, menu, submit, Boolean(menu && getScenePane?.())) : submit();
+      if (!menuReady) return submit();
+      const presented = navigation.present(camera, garage ? getStageActor?.() ?? player : player, menu, submit, Boolean(menu && getScenePane?.()));
+      if (!garage) departure.remember(race, navigation.presented, camera);
+      return presented;
     }
-    if (!grid.active) grid.start(PRE_RACE, 0, () => {});
+    if (!grid.active) { grid.start(PRE_RACE, 0, () => {}); departure.begin(race); }
     const pane = getScenePane?.();
     // The authored move starts on the left. Use the outside of the actual grid lane.
     const laneX = race.grid?.find(slot => slot.id === 'YOU')?.x ?? 0;
-    return render(grid, time, submit, player, pane, laneX);
+    gridSubmit = submit;
+    gridMs = time;
+    return render(grid, time, departSubmit as () => T, player, pane, laneX);
   }
   return Object.assign(draw, {
     needsFrame(race: CinematicRaceClock, finishMs?: number | null) {

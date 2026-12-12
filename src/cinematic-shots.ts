@@ -24,6 +24,8 @@ export interface CinematicShot {
   dipOnEntry?: boolean;
   /** Time to leave the live driving camera rather than snapping to the first film pose. */
   easeFromLiveMs?: number;
+  /** A race started from Home leaves the camera Home presented over this long (shot time), inside the shot. */
+  departFromHomeMs?: number;
   /** Camera hits (shake, kick, lens punch) in shot time; applied only when motion effects are allowed. */
   impact?: readonly CinematicImpact[];
   /** A road pickup on the film's own road, taken `at` ms into the shot with the real collect VFX; never a race item. */
@@ -109,7 +111,9 @@ const gridDetailFit = { compactClearance: .3, outsideGridLane: true };
 // A long aerial and one dip, then a single move: nose pass, down the flank to the tail detail, up into the driver's rig.
 export const PRE_RACE = [
   // Any clearance fits the shot to the active pane: on a fold the aerial is composed inside the scene pane.
-  { ...shot('16-race-preparation', 1050, pose([-11, 14, -14], [0, .25, 23], 57), pose([-5.7, 6.3, -9.5], [0, .5, 13], 54)), compactClearance: .01 },
+  { ...shot('16-race-preparation', 1050, pose([-11, 14, -14], [0, .25, 23], 57), pose([-5.7, 6.3, -9.5], [0, .5, 13], 54)), compactClearance: .01,
+    // From Home: a match cut on the car (same framing, now on the grid), then a crane around and up into this aerial.
+    departFromHomeMs: 900 },
   // Track across the outside front quarter, keeping the nose readable before the flank move.
   { ...shot('17-starting-grid', 800, pose([-8.2, 1.18, 7.2], [0, .68, .24], 45), gridPassEnd, 'out'), ...gridFit, dipOnEntry: true,
     impact: [{ at: 40, ms: 260, shake: .035, kick: .1, punch: 1.5 }] },

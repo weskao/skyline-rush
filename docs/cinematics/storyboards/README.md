@@ -405,6 +405,14 @@ rather than copy either game's footage or presentation timing.
   lane, craning down to 6.3 m; 57°→54°. It is also the frame that warms the grid, so
   the loading screen and every restart open on it. On a fold it is composed inside
   the scene pane, from further back, so the player's car never sits under the hinge.
+- **Departure (START on Home only):** the first 0.90 s (`departFromHomeMs`) open on the
+  camera Home presented, held relative to the car, which now stands on the grid: a match
+  cut on the car. The camera then cranes about the car (yaw the short way, pitch and
+  distance) into the aerial, while Home's lens (FOV, off-axis shift, fold crop) eases into
+  the film's. From 0.90 s on, every frame is the authored shot. Same timeline, no added
+  delay. A restart, Race again or a skipped prelude opens on the aerial as before
+  (`src/cinematic-departure.ts`, `tests/cinematic-departure.test.js`,
+  `tests/race-departure-browser.spec.js`).
 - **Timing:** 0.00 s cue, 1.05 s duration. Ease-in-out.
 - **Lighting and grade:** Selected track lighting. Reuse warmed environment; no blank frame.
 - **Audio:** Ambience bridge.
