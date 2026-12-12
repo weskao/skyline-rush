@@ -20,8 +20,9 @@ export const pickupCueSource = (cue, pickups) =>
   pickups.find(item => item.tier === cue.item && item.distance === cue.distance && item.x === cue.x) ?? cue;
 
 /** Cap only the model that is already being collected, not the approach marker or reward. */
-export function absorbingPickupScale(size, tier, closeTank, closeCosmic, distance, cross, altitude) {
-  const cap = closeTank && tier === 'tank' ? .115
+export function absorbingPickupScale(size, tier, closeTank, closeCosmic, distance, cross, altitude, coastalFlightTank = false) {
+  const cap = coastalFlightTank && tier === 'tank' ? .045
+    : closeTank && tier === 'tank' ? .115
     : closeCosmic && (tier === 'can' || tier === 'cell') ? .055 : 1;
   const nearChase = cap < 1 && Math.abs(distance) < 12 && Math.abs(cross) < 2.8 && Math.abs(altitude) < 2.1;
   return Math.max(.04, nearChase ? Math.min(size, cap) : size);
@@ -171,7 +172,7 @@ export function createPickupCollectVfx(scene, player, camera) {
   }
 
   /** `follow`: the effect rides the player's car instead of staying at the item the car has already passed. */
-  function spawn(tier, event, { quality = 'high', reducedMotion = false, rival = false, follow = false, markerTime } = {}) {
+  function spawn(tier, event, { quality = 'high', reducedMotion = false, rival = false, follow = false, markerTime, groundContact = true } = {}) {
     if (!slots[tier] || !event || !Number.isFinite(event.distance) || !Number.isFinite(event.x)) return false;
     const slot = slots[tier][next[tier]++ % slots[tier].length];
     if (follow && !rival) {
@@ -181,7 +182,7 @@ export function createPickupCollectVfx(scene, player, camera) {
     else if (bodySlot === slot) bodySlot = null;
     slot.event = event;
     slot.contact.visible = false;
-    slot.contactEnabled = follow && !rival && quality !== 'low';
+    slot.contactEnabled = groundContact && follow && !rival && quality !== 'low';
     slot.quality = quality;
     slot.follow = follow;
     slot.age = 0;
@@ -302,7 +303,8 @@ export function createPickupCollectVfx(scene, player, camera) {
       // the car. Shrink it sooner without changing the approach cue or path.
       const size = frame.clearChaseView ? (1 - q) ** 4 : 1 - pull * .98;
       marker.scale.multiplyScalar(absorbingPickupScale(size, tier, frame.clearCloseTank, frame.clearCosmicAbsorb,
-        frame.distance - event.distance, frame.car?.x - event.x, frame.car?.altitude - event.altitude));
+        frame.distance - event.distance, frame.car?.x - event.x, frame.car?.altitude - event.altitude,
+        frame.coastalShortcutFlight && event.altitude > .2));
       marker.rotation.y += q * q * (tier === 'overcharge' ? 6.2 : 4.5);
       marker.updateMatrix();
       pool.add(tier, marker.matrix);

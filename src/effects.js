@@ -143,7 +143,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
       const active = enabled && !preview && race.phase === 'racing' && dt > 0;
       const lowQuality = options.quality === 'low';
       const closeTier = chasePickupTier(race.trackId,Boolean(race.endless),Boolean(car.inShortcut));
-      const pickupFrame = { distance, center, roadCenter, worldPoint: options.worldPoint, worldFrame: options.worldFrame, enabled, reducedMotion, clearChaseView: !race.endless && CHASE_CLEAR_PICKUPS.has(race.trackId), clearCloseTank:closeTier==='tank', clearCosmicAbsorb:!race.endless && race.trackId==='cosmic', car, pose: vehicles?.[0], roadNormal: roadNormal.set(0, 0, 1).applyQuaternion(roadShadow?.quaternion ?? flatShadow) };
+      const pickupFrame = { distance, center, roadCenter, worldPoint: options.worldPoint, worldFrame: options.worldFrame, enabled, reducedMotion, clearChaseView: !race.endless && CHASE_CLEAR_PICKUPS.has(race.trackId), clearCloseTank:closeTier==='tank', coastalShortcutFlight:!race.endless&&race.trackId==='coastal'&&!!car.inShortcut, clearCosmicAbsorb:!race.endless && race.trackId==='cosmic', car, pose: vehicles?.[0], roadNormal: roadNormal.set(0, 0, 1).applyQuaternion(roadShadow?.quaternion ?? flatShadow) };
       points.visible = enabled;
       if (skids) skids.mesh.visible = enabled;
       let beam = 0;
@@ -164,7 +164,10 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
             if (previousRace === race && active) {
               if (source === 1 || item.tier !== 'can') burst(item, reducedMotion ? 6 : lowQuality ? 12 : 32,
                 source === 0 ? pickupColors[item.tier] : ringColors[ringType], car.speed);
-              if (source === 0) collectVfx.spawn(item.tier, item, { quality: options.quality, reducedMotion, follow: true, markerTime: flowTime });
+              if (source === 0) collectVfx.spawn(item.tier, item, {
+                quality: options.quality, reducedMotion, follow: true, markerTime: flowTime,
+                groundContact: !(pickupFrame.coastalShortcutFlight && item.tier === 'tank' && item.altitude > .2),
+              });
             }
           }
           if (collected || item.downUntil > race.elapsed || item.distance <= distance || item.distance > distance + 900) continue; // gone until it respawns

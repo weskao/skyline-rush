@@ -764,3 +764,64 @@ test('Monsoon tank scales down only in the last metres of the same flight lane a
     assert.deepEqual(taken.position.toArray(),takenNormal.position.toArray());
   }finally{delete globalThis.devicePixelRatio;}
 });
+
+
+test('finite Coastal flight shrinks the collected tank at the chase camera without touching approach cues',()=>{
+  globalThis.devicePixelRatio=1;
+  try {
+    const sample=(track,inShortcut=true,endless=false,taken=true,shift=0)=>{
+      const scene=new THREE.Scene(),pose=new THREE.Object3D(),race=createRace(track);
+      scene.add(pose);
+      const effects=createEffects(scene,()=>0);
+      race.phase='racing';race.endless=endless;race.rings=[];
+      Object.assign(race.player,{distance:taken?4503.813333333:4498,x:7.4993,altitude:6.0183,inShortcut});
+      const item={tier:'tank',distance:4500,x:7.5+shift,altitude:6};
+      race.pickups=[item];
+      const tick=dt=>effects.update(race,dt,0,false,false,[pose],{quality:'medium'});
+      tick(.016);
+      if(taken){Object.assign(item,{taken:true,downUntil:55.65});tick(5/60);}
+      const [model]=drawnMarkers(scene.getObjectByName('Nitro pickups'));
+      effects.dispose();return model;
+    };
+    const air=sample('coastal'),ground=sample('coastal',false);
+    assert.ok(air.scale.x>0&&air.scale.x<=ground.scale.x*.41,'collected tank clears the camera during finite Coastal flight');
+    assert.deepEqual(air.position.toArray(),ground.position.toArray(),'the absorption path is identical');
+    assert.equal(sample('coastal',true,false,false).scale.x,sample('coastal',false,false,false).scale.x);
+    assert.equal(sample('coastal',true,true).scale.x,sample('coastal',false,true).scale.x);
+    assert.equal(sample('coastal',true,false,true,4).scale.x,sample('coastal',false,false,true,4).scale.x);
+    assert.equal(sample('coast',true).scale.x,sample('coast',false).scale.x);
+  }finally{delete globalThis.devicePixelRatio;}
+});
+
+
+test('a tank collected in finite Coastal flight omits only the displaced contact pulse',()=>{
+  globalThis.devicePixelRatio=1;
+  try {
+    const sample=({track='coastal',altitude=6,inShortcut=true,endless=false,tier='tank'}={})=>{
+      const scene=new THREE.Scene(),pose=new THREE.Object3D(),race=createRace(track);
+      const effects=createEffects(scene,()=>0);
+      scene.add(pose);
+      race.phase='racing';race.endless=endless;race.rings=[];
+      Object.assign(race.player,{distance:4503.81,x:7.5,altitude:altitude+.0183,inShortcut});
+      const item={tier,distance:4500,x:7.5,altitude};race.pickups=[item];
+      const tick=dt=>effects.update(race,dt,0,false,false,[pose],{quality:'medium'});
+      tick(.016);Object.assign(item,{taken:true,downUntil:55.65});tick(5/60);
+      const active=scene.getObjectByName('Pickup collect VFX').children.find(o=>o.visible&&o.userData.tier===tier);
+      assert.ok(active);
+      const seen=name=>active.getObjectByName(name)?.visible??false;
+      const evidence={pulse:seen('Pickup contact pulse'),ring:seen('energy shockwave 0'),groundGlow:seen('Pickup tank ground glow'),shards:seen('energy shards')};
+      effects.dispose();
+      return evidence;
+    };
+    const flight=sample(),ground=sample({inShortcut:false});
+    assert.equal(flight.pulse,false,'no floating ground contact decal at the collected airborne marker');
+    assert.equal(ground.pulse,true);
+    assert.equal(flight.ring,true);
+    assert.equal(flight.groundGlow,true);
+    assert.equal(flight.shards,true);
+    assert.equal(sample({track:'coast'}).pulse,true);
+    assert.equal(sample({endless:true}).pulse,true);
+    assert.equal(sample({altitude:0}).pulse,true);
+    assert.equal(sample({tier:'cell'}).pulse,true);
+  }finally{delete globalThis.devicePixelRatio;}
+});
