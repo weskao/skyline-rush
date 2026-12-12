@@ -100,6 +100,7 @@ test.describe('opening visual preferences', () => {
 
 test('a returning visit enters Home directly and can replay opening from settings', async ({ page }) => {
   test.setTimeout(ciTimeout(120_000));
+  await recordHomeReveals(page);
   await page.addInitScript(() => localStorage.setItem('skyline-rush-opening-v1', '1'));
   await page.goto('/');
   await enter(page).click();
@@ -113,10 +114,25 @@ test('a returning visit enters Home directly and can replay opening from setting
   await expect(overlay(page)).toBeHidden({ timeout: ciTimeout(2500) });
   await expect(home(page)).toBeFocused();
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
+  // Skipping asks for Home now: nothing is animated in.
+  expect(await page.evaluate(() => window.homeReveals)).toEqual([]);
 });
 
-test('renders Garage, Coast and Tokyo in order, then returns to the same Home', async ({ page }, info) => {
+// Every Home control reveal started while the film owns the screen or after it, by control id.
+const recordHomeReveals = page => page.addInitScript(() => {
+  window.homeReveals = [];
+  const animate = Element.prototype.animate;
+  Element.prototype.animate = function (frames, options) {
+    if (options?.id === 'home-arrival' && window.filmSeen) window.homeReveals.push(options.pseudoElement ?? this.id);
+    return animate.call(this, frames, options);
+  };
+  new MutationObserver(() => { window.filmSeen ||= Boolean(document.querySelector('#cinematic-opening')); })
+    .observe(document, { childList: true, subtree: true });
+});
+
+test('renders Garage, Tokyo and Coast in order, then eases the same Home in around the car', async ({ page }, info) => {
   test.setTimeout(ciTimeout(120_000));
+  await recordHomeReveals(page);
   await page.goto('/');
   const canvas = page.locator('#world');
   await canvas.waitFor();
@@ -137,10 +153,18 @@ test('renders Garage, Coast and Tokyo in order, then returns to the same Home', 
   await expect(modal.locator('strong img')).toHaveAttribute('src', /skyline-rush-wide\.svg$/);
   await expect(canvas).toHaveAttribute('data-opening-venue', 'garage', { timeout: ciTimeout(9000) });
   await page.screenshot({ path: info.outputPath('01-real-garage.png') });
+  // No Home chrome stays over the picture: the desktop masthead plate is hidden with the controls.
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('#app'), '::before').opacity)).toBe('0');
+  expect(await page.evaluate(() => window.homeReveals)).toEqual([]);
   await expect(modal).toBeHidden({ timeout: ciTimeout(32_000) });
-  expect(await page.evaluate(() => window.openingVenues)).toEqual(['garage', 'coast', 'tokyo', 'coast', 'home']);
+  expect(await page.evaluate(() => window.openingVenues)).toEqual(['garage', 'tokyo', 'coast', 'home']);
   await expect(canvas).not.toHaveAttribute('data-opening-venue', /./);
   await expect(home(page)).toBeFocused();
+  // The car has settled: the controls and the masthead arrive around it, then rest where Home keeps them.
+  expect(await page.evaluate(() => window.homeReveals)).toEqual(expect.arrayContaining(['start-button', 'garage-button', 'settings-button', '::before']));
+  await expect(home(page)).toHaveCSS('translate', 'none');
+  await expect(home(page)).toHaveCSS('opacity', '1');
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('#app'), '::before').opacity)).toBe('1');
 });
 
 for (const [axis, viewport, panes, scene] of [

@@ -2,6 +2,7 @@ import { Quaternion, Vector3, type Object3D, type PerspectiveCamera } from 'thre
 import { createCinematicDirector, type CinematicEnd, type CinematicPane } from './cinematic-director.ts';
 import { OPENING, PRE_RACE, finishShotsForViewport } from './cinematic-shots.ts';
 import { createIgnitionPractical } from './cinematic-lighting.ts';
+import { createOpeningPaint } from './cinematic-paint.ts';
 import { createHomeArrival, type HomeArrivalCue } from './cinematic-home-arrival.ts';
 import { openingLocation } from './cinematic-locations.ts';
 import { createOpeningClock } from './cinematic-opening-clock.ts';
@@ -36,10 +37,14 @@ export interface WorldCinematicCamera {
   onHomeArrivalEnd?: () => void;
 }
 
+// Without a fold pane the film is centred in the canvas: Home's own view offset never frames a film shot.
+const WHOLE_FRAME: CinematicPane = { x: 0, y: 0, width: 1, height: 1 };
+
 /** The usual World camera remains authoritative and is restored before leaving the actual draw. */
 export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMotion, getGarageView, getScenePane, reportNavigation, getStageActor }: WorldCinematicCamera) {
   const opening = createCinematicDirector(), grid = createCinematicDirector(), finish = createCinematicDirector();
   const practicals = new WeakMap<Object3D, ReturnType<typeof createIgnitionPractical>>();
+  const paints = new WeakMap<Object3D, ReturnType<typeof createOpeningPaint>>();
   const arrive = createHomeArrival();
   const facing = new Vector3(), position = new Vector3(), rotation = new Quaternion();
   const clock = createOpeningClock(), navigation = createNavigationMotion();
@@ -55,7 +60,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
     actor.getWorldPosition(position);
     actor.getWorldQuaternion(rotation);
     facing.set(0, 0, -1).applyQuaternion(rotation);
-    return director.draw(time, camera, position, facing, submit, pane, laneX);
+    return director.draw(time, camera, position, facing, submit, pane, laneX, allowRaceMotion());
   }
   function draw<T>(race: CinematicRaceClock, submit: () => T, frame?: OpeningDrawFrame, finishMs?: number | null, preRaceMs?: number | null): T {
     if (opening.active) {
@@ -64,6 +69,8 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
         let lighting = practicals.get(actor);
         if (!lighting) { lighting = createIgnitionPractical(actor); practicals.set(actor, lighting); }
         const practical = lighting;
+        const paint = paints.get(actor) ?? createOpeningPaint(actor);
+        paints.set(actor, paint);
         return render(opening, frame?.now ?? clock.latest, () => {
           if (opening.shot !== '01-awakening') practical.clear();
           if (opening.shot === '12-main-menu' && frame?.venue === 'home') {
@@ -72,8 +79,16 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
               try { return submit(); } finally { restoreLayer?.(); }
             });
           }
-          return practical.draw(opening.shot, opening.progress, submit, opening.shot === '01-awakening' && frame?.hdrPractical);
-        }, actor, getScenePane?.());
+          // Home's desktop lens is shifted off-axis; the film's own shots are composed on the optical centre.
+          // The frame that completes the film is already Home's: it keeps Home's lens.
+          const homeLens = camera.filmOffset, centred = homeLens !== 0 && opening.active && opening.shot !== '12-main-menu';
+          if (centred) { camera.filmOffset = 0; camera.updateProjectionMatrix(); }
+          try {
+            return paint.draw(opening.shot, opening.progress, () => practical.draw(opening.shot, opening.progress, submit, opening.shot === '01-awakening' && frame?.hdrPractical));
+          } finally {
+            if (centred) { camera.filmOffset = homeLens; camera.updateProjectionMatrix(); }
+          }
+        }, actor, getScenePane?.() ?? WHOLE_FRAME);
       }
       opening.stop('cancel');
     }

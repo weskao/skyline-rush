@@ -4,8 +4,15 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { createCinematicDirector } from '../src/cinematic-director.ts';
 import { OPENING, PRE_RACE, sampleCinematic } from '../src/cinematic-shots.ts';
 
-test('the opening owns exactly 18 seconds with all twelve shots in order', () => {
-  assert.equal(OPENING.length, 12);
+// Opening samples are named by shot and share of that shot, so retiming the table moves them with it.
+const openingAt = (id, share = 0) => {
+  const index = OPENING.findIndex(shot => shot.id === id);
+  assert.ok(index >= 0, id);
+  return OPENING.slice(0, index).reduce((ms, shot) => ms + shot.ms, 0) + OPENING[index].ms * share;
+};
+
+test('the opening owns exactly 18 seconds with all thirteen shots in order', () => {
+  assert.equal(OPENING.length, 13);
   assert.equal(OPENING.reduce((s, shot) => s + shot.ms, 0), 18_000);
   let t = 0;
   for (const [index, shot] of OPENING.entries()) {
@@ -114,7 +121,7 @@ test('Tokyo tracking and drift keep the car inside phone and desktop crops', () 
     [-2.50, 2.40].map(z => new Vector3(x, y, z))));
   for (const aspect of [16 / 9, 390 / 844]) {
     const camera = new PerspectiveCamera(50, aspect);
-    for (const ms of [7300, 7800, 8280, 8460, 8990, 9600]) {
+    for (const ms of [...[.08, .48, .86].map(share => openingAt('06-tokyo-night', share)), ...[.01, .43, .92].map(share => openingAt('07-drift', share))]) {
       const director = createCinematicDirector();
       director.start(OPENING, 0, () => {});
       assert.ok(director.apply(ms, camera, origin, forward));
@@ -130,7 +137,7 @@ test('Tokyo tracking and drift keep the car inside phone and desktop crops', () 
 test('the title shot shows the car receding before the separate Home handoff', () => {
   const director = createCinematicDirector(), camera = new PerspectiveCamera(54, 16 / 9);
   director.start(OPENING, 0, () => {});
-  director.apply(15_700, camera, new Vector3(), new Vector3(0, 0, -1));
+  director.apply(openingAt('11-logo-reveal', .25), camera, new Vector3(), new Vector3(0, 0, -1));
   assert.equal(director.shot, '11-logo-reveal');
   assert.ok(camera.position.z > 5, 'camera is behind the vehicle');
 });
@@ -138,7 +145,7 @@ test('the title shot shows the car receding before the separate Home handoff', (
 test('the skyline pullback shows the location without reducing the car to a distant speck', () => {
   const director = createCinematicDirector(), camera = new PerspectiveCamera(54, 16 / 9);
   director.start(OPENING, 0, () => {});
-  director.apply(13_950, camera, new Vector3(), new Vector3(0, 0, -1));
+  director.apply(openingAt('10-skyline-reveal', .45), camera, new Vector3(), new Vector3(0, 0, -1));
   assert.equal(director.shot, '10-skyline-reveal');
   camera.updateMatrixWorld();
   const extremes = [-1, 1].flatMap(x => [-2.5, 2.5].map(z => new Vector3(x, .6, z).project(camera).x));
@@ -283,7 +290,7 @@ test('Tokyo arrival looks down the lit corridor while keeping the car in the act
     const camera = new PerspectiveCamera(50, aspect), d = createCinematicDirector();
     const origin = new Vector3(), forward = new Vector3(0, 0, -1);
     d.start([shot], 0, () => {});
-    for (const t of [0, 250, 625, 900, 1249]) d.draw(t, camera, origin, forward, () => {
+    for (const t of [0, .2, .5, .72, .999].map(share => shot.ms * share)) d.draw(t, camera, origin, forward, () => {
       camera.updateMatrixWorld(true);
       for (const x of [-1.12, 1.12]) for (const y of [0, 1.4]) for (const z of [-2.58, 2.47]) {
         const p = new Vector3(x, y, z).project(camera), sx = (p.x + 1) / 2, sy = (1 - p.y) / 2;
@@ -328,7 +335,7 @@ test('the Coast lift-off holds the storyboard rear quarter at bumper height as t
     const camera = new PerspectiveCamera(51, aspect);
     const d = createCinematicDirector(), origin = new Vector3(0, 3, 0);
     d.start(OPENING, 0, () => {});
-    for (const ms of [11200, 11800, 12500]) {
+    for (const ms of [.12, .5, .9].map(share => openingAt('09-rocket-flight', share))) {
       assert.ok(d.apply(ms, camera, origin, new Vector3(0, 0, -1)));
       assert.equal(d.shot, '09-rocket-flight');
       camera.updateMatrixWorld();
@@ -361,7 +368,7 @@ test('the lift-off leaves room for the Coast at left and keeps the full car in n
     const origin = new Vector3(0, 3, 0), camera = new PerspectiveCamera(52, width / height);
     const director = createCinematicDirector();
     director.start(OPENING, 0, () => {});
-    for (const ms of [11100, 11800, 12650]) director.draw(ms, camera, origin, new Vector3(0, 0, -1), () => {
+    for (const ms of [.06, .5, .99].map(share => openingAt('09-rocket-flight', share))) director.draw(ms, camera, origin, new Vector3(0, 0, -1), () => {
       camera.updateMatrixWorld();
       const points = [-1.1, 1.1].flatMap(x => [3, 4.4].flatMap(y =>
         [-2.58, 2.47].map(z => new Vector3(x, y, z).project(camera))));
@@ -378,7 +385,7 @@ test('the low Coast flight camera stays inside the near guardrail when the car j
   const camera = new PerspectiveCamera(51, 390 / 844);
   const d = createCinematicDirector();
   d.start(OPENING, 0, () => {});
-  for (const ms of [11000, 11100, 11400]) {
+  for (const ms of [0, .06, .25].map(share => openingAt('09-rocket-flight', share))) {
     assert.ok(d.apply(ms, camera, new Vector3(), new Vector3(0, 0, -1)));
     assert.ok(camera.position.x <= 8.5, 'a portrait crop cannot pull the lens outside the track before the car has cleared the rail');
   }
@@ -395,7 +402,7 @@ test('the Tokyo drift tracks the rear quarter without cropping the car in an act
   ]) {
     const camera = new PerspectiveCamera(50, width / height), director = createCinematicDirector();
     director.start(OPENING, 0, () => {});
-    for (const ms of [8500, 8970, 9230, 9600]) director.draw(ms, camera, origin, forward, () => {
+    for (const ms of [.05, .4, .7, .99].map(share => openingAt('07-drift', share))) director.draw(ms, camera, origin, forward, () => {
       assert.equal(director.shot, '07-drift');
       assert.ok(camera.position.z > 4.9, 'rear tires and tread remain visible for the drift');
       camera.updateMatrixWorld();
@@ -497,12 +504,12 @@ test('Tokyo keeps the drift camera sightline while accelerating into Nitro', () 
     const director = createCinematicDirector();
     director.start(OPENING, 0, () => {});
     const car = new Vector3(), forward = new Vector3(0, 0, -1), before = new Vector3(), after = new Vector3();
-    director.apply(9699, camera, car, forward);
+    director.apply(openingAt('08-nitro') - 1, camera, car, forward);
     camera.getWorldDirection(before);
-    director.apply(9700, camera, car, forward);
+    director.apply(openingAt('08-nitro'), camera, car, forward);
     camera.getWorldDirection(after);
     assert.ok(before.dot(after) > .999, 'no hard angle change at boost');
-    director.apply(10600, camera, car, forward);
+    director.apply(openingAt('08-nitro', .7), camera, car, forward);
     const shot = camera.getWorldDirection(after);
     assert.ok(shot.z < -.85, 'the view turns forward to show the road and Nitro trail');
   }
@@ -519,7 +526,8 @@ test('the studio pulls back from the wheel and flows into the hero orbit', () =>
   const director = createCinematicDirector(), camera = new PerspectiveCamera(44, 16 / 9);
   const car = new Vector3(), forward = new Vector3(0, 0, -1);
   director.start(OPENING, 0, () => {});
-  for (const [before, after] of [[2999, 3000], [4449, 4450]]) {
+  for (const after of [openingAt('03-vehicle-reveal'), openingAt('04-orbital-camera')]) {
+    const before = after - 1;
     director.apply(before, camera, car, forward);
     const eye = camera.position.clone(), rotation = camera.quaternion.clone();
     director.apply(after, camera, car, forward);
@@ -538,7 +546,8 @@ test('the full car has breathing room during the narrow studio reveal and orbit'
     director.start(OPENING, 0, () => {});
     const min = active ? active.x * 2 - 1 + .025 : -.94;
     const max = active ? (active.x + active.width) * 2 - 1 - .025 : .94;
-    for (const ms of [3710, 4430, 4470, 5000, 5230, 5600]) {
+    // The whole reveal after the wheel macro, and the whole orbit down to its rear-quarter settle.
+    for (const ms of [...[.5, .75, .99].map(share => openingAt('03-vehicle-reveal', share)), ...[.01, .2, .4, .5, .6, .7, .8, .99].map(share => openingAt('04-orbital-camera', share))]) {
       director.draw(ms, camera, new Vector3(), new Vector3(0, 0, -1), () => {
         camera.updateMatrixWorld();
         const x = hull.map(p => p.clone().project(camera).x);

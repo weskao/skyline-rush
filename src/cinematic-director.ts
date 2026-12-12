@@ -1,5 +1,6 @@
 import { Matrix4, Quaternion, Vector3, type PerspectiveCamera } from 'three';
 import { sampleCinematic, type CinematicPose, type CinematicShot } from './cinematic-shots.ts';
+import { applyCinematicImpact } from './cinematic-impact.ts';
 
 export type CinematicEnd = 'complete' | 'skip' | 'cancel';
 /** Active pane in fractions of the full canvas, not a replacement renderer viewport. */
@@ -97,13 +98,15 @@ export function createCinematicDirector() {
     apply,
     stop,
     /** Temporarily apply the shot, restoring the normal camera even if the renderer throws. */
-    draw<T>(now: number, camera: PerspectiveCamera, origin: Vector3, forward: Vector3, submit: () => T, pane?: CinematicPane, laneX = 0): T {
+    draw<T>(now: number, camera: PerspectiveCamera, origin: Vector3, forward: Vector3, submit: () => T, pane?: CinematicPane, laneX = 0, motion = false): T {
       if (!active) return submit();
       const sequence = active;
       baseEye.copy(camera.position);
       baseQ.copy(camera.quaternion);
       baseFov = camera.fov;
       if (!apply(now, camera, origin, forward, pane, laneX)) return submit();
+      // A shot's authored hit rides on its pose; calm settings pass motion = false and see the pose alone.
+      if (motion && frame && !frame.shot.liveOnly) applyCinematicImpact(camera, frame.shot.impact, frame.shotElapsed);
       const fitPane = frame?.shot.compactClearance ? pane : undefined;
       const liveView = fitPane && camera.view ? { ...camera.view } : null;
       const shifted = !frame?.shot.liveOnly && !fitPane && camera.aspect < .8 && camera.view?.enabled;
