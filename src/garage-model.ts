@@ -256,17 +256,20 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
   return {
     /** Per frame, before posing: dresses the car on screen. `studio` only while the Preview Studio camera is on;
      *  `showcase` only while the Coming Soon stage renders the Home preview; `home` is the Home/race player car. */
-    frame(quality: ModelQuality, phase: string, garageOpen: boolean, studio: GarageModelHost | null, showcase: GarageModelHost | null, home: GarageModelHost, startingRace = false): boolean {
+    frame(quality: ModelQuality, phase: string, garageOpen: boolean, studio: GarageModelHost | null, showcase: GarageModelHost | null, home: GarageModelHost, startingRace = false, opening = false): boolean {
       const inGarage = garageOpen && phase === 'ready';
       const held = phase === 'racing' && !startingRace;
-      const equipped = (inGarage ? garagePreviewModel() : undefined) ?? carModel();
+      const equipped = (inGarage && !opening ? garagePreviewModel() : undefined) ?? carModel();
       const wanted = equipped === CARS.roadster.model ? (proceduralRoadster ? null : phase === 'ready' && probe ? probe : equipped) : equipped;
       if (wanted !== id && !held) use(wanted); // never rebuild after a race frame has started
       if (!model || id === null) return false;
-      if (inGarage && studio) return model.sync(true, quality, studio);
       const everywhere = dressesRaceCar(id);
+      // Get the road player dressed while the real Studio shot runs. A Coming Soon Home
+      // keeps its fitted original host until the film returns; no temporary procedural swap.
+      if (opening && studio && showcase && everywhere) model.sync(true, quality, home, 'garage');
+      if (inGarage && studio) return model.sync(true, quality, studio);
       const shown = (phase === 'ready' ? showcase : null) ?? (inGarage || everywhere ? home : null);
-      return model.sync(inGarage || everywhere, quality, shown, inGarage ? 'garage' : held ? 'race' : 'drive');
+      return model.sync(inGarage || everywhere, quality, shown, inGarage || opening ? 'garage' : held ? 'race' : 'drive');
     },
     release: (host: GarageModelHost): void => model?.release(host),
     dispose() {
