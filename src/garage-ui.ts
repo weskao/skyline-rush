@@ -10,7 +10,8 @@ import { SKIN_CATEGORIES } from './garage-skin-catalog.ts';
 import { currentGarageSkins, selectedGarageSkins, cancelGarageSkinPreview, subscribeGarageSkins, setGarageSkinAccount } from '#garage-skin-runtime';
 import type { SkinCategory, SkinId } from './garage-skin-catalog.ts';
 import type { GaragePose } from './track-preview.ts';
-import { garageSectionView, garageCars, garageStudioView, updateGarageStudioView, updateGarageView } from './garage-view-state.ts';
+import { garageEffectFocus, garageSectionView, garageCars, garageStudioView, updateGarageStudioView, updateGarageView } from './garage-view-state.ts';
+import { followGarageEffect } from './garage-effect-camera.ts';
 import { defaultGarageCamera, dragGarageCamera, garagePreset, stepGarageAngle, toggleGarageOrbit, zoomGarageCamera, setGarageMode, toggleGarageWing, garageSectionCamera } from './garage-camera.ts';
 import { setupGarageStudioGestures } from './garage-studio-gestures.ts';
 import { createGaragePreviewInspection, type GarageInspectionWorld } from './garage-preview-inspection.ts';
@@ -226,6 +227,8 @@ export function setupGarageUI({
     if (page === 'home' || page === 'studio') history.back();
     else { leavingGarage = false; garageScreen.close(); }
   }
+  followGarageEffect(() => garageScreen.open && garageStudioView.page === 'studio', effect => {
+    const next = garageSectionCamera('effects', camera, effect); if (next) setCamera(next.camera, next.angle); });
   function followSection(): void {
     if (!garageScreen.open || garageStudioView.page !== 'studio') return;
     const next = garageSectionCamera(garageSectionView.value, camera);
@@ -391,7 +394,7 @@ export function setupGarageUI({
     }
   };
   const getGarageView = () => garageScreen.open ? {
-    page: garageStudioView.page, section: garageSectionView.value, vehicle: garageCars.previewCar ?? garageStudioView.car,
+    page: garageStudioView.page, section: garageSectionView.value, vehicle: garageCars.previewCar ?? garageStudioView.car, effect: garageEffectFocus.value,
   } : null;
   return { showGarage, adoptCar, syncSkins, previewPaint, startRace, acquisitionGarage, getGarageView };
 }

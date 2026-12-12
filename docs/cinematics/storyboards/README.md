@@ -25,6 +25,15 @@ canvas does not require editing shot definitions. The opening screen marks the l
 navigation remains hidden even when it shares a layout wrapper with the canvas. The opening
 screen owns its overlay and focus; countdown and race results still come from the game.
 
+Interactive menu moves follow the same boundary. The Garage adapter also sends the previewed effect
+category (`effect`), and `world.js` hands over the car the Studio draws (`getStageActor`). The
+move table in `src/cinematic-navigation.ts` and the pose math in `src/cinematic-menu-pose.ts`
+read only that semantic state, the presented camera and the car's bounds. Offsets are in half car
+lengths and angles are relative to the car, so a new car or Garage item needs no shot edit.
+`tests/cinematic-ui-independence.test.js` fails when a film module reads `document`, `window`,
+a selector, class names, `dataset`, DOM geometry, media queries or locales. Only the overlay owners
+`cinematic-opening.ts` and `cinematic-cut-light.ts` are listed as exceptions.
+
 ## Light, lens and handoff
 
 The editorial dips use one live frame: brief dark-blue grading bridges actual
@@ -317,6 +326,7 @@ rather than copy either game's footage or presentation timing.
 - **Audio:** Soft transition whoosh.
 - **Entry and exit:** Match body edge; Garage controls available immediately.
 - **Integration owner:** Garage stage and shared camera director.
+- **Implemented:** `garage` move (0.50 s, ease-in-out). It starts on the last presented Home camera, held relative to the car, and wraps on a sphere around the car centre. The arc is 0.34 rad of orbit (×0.45 on compact panes) plus a lift and dolly sized from the car length. It lands exactly on the Studio rig at 49°. Inside Garage, the same family covers `inspect` (0.50 s), `garage-catalog` (0.45 s), `paint` (0.50 s, to the flank preset) and `effects` (0.50 s). Effects frames the rear for exhaust, nitro and launch effects, and the low side (pitch 0.10) for drift trails and airflow. Scrolling a catalog does not move the camera.
 
 
 ### 14 Vehicle Selection
@@ -331,6 +341,7 @@ rather than copy either game's footage or presentation timing.
 - **Audio:** Existing selection feedback.
 - **Entry and exit:** Cut on panel edge → hold new vehicle.
 - **Integration owner:** Garage stage and shared camera director.
+- **Implemented:** `vehicle` move (0.45 s, ease-out). It is a 0.14 rad eased orbit with a small dolly. The model swap is done by the shared model loader, so only one car is drawn at a time. A second pick during the move retargets from the presented pose.
 
 
 ### 15 Track Selection
@@ -345,6 +356,7 @@ rather than copy either game's footage or presentation timing.
 - **Audio:** Existing track-selection feedback.
 - **Entry and exit:** Stable wide frame → preparation only after confirm.
 - **Integration owner:** Track gallery and World showcase camera.
+- **Implemented:** `track` move (0.40 s, ease-out). It rises and pushes over the route by 0.42/0.50 half car lengths from the presented pose, with almost no orbit. The surface itself enters and leaves with the shared menu family: lateral on wide panes, and a short 8 px vertical move on compact panes (`(max-width: 900px), (max-height: 500px)`) and hinged panes.
 
 
 ### 16 Race Preparation
@@ -450,6 +462,7 @@ rather than copy either game's footage or presentation timing.
 - **Audio:** Resume existing Home music.
 - **Entry and exit:** Return, Replay and Garage remain independent actions.
 - **Integration owner:** Home arrival controller and World showcase camera.
+- **Implemented:** `home` move (0.45 s, ease-out). It starts from whatever camera was presented on the previous frame, including the finish camera held behind Results. It blends yaw on the shortest arc about the car, so body and road direction match on arrival, and settles on the live Home rig. Reduced Motion, Comfort and VFX Off change immediately.
 
 ## Runtime and acceptance contracts
 
