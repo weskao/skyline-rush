@@ -3,6 +3,7 @@ import { expect } from '@playwright/test';
 import { ciTimeout } from './helpers/ci.js';
 import { chooseGarageAngle } from './helpers/garage-angle.js';
 import { test as productionTest, gotoHome } from './helpers/test.js';
+import { RACE_TRACKS } from '../src/race-tracks.ts';
 
 test('Roadster Studio shows two real openings, then restores a closed vehicle before flight', async ({page,gameplayURL})=>{
   test.setTimeout(ciTimeout(90000));
@@ -78,13 +79,16 @@ test('Both cars use shared door icons; GT swings its front-hinged doors out with
   await expect(image).toHaveAttribute('src',sharedClosed);
 });
 
-for (const viewport of [{width: 1440, height: 900}, {width: 390, height: 844}, {width: 844, height: 390}]) {
-  productionTest(`Studio door captures at ${viewport.width}×${viewport.height}`, async ({page}, info) => {
+// Riftfin T2 is a Career unlock (24 stars), so its pass seeds three stars per track; the others run on a fresh save.
+const CAPTURE_CARS = [{name: 'Studio', cars: [['roadster', 'roadster2'], ['crimson-gt', 'crimson-gt']]}, {name: 'Riftfin Studio', cars: [['riftfin-t2', 'riftfin-t2']], stars: true}];
+for (const {name, cars, stars} of CAPTURE_CARS) for (const viewport of [{width: 1440, height: 900}, {width: 390, height: 844}, {width: 844, height: 390}]) {
+  productionTest(`${name} door captures at ${viewport.width}×${viewport.height}`, async ({page}, info) => {
     productionTest.setTimeout(ciTimeout(90000));
     await page.setViewportSize(viewport);
     await page.emulateMedia({reducedMotion: 'reduce'});
     const quality = viewport.width === 1440 ? 'high' : 'low';
     await page.addInitScript(tier => localStorage.setItem('skyline-rush-vfx', JSON.stringify({quality: tier, enabled: true})), quality);
+    if (stars) await page.addInitScript(owned => localStorage.setItem('skyline-rush-stars', JSON.stringify(owned)), Object.fromEntries(Object.keys(RACE_TRACKS).map(id => [id, 3])));
     const loaded = new Set();
     page.on('response', response => {
       const match = new URL(response.url()).pathname.match(/\/models\/cars\/[^/]+\/([^/]+)\.glb$/);
@@ -103,7 +107,7 @@ for (const viewport of [{width: 1440, height: 900}, {width: 390, height: 844}, {
       return page.screenshot({path: info.outputPath(`${id}-${pose}.png`)});
     };
     let previousInstance;
-    for (const [id, model] of [['roadster', 'roadster2'], ['crimson-gt', 'crimson-gt']]) {
+    for (const [id, model] of cars) {
       if (id !== 'roadster') await page.locator(`#garage-screen [data-car="${id}"]`).click();
       const asset = model + (quality === 'low' ? '-low' : '');
       await expect.poll(async () => {
