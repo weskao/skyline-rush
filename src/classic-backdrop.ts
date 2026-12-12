@@ -1,6 +1,6 @@
 import { auroraLakeSnowmassStrength, createAuroraFarRidge } from './aurora-far-ridge.ts';
 import { COASTAL_LOW_CLOUD_GLSL, coastalMarineCloudDetail } from './coastal-marine-clouds.ts';
-import { canyonDistantMesas, createCanyonFarMesa, useCanyonDistantMesa } from './canyon-far-mesas.ts';
+import { CANYON_MESA_FOG_BEDDING, canyonDistantMesas, createCanyonFarMesa, useCanyonDistantMesa } from './canyon-far-mesas.ts';
 import { AURORA_CURTAIN_GLSL, auroraCurtainDetail } from './aurora-sky-curtains.ts';
 import { AURORA_ICE_COLOR, AURORA_ICE_UNIFORMS, makeAuroraIce } from './aurora-lakeshore-ice.ts';
 import { RAVINE_ALONG, RAVINE_CROSS } from './canyon-ravine.ts';
@@ -281,6 +281,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           if(canyonPeakTone>.5){
             float canyonMesaHaze = smoothstep(680.,1900.,vFogDepth);
             gl_FragColor.rgb = mix(gl_FragColor.rgb,vec3(.52,.43,.49),.30 + .33*canyonMesaHaze);
+            ${CANYON_MESA_FOG_BEDDING}
           } else if(vAuroraLakePeak>.0){
             // At this distance the scene fog erases the lit facets. Reintroduce
             // subdued snow and rock variations, not white daytime mountains.
