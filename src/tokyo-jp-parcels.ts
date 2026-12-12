@@ -9,9 +9,11 @@ export type TokyoParcelKind = 'walled' | 'open' | 'fronted';
 export interface TokyoParcelPart { piece: TokyoHomePiece; x: number; z: number; yaw: number; length: number }
 type Bounds = Readonly<Record<string, readonly [number, number, number, number, number]>>;
 
-/** Lots in the road frame: station, lateral of the house origin, kind. Front faces the road. */
-export const TOKYO_JP_PARCELS: readonly (readonly [number, number, TokyoParcelKind])[] = [
-  [7640, 26, 'walled'],
+/** Lots in the road frame: station, lateral of the house origin, kind, and an optional turn of the front from facing
+ * the road toward oncoming traffic (radians): a lot skewed to the arterial, so the driver sees its gate and front wall
+ * nearly face-on on the approach instead of edge-on. */
+export const TOKYO_JP_PARCELS: readonly (readonly [number, number, TokyoParcelKind, number?])[] = [
+  [4050, -31, 'walled', Math.PI * 2 / 9],
   [2000, -32, 'open'],
   [2074, -27.5, 'fronted'],
 ];

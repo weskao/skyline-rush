@@ -7,7 +7,7 @@ import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { TOKYO_HOME_PIECES, TOKYO_JP_PARCEL_PIECES, TOKYO_YARD_PIECES, TOKYO_HOMES_MODEL } from '../src/tokyo-homes-manifest.ts';
 import { TOKYO_JP_PARCELS, tokyoParcelParts } from '../src/tokyo-jp-parcels.ts';
 import {
-  TOKYO_ALLEY, TOKYO_HOME_BOUNDS, homeBox, homeCorner, homeSlabs, tokyoHomeGround, tokyoHomesPlan,
+  TOKYO_ALLEY, TOKYO_HOME_BOUNDS, homeBox, homeCorner, homeSlabs, tokyoHomeGround, tokyoHomesPlan, tokyoParcelHouse,
 } from '../src/tokyo-homes.ts';
 import { clashDepth, createClashIndex, footprintBoxes, placedSlabs } from '../src/tokyo-clash.ts';
 import { tokyoLayout, tokyoRunOn } from '../src/tokyo-clearance.ts';
@@ -32,8 +32,8 @@ const corners = item => {
 };
 const houses = plan.items.filter(item => TOKYO_HOME_PIECES.includes(item.piece));
 /** Each parcel's plan items, matched to its parts by piece and exact place (undefined where a part is missing). */
-const parcels = TOKYO_JP_PARCELS.map(([at, lateral, kind]) => {
-  const house = { at, lateral, yaw: -Math.sign(lateral) * Math.PI / 2, scale: [1, 1, 1] };
+const parcels = TOKYO_JP_PARCELS.map(([at, lateral, kind, turn]) => {
+  const house = tokyoParcelHouse(at, lateral, turn);
   return { at, lateral, kind, parts: tokyoParcelParts(kind, TOKYO_HOME_BOUNDS).map(({ piece, x, z }) => {
     const [partAt, partLateral] = homeCorner(house, x, z);
     return plan.items.find(item => item.piece === piece && Math.abs(item.at - partAt) < 1e-6 && Math.abs(item.lateral - partLateral) < 1e-6);
@@ -41,6 +41,10 @@ const parcels = TOKYO_JP_PARCELS.map(([at, lateral, kind]) => {
 });
 const parcelItems = new Set(parcels.flatMap(parcel => parcel.parts));
 const inParcel = item => parcelItems.has(item);
+/** Stretches the plan builds in: the lanes and each parcel's neighbourhood (a parcel may stand far past the lanes). */
+const windows = [[1300, 3800], ...TOKYO_JP_PARCELS.map(([at]) => [at - 60, at + 60])];
+const chunksOf = ([from, to]) => Array.from({ length: Math.floor(to / SCENERY_CHUNK_METRES) - Math.floor(from / SCENERY_CHUNK_METRES) + 1 },
+  (_, i) => Math.floor(from / SCENERY_CHUNK_METRES) + i);
 
 test('the Japanese house has a grounded detailed mesh and a cheaper matching LOD', async () => {
   const { scene } = await parseGlb(readFileSync(new URL(`../public/${TOKYO_HOMES_MODEL.url}`, import.meta.url)));
@@ -153,8 +157,8 @@ test('tokyo-homes: a lived-in amount of housing down both sides', () => {
 test('tokyo-homes: every piece clears the kit, roadside blocks, props, run-ons, details and both shortcuts', () => {
   const index = createClashIndex();
   for (const item of tokyoLayout()) if (TOKYO_FOOTPRINTS[item.piece]) index.add(placedSlabs(item, footprintBoxes(item.piece)), `kit ${item.piece}@${item.at}`);
-  for (const block of tokyoRoadsideBlocks(1300, 3800)) index.add(roadsideSlabs(block), `roadside@${block.at}`);
-  for (let chunk = Math.floor(1300 / SCENERY_CHUNK_METRES); chunk <= Math.floor(3800 / SCENERY_CHUNK_METRES); chunk++) {
+  for (const window of windows) for (const block of tokyoRoadsideBlocks(...window)) index.add(roadsideSlabs(block), `roadside@${block.at}`);
+  for (const chunk of new Set(windows.flatMap(chunksOf))) {
     for (const prop of landmarkSafePlan('tokyo', chunk, false, true)) {
       index.add(tokyoPropSlabs(prop), `prop ${prop.kind}@${prop.s}`);
       for (const dx of tokyoRunOn(prop)) index.add(tokyoSpanSlabs(prop, dx), `run-on ${prop.kind}`);
@@ -173,7 +177,7 @@ test('tokyo-homes: every piece clears the kit, roadside blocks, props, run-ons, 
 
 test('tokyo-homes: nothing stands on the road or its kerb, measured in the world against the centreline', () => {
   const line = [];
-  for (let s = 1200; s <= 3900; s += 1) line.push(road.point(s, 0));
+  for (const [from, to] of [[1200, 3900], ...windows.slice(1).map(([from, to]) => [from - 20, to + 20])]) for (let s = from; s <= to; s += 1) line.push(road.point(s, 0));
   for (const item of plan.items) {
     for (const [at, lateral] of corners(item)) {
       const [x, z] = road.point(at, lateral);

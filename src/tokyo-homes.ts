@@ -53,9 +53,11 @@ export interface TokyoAlley { at: number; side: number; from: number; to: number
 export interface TokyoHomesPlan { items: TokyoHomeItem[]; alleys: TokyoAlley[]; fixtures: TokyoHomeFixture[] }
 
 /** The street ground (tokyo-streets.ts bands) below the road frame at a lateral offset, outside the kerb. */
+/** Outer edge of the pavement (tokyo-streets.ts bands): no home piece stands nearer the centreline. */
+const PAVEMENT = 21.9;
 export function tokyoHomeGround(lateral: number): number {
   const d = Math.abs(lateral);
-  if (d <= 21.9) return -.025;
+  if (d <= PAVEMENT) return -.025;
   if (d <= 24.6) return -.025 - .09 * (d - 21.9) / 2.7;
   return d <= 48 ? -.115 - .005 * (d - 24.6) / 23.4 : -.12;
 }
@@ -78,12 +80,16 @@ export function homeBox(piece: TokyoHomePiece): LocalBox {
 }
 export const homeSlabs = (item: TokyoHomeItem): Slab[] => placedSlabs(item, [homeBox(item.piece)]);
 
-/** Everything the homes give way to, as one clash index (built once per plan). */
+/** Everything the homes give way to, as one clash index (built once per plan): along the lanes and around each
+ * parcel, which may stand far past them (the walled one at 7,640 m once stood on a vending machine nothing checked). */
 function blockers() {
-  const index = createClashIndex<string>(), from = 1300, to = 3800;
+  const index = createClashIndex<string>(), chunks = new Set<number>();
   for (const item of tokyoLayout()) if (TOKYO_FOOTPRINTS[item.piece]) index.add(placedSlabs(item, footprintBoxes(item.piece)), 'kit');
-  for (const block of tokyoRoadsideBlocks(from, to)) index.add(roadsideSlabs(block), 'roadside');
-  for (let chunk = Math.floor(from / SCENERY_CHUNK_METRES); chunk <= Math.floor(to / SCENERY_CHUNK_METRES); chunk++) {
+  for (const [from, to] of [[1300, 3800], ...TOKYO_JP_PARCELS.map(([at]) => [at - 60, at + 60])] as const) {
+    for (const block of tokyoRoadsideBlocks(from, to)) index.add(roadsideSlabs(block), 'roadside');
+    for (let chunk = Math.floor(from / SCENERY_CHUNK_METRES); chunk <= Math.floor(to / SCENERY_CHUNK_METRES); chunk++) chunks.add(chunk);
+  }
+  for (const chunk of chunks) {
     for (const prop of landmarkSafePlan('tokyo', chunk, false, true)) {
       index.add(tokyoPropSlabs(prop), 'prop');
       for (const dx of tokyoRunOn(prop)) index.add(tokyoSpanSlabs(prop, dx), 'run-on');
@@ -120,16 +126,21 @@ export function tokyoParcelSightline(house: Omit<TokyoPlacement, 'piece'>, kind:
   return placedSlabs(house, boxes);
 }
 
+/** A parcel's house placement: facing the road, turned by `turn` toward the traffic that approaches it. */
+export const tokyoParcelHouse = (at: number, lateral: number, turn = 0) =>
+  ({ at, lateral, yaw: -Math.sign(lateral) * (Math.PI / 2 - turn), scale: [1, 1, 1] as const });
+
 /** A Japanese house parcel's parts in the road frame, all sunk to the lowest ground under any of them; null if any clashes. */
-function parcelAt(at: number, lateral: number, kind: TokyoParcelKind, taken: ReturnType<typeof createClashIndex<string>>) {
-  const house = { at, lateral, yaw: -Math.sign(lateral) * Math.PI / 2, scale: [1, 1, 1] as const };
+function parcelAt(house: ReturnType<typeof tokyoParcelHouse>, kind: TokyoParcelKind, taken: ReturnType<typeof createClashIndex<string>>) {
   const parts = tokyoParcelParts(kind, TOKYO_HOME_BOUNDS).map(({ piece, x, z, yaw, length }) => {
     const [partAt, partLateral] = homeCorner(house, x, z);
     return grounded({ piece, at: partAt, lateral: partLateral, yaw: house.yaw + yaw, scale: [length, 1, 1] });
   });
   const height = Math.min(...parts.map(part => part.height)), items = parts.map(part => ({ ...part, height }));
   const slabs = items.map(homeSlabs);
-  if (slabs.some(slab => taken.clash(slab) !== undefined) || !items.every(clearOfShortcuts)) return null;
+  const onPavement = items.some(item => { const [x0, z0, x1, z1] = TOKYO_HOME_BOUNDS[item.piece];
+    return [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].some(([x, z]) => Math.abs(homeCorner(item, x, z)[1]) < PAVEMENT); });
+  if (onPavement || slabs.some(slab => taken.clash(slab) !== undefined) || !items.every(clearOfShortcuts)) return null;
   if (taken.clash(tokyoParcelSightline(house, kind), owner => !BUILDINGS.has(owner)) !== undefined) return null;
   for (const slab of slabs) taken.add(slab, 'home');
   return items;
@@ -201,7 +212,7 @@ export function tokyoHomesPlan(): TokyoHomesPlan {
       }
     }
   }
-  for (const [at, lateral, kind] of TOKYO_JP_PARCELS) result.items.push(...parcelAt(at, lateral, kind, taken) ?? []);
+  for (const [at, lateral, kind, turn] of TOKYO_JP_PARCELS) result.items.push(...parcelAt(tokyoParcelHouse(at, lateral, turn), kind, taken) ?? []);
   result.items.sort((a, b) => a.at - b.at);
   return plan = result;
 }
