@@ -50,8 +50,8 @@ assert len(nets)==4 and all("inland" in obj.name for obj in nets)
 assert {s for obj in nets for s in obj["inland_rockfall_net_stations"]}=={3132,3524,3932,4406}
 assert all(len(obj.data.polygons)-60==204 for obj in nets)
 ledges=[obj for obj in banks if obj.get("inland_windward_ledge_stations")]
-assert len(ledges) == 10 and all("inland" in obj.name and obj not in nets for obj in ledges)
-assert {s for obj in ledges for s in obj["inland_windward_ledge_stations"]} == {2970,3062,3310,3652,3760,4035,4142,4265,4494,4599}
+assert len(ledges) == 11 and all("inland" in obj.name and obj not in nets for obj in ledges)
+assert {s for obj in ledges for s in obj["inland_windward_ledge_stations"]} == {2970,3062,3310,3446,3652,3760,4035,4142,4265,4494,4599}
 assert all(len(obj.data.polygons)==120 and len(obj.data.vertices)==obj["base_bank_vertices"]+180 for obj in ledges)
 walls=[obj for obj in banks if obj.get("inland_retaining_wall_m")]
 assert {obj["inland_retaining_wall_m"] for obj in walls}=={4920,5040,6240,6360,6480}

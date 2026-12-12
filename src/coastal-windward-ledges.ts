@@ -1,7 +1,7 @@
 import { Color, type Vector3 } from 'three';
 import { coastalInlandBankSampler } from './coastal-bank-sample.ts';
 
-const STATIONS=[2970,3062,3310,3652,3760,4035,4142,4265,4494,4599];
+const STATIONS=[2970,3062,3310,3446,3652,3760,4035,4142,4265,4494,4599];
 const OUTLINE=[0,2,4,5,3,1] as const;
 const TOP=[[6,8,7],[7,8,9],[8,10,9],[9,10,11]] as const;
 const STONE=['#676558','#766e5f','#6d6858','#81725f','#716c5a','#786b57'].map(hex=>new Color(hex));

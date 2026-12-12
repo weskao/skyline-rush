@@ -52,3 +52,26 @@ test('the finite inshore headland has grounded, faceted accents without another 
     assert.equal(main.material.map,null);
   }finally{groups.forEach(g=>g.children.forEach(m=>m.geometry.dispose()));kit.dispose();}
 });
+
+test('the 3.410 km chase view has a grounded rock face ahead of the next wire-net bay',()=>{
+  const kit=createSceneryKit();
+  const get=(chunk,low=false,finite=true)=>kit.terrain('coastal',chunk,low,true,null,true,finite).children[0];
+  const face=get(28),next=get(29),simple=get(28,true),endless=get(28,false,false);
+  try{
+    const g=face.geometry,p=g.attributes.position,f=trackFrame('coastal',3446,true);
+    const addition=g.userData.coastalWindwardLedges;
+    assert.deepEqual(addition?.stations,[3446],'add three folded ledges ahead of the measured empty rock face');
+    assert.equal(g.index.count-addition.firstIndex,180);
+    assert.equal(face.parent.children.length,1,'share the existing packed terrain draw');
+    assert.equal(face.material,next.material);
+    assert.deepEqual(next.geometry.userData.coastalNetStations,[3524]);
+    assert.equal(g.userData.coastalNetStations,undefined);
+    assert.equal(simple.geometry.userData.coastalWindwardLedges,undefined);
+    assert.equal(endless.geometry.userData.coastalWindwardLedges,undefined);
+    assert.ok(addition.feet.length===18&&addition.feet.every(x=>x.embed<-.25));
+    const origin=new Vector3(f.point.x,f.point.y,f.point.z),right=new Vector3(...f.right);
+    for(let n=addition.first;n<p.count;n++){
+      assert.ok(new Vector3().fromBufferAttribute(p,n).sub(origin).dot(right)<-16.5,'all faces remain outside the driving shoulder');
+    }
+  }finally{for(const p of [face,next,simple,endless])p.geometry.dispose();kit.dispose();}
+});

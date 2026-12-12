@@ -23,7 +23,10 @@ test('finite windward inland rock has staggered facets in the existing bank pass
     const w=relief(bank),b=relief(next);
     assert.ok(w.array.subarray(0,44).some(x=>x<-.8),'landward finite face carries a distinct rock mask');
     assert.ok(w.array.subarray(44,88).some(x=>x>.8),'seaward slope keeps the existing mask');
-    assert.ok(w.array.subarray(88).every(x=>x===0),'embedded anchors never receive rock tint');
+    const ledgesStart=bank.geometry.userData.coastalWindwardLedges.first;
+    assert.equal(ledgesStart,88+24,'the anchor block is still present in full');
+    assert.ok(w.array.subarray(88,ledgesStart).every(x=>x===0),'embedded anchors never receive rock tint');
+    assert.ok(w.array.subarray(ledgesStart).every(x=>x<0),'new ledges shade as inland stone, not anchors');
     assert.ok(relief(old).array.every(x=>x>=0),'legacy Endless unchanged');
     assert.ok(relief(cape).array.every(x=>x>=0),'lighthouse cape retains its earlier rock detail');
     for(let i=0;i<88;i+=4)assert.equal(w.getX(i),0,'road-facing shoulder stays outside the effect');

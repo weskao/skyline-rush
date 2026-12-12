@@ -16,10 +16,11 @@ test('Coastal Horizon cliff-side anchor assemblies add only geometry to the exis
       return root.children[0].geometry;
     });
     const base=88;
-    assert.equal(main.attributes.position.count,base+24,'one three-part rail foot/anchor in the headland tile');
-    assert.equal(main.attributes.color.count,base+24);
-    assert.equal(main.attributes.coastalRelief.count,base+24);
-    assert.ok(main.attributes.coastalRelief.array.slice(base).every(x=>x===0),'do not shade metal as cliff rock');
+    const anchorsEnd=main.userData.coastalWindwardLedges.first;
+    assert.equal(anchorsEnd,base+24,'one three-part rail foot/anchor before the rock ledges');
+    assert.equal(main.attributes.color.count,main.attributes.position.count);
+    assert.equal(main.attributes.coastalRelief.count,main.attributes.position.count);
+    assert.ok(main.attributes.coastalRelief.array.slice(base,anchorsEnd).every(x=>x===0),'do not shade metal as cliff rock');
     assert.equal(low.attributes.position.count,56);
     assert.equal(endless.attributes.position.count,base);
     assert.deepEqual(finiteWithRunout.attributes.position.array,main.attributes.position.array,
