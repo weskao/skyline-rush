@@ -54,9 +54,11 @@ def plan_parapet(k, outer, inner, z0, z1, cell):
         k.quad((*outer[i], z1), (*outer[j], z1), (*inner[j], z1), (*inner[i], z1), cell)
 
 
-# A glass tower's sun ledge: steel faces, its top and underside the solid dark-glass swatch (kit.box tiles a top by
-# the cell's size even when fit, and a 2 m steel tile would cut a 23 m ledge into a dozen quads).
-LEDGE = {"t": "glass_dark", "u": "glass_dark", "*": "steel_dark"}
+# A glass tower's sun ledge: its faces the street lamp's warm swatch, a lit floor line (frame 03: "warm offices and floor
+# lines"; dark and light steel both vanished on the night glass in the game, a metal mirrors the dark sky), its top and
+# underside the solid dark-glass swatch (kit.box tiles a top by the cell's size even when fit, and a 2 m steel tile would
+# cut a 23 m ledge into a dozen quads).
+LEDGE = {"t": "glass_dark", "u": "glass_dark", "*": "lamp_warm"}
 
 
 def ledges(k, x0, x1, face, proud, zs, cell, thick=0.2, fit=False):
