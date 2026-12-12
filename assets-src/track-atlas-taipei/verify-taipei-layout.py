@@ -11,7 +11,7 @@ scene = bpy.context.scene
 road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 705 and len({obj.data for obj in parts}) == 194
+assert len(parts) == 717 and len({obj.data for obj in parts}) == 195
 rows = road.data.attributes["RaceStationM"].data
 for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 1.12, 71), ("temple", 5150, 1.25, -75)]:
     members = [obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}.blend"]
@@ -224,4 +224,23 @@ for i, vert in enumerate(daylight.data.vertices):
     assert (daylight.matrix_world @ vert.co - Vector((x,-z,y))).length < .001
     assert max(abs(a-b) for a,b in zip(ink[i].color[:3],ground["color"][3*i:3*i+3])) < .000001
 assert all(tuple(f.vertices) == tuple(ground["index"][3*i:3*i+3]) for i,f in enumerate(daylight.data.polygons))
+shelters = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-office-shelters.blend"]
+tool = run_path(str(here / "build-runtime-office-shelters.py"))
+shelter_data = tool["extract"]()
+shelter_rows = {row["s"]: row for row in shelter_data["rows"]}
+assert len(shelters) == len(shelter_rows) == 12
+mesh, = {obj.data for obj in shelters}
+for obj in shelters:
+    row = shelter_rows[obj["race_station_m"]]
+    assert 1000 <= row["s"] < 1700 and row["side"] == obj["road_side"]
+    expected = tool["matrix_for"](row["m"])
+    assert max(abs(a-b) for left, right in zip(expected, obj.matrix_world) for a,b in zip(left,right)) < .001
+ink = mesh.color_attributes["AtlasColor"].data
+p, c, f = (shelter_data[k] for k in ("p", "c", "i"))
+assert len(mesh.vertices) == len(ink) == len(p) // 3 and len(mesh.polygons) == len(f) // 3 == 112
+for j, vert in enumerate(mesh.vertices):
+    x, y, z = p[3*j:3*j+3]
+    assert (vert.co - Vector((x, -z, y))).length < .00001
+    assert max(abs(a-b) for a,b in zip(ink[j].color[:3], c[3*j:3*j+3])) < .000001
+assert all(tuple(face.vertices) == tuple(f[3*j:3*j+3]) for j, face in enumerate(mesh.polygons))
 print(f"{len(parts)} Taipei placements, {len({obj.data for obj in parts})} meshes, connected quay, editable landmarks and route anchors verified")

@@ -3,7 +3,7 @@ import { buildPooledCoastalSeaWall } from './coastal-seawall.ts';
 import { prepareCoastalTerrainBank, stylePackedCoastalTerrain } from './coastal-cliff-relief.ts';
 import { atlasCorridor, boulevardPalm, boulevardTree } from './world-tour-boulevard.js';
 import { isTaipeiMarketSlot, taipeiMarketStall } from './taipei-market-stall.ts';
-import { createTaipeiTrafficLightCache } from './taipei-traffic-light.ts';
+import { buildTaipeiBusShelter, createTaipeiStaticPropKit } from './taipei-traffic-light.ts';
 import { createWorldTourPropMaterials } from './world-tour-prop-materials.js';
 import * as THREE from 'three';
 import { RACE_TRACKS, ROAD_LIMIT } from './game.js';
@@ -180,10 +180,7 @@ export function createSceneryKit() {
       for(const [i,c] of ['#a64f49','#8a7c44','#4f8b65'].entries())S(g,c,2.6,12.1-i*1.05,.6,.34);
     },
     banyan(g){foliage(g,0,0,4);foliage(g,2,1,3.5);},
-    'bus-stop'(g){R(g,'#48575d',-4,4,0,.24,8);R(g,'#48575d',4,4,0,.24,8);
-      B(g,'#5d787b',0,8.3,0,12,.6,6);B(g,'#526a76',0,3,-2.6,10,6,.5);
-      B(g,'#a8bec0',0,2,0,7,.8,2);B(g,'#d1c5a2',-2.1,4.8,-2.95,3.5,1.2,.1);
-    },
+    'bus-stop'(g,civic=false){ buildTaipeiBusShelter(g,B,R,civic); },
     'night-shop'(g){B(g,'#38405d',0,16,1,16,32,16);
       for(let y=5;y<=28;y+=6)for(let x=-5;x<=5;x+=5)B(g,'#687a86',x,y,9.3,3.4,2.6,.35);
       B(g,'#445d77',0,3.3,10.1,11,5,.5);
@@ -331,13 +328,12 @@ export function createSceneryKit() {
     else if(trackId==='coastal')fitCoastalFoundations(group,distance,lateral,rise);
     return group;
   }
-  const taipeiTrafficLights=createTaipeiTrafficLightCache(()=>material('#ffffff',false,true));
+  const taipeiProps=createTaipeiStaticPropKit(()=>material('#ffffff',false,true));
   function build(trackId,kind,size=1,detailedStaticProp=false) {
     const g=new THREE.Group();g.name=kind;
     if(!props[kind])throw Error('Unknown scenery asset: '+kind);
-    if(trackId==='taipei'&&kind==='traffic-light'&&detailedStaticProp){
-      taipeiTrafficLights.append(g,props[kind]);
-    }else props[kind](g,trackId==='alpine'&&detailedStaticProp,size);
+    if(!(trackId==='taipei'&&detailedStaticProp&&taipeiProps.append(g,kind,props[kind])))
+      props[kind](g,trackId==='alpine'&&detailedStaticProp,size);
     if(trackId==='cosmic'&&kind==='habitat'&&detailedStaticProp)styleCosmicHabitat(g,materials);
     g.scale.setScalar(size);
     return g;
@@ -395,5 +391,5 @@ export function createSceneryKit() {
     if(packed&&trackId==='alpine'&&!low&&finiteDetails)return styleAlpineGraniteBatch(terrain,materials);
     return packed&&trackId==='coastal'&&!low?stylePackedCoastalTerrain(terrain,materials,start,end,strips+1,finiteDetails,coastalBreeze):terrain;
   }
-  return { build,place,terrain,material,coastalBreeze,dispose(){taipeiTrafficLights.dispose();dispose();} };
+  return { build,place,terrain,material,coastalBreeze,dispose(){taipeiProps.dispose();dispose();} };
 }
