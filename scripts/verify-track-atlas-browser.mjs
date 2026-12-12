@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { summariseAtlasDriveBudget } from './atlas-drive-budget.mjs';
 import { join } from 'node:path';
-import { parseAtlasFixedClock, parseAtlasFixedMetres, parseAtlasOrbitAngle, supportsAtlasFixedRunout } from './atlas-fixed-poses.mjs';
+import { parseAtlasFixedClock, parseAtlasFixedMetres, parseAtlasOrbitAngle, resolveAtlasDepthMethod, supportsAtlasFixedRunout } from './atlas-fixed-poses.mjs';
 import { atlasReentryVisits, finishAtlasReentry, usableAtlasBudgetRow } from './atlas-reentry-report.mjs';
 import { TRACK_DETAIL_STATIONS } from '../src/track-detail-look.ts';
 import { raceTrack } from '../src/race-tracks.ts';
@@ -23,13 +23,9 @@ const driveCanyon = fullCanyon || process.env.ATLAS_CANYON_DRIVE === '1';
 const driveClassic=driveCanyon||fullAurora||Boolean(tourTrack||measuredTrack);
 const driveOnly = driveDune || driveClassic;
 const driveBudget = process.env.ATLAS_DRIVE_BUDGET === '1';
-const depthMethod = process.env.ATLAS_DEPTH_METHOD ?? 'color';
-if (!['color','direct'].includes(depthMethod)) throw Error('Unknown atlas depth method');
-if (depthMethod==='direct'&&!fullClassic) throw Error('Direct depth requires a full replay');
 const transparentOption=process.env.ATLAS_TRANSPARENT_CAR;
 if (transparentOption!==undefined&&!['0','1'].includes(transparentOption)) throw Error('ATLAS_TRANSPARENT_CAR must be 0 or 1');
 const transparentAudit=transparentOption==='1';
-if (transparentAudit&&(!fullClassic||depthMethod!=='direct')) throw Error('Transparent car audit requires a full replay with direct depth');
 if (driveBudget && !fullClassic) throw Error('Drive budget requires a full replay');
 const pick = tracks.length ? tracks : driveDune ? ['dune-tempest'] : driveCanyon ? ['canyon'] : fullAurora ? ['aurora'] : tourTrack ? [tourTrack] : measuredTrack ? [measuredTrack] : Object.keys(TRACK_DETAIL_STATIONS);
 if ((measuredTrack&&(driveDune||driveCanyon||fullAurora||tourTrack||pick.some(id=>id!==measuredTrack))) || (tourTrack&&(driveDune||driveCanyon||fullAurora||pick.some(id=>id!==tourTrack))) || (fullAurora&&(driveDune||driveCanyon||pick.some(id=>id!=='aurora'))) || (driveDune && driveCanyon) || (driveDune && pick.some(id => id !== 'dune-tempest')) ||
@@ -54,6 +50,8 @@ const {timeOffset,absoluteTime} = parseAtlasFixedClock(process.env.ATLAS_FIXED_T
   process.env.ATLAS_FIXED_ABSOLUTE_TIME_S, fixedMetres.length>0);
 const fixedCamera = process.env.ATLAS_FIXED_CAMERA ?? 'chase';
 if (!['chase','cockpit'].includes(fixedCamera)) throw Error('ATLAS_FIXED_CAMERA must be chase or cockpit');
+const depthMethod = resolveAtlasDepthMethod(process.env.ATLAS_DEPTH_METHOD, fullClassic, fixedMetres.length>0 && fixedCamera==='chase');
+if (transparentAudit&&(!fullClassic||depthMethod!=='direct')) throw Error('Transparent car audit requires a full replay with direct depth');
 const fixedOrbit = parseAtlasOrbitAngle(process.env.ATLAS_FIXED_ORBIT_DEG,fixedMetres.length>0,fixedCamera);
 if (fixedCamera==='cockpit' && !fixedMetres.length) throw Error('The cockpit camera requires fixed visual poses');
 if (fixedMetres.length && (driveOnly || spacing || sweepOnly || fullCar || checkGround || maskCar || budget || reentry)) {
@@ -124,17 +122,34 @@ try {
         await page.reload();
         await page.waitForFunction(() => window.atlasReady,{},{timeout:45000});
       }
+      // Each page has its own render context and must prime the target race.
+      if (fullCar || fullClassic || (fixedMetres.length && depthMethod==='direct')) {
+        const { unobstructed, obstructed, directUnobstructed, directObstructed, transparentUnobstructed, transparentCovered, restored } = await page.evaluate(
+          args => window.atlasCoverageSelfCheck(...args), [id, quality, depthMethod, transparentAudit]);
+        if (!restored || unobstructed.expected < 100 || unobstructed.visible < unobstructed.expected * .98 ||
+            obstructed.expected !== unobstructed.expected || obstructed.visible !== 0)
+          throw Error('Full-car depth probe self-check failed: ' + JSON.stringify({ unobstructed, obstructed, restored }));
+        if(depthMethod==='direct'&&(!directUnobstructed||directUnobstructed.expected<100||
+           directUnobstructed.visible!==directUnobstructed.expected||
+           directObstructed?.expected!==directUnobstructed.expected||directObstructed.visible!==0))
+          throw Error('Direct depth probe self-check failed: '+JSON.stringify({directUnobstructed,directObstructed}));
+        if(transparentAudit&&(!transparentCovered||!transparentUnobstructed||
+           transparentUnobstructed.overlay?.touched!==0||transparentCovered.expected!==transparentCovered.visible||
+           transparentCovered.overlay?.strong<.85*transparentCovered.visible||
+           transparentCovered.overlay?.pixels!==transparentCovered.visible))
+          throw Error('Transparent car probe self-check failed: '+JSON.stringify({transparentUnobstructed,transparentCovered}));
+      }
       if (fixedMetres.length) {
         const poses=[];
         for (const metres of fixedMetres) {
-          const shot=await page.evaluate(args=>window.atlasFixedPose(...args),[id,metres,quality,lane,altitude,fixedCamera,timeOffset,fixedOrbit,runout && metres>finish,absoluteTime]);
+          const shot=await page.evaluate(args=>window.atlasFixedPose(...args),[id,metres,quality,lane,altitude,fixedCamera,timeOffset,fixedOrbit,runout && metres>finish,absoluteTime,depthMethod]);
           poses.push(shot);
           if (output) await page.screenshot({path:join(output,id+'-'+metres+'.png')});
           if (shot.glError || (fixedCamera==='chase' && !shot.depth?.expected) || shot.wheels.wheels!==4 || shot.wheels.hits.length) process.exitCode=1;
           console.log(JSON.stringify(shot));
         }
         if (output) await writeFile(join(output,'fixed-poses.json'),JSON.stringify({
-          id,viewport,quality,lane,altitude,camera:fixedCamera,...(fixedOrbit ? {orbitDegrees:fixedOrbit} : {}),...(runout ? {runout:true} : {}),motion,timeOffset,...(absoluteTime === null ? {} : {absoluteTime}),deviceScaleFactor:software ? softwarePixelRatio : 1,poses,errors,
+          id,viewport,quality,lane,altitude,camera:fixedCamera,...(fixedOrbit ? {orbitDegrees:fixedOrbit} : {}),...(runout ? {runout:true} : {}),motion,depthMethod,timeOffset,...(absoluteTime === null ? {} : {absoluteTime}),deviceScaleFactor:software ? softwarePixelRatio : 1,poses,errors,
         },null,2));
         if (errors.length) { console.error(errors);process.exitCode=1; }
         continue;
@@ -170,23 +185,6 @@ try {
         }
         if (errors.length) { console.error(id,errors); process.exitCode=1; }
         continue;
-      }
-      // Each page has its own render context and must prime the target race.
-      if (fullCar || fullClassic) {
-        const { unobstructed, obstructed, directUnobstructed, directObstructed, transparentUnobstructed, transparentCovered, restored } = await page.evaluate(
-          args => window.atlasCoverageSelfCheck(...args), [id, quality, depthMethod, transparentAudit]);
-        if (!restored || unobstructed.expected < 100 || unobstructed.visible < unobstructed.expected * .98 ||
-            obstructed.expected !== unobstructed.expected || obstructed.visible !== 0)
-          throw Error('Full-car depth probe self-check failed: ' + JSON.stringify({ unobstructed, obstructed, restored }));
-        if(depthMethod==='direct'&&(!directUnobstructed||directUnobstructed.expected<100||
-           directUnobstructed.visible!==directUnobstructed.expected||
-           directObstructed?.expected!==directUnobstructed.expected||directObstructed.visible!==0))
-          throw Error('Direct depth probe self-check failed: '+JSON.stringify({directUnobstructed,directObstructed}));
-        if(transparentAudit&&(!transparentCovered||!transparentUnobstructed||
-           transparentUnobstructed.overlay?.touched!==0||transparentCovered.expected!==transparentCovered.visible||
-           transparentCovered.overlay?.strong<.85*transparentCovered.visible||
-           transparentCovered.overlay?.pixels!==transparentCovered.visible))
-          throw Error('Transparent car probe self-check failed: '+JSON.stringify({transparentUnobstructed,transparentCovered}));
       }
       const rows = [];
       for (let station = 0; !driveOnly && !sweepOnly && station < 4; station++) {

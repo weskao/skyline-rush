@@ -300,7 +300,7 @@ window.atlasRun=async (id,station,quality='medium',altitude=0,solo=false)=>{
   return best??{mounted:false,player:world.inspectShowcase()[0].visible};
 };
 // Drive-free camera comparisons. Physics acceptance still uses the replay.
-window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase',timeOffset=0,orbitDegrees=0,runout=false,absoluteTime=null)=>{
+window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase',timeOffset=0,orbitDegrees=0,runout=false,absoluteTime=null,depthMethod='color')=>{
   prepareRace(id,quality); race.traffic.length=0; race.rivals.length=0;
   // Finished cars use the drawn runout instead of the normal race's finish clamp.
   race.phase=runout?'finished':'racing';
@@ -344,7 +344,9 @@ window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase',timeOff
   renderer.info.reset();activeComposer.render(0);
   const load=world.inspectRenderLoad();
   return {metres,quality,lane,altitude,camera:view,...runoutEvidence,load,wheels:wheelIntrusions(Boolean(graphRunout)),
-    depth:view==='cockpit'?null:measurePresentedAvatarCoverage(activeComposer,graph,avatar),
+    depth:view==='cockpit'?null:depthMethod==='direct'
+      ? measureDirectOpaqueAvatarCoverage(renderer,graph,camera,avatar)
+      : measurePresentedAvatarCoverage(activeComposer,graph,avatar),
     glError:renderer.getContext().getError()};
 };
 window.atlasRenderBudget=async(id,quality)=>{

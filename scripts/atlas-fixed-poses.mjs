@@ -47,6 +47,15 @@ export function parseAtlasOrbitAngle(text, fixed, camera) {
   return Number(text);
 }
 
+export function resolveAtlasDepthMethod(raw, fullReplay, fixedChase) {
+  const method = raw ?? 'color';
+  if (method !== 'color' && method !== 'direct') throw Error('Unknown atlas depth method');
+  if (method === 'direct' && !fullReplay && !fixedChase) {
+    throw Error('Direct depth requires a full replay or a fixed chase pose');
+  }
+  return method;
+}
+
 const classicAtlasRunout = ['canyon','aurora'];
 export function supportsAtlasFixedRunout(id) {
   return classicAtlasRunout.includes(id) || ['taipei','alpine','coastal','cosmic',
