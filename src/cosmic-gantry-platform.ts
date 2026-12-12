@@ -25,7 +25,8 @@ function platformGeometry() {
       part(side*21.8,-11.5,z,6.2,20,7.2,'#424659');
       part(side*25.3,-5.5,z,12,2.4,5.2,'#606277',side*.57);
     }
-    for(const z of [-25,0,25])part(side*32.1,-2.8,z,.28,.75,6.4,'#b99ae0');
+    // Pale metal on the six existing side inserts, not an emissive guidance light.
+    for(const z of [-25,0,25])part(side*32.1,-2.8,z,.28,.75,6.4,'#e3cffb');
   }
   cached=mergeGeometries(pieces);
   pieces.forEach(geo=>geo.dispose());

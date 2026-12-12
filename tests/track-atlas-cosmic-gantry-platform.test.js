@@ -17,6 +17,15 @@ test('the finite detailed 4.248 km exterior maintenance ring has a real outboard
     assert.ok(installed.material.depthWrite&&!installed.material.transparent);
     const p=installed.geometry.getAttribute('position');
     assert.ok(p.count<=480&&installed.geometry.index.count/3<=240,'keep one small opaque batch');
+    const palette=installed.geometry.getAttribute('color');
+    let panels=0;
+    for(let i=0;i<palette.count;i++){
+      if(palette.getX(i)<.65||palette.getZ(i)<.90)continue;
+      panels++;
+      assert.ok(Math.abs(p.getX(i))>31.8&&p.getY(i)<-2.2&&p.getY(i)>-3.5,
+        'the only luminous-looking detail lies on the outside support edge, never on a road-facing marker');
+    }
+    assert.equal(panels,6*24,'all six existing side panels must read as pale violet metal');
     const origin=trackFrame('cosmic',4248), pt=new Vector3(origin.point.x,origin.point.y,origin.point.z);
     const right=new Vector3(...origin.right), up=new Vector3(...origin.up);
     const m=new Matrix4();installed.getMatrixAt(0,m);
