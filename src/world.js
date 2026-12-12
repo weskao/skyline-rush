@@ -49,7 +49,7 @@ import { FROSTBITE_ID, FROSTBITE_SPAN, frostbiteObjectSpan } from './courses/fro
 import { CIRCUIT_ID, physicalGap } from './circuit-track.ts';
 import { instances, material, block, CAR_STYLES, makeCar, stepWing } from './car-model.js';
 import { createTrafficFleet } from './traffic-fleet.ts';
-import { installCosmicShortcutPylonPaint, updateFallbackShortcutPylons } from './shortcut-pylon-render.ts';
+import { installShortcutPylonPaint, updateFallbackShortcutPylons } from './shortcut-pylon-render.ts';
 import { createCoastScenery } from './coast-visuals.ts';
 import { createWorldCoastAssets } from './coast-assets.ts';
 import { nearestLandmark } from './landmark-bounds.ts';
@@ -159,7 +159,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   // Shortcut floor sits at the corridor's lower edge, so the car visibly flies the band above it.
   const shortcutDeck = instances(box, new THREE.MeshBasicMaterial({ transparent: true, opacity: .28, depthWrite: false }), segments, scene);
   const shortcutPylonMeshes = instances(box, material('#d9dcda', .4, .5), 8, scene);
-  const paintCosmicShortcutPylons = installCosmicShortcutPylonPaint(shortcutPylonMeshes.material);
+  const paintShortcutPylons = installShortcutPylonPaint(shortcutPylonMeshes.material);
   const hazardMeshes = createHazardRenderer(scene, box, instances, put, (id, s, x, y, origin, center) => id === 'spiral' ? skyPosition(s, x, y, origin)
     : framedRoad(id, endlessActive) ? trackLocalPosition(id, s, x, y, origin) : classicPosition(s, x, y, origin),
     (_, s) => curvedClassic ? -roadHeading(s) : 0);
@@ -521,7 +521,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       if (setAtlasRoadSurface(roadMaterial, road.visible && !endlessActive ? trackId : '', visual.quality, visualPreset==='track' ? reducedMotion ? 0 : time : -1, opaqueIce ? distance : NaN)) warmupPending = true;
       if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic, !endlessActive, opaqueIce, visualCar.altitude, visual.quality !== 'low');
       atlasScene.update(trackId,distance,visual.quality,origin,!endlessActive&&!garageHomePreview,!!graphCentre);
-      paintCosmicShortcutPylons(trackId, endlessActive, visual.quality);
+      paintShortcutPylons(trackId, endlessActive, visual.quality);
       updateFallbackShortcutPylons(shortcutPylonMeshes, trackId, endlessActive, race.sections, distance,
         trackId === 'spiral' ? skyPosition : classicPosition, { quality: visual.quality, altitude: visualCar.altitude, preview });
       sectionSigns.forEach(({ group, panel }, i) => {
