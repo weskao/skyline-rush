@@ -340,14 +340,16 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
   const backing = from<=5300&&5300<to?root.getObjectByName('guardian fractured backing'):undefined;
   let disposed = false;
   let lastFernTime=Number.NaN, lastFernReduced=false, wetRoad=false;
-  function update(timeSeconds: number, reducedMotion = false, activeQuality:Quality = quality, distantCanopy=false) {
+  let lastNearBank=true;
+  function update(timeSeconds: number, reducedMotion = false, activeQuality:Quality = quality, distantCanopy=false, nearBank=true) {
     if (disposed) return;
     const t = Number.isFinite(timeSeconds) ? timeSeconds : 0;
     const useFilm=edgeId==='ground'&&activeQuality!=='low';
     if(backing&&backing.visible!==useFilm)backing.visible=useFilm;
+    if(useFilm!==wetRoad||lastNearBank!==nearBank) setMonsoonDrainQuality(banks,useFilm,nearBank);
+    lastNearBank=nearBank;
     if(useFilm!==wetRoad){
       wetRoad=useFilm;
-      setMonsoonDrainQuality(banks, useFilm);
       setMonsoonRoadFilm(mud,wetRoad);
       togglePatina?.(wetRoad);
     }

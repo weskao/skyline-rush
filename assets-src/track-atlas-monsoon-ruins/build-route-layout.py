@@ -35,5 +35,7 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("11 · River channel and existing puddles", "monsoon-runtime-water.blend"),
         ("12 · Broken courtyard ashlar borders", "monsoon-runtime-courtyard-ashlar.blend"),
         ("13 · Entry fig buttresses", "monsoon-runtime-entry-fig.blend"),
+        ("14 · Wet entrance leaf patches", "monsoon-runtime-entry-understory.blend"),
+        ("15 · Guardian courtyard approach", "monsoon-runtime-courtyard-approach.blend"),
     ],
 })

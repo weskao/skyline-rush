@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { dressMonsoonGorge } from './monsoon-gorge.ts';
+import { appendMonsoonCourtyardApproach } from './monsoon-courtyard-approach.ts';
 import { appendMonsoonCourtyardAshlar, hasMonsoonCourtyardAshlar } from './monsoon-courtyard-ashlar.ts';
 import { appendMonsoonCourtyardStair, hasMonsoonCourtyardStair } from './monsoon-courtyard-stair.ts';
 import { appendMonsoonEntryFigRoots } from './monsoon-entry-fig.ts';
 import { dressMonsoonEntry } from './monsoon-entry-dressing.ts';
+import { appendMonsoonEntryUnderstory } from './monsoon-entry-understory.ts';
 import { appendMonsoonEntryPortals } from './monsoon-entry-portals.ts';
 import { dressMonsoonRidge, hasMonsoonRidgeMortar } from './monsoon-ridge-dressing.ts';
 import { appendMonsoonVergeDrain } from './monsoon-verge-drain.ts';
@@ -54,6 +56,12 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
     appendMonsoonVergeDrain(from, to, side, positions, colors, indices);
     const stair=appendMonsoonCourtyardStair(from,to,side,positions,colors,indices,earthy);
     if(stair)geometry.userData.courtyardStairs=[stair];
+    const accentFirst=indices.length;
+    const understory=appendMonsoonEntryUnderstory(from,to,side,positions,colors,indices,earthy);
+    if(understory.length)geometry.userData.entryUnderstory=understory;
+    const approach=appendMonsoonCourtyardApproach(from,to,side,positions,colors,indices,earthy);
+    if(approach.length)geometry.userData.courtyardApproach=approach;
+    if (indices.length > accentFirst) geometry.userData.accentFirstIndex = accentFirst;
     if (indices.length > first) geometry.userData.drainFirstIndex = first;
   }
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -76,11 +84,11 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
   mesh.receiveShadow = true;
   return mesh;
 }
-export function setMonsoonDrainQuality(terrain: readonly THREE.Mesh[], include: boolean) {
+export function setMonsoonDrainQuality(terrain: readonly THREE.Mesh[], include: boolean, near = true) {
   for (const { geometry } of terrain) {
     const first = geometry.userData.drainFirstIndex;
     if (first === undefined) continue;
-    const count = include ? Infinity : first;
+    const count = include ? (near ? Infinity : (geometry.userData.accentFirstIndex ?? Infinity)) : first;
     if (geometry.drawRange.count !== count) geometry.setDrawRange(0, count);
   }
 }

@@ -9,6 +9,7 @@ import type { VfxQuality } from './vfx-settings.ts';
 
 const CHUNK = 240, VIEW_RADIUS = 1500, BEHIND = 300;
 const FOLIAGE_FAR = 1050, FOLIAGE_NEAR = 900;
+const BANK_DETAIL_RADIUS = 680;
 function deckGeometry(from: number, to: number, x: number, top: number): THREE.BufferGeometry {
   const vertices: number[] = [], indices: number[] = [];
   const rows = Math.max(1, Math.ceil((to - from) / 6));
@@ -41,10 +42,9 @@ function deckGeometry(from: number, to: number, x: number, top: number): THREE.B
 export function createMonsoonRuinsRaceScene(scene: THREE.Scene) {
   const group = new THREE.Group();
   group.name = 'Monsoon Ruins race'; group.visible = false;
-  const chunks: {
-    group: THREE.Group; x: number; z: number; radius: number; distant:boolean;
-    update: (time: number, reduce?: boolean, quality?: VfxQuality, distant?:boolean) => void; dispose: () => void;
-  }[] = [];
+  const chunks: (ReturnType<typeof createMonsoonRuinsChunk> & {
+    x: number; z: number; radius: number; distant: boolean;
+  })[] = [];
   // Source scene distances are authored 0..12500; the shared graph spline's
   // measured odometer differs slightly. Both share the same world-space road.
   // Scenery runs on past FINISH so the post-race camera never looks out over an empty plane.
@@ -97,7 +97,7 @@ export function createMonsoonRuinsRaceScene(scene: THREE.Scene) {
         if (visible) {
           const cutoff=chunk.distant?FOLIAGE_NEAR:FOLIAGE_FAR;
           chunk.distant=separation>cutoff*cutoff;
-          chunk.update(time,reducedMotion,quality,chunk.distant);
+          chunk.update(time,reducedMotion,quality,chunk.distant,separation<BANK_DETAIL_RADIUS*BANK_DETAIL_RADIUS);
         }
       }
     },
