@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 from subprocess import run
+from runpy import run_path
 
 import bpy
 from mathutils import Vector
@@ -39,3 +40,11 @@ for row in rows:
 assert sum(o["source_file"]=="dune-tempest-runtime-terrain.blend" for o in objects)==103
 assert not bpy.data.libraries
 print("Verified the exact, nonduplicated 205-tile Dune terrain.")
+
+talus=run_path(str(folder/"build-runtime-basin-talus.py"))
+placed=[o for o in bpy.context.scene.objects if o.get("source_file")==talus["FILE"]]
+data=talus["extract"]()
+talus["verify_placed"](placed,data)
+bpy.ops.wm.open_mainfile(filepath=str(folder/talus["FILE"]))
+talus["verify_placed"](list(bpy.data.objects),data)
+print("Verified 52 exact linked sandstone pieces in the standalone and complete layouts.")

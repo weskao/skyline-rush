@@ -3,6 +3,7 @@ import { routeLength, sampleRoute } from '../course-route-frame.ts';
 import { PLAYABLE_COURSE_GRAPH as graph, DUNE_TEMPEST_RUNTIME_METADATA as metadata } from './dune-tempest-runtime-adapter.ts';
 import { applyDuneBasinPatina, duneBasinRockLook } from './dune-basin-patina.ts';
 import { duneDescentRockLook } from './dune-descent-strata.ts';
+import { createDuneBasinTalus } from './dune-basin-talus.ts';
 import { duneCrestBank, duneCrestQuality, duneCrestSpan } from './dune-crest-shale.ts';
 import type { VfxQuality } from '../vfx-settings.ts';
 
@@ -336,7 +337,30 @@ export function createDuneTerrain() {
     mesh.receiveShadow = true;
     group.add(mesh);
   }
-  const meshes = group.children as THREE.Mesh[];
+  const meshes = group.children.slice() as THREE.Mesh[];
+  let talus:ReturnType<typeof createDuneBasinTalus>|undefined;
+  // Barycentric height of the exact indexed terrain grid, not a smooth proxy.
+  const heightAt = (x:number,z:number) => {
+    const gx=Math.floor(x/TILE),gz=Math.floor(z/TILE);
+    const tile=meshes.find(m=>m.position.x===(gx+.5)*TILE&&m.position.z===(gz+.5)*TILE);
+    if(!tile)return undefined;
+    const u=(x-gx*TILE)/CELL,v=(z-gz*TILE)/CELL;
+    const ix=Math.min(segments-1,Math.floor(u)),iz=Math.min(segments-1,Math.floor(v));
+    const a=iz*(segments+1)+ix,b=a+segments+1,p=tile.geometry.getAttribute('position');
+    const fx=u-ix,fz=v-iz, y0=p.getY(a),y1=p.getY(a+1),y2=p.getY(b),y3=p.getY(b+1);
+    return fx+fz<=1 ? y0+fx*(y1-y0)+fz*(y2-y0)
+      : y3+(1-fx)*(y2-y3)+(1-fz)*(y1-y3);
+  };
+  // Share terrain's sampled road grid rather than rebuilding route frames as
+  // players enter the basin. Keep a margin for the gap between grid samples.
+  const talusClearance=(x:number,z:number,radius:number)=>{
+    const gx=Math.floor(x/TILE),gz=Math.floor(z/TILE);
+    for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+      const samples=roads.get(`${gx+dx},${gz+dz}`);
+      if(samples?.some(p=>(x-p.x)**2+(z-p.z)**2<(p.halfWidth+11.9+radius)**2))return false;
+    }
+    return true;
+  };
   return {
     group,
     update(x: number, z: number, quality: VfxQuality = 'low', frame?: Pick<ReturnType<typeof sampleRoute>, 'edgeId' | 'localS'>) {
@@ -344,6 +368,9 @@ export function createDuneTerrain() {
       const station = !frame ? -Infinity : cut ? cut.start + cut.scale * frame.localS : (start ?? -Infinity) + frame.localS;
       basinRock.value = duneBasinRockLook(station, quality);
       crestLook.value = duneCrestQuality(quality);
+      const showTalus=quality!=='low'&&station>=9820&&station<13550;
+      if(showTalus&&!talus)talus=createDuneBasinTalus(group,heightAt,talusClearance);
+      if(talus)talus.mesh.visible=showTalus;
       descentLook.value = duneDescentRockLook(station,quality);
       // Exp2 fog already covers this distance. Limit software rasterization and GPU draw calls.
       for (const mesh of meshes) {
@@ -352,6 +379,7 @@ export function createDuneTerrain() {
       }
     },
     dispose() {
+      talus?.dispose();
       meshes.forEach(mesh => mesh.geometry.dispose());
       material.dispose();
       group.removeFromParent();
