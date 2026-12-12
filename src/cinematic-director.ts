@@ -1,5 +1,6 @@
 import { Matrix4, Quaternion, Vector3, type PerspectiveCamera } from 'three';
 import { sampleCinematic, type CinematicPose, type CinematicShot } from './cinematic-shots.ts';
+import { applyCinematicImpact } from './cinematic-impact.ts';
 
 export type CinematicEnd = 'complete' | 'skip' | 'cancel';
 /** Active pane in fractions of the full canvas, not a replacement renderer viewport. */
@@ -23,6 +24,7 @@ export function createCinematicDirector() {
   let frame: ReturnType<typeof sampleCinematic> = null;
   let baseFov = 0;
   let presentedElapsed: number | null = null;
+  let liveShare = 0;
 
   function stop(reason: CinematicEnd) {
     const old = active;
@@ -58,11 +60,12 @@ export function createCinematicDirector() {
     along.normalize();
     right.crossVectors(along, worldUp);
     const { shot, progress } = frame;
-    if (shot.outsideGridLane && laneX > 0) right.negate();
+    if ((shot.outsideGridLane || shot.towardRoadCentre) && laneX > 0) right.negate();
     const usable = camera.aspect * (pane && shot.compactClearance ? Math.min(pane.width, pane.height) : 1);
     const compact = Math.max(0, .95 / usable - 1);
     const compactFit = Math.min(1.5, compact);
-    const pullback = Math.min(2.4, 1 + .68 * compact) * (1 + (shot.compactClearance ?? 0) * compactFit);
+    const clearance = shot.compactClearance ?? 0;
+    const pullback = Math.min(2.4, 1 + .68 * compact) * (1 + (clearance + ((shot.compactClearanceTo ?? clearance) - clearance) * progress) * compactFit);
     // Fit low road shots longitudinally so compact frames do not cross the near guardrail.
     const sideScale = shot.outsideGridLane || shot.keepRoadSide ? Math.min(1, (1 + .065 * compactFit) / pullback) : 1;
     const secondLeg = progress >= .5;
@@ -72,7 +75,7 @@ export function createCinematicDirector() {
     const blend = shot.via ? segment * segment * (3 - 2 * segment) : progress;
     orient(from, origin, eye, qA, pullback, sideScale);
     orient(to, origin, toEye, qB, pullback, sideScale);
-    const baseShare = shot.live ? progress : 1 - entryMix(frame);
+    const baseShare = liveShare = shot.live ? progress : 1 - entryMix(frame);
     const lens = from.fov + (to.fov - from.fov) * blend;
     camera.position.lerp(eye.lerp(toEye, blend), 1 - baseShare);
     camera.quaternion.slerp(qA.slerp(qB, blend), 1 - baseShare).normalize();
@@ -95,19 +98,23 @@ export function createCinematicDirector() {
     apply,
     stop,
     /** Temporarily apply the shot, restoring the normal camera even if the renderer throws. */
-    draw<T>(now: number, camera: PerspectiveCamera, origin: Vector3, forward: Vector3, submit: () => T, pane?: CinematicPane, laneX = 0): T {
+    draw<T>(now: number, camera: PerspectiveCamera, origin: Vector3, forward: Vector3, submit: () => T, pane?: CinematicPane, laneX = 0, motion = false): T {
       if (!active) return submit();
       const sequence = active;
       baseEye.copy(camera.position);
       baseQ.copy(camera.quaternion);
       baseFov = camera.fov;
       if (!apply(now, camera, origin, forward, pane, laneX)) return submit();
+      // A shot's authored hit rides on its pose; calm settings pass motion = false and see the pose alone.
+      if (motion && frame && !frame.shot.liveOnly) applyCinematicImpact(camera, frame.shot.impact, frame.shotElapsed);
       const fitPane = frame?.shot.compactClearance ? pane : undefined;
       const liveView = fitPane && camera.view ? { ...camera.view } : null;
       const shifted = !frame?.shot.liveOnly && !fitPane && camera.aspect < .8 && camera.view?.enabled;
       if (fitPane) {
         const x = (.5 - fitPane.x - fitPane.width / 2) * camera.aspect, y = .5 - fitPane.y - fitPane.height / 2;
-        camera.setViewOffset(camera.aspect, 1, x, y, camera.aspect, 1);
+        // A shot that shares the frame with the live rig shares its projection too: no pop across a fold.
+        const lx = liveView?.enabled ? liveView.offsetX : 0, ly = liveView?.enabled ? liveView.offsetY : 0;
+        camera.setViewOffset(camera.aspect, 1, x + (lx - x) * liveShare, y + (ly - y) * liveShare, camera.aspect, 1);
       } else if (shifted) camera.clearViewOffset();
       try {
         const result = submit();

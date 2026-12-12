@@ -9,15 +9,16 @@ test('only real location or actor discontinuities get an opening light dip', () 
     if (openingCutShade(cut) > 0) edited.push(shot.id);
     cut += shot.ms;
   }
-  assert.deepEqual(edited, ['05-launch', '06-tokyo-night', '07-drift', '09-rocket-flight', '12-main-menu']);
+  assert.deepEqual(edited, ['05-launch', '07-drift', '09-rocket-flight', '12-main-menu']);
   assert.equal(cut, 18_000);
-  for (const t of [-1, NaN, Infinity, 1000, 8900, 9900, 14000, 17999, cut]) {
+  // The joins the camera carries by itself (studio moves, launch into the Tower, drift into NITRO into BOOST, flight into title) get no dip.
+  for (const t of [-1, NaN, Infinity, 1000, 1200, 2400, 3600, 6700, 9150, 10350, 13100, 15200, 17999, cut]) {
     assert.equal(openingCutShade(t), 0);
   }
 });
 
 test('the light eases on both sides of the actual cut without black or altered shot timing', () => {
-  for (const at of [6000, 7200, 8450, 11000, 16400]) {
+  for (const at of [5600, 7900, 11600, 16400]) {
     const peak = openingCutShade(at);
     assert.ok(peak > .5 && peak < .82);
     assert.ok(openingCutShade(at - 70) > openingCutShade(at - 120));
@@ -32,32 +33,33 @@ test('the light eases on both sides of the actual cut without black or altered s
   }
 });
 
-test('a late submitted frame keeps a subtle light dip across the Coast-to-Tokyo cut', () => {
+test('a late submitted frame keeps a subtle light dip across the showroom-to-Tokyo cut', () => {
   const playback = createOpeningCutPlayback();
-  assert.equal(playback(7050), 0);
-  const incoming = playback(7430);
+  assert.equal(playback(5450), 0);
+  const incoming = playback(5830);
   assert.ok(incoming >= .3 && incoming < .5);
-  assert.equal(playback(7430), incoming, 'reading the same frame should not consume its shade');
-  assert.ok(playback(7490) > 0 && playback(7490) < incoming, 'ease the light back as frames arrive');
-  assert.equal(playback(7570), 0);
+  assert.equal(playback(5830), incoming, 'reading the same frame should not consume its shade');
+  assert.ok(playback(5890) > 0 && playback(5890) < incoming, 'ease the light back as frames arrive');
+  assert.equal(playback(5970), 0);
   assert.equal(playback(null), 0, 'cancellation resets the edit');
-  assert.equal(playback(9000), 0, 'starting past a cut should not trigger it');
-  for (const ms of [7050, 7130, 7200, 7260, 7430, 9500, 9900]) {
+  assert.equal(playback(7400), 0, 'starting past a cut should not trigger it');
+  for (const ms of [5450, 5530, 5600, 5660, 5830, 9500, 9900]) {
     assert.equal(playback(ms), openingCutShade(ms), 'ordinary playback after a rewind keeps the authored curve');
   }
 });
 
-test('the pre-race edit softens only the aerial, low grid and chase joins', async () => {
+test('the pre-race edit softens only the aerial to low grid join', async () => {
   const { PRE_RACE, preRaceCutShade } = await import('../src/cinematic-shots.ts');
   assert.equal(PRE_RACE.reduce((total, shot) => total + shot.ms, 0), 3000);
   assert.equal(preRaceCutShade(0), 0);
-  for (const point of [1050, 1850]) {
+  for (const point of [1050]) {
     assert.ok(preRaceCutShade(point - 50) > 0);
     assert.ok(preRaceCutShade(point) > preRaceCutShade(point - 50));
     assert.ok(preRaceCutShade(point) < .5);
     assert.ok(preRaceCutShade(point + 55) > preRaceCutShade(point + 90));
   }
-  assert.equal(preRaceCutShade(2550), 0);
+  // The low grid pass now runs on into the detail and the driver's rig as one move, so no light covers those joins.
+  for (const point of [1800, 1850, 1905, 2500, 2550]) assert.equal(preRaceCutShade(point), 0);
   assert.equal(preRaceCutShade(2999), 0);
   assert.equal(preRaceCutShade(null), 0);
 });

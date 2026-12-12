@@ -9,6 +9,7 @@ export const OPENING_CUES: Readonly<Partial<Record<string, Accent>>> = {
   '05-launch': 'cinematic-launch',
   '07-drift': 'cinematic-drift',
   '08-nitro': 'cinematic-nitro',
+  '08b-boost': 'cinematic-launch',
   '09-rocket-flight': 'cinematic-lift',
   '11-logo-reveal': 'cinematic-logo',
   '12-main-menu': 'cinematic-launch',
