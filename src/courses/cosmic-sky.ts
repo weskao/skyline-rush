@@ -1,6 +1,31 @@
+import { MathUtils } from 'three';
+
+export function cosmicFlightDustMix(id:string,preset:string,endless:boolean,quality:string,distance:number){
+  if(id!=='cosmic'||preset!=='track'||endless||quality==='low'||!Number.isFinite(distance))return 0;
+  return MathUtils.smoothstep(distance,3410,3570)*(1-MathUtils.smoothstep(distance,4830,5000));
+}
+
 // The backdrop direction is world-fixed: turning the car crosses behind the
 // horizon instead of dragging the planet along the chase camera.
 export const COSMIC_PLANET_GLSL = /* glsl */ `
+  vec3 cosmicDustSky(vec3 dir,vec3 background,float amount,float time,float grain){
+    // The veil sits on the fixed orbital horizon behind all track objects,
+    // not around the player's lens or on the actual flight path.
+    vec3 sector=vec3(.956,0.,-.292);
+    float facing=dot(dir,sector);
+    if(facing<.52||dir.y<.025||dir.y>.285)return background;
+    float u=dot(dir,vec3(.292,0.,.956));
+    float drift=.012*sin(time*.083+u*9.);
+    float h=dir.y-.035*u-drift;
+    float lanes=max(
+      (1.-smoothstep(.009,.025,abs(h-.093)))*.62,
+      max(1.-smoothstep(.010,.037,abs(h-.154)),
+       (1.-smoothstep(.010,.028,abs(h-.214)))*.55));
+    float fragments=smoothstep(.29,.72,grain);
+    float horizonFade=smoothstep(.54,.83,facing);
+    float thinVeil=lanes*horizonFade*(.28+.72*fragments);
+    return background + vec3(.070,.035,.126)*thinVeil*amount;
+  }
   vec3 cosmicPlanetSky(vec3 dir, vec3 background) {
     vec3 axis=normalize(vec3(.46,.22,-.86));
     float facing=dot(dir,axis);
