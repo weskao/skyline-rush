@@ -1,3 +1,10 @@
+# 車庫蒼鋒 GT 選車縮圖
+
+- [x] 舊圖在車庫顯示右側車尾。以 `assets-src/cars/cyan-widebody-gt/cyan-widebody-gt.blend` 從右前方重繪為 432×198 透明 WebP，與其他三款同樣車頭朝右。
+- [x] `tests/garage-public-artwork-browser.spec.js` 的方向檢查在舊圖 RED。重繪後，正式版與 Pages 試玩版各 8 項通過。檢視 Chrome 桌面、手機直向和橫向截圖，蒼鋒 GT 的車身與車名完整可見。截圖位於 `.artifacts/cyan-picker/`。
+- [x] `tests/cyan-widebody-gt-browser.spec.js` 通過，涵蓋選車、重載與進入比賽。將縮圖方向寫入 `.claude/rules/raster-artwork.md`。
+- [ ] 完整 `make verify` 與此提交的 GitHub `quality-gate`。
+
 # CI：Cyan GT 重載後的車模輪詢（2026-12-12，develop）
 
 - [x] CI 48973259503 shard 12 / retry：重新載入後捕捉場景尚未掛載，`dressedAs` 直接讀取 undefined.player。以共用 helper 區分載入中的 undefined、程序模型 null 與實際 GLB id；原車庫裝備、尾燈、排氣孔及 shader 斷言均保留。
