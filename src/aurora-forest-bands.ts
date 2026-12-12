@@ -48,11 +48,18 @@ const GROVE_FOOTINGS = [
   [7522,-44,10.574,19], [7588,65,3.200,15], [7746,-43,5.086,17],
   [7783,44,5.263,10], [7830,44,9.865,13],
 ] as const;
-export const AURORA_FIR_COMPANIONS = GROVE_FOOTINGS.map(([station,lane,foot,height]) => ({
+// Nearer lake-facing clumps on the inland snow shelves only. The lake
+// side stays open; measured five-point footings keep the trunk bases seated.
+const LAKESHORE_FOOTINGS = [
+  [915,-45,12.238,16], [998,-36,9.283,15], [1024,-36,11.294,21], [1058,-36,9.582,16],
+  [1116,-33,1.232,19], [1144,-42,9.352,14], [1175,-36,5.469,17], [1205,-45,10.740,21],
+  [1230,-51,4.243,14], [1262,-48,10.076,19], [1299,-39,9.299,18], [1377,-42,13.848,16],
+] as const;
+export const AURORA_FIR_COMPANIONS = [...GROVE_FOOTINGS,...LAKESHORE_FOOTINGS].map(([station,lane,foot,height]) => ({
   station,lane,seat:foot+.96,height,radius:height*.21,trunkHeight:Math.max(4.4,height*.26),trunkWidth:.95+height*.047,
 }));
 export type AuroraFirCompanion = typeof AURORA_FIR_COMPANIONS[number];
 export function auroraFirCompanions(first:number, last:number, quality:'low'|'medium'|'high') {
-  return quality==='low'||first<1860 ? [] : AURORA_FIR_COMPANIONS.filter(({station},i)=>
-    station>=first&&station<=last&&(quality==='high'||i%2===0));
+  return quality==='low' ? [] : AURORA_FIR_COMPANIONS.filter(({station},i)=>
+    station>=first&&station<=last&&(station<1990||first>=1860)&&(quality==='high'||i%2===0));
 }

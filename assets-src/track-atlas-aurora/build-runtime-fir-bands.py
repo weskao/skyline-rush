@@ -32,7 +32,7 @@ for(let from=0;from<4000;from+=24*60){
 }
 // Use real nearby High windows; archive each authored stem only once.
 const savedStems=new Set();
-for(const first of [1980,2880,7440]){
+for(const first of [0,1980,2880,7440]){
   kit.update('aurora',route,first+120,'high',true);
   for(const [i,{station}] of auroraFirCompanions(first,first+23*60,'high').entries()){
     if(savedStems.has(station))continue;
