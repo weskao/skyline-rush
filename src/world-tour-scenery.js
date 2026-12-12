@@ -14,7 +14,7 @@ import { terrainHeight } from './world-tour-terrain-profile.js';
 import { setAlpineSlopeMask, styleAlpineGraniteBatch } from './alpine-granite-relief.ts';
 import { styleAlpineTerrain } from './alpine-granite-terrain.ts';
 import { fitCoastalFoundations } from './coastal-foundations.ts';
-import { COASTAL_OUTER_BANK, placeCoastalSpray } from './coastal-waterline.ts';
+import { COASTAL_OUTER_BANK, anchorCoastalWaterDetail } from './coastal-waterline.ts';
 import { alpineHutRoof } from './alpine-hut-roof.ts';
 import { alpineChuteScenery, alpineRackScenery, fitAlpineHillside } from './alpine-hillside-structures.ts';
 import { createCosmicDockingRail } from './cosmic-docking-rail.ts';
@@ -320,7 +320,7 @@ export function createSceneryKit() {
   const basis=new THREE.Matrix4(),right=new THREE.Vector3(),up=new THREE.Vector3(),forward=new THREE.Vector3();
   function place(group, trackId, distance, lateral, rise = 0, finiteDetails = true) {
     const f=trackFrame(trackId,distance,true),p=trackPoint(trackId,distance,true);
-    if(finiteDetails&&trackId==='coastal'&&group.name==='sea-spray')return placeCoastalSpray(group,p,f.right,lateral);
+    if(finiteDetails&&trackId==='coastal'&&anchorCoastalWaterDetail(group,p,f.right,lateral))return group;
     right.fromArray(f.right);up.fromArray(f.up);forward.fromArray(f.forward).negate();
     basis.makeBasis(right,up,forward);
     group.position.set(p.x+f.right[0]*lateral+f.up[0]*rise,

@@ -60,7 +60,7 @@ export function createWorldTourMotion(kit, parent, sceneryLayer, vehicles) {
       const root = new THREE.Group(); root.name = 'motion:' + kind;
       const model = kit.build('', kind); model.traverse(o => { o.userData.dynamic = true; });
       root.add(model); layer.add(root);
-      pieces.set(kind, { kind, root, model, id: '', step: -1, base: new THREE.Vector3(), dir: new THREE.Vector3() });
+      pieces.set(kind, { kind, root, model, id: '', step: -1, marine: false, base: new THREE.Vector3(), dir: new THREE.Vector3() });
     }
     return pieces.get(kind);
   }
@@ -119,10 +119,12 @@ export function createWorldTourMotion(kit, parent, sceneryLayer, vehicles) {
       motionPose(id, distance, reducedMotion ? 0 : time, pose, endless); const p = piece(kind);
       // Sample the road frame only when the piece crosses a 12 m step (no trig per frame).
       const step = Math.floor(pose.distance / STEP) * STEP;
-      if (p.id !== id || p.step !== step) {
-        kit.place(p.root, id, step + STEP, pose.side * pose.offset, 0); next.copy(p.root.position);
-        kit.place(p.root, id, step, pose.side * pose.offset, 0);
-        p.base.copy(p.root.position); p.dir.subVectors(next, p.base).divideScalar(STEP); p.id = id; p.step = step;
+      const marine = kind === 'ship' && !endless;
+      if (p.id !== id || p.step !== step || p.marine !== marine) {
+        const authoredWater = kind !== 'ship' || marine;
+        kit.place(p.root, id, step + STEP, pose.side * pose.offset, 0, authoredWater); next.copy(p.root.position);
+        kit.place(p.root, id, step, pose.side * pose.offset, 0, authoredWater);
+        p.base.copy(p.root.position); p.dir.subVectors(next, p.base).divideScalar(STEP); p.id = id; p.step = step; p.marine = marine;
       }
       p.root.position.copy(p.base).addScaledVector(p.dir, pose.distance - step);
       p.model.position.y = pose.altitude; p.model.rotation.y = pose.yaw;
