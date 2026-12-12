@@ -7,6 +7,12 @@ const strips=[
   [63,-.46,'#666b62'], [89,-.68,'#636e6b'], [116,-1.02,'#536374'],
 ] as const;
 
+const GATE_FROM=1775, GATE_TO=2820;
+const gateStrips=[
+  [INNER,-.18,'#867e73'], [30,-.18,'#80786b'], [48,-.24,'#766f61'],
+  [76,-.38,'#69685f'], [104,-.60,'#58616b'],
+] as const;
+
 const MARKET_FROM=4835, MARKET_TO=6635;
 const marketStrips=[
   [INNER,-.06,'#8c8173'], [31,-.06,'#81786b'], [46,-.095,'#726d61'],
@@ -47,6 +53,10 @@ export function createTaipeiDaylightGeometry(){
   return createTaipeiGroundRibbon(FROM,TO,STEP,strips,110);
 }
 
+export function createTaipeiGateGeometry(){
+  return createTaipeiGroundRibbon(GATE_FROM,GATE_TO,20,gateStrips,115);
+}
+
 export function createTaipeiMarketGeometry(){
   return createTaipeiGroundRibbon(MARKET_FROM,MARKET_TO,24,marketStrips,80);
 }
@@ -74,4 +84,5 @@ function createGround(parent:Group, name:string, from:number,to:number,make:()=>
 }
 
 export const createTaipeiDaylightGround=(parent:Group)=>createGround(parent,'Taipei daylight block ground',FROM,TO,createTaipeiDaylightGeometry);
+export const createTaipeiGateGround=(parent:Group)=>createGround(parent,'Taipei gate plaza ground',GATE_FROM,GATE_TO,createTaipeiGateGeometry,true);
 export const createTaipeiMarketGround=(parent:Group)=>createGround(parent,'Taipei temple market ground',MARKET_FROM,MARKET_TO,createTaipeiMarketGeometry,true);

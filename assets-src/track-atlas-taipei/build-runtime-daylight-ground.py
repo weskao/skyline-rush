@@ -1,4 +1,4 @@
-"""Mirror Taipei daylight or market paving geometry without adding a collider."""
+"""Mirror Taipei daylight, gate or market paving geometry without adding a collider."""
 from pathlib import Path
 from subprocess import run
 import json
@@ -15,18 +15,20 @@ g.dispose();
 """
 
 
-def extract(market=False):
-    source=SOURCE.replace("createTaipeiDaylightGeometry","createTaipeiMarketGeometry") if market else SOURCE
+def extract(market=False, *, gate=False):
+    kind = "Gate" if gate else "Market" if market else "Daylight"
+    source = SOURCE.replace("createTaipeiDaylightGeometry", f"createTaipei{kind}Geometry")
     return json.loads(run(["node", "--input-type=module", "-e", source], cwd=HERE.parent.parent,
                           check=True, capture_output=True, text=True).stdout)
 
 
-def build(market=False):
-    model = extract(market)
-    area = "Market" if market else "Daylight"
+def build(market=False, *, gate=False):
+    model = extract(market, gate=gate)
+    area = "Gate" if gate else "Market" if market else "Daylight"
     xyz, rgb, index = (model[key] for key in ("position", "color", "index"))
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    mesh = bpy.data.meshes.new("Taipei temple market ground" if market else "Taipei daylight block ground")
+    label = "Taipei gate plaza ground" if gate else "Taipei temple market ground" if market else "Taipei daylight block ground"
+    mesh = bpy.data.meshes.new(label)
     mesh.from_pydata(list(zip(xyz[::3],[-z for z in xyz[2::3]],xyz[1::3])),[],
                     list(zip(index[::3],index[1::3],index[2::3])))
     assert not mesh.validate()
@@ -51,4 +53,4 @@ def build(market=False):
 
 
 if __name__ == "__main__":
-    build("--market" in sys.argv)
+    build("--market" in sys.argv, gate="--gate" in sys.argv)

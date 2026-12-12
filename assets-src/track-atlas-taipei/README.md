@@ -87,3 +87,11 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runt
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-taipei/build-taipei-layout.py
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-taipei/verify-taipei-layout.py
 ```
+
+### Cheng’en Gate plaza backing
+
+`taipei-runtime-gate-ground.blend` mirrors the two tapered plaza surfaces
+behind the original sidewalks at 1.775–2.820 km. The vertices and materials
+are editable. This is one visual mesh, not a road surface or a collision
+object. It is loaded only around the gate in finite Medium/High races.
+Use the same commands above with `-- --gate` appended to the first line.
