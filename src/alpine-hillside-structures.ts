@@ -92,9 +92,10 @@ const ROCK_FRONTAGE_SPOTS = new Map<number,number>([
   [8623,-1],[8691,-1],[9976,-1],[10027,-1],
 ]);
 
-// These existing non-solid cuts are visible in the uphill and ridge review.
+// Existing non-solid cuts visible in uphill, rail-gallery and ridge reviews.
 const EXPOSED_NATURAL_ROCKS = new Map<number,number>([
   [2298,1],[2327,1],[2380,-1],[2451,1],
+  [3190,1],[3255,1],[3436,1],[3464,1],[3501,1],[3647,1],[3672,1],[3706,1],[3770,1],
   [8504,1],[8656,1],[8686,1],[10004,-1],
 ]);
 

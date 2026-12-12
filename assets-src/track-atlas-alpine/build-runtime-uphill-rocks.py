@@ -1,4 +1,4 @@
-"""Archive the faceted Alpine rocks replacing exposed uphill and descent huts."""
+"""Archive the faceted Alpine rocks replacing exposed uphill and descent huts or seated along the rail gallery."""
 import json
 from pathlib import Path
 from subprocess import run
@@ -64,12 +64,13 @@ def build():
         mesh.materials.append(material)
         meshes[role] = mesh
     for row in data["rows"]:
-        label = "Uphill rock" if row["station"] < 3300 else "Descent rock"
+        station = row["station"]
+        label = "Uphill rock" if station < 3000 else "Rail gallery rock" if station < 3900 else "Descent rock"
         obj = bpy.data.objects.new(f"{label} · {row['station']:.3f} m · part {row['i']}", meshes[row["role"]])
         obj["race_station_m"],obj["road_side"],obj["rock_part"]=row["station"],row["side"],row["i"]
         scene.collection.objects.link(obj)
         obj.matrix_world=matrix_for(row["m"])
-    assert len(data["rows"]) == 80 and len(meshes) == 2
+    assert len(data["rows"]) == 116 and len(meshes) == 2
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE/"alpine-runtime-uphill-rocks.blend"),compress=True)
 

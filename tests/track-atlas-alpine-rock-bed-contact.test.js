@@ -6,13 +6,13 @@ import { detailPlan } from '../src/world-tour-scene.js';
 import { solidParts } from '../src/world-tour-solid-parts.js';
 import { useAuthoredStaticProp } from '../src/world-tour-detail-plan.js';
 
-test('detailed non-solid Alpine rock cuts have no exposed foundation slabs at the actual uphill and ridge views',()=>{
+test('detailed non-solid Alpine rock cuts have no exposed foundation slabs at the actual uphill, rail-gallery and ridge views',()=>{
   const kit=createSceneryKit();
   const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0),0,250);
-  const targets=new Set([2298,2327,2380,2451,8504,8656,8686]);
+  const targets=new Set([2298,2327,2380,2451,3190,3255,3436,3464,3501,3647,3672,3706,3770,8504,8656,8686]);
   const seen=new Set();
   try{
-    for(const chunk of [19,20,70,72]){
+    for(const chunk of [19,20,26,27,28,29,30,31,70,72]){
       const banks=[chunk-1,chunk,chunk+1].map(n=>kit.terrain('alpine',n,false,true,null,true,true));
       for(const bank of banks)bank.updateMatrixWorld(true);
       try{
