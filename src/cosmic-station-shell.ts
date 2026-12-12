@@ -3,6 +3,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { trackFrame } from './track-paths.ts';
 
 const RANGES = [[260,840],[1380,2070],[2470,3320]] as const;
+// The reference shows the second station against the debris-weave bend.
+// Keep the earlier planet-view gap and the legacy Low/Endless frontage.
+const DETAILED_RANGES = [RANGES[0],[1140,2070],RANGES[2]] as const;
 const OFFSET = -24.5;
 let shared: THREE.BufferGeometry | undefined;
 
@@ -93,13 +96,14 @@ function shellGeometry() {
 /** Stream independent stretches of side wall; gaps retain views of the exterior. */
 export function createCosmicStationShell(start:number,end:number,low:boolean,material:THREE.MeshStandardMaterial,finiteDetails=true) {
   const step=low?28:19;
-  const spans=RANGES.flatMap(([a,b])=>{
+  const detailed=!low&&finiteDetails;
+  const spans=(detailed?DETAILED_RANGES:RANGES).flatMap(([a,b])=>{
     const from=Math.max(start,a),to=Math.min(end,b);
     if(to<=from)return [];
     return Array.from({length:Math.ceil((to-from)/step)},(_,i)=>[from+i*step,Math.min(to,from+(i+1)*step)] as const);
   });
   if(!spans.length)return null;
-  const hull=new THREE.InstancedMesh(shellGeometry(),!low&&finiteDetails?withRecessedLamps(material):material,spans.length);
+  const hull=new THREE.InstancedMesh(shellGeometry(),detailed?withRecessedLamps(material):material,spans.length);
   const matrix=new THREE.Matrix4(), scaled=new THREE.Matrix4();
   const left=new THREE.Vector3(), right=new THREE.Vector3(), up=new THREE.Vector3(), back=new THREE.Vector3(), y=new THREE.Vector3(0,1,0);
   const center=new THREE.Vector3();
@@ -118,6 +122,7 @@ export function createCosmicStationShell(start:number,end:number,low:boolean,mat
     hull.setMatrixAt(i,matrix.makeBasis(right,up,back).multiply(scaled).setPosition(center));
   });
   hull.name='Cosmic orbital station outer shell';
+  hull.userData.batchCount=spans.length; // streamed chunk owns the instance matrix, not shellGeometry()
   hull.instanceMatrix.needsUpdate=true;
   hull.computeBoundingSphere();
   const chunk=new THREE.Group();

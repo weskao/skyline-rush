@@ -121,6 +121,7 @@ export function createCosmicDockingGates(start:number,end:number,material:THREE.
     gates.setMatrixAt(i,matrix.setPosition(x,y,z));
   }
   gates.name='Cosmic docking bay frames';
+  gates.userData.batchCount=stations.length; // release local instance buffers without touching the shared hull
   gates.instanceMatrix.needsUpdate=true;
   gates.computeBoundingSphere();
   return gates;
