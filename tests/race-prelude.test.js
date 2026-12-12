@@ -6,7 +6,10 @@ const grid = () => ({ mode: 'classic', phase: 'countdown', countdown: 3, player:
 test('the grid stays at three until the separate prelude ends, then runs the complete countdown', async () => {
   const { createRacePrelude } = await import('../src/race-prelude.ts');
   const prelude = createRacePrelude(), race = grid();
-  assert.equal(prelude.frame(race, .12, true, true), null);
+  // The warm-up frame is drawn as the film's first frame, so the loader never reveals the driver's rig first.
+  assert.equal(prelude.frame(race, .12, true, true), 0);
+  assert.equal(prelude.hold, false, 'the film itself does not hold before it is on screen');
+  assert.equal(prelude.frame(race, 9, true, true), 0, 'a long load does not run the film clock');
   assert.equal(prelude.frame(race, .2, true, false), 0);
   let camera;
   for (let i = 0; i < 20; i++) camera = prelude.frame(race, .1, true, false);

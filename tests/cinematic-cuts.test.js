@@ -47,17 +47,18 @@ test('a late submitted frame keeps a subtle light dip across the Coast-to-Tokyo 
   }
 });
 
-test('the pre-race edit softens only the aerial, low grid and chase joins', async () => {
+test('the pre-race edit softens only the aerial to low grid join', async () => {
   const { PRE_RACE, preRaceCutShade } = await import('../src/cinematic-shots.ts');
   assert.equal(PRE_RACE.reduce((total, shot) => total + shot.ms, 0), 3000);
   assert.equal(preRaceCutShade(0), 0);
-  for (const point of [1050, 1850]) {
+  for (const point of [1050]) {
     assert.ok(preRaceCutShade(point - 50) > 0);
     assert.ok(preRaceCutShade(point) > preRaceCutShade(point - 50));
     assert.ok(preRaceCutShade(point) < .5);
     assert.ok(preRaceCutShade(point + 55) > preRaceCutShade(point + 90));
   }
-  assert.equal(preRaceCutShade(2550), 0);
+  // The low grid pass now runs on into the detail and the driver's rig as one move, so no light covers those joins.
+  for (const point of [1800, 1850, 1905, 2500, 2550]) assert.equal(preRaceCutShade(point), 0);
   assert.equal(preRaceCutShade(2999), 0);
   assert.equal(preRaceCutShade(null), 0);
 });

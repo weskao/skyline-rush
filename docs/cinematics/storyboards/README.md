@@ -40,7 +40,8 @@ The editorial dips use one live frame: brief dark-blue grading bridges actual
 venue changes and the Tokyo station reposition, without crossing two rendered
 scenes, hiding Skip, or pausing the 18-second authored clock. Other short cuts,
 such as the wheel-to-body reveal, keep their practical light and action cadence.
-The race grid uses a gentler dip between the aerial, outside-front and chase views;
+The race grid uses one gentler dip, at the aerial to low grid join only; the low pass
+then runs on into the close detail and the driver's rig as one continuous move, and
 the last camera still hands off to the live driving rig before 3–2–1.
 If a slow frame skips the entire dip, the first submitted incoming frame gets
 a weaker grade which eases back over 140 ms of presentation time. This does not
@@ -50,10 +51,12 @@ The opening can be skipped with a single tap or click anywhere, Esc, or Space.
 The hint matches the current input type and locale; skipping restores Home
 focus without carrying that input into a race.
 
-On wide displays the finish angle eases directly from the driving camera. On
-narrow/folded views it reveals a separately framed, pane-safe shot instead of
-pushing the car past the hinge or edge during a long optical blend. The lens
-moves toward the flank and eases back into a matching rear-quarter pose. With
+In every layout the finish angle eases directly out of the driving camera, with no
+veil or light over the join: wide frames sweep low past the rear wheel to a side-on
+flank, while narrow and folded views use their own end-on poses and ease the live
+fold projection into the pane-centred one, so the car never passes the hinge or
+edge. The lens then eases back into a matching rear-quarter pose; a win ends on a
+slightly higher and wider settle, other places stay level and closer. With
 natural playback that same last pose and grade stay visible behind Results.
 Skip/Comfort and manual cameras retain their original control paths. This edit
 uses the real runout and camera, not a replay of a different finish or a static
@@ -98,10 +101,12 @@ Chromium Low and Medium; held frames show composition, not timing or FPS.
 - **13–15:** The live Garage retains its controls and swaps in the Vantaire GT
   without a second car. The real track gallery keeps the Coast preview and its
   accessible selection controls rather than becoming a static wide image.
-- **16–19:** The grid overview settles into an outside-lane move and a chase
-  pose. The starting-grid truck now stays on the outside front quarter; in narrow
-  panes it dollies forward rather than crossing the rail. Five browser layouts
-  show the actual field and retain the cut to the normal HUD and countdown.
+- **16–19:** The grid overview settles into an outside-lane pass, a close rear
+  wheel and exhaust detail and the driver's own rig. The starting-grid truck stays
+  on the outside front quarter; in narrow panes it dollies forward rather than
+  crossing the rail. The loader, a restart, Race again and a track switch all open
+  on the film's first frame: no frame of the driving camera or HUD comes first.
+  Six browser layouts show the actual field and the handoff to the normal HUD and countdown.
   A separate countdown capture shows the real 3 after the film, with the
   HUD visible. The Coast rail is brighter than the concept; a trial extending
   finish bloom protection to the grid was not effective enough to keep.
@@ -366,7 +371,11 @@ rather than copy either game's footage or presentation timing.
 - **Purpose:** Locate the track and starting sector.
 - **Eye and aim:** Aerial starting-sector anchor; look toward grid.
 - **Trajectory and lens:** Descend on constrained path. Vertical FOV: 57.
-- **Timing:** 0.00 s cue, 1.40 s duration. Ease-in-out.
+- **Live framing:** Long shot. 14 m up and 14 m behind on the outside of the player's
+  lane, craning down to 6.3 m; 57°→54°. It is also the frame that warms the grid, so
+  the loading screen and every restart open on it. On a fold it is composed inside
+  the scene pane, from further back, so the player's car never sits under the hinge.
+- **Timing:** 0.00 s cue, 1.05 s duration. Ease-in-out.
 - **Lighting and grade:** Selected track lighting. Reuse warmed environment; no blank frame.
 - **Audio:** Ambience bridge.
 - **Entry and exit:** Overview → grid on track-side occlusion.
@@ -380,10 +389,10 @@ rather than copy either game's footage or presentation timing.
 - **Purpose:** Set up player and rivals.
 - **Eye and aim:** Trackside just above wheel height; look across grid.
 - **Trajectory and lens:** Low, brief lateral truck. Vertical FOV: 42.
-- **Live framing:** 45°→48° to keep the whole car in the move. The active
+- **Live framing:** Medium shot, 45°→47°, to keep the whole car in the move. The active
   scene pane owns the framing on folds; the move picks the outside of the
   player’s starting lane so the next car is not in the foreground. [Crucible midpoint recipe](../../designs/crucible/pre-race-starting-grid.json).
-- **Timing:** 1.40 s cue, 1.10 s duration. Ease-out.
+- **Timing:** 1.05 s cue, 0.80 s duration. Ease-out. The only grid light dip is on this entry.
 - **Lighting and grade:** Track key and car reflections. Rivals visible only when mode has them.
 - **Audio:** Engine idle layer.
 - **Entry and exit:** Lateral match → behind-player framing.
@@ -397,7 +406,12 @@ rather than copy either game's footage or presentation timing.
 - **Purpose:** Make the countdown authoritative and readable.
 - **Eye and aim:** Approach chase framing away from UI safe areas.
 - **Trajectory and lens:** Single short push; normal phase countdown in control. Vertical FOV: 49→57.
-- **Timing:** 2.50 s cue, 1.00 s duration. Ease-in-out.
+- **Live framing:** Close shot. The pass carries on around the outside rear quarter
+  and drops to 0.5 m beside the rear wheel and exhaust, 47°→36°, where the paint and
+  the equipped rear effects read. Same move as 17: no cut and no light dip. The lens
+  aims at the outside rear corner, so a narrow frame or a fold pane still holds the
+  whole tyre and the near end of the tail; a wide frame holds the whole tail.
+- **Timing:** 1.85 s cue, 0.65 s duration. Ease-in-out.
 - **Lighting and grade:** Preserve grid lighting. Do not add a second countdown.
 - **Audio:** Race countdown cue unchanged.
 - **Entry and exit:** Pose continuity → live gameplay.
@@ -411,7 +425,9 @@ rather than copy either game's footage or presentation timing.
 - **Purpose:** Settle into the actual driver-selected rig.
 - **Eye and aim:** Aim from interpolated view to live chase or first person.
 - **Trajectory and lens:** Damped blend with a bounded offset. Vertical FOV: Live.
-- **Timing:** 3.50 s cue, 0.50 s duration. Ease-out.
+- **Live framing:** Rises from the detail into the chase or first-person rig the
+  driver selected; pose, lens and fold projection all reach the live values on the last frame.
+- **Timing:** 2.50 s cue, 0.50 s duration. Ease-out. The film is 3.00 s in total.
 - **Lighting and grade:** Live game lighting. No cinematic mask in active driving.
 - **Audio:** Existing start cue only.
 - **Entry and exit:** Release camera ownership before first game step.
@@ -427,8 +443,11 @@ rather than copy either game's footage or presentation timing.
 - **Trajectory and lens:** Short follow from a safe lateral point. Vertical FOV: 46.
 - **Timing:** 0.00 s cue, 1.35 s duration. Ease-out.
 - **Lighting and grade:** Respect time of day; restrained highlight. Optional purely presentational slowdown.
+- **Live framing:** Eases out of the driving camera over 0.46 s, sweeps down to
+  0.55 m beside the rear wheel (medium-close) and out to a side-on flank at 45°.
+  The camera stays on the road-centre side of the car, away from the nearer rail.
 - **Live compact framing:** On tall phones and split screens, both finish beats
-  use a car-centred version of the camera. [Crucible portrait runoff recipe](../../designs/crucible/finish-compact-roadster2.json).
+  use a car-centred, more end-on version of the camera that cranes up the rear quarter. [Crucible portrait runoff recipe](../../designs/crucible/finish-compact-roadster2.json).
 - **Live grade:** The finish film suppresses bloom around painted stripes
   and strong reflections without changing track exposure or gameplay lighting.
 - **Audio:** One existing finish cue.
@@ -443,6 +462,9 @@ rather than copy either game's footage or presentation timing.
 - **Purpose:** Preserve actual rank while results become readable.
 - **Eye and aim:** Rear flank at a comfortable distance; leave type safe areas.
 - **Trajectory and lens:** Paced tracking drift; stabilize under live results. Vertical FOV: 48.
+- **Live framing:** Flank → rear-quarter hero. Level and closer for 2nd place and
+  below (2.0 m up, 47°); first place rises to 3.1 m and settles wider at 50°. The
+  place is read from the finished result and never written.
 - **Timing:** 1.35 s cue, 2.15 s duration. Ease-in-out.
 - **Lighting and grade:** Neutral race lighting; warmer live victory accent only when first. Winners and non-winners remain distinct.
 - **Audio:** Bridge to existing result audio.

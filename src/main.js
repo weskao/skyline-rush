@@ -140,7 +140,7 @@ const hud = createRaceHud({
   onSprintReady: sound.cue,
   timeTrialGhost: race => ghosts.mode(race),
   isAutoThrottle: autoAssist.isOn,
-  getGoUntil: () => goUntil, isPreRaceFilm: () => presentationState.preRaceCameraMs !== null,
+  getGoUntil: () => goUntil, isPreRaceFilm: () => presentationState.preRaceFilm,
   waitingForScenery: () => countdownBlocked || (world?.raceFramePending(race) ?? false),
   setFly: on => controls.setFly(on),
   updatePadHint: (phase, elapsed) => touchUI.updatePadHint(phase, elapsed),

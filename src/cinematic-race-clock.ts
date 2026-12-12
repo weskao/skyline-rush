@@ -7,6 +7,9 @@ export interface CinematicRaceClock {
   readonly mode?: string;
   readonly standingStart?: boolean;
   readonly grid?: readonly { id: string; x: number }[];
+  /** Read only: the finish film picks its side of the road and its last move from the real finish. */
+  readonly player?: { readonly x?: number };
+  readonly result?: { readonly position?: number } | null;
 }
 
 /** Sample the camera from the authoritative, already-warmed grid clock. Never advance it. */

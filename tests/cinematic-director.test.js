@@ -202,12 +202,13 @@ test('the starting-grid truck stays on the outside of either official grid lane'
   for (const lane of [-2.5, 2.5]) {
     const camera = new PerspectiveCamera(50, 1.6), d = createCinematicDirector();
     d.start(PRE_RACE, 0, () => {});
-    for (const t of [1060, 1450, 1840]) d.draw(t, camera, origin, forward, () => {
+    // The detail beat (18) continues the outside pass, so it shares the outside lane with the low truck.
+    for (const t of [1060, 1450, 1840, 2200]) d.draw(t, camera, origin, forward, () => {
       assert.equal(Math.sign(camera.position.x), Math.sign(lane), 'keep the same-row rival behind the player');
       assert.ok(camera.position.y < 2, 'retain the low camera');
     }, undefined, lane);
-    for (const t of [650, 2200]) d.draw(t, camera, origin, forward, () => {
-      assert.ok(camera.position.x < 0, 'do not mirror the adjacent aerial and chase shots');
+    for (const t of [650]) d.draw(t, camera, origin, forward, () => {
+      assert.ok(camera.position.x < 0, 'do not mirror the adjacent aerial shot');
     }, undefined, lane);
   }
 });
@@ -219,15 +220,18 @@ test('finish film keeps the car in portrait and both active fold panes without c
   const edgeCases = [
     [320, 740, undefined],
     [390, 844, undefined],
-    [900, 700, { x: 462 / 900, y: 0, width: 438 / 900, height: 1 }],
-    [620, 840, { x: 0, y: 0, width: 1, height: 408 / 840 }],
+    [900, 700, { x: 462 / 900, y: 0, width: 438 / 900, height: 1 }, [-.18, 0]],
+    [620, 840, { x: 0, y: 0, width: 1, height: 408 / 840 }, [0, .20]],
   ];
   const origin = new Vector3(), forward = new Vector3(0, 0, -1);
   const windowOf = shots => shots.map(({id,ms}) => [id,ms]);
-  for (const [w,h,pane] of edgeCases) {
+  for (const [w,h,pane,liveShift] of edgeCases) {
     const camera = new PerspectiveCamera(57, w/h), director = createCinematicDirector();
     camera.position.set(3, 2.5, 10);
     camera.lookAt(origin);
+    // Every variant now eases out of the live frame, so a fold starts on the live fold projection (foldable-viewport.ts).
+    if (liveShift) camera.setViewOffset(camera.aspect, 1, liveShift[0] * camera.aspect, liveShift[1], camera.aspect, 1);
+    const live = camera.view ? { ...camera.view } : null;
     const original = camera.position.clone();
     const shots = finishShotsForViewport(camera.aspect, Boolean(pane));
     assert.deepEqual(windowOf(shots),windowOf(POST_RACE));
@@ -242,7 +246,7 @@ test('finish film keeps the car in portrait and both active fold panes without c
             `finish car left usable frame at ${w}×${h}, ${t}ms: ${sx},${sy}`);
         }
       },pane);
-      assert.equal(camera.view,null);
+      assert.deepEqual(camera.view,live);
       assert.ok(camera.position.equals(original));
       assert.equal(camera.fov,57);
     }

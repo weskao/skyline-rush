@@ -12,8 +12,12 @@ export interface CinematicShot {
   /** Preserve the real camera and projection; the actor moves into its framing. */
   liveOnly?: boolean;
   compactClearance?: number;
+  /** Clearance reached by the end of the move, when a whole-car fit tightens into a detail. */
+  compactClearanceTo?: number;
   outsideGridLane?: boolean;
   keepRoadSide?: boolean;
+  /** Work from the road-centre side of the car, so the lens stays inside the guardrails. */
+  towardRoadCentre?: boolean;
   /** A change of location or car position needs an editorial dip, not an extra scene render. */
   dipOnEntry?: boolean;
   /** Time to leave the live driving camera rather than snapping to the first film pose. */
@@ -77,12 +81,21 @@ function cutShade(cuts: readonly number[], elapsed: number | null, peak: number,
   return 0;
 }
 
+const gridFit = { compactClearance: .72, outsideGridLane: true };
+const gridPassEnd = pose([-7.65, 1.35, 4.2], [0, .70, .18], 47);
+// Wheel height behind the outside rear corner: wheel, exhaust and mounted effects, with the field beyond.
+const gridDetail = pose([-2.75, .5, -4.7], [-.5, .42, -1.9], 36);
+const gridDetailFit = { compactClearance: .3, outsideGridLane: true };
+
+// A long aerial and one dip, then a single move: nose pass, down the flank to the tail detail, up into the driver's rig.
 export const PRE_RACE = [
-  shot('16-race-preparation', 1050, pose([-11, 14, -14], [0, .25, 23], 57), pose([-5.7, 6.3, -9.5], [0, .5, 13], 54)),
-  // Track across the outside front quarter, keeping the nose readable until the chase cut.
-  { ...shot('17-starting-grid', 800, pose([-8.2, 1.18, 7.2], [0, .68, .24], 45), pose([-7.65, 1.35, 4.2], [0, .70, .18], 47), 'out'), compactClearance: .72, outsideGridLane: true, dipOnEntry: true },
-  { ...shot('18-race-countdown', 700, pose([-3.9, 1.4, -5.55], [0, .9, 17], 50), pose([0, 2.5, -9.5], [0, 1.1, 21], 56)), dipOnEntry: true },
-  shot('19-gameplay-handoff', 450, pose([0, 2.5, -9.5], [0, 1.1, 21], 56), pose([0, 2.5, -9.5], [0, 1.1, 21], 56), 'out', true),
+  // Any clearance fits the shot to the active pane: on a fold the aerial is composed inside the scene pane.
+  { ...shot('16-race-preparation', 1050, pose([-11, 14, -14], [0, .25, 23], 57), pose([-5.7, 6.3, -9.5], [0, .5, 13], 54)), compactClearance: .01 },
+  // Track across the outside front quarter, keeping the nose readable before the flank move.
+  { ...shot('17-starting-grid', 800, pose([-8.2, 1.18, 7.2], [0, .68, .24], 45), gridPassEnd, 'out'), ...gridFit, dipOnEntry: true },
+  { ...shot('18-race-countdown', 650, gridPassEnd, gridDetail), ...gridFit, compactClearanceTo: gridDetailFit.compactClearance },
+  // The film pose lifts over the tail while the real rig, lens and projection take over.
+  { ...shot('19-gameplay-handoff', 500, gridDetail, pose([-1.5, 3, -4.2], [0, 1, 0], 50), 'smooth', true), ...gridDetailFit },
 ] as const satisfies readonly CinematicShot[];
 
 const openingCuts = editPoints(OPENING), gridCuts = editPoints(PRE_RACE);
@@ -121,28 +134,36 @@ function createCutPlayback(points: readonly number[], sample: (elapsed: number) 
 export const createOpeningCutPlayback = () => createCutPlayback(openingCuts, openingCutShade, .44, 330);
 export const createGridCutPlayback = () => createCutPlayback(gridCuts, preRaceCutShade, .28, 290);
 
-function finishSequence(approach: CinematicPose, pass: CinematicPose, hero: CinematicPose, compactClearance?: number) {
+type FinishMove = { approach: CinematicPose; low: CinematicPose; flank: CinematicPose; fit?: Pick<CinematicShot, 'compactClearance' | 'keepRoadSide'> };
+// One move out of the driving rig in every layout: low behind the tail, up the flank, back to a rear-quarter hero.
+function finishSequence({ approach, low, flank, fit }: FinishMove, hero: CinematicPose) {
   return [
-    { ...shot('20-finish-line', 1350, approach, pass), compactClearance, easeFromLiveMs: compactClearance ? undefined : 460 },
-    { ...shot('21-post-race', 2150, pass, hero), compactClearance },
+    { ...shot('20-finish-line', 1350, approach, flank), via: low, ...fit, towardRoadCentre: true, easeFromLiveMs: 460 },
+    { ...shot('21-post-race', 2150, flank, hero), ...fit, towardRoadCentre: true },
   ] as const satisfies readonly CinematicShot[];
 }
 
-// Follow the car from a wide, road-facing view to its flank, then float back
-// into the shared rear-quarter portrait; all tracks use the actual car pose.
-export const POST_RACE = finishSequence(
-  pose([5.7, 1.55, -8.65], [0, .72, 3.8], 51),
-  pose([7.25, 1.8, -2.9], [0, .70, .95], 46),
-  pose([5.8, 2.55, -7.75], [0, 1.02, 2.55], 49),
-);
-const compactFinish = finishSequence(
-  pose([7.3, 1.6, -7.4], [0, .68, 3.0], 51),
-  pose([7.5, 1.92, -3.65], [0, .70, 1.15], 48),
-  pose([6.8, 2.55, -7.2], [0, .98, 2.7], 49),
-  .65,
-);
-export const finishShotsForViewport = (aspect: number, split: boolean): readonly CinematicShot[] =>
-  split || aspect < .82 ? compactFinish : POST_RACE;
+const wideFinish: FinishMove = {
+  approach: pose([1.6, 2.1, -8.2], [0, .9, 3.5], 54),
+  low: pose([3.6, .55, -5.6], [0, .62, 1.2], 50),
+  flank: pose([6.9, 1.45, -1.6], [0, .72, .5], 45),
+};
+// Narrow frames and fold panes see the same move more end-on, so the whole car stays large inside the pane.
+const compactFinish: FinishMove = {
+  approach: pose([1.3, 2.1, -7.4], [-.3, .8, -.2], 54),
+  low: pose([2.6, .5, -6.5], [-.35, .6, -.2], 50),
+  flank: pose([3.3, 2.5, -6.3], [-.35, .75, -.2], 47),
+  fit: { compactClearance: .05, keepRoadSide: true },
+};
+// Places other than first settle level and close; the winner's last move rises to a wider frame.
+const levelHero = pose([5.3, 2, -6.9], [0, .98, 2.3], 47), winnerHero = pose([6.2, 3.1, -8.4], [0, 1, 2.6], 50);
+const compactLevelHero = pose([3.6, 2.1, -7.5], [-.35, .85, -.2], 47), compactWinnerHero = pose([4.3, 3.5, -8.9], [-.35, .9, -.2], 50);
+export const POST_RACE = finishSequence(wideFinish, levelHero);
+const finishTables = [POST_RACE, finishSequence(wideFinish, winnerHero),
+  finishSequence(compactFinish, compactLevelHero), finishSequence(compactFinish, compactWinnerHero)];
+/** `winner` is the recorded place read from the result; the film never writes it. */
+export const finishShotsForViewport = (aspect: number, split: boolean, winner = false): readonly CinematicShot[] =>
+  finishTables[(split || aspect < .82 ? 2 : 0) + (winner ? 1 : 0)];
 
 export function sampleCinematic(shots: readonly CinematicShot[], ms: number) {
   if (!Number.isFinite(ms)) return null;
