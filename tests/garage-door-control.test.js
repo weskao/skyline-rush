@@ -62,13 +62,16 @@ test('both cars share exactly two compact transparent PNG door state images', as
  assert.ok(!images[0].equals(images[1]),'open has its own silhouette');
 });
 
-test('a car without doors never opens them, even on the ground', async () => {
+test('every car opens its doors on the ground and never in the air', async () => {
   const { hasDoors } = await import('../src/car-catalog.ts');
-  assert.deepEqual(['roadster', 'crimson-gt', 'riftfin-t2'].map(hasDoors), [true, true, false]);
+  assert.deepEqual(['roadster', 'crimson-gt', 'riftfin-t2'].map(hasDoors), [true, true, true]);
   const control = createGarageDoorControl(() => {}, () => 0, () => {});
-  control.sync('riftfin-t2', true);
-  assert.equal(control.toggle(false), false);
+  control.sync('riftfin-t2', false);
+  assert.equal(control.toggle(false), false, 'no doors while flying');
   assert.equal(control.open, false);
+  control.sync('riftfin-t2', true);
+  assert.equal(control.toggle(false), true);
+  assert.equal(control.open, true);
   control.sync('crimson-gt', true);
   assert.equal(control.toggle(false), true);
   assert.equal(control.open, true);

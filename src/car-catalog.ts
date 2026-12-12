@@ -28,8 +28,8 @@ export const CAR_TRIALS = Object.freeze({
 export type TrialCar = keyof typeof CAR_TRIALS;
 export type TrialField = typeof CAR_TRIALS[TrialCar]['cloud'];
 export const hasTrial = (id: CarId): id is TrialCar => Object.hasOwn(CAR_TRIALS, id);
-/** The Riftfin's canopy is one piece: no door preview, no door switch. */
-export const hasDoors = (id: string): boolean => id !== 'riftfin-t2';
+/** Every selectable car has two real doors (`GARAGE_DOOR_MODELS`); the contract test keeps a new car honest. */
+export const hasDoors = (_id: string): boolean => true;
 const TRIAL_MS = 24 * 60 * 60 * 1000;
 export type CarAccess = 'locked' | 'trial' | 'owned';
 

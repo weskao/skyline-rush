@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { doorAperture, roadsterFit, gtFit, type DoorFit, type DoorPlane } from './roadster-door-aperture.ts';
+import { doorAperture, roadsterFit, gtFit, riftfinFit, type DoorFit, type DoorPlane } from './roadster-door-aperture.ts';
 
 // Model-space apertures traced from the displayed prototype; not factory hinge dimensions.
 type Vertex = { root: T.Vector3; attr: number[][] };
@@ -62,6 +62,7 @@ function partitionDoor(source: T.BufferGeometry, localToCar: T.Matrix4, fit:Door
 
 export const partitionRoadsterDoor = (source:T.BufferGeometry,matrix:T.Matrix4,canopy=false)=>partitionDoor(source,matrix,roadsterFit,canopy);
 export const partitionGtDoor = (source:T.BufferGeometry,matrix:T.Matrix4)=>partitionDoor(source,matrix,gtFit);
+export const partitionRiftfinDoor = (source:T.BufferGeometry,matrix:T.Matrix4)=>partitionDoor(source,matrix,riftfinFit);
 
 const ease = (x:number,a:number,b:number)=>T.MathUtils.smoothstep(x,a,b);
 export function stepDoorTravel(current:number, open:boolean, dt:number, reduce:boolean):number {
@@ -94,8 +95,10 @@ function doorPose(side:number, amount:number, fit:DoorFit) {
 /** Per-preview ownership. Racing never creates a controller or touches these geometries. */
 export const roadsterDoorPose=(side:number,amount:number)=>doorPose(side,amount,roadsterFit);
 export const gtDoorPose=(side:number,amount:number)=>doorPose(side,amount,gtFit);
+export const riftfinDoorPose=(side:number,amount:number)=>doorPose(side,amount,riftfinFit);
 export const createRoadsterDoorPreview=()=>createDoorPreview(roadsterFit);
 export const createGtDoorPreview=()=>createDoorPreview(gtFit);
+export const createRiftfinDoorPreview=()=>createDoorPreview(riftfinFit);
 
 export const GARAGE_DOOR_MODELS = new Map([
   ['roadster2', {
@@ -107,6 +110,11 @@ export const GARAGE_DOOR_MODELS = new Map([
     fit: gtFit,
     create: createGtDoorPreview,
     meshes: ['body', 'glass_canopy', 'side_intake_l', 'side_intake_r'],
+  }],
+  ['riftfin-t2', {
+    fit: riftfinFit,
+    create: createRiftfinDoorPreview,
+    meshes: ['body', 'glass_canopy'],
   }],
 ]);
 
@@ -126,7 +134,7 @@ function createDoorPreview(fit:DoorFit) {
     object.position.set(...position);interior.add(object);return object;
   };
   for(const sign of [-1,1]){
-    panel(label+' door sill',[.25,.08,compactCabin?1.34:1.76],[sign*.95,compactCabin?.37:.366,.018],seam);
+    panel(label+' door sill',[.25,.08,fit.cabin?.sill[0]??(compactCabin?1.34:1.76)],[sign*.95,compactCabin?.37:.366,fit.cabin?.sill[1]??.018],seam);
     if(seatCenterX === undefined)continue;
     const seatX=sign*seatCenterX;
     panel('Roadster seat cushion',[.46,.13,.51],[seatX,.49,.24],finish);
@@ -135,7 +143,7 @@ function createDoorPreview(fit:DoorFit) {
   }
   panel('Roadster cabin floor',[1.66,.09,1.8],[0,.35,.06],floor);
   if(!compactCabin)panel('Roadster centre tunnel',[.20,.26,1.38],[0,.48,.03],seam);
-  panel('Roadster inner bulkhead',[1.66,.53,.10],[0,.62,.83],floor);
+  panel('Roadster inner bulkhead',[1.66,.53,.10],[0,.62,fit.cabin?.bulkheadZ??.83],floor);
   if(!compactCabin)panel('Roadster cockpit dash',[1.54,.16,.28],[0,.83,-.62],finish);
   const parts: Array<{source: T.Mesh; original: T.BufferGeometry; split:ReturnType<typeof partitionRoadsterDoor>}>=[];
   let target:T.Object3D|undefined;
