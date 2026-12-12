@@ -29,8 +29,6 @@ export const CAR_TRIALS = Object.freeze({
 export type TrialCar = keyof typeof CAR_TRIALS;
 export type TrialField = typeof CAR_TRIALS[TrialCar]['cloud'];
 export const hasTrial = (id: CarId): id is TrialCar => Object.hasOwn(CAR_TRIALS, id);
-/** Only cars with authored door rig and animation expose the door switch. */
-export const hasDoors = (id: string): boolean => id === 'roadster' || id === 'crimson-gt';
 const TRIAL_MS = 24 * 60 * 60 * 1000;
 export type CarAccess = 'locked' | 'trial' | 'owned';
 
@@ -63,6 +61,8 @@ export function startTrial(id: TrialCar, stars: number, storage?: HistoryStorage
 const CAR_PAINTS_KEY = 'skyline-rush-car-paints'; // { [car]: paint id }; the Roadster keeps the older single-paint key
 
 export const isCar = (id: unknown): id is CarId => typeof id === 'string' && Object.hasOwn(CARS, id);
+/** Every selectable car has two real doors (`GARAGE_DOOR_MODELS`); the contract test keeps a new car honest. */
+export const hasDoors = (id: string): boolean => isCar(id);
 export const defaultPaint = (car: CarId): string => CARS[car].defaultPaint;
 export const carArtwork = (id: CarId): string => `feature-assets/garage-public/car-picker/${id}@3x.webp`;
 export const earnedCars = (stars: number): CarId[] =>

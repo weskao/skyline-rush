@@ -8,10 +8,10 @@ export const RIFTFIN_T2_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/cars/riftfin-t2/riftfin-t2.blend',
     script: 'assets-src/cars/riftfin-t2/build.py',
-    masterSha256: 'c1bebc9c5006bb7725aaafe4d8608a4116f2e192673c39ed5ee4c324b61c9feb',
-    scriptSha256: '7cfcaf6a436a6e876e9465263744ae8f325d222c76582195a682d38345a52eed',
+    masterSha256: '3494787c8b72bda63f16cb3b44bc7c5feab531352621a9c7352a8a9c97b4c879',
+    scriptSha256: '65d6a453b5638399320dd4c1cd1a374636c41ff08b240ff45a1a4db08273b07b',
   },
-  glb: { sha256: '922c716b2a96e6b7417572c3247d054ec88b66c8f1325b5d9f3c9e8ee4bc1dc2', bytes: 137_224 },
+  glb: { sha256: '40083ef3fe425dbeb01df6446ed301a9262752c87cc9eb4de873dd60ea7e66bd', bytes: 159_528 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',
@@ -22,6 +22,8 @@ export const RIFTFIN_T2_MODEL: ModelManifestEntry = {
       'node scripts/assets/export-glb.mjs riftfin-t2',
       'node scripts/assets/optimize-glb.mjs riftfin-t2',
       'node scripts/assets/check-glb.mjs riftfin-t2 --promote',
+      'node scripts/assets/optimize-glb.mjs riftfin-t2 --lod low',
+      'node scripts/assets/check-glb.mjs riftfin-t2 --lod low --promote',
     ],
   },
   nodes: [

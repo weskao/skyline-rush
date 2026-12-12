@@ -1,8 +1,8 @@
 import type { MeshStandardMaterial } from 'three';
 
 /** Static window lights and seams on opaque tower faces, without overlays, textures or additional draws. */
-export function addStormlineFacade(material: MeshStandardMaterial, enabled: { value: number }): void {
-  material.customProgramCacheKey = () => 'stormline-tower-facade-v1';
+export function addStormlineFacade(material: MeshStandardMaterial, enabled: { value: number }, canopySoffit = false): void {
+  material.customProgramCacheKey = () => 'stormline-tower-facade-v1' + (canopySoffit ? '-canopy' : '');
   material.onBeforeCompile = shader => {
     shader.uniforms.atlasStormFacadeEnabled = enabled;
     shader.vertexShader = shader.vertexShader
@@ -13,7 +13,9 @@ export function addStormlineFacade(material: MeshStandardMaterial, enabled: { va
       `)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         atlasFacadeCoords = vec4(uv, atlasStormFacade.xy * (1.0 - abs(normal.y)));
-        atlasFacadeSeed = atlasStormFacade.z;
+        atlasFacadeSeed = ${canopySoffit
+          ? 'atlasStormFacade.z >= 0. || normal.y < -.5 ? atlasStormFacade.z : 0.'
+          : 'atlasStormFacade.z'};
       `);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -21,7 +23,24 @@ export function addStormlineFacade(material: MeshStandardMaterial, enabled: { va
         varying float atlasFacadeSeed;
         uniform float atlasStormFacadeEnabled;
       `)
+      .replace('#include <color_fragment>', `#include <color_fragment>` + (canopySoffit ? `
+        float atlasCanopySoffitInsert = 0.;
+        if (atlasStormFacadeEnabled > 0.5 && atlasFacadeSeed < -.5) {
+          // Local box UVs on the existing downward face; no roof-top or tower changes.
+          vec2 uvCanopy = atlasFacadeCoords.xy;
+          float across = abs(uvCanopy.x-.5);
+          float bay = abs(fract(uvCanopy.y*3.)-.5);
+          vec2 footprint = clamp(fwidth(vec2(uvCanopy.x,uvCanopy.y*3.)),vec2(.005),vec2(.2));
+          float fade = 1.-smoothstep(72.,170.,length(vViewPosition));
+          float trim = (1.-smoothstep(.29,.33+footprint.x,across))
+            *(1.-smoothstep(.17,.205+footprint.y,bay))*fade;
+          atlasCanopySoffitInsert = (1.-smoothstep(.205,.237+footprint.x,across))
+            *(1.-smoothstep(.084,.119+footprint.y,bay))*fade;
+          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.032,.028,.022),.82*trim);
+        }
+      ` : ''))
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        ${canopySoffit ? 'totalEmissiveRadiance += vec3(.75,.34,.08)*atlasCanopySoffitInsert;' : ''}
         // The shared box batch also holds yard steel, encoded as a zero facade size.
         if (atlasStormFacadeEnabled > 0.5 && atlasFacadeCoords.z > 0.5) {
           vec2 facadeUv = atlasFacadeCoords.xy;

@@ -15,7 +15,11 @@ import { createMiniBoostStreaks } from './mini-boost-streaks.js';
 import { LIFT_PORTS, liftPort } from './lift-ports.js';
 import { createNitroSparks } from './nitro-sparks.ts';
 import { createParticlePool } from './effects-particle-pool.js';
-import { blue, bonusStyles, gas, gold, mist, orange, pickupColors, purple, ringColors } from './effects-palette.ts';
+import { chasePickupTier, closePickupScale } from './pickup-chase-visibility.ts';
+import { blue, bonusStyles, driftMistLook, gas, gold, mist, orange, pickupColors, purple, ringColors } from './effects-palette.ts';
+
+// These finite routes have a verified near-camera pickup absorption occlusion.
+const CHASE_CLEAR_PICKUPS = new Set(['canyon','aurora','alpine','taipei','cosmic','coastal','monsoon-ruins','frostbite-canyon','dune-tempest','skyfall-archipelago','volcanic-crown','stormline-megacity']);
 
 const COUNT = 480, flatShadow = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
 export const RING_POOL_CAPACITY = 48; // densest 900 m view of one colour: 18 with trains and rows (tests/ring-rows.test.js)
@@ -141,7 +145,8 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
       // The opening film's own road (cinematic-rehearsal.ts) plays the racing effects of its staged beats; a race never sets cinematicRoad.
       const filmFx = cinematicRoad && enabled && !options.comfortable, filmBeat = filmFx && dt > 0;
       const lowQuality = options.quality === 'low';
-      const pickupFrame = { distance, center, roadCenter, worldPoint: options.worldPoint, worldFrame: options.worldFrame, enabled, reducedMotion, clearChaseView: race.trackId === 'canyon' && !race.endless, car, pose: vehicles?.[0], roadNormal: roadNormal.set(0, 0, 1).applyQuaternion(roadShadow?.quaternion ?? flatShadow) };
+      const closeTier = chasePickupTier(race.trackId,Boolean(race.endless),Boolean(car.inShortcut));
+      const pickupFrame = { distance, center, roadCenter, worldPoint: options.worldPoint, worldFrame: options.worldFrame, enabled, reducedMotion, clearChaseView: !race.endless && CHASE_CLEAR_PICKUPS.has(race.trackId), clearCloseTank:closeTier==='tank', clearCosmicAbsorb:!race.endless && race.trackId==='cosmic', car, pose: vehicles?.[0], roadNormal: roadNormal.set(0, 0, 1).applyQuaternion(roadShadow?.quaternion ?? flatShadow) };
       points.visible = enabled;
       if (skids) skids.mesh.visible = enabled;
       let beam = 0;
@@ -181,8 +186,14 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
               facing.setFromRotationMatrix(gateBasis.makeBasis(gateRight.fromArray(frame.right), gateUp.fromArray(frame.up), gateBack.fromArray(frame.forward).negate()));
             }
             mesh.quaternion.copy(facing);
-          } else if (source === 0) pickupMarkers.place(mesh, item, flowTime, reducedMotion, camera?.quaternion);
-          else mesh.rotation.set(0, -Math.atan((roadCenter(item.distance + 1) - roadCenter(item.distance - 1)) / 2), 0);
+          } else if (source === 0) {
+            pickupMarkers.place(mesh, item, flowTime, reducedMotion, camera?.quaternion);
+            if (closeTier===item.tier && item.distance-distance<5.5 && (closeTier!=='cell'||item.altitude>.2)) {
+              // Appearance only: the air marker stays prominent until the last
+              // few metres; the pickup's world transform and award are untouched.
+              mesh.scale.multiplyScalar(closePickupScale(item.distance-distance,item.x-car.x,item.altitude-car.altitude));
+            }
+          } else mesh.rotation.set(0, -Math.atan((roadCenter(item.distance + 1) - roadCenter(item.distance - 1)) / 2), 0);
           if (source === 1 && item.spin && !reducedMotion) mesh.rotateY(0.6 * Math.sin(item.spin * race.elapsed + item.spinPhase));
           if (source === 1) mesh.scale.setScalar(item.radius);
           mesh.updateMatrix();
@@ -206,12 +217,14 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
       collectVfx.update(dt, pickupFrame);
       beamMaterial.opacity = reducedMotion ? 0.3 : 0.3 + Math.sin(flowTime * 4) * 0.1;
       previousRace = race;
+      const sprayingWeather = active && !reducedMotion && car.altitude < 0.2 && isRaining(racePreset(race), race.trackId);
       if ((active || filmBeat) && !reducedMotion && car.drift && car.altitude < 0.2) {
+        const driftMist=driftMistLook(race.trackId,options.quality ?? 'high',sprayingWeather,Boolean(race.endless));
         driftEmission = Math.min(8, driftEmission + dt * (lowQuality ? 16 : 60));
         while (driftEmission >= 1) {
           const side = Math.floor(driftEmission) % 2 ? -1 : 1;
           const { x, d } = rearWheel(side, car, center, originZ, vehicles);
-          emit(x, 0.12, d, side * 1.5, 0.8, car.speed * 0.25, 0.55, 0.5, mist, 0, 2, 0.3);
+          emit(x, 0.12, d, side * 1.5, driftMist.lift, car.speed * 0.25, driftMist.size, 0.5, driftMist.color, 0, 2, driftMist.opacity);
           const tier = driftTier(car.drift.time);
           if (tier > 0) emit(x, 0.15, d, side * (2 + Math.random() * 3), 1.5, car.speed * 0.3, 0.12, 0.4, driftColors[tier - 1], 6);
           driftEmission--;
@@ -228,8 +241,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
         emit(x, 0.2, d, side * (1 + Math.random() * 3), 2 + Math.random() * 2, car.speed * 0.9, 0.16, 0.45, driftColors[fired - 1], 6);
       }
       // Board panel 5: wet tyres throw a mist off both rear wheels (pooled particles, Medium+ only).
-      const spraying = active && !reducedMotion && car.altitude < 0.2 && isRaining(racePreset(race), race.trackId);
-      sprayEmission = spraying ? Math.min(4, sprayEmission + dt * sprayRate(options.quality ?? 'high', car.speed)) : 0;
+      sprayEmission = sprayingWeather ? Math.min(4, sprayEmission + dt * sprayRate(options.quality ?? 'high', car.speed)) : 0;
       for (; sprayEmission >= 1; sprayEmission--) {
         const { x, d } = rearWheel(spraySide = -spraySide, car, center, originZ, vehicles);
         emit(x, 0.1, d, spraySide * (0.6 + Math.random()), 1.2 + Math.random(), car.speed * 0.88, 0.7, 0.5, mist, 3, 2, 0.35); // ~0.88: hangs a few metres behind the tyres

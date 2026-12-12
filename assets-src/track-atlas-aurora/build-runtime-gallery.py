@@ -33,7 +33,7 @@ for i, section in enumerate(bays):
     p, c, t = (section[k] for k in ("points", "colors", "faces"))
     pts = [(x,-z,y) for x,y,z in zip(p[::3],p[1::3],p[2::3])]
     anchor = pts[0]
-    name = f"Gallery bay {i+1:02d}" if i<len(bays)-1 else "End lintels"
+    name = f"Gallery bay {i+1:02d}" if i<len(bays)-1 else "End lintels and snow banks"
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata([tuple(v[j]-anchor[j] for j in range(3)) for v in pts], [],
                      list(zip(t[::3],t[1::3],t[2::3])))

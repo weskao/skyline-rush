@@ -19,6 +19,14 @@ export const PICKUP_COLLECTION_STYLES = Object.freeze({
 export const pickupCueSource = (cue, pickups) =>
   pickups.find(item => item.tier === cue.item && item.distance === cue.distance && item.x === cue.x) ?? cue;
 
+/** Cap only the model that is already being collected, not the approach marker or reward. */
+export function absorbingPickupScale(size, tier, closeTank, closeCosmic, distance, cross, altitude) {
+  const cap = closeTank && tier === 'tank' ? .115
+    : closeCosmic && (tier === 'can' || tier === 'cell') ? .055 : 1;
+  const nearChase = cap < 1 && Math.abs(distance) < 12 && Math.abs(cross) < 2.8 && Math.abs(altitude) < 2.1;
+  return Math.max(.04, nearChase ? Math.min(size, cap) : size);
+}
+
 const TIERS = Object.keys(PICKUP_COLLECTION_STYLES);
 const CONTACT_SPANS = [.22, 0, .36, .43], CONTACT_RADII = [1.8, 0, 2.75, 3.4];
 // The can is warm white-yellow (its flash keeps an orange rim, CAN_RIM): the crash burst owns plain orange.
@@ -290,10 +298,11 @@ export function createPickupCollectVfx(scene, player, camera) {
       const q = age / span, pull = q * q * (2.3 - 1.3 * q);
       marker.position.lerp(target, pull);
       marker.position.y += Math.sin(Math.PI * pull) * .22;
-      // The visual-only model crosses the Canyon chase camera as it follows
+      // The visual-only model crosses these chase cameras as it follows
       // the car. Shrink it sooner without changing the approach cue or path.
       const size = frame.clearChaseView ? (1 - q) ** 4 : 1 - pull * .98;
-      marker.scale.multiplyScalar(Math.max(.04, size));
+      marker.scale.multiplyScalar(absorbingPickupScale(size, tier, frame.clearCloseTank, frame.clearCosmicAbsorb,
+        frame.distance - event.distance, frame.car?.x - event.x, frame.car?.altitude - event.altitude));
       marker.rotation.y += q * q * (tier === 'overcharge' ? 6.2 : 4.5);
       marker.updateMatrix();
       pool.add(tier, marker.matrix);

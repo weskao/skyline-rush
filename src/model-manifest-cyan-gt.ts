@@ -7,13 +7,13 @@ export const CYAN_GT_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/cars/cyan-widebody-gt/cyan-widebody-gt.blend',
     script: 'assets-src/cars/cyan-widebody-gt/build.py',
-    masterSha256: '6c035d1ffaaf0b9eda95ce0758b8f6d7d43d2be625a7cbd4d20aaca3dd486792',
-    scriptSha256: '3bb1de62d1ce90232ad797724cacdf8f619ebc85ed8816497eadd0d18ed071cf',
+    masterSha256: '60e26b04bb9e78f74f215996dc4d7a824b8030f3c6f7eccfeb8cc29a8fa053ad',
+    scriptSha256: '801271a546af5b6b79b7062b59efc6ce49023b949a6b519da161a8fc299a530c',
   },
-  glb: { sha256: 'fbc92fb51181ad937295965ba4e708186d68ed8d0da106b053a985a217924a2e', bytes: 240824 },
+  glb: { sha256: '6bfb4a66b1275c9cad4bf10ca20bdfff80c773b1cd0401d2d6bbd2b2b887f31a', bytes: 243428 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
-    blender: '4.3.2', exporter: '4.3.47', gltfTransform: '4.5.1',
+    blender: '5.2.3', exporter: '5.2.41', gltfTransform: '4.5.1',
     commands: [
       '$BLENDER_BIN --background --factory-startup --python assets-src/cars/cyan-widebody-gt/build.py -- /tmp/cyan-gt',
       'pnpm exec gltf-transform optimize /tmp/cyan-gt/cyan-widebody-gt.glb public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb --compress meshopt --texture-compress false --flatten false --join false --palette false --simplify false --instance false --prune false',

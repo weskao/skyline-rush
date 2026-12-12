@@ -6,13 +6,13 @@ import { SHOWROOM } from './sprint-plume.ts';
 import { vfxSettings } from './vfx-settings.ts';
 import type { VfxSettings } from './vfx-settings.ts';
 import type { SkinCategory, SkinId } from './garage-skin-catalog.ts';
-import { hasDoors } from './car-catalog.ts';
+import { CARS, isCar } from './car-catalog.ts';
 import type { GarageCamera } from './garage-camera.ts';
 import { garageFramedDistance } from './garage-camera.ts';
 import { applyPaintFinish, type PaintPreset } from './appearance.ts';
 import { createGaragePaintSweep } from './garage-paint-shader.ts';
 import { applyCarReflections } from './car-reflections.ts';
-import { createGtDoorPreview, createRoadsterDoorPreview, createDoorTravelClock } from './roadster-doors.ts';
+import { GARAGE_DOOR_MODELS, createDoorTravelClock } from './roadster-doors.ts';
 import { hasExplicitGaragePreviewTier, previewTierInputs } from './garage-preview-tier.ts';
 
 /** Garage/Studio sun (bright) and moon (dim) lighting: a pre-tone-mapping gain on the whole preview. */
@@ -75,8 +75,8 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   let renderedYaw: number | undefined;
   // Airbrake travel 0..1 eased toward the Studio toggle; the same open/close times as racing.
   let wingTilt = 0;
-  const doorPreview = createRoadsterDoorPreview(), gtDoorPreview = createGtDoorPreview();
-  let lastDoorModel:THREE.Object3D=car, previousGt=false;
+  const doorPreviews = new Map([...GARAGE_DOOR_MODELS].map(([id, profile]) => [id, profile.create()]));
+  let lastDoorModel: THREE.Object3D = car, lastDoorId = 'roadster2';
   const fallbackDoors = [car.userData.body, car.getObjectByName('glass_canopy'), car.getObjectByName('Roadster painted canopy frame')] as THREE.Mesh[];
   const doorMotion=createDoorTravelClock();
   let doorTravel=0, effectsVisible=true, displayedEffects=true;
@@ -148,18 +148,24 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     car.rotation.z = flying && !reducedMotion ? Math.sin(time * .9) * .035 : 0;
     poseCar(flying, wingTilt);
     const dressed = car.children.find(o => o.userData.garageModel);
-    const model=dressed??car;
-    const isGt=dressed?.userData.garageModel==='crimson-gt';
-    if(model!==lastDoorModel) {
-      (previousGt?gtDoorPreview:doorPreview).update(lastDoorModel,[],0);
-      doorMotion.reset();doorTravel=0;lastDoorModel=model;previousGt=isGt;
+    const model = dressed ?? car;
+    const doorId = dressed?.userData.garageModel ?? 'roadster2';
+    const profile = GARAGE_DOOR_MODELS.get(doorId);
+    if (model !== lastDoorModel) {
+      doorPreviews.get(lastDoorId)?.update(lastDoorModel, [], 0);
+      doorMotion.reset();
+      lastDoorModel = model;
+      lastDoorId = doorId;
     }
-    const supported=hasDoors(state.doorCar??'roadster') && (state.doorCar==='crimson-gt' ? isGt : (!dressed || dressed.userData.garageModel==='roadster2'));
-    doorTravel=doorMotion.update(supported&&!showroom&&!flying&&state.doorsOpen===true,time,reducedMotion||flying||!supported||showroom);
-    const names=isGt?['body','glass_canopy','side_intake_l','side_intake_r']:['body','glass_canopy','rocker_l','rocker_r','Roadster painted canopy frame'];
-    const doorMeshes=doorTravel===0 ? [] : dressed ? names.map(n=>dressed.getObjectByName(n))
-      .filter((m):m is THREE.Mesh=>m instanceof THREE.Mesh) : fallbackDoors.filter(Boolean);
-    (isGt?gtDoorPreview:doorPreview).update(model,doorMeshes,doorTravel);
+    const selectedCar = state.doorCar ?? 'roadster';
+    const supported = profile && isCar(selectedCar) && CARS[selectedCar].model === doorId;
+    doorTravel = doorMotion.update(!!supported && !showroom && !flying && state.doorsOpen === true,
+      time, reducedMotion || flying || !supported || showroom);
+    const doorMeshes = doorTravel === 0 ? [] : dressed
+      ? profile?.meshes.map(name => dressed.getObjectByName(name))
+        .filter((mesh): mesh is THREE.Mesh => mesh instanceof THREE.Mesh) ?? []
+      : fallbackDoors.filter(Boolean);
+    doorPreviews.get(doorId)?.update(model, doorMeshes, doorTravel);
     const nextEffects=effectsVisible && doorTravel===0;
     if(nextEffects!==displayedEffects){aero.setVisible(nextEffects);displayedEffects=nextEffects;}
     previewDriver.altitude = flying ? 2 : 0;
@@ -167,8 +173,11 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     previewDriver.boosting = sprint.boost;
     previewDriver.nitroTime = sprint.nitro ? 1 : 0;
     look.copy(flying ? flightCenter : carCenter);
-    look.y += hover + (isGt?.05:.35)*doorTravel;
-    const opened = doorTravel>0 ? { x:carHalf.x+(isGt?1.28:.78)*doorTravel, y:carHalf.y+(isGt?.06:.63)*doorTravel,z:carHalf.z } : carHalf;
+    const [doorWidth = 0, doorHeight = 0, doorLook = 0] = profile?.fit.framing ?? [];
+    look.y += hover + doorLook * doorTravel;
+    const opened = doorTravel > 0
+      ? { x: carHalf.x + doorWidth * doorTravel, y: carHalf.y + doorHeight * doorTravel, z: carHalf.z }
+      : carHalf;
     const distance = garageFramedDistance(camera.aspect, state.zoom, flying ? flightHalf : opened, yaw, state.pitch);
     // Zoomed-out views (up to ~44 m, top view) keep the car and trail clear of the fog.
     fog.near = Math.max(24, distance + 8);
@@ -242,7 +251,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   }
 
   function dispose() {
-    doorPreview.dispose();gtDoorPreview.dispose();
+    for (const preview of doorPreviews.values()) preview.dispose();
     // Aero geometry is per-stage, unlike globally shared car-model geometry.
     const released = new Set<THREE.BufferGeometry>();
     const releaseVfx = (geometry: THREE.BufferGeometry) => {

@@ -3,7 +3,7 @@ import { test, captureHooks, widenModelDeadline } from './helpers/gameplay-brows
 import { ciTimeout } from './helpers/ci.js';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 
-test('the first Garage door press works after changing an owned car and after remounting the switch', async ({page,gameplayURL}) => {
+test('every owned car opens on the first Garage door press after a switch', async ({page,gameplayURL}) => {
   test.setTimeout(ciTimeout(95_000));
   await captureHooks(page);
   await widenModelDeadline(page);
@@ -27,7 +27,9 @@ test('the first Garage door press works after changing an owned car and after re
   await select('crimson-gt');
   await openDoorOnce('Vantaire GT right door hinge');
   await select('cyan-widebody-gt');
-  await expect(doors).toHaveCount(0);
+  await openDoorOnce('Cyan GT right door hinge');
+  await select('riftfin-t2');
+  await openDoorOnce('Riftfin T2 right door hinge');
   await select('roadster');
   await openDoorOnce('Roadster right dihedral door');
 });

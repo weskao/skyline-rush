@@ -19,6 +19,7 @@ outputs = {
 label, track, file = outputs[kind]
 code = """
 import { makeLandmark } from './src/world-tour-landmarks.js';
+import { officeFlagBendBasis, OFFICE_FLAG_RATE } from './src/taipei-office-flag.ts';
 import {detailPlan} from './src/world-tour-scene.js';
 import {createSceneryKit,terrainHeight} from './src/world-tour-scenery.js';
 const kind=process.argv[1], meshes={}, parts=[], blocks=new Map(), roots=[];
@@ -46,7 +47,14 @@ for(const {root,zone,prefix} of roots){
         points: [...g.attributes.position.array],
         triangles: g.index ? [...g.index.array] : Array.from({length:g.attributes.position.count},(_,i)=>i),
         color:m.color.toArray(),roughness:m.roughness,metalness:m.metalness,
-        emission:m.emissive.toArray(),strength:m.emissiveIntensity,
+        emission:child.name==='taipei-temple-paper-lantern' ? [.65,.19,.025] : m.emissive.toArray(),
+        strength:child.name==='taipei-temple-paper-lantern' ? .6 : m.emissiveIntensity,
+        ...(kind==='temple' && /^taipei-(swept-eave|temple-paper-lantern)$/.test(child.name)
+          ? {uv:Array.from({length:g.attributes.uv.count},(_,i)=>[g.attributes.uv.getX(i),
+            g.attributes.uv.getY(i)-(child.name==='taipei-temple-paper-lantern'?2:0)])} : {}),
+        ...(kind==='office' && /^taipei-office-flag-(field|canton|sun)$/.test(child.name)
+          ? { flagBend: Array.from({length:g.attributes.position.count},(_,i)=>officeFlagBendBasis(g.attributes.uv.getX(i)-2)),
+              flagRate: OFFICE_FLAG_RATE } : {}),
       };
     }
     parts.push({group:blocks.get(key),name:child.name||prefix,zone,matrix:child.matrixWorld.toArray()});
@@ -72,6 +80,10 @@ for key,spec in data['meshes'].items():
         raise ValueError(f'Blender changed {name}')
     mesh.update()
     assert len(mesh.vertices)==len(verts) and len(mesh.polygons)*3==len(ix)
+    if 'uv' in spec:
+        uv_layer = mesh.uv_layers.new(name='Temple surface')
+        for loop in mesh.loops:
+            uv_layer.data[loop.index].uv = spec['uv'][loop.vertex_index]
     mat = bpy.data.materials.new(name)
     mat.diffuse_color = (*spec['color'],1)
     mat.use_nodes = True
@@ -95,6 +107,18 @@ for i,part in enumerate(data['parts']):
         scene.collection.children.link(zones[zone])
     (zones[zone] if zone else scene.collection).objects.link(obj)
     obj.matrix_world = basis @ transform @ unbasis
+    spec = data['meshes'][str(part['group'])]
+    if 'flagBend' in spec and not obj.data.shape_keys:
+        origin = obj.shape_key_add(name='Reference still')
+        rate = spec['flagRate']
+        for k, name, factor in [(0, 'Wind cosine', 'cos(t)-1'), (1, 'Wind sine', 'sin(t)')]:
+            key = obj.shape_key_add(name=name)
+            key.slider_min = -2
+            for vertex, start, weights in zip(key.data, origin.data, spec['flagBend']):
+                vertex.co.y = start.co.y - weights[k]  # Three Z maps to negative Blender Y.
+            driver = key.driver_add('value').driver
+            phase = f'((frame-1)*{rate}/{scene.render.fps})'
+            driver.expression = factor.replace('(t)', f'({phase})')
 scene['runtime_source'] = ('src/alpine-hillside-structures.ts' if kind == 'alpine-snowbreaks'
                            else 'src/world-tour-landmarks.js')
 scene['runtime_landmark'] = kind

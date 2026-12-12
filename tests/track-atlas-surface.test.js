@@ -51,3 +51,110 @@ test('Canyon shoulder dust can drift or freeze in the existing opaque asphalt pr
  assert.equal(mat.onBeforeCompile,original);
  assert.equal(mat.transparent,false);
 });
+
+test('Canyon rubber wear follows finite ribbon UVs without another material or shader variant',()=>{
+ const mat=new MeshStandardMaterial(), original=mat.onBeforeCompile;
+ setAtlasRoadSurface(mat,'canyon','high',0);
+ const s=shader();mat.onBeforeCompile(s,undefined);
+ const wear=s.uniforms.atlasRoadTireWear, version=mat.version, key=mat.customProgramCacheKey();
+ assert.ok(wear.value>=.20 && wear.value<=.40);
+ assert.match(s.fragmentShader,/atlasWearPhase\s*=\s*vAtlasRoadUV.y\s*\*\s*\.125/);
+ assert.match(s.fragmentShader,/fwidth\(vAtlasRoadUV.x\)/);
+ for(const id of ['aurora','alpine','cosmic','dune-weathered-pavement']){
+  assert.equal(setAtlasRoadSurface(mat,id,'high'),false);
+  assert.equal(wear.value,0);
+  assert.equal(mat.customProgramCacheKey(),key);
+  assert.equal(mat.version,version);
+ }
+ setAtlasRoadSurface(mat,'canyon','medium',-1);
+ assert.ok(wear.value>0,'the wear is static, separate from the dust clock');
+ assert.equal(setAtlasRoadSurface(mat,'canyon','low'),true);
+ assert.equal(mat.onBeforeCompile,original);
+ assert.equal(mat.map,null);
+ assert.equal(mat.transparent,false);
+ mat.dispose();
+});
+
+test('Aurora black ice follows both actual ice sectors across UV rebases in the opaque road pass',()=>{
+ const mat=new MeshStandardMaterial();
+ setAtlasRoadSurface(mat,'aurora','high',-1,1524);
+ const s=shader();mat.onBeforeCompile(s,undefined);
+ const base=s.uniforms.atlasRoadIceOrigin.value;
+ assert.deepEqual(base.toArray(),[0,1]);
+ const ranges=s.uniforms.atlasRoadIceRanges.value.toArray();
+ assert.deepEqual(ranges,[900,1680,7760,8550]);
+ const version=mat.version;
+ assert.equal(setAtlasRoadSurface(mat,'aurora','high',-1,1548),false);
+ assert.deepEqual(base.toArray(),[1536,1]);
+ assert.equal(mat.version,version);
+ assert.match(s.fragmentShader,/vAtlasRoadUV.y\s*\*\s*24\.0*\s*\+\s*atlasRoadIceOrigin.x/);
+ assert.match(s.fragmentShader,/roughnessFactor\s*=\s*mix\([^;]*atlasBlackIce/);
+ assert.match(s.fragmentShader,/diffuseColor.rgb[^;]*atlasBlackIce/);
+ setAtlasRoadSurface(mat,'aurora','high');
+ assert.equal(base.y,0);
+ setAtlasRoadSurface(mat,'canyon','high',2,1548);
+ assert.equal(base.y,0);
+ assert.equal(mat.transparent,false);
+ assert.equal(mat.map,null);
+ mat.dispose();
+});
+
+test('orbital pavement borrows a violet edge sheen without a second pass or texture',()=>{
+ const mat=new MeshStandardMaterial(), original=mat.onBeforeCompile;
+ setAtlasRoadSurface(mat,'cosmic','high');
+ const s=shader();mat.onBeforeCompile(s,undefined);
+ const sheen=s.uniforms.atlasOrbitalSheen, version=mat.version;
+ assert.ok(sheen?.value>0.1);
+ assert.match(s.fragmentShader,/fract\(vAtlasRoadUV.y\s*\*\s*2\.\)/);
+ assert.match(s.fragmentShader,/diffuseColor.rgb[^;]*atlasOrbitalSheen/);
+ assert.equal(setAtlasRoadSurface(mat,'taipei','medium'),false);
+ assert.equal(sheen.value,0);
+ assert.equal(setAtlasRoadSurface(mat,'cosmic','medium'),false);
+ assert.ok(sheen.value>0.1);
+ assert.equal(mat.version,version);
+ assert.equal(setAtlasRoadSurface(mat,'cosmic','low'),true);
+ assert.equal(mat.onBeforeCompile,original);
+ assert.equal(mat.transparent,false);
+ assert.equal(mat.map,null);
+ mat.dispose();
+});
+
+test('Aurora ice has static, distance-filtered longitudinal scratches inside its glazed sectors only',()=>{
+ const mat=new MeshStandardMaterial();
+ assert.equal(setAtlasRoadSurface(mat,'aurora','medium',-1,1120),true);
+ const s=shader();mat.onBeforeCompile(s,undefined);
+ const fragment=s.fragmentShader;
+ assert.match(fragment,/atlasIceScratch\s*=\s*atlasBlackIce\s*\*/);
+ assert.match(fragment,/fwidth\(iceScratchCell\)/);
+ assert.match(fragment,/iceScratchCell\s*=.*atlasUV\.x/);
+ assert.match(fragment,/iceScratchLength\s*=.*station/);
+ assert.match(fragment,/roughnessFactor[^;]*atlasIceScratch/);
+ assert.doesNotMatch(fragment.match(/if \(atlasRoadIceOrigin[\s\S]+?(?=if \(atlasOrbitalSheen)/)?.[0]??'',/atlasRoadDustClock/);
+ assert.equal(setAtlasRoadSurface(mat,'aurora','low',-1,1120),true);
+ assert.equal(mat.map,null);
+ assert.equal(mat.transparent,false);
+ mat.dispose();
+});
+
+test('Aurora asphalt shows short alternating amber glints aligned with world-space roadside reflectors',()=>{
+ const mat=new MeshStandardMaterial();
+ try{
+  const s=shader();
+  s.fragmentShader+='\n#include <emissivemap_fragment>';
+  setAtlasRoadSurface(mat,'aurora','high',-1,1499);
+  mat.onBeforeCompile(s,undefined);
+  const origin=s.uniforms.atlasRoadIceOrigin.value,key=mat.customProgramCacheKey();
+  assert.match(s.fragmentShader,/atlasReflectorBay\s*=\s*floor\(station\s*\/\s*60\.0{1,2}\s*\+\s*\.5\)/);
+  assert.match(s.fragmentShader,/mod\(atlasReflectorBay,\s*2\.\)/);
+  assert.match(s.fragmentShader,/totalEmissiveRadiance[^;]*atlasRoadAmber/);
+  assert.match(s.fragmentShader,/atlasRoadAmber\s*=[^;]*atlasBlackIce/);
+  assert.equal(setAtlasRoadSurface(mat,'aurora','high',-1,1550),false);
+  assert.equal(mat.customProgramCacheKey(),key);
+  assert.deepEqual(origin.toArray(),[1536,1],'absolute placement survives the 1536 m rebase');
+  setAtlasRoadSurface(mat,'aurora','high',-1,NaN);
+  assert.equal(origin.y,0,'manually selected weather keeps the original surface');
+  setAtlasRoadSurface(mat,'aurora','low',-1,1550);
+  assert.equal(mat.map,null);
+  assert.equal(mat.transparent,false);
+ }finally{mat.dispose();}
+});

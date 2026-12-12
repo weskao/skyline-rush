@@ -1,16 +1,53 @@
 """Skyline Rush Cyan Widebody GT — original reference-driven Blender model.
 Game axes are X right, Y up, +Z rear; Blender maps them to X, -Z, Y.
 Run: blender -b --factory-startup --python build.py -- OUTPUT_DIRECTORY
+Garage doors: the game cuts each leaf from `body`, `glass_canopy` and the carbon/accent batches with the planes in
+door-fit.json (src/roadster-doors.ts); `door_handle_l/r` carry each side's shut lines (front, rear, sill, ray-cast onto
+the paint) and a flush pull, all inside the leaf. The B pillar follows the rear shut plane; the mirrors sit ahead of it.
 """
-import bpy, math, sys
+import bpy, json, math, sys
 from pathlib import Path
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 OUT = Path(sys.argv[sys.argv.index("--")+1]) if "--" in sys.argv else Path(__file__).parent
 OUT.mkdir(parents=True, exist_ok=True)
 ID = "cyan-widebody-gt"
+DOOR = json.loads((Path(__file__).parent/"door-fit.json").read_text())
+INSET, HALF, LIFT, STEP = .02, .003, .003, .02      # shut line: 2 cm inside the leaf, 6 mm wide, 3 mm proud, every 2 cm
+PULL = (.18, .33, .74, .80)                          # flush pull: z0, z1, y0, y1, inside the rear shut line at that height
 
 def xyz(p): return (p[0], -p[2], p[1])
+def front_z(y): return DOOR["frontZ"]+DOOR["frontSlope"]*(y-DOOR["sillY"])
+def rear_z(y): return DOOR["rearZ"]-DOOR["rearSlope"]*(y-DOOR["sillY"])
+
+def skin(tree, side, y, z):
+    """The paint flank at game (y, z), seen from outside along x and lifted off it; None where the flank ends."""
+    hit=tree.ray_cast(Vector((side*1.6,-z,y)),Vector((-side,0,0)))
+    if hit[0] is None or side*hit[0].x<.4 or side*hit[1].x<.2: return None
+    p=hit[0]+hit[1].normalized()*LIFT
+    return Vector((p.x,p.z,-p.y)), Vector((hit[1].x,hit[1].z,-hit[1].y)).normalized()
+
+def door_trim(tree, side):
+    """Game-frame verts and quads: three shut-line ribbons that follow the flank, and a pull patch."""
+    sill=DOOR["sillY"]+INSET; lines=[]
+    for edge in (lambda y: front_z(y)+INSET, lambda y: rear_z(y)-INSET):
+        line=[]; y=sill
+        while (h:=skin(tree,side,y,edge(y))): line.append(h); y+=STEP
+        lines.append(line)
+    z0,z1=front_z(sill)+INSET,rear_z(sill)-INSET
+    lines.append([h for i in range(int((z1-z0)/STEP)+1) if (h:=skin(tree,side,sill,z0+i*STEP))])
+    verts,faces=[],[]
+    for line in lines:
+        for i,(p,n) in enumerate(line):
+            a,b=line[max(i-1,0)][0],line[min(i+1,len(line)-1)][0]
+            across=n.cross(b-a).normalized()*HALF; verts+=[tuple(p+across),tuple(p-across)]
+            if i: k=len(verts); faces.append((k-4,k-3,k-1,k-2))
+    a,b,c,d=PULL; grid=[[skin(tree,side,c+(d-c)*r/2,a+(b-a)*q/8) for q in range(9)] for r in range(3)]
+    assert all(grid[r][q] for r in range(3) for q in range(9)), "the pull must lie on the paint"
+    base=len(verts); verts+=[tuple(h[0]) for row in grid for h in row]
+    faces+=[(base+r*9+q,base+r*9+q+1,base+(r+1)*9+q+1,base+(r+1)*9+q) for r in range(2) for q in range(8)]
+    return verts,faces
 
 def mat(name, rgba, metal=0, rough=.4, emission=0):
     m=bpy.data.materials.new("cyan_gt_"+name); m.use_nodes=True
@@ -112,6 +149,7 @@ def build(low=False):
             cut=bpy.context.object; mod=body.modifiers.new("Wheel well","BOOLEAN"); mod.object=cut; mod.operation="DIFFERENCE"
             bpy.context.view_layer.objects.active=body; bpy.ops.object.modifier_apply(modifier=mod.name); bpy.data.objects.remove(cut,do_unlink=True)
     body.data.set_sharp_from_angle(angle=math.radians(48))
+    tree=BVHTree.FromObject(body,bpy.context.evaluated_depsgraph_get())   # the cut paint, at the origin
     # The rounded coupe greenhouse, contrasting smoked windows and metallic roof.
     cabin_sections=[(-1.02,.72,.91,.99),(-.58,.78,.91,1.48),(-.23,.75,.94,1.60),(.35,.76,.95,1.61),(.76,.75,.93,1.50),(1.28,.70,.95,1.05)]
     cabin_rings=[]
@@ -127,7 +165,7 @@ def build(low=False):
         x=side
         for name, points in [
             ("a",[(x*.73,.94,-1.03),(x*.81,.94,-.94),(x*.58,1.46,-.56),(x*.52,1.49,-.59)]),
-            ("b",[(x*.775,.95,.14),(x*.775,.95,.22),(x*.554,1.58,.22),(x*.554,1.58,.14)]),
+            ("b",[(x*.775,.95,rear_z(.95)+.005),(x*.775,.95,rear_z(.95)+.085),(x*.554,1.58,rear_z(1.58)+.085),(x*.554,1.58,rear_z(1.58)+.005)]),
             ("c",[(x*.75,.97,1.24),(x*.68,.97,1.28),(x*.51,1.49,.74),(x*.58,1.49,.75)])]:
             strip("pillar_"+name+str(side),points,paint,thick=.016)
         strip("window_belt_"+str(side),[(x*.73,.96,-1.02),(x*.79,.96,-.6),(x*.79,.98,.65),(x*.72,.99,1.20),(x*.70,1.02,1.20),(x*.77,1.01,.60),(x*.77,.99,-.59),(x*.71,.99,-1.02)],carbon)
@@ -147,12 +185,13 @@ def build(low=False):
         box("cyan_sill_"+side,(s*1.215,.247,.02),(.025,.025,2.66),accent,bevel=.006)
         strip("door_flash_"+side,[(s*1.065,.49,-.56),(s*1.04,.63,.22),(s*1.09,.65,.66),(s*1.09,.53,.66)],accent)
         box("side_intake_"+side,(s*1.10,.61,-.84),(.055,.34,.26),dark)
-        box("mirror_"+side,(s*.94,1.16,-.63),(.27,.13,.24),carbon)
-        box("mirror_edge_"+side,(s*1.067,1.16,-.63),(.018,.086,.20),accent)
+        box("mirror_"+side,(s*.94,1.16,-.80),(.27,.13,.24),carbon)
+        box("mirror_edge_"+side,(s*1.067,1.16,-.80),(.018,.086,.20),accent)
         for i in range(3):
             box("fender_louvre_"+side+str(i),(s*.93,1.008,1.10+i*.115),(.23,.018,.055),dark,bevel=.008)
             box("hood_louvre_"+side+str(i),(s*.88,.951,-1.86+i*.10),(.22,.018,.05),dark,bevel=.008)
-        box("door_handle_"+side,(s*1.05,.79,.46),(.035,.045,.17),carbon,bevel=.01)
+        verts,faces=door_trim(tree,s)
+        mesh("door_handle_"+side,verts,faces,dark)
         box("front_headlamp_"+side,(s*.72,.75,-2.34),(.41,.085,.06),white,bevel=.025)
         box("front_intake_"+side,(s*.68,.39,-2.35),(.58,.23,.045),dark,bevel=.028)
         box("rear_intake_"+side,(s*.76,.40,2.36),(.77,.32,.065),carbon,bevel=.035)
@@ -208,7 +247,7 @@ def build(low=False):
         p=pivot("lift_fan_%02d"%i,(x,.19,z),fans)
         disk("lift_rotor_%02d"%i,.13,.02,metal,(0,0,0),p,"y")
     # Batch static sibling meshes by material, preserving contract and lamp node names.
-    keep=("body","glass_canopy","roof","tail_ring_")
+    keep=("body","glass_canopy","roof","tail_ring_","door_handle_")
     groups={}
     for o in list(bpy.context.scene.objects):
         if o.type=="MESH" and not o.name.startswith(keep):

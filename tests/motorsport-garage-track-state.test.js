@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
-import { effectScope, ref, watch } from 'vue';
+import { effectScope, watch } from 'vue';
 import { defaultGarageCamera, dragGarageCamera, garageSectionCamera } from '../src/garage-camera.ts';
+import { followGarageEffect } from '../src/garage-effect-camera.ts';
+import { garageSectionView } from '../src/garage-view-state.ts';
 import { setAttributeIfChanged, setHiddenIfChanged } from '../src/hud-dom.ts';
 
 function source(path, start, end) {
@@ -66,7 +68,9 @@ for (const category of ['store', 'collection']) test('Garage reopens ' + categor
 
 test('Garage repeated category does not reset a manually adjusted Studio camera', () => {
   const scope = effectScope();
-  const section = ref('paints'), catalog = { value: { scrollTop: 123 } };
+  const section = garageSectionView, initialSection = section.value;
+  const catalog = { value: { scrollTop: 123 } };
+  section.value = 'paints';
   const screen = { open: true }, studio = { page: 'studio' };
   const adjusted = dragGarageCamera(defaultGarageCamera(), 75, 15);
   let applied = 0;
@@ -75,10 +79,10 @@ test('Garage repeated category does not reset a manually adjusted Studio camera'
     (section, catalog, { value: null }, false);
   try {
     const camera = scope.run(() => new Function('watch', 'garageSectionView', 'garageScreen', 'garageStudioView',
-      'garageSectionCamera', 'initial', 'onApply',
+      'garageSectionCamera', 'followGarageEffect', 'initial', 'onApply',
       'let camera = initial; function setCamera(next) { camera = next; onApply(); }\n' +
-      source('garage-ui.ts', '  function followSection()', '  function equipPaint') + '\nreturn () => camera;')
-      (watch, section, screen, studio, garageSectionCamera, adjusted, () => applied++));
+      source('garage-ui.ts', '  function followSection(', '  function equipPaint') + '\nreturn () => camera;')
+      (watch, section, screen, studio, garageSectionCamera, followGarageEffect, adjusted, () => applied++));
     selectSection('paints');
     assert.equal(camera(), adjusted);
     assert.equal(applied, 0);
@@ -102,6 +106,7 @@ test('Garage repeated category does not reset a manually adjusted Studio camera'
     assert.equal(camera(), effectsCamera);
   } finally {
     scope.stop();
+    section.value = initialSection;
   }
 });
 
