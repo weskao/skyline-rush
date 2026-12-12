@@ -31,25 +31,30 @@ assert len(train) == 3 and len({car.data for car in train}) == 1
 assert {car["race_station_m"] for car in train} == {3908,3924,3940}
 assert all("AtlasColor" in car.data.color_attributes for car in train)
 roofs = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-hut-roofs.blend"]
-rocks = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-uphill-rocks.blend"]
-previous = [obj for obj in parts if obj not in slopes and obj not in train and obj not in roofs and obj not in rocks]
-rock_tool = run_path(str(Path(__file__).with_name("build-runtime-uphill-rocks.py")))
-rock_data = rock_tool["extract"]()
-assert len(rocks) == len(rock_data["rows"]) == 52 and len({obj.data for obj in rocks}) == 2
-rock_rows = {(row["station"],row["i"]):row for row in rock_data["rows"]}
-assert {(o["race_station_m"],o["rock_part"]) for o in rocks} == rock_rows.keys()
-for obj in rocks:
-    row = rock_rows[(obj["race_station_m"],obj["rock_part"])]
-    assert obj["road_side"] == row["side"]
-    m = rock_tool["matrix_for"](row["m"])
-    assert max(abs(a-b) for p,q in zip(obj.matrix_world,m) for a,b in zip(p,q)) < .001
-    shape = rock_data["parts"][row["role"]]
-    assert len(obj.data.vertices)*3 == len(shape["p"])
-    for i,v in enumerate(obj.data.vertices):
-        x,y,z = shape["p"][3*i:3*i+3]
-        assert max(abs(a-b) for a,b in zip(v.co,(x,-z,y))) < .00001
-    assert all(tuple(f.vertices)==tuple(shape["f"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
-    assert max(abs(a-b) for a,b in zip(obj.data.materials[0].diffuse_color[:3],shape["color"])) < .00001
+
+def verify_linked_props(archive, builder, part_key, count):
+    objects = [obj for obj in parts if obj.get("source_file") == archive]
+    tool = run_path(str(Path(__file__).with_name(builder)))
+    data = tool["extract"]()
+    assert len(objects) == len(data["rows"]) == count and len({obj.data for obj in objects}) == 2
+    rows = {(row["station"],row["side"],row["i"]):row for row in data["rows"]}
+    assert {(obj["race_station_m"],obj["road_side"],obj[part_key]) for obj in objects} == rows.keys()
+    for obj in objects:
+        row = rows[(obj["race_station_m"],obj["road_side"],obj[part_key])]
+        expected = tool["matrix_for"](row["m"])
+        assert max(abs(a-b) for p,q in zip(obj.matrix_world,expected) for a,b in zip(p,q)) < .001
+        shape = data["parts"][row["role"]]
+        assert len(obj.data.vertices)*3 == len(shape["p"])
+        for i,v in enumerate(obj.data.vertices):
+            x,y,z = shape["p"][3*i:3*i+3]
+            assert max(abs(a-b) for a,b in zip(v.co,(x,-z,y))) < .00001
+        assert all(tuple(f.vertices)==tuple(shape["f"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
+        assert max(abs(a-b) for a,b in zip(obj.data.materials[0].diffuse_color[:3],shape["color"])) < .00001
+    return objects
+
+rocks = verify_linked_props("alpine-runtime-uphill-rocks.blend","build-runtime-uphill-rocks.py","rock_part",80)
+pines = verify_linked_props("alpine-runtime-pine-footings.blend","build-runtime-pine-footings.py","pine_part",444)
+previous = [obj for obj in parts if obj not in slopes and obj not in train and obj not in roofs and obj not in rocks and obj not in pines]
 assert len(previous) == 298 and len({obj.data for obj in previous}) == 112
 assert len(slopes) == 176 and len({obj.data for obj in slopes}) == 176
 for side in ("L","R"):
@@ -125,4 +130,4 @@ for i,vertex in enumerate(mesh.vertices):
     x,y,z=roof_data["p"][3*i:3*i+3]
     assert max(abs(a-b) for a,b in zip(vertex.co,(x,-z,y)))<.00001
 assert not bpy.data.libraries
-print(f"{len(parts)} Alpine placements, including {len(roofs)} slate gables and {len(rocks)} granite parts; route and flight guide unchanged.")
+print(f"{len(parts)} Alpine placements, including {len(roofs)} slate gables, {len(rocks)} granite parts, and {len(pines)} pine parts; route and flight guide unchanged.")

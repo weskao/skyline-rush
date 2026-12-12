@@ -9,13 +9,14 @@ from mathutils import Matrix
 HERE = Path(__file__).resolve().parent
 SOURCE = """
 import {detailPlan} from './src/world-tour-scene.js';
+import {solidParts} from './src/world-tour-solid-parts.js';
 import {isAlpineSeatedRockFrontage} from './src/alpine-hillside-structures.ts';
 import {createSceneryKit,terrainHeight} from './src/world-tour-scenery.js';
 const id='alpine', kit=createSceneryKit(), parts={},rows=[];
 try{
-  for(const chunk of [7,8,9,10,11,71,72,83]){
+  for(let chunk=0;chunk<=85;chunk++){
     for(const item of detailPlan(id,chunk,'high',true,true)){
-      if(item.kind!=='rock-cut'||!isAlpineSeatedRockFrontage(item.distance,item.side))continue;
+      if(item.kind!=='rock-cut'||solidParts(id,item).length||!isAlpineSeatedRockFrontage(item.distance,item.side))continue;
       const g=kit.build(id,item.kind,item.size,true);
       kit.place(g,id,item.distance,item.side*item.offset,terrainHeight(id,item.distance,item.side,item.offset),true);
       g.updateMatrixWorld(true);
@@ -63,12 +64,12 @@ def build():
         mesh.materials.append(material)
         meshes[role] = mesh
     for row in data["rows"]:
-        label = "Uphill rock" if row["station"] < 2000 else "Descent rock"
+        label = "Uphill rock" if row["station"] < 3300 else "Descent rock"
         obj = bpy.data.objects.new(f"{label} · {row['station']:.3f} m · part {row['i']}", meshes[row["role"]])
         obj["race_station_m"],obj["road_side"],obj["rock_part"]=row["station"],row["side"],row["i"]
         scene.collection.objects.link(obj)
         obj.matrix_world=matrix_for(row["m"])
-    assert len(data["rows"]) == 52 and len(meshes) == 2
+    assert len(data["rows"]) == 80 and len(meshes) == 2
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE/"alpine-runtime-uphill-rocks.blend"),compress=True)
 

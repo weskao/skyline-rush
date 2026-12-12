@@ -10,10 +10,12 @@ const FOUNDATION: Readonly<Record<string, readonly number[]>> = {
 const slopeHeight = (station: number, side: number, offset: number) =>
   terrainHeight('alpine',station,side,offset) ?? 0;
 
-function alpineFoundationFloor(base:Object3D,station:number,lateral:number,rise:number,scale:number,signal:boolean) {
+function alpineFoundationFloor(base:Object3D,station:number,lateral:number,rise:number,scale:number,signal:boolean,roundFoot=false) {
     const side=Math.sign(lateral);
     let ground = rise + .65;
-    for (const x of [-.5,.5]) for (const z of [-.5,0,.5]) {
+    // Box meshes cover ±.5, but the shared cylinder trunk has unit radius.
+    const edge=roundFoot?1.12:.5;
+    for (const x of [-edge,edge]) for (const z of [-edge,0,edge]) {
       const cross = Math.abs(lateral+(base.position.x+x*base.scale.x)*scale);
       const along = station-(base.position.z+z*base.scale.z)*scale;
       ground = Math.min(ground,slopeHeight(along,side,cross));
@@ -66,7 +68,8 @@ export function fitAlpineHillside(group: Group, station: number, lateral: number
   for(const index of anchors){
     const base=group.children[index];
     if(!base)continue;
-    const floor=alpineFoundationFloor(base,station,lateral,rise,scale,group.name==='signal');
+    const floor=alpineFoundationFloor(base,station,lateral,rise,scale,group.name==='signal',
+      finite&&group.name==='pine'&&group.userData.alpinePineRim===true);
     const top = base.position.y+base.scale.y/2;
     base.position.y = (floor+top)/2;
     base.scale.y = top-floor;
@@ -82,10 +85,15 @@ const ROCK_FRONTAGE_SPOTS = new Map<number,number>([
   [8623,-1],[8691,-1],[9976,-1],[10027,-1],
 ]);
 
-/** Includes the original granite cut where its plinth projects beyond the finish slope. */
+// These existing non-solid cuts are visible in the uphill and ridge review.
+const EXPOSED_NATURAL_ROCKS = new Map<number,number>([
+  [2298,1],[2327,1],[2380,-1],[2451,1],
+  [8504,1],[8656,1],[8686,1],[10004,-1],
+]);
+
 export function isAlpineSeatedRockFrontage(station:number,side:number){
   const metre=Math.round(station);
-  return ROCK_FRONTAGE_SPOTS.get(metre)===side||(metre===10004&&side===-1);
+  return ROCK_FRONTAGE_SPOTS.get(metre)===side||EXPOSED_NATURAL_ROCKS.get(metre)===side;
 }
 
 export function useAlpineRockFrontages<T extends Slot>(items:T[],solid:(item:T)=>boolean){

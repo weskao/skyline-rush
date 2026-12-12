@@ -16,6 +16,7 @@ import { styleAlpineTerrain } from './alpine-granite-terrain.ts';
 import { fitCoastalFoundations } from './coastal-foundations.ts';
 import { COASTAL_OUTER_BANK, anchorCoastalWaterDetail } from './coastal-waterline.ts';
 import { alpineHutRoof } from './alpine-hut-roof.ts';
+import { buildAlpinePine } from './alpine-pine.ts';
 import { alpineChuteScenery, alpineRackScenery, fitAlpineHillside } from './alpine-hillside-structures.ts';
 import { createCosmicDockingRail } from './cosmic-docking-rail.ts';
 import { styleCosmicHabitat } from './cosmic-habitat-material.ts';
@@ -213,9 +214,7 @@ export function createSceneryKit() {
       for(let x=-15;x<=15;x+=6)B(g,'#465977',x,7,3.7,4,3,.2);
       B(g,'#af6154',0,2,3.6,38,.7,.3);
     },
-    pine(g){R(g,'#554b3c',0,5,0,1.4,10);
-      for(const [y,r,h] of [[9,5,11],[14,4,10],[18,3.1,9]])P(g,'#35574b',0,y,0,r,h);
-    },
+    pine:buildAlpinePine(R,P),
     'rock-cut'(g,facets=false,size=1){
       for(const [i,[x,r,h]] of [[-6,8,18],[0,10,24],[6,7,14]].entries()){
         if(!facets) S(g,'#6d7168',x,h*.5,0,r);
