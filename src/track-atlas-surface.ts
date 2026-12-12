@@ -207,10 +207,12 @@ if (atlasOrbitalSheen > 0.) {
       // Broken reflection ribbons sit under the outer fixtures, not on
       // the center line. Fixed phase aligns with the same 24 m roof bays.
       float reflectionFlank=abs(vAtlasRoadUV.x-.5);
-      float reflectionLength=(1.-smoothstep(2.5,10.7+hyperdriveAA,hyperdriveBay))
+      // A soft residual tail joins the long strokes without brightening the
+      // center lane. The highest reflection still sits under each roof rib.
+      float reflectionLength=(.11+.89*(1.-smoothstep(3.6,11.8+hyperdriveAA,hyperdriveBay)))
         * (1.-smoothstep(.8,2.,hyperdriveAA));
-      float reflectionRibbon=max(1.-smoothstep(.010,.048,abs(reflectionFlank-.284)),
-        .78*(1.-smoothstep(.013,.046,abs(reflectionFlank-.400))));
+      float reflectionRibbon=max(1.-smoothstep(.016,.064,abs(reflectionFlank-.284)),
+        .78*(1.-smoothstep(.016,.058,abs(reflectionFlank-.400))));
       orbitalReflection=hyperdriveInside*reflectionLength*reflectionRibbon*(1.-.75*orbitalPlateJoint);
       diffuseColor.rgb+=vec3(.113,.057,.184)*orbitalReflection;
       orbitalPlateGloss+=.16*orbitalReflection;
@@ -317,7 +319,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v17';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v18';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;
