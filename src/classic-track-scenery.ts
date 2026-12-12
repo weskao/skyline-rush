@@ -13,7 +13,7 @@ import { createCanyonBridgeScenery } from './canyon-bridge-scenery.ts';
 import { createCanyonRunoff } from './canyon-runoff.ts';
 import { createCanyonFinishShelf } from './canyon-finish-shelf.ts';
 import { createCanyonChevrons } from './canyon-chevrons.ts';
-import { canyonCutAttitude, canyonEntryAt, canyonMesaAt } from './canyon-mesa-scenery.ts';
+import { canyonEntryAt, canyonMesaAt } from './canyon-mesa-scenery.ts';
 import type { CanyonBackdrop } from './canyon-ravine.ts';
 
 // Thematic roadside meshes positioned outside the driveable corridor.
@@ -233,7 +233,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
     kits[id] = { group, meshes, slots: Array(TOTAL).fill(NaN), previousQuality: null, previousFirst: null };
   }
   const lakeRail=createAuroraLakeRail(scene);
-  const place = (id: Theme, route: ClassicRoad, index: number, distance: number, finite: boolean, companion?: AuroraFirCompanion, detailCut=false): void => {
+  const place = (id: Theme, route: ClassicRoad, index: number, distance: number, finite: boolean, companion?: AuroraFirCompanion): void => {
     const authored = id==='aurora' && finite && Boolean(route.elevation);
     // Authored firs outside the sampled lake/bend bands still belong to an absolute world station.
     const seed = authored ? Math.abs(Math.round(distance/STEP)) : index;
@@ -305,14 +305,11 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       const dressing = route.elevation ? canyonMesaAt(distance) ?? canyonEntryAt(distance) : undefined;
       const rockLane = dressing?.offset ?? lane, rockSide = Math.sign(rockLane);
       const [bx,bz] = dressing ? route.point(distance,rockLane) : [x,z];
-      const cut=detailCut&&route.elevation ? canyonCutAttitude(distance,rockLane) : undefined;
-      const height = (dressing?.height ?? (21 + index % 5 * 6))*(cut?.crown??1), floor = dressing?.base ?? -1;
+      const height = dressing?.height ?? (21 + index % 5 * 6), floor = dressing?.base ?? -1;
       const width = dressing?.width ?? (26 + index % 3 * 6), depth = dressing?.depth ?? 35;
-      if(cut)rotation.setFromAxisAngle(UP,-route.heading(distance)+cut.yaw).multiply(tilt.setFromAxisAngle(LOCAL_RIGHT,cut.pitch));
       placeMesh(body, index, bx, height / 2 + floor, bz, width, height, depth);
-      if(cut)rotation.setFromAxisAngle(UP,-route.heading(distance)-cut.yaw*.8);
       const [fx, fz] = route.point(distance, rockLane - rockSide * 5);
-      placeMesh(trim, index, fx, height * .18 + floor, fz, width * .72, height * .36, depth * (26/35) * (cut?.toe??1));
+      placeMesh(trim, index, fx, height * .18 + floor, fz, width * .72, height * .36, depth * (26/35));
       const [rx, rz] = route.point(distance, rockLane + rockSide * 8);
       placeMesh(accent, index, rx, height * .34 + floor, rz, width * .75, height * .68, depth * (29/35));
     } else {
@@ -345,7 +342,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       // The ring capacity must match the VISIBLE tier. Cycling all 24 slots
       // while drawing only 8 leaves low-tier players staring at empty gaps.
       const rebuild = route !== kit.route || kit.previousQuality !== quality
-        || (id !== 'neon' && kit.previousFinite !== finite)
+        || (id === 'aurora' && kit.previousFinite !== finite)
         || (kit.previousFirst !== null && first < kit.previousFirst);
       if(id==='aurora' && rebuild) {
         // Keep the stock low-quality and endless palette. Expose bark beneath authored snow crowns.
@@ -356,7 +353,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       for (let i = 0; i < active; i++) {
         let d = rebuild ? first + i * STEP : kit.slots[i];
         if (d < first) d += Math.ceil((first - d) / (active * STEP)) * active * STEP;
-        if (rebuild || d !== kit.slots[i]) { kit.slots[i] = d; place(id, route, i, d, finite, undefined, id==='canyon'&&finite&&quality!=='low'); moved = true; }
+        if (rebuild || d !== kit.slots[i]) { kit.slots[i] = d; place(id, route, i, d, finite); moved = true; }
       }
       kit.route = route;
       kit.previousFirst = first;

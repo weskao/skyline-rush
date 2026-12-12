@@ -59,9 +59,8 @@ for(let distance=+start;distance<+end;distance+=isCliff ? 75 : isRunoff ? CANYON
     slots=[(distance-+start)/CANYON_RUNOFF_STEP];
   }else{
     // Rebuild the classic ring at this station so index 2 is stable.
-    // Entry cuts keep a separate pose for the Low tier. Export the detailed race field.
-    scenery.update(id,route,distance,preset==='canyon-entry'?'low':'medium');
-    scenery.update(id,route,distance,preset==='canyon-entry'?'high':'low');
+    scenery.update(id,route,distance,'medium');
+    scenery.update(id,route,distance,'low');
   }
   for(const item of pieces) for(const [side,slot] of slots.entries()){
     children[item.index].getMatrixAt(slot,temp);

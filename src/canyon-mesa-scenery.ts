@@ -21,18 +21,3 @@ export function canyonEntryAt(distance:number) {
     ? {offset:-35-(bay%3)*4,height:13+layer*19,base:-7-layer*.9,width:16+layer*10,depth:rockCut?67+layer*10:24+layer*14}
     : {offset:58+(bay%3)*8,height:5+layer*8,base:-7-layer*.9,width:15+layer*12,depth:18+layer*11};
 }
-
-const INLAND_CUTS = [[480,1380],[1740,2700]] as const;
-
-/** Break the inland slab silhouette, fading into the fixed existing rock layout at each cut's lips. */
-export function canyonCutAttitude(distance:number, lane:number) {
-  if(lane>=0||!Number.isFinite(distance))return undefined;
-  const span=INLAND_CUTS.find(([from,to])=>distance>=from&&distance<=to);
-  if(!span)return undefined;
-  const progress=Math.min(1,(distance-span[0])/150,(span[1]-distance)/150);
-  const weight=progress*progress*(3-2*progress);
-  if(weight===0)return undefined;
-  const bay=distance/60;
-  return { yaw:weight*.13*Math.sin(bay*2.399963), pitch:weight*.105*Math.cos(bay*1.173),
-    crown:1+weight*(.13*Math.sin(bay*1.67)-.035), toe:1+weight*.18*Math.cos(bay*2.04) };
-}
