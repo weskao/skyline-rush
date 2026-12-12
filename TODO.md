@@ -1,3 +1,11 @@
+# BOOST 與 Nitro HUD 色澤與動畫（2026-12-12）
+
+- [x] 使用 BOOST 按鈕色系提亮橘色填充，Nitro 三段使用按鈕的金色。補充能量時，掃光只經過已填充區。保留原有佈局、低量提示與減少動態設定。
+- [x] `node --test tests/sprint-color-tokens.test.js` 在 `c0e7b65c` 的兩個新增案例呈 RED。
+- [x] HUD、按鈕色彩、動畫與模組大小的指定單元測試 24 項通過，並完成正式建置。
+- [x] Chrome 實際遊戲通過桌機、手機直向／橫向、平板和模擬摺疊螢幕五項案例，含減少動態、關閉特效、強制色彩及摺疊後的進度條位置。
+- [ ] 完整 `make verify`、GitHub `quality-gate` 與實體裝置驗收。
+
 # 移除失效的「護欄輔助」設定（2026-12-11，`refactor/remove-rail-assist`）
 
 - [x] v0.33.0 操控（`player-lateral.js`）不讀取 `railAssist`，Settings 開關已無作用。移除設定欄位、輸入旗標、面板勾選框與 en／zh-TW 文案；舊存檔中的值會被丟棄。
