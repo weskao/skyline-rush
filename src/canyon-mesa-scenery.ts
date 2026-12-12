@@ -23,3 +23,13 @@ export function canyonEntryAt(distance:number) {
     ? {offset:-35-(bay%3)*4,height:13+layer*19,base:-7-layer*.9,width:16+layer*10,depth:rockCut?67+layer*10:24+layer*14}
     : {offset:58+(bay%3)*8,height:5+layer*8,base:-7-layer*.9,width:15+layer*12,depth:18+layer*11};
 }
+
+/** Off-road talus shelves after the broken crossing; preserve the gap itself. */
+export function canyonLandingApronAt(distance:number) {
+  if(!Number.isFinite(distance)||distance<4260||distance>5100)return undefined;
+  const bay=Math.floor((distance-4260)/60);
+  const band=.5+.5*Math.sin(bay*1.41)*Math.cos(bay*.77);
+  return bay%2===0
+    ? {offset:68+(bay%5)*4,height:8+band*7,base:-1,width:23+band*8,depth:37+band*12}
+    : {offset:-48-(bay%4)*4,height:18+band*16,base:-1,width:24+band*7,depth:29+band*12};
+}

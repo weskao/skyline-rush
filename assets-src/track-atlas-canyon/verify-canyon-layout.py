@@ -1,9 +1,12 @@
 """Run with Blender after rebuilding the position-accurate design scene."""
 from bisect import bisect_left, bisect_right
+import json
+from subprocess import run
 from pathlib import Path
 from runpy import run_path
 
 import bpy
+from mathutils import Matrix
 
 here = Path(__file__).resolve().parent
 bpy.ops.wm.open_mainfile(filepath=str(here / "canyon-route-layout.blend"))
@@ -41,7 +44,7 @@ assert (deck["from_m"], deck["to_m"]) == (5300, 5800)
 assert abs((deck.data.vertices[1].co - deck.data.vertices[0].co).length - 6) < .001
 assert sorted(obj["race_station_m"] for obj in scene.objects if obj.get("atlas_kind") == "station") == [0, 3400, 5200, 7550]
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 763 and len({obj.data for obj in parts}) == 12
+assert len(parts) == 808 and len({obj.data for obj in parts}) == 15
 curbs = [obj for obj in parts if obj.get("source_file") == "canyon-runtime-hairpin-shoulder.blend"]
 assert len(curbs) == 165 and len({obj.data for obj in curbs}) == 1
 assert {obj["race_station_m"] for obj in curbs} == set(range(0,10000,60)) - {3720,3780}
@@ -75,6 +78,7 @@ def footprint(points):
     return tuple(max(co[i] for co in points)-min(co[i] for co in points) for i in (0,1))
 for file,faces,floor,top in (
     ("canyon-runtime-entry-cut.blend",53,-.49,.49),
+    ("canyon-runtime-landing-apron.blend",53,-.49,.49),
     ("canyon-runtime-mesa-sweep.blend",53,-.49,.49),
     ("canyon-runtime-escarpment.blend",80,-.11,.94),
 ):
@@ -85,6 +89,27 @@ for file,faces,floor,top in (
         base=footprint([v.co for v in rock.vertices if v.co.z<floor])
         plateau=footprint([v.co for v in rock.vertices if v.co.z>top])
         assert all(.58<w/b<.82 for w,b in zip(plateau,base))
+apron_source = """
+import {Matrix4,Scene} from 'three';
+import {createClassicTrackScenery} from './src/classic-track-scenery.ts';
+import {classicRoadRoute} from './src/classic-road-routes.ts';
+const kit=createClassicTrackScenery(new Scene()), route=classicRoadRoute('canyon'), rows={}, pose=new Matrix4();
+for(let station=4260;station<=5100;station+=60){
+  kit.update('canyon',route,station,'low');kit.update('canyon',route,station,'medium');
+  kit.groups.canyon.children.slice(0,3).forEach((mesh,i)=>{mesh.getMatrixAt(2,pose); rows[`${station}:${i}`]=pose.toArray();});
+}
+kit.dispose();console.log(JSON.stringify(rows));
+"""
+apron_expected = json.loads(run(["node","--input-type=module","-e",apron_source],
+                                cwd=here.parent.parent,check=True,capture_output=True,text=True).stdout)
+apron = [obj for obj in parts if obj.get("source_file") == "canyon-runtime-landing-apron.blend"]
+assert len(apron) == len(apron_expected) == 45
+basis=Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
+for obj in apron:
+    values=apron_expected[f"{obj['race_station_m']}:{obj.name.split('layer ')[-1]}"]
+    expected=basis @ Matrix([values[i::4] for i in range(4)]) @ basis.inverted()
+    assert max(abs(a-b) for left,right in zip(obj.matrix_world,expected) for a,b in zip(left,right)) < .001
+print("Verified 45 linked Canyon apron matrices in three original rock layers.")
 ground, = (obj for obj in scene.objects if obj.get("atlas_kind") == "fallback_terrain_preview")
 assert ground["visual_only"] and ground["from_m"] == -60 and ground["to_m"] == 10220
 data = ground.data

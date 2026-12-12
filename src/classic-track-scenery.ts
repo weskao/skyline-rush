@@ -13,7 +13,7 @@ import { createCanyonBridgeScenery } from './canyon-bridge-scenery.ts';
 import { createCanyonRunoff } from './canyon-runoff.ts';
 import { createCanyonFinishShelf } from './canyon-finish-shelf.ts';
 import { createCanyonChevrons } from './canyon-chevrons.ts';
-import { canyonEntryAt, canyonMesaAt } from './canyon-mesa-scenery.ts';
+import { canyonEntryAt, canyonLandingApronAt, canyonMesaAt } from './canyon-mesa-scenery.ts';
 import type { CanyonBackdrop } from './canyon-ravine.ts';
 
 // Thematic roadside meshes positioned outside the driveable corridor.
@@ -233,7 +233,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
     kits[id] = { group, meshes, slots: Array(TOTAL).fill(NaN), previousQuality: null, previousFirst: null };
   }
   const lakeRail=createAuroraLakeRail(scene);
-  const place = (id: Theme, route: ClassicRoad, index: number, distance: number, finite: boolean, companion?: AuroraFirCompanion): void => {
+  const place = (id: Theme, route: ClassicRoad, index: number, distance: number, finite: boolean, companion?: AuroraFirCompanion, apron = false): void => {
     const authored = id==='aurora' && finite && Boolean(route.elevation);
     // Authored firs outside the sampled lake/bend bands still belong to an absolute world station.
     const seed = authored ? Math.abs(Math.round(distance/STEP)) : index;
@@ -302,7 +302,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       const [fx, fz] = route.lap ? route.point(distance, lane - side * (width / 2 + .3)) : [x - side * (width / 2 + .3), z];
       placeMesh(accent, index, fx, height * .63, fz, .35, height * .48, 5);
     } else if (id === 'canyon') {
-      const dressing = route.elevation ? canyonMesaAt(distance) ?? canyonEntryAt(distance) : undefined;
+      const dressing = route.elevation ? canyonMesaAt(distance) ?? canyonEntryAt(distance) ?? (apron ? canyonLandingApronAt(distance) : undefined) : undefined;
       const rockLane = dressing?.offset ?? lane, rockSide = Math.sign(rockLane);
       const [bx,bz] = dressing ? route.point(distance,rockLane) : [x,z];
       const height = dressing?.height ?? (21 + index % 5 * 6), floor = dressing?.base ?? -1;
@@ -342,7 +342,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       // The ring capacity must match the VISIBLE tier. Cycling all 24 slots
       // while drawing only 8 leaves low-tier players staring at empty gaps.
       const rebuild = route !== kit.route || kit.previousQuality !== quality
-        || (id === 'aurora' && kit.previousFinite !== finite)
+        || ((id === 'aurora' || id === 'canyon') && kit.previousFinite !== finite)
         || (kit.previousFirst !== null && first < kit.previousFirst);
       if(id==='aurora' && rebuild) {
         // Keep the stock low-quality and endless palette. Expose bark beneath authored snow crowns.
@@ -353,7 +353,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       for (let i = 0; i < active; i++) {
         let d = rebuild ? first + i * STEP : kit.slots[i];
         if (d < first) d += Math.ceil((first - d) / (active * STEP)) * active * STEP;
-        if (rebuild || d !== kit.slots[i]) { kit.slots[i] = d; place(id, route, i, d, finite); moved = true; }
+        if (rebuild || d !== kit.slots[i]) { kit.slots[i] = d; place(id, route, i, d, finite, undefined, id==='canyon' && finite && quality!=='low'); moved = true; }
       }
       kit.route = route;
       kit.previousFirst = first;
