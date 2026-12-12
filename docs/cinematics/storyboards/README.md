@@ -219,8 +219,8 @@ Feature triggers (`src/cinematic-locations.ts`) are placed on the same film mill
 ![06 Tokyo Night](./06-tokyo-night.png)
 
 - **Purpose:** Establish Tokyo and the Tower approach.
-- **Eye and aim:** High rear shoulder; look along the road to the Tower.
-- **Trajectory and lens:** Continue the rise and pull back. Vertical FOV: 55–57.
+- **Eye and aim:** High rear shoulder, aimed between the Tower (left of the road) and the line train crossing on the viaduct ahead-right, about 35° apart.
+- **Trajectory and lens:** Continue the rise and pull back. Vertical FOV: 55–57; narrow frames and folded panes widen it to keep at least 44° across, so both landmarks stay in view.
 - **Live framing:** A rear shoulder camera leads into the real station corridor instead of facing across the road; compact and folded screens keep the car inside the active view.
 - **Timing:** 6.70 s cue, 1.20 s duration. Quick ease-out.
 - **Lighting and grade:** Cyan rails, localized magenta. Minor streaks in peripheral pixels.

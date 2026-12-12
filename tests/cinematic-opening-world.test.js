@@ -104,3 +104,25 @@ test('the rehearsal stages the overtaken rival on a real grid rival only while t
   assert.equal(rehearsal.stagedRival(openingLocation(starts['10-skyline-reveal'])), null);
   assert.equal(rehearsal.stagedRival(null), null);
 });
+
+test('the Tokyo wide keeps the Tower and the passing train in the active view on desktop, phone and a fold', async () => {
+  const { PerspectiveCamera, Vector3 } = await import('three');
+  const { createCinematicDirector } = await import('../src/cinematic-director.ts');
+  const shot = OPENING.find(item => item.id === '06-tokyo-night');
+  // Car frame [right, height, forward] at the shot's first and last frame, measured on the drawn film (seed 7007):
+  // the Tower's base, and the line train's nearest car on the 4277 m viaduct.
+  const tower = [[-167.7, 1.2, 579.9], [-77.6, 1.1, 541.7]], train = [[160.7, -2.5, 580.7], [246.8, -3, 486.4]];
+  const at = ([a, b], u) => new Vector3(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, -(a[2] + (b[2] - a[2]) * u));
+  const full = { x: 0, y: 0, width: 1, height: 1 };
+  for (const [name, aspect, pane] of [['desktop', 1440 / 900, full], ['phone portrait', 390 / 844, full], ['book fold', 900 / 700, { x: 462 / 900, y: 0, width: 438 / 900, height: 1 }]]) {
+    const camera = new PerspectiveCamera(50, aspect), director = createCinematicDirector();
+    director.start([shot], 0, () => {});
+    for (const u of [0, .5, .999]) director.draw(shot.ms * u, camera, new Vector3(), new Vector3(0, 0, -1), () => {
+      camera.updateMatrixWorld(true);
+      for (const [what, path] of [['Tower', tower], ['train', train]]) {
+        const p = at(path, u).project(camera), sx = (p.x + 1) / 2;
+        assert.ok(p.z < 1 && sx > pane.x + .02 && sx < pane.x + pane.width - .02 && Math.abs(p.y) < .98, `${name} ${u}: the ${what} is in view (${sx.toFixed(2)})`);
+      }
+    }, pane === full ? undefined : pane);
+  }
+});

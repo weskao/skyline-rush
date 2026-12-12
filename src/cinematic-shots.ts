@@ -14,6 +14,8 @@ export interface CinematicShot {
   /** Preserve the real camera and projection; the actor moves into its framing. */
   liveOnly?: boolean;
   compactClearance?: number;
+  /** Least horizontal field, in degrees, across the active view: a narrow frame widens its lens to hold two far landmarks. */
+  minSpan?: number;
   /** Clearance reached by the end of the move, when a whole-car fit tightens into a detail. */
   compactClearanceTo?: number;
   outsideGridLane?: boolean;
@@ -39,8 +41,9 @@ const lampEnd = pose([1.98, .63, 3.73], [.49, .65, 2.514], 28);
 const wheelEnd = pose([3.4, .71, 1.22], [1.08, .46, 1.29], 30);
 const studioHero = pose([5.05, 1.37, 5.6], [0, .62, 0], 39);
 const rearQuarter = pose([3.8, 1.42, -6.9], [0, .7, -.36], 46);
-const towerFit = { compactClearance: .15 };
-const towerStart = pose([3.2, 1.82, -8.15], [0, .94, 4.15], 55);
+// The wide frames both the Tower (left of the road) and the line train crossing ahead-right, about 35° apart.
+const towerFit = { compactClearance: .15, minSpan: 44 };
+const towerStart = pose([.6, 1.82, -8.8], [.6, .94, 4.15], 55);
 const tokyoDriftExit = pose([5.6, 1.35, -5.3], [0, .8, -.6], 51);
 const tokyoChase = pose([.1, 1.75, -5.5], [0, .75, 2.6], 58);
 const tokyoStepFit = { compactClearance: .43, keepRoadSide: true };
@@ -59,7 +62,7 @@ export const OPENING = [
   { ...shot('04-orbital-camera', 2000, studioHero, rearQuarter), ...studioFit, via: pose([7.5, 2.5, -.97], [0, .55, .12], 43) },
   // Act 2, speed. A match cut on the rear quarter: the car pulls away and the camera rises into the establishing wide.
   { ...shot('05-launch', 1100, rearQuarter, towerStart, 'in'), ...towerFit, dipOnEntry: true },
-  { ...shot('06-tokyo-night', 1200, towerStart, pose([4.6, 3.1, -11.2], [0, 1.2, 6.5], 57), 'out'), ...towerFit },
+  { ...shot('06-tokyo-night', 1200, towerStart, pose([-.3, 3.1, -11.2], [2.1, 1.2, 6.1], 57), 'out'), ...towerFit },
   { ...shot('07-drift', 1250, pose([6.9, .8, -4.95], [0, .7, -.2], 50), tokyoDriftExit), ...tokyoStepFit, dipOnEntry: true },
   { ...shot('08-nitro', 1200, tokyoDriftExit, tokyoChase), ...tokyoStepFit,
     impact: [{ at: 120, ms: 520, shake: .05, kick: .32, punch: 5 }] },

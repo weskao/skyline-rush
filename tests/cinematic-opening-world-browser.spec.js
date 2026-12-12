@@ -1,4 +1,4 @@
-import { test } from './helpers/gameplay-browser.js';
+import { sceneHooks, test } from './helpers/gameplay-browser.js';
 import { expect } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 import { installWorldBeatProbe, inFrame } from './helpers/world-beat-probe.js';
@@ -23,6 +23,7 @@ for (const [name, { segments, ...device }] of Object.entries(LAYOUTS)) {
     test(`the Tokyo wide shows a passing train and the NITRO run overtakes a rival (${name})`, async ({ page, gameplayURL }) => {
       test.setTimeout(ciTimeout(150_000));
       await installWorldBeatProbe(page.context());
+      await sceneHooks(page);
       if (segments) await page.addInitScript(panes => { Object.defineProperty(window, 'viewport', { configurable: true, value: { segments: panes } }); }, segments);
       await page.goto(gameplayURL);
       await page.getByRole('button', { name: 'Enter game', exact: true }).click({ timeout: ciTimeout(90_000) });

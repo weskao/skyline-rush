@@ -7,6 +7,11 @@ import { CARS } from '../../src/car-catalog.ts';
 // Inspect the real scene and seed distant scenarios without shipping test hooks in the app.
 export async function captureHooks(page, mainEdits = []) {
   await markStartupSeen(page);
+  await sceneHooks(page, mainEdits);
+}
+
+/** captureHooks without skipping the startup: for specs that watch the first-run opening. */
+export async function sceneHooks(page, mainEdits = []) {
   for (const [file, anchor, replacement] of [
     ['main.js', 'let race = createRace();', 'let race = createRace(); window.gameplay = { get race() { return race; } };'],
     ['world.js', 'scene.add(player);', 'scene.add(player); window.gameScene = { scene, player, renderer, camera, composer, get rivals() { return rivals; }, get upcoming() { return upcomingStage; } };'],
