@@ -85,9 +85,19 @@ function geometry(enclosed:boolean){
       addPart(new THREE.PlaneGeometry(45,height).rotateY(-side*Math.PI/2)
         .translate(side*19.12,rise,0),tint);
     }
-    // One asymmetrical side housing shares the portal's batch and stays behind its leg.
-    add(30,8.6,-3.6,10.5,17.7,38,'#565a70');
-    add(30,17.65,-3.6,10.7,.67,39,'#7a7c91');
+    // The reference's right-hand station steps back from the entrance to the
+    // equipment crown. Every volume stays beyond a leg or above the old roof.
+    add(34,8.9,0,16,18,53,'#505568');
+    add(31,20.6,-2,12,10.2,43,'#666777');
+    add(19,28.9,-5,24,4.8,33,'#5a5e72');
+    add(23,32.8,-9,11,4.9,21,'#454d62');
+    add(35,17.8,0,14,.65,53.2,'#858596');
+    // Opaque lenses reuse the warm roof-lamp material and do not emit light
+    // onto the road. Face them toward the forward racing approach (+Z).
+    for(const [x,y,z,width] of [[30.2,13.4,26.52,4.1],[37,13.4,26.52,5.1],
+      [31,20.3,19.52,6.6],[18.5,29.4,11.52,7.2]] as const){
+      addPart(new THREE.PlaneGeometry(width,.47).translate(x,y,z),'#edba76');
+    }
   }else{
     for(const x of [-13,0,13])add(x,22.52,0,5.4,.23,3.4,'#edc49b');
   }

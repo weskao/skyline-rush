@@ -44,12 +44,13 @@ assert {o["runtime_chunk_m"] for o in rails} == set(range(8520,11640,120))
 docking = [obj for obj in parts if obj.get("source_file") == "cosmic-docking-frames.blend"]
 assert len(docking) == 2 and len({obj.data for obj in docking}) == 1
 mesh = docking[0].data
-assert len(mesh.vertices) == 448 and len(mesh.polygons) == 224
 assert min(v.co.y for v in mesh.vertices) < -24 and max(v.co.y for v in mesh.vertices) > 24
 assert min(v.co.x for v in mesh.vertices) > -28 and max(v.co.x for v in mesh.vertices) > 32
 assert len(mesh.color_attributes["AtlasColor"].data) == len(mesh.vertices)
 runtime = run_path(str(here / "build-docking-frames.py"))["extract"]()
 v, c, f = (runtime[k] for k in ("p", "c", "f"))
+assert len(mesh.vertices) == len(v) // 3 <= 570 and len(mesh.polygons) == len(f) // 3
+assert 34 < max(point.co.z for point in mesh.vertices) < 36
 basis = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
 inverse = basis.inverted()
 for placed, values in zip(sorted(docking,key=lambda o:o.name),runtime["instances"],strict=True):
