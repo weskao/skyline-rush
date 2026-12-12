@@ -598,14 +598,20 @@ Baseline: **67 independently generated WebP concept images**, plus confirmed mis
 - [ ] Update HTML gallery using `concept-art/garage-brand-consistent-overhaul/<folder>/<name>.webp` relative paths, captions, alt text, full-size links and per-image design guidance after files exist.
 - [ ] **Owner-triggered review after generation:** inspect actual branch head, reconcile expected vs. delivered filenames/counts, verify WebP magic/decoding, dimensions, alpha, SHA-256, relative links, independent content, original logo/orange-cyan identity, approved icon reuse, tab/device/category coverage and data/UX fidelity. Report missing or rejected assets, corrections and verified progress before approving art gate. Separate from later real-game browser and physical-device QA.
 
-
 <!-- garage-concept-checkpoint:begin -->
 ### 車庫概念圖交付紀錄（獨立審查未完成）
 
-- 已封裝 1 / 67；[66 個待補或待重做項目](concept-art/garage-brand-consistent-overhaul/manifest.json)。
+- 已封裝 9 / 67；[58 個待補或待重做項目](concept-art/garage-brand-consistent-overhaul/manifest.json)。
 - 已封裝 WebP 通過識別、解碼、尺寸、原圖唯一性與連結驗證。原始 PNG 未裁切、未放大，保留在設計素材庫。
 - [圖示盤點](concept-art/garage-brand-consistent-overhaul/icon-inventory.json)：128 個既有素材已解碼，0 個確認缺項。
 - 所有概念圖仍待獨立審查：車款、商品、字詞、裝置比例及未被虛構的功能；遊戲 UI 實作未開始。
 - desktop/：1 張。
+- foldable-folded/：1 張。
+- foldable-unfolded/：1 張。
+- mobile-portrait/：1 張。
+- overview/：2 張。
+- tablet-landscape/：1 張。
+- tablet-portrait/：1 張。
+- ultrawide/：1 張。
 
 <!-- garage-concept-checkpoint:end -->
