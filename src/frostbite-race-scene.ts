@@ -321,7 +321,8 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
 
   // Signature landmarks from the authored set, standing on this corridor's terrain (never on the road).
   const seed = seededRng(FROSTBITE_SEED, 'frostbite-race'), ground = (x: number, z: number): number => height(x, z);
-  const sentinelRanges=buildFrostbiteSentinelRidges(ground).map(sentinels=>{
+  const sentinelFacetFinish={value:0};
+  const sentinelRanges=buildFrostbiteSentinelRidges(ground,sentinelFacetFinish).map(sentinels=>{
     const geo=(sentinels.children[0] as THREE.Mesh).geometry as THREE.BufferGeometry;
     const bounds=geo.boundingSphere!;
     const chunk={group:sentinels,x:bounds.center.x,z:bounds.center.z,radius:bounds.radius};
@@ -355,6 +356,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
       const nearHorizon = quality !== 'low' && distance >= 11300;
       if (strataEnabled !== (quality !== 'low') || horizonEnabled !== nearHorizon) {
         strataEnabled = quality !== 'low';
+        sentinelFacetFinish.value = strataEnabled ? 1 : 0;
         horizonEnabled = nearHorizon;
         for (const { mesh, material } of strataTiles) mesh.material = strataEnabled ? material : materials.terrain;
         for (const { geometry, lowCount, low, full, chunk, baseRadius, fullRadius } of bankRanges) {
