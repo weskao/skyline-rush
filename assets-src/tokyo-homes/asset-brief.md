@@ -85,8 +85,10 @@ main kit; these homes stand behind them.
     read as floating shards, and the kit already has garden species (`prop-reuse.md`). The parcels plant those.
 - Parcels (`src/tokyo-jp-parcels.ts`), placed whole or not at all against the lanes, roadside blocks, street
   scenery and both shortcuts, and only where no building stands between the outer lane and the front
-  alongside and on the 35 m approach (`tokyoParcelSightline`; walled sites at 1.380 and 1.920 km stood behind kit houses):
-  - 7.640 km right: walled and gated, 3 m front yard with two pines;
+  alongside and on the 35 m approach (`tokyoParcelSightline`; walled sites at 1.380 and 1.920 km stood behind kit houses),
+  and never inside the pavement edge, 21.9 m from the centreline (the 7.640 km site stood on the pavement):
+  - 4.050 km left: walled and gated, 3 m front yard with two pines, the lot turned 40° toward oncoming traffic so
+    the gate and front wall face the approach (edge-on, a road-facing gate was 3–5 px wide on phones);
   - 2.000 km left: open, no wall, with a maple and a hedge in the yard;
   - 2.074 km left: walled along its front only, flush with the lot.
   Low draws the house and wall boxes from the existing fallback pools (no plants, like the other yards).
@@ -111,27 +113,28 @@ with high timing variance. The measurements do not establish a GPU-time trend or
 
 ### Japanese parcels render cost
 
-LOCAL-CHROME, same Mac and ANGLE Metal. Baseline `dd6ff63f` against `ca0cd5b9` for the walled
+LOCAL-CHROME, same Mac and ANGLE Metal. Baseline `dd6ff63f` against `00bb7e19` for the walled
 approach and `1e7d2ae7` for the open one (Tokyo homes GLB `fc46790a`). The runs were interleaved base/candidate, three per side for each view and approach, each on a
 fresh page. Seed 12345, 60 warm-up steps and 180 measured steps, pinned at 28 m/s with identical input on both
 sides. The fixed-step thermal fixture was copied, not committed, to start at a given station and tier:
-- 7,505 → 7,591 m drives up to the walled parcel (7.640 km), ending where the phone views show it;
+- 3,935 → 4,021 m drives up to the walled parcel (4.050 km) on High and Ultra, and 3,895 → 3,981 m on Medium,
+  where portrait still frames it (at 4,021 m it has left the portrait frame and is culled);
 - 1,985 → 2,071 m passes the open and the front-walled parcels.
 
 The table gives medians of the three per-run p50s. `scripts/thermal-compare.mjs` accepted each matched pair.
 
 | View and tier | Approach | Draws | Triangles | CPU submit p50, ms |
 | --- | --- | ---: | ---: | ---: |
-| 1440 × 900 @1× High | walled | 426 → 432 | 407,462 → 408,216 | 3.1 → 3.1 |
+| 1440 × 900 @1× High | walled | 317 → 323 | 330,809 → 331,563 | 2.7 → 2.7 |
 | 1440 × 900 @1× High | open | 494 → 494 | 420,156 → 416,216 | 4.2 → 3.4 |
-| 390 × 844 @2× Medium | walled | 287 → 293 | 195,767 → 196,471 | 2.7 → 2.7 |
+| 390 × 844 @2× Medium | walled | 228 → 234 | 138,218 → 138,922 | 2.4 → 2.3 |
 | 390 × 844 @2× Medium | open | 308 → 308 | 223,353 → 222,121 | 2.8 → 2.8 |
-| 844 × 390 @2× Ultra | walled | 455 → 461 | 411,786 → 412,540 | 3.3 → 3.3 |
+| 844 × 390 @2× Ultra | walled | 327 → 333 | 341,903 → 342,657 | 2.8 → 2.7 |
 | 844 × 390 @2× Ultra | open | 511 → 511 | 427,064 → 423,124 | 3.4 → 3.4 |
 
 - The walled approach adds 6 draws and about 700 triangles, plus one wall texture. The open approach adds no draws, and its
   triangles fall because the scanned garden no longer ships. Shader programs are unchanged.
-- Frame interval held at 16.7 ms p50 (60 fps) in all 36 runs.
+- Frame interval held at 16.7 ms p50 (60 fps) in all 42 runs.
 - GPU timer queries gave five samples per run, and the per-run medians overlap: on High walled, base was
-  6.5–10.6 ms and candidate 10.0–10.1 ms. The data shows no GPU-time trend either way.
+  8.8–10.4 ms and candidate 9.7–9.9 ms. The data shows no GPU-time trend either way.
 - Physical-phone and thermal behaviour were not measured.
