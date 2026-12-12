@@ -11,7 +11,7 @@ type Bounds = Readonly<Record<string, readonly [number, number, number, number, 
 
 /** Lots in the road frame: station, lateral of the house origin, kind. Front faces the road. */
 export const TOKYO_JP_PARCELS: readonly (readonly [number, number, TokyoParcelKind])[] = [
-  [1920, 30, 'walled'],
+  [3200, 34, 'walled'],
   [2000, -32, 'open'],
   [2074, -27.5, 'fronted'],
 ];

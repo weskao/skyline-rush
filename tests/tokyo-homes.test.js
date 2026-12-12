@@ -106,19 +106,26 @@ test('Japanese parcels: one walled and gated, one open with no wall, one walled 
   assert.deepEqual(new Set(TOKYO_JP_PARCELS.map(([, , kind]) => kind)), new Set(['walled', 'open', 'fronted']));
 });
 
-test('every Japanese parcel shows from the road: no building between the outer lane and its front', () => {
-  // The first walled site (1380 m) passed every clash check and stood behind a kit house, unseen from the driving camera.
-  const [x0, , x1, z1, top] = TOKYO_HOME_BOUNDS.home_japanese;
+test('every Japanese parcel shows from the road: no building between the driver and its front, alongside or on the approach', () => {
+  // The walled parcel first stood behind a kit house straight out (1380 m), then behind kit fronts on the approach (1920 m).
   for (const { at, lateral, kind, parts } of parcels) {
-    const house = parts.find(part => part.piece === 'home_japanese');
-    const front = z1 + (kind === 'fronted' ? 0 : 3) + .5, sight = placedSlabs(house, [[x0, 1.5, front, x1, top * .6, Math.abs(lateral) - 10]]);
-    const near = item => Math.abs(item.at - at) < 40;
+    const house = parts.find(part => part.piece === 'home_japanese'), side = Math.sign(lateral);
+    const near = item => Math.abs(item.at - at) < 60;
     const buildings = [
       ...tokyoLayout().filter(item => near(item) && TOKYO_FOOTPRINTS[item.piece]).map(item => [item.piece, placedSlabs(item, footprintBoxes(item.piece))]),
-      ...tokyoRoadsideBlocks(at - 40, at + 40).map(block => ['roadside block', roadsideSlabs(block)]),
+      ...tokyoRoadsideBlocks(at - 60, at + 60).map(block => ['roadside block', roadsideSlabs(block)]),
       ...plan.items.filter(item => near(item) && !inParcel(item)).map(item => [item.piece, homeSlabs(item)]),
     ];
-    for (const [name, slabs] of buildings) assert.ok(clashDepth(sight, slabs) <= .05, `${kind} parcel at ${at} is hidden by ${name}`);
+    const [targetAt, targetLateral] = [house.at, house.lateral];
+    // A driver in the outer lane on that side, alongside and 20–35 m before the parcel, looking at the house over the
+    // lowest footprint band (kerb rails, work barriers) as the browser ray from the chase camera does.
+    for (const back of [0, 20, 35]) for (let t = .15; t < .96; t += .05) {
+      const point = { at: at - back + (targetAt - at + back) * t, lateral: side * 7.5 + (targetLateral - side * 7.5) * t };
+      const eye = placedSlabs({ ...point, yaw: 0, scale: [1, 1, 1] }, [[-.1, 2.7, -.1, .1, 3.2, .1]]);
+      for (const [name, slabs] of buildings) {
+        assert.ok(clashDepth(eye, slabs) <= .05, `${kind} parcel at ${at} is hidden by ${name} from ${back} m before it`);
+      }
+    }
   }
 });
 

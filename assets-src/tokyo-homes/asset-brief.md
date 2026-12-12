@@ -85,8 +85,8 @@ main kit; these homes stand behind them.
     read as floating shards, and the kit already has garden species (`prop-reuse.md`). The parcels plant those.
 - Parcels (`src/tokyo-jp-parcels.ts`), placed whole or not at all against the lanes, roadside blocks, street
   scenery and both shortcuts, and only where no building stands between the outer lane and the front
-  (`tokyoParcelSightline`; the first walled site, 1.380 km, stood behind a kit house):
-  - 1.920 km right: walled and gated, 3 m front yard with two pines;
+  alongside and on the 35 m approach (`tokyoParcelSightline`; walled sites at 1.380 and 1.920 km stood behind kit houses):
+  - 3.200 km right: walled and gated, 3 m front yard with two pines;
   - 2.000 km left: open, no wall, with a maple and a hedge in the yard;
   - 2.074 km left: walled along its front only, flush with the lot.
   Low draws the house and wall boxes from the existing fallback pools (no plants, like the other yards).
@@ -108,3 +108,31 @@ identical input on both sides. Chrome presented 30 fps for all runs.
 Frame intervals held at 33.3 ms p50 and 33.4 ms p95 across the six runs per view.
 Each view adds one texture and one shader program. GPU queries yielded a median of five samples per run
 with high timing variance. The measurements do not establish a GPU-time trend or physical-phone thermal performance.
+
+### Japanese parcels render cost
+
+LOCAL-CHROME, same Mac and ANGLE Metal. Baseline `dd6ff63f` against `19beec7f` (Tokyo homes GLB
+`fc46790a`). The runs were interleaved base/candidate, three per side for each view and approach, each on a
+fresh page. Seed 12345, 60 warm-up steps and 180 measured steps, pinned at 28 m/s with identical input on both
+sides. The fixed-step thermal fixture was copied, not committed, to start at a given station and tier:
+- 1,290 → 1,376 m drives up to the walled parcel's first site (1.380 km; it has since moved to 3.200 km, not re-measured);
+- 1,985 → 2,071 m passes the open and the front-walled parcels.
+
+The table gives medians of the three per-run p50s. `scripts/thermal-compare.mjs` accepted each matched pair.
+
+| View and tier | Approach | Draws | Triangles | CPU submit p50, ms |
+| --- | --- | ---: | ---: | ---: |
+| 1440 × 900 @1× High | walled | 580 → 584 | 406,784 → 401,478 | 4.3 → 4.3 |
+| 1440 × 900 @1× High | open | 494 → 494 | 420,156 → 416,216 | 4.2 → 3.4 |
+| 390 × 844 @2× Medium | walled | 414 → 418 | 225,365 → 224,121 | 3.2 → 2.8 |
+| 390 × 844 @2× Medium | open | 308 → 308 | 223,353 → 222,121 | 2.8 → 2.8 |
+| 844 × 390 @2× Ultra | walled | 580 → 584 | 406,784 → 401,478 | 3.2 → 3.2 |
+| 844 × 390 @2× Ultra | open | 511 → 511 | 427,064 → 423,124 | 3.4 → 3.4 |
+
+- The four perimeter nodes add 4 draws while a walled parcel is in the window, and one texture for the wall
+  material. Shader programs are unchanged.
+- Triangles fall in every view, because the scanned garden no longer ships.
+- Frame interval held at 16.7 ms p50 (60 fps) in all 36 runs.
+- GPU timer queries gave five samples per run, and the per-run medians overlap: on High walled, base was
+  5.3–11.2 ms and candidate 5.7–11.5 ms. The data shows no GPU-time trend either way.
+- Physical-phone and thermal behaviour were not measured.

@@ -7,7 +7,8 @@
 import { TOKYO_PROCEDURAL_HOMES, type TokyoHomePiece } from './tokyo-homes-manifest.ts';
 import { createClashIndex, footprintBoxes, placedSlabs, type LocalBox, type Slab } from './tokyo-clash.ts';
 import { tokyoLayout, tokyoRunOn } from './tokyo-clearance.ts';
-import { TOKYO_FOOTPRINTS } from './tokyo-footprints.ts';
+import type { TokyoPlacement } from './tokyo-layout.ts';
+import { TOKYO_BANDS, TOKYO_FOOTPRINTS } from './tokyo-footprints.ts';
 import { TOKYO_JP_PARCELS, TOKYO_JP_YARD, tokyoParcelParts, type TokyoParcelKind } from './tokyo-jp-parcels.ts';
 import { hash } from './tokyo-roadside-facade.ts';
 import { roadsideSlabs, tokyoRoadsideBlocks } from './tokyo-roadside.ts';
@@ -101,12 +102,22 @@ const clearOfShortcuts = (item: TokyoHomeItem) => {
 const HOMES = TOKYO_PROCEDURAL_HOMES, WALLS = ['wall_gate', 'wall_block', 'wall_board'] as const;
 const GARDENS = ['garden_pine', 'garden_maple', 'garden_hedge'] as const;
 
-/** The air between the outer lane and a parcel's front, the house's width, from over the kerb rail to the eaves: a
- * building there hides the house from the driving camera (the first walled site stood behind a kit house). */
+/** The air the driver looks through at a parcel's front, from over the lowest footprint band (kerb rails, work barriers) to the eaves: straight out to the
+ * roadside, and the wedge back to the kerb 35 m before it, as the chase camera sees it on the approach. A building there
+ * hides the house (the first walled sites stood behind kit houses: at 1380 m straight out, at 1920 m on the approach). */
 const BUILDINGS = new Set(['kit', 'roadside', 'home']); // street props (vending machines, lamps, signs) are thin or low
-export function tokyoParcelSightline(house: Omit<TokyoHomeItem, 'piece'>, kind: TokyoParcelKind): Slab[] {
+const APPROACH = 35, WEDGE_STEPS = 8;
+export function tokyoParcelSightline(house: Omit<TokyoPlacement, 'piece'>, kind: TokyoParcelKind): Slab[] { // at road level, as the driver's eye
   const [x0, , x1, z1, top] = TOKYO_HOME_BOUNDS.home_japanese, front = z1 + (kind === 'fronted' ? 0 : TOKYO_JP_YARD) + .5;
-  return placedSlabs(house, [[x0, 1.5, front, x1, top * .6, Math.abs(house.lateral) - 10]]);
+  const kerb = Math.abs(house.lateral) - 10, back = Math.sign(house.lateral) * APPROACH; // local +x/−x is upstream on the right/left
+  const at = (from: number, to: number, t: number) => from + (to - from) * t, y0 = TOKYO_BANDS[1][0], y1 = top * .6;
+  const boxes: LocalBox[] = [[x0, y0, front, x1, y1, kerb]];
+  for (let i = 0; i < WEDGE_STEPS; i++) {
+    const a = i / WEDGE_STEPS, b = (i + 1) / WEDGE_STEPS;
+    const left = Math.min(at(x0, back, a), at(x0, back, b)), right = Math.max(at(x1, back, a), at(x1, back, b));
+    boxes.push([left, y0, at(front, kerb, a), right, y1, at(front, kerb, b)]);
+  }
+  return placedSlabs(house, boxes);
 }
 
 /** A Japanese house parcel's parts in the road frame, all sunk to the lowest ground under any of them; null if any clashes. */
@@ -119,7 +130,7 @@ function parcelAt(at: number, lateral: number, kind: TokyoParcelKind, taken: Ret
   const height = Math.min(...parts.map(part => part.height)), items = parts.map(part => ({ ...part, height }));
   const slabs = items.map(homeSlabs);
   if (slabs.some(slab => taken.clash(slab) !== undefined) || !items.every(clearOfShortcuts)) return null;
-  if (taken.clash(tokyoParcelSightline({ ...house, height }, kind), owner => !BUILDINGS.has(owner)) !== undefined) return null;
+  if (taken.clash(tokyoParcelSightline(house, kind), owner => !BUILDINGS.has(owner)) !== undefined) return null;
   for (const slab of slabs) taken.add(slab, 'home');
   return items;
 }
