@@ -20,7 +20,7 @@ function capture(edgeId,localS) {
   for(const chunk of world.group.children)for(const mesh of chunk.children){
     let name=names.get(mesh.name);
     if(!name)continue;
-    if(name==='Island strata'&&mesh.userData.flightIslandCount)name='Flight strata';
+    if(mesh.userData.flightIslandCount)name=name==='Island strata'?'Flight strata':'Flight crown turf';
     const g=mesh.geometry,colors=g.getAttribute('color');
     if(!prototypes.has(name)) prototypes.set(name, {
       position:[...g.getAttribute('position').array],index:[...g.index.array],
@@ -58,7 +58,7 @@ flight = bpy.data.collections.new("Side islands at three real flight gaps")
 collection.children.link(flight)
 basis = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
 inverse = basis.inverted()
-assert set(data["meshes"]) == {"Island strata","Island turf","Flight strata"}
+assert set(data["meshes"]) == {"Island strata","Island turf","Flight strata","Flight crown turf"}
 native = {}
 for name, values in data["meshes"].items():
     positions, faces = values["position"], values["index"]
@@ -70,7 +70,7 @@ for name, values in data["meshes"].items():
     material = bpy.data.materials.new(name)
     material.use_nodes = True
     shader = material.node_tree.nodes.get("Principled BSDF")
-    shader.inputs["Roughness"].default_value = .98 if name == "Island turf" else .96
+    shader.inputs["Roughness"].default_value = .98 if name.endswith("turf") else .96
     shader.inputs["Base Color"].default_value = (*values["tint"],1)
     if values["colors"]:
         colors = values["colors"]
@@ -97,7 +97,7 @@ for name, item in data["placements"]:
     values = item["transform"]
     matrix = Matrix(tuple(tuple(values[col*4+row] for col in range(4)) for row in range(4)))
     obj.matrix_world = basis @ matrix @ inverse
-assert len(scene.objects)==110 and len(crags.objects)==22 and len(descent.objects)==8 and len(flight.objects)==12 and len(bpy.data.meshes)==3
+assert len(scene.objects)==110 and len(crags.objects)==22 and len(descent.objects)==8 and len(flight.objects)==12 and len(bpy.data.meshes)==4
 scene.unit_settings.system = "METRIC"
 scene["runtime_source"] = "src/courses/skyfall-world.ts"
 scene["runtime_instances"] = len(scene.objects)

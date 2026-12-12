@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { updateScenicFlow } from '../scenic-flame.ts';
 import type { VfxQuality as Tier } from '../vfx-settings.ts';
 import { addSkyfallCloudOcean } from './skyfall-cloud-ocean.ts';
-import { addSkyfallTurfVines, tintSkyfallTurf } from './skyfall-island-turf.ts';
+import { addSkyfallTurfVines, createSkyfallFlightTurf, tintSkyfallTurf } from './skyfall-island-turf.ts';
 import { shadeSkyfallIslandStone } from './skyfall-island-lithology.ts';
 import { addSkyfallCascades } from './skyfall-cascades.ts';
 import {
@@ -73,7 +73,7 @@ function createSkyfallIslandAssets(quality: Tier) {
   const stone = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,flatShading:true});
   const grass = new THREE.MeshStandardMaterial({color:layered?0xffffff:0x70a797,vertexColors:layered,roughness:.98,flatShading:true});
   if(layered)shadeSkyfallIslandStone(stone);
-  return { strata, turf, stone, grass, flightStrata:layered?createSkyfallFlightCliff():null };
+  return { strata, turf, stone, grass, flightTurf:layered?createSkyfallFlightTurf(turf):null, flightStrata:layered?createSkyfallFlightCliff():null };
 }
 
 // Local approach stations, left-bank offsets, exposed heights, and footprints.
@@ -109,7 +109,7 @@ function addFloatingIslands(group: THREE.Group, quality: Tier,
   const authoredCrags=edgeId==='approach'?APPROACH_CRAGS:edgeId==='descent'?DESCENT_CRAGS:[];
   const crags=quality==='low'?[]:authoredCrags.filter(([s])=>start<=s&&s<end);
   const rock = new THREE.InstancedMesh(flight.length?assets.flightStrata!:assets.strata,assets.stone,samples.length+crags.length+flight.length);
-  const grass = new THREE.InstancedMesh(assets.turf,assets.grass,samples.length+crags.length+flight.length);
+  const grass = new THREE.InstancedMesh(flight.length?assets.flightTurf!:assets.turf,assets.grass,samples.length+crags.length+flight.length);
   rock.userData.baseIslandCount=grass.userData.baseIslandCount=samples.length;
   const m=new THREE.Object3D();
   samples.forEach(({point,index},i)=>{
@@ -273,7 +273,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
   const islands = createSkyfallIslandAssets(quality);
   const bridge = createSkyfallBridgeMaterial();
   const sharedGeometry = new Set<THREE.BufferGeometry>([islands.strata,islands.turf]);
-  if(islands.flightStrata)sharedGeometry.add(islands.flightStrata);
+  for(const geometry of [islands.flightStrata,islands.flightTurf])if(geometry)sharedGeometry.add(geometry);
   const sharedMaterials = new Set<THREE.Material>([ground,air,islands.stone,islands.grass,bridge]);
   const chunks = new Map<string, THREE.Group>();
   const cascade = addLandmarks(group,quality!=='low');

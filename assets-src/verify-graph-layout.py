@@ -8,7 +8,7 @@ track = sys.argv[sys.argv.index("--")+1]
 here = Path(__file__).resolve().parent
 length, roads, alternates, objects, meshes, gaps = {
     "dune-tempest": (13949, 12, 2, 389, 333, {"canyon-air-crossing": (60, 994.9073)}),
-    "skyfall-archipelago": (16462, 8, 0, 727, 449, {"a-air": (276.0432, 793.6242),
+    "skyfall-archipelago": (16462, 8, 0, 727, 450, {"a-air": (276.0432, 793.6242),
               "b-air": (156.2394, 555.5177), "c-air": (296.9673, 915.6493)}),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
@@ -78,13 +78,13 @@ if track == "skyfall-archipelago":
     flight = [obj for obj in islands if "flight_bank_key" in obj]
     ground = [obj for obj in islands if "flight_bank_key" not in obj]
     shared = {obj.data for obj in islands}
-    assert len(islands) == 110 and len(shared) == 3
-    assert sorted(sum(obj.data == geo for obj in islands) for geo in shared) == [6, 49, 55]
+    assert len(islands) == 110 and len(shared) == 4
+    assert sorted(sum(obj.data == geo for obj in islands) for geo in shared) == [6, 6, 49, 49]
     assert len(ground) == 98 and len({tuple(obj.matrix_world.translation) for obj in ground}) == 98
     assert len(flight) == 12 and len({obj["flight_bank_key"] for obj in flight}) == 12
     for edge in ("a-air", "b-air", "c-air"):
         members = [obj for obj in flight if f" {edge}:" in obj["flight_bank_key"]]
-        assert sorted(len(obj.data.polygons) for obj in members) == [88, 88, 140, 140]
+        assert sorted(len(obj.data.polygons) for obj in members) == [140, 140, 504, 504]
     crags = [obj for obj in ground if obj.name.startswith("Approach crag · ")]
     caps = [obj for obj in ground if obj.name.startswith("Approach turf cap · ")]
     assert len(crags) == len(caps) == 11

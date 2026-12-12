@@ -50,3 +50,45 @@ export function addSkyfallTurfVines(geometry:BufferGeometry):void {
   geometry.setIndex(faces);
   geometry.computeVertexNormals();
 }
+
+// A few asymmetrical treetop groups create a low, planted skyline without
+// introducing per-tree objects or pushing the grass cap toward the route.
+const CANOPY = [
+  [-.52,.27,.099,6.0],[-.43,.37,.094,7.15],[-.32,.24,.076,4.6],
+  [.34,.03,.092,5.7],[.40,-.10,.114,7.4],[.52,-.18,.075,5.1],
+  [-.10,-.38,.105,5.4],[-.22,-.44,.071,4.1],
+] as const;
+const CANOPY_BANDS = [[.03,.16],[.33,.62],[.62,1.0],[.86,.59],[1,.14]] as const;
+const CANOPY_COLORS = ['#5b6535','#465e31','#628745','#7c9c4c','#92aa55'].map(c=>new Color(c));
+
+export function createSkyfallFlightTurf(turf:BufferGeometry):BufferGeometry {
+  const g=turf.clone(), xyz=Array.from(g.attributes.position.array),rgb=Array.from(g.attributes.color.array);
+  const uv=Array.from(g.attributes.uv.array), faces=Array.from(g.index!.array), color=new Color();
+  const spokes=6;
+  for(const [j,[x,z,width,height]] of CANOPY.entries()){
+    const start=xyz.length/3;
+    for(const [r,[rise,size]] of CANOPY_BANDS.entries()){
+      for(let k=0;k<spokes;k++){
+        const angle=k/spokes*Math.PI*2+j*.81;
+        const jitter=1+.14*Math.sin(k*3.8+j*1.7+r);
+        const d=width*size*jitter;
+        xyz.push(x+Math.sin(angle)*d+rise*.015*Math.sin(j*1.7),.03+rise*height,z+Math.cos(angle)*d*.9);
+        color.copy(CANOPY_COLORS[r]).multiplyScalar(.86+.23*(.5+.5*Math.cos(angle*3+r))).toArray(rgb,rgb.length);
+        uv.push(0,0);
+        if(r>0){
+          const a=start+(r-1)*spokes+k,b=start+(r-1)*spokes+(k+1)%spokes;
+          faces.push(a,b,a+spokes,b,b+spokes,a+spokes);
+        }
+      }
+    }
+    const last=start+(CANOPY_BANDS.length-1)*spokes;
+    for(let k=1;k<spokes-1;k++)faces.push(last,last+k,last+k+1);
+  }
+  g.setAttribute('position',new Float32BufferAttribute(xyz,3));
+  g.setAttribute('color',new Float32BufferAttribute(rgb,3));
+  g.setAttribute('uv',new Float32BufferAttribute(uv,2));
+  g.setIndex(faces);
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  return g;
+}

@@ -1,4 +1,4 @@
-"""Verify the updated shared turf mesh and its downward vine geometry."""
+"""Verify the updated shared turf mesh, vines, and flight-island crowns."""
 import ast
 from pathlib import Path
 from subprocess import run
@@ -22,7 +22,7 @@ data=json.loads(run(["node","--input-type=module","-e",source],cwd=here.parent.p
                    text=True,capture_output=True,check=True).stdout)
 scene=bpy.context.scene
 parts=[o for o in scene.objects if o.get("source_file")=="skyfall-runtime-island-strata.blend"]
-assert len(parts)==110 and len({o.data for o in parts})==3
+assert len(parts)==110 and len({o.data for o in parts})==4
 meshes={o.data for o in parts}
 turf=next(mesh for mesh in meshes if mesh.name=="Island turf")
 cliff=next(mesh for mesh in meshes if mesh.name=="Flight strata")
@@ -30,7 +30,7 @@ assert len(cliff.vertices)==72 and len(cliff.polygons)==140
 assert len([obj for obj in parts if obj.data==cliff])==6
 assert len(turf.vertices)==len(data["p"])//3!=data["base"]
 assert len(turf.polygons)==len(data["f"])//3
-assert len([o for o in parts if o.data==turf])==55
+assert len([o for o in parts if o.data==turf])==49
 assert len([o for o in parts if o.name.startswith(("Approach crag · approach:0", "Approach turf cap · approach:0"))])==6
 for i,v in enumerate(turf.vertices):
     x,y,z=data["p"][i*3:i*3+3]
@@ -45,6 +45,15 @@ plan_source=next(ast.literal_eval(item.value) for item in exporter.body if isins
                  and any(isinstance(key,ast.Name) and key.id=="source" for key in item.targets))
 plan=json.loads(run(["node","--input-type=module","-e",plan_source],cwd=here.parent.parent,
                     text=True,capture_output=True,check=True).stdout)
+crown=next(mesh for mesh in meshes if mesh.name=="Flight crown turf")
+runtime=plan["meshes"]["Flight crown turf"]
+assert len([o for o in parts if o.data==crown])==6
+assert len(crown.vertices)==len(turf.vertices)+240
+for i,vert in enumerate(crown.vertices):
+    x,y,z=runtime["position"][i*3:i*3+3]
+    assert (vert.co-Vector((x,-z,y))).length<.000001
+    assert all(abs(a-b)<.000001 for a,b in zip(crown.color_attributes["AtlasColor"].data[i].color[:3],runtime["colors"][i*3:i*3+3],strict=True))
+assert all(tuple(f.vertices)==tuple(runtime["index"][i*3:i*3+3]) for i,f in enumerate(crown.polygons))
 expected={name:row["transform"] for name,row in plan["placements"] if row["isFlight"] or row["isDescent"]}
 islands={o[k]:o for o in parts for k in ("flight_bank_key","descent_outcrop_key") if k in o}
 assert islands.keys()==expected.keys() and len(islands)==20
@@ -55,4 +64,4 @@ for name,obj in islands.items():
     matrix=basis @ Matrix([expected[name][i::4] for i in range(4)]) @ basis.inverted()
     assert max(abs(a-b) for x,y in zip(obj.matrix_world,matrix) for a,b in zip(x,y))<.001
 assert not bpy.data.libraries
-print(f"Verified {len(turf.vertices)-data['base']} exact vine vertices on 55 linked turf instances, 12 flight-bank transforms and 8 descent counterparts.")
+print(f"Verified {len(turf.vertices)-data['base']} exact vine vertices on 49 linked ground turf instances, six exact flight crowns, 12 flight-bank transforms and 8 descent counterparts.")
