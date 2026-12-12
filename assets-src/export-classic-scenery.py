@@ -37,6 +37,8 @@ import { createCanyonRunoff, CANYON_RUNOFF_STEP } from './src/canyon-runoff.ts';
 const [id,start,end,layerList,preset]=process.argv.slice(1);
 const route=classicRoadRoute(id), scene=new Scene(), isCliff=preset==='canyon-cliffs', isRunoff=preset==='canyon-runoff';
 const scenery=isCliff ? createCanyonEscarpment(scene) : isRunoff ? createCanyonRunoff(scene) : createClassicTrackScenery(scene);
+const rooted=preset==='canyon-entry'||preset==='canyon-apron'||preset==='canyon-mesa';
+if(rooted) scenery.update(id,route,+start,'medium');
 if(isCliff) scenery.update(route,0,'high');
 if(isRunoff) scenery.update(route,+start,new Vector3());
 const temp=new Matrix4(), children=isCliff||isRunoff ? scene.children : scenery.groups[id].children;
@@ -61,7 +63,7 @@ for(let distance=+start;distance<+end;distance+=isCliff ? 75 : isRunoff ? CANYON
     slots=[(distance-+start)/CANYON_RUNOFF_STEP];
   }else{
     // Rebuild the classic ring at this station so index 2 is stable.
-    const tier=preset==='canyon-apron' ? 'medium' : 'low';
+    const tier=rooted ? 'medium' : 'low';
     scenery.update(id,route,distance,tier==='low' ? 'medium' : 'low');
     scenery.update(id,route,distance,tier);
   }

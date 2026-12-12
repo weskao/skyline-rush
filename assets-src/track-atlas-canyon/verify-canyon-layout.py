@@ -88,28 +88,54 @@ for file,faces,floor,top in (
         assert len(rock.polygons)==faces
         base=footprint([v.co for v in rock.vertices if v.co.z<floor])
         plateau=footprint([v.co for v in rock.vertices if v.co.z>top])
+        if faces==53:
+            # The tapered underground foot is not the broad visible ledge.
+            lip=footprint([v.co for v in rock.vertices if -.32<v.co.z<-.245])
+            assert all(.64<b/l<.97 for b,l in zip(base,lip))
+            base=lip
         assert all(.58<w/b<.82 for w,b in zip(plateau,base))
-apron_source = """
+rock_source = """
 import {Matrix4,Scene} from 'three';
 import {createClassicTrackScenery} from './src/classic-track-scenery.ts';
 import {classicRoadRoute} from './src/classic-road-routes.ts';
-const kit=createClassicTrackScenery(new Scene()), route=classicRoadRoute('canyon'), rows={}, pose=new Matrix4();
-for(let station=4260;station<=5100;station+=60){
-  kit.update('canyon',route,station,'low');kit.update('canyon',route,station,'medium');
-  kit.groups.canyon.children.slice(0,3).forEach((mesh,i)=>{mesh.getMatrixAt(2,pose); rows[`${station}:${i}`]=pose.toArray();});
+const kit=createClassicTrackScenery(new Scene()), route=classicRoadRoute('canyon'), pose=new Matrix4();
+kit.update('canyon',route,0,'medium');
+const layers=kit.groups.canyon.children.slice(0,3);
+const prototype=layers.map(({geometry})=>[...geometry.attributes.position.array]);
+const rows={};
+for(const [label,start,end] of [['entry-cut',0,3400],['landing-apron',4260,5101],['mesa-sweep',7560,10160]]){
+  const placements=rows[label]={};
+  for(let station=start;station<end;station+=60){
+    kit.update('canyon',route,station,'low');kit.update('canyon',route,station,'medium');
+    layers.forEach((mesh,i)=>{mesh.getMatrixAt(2,pose);placements[`${station}:${i}`]=pose.toArray();});
+  }
 }
-kit.dispose();console.log(JSON.stringify(rows));
+kit.dispose();console.log(JSON.stringify({prototype,rows}));
 """
-apron_expected = json.loads(run(["node","--input-type=module","-e",apron_source],
-                                cwd=here.parent.parent,check=True,capture_output=True,text=True).stdout)
-apron = [obj for obj in parts if obj.get("source_file") == "canyon-runtime-landing-apron.blend"]
-assert len(apron) == len(apron_expected) == 45
+archive_expected = json.loads(run(["node","--input-type=module","-e",rock_source],
+                                  cwd=here.parent.parent,check=True,capture_output=True,text=True).stdout)
 basis=Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
-for obj in apron:
-    values=apron_expected[f"{obj['race_station_m']}:{obj.name.split('layer ')[-1]}"]
-    expected=basis @ Matrix([values[i::4] for i in range(4)]) @ basis.inverted()
-    assert max(abs(a-b) for left,right in zip(obj.matrix_world,expected) for a,b in zip(left,right)) < .001
-print("Verified 45 linked Canyon apron matrices in three original rock layers.")
+layers=[tuple(zip(p[::3],(-z for z in p[2::3]),p[1::3])) for p in archive_expected["prototype"]]
+counts={}
+for label,expect in archive_expected["rows"].items():
+    linked=[obj for obj in parts if obj.get("source_file") == f"canyon-runtime-{label}.blend"]
+    assert len(linked)==len(expect),label
+    counts[label]=len(linked)
+    checked=set()
+    for obj in linked:
+        layer=int(obj.name.rsplit("layer ",1)[1])
+        values=expect.pop(f"{obj['race_station_m']}:{layer}")
+        expected=basis @ Matrix([values[i::4] for i in range(4)]) @ basis.inverted()
+        assert max(abs(a-b) for left,right in zip(obj.matrix_world,expected) for a,b in zip(left,right)) < .001
+        if obj.data in checked:
+            continue
+        checked.add(obj.data)
+        for got,want in zip(obj.data.vertices,layers[layer],strict=True):
+            assert max(abs(x-y) for x,y in zip(got.co,want)) < .000001, ("rock footing vertices diverged",label,layer)
+    assert len(checked)==3 and not expect
+assert counts=={"entry-cut":171,"landing-apron":45,"mesa-sweep":132}
+print("Verified 348 archived rock footing matrices and nine directly linked prototype meshes.")
+
 ground, = (obj for obj in scene.objects if obj.get("atlas_kind") == "fallback_terrain_preview")
 assert ground["visual_only"] and ground["from_m"] == -60 and ground["to_m"] == 10220
 data = ground.data

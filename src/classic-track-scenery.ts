@@ -1,6 +1,7 @@
 import { createAuroraLakeRail } from './aurora-lake-rail.ts';
 import { spruceGeometry, setAuroraFirProfile } from './aurora-fir-profile.ts';
 import { auroraForestBand, auroraFirCompanions, AURORA_FIR_COMPANIONS, type AuroraFirCompanion } from './aurora-forest-bands.ts';
+import { sandstoneGeometry, setCanyonSandstoneFooting } from './canyon-sandstone-geometry.ts';
 import { applyCanyonRockPatina, canyonRockDetail, setCanyonRoadsidePatina } from './canyon-rock-patina.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -44,43 +45,6 @@ const THEMES: Record<Theme, { body: string; trim: string; accent: string; detail
   canyon: { body: '#956b53', trim: '#c19d77', accent: '#e9b887', detail: '#d8d3c4', name: 'service vans' },
   aurora: { body: '#42665e', trim: '#bbcbd0', accent: '#e1f0f1', detail: '#59616b', name: 'spectator stands' },
 };
-
-// Layer boundaries share footprints, but not normals or color; narrow oxide seams
-// read on the road-facing facets without floating plates or extra material passes.
-function sandstoneGeometry(): THREE.BufferGeometry {
-  const profile = [[0, 1], [.23, .92], [.27, .88], [.56, .81], [.61, .84], [1, .68]];
-  const strata = ['#995434', '#653525', '#ad6746', '#7b402b', '#c07b52'];
-  const ring = [[-.53,-.28], [-.31,-.5], [.49,-.32], [.45,.47], [-.49,.39]];
-  const vertices: number[] = [], colors: number[] = [], indices: number[] = [];
-  const point = (level: number, i: number): number[] => {
-    const [height, width] = profile[level];
-    const [x, z] = ring[i % ring.length];
-    // Weathered corners drift independently up the slab. Keep the foot and
-    // summit elevations intact so the three instanced bands stay seated.
-    const drift = .03 * height * Math.sin(i * 1.94 + level * .71);
-    const seam = .075 * height * (1 - height) * Math.sin(i * 1.63 + level * .44);
-    return [x * width + height * .066 + drift, height - .5 + seam, z * width + height * .03 - drift * .6];
-  };
-  const add = (color: string, ...points: number[][]): number => {
-    const first = vertices.length / 3;
-    const { r, g, b } = new THREE.Color(color);
-    for (const p of points) { vertices.push(...p); colors.push(r, g, b); }
-    return first;
-  };
-  for (let level = 0; level < strata.length; level++) for (let i = 0; i < ring.length; i++) {
-    const n = add(strata[level], point(level, i), point(level + 1, i),
-      point(level + 1, i + 1), point(level, i + 1));
-    indices.push(n, n + 1, n + 2, n, n + 2, n + 3);
-  }
-  const top = add('#d08f62', ...ring.map((_, i) => point(profile.length - 1, i)));
-  for (let i = 1; i < ring.length - 1; i++) indices.push(top, top + i + 1, top + i);
-  const result = new THREE.BufferGeometry();
-  result.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-  result.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  result.setIndex(indices);
-  result.computeVertexNormals();
-  return result;
-}
 
 function tintGeometry(geometry: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
   const { r, g, b } = new THREE.Color(hex), colors = [];
@@ -333,8 +297,11 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       if (trackId !== 'canyon' || quality==='low' || !finite || !Number.isFinite(distance)) chevrons.dispose();
       if (!CLASSIC_SCENIC_TRACKS.some(id => id === trackId) || !Number.isFinite(distance)) return;
       const id = trackId as Theme, kit = kits[id];
-      if (id==='canyon') setCanyonRoadsidePatina(kit.meshes,sandstone,
-        finite && Boolean(route.elevation),kit.previousFinite===true && Boolean(kit.route?.elevation));
+      if (id==='canyon') {
+        const natural=finite && Boolean(route.elevation);
+        setCanyonRoadsidePatina(kit.meshes,sandstone,natural,kit.previousFinite===true && Boolean(kit.route?.elevation));
+        setCanyonSandstoneFooting(kit.meshes,natural && quality!=='low');
+      }
       const first = (Math.floor(distance / STEP) - 2) * STEP;
       const active = DENSITY[quality];
       if(id==='aurora' && (route!==kit.route || finite!==kit.previousFinite || quality!==kit.previousQuality))
