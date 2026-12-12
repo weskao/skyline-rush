@@ -115,6 +115,69 @@ test('a returning visit enters Home directly and can replay opening from setting
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
 });
 
+test.describe('opening replay respects motion preferences without dismissing Settings', () => {
+  test.use({ lowGraphics: false });
+  for (const [preference, reducedMotion, enabled, comfortable, reason] of [
+    ['system reduced motion', 'reduce', true, false, 'Opening replay is unavailable while your system reduces motion.'],
+    ['effects off', 'no-preference', false, false, 'Turn on visual effects to replay the opening.'],
+    ['Comfort mode', 'no-preference', true, true, 'Turn off Comfort mode to replay the opening.'],
+  ]) {
+    test(`Replay explains ${preference} and keeps focus in Settings`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.addInitScript(visuals => {
+        localStorage.setItem('skyline-rush-opening-v1', '1');
+        localStorage.setItem('skyline-rush-vfx', JSON.stringify(visuals));
+      }, { quality: 'low', enabled, comfortable });
+      await page.goto('/');
+      await enter(page).click();
+      await expect(home(page)).toBeFocused();
+      await page.locator('#settings-button').click();
+      await page.locator('[data-settings-section="display"]').click();
+      const settings = page.locator('#settings-panel');
+      const replay = settings.getByRole('button', { name: 'Replay opening', exact: true });
+      await replay.focus();
+      await page.keyboard.press('Enter');
+      await expect(settings).toHaveAttribute('open', '');
+      await expect(replay).toBeFocused();
+      await expect(settings.getByRole('status').filter({ hasText: reason })).toBeVisible();
+      await expect(overlay(page)).toBeHidden();
+      await expect(page.locator('body')).toHaveAttribute('data-vfx-enabled', String(enabled));
+      await expect(page.locator('body')).toHaveAttribute('data-vfx-comfort', String(comfortable));
+      if (reducedMotion === 'reduce') {
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await expect(settings.locator('#opening-replay-status')).toHaveText('');
+        await replay.click();
+        await expect(overlay(page)).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(home(page)).toBeFocused();
+      }
+    });
+  }
+});
+
+test.describe('localized touchscreen opening replay', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'zh-TW', lowGraphics: false });
+  test('disabled effects keep Settings open and explain replay in Traditional Chinese', async ({ page }, info) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('skyline-rush-opening-v1', '1');
+      localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', enabled: false, comfortable: false }));
+    });
+    await page.goto('/');
+    await page.locator('#startup-enter').tap();
+    await expect(home(page)).toBeFocused();
+    await page.locator('#settings-button').tap();
+    await page.locator('[data-settings-section="display"]').tap();
+    const settings = page.locator('#settings-panel');
+    await settings.getByRole('button', { name: '重播開場動畫', exact: true }).tap();
+    const status = settings.locator('#opening-replay-status');
+    await expect(status).toHaveText('請開啟視覺特效，即可重播開場動畫。');
+    await expect(status).toBeInViewport({ ratio: 1 });
+    await expect(settings).toHaveAttribute('open', '');
+    await expect(overlay(page)).toBeHidden();
+    await page.screenshot({ path: info.outputPath('opening-replay-effects-off-zh.png') });
+  });
+});
+
 test('renders Garage, Coast and Tokyo in order, then returns to the same Home', async ({ page }, info) => {
   test.setTimeout(ciTimeout(120_000));
   await page.goto('/');

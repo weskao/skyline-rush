@@ -60,7 +60,9 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
                 <span>{{ tr('cinematic.skipAlways') }}</span>
                 <input id="always-skip-race-prelude" type="checkbox" />
               </label>
-              <button type="button" id="replay-cinematic-opening" class="setting">{{ tr('cinematic.replay') }}</button>
+              <button type="button" id="replay-cinematic-opening" class="setting"
+                aria-describedby="opening-replay-status">{{ tr('cinematic.replay') }}</button>
+              <small id="opening-replay-status" role="status"></small>
             </template>
             <template v-else-if="id === 'audio'">
               <div class="audio-channel dialog-interior-card" v-for="{ kind, label: channelLabel } in AUDIO_CHANNELS" :key="kind">
@@ -87,3 +89,7 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
 </template>
 
 <style src="./settings-panel.css"></style>
+<style scoped>
+#opening-replay-status { display: block; color: var(--dialog-copy, #c3d1df); }
+#opening-replay-status:not(:empty) { padding: 0.25rem 0.5rem; }
+</style>
