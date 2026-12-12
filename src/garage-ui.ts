@@ -269,7 +269,7 @@ export function setupGarageUI({
     selected: (changed, wasPreview, playSound) => {
       if (changed) setEquippedPaint(getEquippedPaint()); // carry the equipped finish into the new car
       if (wasPreview) previewPaint(previewing);
-      showGarage();
+      showGarage(); if (garageScreen.open) syncWorldCamera();
       inspectStudioAfterFrame();
       if (playSound) cue?.(changed ? 'equip-confirmed' : 'ui');
     },
@@ -351,7 +351,9 @@ export function setupGarageUI({
     setGarageMode(camera, camera.mode === 'flight' ? 'ground' : 'flight'), garageStudioView.angle,
   ));
   $('#garage-wing').addEventListener('click', () => setCamera(toggleGarageWing(camera), garageStudioView.angle));
-  $('#garage-doors').addEventListener('click',()=>{
+  // The Vue door switch is mounted only for an authored car.
+  garageScreen.addEventListener('click', event => {
+    if (!(event.target instanceof Element) || !event.target.closest('#garage-doors')) return;
     const home = garageStudioView.page === 'home';
     if (!doorControl.toggle(home)) return;
     if (home && doorControl.open) setCamera({ ...camera, yaw:2.04, pitch:.28, autoRotate:false, zoom:.82 });
