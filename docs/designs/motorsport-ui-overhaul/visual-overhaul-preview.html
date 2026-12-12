@@ -318,4 +318,21 @@
 <p>總覽與各分頁／裝置設計稿分別存成獨立 raster 檔；建議在本設計目錄的 concept-art 下以清楚的 tab、device、orientation、revision 命名，使用相對連結嵌入 HTML，提供可開啟原圖的連結、alt、中文說明及具體實作取捨。每張圖的 manifest 記錄實際檔名、尺寸、來源、模型版本（若可確認）、參考素材與審核狀態。不得將未提交的圖列為已完成；不得從合成總覽裁切冒充獨立生成稿。舊圖可保留作歷史比較，但若 Logo 或 Icon 與正式資產不一致，須標明差異；正式實作只用核准資產。外部賽車遊戲僅作 UX 參考，不直接搬用其圖示、Logo、商品圖或整體版面。</p>
 <p><strong>驗收證據：</strong>先確認所有新增相對路徑存在、所有圖可解碼且沒有裁切；再以真實遊戲進行同視角、同車款、同資料的前後比較。逐項記錄各 Tab × 裝置／方向、觸控與鍵盤、語言、購買／取消及重排後狀態。以 <a href="garage-redesign.md">既有 Garage 改版證據</a> 作為基線；未執行測試、模擬摺疊與實機測試須分開標記。</p>
 </section>
+
+<section class="followup" id="garage-art-delivery-paths" aria-labelledby="garage-art-paths-title">
+<h2 id="garage-art-paths-title">圖片生成交付路徑與待驗收清單</h2>
+<p>Target branch: <code>feature/garage-brand-consistent-overhaul</code> (base: develop). 以下為生成工作的目標路徑，不是既有檔案或完成證據；待產圖者提交後依實際 commit 驗收。不直接修改 main 或 develop。</p>
+<h3>固定輸出根目錄（repository-relative）</h3>
+<p style="overflow-wrap:anywhere"><code>docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/</code></p>
+<p>新概念圖使用相對路徑 <code style="overflow-wrap:anywhere">concept-art/garage-brand-consistent-overhaul/&lt;folder&gt;/&lt;name&gt;.webp</code>；只在檔案實際存在且可解碼後嵌入 HTML，提供原圖連結，不插入破圖或佔位。</p>
+<div class="followup-grid">
+<div class="followup-tile" style="overflow-wrap:anywhere"><h3>overview/ — 6 張</h3><p><code>garage-overview.webp</code></p><p><code>responsive-overview.webp</code></p><p><code>component-system.webp</code></p><p><code>brand-color-system.webp</code></p><p><code>product-card-states.webp</code></p><p><code>navigation-preview-controls.webp</code></p></div>
+<div class="followup-tile" style="overflow-wrap:anywhere"><h3>九種裝置目錄 — 每個 6 張</h3><p><code>desktop/</code> · 桌機 16:9</p><p><code>ultrawide/</code> · 桌機 21:9</p><p><code>mobile-portrait/</code> · 手機直向</p><p><code>mobile-landscape/</code> · 手機橫向</p><p><code>tablet-portrait/</code> · 平板直向</p><p><code>tablet-landscape/</code> · 平板橫向</p><p><code>foldable-folded/</code> · 摺疊外屏</p><p><code>foldable-unfolded/</code> · 摺疊展開</p><p><code>foldable-segmented/</code> · 半摺疊雙窗格</p><p>各目錄均使用 <code>cars.webp</code>、<code>paints.webp</code>、<code>effects.webp</code>、<code>missions.webp</code>、<code>store.webp</code>、<code>collection.webp</code>。例如 <code>mobile-portrait/store.webp</code>。半摺疊基準圖須標明轉軸方向；另一方向如有補充稿，獨立加檔並記錄。</p></div>
+<div class="followup-tile" style="overflow-wrap:anywhere"><h3>shop-categories/ — 7 張</h3><p><code>all.webp</code></p><p><code>thrusters.webp</code></p><p><code>airflow.webp</code></p><p><code>nitro-trails.webp</code></p><p><code>launch-flares.webp</code></p><p><code>drift-trails.webp</code></p><p><code>wheel-rims.webp</code></p><p>以上是交付檔名；實際分類 ID 與名稱以 catalog 為準。</p></div>
+<div class="followup-tile" style="overflow-wrap:anywhere"><h3>額外素材與記錄</h3><p><code>interaction-states/</code>：額外操作狀態稿（需要時）。</p><p><code>icon-review/contact-sheet.webp</code>：新舊圖示比較（有新圖示時）。</p><p><code>manifest.json</code>：全部新產出圖片及 QA 資料。</p><p><code>icon-inventory.json</code>：實際 consumer、既有路徑、REUSE_EXISTING / REUSE_ALIAS / MISSING / NOT_APPLICABLE、尺寸及審核結果。</p><p>圖示 native 3× PNG 原稿保存在 <code>docs/designs/3x-asset-library/</code> 內適當來源子目錄；核准 runtime 圖示為透明 WebP，置於既有對應 <code>public/feature-assets/</code> 子目錄，逐筆於 manifest 記錄實際完整路徑。不要為已有圖示建立重複副本。</p></div>
+</div>
+<p><strong>基準交付：</strong>6 張總覽／元件稿 + 54 張（六 Tab × 九裝置）+ 7 張商城分類稿 = 67 張獨立 WebP；另加確實缺少的 Icon、必要補充狀態或摺疊方向稿、適用的比對圖。總覽不可裁切充作獨立設計稿。所有新交付圖必須是可解碼的真正 WebP（原稿 PNG 依既有規範保留），不新增 SVG。既有官方 Logo 原樣沿用。</p>
+<p>Manifest 每筆包含 repo-relative 路徑、實際格式、像素與預定 CSS 尺寸、Tab／裝置／方向、生成來源、可查證的模型版本、參考素材、alpha bounds（適用時）、SHA-256、審核狀態。新增圖片必須使用正式 Logo、原始橙青配色與現有車輛／圖示風格；不得以未確認的模型版本或生成圖內虛構資料作為正式規格。</p>
+<p><strong>交付後檢查：</strong>使用者通知產圖完成後，以指定分支最新提交逐張核對清單、檔案、manifest、HTML 相對路徑、WebP 解碼／尺寸／透明邊界、品牌與 Icon 一致性、六 Tab／九裝置覆蓋、實際資料及可操作性。報告缺圖、重複、錯誤、待重繪項及實際進度；未檢查前一律待驗收。<a href="TODO.md">TODO.md 交付路徑與驗收清單</a>。</p>
+</section>
 </main></body></html>

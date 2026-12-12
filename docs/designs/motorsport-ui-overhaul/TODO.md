@@ -564,3 +564,37 @@ Reference: [Garage implementation handoff](visual-overhaul-preview.html#garage-i
 - [ ] **UX acceptance:** validate every actual tab across the existing device matrix, including short landscape and folded/unfolded panes; no hover-only actions, obscured focus, inaccessible confirmation or unintended purchase on selection. Keep preview distinct from ownership/equip and preserve real balances, cancellation, insufficient funds, existing per-car rim semantics and the demo-only ledger.
 - [ ] **Source fidelity:** compare actual car models, logos, approved icons and catalog data against the implementation; reject invented stats, payment/renewal features, mission categories and other unsupported concept content. Review actual before/after captures using the same car, view and state, and record test evidence per tab/device, distinguishing physical tests from simulation. Preserve prior checks and release gates.
 
+
+### 18-02b — Image delivery paths and post-generation review
+
+Target branch: `feature/garage-brand-consistent-overhaul` (base: develop). See [HTML delivery path contract](visual-overhaul-preview.html#garage-art-delivery-paths). These are planned output locations, not evidence of existing files.
+
+Repository-relative root: `docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/`.
+
+| Relative to artwork root | Required output | Baseline count |
+| --- | --- | ---: |
+| `overview/` | `garage-overview.webp`, `responsive-overview.webp`, `component-system.webp`, `brand-color-system.webp`, `product-card-states.webp`, `navigation-preview-controls.webp` | 6 |
+| `desktop/` | 桌機 16:9; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `ultrawide/` | 桌機 21:9; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `mobile-portrait/` | 手機直向; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `mobile-landscape/` | 手機橫向; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `tablet-portrait/` | 平板直向; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `tablet-landscape/` | 平板橫向; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `foldable-folded/` | 摺疊外屏; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `foldable-unfolded/` | 摺疊展開; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `foldable-segmented/` | 半摺疊雙窗格; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `shop-categories/` | `all.webp`, `thrusters.webp`, `airflow.webp`, `nitro-trails.webp`, `launch-flares.webp`, `drift-trails.webp`, `wheel-rims.webp` | 7 |
+| `interaction-states/` | Additional state images, when needed | Additional |
+| `icon-review/contact-sheet.webp` | Existing/new icon comparison, if new icons required | Additional |
+| `manifest.json` | Actual paths, format, dimensions, CSS size, provenance, model version if verified, reference assets, alpha bounds if applicable, SHA-256, review state | — |
+| `icon-inventory.json` | Complete existing/reused/alias/missing/N/A consumer mapping | — |
+
+Baseline: **67 independently generated WebP concept images**, plus confirmed missing icons and necessary additional state/fold-direction images. All nine device folders contain the same six tab filenames; the segmented fold baseline identifies hinge direction and additional direction images are separate. Filenames are delivery conventions, not new runtime category IDs. Save native 3× icon PNG masters in the relevant `docs/designs/3x-asset-library/` source subdirectory and approved transparent WebP icons in the relevant existing `public/feature-assets/` runtime subdirectory; record exact paths in manifest. No newly created SVG; preserve the existing official logo unchanged.
+
+- [x] Document exact output folders, baseline filenames, relative HTML path convention and post-generation review in both documents.
+- [ ] Generate and commit all baseline WebP files to this feature branch; preserve separate images, not crops of an overview or renamed PNGs.
+- [ ] Complete icon inventory and generate only confirmed gaps; commit masters, WebP derivatives and contact sheet where applicable.
+- [ ] Write populated manifests with actual verified paths and file metadata, not placeholder success entries.
+- [ ] Update HTML gallery using `concept-art/garage-brand-consistent-overhaul/<folder>/<name>.webp` relative paths, captions, alt text, full-size links and per-image design guidance after files exist.
+- [ ] **Owner-triggered review after generation:** inspect actual branch head, reconcile expected vs. delivered filenames/counts, verify WebP magic/decoding, dimensions, alpha, SHA-256, relative links, independent content, original logo/orange-cyan identity, approved icon reuse, tab/device/category coverage and data/UX fidelity. Report missing or rejected assets, corrections and verified progress before approving art gate. Separate from later real-game browser and physical-device QA.
+
