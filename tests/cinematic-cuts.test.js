@@ -47,6 +47,37 @@ test('a late submitted frame keeps a subtle light dip across the Coast-to-Tokyo 
   }
 });
 
+test('a partial light dip still eases the first displayed shot after dropped frames', async () => {
+  const { createGridCutPlayback, preRaceCutShade } = await import('../src/cinematic-shots.ts');
+  for (const [createPlayback, authored, cut, priorGap, incomingGap, minimum] of [
+    [createOpeningCutPlayback, openingCutShade, 7200, 140, 170, .44],
+    [createOpeningCutPlayback, openingCutShade, 16400, 140, 235, .44],
+    [createGridCutPlayback, preRaceCutShade, 1050, 100, 180, .28],
+  ]) {
+    const playback = createPlayback();
+    const outgoing = playback(cut - priorGap);
+    assert.ok(outgoing > 0 && outgoing < minimum, 'only the edge of the outgoing dip was shown');
+    const elapsed = cut + incomingGap;
+    assert.ok(authored(elapsed) < minimum);
+    assert.equal(playback(elapsed), minimum, 'the first new view keeps a perceptible transition');
+    assert.ok(playback(elapsed + 50) > 0 && playback(elapsed + 50) < minimum);
+    assert.equal(playback(elapsed + 140), 0);
+  }
+});
+
+test('normal consecutive frames still follow the authored light without a recovery pulse', async () => {
+  const { createGridCutPlayback, preRaceCutShade } = await import('../src/cinematic-shots.ts');
+  for (const [createPlayback, authored, cut] of [
+    [createOpeningCutPlayback, openingCutShade, 7200],
+    [createGridCutPlayback, preRaceCutShade, 1050],
+  ]) {
+    for (const fps of [15, 30, 60]) {
+      const playback = createPlayback();
+      for (let t = cut - 247; t < cut + 250; t += 1000 / fps) assert.equal(playback(t), authored(t));
+    }
+  }
+});
+
 test('the pre-race edit softens only the aerial, low grid and chase joins', async () => {
   const { PRE_RACE, preRaceCutShade } = await import('../src/cinematic-shots.ts');
   assert.equal(PRE_RACE.reduce((total, shot) => total + shot.ms, 0), 3000);

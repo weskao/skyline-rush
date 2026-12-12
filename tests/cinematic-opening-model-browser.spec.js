@@ -85,8 +85,9 @@ for (const launch of ['coast', dune]) test(`the equipped Riftfin is drawn in eve
   expect(settledStudio.length).toBeGreaterThan(1);
   expect(settledStudio.every(f => f.models.includes('riftfin-t2'))).toBe(true);
   expect(frames.filter(f => f.venue === 'home').every(f => f.models.includes('riftfin-t2'))).toBe(true);
-  // Coming Soon's Start is disabled by design. Restore the original track/car and keep focus in Home, not the closed film.
-  if (launch === 'coast') await expect(page.locator('#start-button')).toBeFocused();
+  // Coming Soon's Start stays disabled; return focus to the enabled track picker instead.
+  if (launch !== 'coast') await expect(page.locator('#start-button')).toBeDisabled();
+  await expect(page.locator(launch === 'coast' ? '#start-button' : '#lobby-tracks-toggle')).toBeFocused();
   expect(await selection()).toEqual(original);
   await expect.poll(sceneModelUuid).toBe(originalUuid);
 });
