@@ -213,16 +213,20 @@ if __name__ == "__main__":
         )
         detail, extra = read_glb(optimized)
         for node in detail["nodes"]:
+            if node["name"] in ("diffuser_gate_l", "diffuser_gate_r"):
+                # New nodes carry only what append_trim reads (retire + already); the High GLB is at its size cap.
+                node["extras"] = {"photoSlidingDiffuserGate": True, "profiledLowerOutlets": True}
+                continue
             flags = node.setdefault("extras", {})
-            flags.update(photoRoundedWheels=True, photoSweptWheelFit=True, photoActiveDiffuserFit=True)
+            flags.update(photoRoundedWheels=True, photoSweptWheelFit=True, photoSlidingDiffuserGate=True)
             if node["name"].startswith("wheel_"):
                 flags["photoWheelFinish"] = True
             else:
                 flags.update(photoLighting=True, recessedLowerOutlets=True, profiledLowerOutlets=True,
                              photoContouredLowerOutlets=True)
         for name in ("roadster2.glb", "roadster2-low.glb"):
-            append_trim(directory / name, detail, extra, replace_family="wheel-and-lamp", already="photoActiveDiffuserFit",
-                        additions=("diffuser_gate",))
+            append_trim(directory / name, detail, extra, replace_family="wheel-and-lamp", already="photoSlidingDiffuserGate",
+                        additions=("diffuser_gate", "diffuser_gate_l", "diffuser_gate_r"))
     finish = runpy.run_path(str(HERE / "finish-photo-body.py"))["update_glb"]
     for name in ("roadster2.glb", "roadster2-low.glb"):
         print(f"{name} with shared finish: {finish(directory / name)} bytes")

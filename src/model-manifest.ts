@@ -112,7 +112,7 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
       masterSha256: '6c98b01abd4c40e7eff660114c7bc6e6245548e10779750a50092e2b3dc1d5f3',
       scriptSha256: '62ee838bd3bfa9028601c816585fe6b52c178d01db1ebb895ca118baac7f985e',
     },
-    glb: { sha256: '82646eb4f506d60c7ddb423d10ba610251afd20192cc073094b4b2f1c9889974', bytes: 1_498_400 },
+    glb: { sha256: 'bc0458ad7de2a98561cfbf905275ee87953479f77d06a10b7e06d5269933546a', bytes: 1_499_780 },
     license: { id: 'owned', creator: 'Skyline Rush project' },
     provenance: {
       blender: '5.2.3',
