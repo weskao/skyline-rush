@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Scene } from 'three';
-import { countAvatarCoverage, measureOpaqueAvatarCoverage, withoutRaceTraffic } from './fixtures/atlas-avatar-coverage.mjs';
+import { countAvatarCoverage, measureOpaqueAvatarCoverage, measurePresentedAvatarCoverage, withoutRaceTraffic } from './fixtures/atlas-avatar-coverage.mjs';
 
 test('full-car probe compares an isolated silhouette to depth-tested two-color passes', () => {
   const pixels = (...rgba) => Uint8Array.from(rgba.flatMap(rgb => [...rgb, 255]));
@@ -56,4 +56,21 @@ test('opaque scene probe excludes non-depth VFX, not solid scene blockers, and r
   assert.deepEqual(Object.values(lens.uniforms).map(u=>u.value),[1,.5,.2]);
   for(const o of [body,wall,jet])o.material.dispose();
   geo.dispose();
+});
+
+test('a review screenshot is presented with the normal materials after depth colors',()=>{
+  const scene=new Scene(), geo=new BoxGeometry(), body=new Mesh(geo,new MeshBasicMaterial());
+  scene.add(body);
+  const bodyMaterial=body.material, rendered=[];
+  const composer={
+    passes:[],
+    renderer:{getDrawingBufferSize:v=>v.set(1,1),getContext:()=>({readPixels:(...args)=>args.at(-1).fill(255)})},
+    render(){rendered.push(body.material);},
+  };
+  try{
+    assert.deepEqual(measurePresentedAvatarCoverage(composer,scene,body),{expected:1,visible:0,missing:1});
+    assert.equal(rendered.length,4);
+    assert.ok(rendered.slice(0,3).every(material=>material!==bodyMaterial));
+    assert.equal(rendered.at(-1),bodyMaterial);
+  }finally{bodyMaterial.dispose();geo.dispose();}
 });

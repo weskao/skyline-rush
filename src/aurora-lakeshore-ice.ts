@@ -1,4 +1,4 @@
-import { Vector2 } from 'three';
+import { MathUtils, Vector2 } from 'three';
 import { classicRoadRoute } from './classic-road-routes.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
@@ -12,25 +12,33 @@ export function makeAuroraIce() {
     const side = 27 + 4 * Math.sin(i * 1.71) + 2 * Math.sin(i * 2.17);
     return new Vector2(...route.point(i * LAKE_END / (SHORE_ROWS - 1), side));
   });
-  return { auroraIceActive: { value: 0 }, auroraIceDetail: { value: 0 },
+  return { auroraIceActive: { value: 0 }, auroraIceDetail: { value: 0 }, auroraTailSnow: { value: 0 },
+    auroraApronSnow: { value: 0 },
     auroraIceOrigin: { value: new Vector2() }, auroraIceEdge: { value: edge } };
 }
 
 export function updateAuroraIce(uniforms: ReturnType<typeof makeAuroraIce>, track: string,
   origin: { x: number; z: number } | null, distance: number, endless: boolean, quality: VfxQuality = 'medium'): void {
-  const active = !!origin && track === 'aurora' && !endless && distance < LAKE_END + 420;
+  const finiteAurora = !!origin && track === 'aurora' && !endless;
+  const active = finiteAurora && distance < LAKE_END + 420;
   uniforms.auroraIceActive.value = active ? 1 : 0;
   uniforms.auroraIceDetail.value = active && quality !== 'low' ? 1 : 0;
-  if (active) uniforms.auroraIceOrigin.value.set(origin.x, origin.z);
+  uniforms.auroraTailSnow.value = finiteAurora && quality !== 'low' && Number.isFinite(distance)
+    ? MathUtils.smoothstep(distance,5900,6300) : 0;
+  const apron = finiteAurora && quality !== 'low' && Number.isFinite(distance)
+    ? MathUtils.smoothstep(distance, 2220, 2460) * (1 - MathUtils.smoothstep(distance, 3900, 4160)) : 0;
+  uniforms.auroraApronSnow.value = apron;
+  if (origin && (active || apron > 0)) uniforms.auroraIceOrigin.value.set(origin.x, origin.z);
 }
 
 export const AURORA_ICE_UNIFORMS = `
-  uniform float auroraIceActive, auroraIceDetail;
+  uniform float auroraIceActive, auroraIceDetail, auroraCurtains, auroraTailSnow, auroraApronSnow;
   uniform vec2 auroraIceOrigin;
   uniform vec2 auroraIceEdge[${SHORE_ROWS}];
 `;
 
 export const AURORA_ICE_COLOR = `
+  float snowOutsideLake = 1.;
   if (auroraIceActive > .5) {
     vec2 iceAt = p.xz + auroraIceOrigin;
     float iceNear = auroraIceEdge[0].y;
@@ -47,6 +55,7 @@ export const AURORA_ICE_COLOR = `
       * (1. - smoothstep(800., 1500., acrossIce))
       * (1. - smoothstep(iceNear, iceNear + 130., iceAt.y))
       * smoothstep(iceFar - 65., iceFar + 55., iceAt.y);
+    snowOutsideLake = 1. - lakeMask;
     vec2 iceFootprint = fwidth(iceAt) * vec2(.11,.09);
     if (lakeMask > .001) {
       float frost = smoothstep(.15,.54,sin(iceAt.y*.038 + .8*sin(iceAt.x*.095)));
@@ -54,7 +63,14 @@ export const AURORA_ICE_COLOR = `
       float ripple = .5 + .5 * sin(iceAt.x * .020 + sin(iceAt.y * .010) * 2.4 - time * .10);
       float reflected = pow(max(0., 1. - abs(normalize(cameraPosition - p).y)), 4.);
       vec3 ice = mix(vec3(.025,.065,.097), vec3(.30,.48,.58), collar);
-      ice += vec3(.027,.20,.145) * reflected * ripple * ripple * (.52 - .38 * collar);
+      if (auroraCurtains > 0.) {
+        vec3 reflectedSky=reflect(normalize(p - cameraPosition),vec3(0.,1.,0.));
+        vec3 frozenRipple=vec3(.018*sin(iceAt.y*.035),.014*(ripple-.5),.013*cos(iceAt.x*.028));
+        vec3 reflectedAurora=atlasAuroraCurtain(normalize(reflectedSky+frozenRipple),time,auroraCurtains);
+        ice+=reflectedAurora*reflected*(.77-.43*collar)*(.59+.41*ripple);
+      } else {
+        ice += vec3(.027,.20,.145) * reflected * ripple * ripple * (.52 - .38 * collar);
+      }
       if (auroraIceDetail > .5) {
         // The shorter cross-joints stop against longer faults instead of
         // printing a uniform grid. AA fades the plates before pixel shimmer.
@@ -76,5 +92,15 @@ export const AURORA_ICE_COLOR = `
       }
       col = mix(col, ice, lakeMask);
     }
+  }
+  if (auroraApronSnow > 0. && auroraCurtains > 0. && terrainRange < 350.) {
+    // Station-fixed, long powder drifts with uneven broken edges; keep open snow and no extra surface.
+    vec2 snowAt = p.xz + auroraIceOrigin;
+    float windRows = sin(dot(snowAt, vec2(.17,.059)) + .62*sin(snowAt.y*.077))
+      * cos(dot(snowAt, vec2(.021,-.089)) + .39*sin(snowAt.x*.19));
+    float drift = smoothstep(.07,.73,windRows);
+    float driftDensity = smoothstep(-.27,.72,sin(snowAt.x*.103+snowAt.y*.046));
+    float depth = 1. - smoothstep(120.,350.,terrainRange);
+    col *= 1. - snowOutsideLake * auroraApronSnow * depth * drift * (.13 + .14*driftDensity);
   }
 `;

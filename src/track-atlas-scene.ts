@@ -7,6 +7,9 @@ import { terrainHeight } from './world-tour-scenery.js';
 import type { VfxQuality } from './vfx-settings.ts';
 
 type Point = { x: number; y: number; z: number };
+const separation = (anchor: AtlasAnchor, metres: number, origin: Point, graph: boolean) =>
+  graph ? (anchor.x - origin.x) ** 2 + (anchor.y - origin.y) ** 2 + (anchor.z - origin.z) ** 2
+    : (anchor.metres - metres) ** 2;
 interface Request { id: string; controller: AbortController }
 interface Installed { id: string; model: ModelHandle; stations: Group[]; prepare: (() => void)[]; rebasedGeometry: BufferGeometry[] }
 interface Placed { station: number; anchor: AtlasAnchor; ground: number; backdrop: boolean }
@@ -161,7 +164,7 @@ export function createTrackAtlasScene(scene: Scene, { baseUrl, loadCache }: Opti
       });
   }
 
-  function choose(id: string, station: number, candidates: readonly AtlasAnchor[], metres: number, origin: Point): Placed | undefined {
+  function choose(id: string, station: number, candidates: readonly AtlasAnchor[], metres: number, origin: Point, graph: boolean): Placed | undefined {
     surface.length = 0;
     const names = terrainNames[id];
     if (names) scene.traverseVisible(o => {
@@ -172,7 +175,7 @@ export function createTrackAtlasScene(scene: Scene, { baseUrl, loadCache }: Opti
       }
     });
     for (const anchor of candidates) {
-      if (Math.abs(metres - anchor.metres) > 320) continue;
+      if (separation(anchor, metres, origin, graph) > 320 ** 2) continue;
       if (localBackdrop.has(id)) return { station, anchor, ground: -6.06, backdrop: true };
       if (id === 'alpine' || id === 'coastal') {
         const h = terrainHeight(id, anchor.metres, anchor.side, anchor.lateral);
@@ -191,7 +194,7 @@ export function createTrackAtlasScene(scene: Scene, { baseUrl, loadCache }: Opti
 
   return {
     root,
-    update(trackId: string, metres: number, quality: VfxQuality, origin: Point | null, active: boolean): void {
+    update(trackId: string, metres: number, quality: VfxQuality, origin: Point | null, active: boolean, graph = false): void {
       const valid = !disposed && active && quality !== 'low' && origin && Number.isFinite(metres)
         && Object.hasOwn(MODEL_MANIFEST, 'track-atlas-' + trackId);
       if (!valid) { if (pending || installed) release(); unavailable = ''; return; }
@@ -205,16 +208,16 @@ export function createTrackAtlasScene(scene: Scene, { baseUrl, loadCache }: Opti
       // One visible station, two material primitives at most. Between stations the detail layer is parked.
       for (let i = 0; i < plans.length; i++) {
         for (const p of plans[i]) {
-          const delta = Math.abs(metres - p.metres);
+          const delta = separation(p, metres, origin, graph);
           if (delta < nearest) { best = i; nearest = delta; }
         }
       }
-      if (nearest > 300) best = -1;
+      if (nearest > 300 ** 2) best = -1;
       const band = Math.floor(metres / 45);
-      if (placed && (placed.station !== best || Math.abs(placed.anchor.metres - metres) > 320)) placed = undefined;
+      if (placed && (placed.station !== best || separation(placed.anchor, metres, origin, graph) > 320 ** 2)) placed = undefined;
       if (!placed && best !== -1 && (best !== attemptStation || band !== attemptBand)) {
         attemptStation = best; attemptBand = band;
-        placed = choose(trackId, best, plans[best], metres, origin);
+        placed = choose(trackId, best, plans[best], metres, origin, graph);
       }
       root.visible = !!placed;
       if (!placed) return;

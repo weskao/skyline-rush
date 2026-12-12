@@ -24,3 +24,30 @@ blender -b -t 2 --python-exit-code 1 --python assets-src/track-atlas-skyfall-arc
 
 The exporter writes the playable GLB and editable `.blend`. All geometry and
 palette colors are procedural and original; the concept art is not sampled as a texture.
+
+## Editable route layout
+
+`skyfall-archipelago-route-layout.blend` combines the 16.462 km mainline, the course's
+measured branch geometry, and 93 scenery placements using 91
+editable meshes. The 3 open flight gaps have no deck across them;
+the gap is marked by an editor-only curve. The file does not
+replace runtime terrain, effects, rendering or gameplay collision.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-skyfall-archipelago/build-route-layout.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/verify-graph-layout.py -- skyfall-archipelago
+```
+
+The 84 runtime strata/turf placements share two editable meshes. Turf carries the same linear vertex colours and five short hanging strips as medium/high Three.js; the layout also retains the three original flight gaps.
+
+### Actual banked roads, landing guides and finish runway
+
+`skyfall-runtime-pavement.blend` captures all 50 nonempty runtime ribbons,
+three sets of landing markings, the big sky ring and the 840 m finish
+runway. The three open flight gaps stay empty, and all 70 runway markings
+share one mesh. Road wear and moving clouds remain runtime graphics.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-skyfall-archipelago/build-runtime-pavement.py
+python3 assets-src/verify-track-atlas-layouts.py --runtime skyfall-archipelago
+```

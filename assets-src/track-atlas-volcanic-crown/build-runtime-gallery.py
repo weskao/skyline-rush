@@ -45,10 +45,11 @@ for (let number = 0; number * VOLCANIC_CHUNK_METERS < end; number++) {
 }
 console.log(JSON.stringify(output));
 """
-sectors = json.loads(run(["node", "--input-type=module", "-e", code],
-                         cwd=here.parent.parent, check=True, capture_output=True, text=True).stdout)
-bpy.ops.wm.read_factory_settings(use_empty=True)
-scene = bpy.context.scene
+def extract():
+    return json.loads(run(["node", "--input-type=module", "-e", code],
+                          cwd=here.parent.parent, check=True, capture_output=True, text=True).stdout)
+
+
 names = {"1b1b20": "Shoulder stone", "242027": "Basalt ribs", "362b2b": "Weathered ribs and eaves",
          "524849": "Iron ducts and supports", "72605a": "Flanges and vent mouths"}
 
@@ -84,47 +85,59 @@ def add_mesh(collection, name, points, faces, material, uv=None):
     obj.location = origin
     obj.data.materials.append(material)
     collection.objects.link(obj)
+    return obj
 
 
-assert len(sectors) == 3
-materials = {key: paint(name, key) for key, name in names.items()}
-carrier_material = paint("Runtime steam carrier (guide only)")
-solid_faces = 0
-for chunk in sectors:
-    section = bpy.data.collections.new(f"ground-2 · {chunk['from']}–{chunk['to']} m")
-    scene.collection.children.link(section)
-    static = bpy.data.collections.new("Rock and iron")
-    section.children.link(static)
-    for solid in chunk["solids"]:
-        # Weld by exact world-space equality within each swatch to make surfaces
-        # editable without snapping coordinates or moving any triangle.
-        groups = {}
-        for i, swatch in enumerate(solid["paint"]):
-            pts, faces, keys = groups.setdefault(swatch, ([], [], {}))
-            face = []
-            for j in range(3):
-                start = i*9 + j*3
-                point = tuple(solid["points"][start:start+3])
-                if point not in keys:
-                    keys[point] = len(pts)//3
-                    pts.extend(point)
-                face.append(keys[point])
-            faces.append(face)
-        for swatch, (pts, faces, _) in groups.items():
-            solid_faces += len(faces)
-            add_mesh(static, f"{solid['side']} · {names[swatch]}", pts, faces, materials[swatch])
-    previews = bpy.data.collections.new("Steam shader guides (hidden)")
-    previews.hide_render = True
-    section.children.link(previews)
-    vapor = chunk["vapor"]
-    faces = list(zip(vapor["indices"][::3], vapor["indices"][1::3], vapor["indices"][2::3]))
-    assert len(vapor["points"]) == 24 and len(faces) == 4
-    add_mesh(previews, "Two vent carriers", vapor["points"], faces, carrier_material, vapor["uv"])
-    previews.hide_viewport = True
+def build():
+    sectors = extract()
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    assert len(sectors) == 4
+    materials = {key: paint(name, key) for key, name in names.items()}
+    carrier_material = paint("Runtime steam carrier (guide only)")
+    solid_faces = 0
+    for chunk in sectors:
+        section = bpy.data.collections.new(f"ground-2 · {chunk['from']}–{chunk['to']} m")
+        scene.collection.children.link(section)
+        static = bpy.data.collections.new("Rock and iron")
+        section.children.link(static)
+        for solid in chunk["solids"]:
+            # Weld by exact world-space equality within each swatch to make surfaces
+            # editable without snapping coordinates or moving any triangle.
+            groups = {}
+            for i, swatch in enumerate(solid["paint"]):
+                pts, faces, keys = groups.setdefault(swatch, ([], [], {}))
+                face = []
+                for j in range(3):
+                    start = i*9 + j*3
+                    point = tuple(solid["points"][start:start+3])
+                    if point not in keys:
+                        keys[point] = len(pts)//3
+                        pts.extend(point)
+                    face.append(keys[point])
+                faces.append(face)
+            for swatch, (pts, faces, _) in groups.items():
+                solid_faces += len(faces)
+                obj = add_mesh(static, f"{solid['side']} · {names[swatch]}", pts, faces, materials[swatch])
+                obj["runtime_gallery_key"] = f"{chunk['from']}|{solid['side']}|{swatch}"
+        previews = bpy.data.collections.new("Steam shader guides (hidden)")
+        previews.hide_render = True
+        section.children.link(previews)
+        vapor = chunk["vapor"]
+        faces = list(zip(vapor["indices"][::3], vapor["indices"][1::3], vapor["indices"][2::3]))
+        assert len(vapor["points"]) == 24 and len(faces) == 4
+        obj = add_mesh(previews, "Two vent carriers", vapor["points"], faces, carrier_material, vapor["uv"])
+        obj["runtime_gallery_key"] = f"{chunk['from']}|steam"
+        obj.hide_render = True
+        previews.hide_viewport = True
 
-assert sum(len(o.data.polygons) for o in scene.objects) == solid_faces + 12
-scene["runtime_source"] = "src/courses/volcanic-vent-gallery.ts"
-scene.unit_settings.system = "METRIC"
-bpy.context.preferences.filepaths.save_version = 0
-bpy.ops.wm.save_as_mainfile(filepath=str(here / "volcanic-crown-runtime-gallery.blend"), compress=True)
-print(f"Saved {len(scene.objects)} objects, {solid_faces} opaque triangles, six UV steam carriers.")
+    assert sum(len(o.data.polygons) for o in scene.objects) == solid_faces + len(sectors) * 4
+    scene["runtime_source"] = "src/courses/volcanic-vent-gallery.ts"
+    scene.unit_settings.system = "METRIC"
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=str(here / "volcanic-crown-runtime-gallery.blend"), compress=True)
+    print(f"Saved {len(scene.objects)} objects, {solid_faces} opaque triangles, {len(sectors) * 2} UV steam carriers.")
+
+
+if __name__ == "__main__":
+    build()

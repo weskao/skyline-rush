@@ -31,9 +31,9 @@ test('the ignition close-up douses the platform rims only for that live shot', a
   });
   await page.route(url => url.pathname === '/src/world-cinematic-frames.ts', async route => {
     const response = await route.fetch(), source = await response.text();
-    const anchor = 'return practical.draw(opening.shot, opening.progress, submit,';
+    const anchor = 'practical.draw(opening.shot, opening.progress, submit,';
     expect(source).toContain(anchor);
-    await route.fulfill({ response, body: source.replace(anchor, `return practical.draw(opening.shot, opening.progress, () => {
+    await route.fulfill({ response, body: source.replace(anchor, `practical.draw(opening.shot, opening.progress, () => {
       const result = submit();
       window.studioRimFrames[opening.shot] = window.studioRimNodes.slice(-2).map(rim => rim.visible);
       return result;

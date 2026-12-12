@@ -16,3 +16,18 @@ Rebuild from the repository root with Blender 4.3.2. The final argument is an op
 ```sh
 blender -b -t 2 --python assets-src/track-atlas-alpine/build.py -- /tmp/atlas-alpine.png
 ```
+
+## Editable route layout
+
+`alpine-route-layout.blend` puts the 10 km carriageway, four atlas stations,
+granite walls, rack rail bed, rail snow gallery, portals and snow fences in
+their route positions. Its 229 authored scenery placements use 43 meshes
+without outside Blender dependencies. **Rack rail gallery inspection** and
+**Layout overview** are saved cameras. The 500 m flying corridor is a
+non-solid review guide, not a new road deck. This scene doesn't replace
+streamed terrain, lighting, weather, rolling stock or collision in the game.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-alpine/build-alpine-layout.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-alpine/verify-alpine-layout.py
+```

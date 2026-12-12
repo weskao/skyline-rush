@@ -35,3 +35,24 @@ test('the Stormline bushings terminate each low cable in porcelain collars and c
     assert.ok(cables.some(point=>end.distanceTo(point)<2),'the cable ends attach to a capped insulator');
   }
 });
+
+test('two readable amber service panels contrast with cool wet fins without spending another box',()=>{
+  const {primary,detail}=stormlineSubstationParts('skyline-finish',[132],24,frame);
+  assert.equal(primary.length,91);
+  assert.equal(detail.length,80);
+  const panels=primary.filter(p=>p.color===0xf5af50);
+  assert.equal(panels.length,2);
+  const pos=new Vector3(),scale=new Vector3();
+  for(const {matrix} of panels){
+    scale.setFromMatrixScale(matrix);
+    assert.ok(scale.y>.70&&scale.z>3,'the old fitting is readable at race distance');
+    pos.setFromMatrixPosition(matrix);
+    const caps=detail.filter(p=>p.color===0x8ba1b2)
+      .map(p=>new Vector3().setFromMatrixPosition(p.matrix))
+      .filter(v=>Math.abs(v.y-pos.y)<.05 && Math.abs(v.x-pos.x)<.05);
+    assert.equal(caps.filter(v=>Math.abs(Math.abs(v.z-pos.z)-scale.z/2)<.25).length,2);
+    assert.ok(pos.x< -45,'fittings stay inside the fully grounded yard and away from camera');
+  }
+  assert.equal(primary.filter(p=>p.color===0x8ba1b2).length,8);
+  assert.equal(detail.filter(p=>p.color===0x4c6374).length,6);
+});

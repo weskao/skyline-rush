@@ -16,7 +16,8 @@ type Quality = 'low' | 'medium' | 'high';
 type Chunk = ReturnType<typeof createDuneTempestVisualChunk>;
 type RaceView = { trackId: string; elapsed?: number; course?: CourseRuntime; phase?: string };
 type LoadModel = (id: string) => Promise<ModelResult>;
-const CHUNK_METRES = 400, BEHIND_METRES = 120, AHEAD_METRES = 680, HYSTERESIS_METRES = 40;
+export const DUNE_CHUNK_METRES = 400, DUNE_FINISH_RUNOUT_METRES = 680;
+const CHUNK_METRES = DUNE_CHUNK_METRES, BEHIND_METRES = 120, AHEAD_METRES = DUNE_FINISH_RUNOUT_METRES, HYSTERESIS_METRES = 40;
 
 /** The race world's model loader: one cache, created on first use, sharing the renderer's KTX2 transcoder. */
 export function courseModelLoader(renderer: object, baseUrl = import.meta.env.BASE_URL): LoadModel {
@@ -152,7 +153,7 @@ export function createCourseRaceScene(scene: THREE.Scene, load?: LoadModel) {
     if (player) {
       const f = sampleRoute(graph, player.travel.currentEdgeId, player.travel.localS);
       root.position.set(-f.point[0], -f.point[1], -f.point[2]);
-      dune.update(f.point[0], f.point[2]);
+      dune.update(f.point[0], f.point[2],tier,f);
     }
     return false;
   };

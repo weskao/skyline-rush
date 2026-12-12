@@ -7,6 +7,8 @@ const RIDGE = [
   [12112,12480,-1],
 ] as const;
 const SPACING=8;
+const MORTAR_FIRST=11744, MORTAR_LAST=12480;
+export const hasMonsoonRidgeMortar = (from: number, to: number) => from < MORTAR_LAST && to > MORTAR_FIRST;
 const shale=new Color('#3d4a42'), rained=new Color('#586762');
 const moss=new Color('#526749'), oldMoss=new Color('#65765a');
 const STONE_PERIMETER=[
@@ -15,7 +17,7 @@ const STONE_PERIMETER=[
 
 /** Low retaining blocks follow the sampled rocky shoulder, not the vehicle plane. */
 export function dressMonsoonRidge(from:number,to:number,side:-1|1,
-  positions:number[], colors:number[], indices:number[]) {
+  positions:number[], colors:number[], indices:number[], mortar?: number[]) {
   const color=new Color();
   for(const [lead,tail,wallSide] of RIDGE){
     if(side!==wallSide || from>=tail || to<=lead)continue;
@@ -38,6 +40,13 @@ export function dressMonsoonRidge(from:number,to:number,side:-1|1,
             f.point[2]+f.right[2]*offset);
           color.copy(level>0?moss:shale).lerp(level>0?oldMoss:rained,weather*(i===2?.93:.78));
           colors.push(color.r,color.g,color.b);
+          if(mortar && lead>=MORTAR_FIRST){
+            // X carries a marker bit plus the in-block metric station; Y is
+            // the same local height on every corner, even at a streamed cut.
+            const vertex=positions.length/3-1;
+            mortar[vertex*2]=32768+Math.round(32767*(s-key+.35)/SPACING);
+            mortar[vertex*2+1]=Math.round(65535*(level+.8)/1.8);
+          }
         }
       }
       for(let j=0;j<3;j++)indices.push(n+j,n+j+4,n+j+1,n+j+1,n+j+4,n+j+5);

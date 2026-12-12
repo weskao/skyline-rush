@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { CANYON_GAP } from './track-profile-road.ts';
 import type { ClassicRoad } from './classic-road-routes.ts';
+import { applyCanyonRockPatina, canyonRockDetail } from './canyon-rock-patina.ts';
+import type { VfxQuality } from './vfx-settings.ts';
 import { appendCanyonRavine, canyonRavineFrame, CANYON_RAVINE_CENTER, hideCanyonRavine, showCanyonRavine, type CanyonBackdrop } from './canyon-ravine.ts';
 
 const FACE=11.94;
@@ -8,10 +10,14 @@ export const CANYON_BRIDGE_SPAN_METRES = 96;
 const CONCRETE=['#9f8168','#ae8d72','#997a65','#b39378'];
 const DEEP='#806750', CAP='#bc9b7d', STEEL='#6b4332', WEATHERED_JOINT='#5e493e';
 const UP=new THREE.Vector3(0,1,0);
+const PIER_DAMP=new THREE.Color('#4c4541'), PIER_MINERAL=new THREE.Color('#a06c47');
+const FASCIA_DAMP=new THREE.Color('#6e4939'), FASCIA_ABRASION=new THREE.Color('#ceb294');
 
 function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: ReturnType<typeof canyonRavineFrame>) {
   const xyz: number[] = [], colors: number[] = [], tris: number[] = [];
   const fasciaJointSpans: {from:number,to:number,station:number,side:number}[] = [];
+  const pierBodySpans: {from:number;to:number;station:number}[] = [];
+  const fasciaPatinaSpans: {from:number;to:number}[] = [];
   const tint=new THREE.Color(), pose=new THREE.Object3D(), point=new THREE.Vector3();
   const unitBox=new THREE.BoxGeometry(1,1,1);
   const pos=unitBox.getAttribute('position'),ix=unitBox.index!;
@@ -26,9 +32,16 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
   };
   const panel=(s0:number,s1:number,lane:number,top:number,bottom:number,color:string)=>{
     const i=xyz.length/3;
-    tint.set(color);
-    for(const p of [at(s0,lane,top),at(s1,lane,top),at(s0,lane,bottom),at(s1,lane,bottom)])emit(p);
+    // The broad face holds wet streaks on its lower edge and brighter,
+    // abraded concrete at the lip, using its four original vertices.
+    for(const y of [top,bottom]) for(const s of [s0,s1]) {
+      const streak=.5+.5*Math.sin(s*.38+lane*.47);
+      tint.set(color).lerp(y===top?FASCIA_ABRASION:FASCIA_DAMP,
+        y===top?.10+.14*streak:.32+.36*streak);
+      emit(at(s,lane,y));
+    }
     quad(i,i+1,i+2,i+3,lane);
+    fasciaPatinaSpans.push({from:i,to:i+4});
   };
   const weatheredPanel=(s0:number,s1:number,lane:number,color:string)=>{
     const mid=(s0+s1)/2, side=Math.sign(lane), lean=.61*side;
@@ -49,14 +62,29 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
     }
     fasciaJointSpans.push({from:first+2,to:first+10,station:mid,side});
   };
-  const box=(s:number,lane:number,dy:number,width:number,height:number,depth:number,color:string)=>{
+  const box=(s:number,lane:number,dy:number,width:number,height:number,depth:number,color:string,pier=false,breakToward=0)=>{
     pose.position.copy(at(s,lane,dy));
     pose.quaternion.setFromAxisAngle(UP,-route.heading(s));
     pose.scale.set(width,height,depth);
     pose.updateMatrix();
     tint.set(color);
     const start=xyz.length/3;
-    for(let j=0;j<pos.count;j++)emit(point.fromBufferAttribute(pos,j).applyMatrix4(pose.matrix));
+    for(let j=0;j<pos.count;j++){
+      point.fromBufferAttribute(pos,j);
+      if(pier){
+        // Duplicate face corners get the same stain from the same local point.
+        const h=point.y+.5;
+        const iron=h*(.22+.18*Math.sin(s*.23+point.x*4.1-point.z*2.9));
+        const damp=(1-h)*(.57+.16*Math.sin(s*.13+point.x*2.8+point.z*4.1));
+        tint.set(color).lerp(PIER_MINERAL,iron).lerp(PIER_DAMP,damp);
+      }
+      // Tilt the existing rod's loose end down without changing its flight-envelope footprint.
+      const tip = breakToward ? .5 + breakToward*point.z : 0;
+      point.applyMatrix4(pose.matrix);
+      point.y -= tip * (.48 + .07 * Math.abs(lane)% .2);
+      emit(point);
+    }
+    if(pier)pierBodySpans.push({from:start,to:xyz.length/3,station:s});
     for(let j=0;j<ix.count;j++)tris.push(start+ix.getX(j));
   };
   for(const [end,direction] of [[CANYON_GAP.from,-1],[CANYON_GAP.to,1]] as const){
@@ -87,7 +115,7 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
     for(const [offset,height] of [[25,76],[70,89]] as const){
       const s=end+direction*offset;
       box(s,0,-3.25,20.4,2.2,7.7,CAP);
-      box(s,0,-4.8-height/2,8.8,height,6.3,DEEP);
+      box(s,0,-4.8-height/2,8.8,height,6.3,DEEP,true);
       box(s,0,-height-7,11.1,5.1,8.1,CONCRETE[0]!);
     }
     // Ragged masonry and exposed rods stop on the broken end, never
@@ -97,7 +125,7 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
       const s=end+direction*(1.3+(i*7%4)*.24);
       const near=-1.26-(i%3)*.22;
       box(s,lane,near,2.55,1.65-(i%3)*.13,2.08,CONCRETE[i%4]!);
-      if(i%2===1)box(s+direction*.18,lane+.55,near-1.04,.085,.097,2.61,STEEL);
+      if(i%2===1)box(s+direction*.18,lane+.55,near-1.04,.085,.097,2.61,STEEL,false,direction);
     }
   }
   unitBox.dispose();
@@ -106,8 +134,12 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
   const geometry=new THREE.BufferGeometry();
   geometry.userData.bridgeStructuralVertices=bridgeStructuralVertices;
   geometry.userData.fasciaJointSpans=fasciaJointSpans;
+  geometry.userData.pierBodySpans=pierBodySpans;
+  geometry.userData.fasciaPatinaSpans=fasciaPatinaSpans;
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geometry.setAttribute('atlasPatinaMask',new THREE.Uint8BufferAttribute(
+    new Uint8Array(xyz.length/3).fill(1,bridgeStructuralVertices),1));
   geometry.setIndex(tris);
   geometry.computeVertexNormals();
   return geometry;
@@ -118,19 +150,23 @@ export function createCanyonBridgeScenery(scene: THREE.Scene, backdrop?: CanyonB
   let mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
   let cached: ClassicRoad | undefined;
   let ravine: ReturnType<typeof canyonRavineFrame> | undefined;
+  const sandstone = { value:0 };
   const hide=()=>{
     if(!mesh?.visible)return;
     mesh.visible=false;
     if(backdrop)hideCanyonRavine(backdrop);
   };
   return {
-    update(route: ClassicRoad,distance:number,origin:THREE.Vector3){
+    update(route: ClassicRoad,distance:number,origin:THREE.Vector3,quality: VfxQuality = 'low'){
       if(!route.elevation || distance<CANYON_GAP.from-1050 || distance>CANYON_GAP.to+710){hide();return;}
+      sandstone.value=canyonRockDetail(quality);
       if(!ravine||route!==cached)ravine=canyonRavineFrame(route,route.elevation(CANYON_RAVINE_CENTER));
       if(!mesh){
-        mesh=new THREE.Mesh(buildBridge(route,route.elevation.bind(route),ravine),new THREE.MeshStandardMaterial({
+        const material=new THREE.MeshStandardMaterial({
           vertexColors:true,roughness:.95,flatShading:true,
-        }));
+        });
+        applyCanyonRockPatina(material,sandstone,true);
+        mesh=new THREE.Mesh(buildBridge(route,route.elevation.bind(route),ravine),material);
         mesh.name='Canyon broken bridge structure';
         scene.add(mesh);
       }else if(route!==cached){

@@ -17,17 +17,18 @@ export function createWeatherPoints() {
   geometry.setAttribute('position', position);
   const points = new Points(geometry, new PointsMaterial({ color: '#b8d8ef', size: .18, transparent: true, opacity: .65, depthWrite: false }));
   // In Stormline the same points become tapered, depth-tested wind streaks instead of bright square dots.
-  const rain = { value: 0 };
-  points.material.customProgramCacheKey = () => 'weather-points-stormline-v1';
+  const rain = { value: 0 }, softSnow = { value: 0 };
+  points.material.customProgramCacheKey = () => 'weather-points-rain-snow-v2';
   points.material.onBeforeCompile = shader => {
     shader.uniforms.atlasStormRain = rain;
+    shader.uniforms.atlasAuroraSnow = softSnow;
     const uniform = '#include <common>\nuniform float atlasStormRain;';
     shader.vertexShader = shader.vertexShader.replace('#include <common>', uniform)
       .replace('#include <logdepthbuf_vertex>', `
         if (atlasStormRain > 0.5) gl_PointSize = min(gl_PointSize * 8.8, 28.0);
         #include <logdepthbuf_vertex>
       `);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', uniform)
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', uniform + '\nuniform float atlasAuroraSnow;')
       .replace('#include <map_particle_fragment>', `
         #include <map_particle_fragment>
         if (atlasStormRain > 0.5) {
@@ -36,12 +37,17 @@ export function createWeatherPoints() {
           float narrow = 1.0 - smoothstep(0.035, 0.11, across);
           float taper = smoothstep(-0.48, 0.06, drop.y) * (1.0 - smoothstep(0.24, 0.48, drop.y));
           diffuseColor.a *= 0.53 * narrow * taper;
+        } else if (atlasAuroraSnow > 0.5) {
+          // Soften close flakes without a texture or a second transparent layer.
+          float snowRadius = length(gl_PointCoord - vec2(0.5));
+          diffuseColor.a *= 1.0 - smoothstep(0.18, 0.49, snowRadius);
         }
       `);
   };
   let lastTime = NaN, lastCount = -1, lastRain = false, lastWind = 0, lastStorm = false;
-  function animate(time: number, count: number, raining: boolean, wind: number, streaks = false): void {
+  function animate(time: number, count: number, raining: boolean, wind: number, streaks = false, roundSnow = false): void {
     const storm = raining && streaks;
+    softSnow.value = roundSnow && !raining ? 1 : 0;
     if (time === lastTime && count === lastCount && lastRain === raining && wind === lastWind && storm === lastStorm) return;
     const restore = !wind && !storm && (!!lastWind || lastStorm);
     if (restore) for (let i=0; i<COUNT; i++) positions[i*3] = homeX[i];

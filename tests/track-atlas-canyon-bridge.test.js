@@ -122,3 +122,106 @@ test('Canyon ravine colors have localized iron seams and stained chutes without 
     assert.equal(mesh.material.transparent,false);
   }finally{scenery.dispose();}
 });
+
+test('Canyon pier bodies carry runoff stains in their original concrete vertices',()=>{
+  const scene=new THREE.Scene(), scenery=createClassicTrackScenery(scene), route=classicRoadRoute('canyon');
+  try{
+    scenery.update('canyon',route,3675,'high');
+    const { geometry:g,material }=scene.getObjectByName('Canyon broken bridge structure');
+    const p=g.attributes.position,c=g.attributes.color,spans=g.userData.pierBodySpans;
+    assert.equal(spans?.length,4);
+    for(const {from,to} of spans){
+      assert.equal(to-from,24,'retain the six original opaque box faces');
+      let lo=Infinity,hi=-Infinity;
+      for(let i=from;i<to;i++){lo=Math.min(lo,p.getY(i));hi=Math.max(hi,p.getY(i));}
+      const bottom=[],top=[];
+      for(let i=from;i<to;i++)(p.getY(i)<(hi+lo)/2?bottom:top).push(c.getX(i));
+      const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+      assert.ok(mean(bottom)<mean(top)*.78,'toe dampness is darker than exposed upper concrete');
+      assert.ok(Math.max(...top)-Math.min(...top)>.007,'surface stain is not one uniform vertical gradient');
+    }
+    assert.equal(g.groups.length,0);
+    assert.equal(material.transparent,false);
+  }finally{scenery.dispose();}
+});
+
+test('Canyon broken bridge reinforcement sags toward the gap below both deck surfaces',()=>{
+  const scene=new THREE.Scene(),scenery=createClassicTrackScenery(scene),route=classicRoadRoute('canyon');
+  try{
+    scenery.update('canyon',route,CANYON_GAP.from-75,'high');
+    const geometry=scene.getObjectByName('Canyon broken bridge structure').geometry;
+    const p=geometry.getAttribute('position'), colors=geometry.getAttribute('color');
+    const iron=new THREE.Color('#6b4332');
+    const rods=[];
+    for(let i=0;i<geometry.userData.bridgeStructuralVertices;i++){
+      if(Math.abs(colors.getX(i)-iron.r)+Math.abs(colors.getY(i)-iron.g)+Math.abs(colors.getZ(i)-iron.b)<1e-6){
+        if(!rods.length||rods.at(-1).at(-1)!==i-1)rods.push([]);
+        rods.at(-1).push(i);
+      }
+    }
+    assert.ok(rods.length>=4,'both torn decks keep visible exposed reinforcement');
+    const ends=[{s:CANYON_GAP.from,sign:1},{s:CANYON_GAP.to,sign:-1}].map(e=>({...e,point:route.point(e.s)}));
+    const touched=new Set();
+    for(const rod of rods){
+      const i=rod[0],end=ends.toSorted((a,b)=>Math.hypot(a.point[0]-p.getX(i),a.point[1]-p.getZ(i))-
+        Math.hypot(b.point[0]-p.getX(i),b.point[1]-p.getZ(i)))[0];
+      touched.add(end.s);
+      const heading=route.heading(end.s);
+      const ranked=rod.map(v=>({
+        toward:end.sign*((p.getX(v)-end.point[0])*Math.sin(heading)-(p.getZ(v)-end.point[1])*Math.cos(heading)),
+        y:p.getY(v),
+      })).sort((a,b)=>a.toward-b.toward);
+      const anchor=ranked[0], tip=ranked.at(-1);
+      assert.ok(anchor.y-tip.y>.32,'gap-facing steel tip must visibly drop below its anchored end');
+      assert.ok(ranked.every(v=>v.y<route.elevation(end.s)-.6),'neither rod end may project into the road surface');
+    }
+    assert.equal(touched.size,2);
+  }finally{scenery.dispose();}
+});
+
+test('Canyon bridge broad side faces retain concrete wear variation without adding fascia geometry',()=>{
+  const scene=new THREE.Scene(),scenery=createClassicTrackScenery(scene),route=classicRoadRoute('canyon');
+  try{
+    scenery.update('canyon',route,CANYON_GAP.from+5,'high');
+    const mesh=scene.getObjectByName('Canyon broken bridge structure'),g=mesh.geometry;
+    const colors=g.attributes.color,p=g.attributes.position,spans=g.userData.fasciaPatinaSpans;
+    assert.equal(spans?.length,24,'retain the original plain-panel runs');
+    let varied=0;
+    for(const {from,to} of spans){
+      assert.equal(to-from,4,'each rectangular face remains two triangles');
+      const [a,b,c,d]=[0,1,2,3].map(x=>colors.getX(from+x));
+      const top=(a+b)*.5,bottom=(c+d)*.5;
+      assert.ok(bottom<top*.87,'drainage stains deepen below the exposed slab lip');
+      if(Math.abs(c-d)>.01)varied++;
+      assert.ok(Math.min(p.getY(from),p.getY(from+1))>
+        Math.min(p.getY(from+2),p.getY(from+3)));
+    }
+    assert.ok(varied>=15,'wet deposits vary side to side rather than form a single repeated stripe');
+    assert.equal(g.groups.length,0);
+    assert.equal(mesh.material.transparent,false);
+  }finally{scenery.dispose();}
+});
+
+test('Canyon ravine has shadowed asymmetric rock ribs while its clipped lip keeps the same envelope',async()=>{
+  const { canyonRavineFrame, CANYON_RAVINE_CENTER, RAVINE_CROSS, RAVINE_ALONG }=await import('../src/canyon-ravine.ts');
+  const scene=new THREE.Scene(),scenery=createClassicTrackScenery(scene),route=classicRoadRoute('canyon');
+  try{
+    scenery.update('canyon',route,CANYON_RAVINE_CENTER,'high');
+    const geometry=scene.getObjectByName('Canyon broken bridge structure').geometry;
+    const cut=canyonRavineFrame(route,route.elevation(CANYON_RAVINE_CENTER));
+    const p=geometry.attributes.position, base=geometry.userData.bridgeStructuralVertices;
+    assert.equal(p.count-base,36*7+1);
+    const ring=row=>Array.from({length:36},(_,i)=>{
+      const idx=base+row*36+i,x=p.getX(idx)-cut.x,z=p.getZ(idx)-cut.z;
+      return Math.hypot((x*cut.cos+z*cut.sin)/RAVINE_CROSS,(x*cut.sin-z*cut.cos)/RAVINE_ALONG);
+    });
+    assert.ok(ring(0).every(radius=>Math.abs(radius-1.1)<.001),'do not alter the rim that meets the backdrop clip');
+    for(const row of [2,3,4]){
+      const radii=ring(row);
+      assert.ok(Math.max(...radii)-Math.min(...radii)>.135,'the cut contains visibly alternating buttresses and deep facets');
+      assert.ok(Math.max(...radii)<1.08);
+    }
+    for(let i=base+36;i<p.count;i++)assert.ok(p.getY(i)<cut.ground+4);
+    assert.equal(geometry.groups.length,0);
+  } finally { scenery.dispose(); }
+});

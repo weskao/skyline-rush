@@ -19,15 +19,15 @@ on:
   # Workflow dispatch remains available; an explicit [full-regression] push also enables the full gate.
   workflow_dispatch:
     inputs:
+      full_regression:
+        description: 'Run browser and World Tour suites for final refactor verification'
+        type: boolean
+        default: true
       platform:
         description: 'Production hosting platform (main and release tags)'
         type: choice
         options: [vercel, github-pages]
         default: vercel
-      full_regression:
-        description: 'Run browser and World Tour suites for final refactor verification'
-        type: boolean
-        default: true
 
 # A newer run of the same event on the same ref makes the older one moot. Keying on the event keeps a push from
 # cancelling a manual deploy; tags are unique refs, so releases are never cancelled.

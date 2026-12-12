@@ -5,6 +5,8 @@ import { ShaderLib } from 'three';
 import { createSceneryKit } from '../src/world-tour-scenery.js';
 import { batchStaticChunk } from '../src/world-tour-batching.ts';
 import { detailSetPlan, skylinePulse, SPRAY } from '../src/world-tour-details.js';
+import { trackPoint, trackFrame } from '../src/track-paths.ts';
+import { terrainHeight } from '../src/world-tour-terrain-profile.js';
 
 test('shore break trades four blinking boxes for one shared, depth-tested, batchable wave ribbon', () => {
   const kit=createSceneryKit(), first=kit.build('coastal','sea-spray'), second=kit.build('coastal','sea-spray');
@@ -45,4 +47,24 @@ test('foam advances using the shared periodic clock, never moves to the protecte
     high+=Number(!!raw);medium+=Number(detailSetPlan('coastal',c,'medium').some(x=>x.kind==='sea-spray'));
   }
   assert.ok(high>medium&&medium>0);
+});
+
+test('foam crests follow the flat sea outside the coastal bank, not the high cliff profile', () => {
+  const kit=createSceneryKit();
+  try {
+    for(const chunk of [38,43,45,48,51,52]){
+      const {distance,offset,size}=detailSetPlan('coastal',chunk).find(x=>x.kind==='sea-spray');
+      const wave=kit.build('coastal','sea-spray',size);
+      kit.place(wave,'coastal',distance,offset,terrainHeight('coastal',distance,1,offset));
+      assert.ok(wave.position.y >= -33 && wave.position.y < -32.9,
+        `foam at ${Math.round(distance)} m sits at the shared sea plane, got y=${wave.position.y}`);
+      assert.equal(wave.rotation.x,0);
+      assert.equal(wave.rotation.z,0);
+      const p=trackPoint('coastal',distance,true), f=trackFrame('coastal',distance,true);
+      const coastward=((wave.position.x-p.x)*f.right[0]+(wave.position.z-p.z)*f.right[2])/(f.right[0]**2+f.right[2]**2);
+      assert.ok(coastward-8*size >= 92,'full crest stays clear of the outer bank');
+      kit.place(wave,'coastal',distance,offset,terrainHeight('coastal',distance,1,offset),false);
+      assert.ok(wave.position.y > -30,'endless keeps its original road-relative scenery');
+    }
+  } finally { kit.dispose(); }
 });
