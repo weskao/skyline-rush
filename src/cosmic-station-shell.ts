@@ -7,6 +7,12 @@ const RANGES = [[260,840],[1380,2070],[2470,3320]] as const;
 // Keep the earlier planet-view gap and the legacy Low/Endless frontage.
 const DETAILED_RANGES = [RANGES[0],[1140,2070],RANGES[2]] as const;
 const OFFSET = -24.5;
+// Group adjacent repeat panels into short service buildings with distinct
+// roof heights, without adding a mesh or changing the shell's road offset.
+const FRONTAGE_ROOFS = [1.05,1.17,.89,1.10,1.01] as const;
+function frontageRoof(station:number) {
+  return FRONTAGE_ROOFS[Math.floor((station-1140)/57)] ?? 1;
+}
 let shared: THREE.BufferGeometry | undefined;
 
 const stationMaterials=new WeakMap<THREE.MeshStandardMaterial,THREE.MeshStandardMaterial>();
@@ -115,7 +121,7 @@ export function createCosmicStationShell(start:number,end:number,low:boolean,mat
     at(from,left);at(to,back);
     center.addVectors(left,back).multiplyScalar(.5);
     back.sub(left);
-    scaled.makeScale(1,1,back.length()+.03);
+    scaled.makeScale(1,detailed?frontageRoof(from):1,back.length()+.03);
     back.normalize().negate();
     right.crossVectors(y,back).normalize();
     up.crossVectors(back,right).normalize();
