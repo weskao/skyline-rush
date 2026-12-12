@@ -1,3 +1,4 @@
+import { coastalWindwardLedges } from './coastal-windward-ledges.ts';
 import { coastalInlandWall } from './coastal-retaining-wall.ts';
 import { coastalHeadlandNet } from './coastal-headland-net.ts';
 import { Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, type Material } from 'three';
@@ -54,13 +55,21 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
   if (vertices.count<rows*8 || (vertices.count-rows*8)%24!==0) return root;
   const net=headland&&finiteDetails?coastalHeadlandNet(start,end,rows,vertices.array):null;
   const extension=cape?coastalCapeTerrace(start,end,rows,vertices.array,cliff.geometry.getAttribute('color').array):net;
-  const mask=new Float32Array(vertices.count+(extension?.points.length??0)/3);
-  if(extension?.points.length){
+  const ledges=finiteDetails&&headland?coastalWindwardLedges(start,end,rows,vertices.array):null;
+  const firstLedge=vertices.count+(extension?.points.length??0)/3;
+  const mask=new Float32Array(firstLedge+(ledges?.points.length??0)/3);
+  if(ledges?.relief.length)mask.set(ledges.relief,firstLedge);
+  if(extension?.points.length||ledges?.points.length){
     const g=cliff.geometry, index=g.index!;
-    g.setIndex([...index.array,...extension.indices.map(i=>i+vertices.count)]);
-    g.setAttribute('position',new Float32BufferAttribute([...vertices.array,...extension.points],3));
+    const firstIndex=index.count+(extension?.indices.length??0);
+    g.setIndex([...index.array,...(extension?.indices.map(i=>i+vertices.count)??[]),
+      ...(ledges?.indices.map(i=>i+firstLedge)??[])]);
+    g.setAttribute('position',new Float32BufferAttribute([...vertices.array,...(extension?.points??[]),...(ledges?.points??[])],3));
     const colors=g.getAttribute('color');
-    g.setAttribute('color',new Float32BufferAttribute([...colors.array,...extension.colors],3));
+    g.setAttribute('color',new Float32BufferAttribute([...colors.array,...(extension?.colors??[]),...(ledges?.colors??[])],3));
+    if(ledges?.stations.length)g.userData.coastalWindwardLedges={
+      stations:ledges.stations,first:firstLedge,firstIndex,feet:ledges.feet,
+    };
     g.computeVertexNormals();
     if(cape) {
       // The first and last terrace rows taper to the existing outer bank.

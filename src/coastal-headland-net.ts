@@ -1,4 +1,5 @@
-import { Color, Vector3 } from 'three';
+import { Color, type Vector3 } from 'three';
+import { coastalInlandBankSampler } from './coastal-bank-sample.ts';
 
 const PANELS=[3132,3524,3932,4406];
 const WIDTH=18, NEAR=18.7, FAR=32.5;
@@ -9,16 +10,7 @@ interface MeshParts { points:number[]; indices:number[]; colors:number[]; panels
 /** The inshore rockfall net is visual hardware only. Sample the actual chunk triangles, not the height function. */
 export function coastalHeadlandNet(start:number,end:number,rows:number,base:ArrayLike<number>):MeshParts{
   const points:number[]=[],indices:number[]=[],colors:number[]=[],panels:number[]=[];
-  const step=(end-start)/(rows-1);
-  const sample=(s:number,x:number,dy:number):Vector3=>{
-    const j=Math.min(rows-2,Math.max(0,Math.floor((s-start)/step)));
-    const t=(s-start-j*step)/step, k=x<25?0:1;
-    const f=k===0?(x-15)/10:(x-25)/23;
-    const a=(j*4+k)*3,b=a+3,c=a+12,d=c+3;
-    const v=(i:number)=>t+f<=1?base[a+i]!*(1-t-f)+base[b+i]!*f+base[c+i]!*t
-      :base[d+i]!*(t+f-1)+base[b+i]!*(1-t)+base[c+i]!*(1-f);
-    return new Vector3(v(0),v(1)+dy,v(2));
-  };
+  const sample=coastalInlandBankSampler(start,end,rows,base);
   const quad=(corners:Vector3[],color:Color)=>{
     const o=points.length/3;
     for(const p of corners){points.push(p.x,p.y,p.z);colors.push(color.r,color.g,color.b);}

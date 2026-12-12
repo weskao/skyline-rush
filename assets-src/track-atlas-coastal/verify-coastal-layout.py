@@ -49,6 +49,10 @@ nets = [obj for obj in banks if obj.get("inland_rockfall_net_stations")]
 assert len(nets)==4 and all("inland" in obj.name for obj in nets)
 assert {s for obj in nets for s in obj["inland_rockfall_net_stations"]}=={3132,3524,3932,4406}
 assert all(len(obj.data.polygons)-60==204 for obj in nets)
+ledges=[obj for obj in banks if obj.get("inland_windward_ledge_stations")]
+assert len(ledges) == 10 and all("inland" in obj.name and obj not in nets for obj in ledges)
+assert {s for obj in ledges for s in obj["inland_windward_ledge_stations"]} == {2970,3062,3310,3652,3760,4035,4142,4265,4494,4599}
+assert all(len(obj.data.polygons)==120 and len(obj.data.vertices)==obj["base_bank_vertices"]+180 for obj in ledges)
 walls=[obj for obj in banks if obj.get("inland_retaining_wall_m")]
 assert {obj["inland_retaining_wall_m"] for obj in walls}=={4920,5040,6240,6360,6480}
 assert all(len(obj.data.polygons)==200 for obj in walls)
@@ -137,7 +141,18 @@ const slab=coastalSlipway(6240,6360,11,unpacked.children[1].geometry.attributes.
 const g=high.children[0].geometry, a=g.attributes;
 const n=slab.points.length, first=a.position.count-n/3;
 const indices=Array.from(g.index.array.slice(-slab.indices.length),i=>i-first);
-console.log(JSON.stringify({indices,p:Array.from(a.position.array.slice(-n)),c:Array.from(a.color.array.slice(-n))}));
+const windward={};
+for(let chunk=24;chunk<=39;chunk++){
+  const geo=kit.terrain('coastal',chunk,false,false,null,true,true).children[0].geometry;
+  const ledge=geo.userData.coastalWindwardLedges;
+  if(ledge)windward[ledge.stations[0]]={
+    p:Array.from(geo.attributes.position.array.slice(ledge.first*3)),
+    c:Array.from(geo.attributes.color.array.slice(ledge.first*3)),
+    i:Array.from(geo.index.array.slice(ledge.firstIndex),n=>n-ledge.first),
+  };
+  geo.dispose();
+}
+console.log(JSON.stringify({indices,p:Array.from(a.position.array.slice(-n)),c:Array.from(a.color.array.slice(-n)),windward}));
 kit.dispose();
 """
 record=json.loads(run(["node","--input-type=module","-e",runtime],cwd=here.parent.parent,
@@ -152,5 +167,21 @@ for i, (v, rgb) in enumerate(zip(slipway.data.vertices,colors,strict=True)):
     assert max(abs(a-b) for a,b in zip(rgb.color[:3],record["c"][i*3:i*3+3]))<1e-6
 assert all(tuple(f.vertices)==tuple(record["indices"][i*3:i*3+3])
            for i,f in enumerate(slipway.data.polygons))
+assert len(record["windward"]) == len(ledges)
+for obj in ledges:
+    station, = obj["inland_windward_ledge_stations"]
+    part = record["windward"][str(station)]
+    count=len(part["p"])//3
+    first=len(obj.data.vertices)-count
+    original_polygon_count = len(obj.data.polygons) - len(part["i"])//3
+    assert count==180 and first==obj["base_bank_vertices"] and original_polygon_count==60
+    color_layer = obj.data.color_attributes["AtlasColor"].data
+    for i in range(count):
+        point = obj.matrix_world @ obj.data.vertices[first+i].co
+        x,y,z = part["p"][3*i:3*i+3]
+        assert max(abs(a-b) for a,b in zip(point,(x,-z,y))) < .001
+        assert max(abs(a-b) for a,b in zip(color_layer[first+i].color[:3],part["c"][3*i:3*i+3]))<1e-6
+    for i,face in enumerate(obj.data.polygons[original_polygon_count:]):
+        assert tuple(v-first for v in face.vertices)==tuple(part["i"][3*i:3*i+3])
 assert not bpy.data.libraries
-print("766 landscape placements, 239 editable meshes, 66 keeper compound parts, 54 dune clusters, 29 bay verge markers, 1 matched coastal slipway")
+print("766 landscape placements, 239 editable meshes, 66 keeper compound parts, 54 dune clusters, 29 bay verge markers, 1 matched coastal slipway, 10 editable windward ledge sites")
