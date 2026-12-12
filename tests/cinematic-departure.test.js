@@ -166,3 +166,14 @@ test('the departure restores the live camera after every frame', () => {
     assert.ok(sameMatrix(camera.projectionMatrix, before.projection, 0) && sameMatrix(camera.projectionMatrixInverse, before.inverse, 0), `${layout.name}: lens restored`);
   }
 });
+
+test('the departure cranes up into the aerial shot 16 opens on before it settles into the film', () => {
+  const times = Array.from({ length: Math.ceil(DEPART_MS / 10) + 1 }, (_, i) => i * 10);
+  for (const layout of HOME) {
+    const { frames, scene } = departure(layout, times), [aerial] = filmWithoutHome(layout, [0]);
+    const ground = scene.player.position.y, apex = aerial.eye.y - ground;
+    const peak = Math.max(...frames.map(frame => frame.eye.y - ground));
+    // Home sits 2-4 m up; craning only toward the descending film peaked near half the aerial (7.4 of 14 m on desktop).
+    assert.ok(peak >= .8 * apex, `${layout.name}: the departure peaks at ${peak.toFixed(2)} m, under the ${apex.toFixed(2)} m aerial`);
+  }
+});

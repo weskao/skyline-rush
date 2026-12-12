@@ -6,7 +6,10 @@ const DEPART_MS = PRE_RACE[0].departFromHomeMs ?? 0;
 const UP = new Vector3(0, 1, 0);
 // shortcut: orbit a fixed point at body-centre height rather than the measured car; fine for every shipped car.
 const PIVOT_HEIGHT = .6;
+// The crane holds the aerial shot 16 opens on until this share of the move, then settles onto the descending film.
+const SETTLE_FROM = .75;
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
+const smooth = (x: number) => x * x * (3 - 2 * x);
 
 /**
  * Race start from Home, played as the head of shot 16: the film opens on the camera Home presented
@@ -15,7 +18,8 @@ const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
  */
 export function createRaceDeparture() {
   const home = createMenuPose(), homeLens = new Matrix4();
-  let homeAspect = 0, homeRace: unknown = null, departing = false;
+  let homeAspect = 0, homeRace: unknown = null, departing = false, apexSet = false;
+  const apexEye = new Vector3(), apexQ = new Quaternion(), toward = new Vector3(), towardQ = new Quaternion(), inverse = new Quaternion();
   const origin = new Vector3(), frame = new Quaternion(), scale = new Vector3(), pivot = new Vector3();
   const homeEye = new Vector3(), homeQ = new Quaternion(), homeAim = new Vector3(), filmAim = new Vector3();
   const from = new Vector3(), to = new Vector3(), aim = new Vector3(), look = new Matrix4();
@@ -38,11 +42,11 @@ export function createRaceDeparture() {
       homeAspect = camera.aspect;
     },
     /** The film starts: only the race Home showed departs from it (not a restart or Race again). */
-    begin(race: unknown) { departing = DEPART_MS > 0 && home.valid && race === homeRace; },
+    begin(race: unknown) { departing = DEPART_MS > 0 && home.valid && race === homeRace; apexSet = false; },
     draw<T>(camera: PerspectiveCamera, actor: Object3D, filmMs: number, submit: () => T): T {
       const u = departing ? Math.max(0, filmMs) / DEPART_MS : 1;
       if (u >= 1) return submit();
-      const blend = u * u * (3 - 2 * u);
+      const blend = smooth(u), settle = smooth(Math.max(0, (u - SETTLE_FROM) / (1 - SETTLE_FROM)));
       actor.updateWorldMatrix(true, false);
       actor.matrixWorld.decompose(origin, frame, scale);
       pivot.set(0, PIVOT_HEIGHT, 0).applyQuaternion(frame).add(origin);
@@ -51,13 +55,19 @@ export function createRaceDeparture() {
       film.fov = camera.fov;
       film.projection.copy(camera.projectionMatrix);
       film.inverse.copy(camera.projectionMatrixInverse);
+      // shortcut: the apex is the film pose on the first departing frame, the aerial itself when that frame is 0 ms (the prelude's).
+      inverse.copy(frame).invert();
+      if (!apexSet) { apexSet = true; apexEye.copy(film.eye).sub(origin).applyQuaternion(inverse); apexQ.copy(inverse).multiply(film.q); }
+      // Crane toward the aerial, which eases onto the film's live pose late: at u = 1 the target is the film itself.
+      toward.copy(apexEye).applyQuaternion(frame).add(origin).lerp(film.eye, settle);
+      towardQ.copy(frame).multiply(apexQ).slerp(film.q, settle);
       homeEye.copy(home.position).applyQuaternion(frame).add(origin);
       homeQ.copy(frame).multiply(home.rotation);
       aimOf(homeAim, homeEye, homeQ);
-      aimOf(filmAim, film.eye, film.q);
+      aimOf(filmAim, toward, towardQ);
       // Orbit about the car (yaw the short way, pitch and radius linearly): the car stays the subject throughout.
       from.copy(homeEye).sub(pivot);
-      to.copy(film.eye).sub(pivot);
+      to.copy(toward).sub(pivot);
       const r0 = Math.max(.5, from.length()), r1 = Math.max(.5, to.length());
       const yaw0 = Math.atan2(from.x, from.z), yaw = yaw0 + wrap(Math.atan2(to.x, to.z) - yaw0) * blend;
       const p0 = Math.asin(from.y / r0), pitch = p0 + (Math.asin(to.y / r1) - p0) * blend;
@@ -65,7 +75,7 @@ export function createRaceDeparture() {
       camera.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(radius).add(pivot);
       // Aim travels from Home's look point to the film's; any roll either end carries is blended on top.
       homeRoll.copy(lookRotation(lookQ, homeEye, homeAim)).invert().multiply(homeQ);
-      filmRoll.copy(lookRotation(lookQ, film.eye, filmAim)).invert().multiply(film.q);
+      filmRoll.copy(lookRotation(lookQ, toward, filmAim)).invert().multiply(towardQ);
       aim.lerpVectors(homeAim, filmAim, blend);
       camera.quaternion.copy(lookRotation(lookQ, camera.position, aim)).multiply(homeRoll.slerp(filmRoll, blend)).normalize();
       // Home's lens (FOV, off-axis shift, view window) eases into the film's, element by element.
