@@ -8,7 +8,8 @@ const BANKS: Readonly<Record<string, readonly Island[]>> = {
   // Lateral choices leave room for the often nearer ground detour as well.
   'a-air': [[620,-194,-7,48,59,84],[785,-146,5,66,54,110]],
   'b-air': [[500,-154,-3,46,56,88],[720,140,8,59,65,107]],
-  'c-air': [[715,120,-4,48,59,90],[800,166,7,63,58,104]],
+  // A narrower near bank enters the portrait right flank while clearing the lower detour.
+  'c-air': [[725,72,-4,35,39,90],[800,166,7,63,58,104]],
 };
 
 export function skyfallFlightSilhouettes(id:string,start:number,end:number,quality:VfxQuality) {
