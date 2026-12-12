@@ -20,6 +20,7 @@ import { buildAlpinePine } from './alpine-pine.ts';
 import { ALPINE_SIGNAL_BASE, ALPINE_SIGNAL_MAST, alpineChuteScenery, alpineRackScenery, fitAlpineHillside } from './alpine-hillside-structures.ts';
 import { createCosmicDockingRail } from './cosmic-docking-rail.ts';
 import { styleCosmicHabitat } from './cosmic-habitat-material.ts';
+import { styleCosmicSolar } from './cosmic-solar-material.ts';
 export { terrainHeight, TERRAIN_VISTAS, ROAD_CHARACTER } from './world-tour-terrain-profile.js';
 import { isTokyoLandmarkDistrict, isTokyoStationDistrict } from './tokyo-layout.ts';
 import { createTokyoStreets } from './tokyo-streets.ts';
@@ -334,7 +335,10 @@ export function createSceneryKit() {
     if(!props[kind])throw Error('Unknown scenery asset: '+kind);
     if(!(trackId==='taipei'&&detailedStaticProp&&taipeiProps.append(g,kind,props[kind])))
       props[kind](g,trackId==='alpine'&&detailedStaticProp,size);
-    if(trackId==='cosmic'&&kind==='habitat'&&detailedStaticProp)styleCosmicHabitat(g,materials);
+    if(trackId==='cosmic'&&detailedStaticProp){
+      if(kind==='habitat')styleCosmicHabitat(g,materials);
+      else if(kind==='solar-panel')styleCosmicSolar(g,materials);
+    }
     g.scale.setScalar(size);
     return g;
   }

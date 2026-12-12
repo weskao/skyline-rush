@@ -23,7 +23,7 @@ export function buildShaderRack(id: string, kit: SceneryKit, tunnelKit: TunnelKi
   sample.visible = false;
   const kinds: string[] = [...(SCENERY_KINDS as Record<string, string[]>)[id]!,
     ...(DETAIL_KINDS as Record<string, string[]>)[id]!];
-  const build=(kind:string)=>kit.build(id,kind,1,id==='cosmic'&&kind==='habitat');
+  const build=(kind:string)=>kit.build(id,kind,1,id==='cosmic'&&(kind==='habitat'||kind==='solar-panel'));
   for (const kind of kinds) for (let i = 0; i < 3; i++) sample.add(build(kind));
   const earth = kit.terrain(id, 0);
   if (earth) sample.add(earth);

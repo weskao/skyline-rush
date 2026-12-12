@@ -19,6 +19,6 @@ export function useAuthoredStaticProp(id,item,quality,finiteVisual,solidParts){
   if(!finiteVisual||quality==='low')return false;
   if(id==='taipei')return item.kind==='traffic-light'
     || (item.kind==='bus-stop'&&item.distance>=1000&&item.distance<1700);
-  if(id==='cosmic')return item.kind==='habitat';
+  if(id==='cosmic')return item.kind==='habitat'||item.kind==='solar-panel';
   return id==='alpine'&&(item.kind==='rock-cut'||item.kind==='maintenance-hut'||item.kind==='pine')&&!solidParts(id,item).length;
 }
