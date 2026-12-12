@@ -87,7 +87,7 @@ test('choosing first-person during the film releases directly into the ordinary 
   await start(page);
   await expect(film(page)).toBeVisible({ timeout: ciTimeout(25_000) });
   await page.keyboard.press('c');
-  expect(await page.evaluate(() => window.cameraKeyDuringPrelude)).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.cameraKeyDuringPrelude)).toBe(true);
   await expect(page.locator('#camera-button')).toHaveAttribute('aria-pressed', 'true');
   const stillBlocking = await page.evaluate(() => new Promise(resolve =>
     requestAnimationFrame(() => requestAnimationFrame(() => resolve(document.body.hasAttribute('data-race-prelude'))))));
