@@ -24,3 +24,8 @@ export function pickupHasGroundContact(trackId:string,endless:boolean,inShortcut
     return tier!=='cell'&&tier!=='tank'&&tier!=='overcharge';
   return trackId!=='stormline-megacity'||(tier!=='tank'&&tier!=='cell');
 }
+
+/** Keep the gold hoop readable without washing over the tail on Aurora's finishing stretch. */
+export function pickupTankHoopStrength(trackId:string,endless:boolean,distance:number,altitude:number):number {
+  return trackId==='aurora'&&!endless&&altitude<=.2&&distance>=9470&&distance<=9950?.16:1;
+}

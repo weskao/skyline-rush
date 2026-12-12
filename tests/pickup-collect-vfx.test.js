@@ -882,3 +882,43 @@ test('verified airborne shortcuts omit only the displaced pickup contact pulse',
     assert.equal(sample({track:'skyfall-archipelago'}).pulse,true);
   }finally{delete globalThis.devicePixelRatio;}
 });
+
+test('Aurora finishing tanks keep gold hoops, ground flash and particles without overpainting the chase car',()=>{
+  globalThis.devicePixelRatio=1;
+  const sample=({track='aurora',distance=9695,endless=false,altitude=0,reduced=false,tier='tank',markerDistance=distance,markerAltitude=altitude}={})=>{
+    const scene=new THREE.Scene(),pose=new THREE.Object3D(),race=createRace(track),effects=createEffects(scene,()=>0);
+    scene.add(pose);race.phase='racing';race.endless=endless;race.rings=[];
+    Object.assign(race.player,{distance:distance+3,x:0,altitude,inShortcut:altitude>0});
+    const marker={distance:markerDistance,x:0,altitude:markerAltitude,tier};race.pickups=[marker];
+    const render=dt=>effects.update(race,dt,0,false,reduced,[pose],{quality:'medium'});
+    render(.016);Object.assign(marker,{taken:true,downUntil:99});render(.18);
+    const active=scene.getObjectByName('Pickup collect VFX').children.find(n=>n.visible&&n.userData.tier===tier);
+    assert.ok(active);
+    const r=active.getObjectByName('energy shockwave 0');
+    const glow=active.getObjectByName('Pickup tank ground glow');
+    const flash=active.getObjectByName('energy flash');
+    const shards=active.getObjectByName('energy shards');
+    const v={ring:r.visible,power:r.material.uniforms?.power?.value??r.material.opacity,groundGlow:glow?.material.opacity,
+      flash:flash.material.opacity,shards:shards.count};
+    effects.dispose();return v;
+  };
+  try{
+    const ground=sample({distance:9250}),fade=sample();
+    assert.ok(fade.ring&&fade.power>0&&fade.power<=ground.power*.20,'use a restrained gold ring on the last Aurora straight');
+    assert.equal(fade.groundGlow,ground.groundGlow);
+    assert.equal(fade.flash,ground.flash);
+    assert.equal(fade.shards,ground.shards);
+    assert.equal(sample({track:'canyon'}).power,ground.power);
+    assert.equal(sample({distance:9466}).power,ground.power);
+    assert.equal(sample({distance:9469}).power,fade.power);
+    assert.equal(sample({distance:9951}).power,ground.power);
+    assert.equal(sample({endless:true}).power,ground.power);
+    assert.equal(sample({altitude:6}).power,ground.power);
+    assert.equal(sample({markerDistance:9450,markerAltitude:6}).power,fade.power,
+      'the followed tank hoop uses the current grounded race camera, not where the player took it');
+    assert.equal(sample({altitude:6,markerAltitude:0}).power,ground.power);
+
+    assert.deepEqual(sample({reduced:true}),sample({distance:9250,reduced:true}));
+    assert.deepEqual(sample({tier:'cell'}),sample({distance:9250,tier:'cell'}));
+  }finally{delete globalThis.devicePixelRatio;}
+});

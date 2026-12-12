@@ -1,3 +1,4 @@
+import { pickupTankHoopStrength } from './pickup-chase-visibility.ts';
 import * as THREE from 'three';
 import { animatePrismHoop, animateTankHoop } from './pickup-collect-hoops.js';
 
@@ -72,9 +73,11 @@ export const MOTIONS = {
     }
   },
   // Gold tubes rise through the fitted car above a soft light at the chassis.
-  surge(slot, age, p) {
+  surge(slot, age, p, frame) {
     const k = slot.visualWeight, strand = Math.max(1, slot.particles >> 1);
-    slot.rings.forEach((ring, i) => animateTankHoop(ring, age, i, k, true));
+    const hoopStrength = pickupTankHoopStrength(frame?.trackId ?? '', !!frame?.endless,
+      frame?.car?.distance ?? frame?.distance ?? 0, frame?.car?.altitude ?? 0);
+    slot.rings.forEach((ring, i) => animateTankHoop(ring, age, i, k * hoopStrength, true));
     flash(slot, .6 * (1 - age / .3), 2.4, 0, .1, 0);
     const glow = slot.tankGlow;
     glow.visible = age < .49;

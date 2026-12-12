@@ -275,7 +275,7 @@ export function createPickupCollectVfx(scene, player, camera) {
         if (!slot.canFromSet) slot.canFromSet = !!group.worldToLocal(itemPoint(slot.event, frame, slot.canFrom));
         slot.flash.material.opacity = 0;
         canEmbers(slot, slot.age / slot.delay, flight.copy(slot.canFrom).sub(shards.position));
-      } else MOTIONS[slot.style.motion](slot, age, progress);
+      } else MOTIONS[slot.style.motion](slot, age, progress, frame);
       if (shards.count) shards.instanceMatrix.needsUpdate = true;
       if (streaks) {
         streaks.update(slot, camera, vehicleFit.sections(frame.pose));
