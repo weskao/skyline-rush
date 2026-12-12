@@ -6,7 +6,7 @@ import { monsoonTempleClearing } from './monsoon-temple-clearing.ts';
 import { makeMonsoonPatinaBox } from './monsoon-ruin-patina.ts';
 import { chipMonsoonCascadeLedge, monsoonCascadeAt, monsoonFallsAnchor, monsoonFallsYaw, monsoonGorgeClearing, MONSOON_FALLS_STATION } from './monsoon-gorge.ts';
 import { acquireMonsoonCanopy, measureMonsoonFullCanopyBounds } from './monsoon-canopy-shape.ts';
-import { makeMonsoonCanopyToggle, monsoonLowerCrown } from './monsoon-lower-canopy.ts';
+import { makeMonsoonCanopyToggle, monsoonLowerCrown, shiftMonsoonCrown } from './monsoon-lower-canopy.ts';
 import { monsoonTerrainMesh, setMonsoonDrainQuality } from './monsoon-terrain-mesh.ts';
 import { makeMonsoonRain } from './monsoon-scene-rain.ts';
 import { acquireMonsoonRidgeFern } from './monsoon-ridge-fern.ts';
@@ -62,7 +62,7 @@ function makeForest(group: THREE.Group, from: number, to: number,
   const [trunk,canopy,crown] = batches;
   const dummy = new THREE.Object3D(), shade = new THREE.Color();
   const hasEntryFig=isMonsoonEntryFigChunk(from,to);
-  const lowerCrown: {index:number;matrix:THREE.Matrix4}[]=[];
+  const lowerCrown: {index:number;matrix:THREE.Matrix4}[]=[], lowerTop: typeof lowerCrown=[];
   const lowerScale=new THREE.Vector3();
   for (let i = 0; i < count; i++) {
     const key = i + Math.floor(from / 17) * 241;
@@ -85,8 +85,7 @@ function makeForest(group: THREE.Group, from: number, to: number,
     dummy.updateMatrix(); canopy.setMatrixAt(i, dummy.matrix);
     const droop=monsoonLowerCrown({metres:s,lateral,height,clearance:clearing,slot:i,fig});
     if(droop){
-      const matrix=dummy.matrix.clone().scale(lowerScale.set(droop.spread,1.13,droop.spread));
-      matrix.elements[13]!-=droop.drop;
+      const matrix=shiftMonsoonCrown(dummy.matrix,droop.drop).scale(lowerScale.set(droop.spread,1.13,droop.spread));
       lowerCrown.push({index:i,matrix});
     }
     const tone = seed(key * 23 + 119);
@@ -95,6 +94,7 @@ function makeForest(group: THREE.Group, from: number, to: number,
     dummy.position.y += 5*crownScale;
     dummy.scale.multiplyScalar(.72);
     dummy.updateMatrix(); crown.setMatrixAt(i, dummy.matrix);
+    if(droop)lowerTop.push({index:i,matrix:shiftMonsoonCrown(dummy.matrix,droop.drop)});
     crown.setColorAt(i, shade);
   }
   for (const m of batches) {
@@ -104,7 +104,8 @@ function makeForest(group: THREE.Group, from: number, to: number,
     m.receiveShadow = true;
     group.add(m);
   }
-  const toggleLowerCrown=makeMonsoonCanopyToggle(canopy,lowerCrown);
+  const toggles=[makeMonsoonCanopyToggle(canopy,lowerCrown),makeMonsoonCanopyToggle(crown,lowerTop)];
+  const toggleLowerCrown=(detailed:boolean)=>toggles.forEach(toggle=>toggle(detailed));
   toggleLowerCrown(tier!=='low');
   let last=count, far=false;
   const detailed=batches.map(mesh=>mesh.geometry);
