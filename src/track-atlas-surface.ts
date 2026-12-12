@@ -103,6 +103,7 @@ float atlasBlackIce = 0.;
 float atlasLakeIceGlare = 0.;
 float atlasIceScratch = 0.;
 float atlasRoadAmber = 0.;
+float auroraBendWet = 0.;
 float auroraGallerySpill = 0.;
 if (atlasRoadIceOrigin.y > .5) {
   // This branch is uniform across the road; take derivatives before the sector mask.
@@ -139,6 +140,18 @@ if (atlasRoadIceOrigin.y > .5) {
   float reflectorStreak = (1.-smoothstep(1.0,6.2+reflectorBlur,abs(reflectorAlong+1.35)))
     * (1.-smoothstep(.55,1.8,reflectorBlur));
   atlasRoadAmber = reflectorStreak*reflectorRim*(.09+.43*atlasBlackIce)*(.88+.24*atlasFine);
+  // Ordinary wet tarmac through the fir bend. The current ice sectors and
+  // driving surface stay unchanged; the dull road remains legible far ahead.
+  float auroraBendSpan=smoothstep(2980.,3120.,station)*(1.-smoothstep(3610.,3840.,station));
+  float auroraBendWick = atlasUV.x*76. + 1.3*sin(station*.057+atlasUV.x*11.);
+  float auroraBendFade = 1.-smoothstep(.45,1.7,fwidth(auroraBendWick));
+  float auroraBendStreak=.5+.5*sin(auroraBendWick);
+  float auroraBendDrainage = .52+.24*sin(station*.051+atlasUV.x*18.)
+    +.20*sin(station*.019-atlasUV.x*31.);
+  float auroraBendCrown = 1.-.40*smoothstep(.77,.991,abs(atlasUV.x*2.-1.));
+  auroraBendWet=auroraBendSpan*(1.-atlasBlackIce)*auroraBendCrown
+    *(.38+.30*auroraBendDrainage+.30*auroraBendStreak*auroraBendFade);
+  diffuseColor.rgb *= mix(vec3(1.),vec3(.60,.69,.76),auroraBendWet);
   const float auroraGalleryFrom=${AURORA_GALLERY_BAYS.from.toFixed(1)};
   const float auroraGalleryTo=${AURORA_GALLERY_BAYS.to.toFixed(1)};
   const float auroraGallerySpacing=${AURORA_GALLERY_BAYS.spacing.toFixed(1)};
@@ -336,7 +349,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v19';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v20';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;
@@ -370,6 +383,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
         roughnessFactor = mix(roughnessFactor,.68,coastalDampFilm*.94);
         roughnessFactor = mix(roughnessFactor,.20,atlasBlackIce*.91);
         roughnessFactor = mix(roughnessFactor,.43,atlasIceScratch*.64);
+        roughnessFactor = mix(roughnessFactor,.61,auroraBendWet*.7);
         roughnessFactor = clamp(roughnessFactor-orbitalPlateGloss,0.0,1.0);
       `);
   };

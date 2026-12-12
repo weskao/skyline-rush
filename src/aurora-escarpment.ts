@@ -91,7 +91,7 @@ export function createAuroraEscarpment(scene: THREE.Scene) {
   return {
     update(route: ClassicRoad, distance: number, quality: VfxQuality, surfaceQuality = quality): void {
       gallery.update(route,distance,surfaceQuality);
-      chevrons.update(route,distance);
+      chevrons.update(route,distance,surfaceQuality !== 'low');
       if (!route.elevation) return;
       weathering.value = surfaceQuality === 'low' ? 0 : 1;
       if (!mesh) {

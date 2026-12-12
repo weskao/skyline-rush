@@ -1,4 +1,4 @@
-"""Export the two directional sign meshes and nine authored race placements."""
+"""Export the two directional sign meshes and the authored race placements."""
 import json
 from pathlib import Path
 from subprocess import run
