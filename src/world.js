@@ -457,7 +457,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         visual.quality,endlessActive,!preview&&!garageHomePreview&&race.phase!=='finished');
       const distance = preview && !opening?.road ? previewDistance(trackId, !!heroPose) : visualCar.distance;
       updateTaipeiDusk(trackId,visualPreset,distance,endlessActive);
-      const time = race.elapsed + idleTime; detailLook(trackId, distance, visualPreset === 'track' && !endlessActive && !garageHomePreview);
+      const time = opening?.road ? opening.sceneTime : race.elapsed + idleTime; detailLook(trackId, distance, visualPreset === 'track' && !endlessActive && !garageHomePreview); // the film's road keeps its own scene clock (cinematic-world-beats.ts)
       const sideTraffic = worldTourScene.detailedLook.traffic;
       if (!endlessActive) void sideTraffic.prefetch(trackId, visual.quality);
       if (coastAssets.update(trackId, visual.quality, race.phase === 'racing', visualPreset, visual.ultra, curvedClassic ? classicRoute : undefined, distance, race.endless ? race.seed : undefined, time, reducedMotion, opening?.venue === 'tokyo')) warmupPending = true; if (trackId === 'neon' && !preview && !car.recovery) { const y = neonRoofVisualAltitude(visualCar.distance, visualCar.altitude, tunnelRoofs.material.visible); if (y !== visualCar.altitude) visualCar = Object.assign(player.userData.roofPose ??= {}, visualCar, { altitude: y }); } // new materials compile before GO; only player pose adapts to original roof; the kits hide the fallback roof by material
@@ -578,7 +578,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         rivals.forEach((mesh,i) => {
           mesh.visible = i < 3; if (!mesh.visible) return; // Preserve Wave 1 showcase.
           const standIn = { x: [-7.5, -2.5, 7.5][i], distance: 0, speed: 0, altitude: 0, steering: 0 };
-          updateCar(mesh, previewRival(trackId,i,race.rivals[i] ?? standIn,idleTime,reducedMotion,!!heroPose),distance,center,time,dt);
+          updateCar(mesh, i === 0 && opening?.rival || previewRival(trackId,i,race.rivals[i] ?? standIn,idleTime,reducedMotion,!!heroPose),distance,center,time,dt); // the film's overtaken rival
         });
         traffic.forEach((mesh,i)=>{
           mesh.visible=i<race.traffic.length;

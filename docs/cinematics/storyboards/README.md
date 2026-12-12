@@ -219,12 +219,13 @@ Feature triggers (`src/cinematic-locations.ts`) are placed on the same film mill
 ![06 Tokyo Night](./06-tokyo-night.png)
 
 - **Purpose:** Establish Tokyo and the Tower approach.
-- **Eye and aim:** High rear shoulder; look along the road to the Tower.
-- **Trajectory and lens:** Continue the rise and pull back. Vertical FOV: 55–57.
+- **Eye and aim:** High rear shoulder, aimed between the Tower (left of the road) and the line train crossing on the viaduct ahead-right, about 35° apart.
+- **Trajectory and lens:** Continue the rise and pull back. Vertical FOV: 55–57; narrow frames and folded panes widen it to keep at least 44° across, so both landmarks stay in view.
 - **Live framing:** A rear shoulder camera leads into the real station corridor instead of facing across the road; compact and folded screens keep the car inside the active view.
 - **Timing:** 6.70 s cue, 1.20 s duration. Quick ease-out.
 - **Lighting and grade:** Cyan rails, localized magenta. Minor streaks in peripheral pixels.
 - **Audio:** Gear rise + street ambience.
+- **World beat (open):** The Tokyo trains run on the film's own scene clock (`openingSceneTime`, `src/cinematic-world-beats.ts`): one film millisecond is one scene millisecond, the track's own seed, no jump between shots. No authored camera here sees a Tokyo rail line (the only line streamed is left of the curving road, off screen in every layout), so a train passing in frame still needs an owner decision on the wide's aim or the beat's place.
 - **Entry and exit:** Continuous from the launch → drift beat, under the light dip.
 - **Integration owner:** opening director and existing World camera.
 
@@ -255,6 +256,7 @@ Feature triggers (`src/cinematic-locations.ts`) are placed on the same film mill
 - **Timing:** 9.15 s cue, 1.20 s duration. Ease-in-out.
 - **Lighting and grade:** Warm exhaust flames; neutral road edges. Light trails away from vehicle.
 - **Audio:** Nitro ramp + wind tail.
+- **World beat:** A real rival (its own model and paint, rival 0 of the rehearsal race) runs 13.4 m ahead in the outer-left lane at 50 m/s from the drift's first frame (`overtakenRival`); the player passes it about 0.35 s into the NITRO shot, at least 2.7 m apart laterally and clear of every solid prop and the deck train. Home gets its showcase rival back.
 - **Entry and exit:** Continuous from the drift → continuous into BOOST.
 - **Integration owner:** opening director and existing World camera.
 
