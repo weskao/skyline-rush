@@ -1,5 +1,5 @@
 """Renders the Riftfin T2 Garage art from the game master (riftfin-t2.blend, built by ../build.py): the smoothed body in
-its Matte Gray paint, smoked glass, satin rims and rubber tyres, so the cards show the car the Garage draws. The whole rig
+its Matte Gray paint, smoked glass, polished metal rims and rubber tyres, so the cards show the car the Garage draws. The whole rig
 is turned nose to +X and scaled to the Crimson GT's length, so the GT's card and picker rigs
 (assets-src/cars/crimson-gt/card/) apply with their axes swapped. Nothing is saved back.
 

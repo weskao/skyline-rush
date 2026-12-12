@@ -97,8 +97,9 @@ for (const lod of ['high', 'low']) {
   });
 
   // The scan's own maps made the canopy and wheels read as chrome and its normal map wrinkled the paint
-  // (reference: assets-src/cars/riftfin-t2/matte-gray/): paint is a clean flat finish, the glass smoked, the rims satin.
-  test(`riftfin-t2 ${lod} GLB: body splits into clean paint, smoked glass and trim; wheels into satin rim and tyre`, async () => {
+  // (reference: assets-src/cars/riftfin-t2/matte-gray/): paint is a clean flat finish, the glass smoked. The rims are
+  // polished metal by the owner's choice (2026-12-11), a flat material, not the scan's maps.
+  test(`riftfin-t2 ${lod} GLB: body splits into clean paint, smoked glass and trim; wheels into gloss rim and tyre`, async () => {
     const { scene } = await parseGlb(read(urls[lod]));
     const materials = root => {
       const found = new Map();
@@ -112,7 +113,26 @@ for (const lod of ['high', 'low']) {
     assert.ok(glass.metalness < 0.05 && glass.roughness < 0.15 && glass.color.getHSL({}).l < 0.05, 'dark smoked, glossy, not metal');
     const wheel = materials('wheel_fl');
     assert.deepEqual([...wheel.keys()].sort(), ['riftfin_rim', 'riftfin_tyre']);
-    assert.ok(wheel.get('riftfin_rim').roughness > 0.25, 'satin rim, not chrome');
+    const rim = wheel.get('riftfin_rim');
+    assert.ok(rim.roughness > 0.04 && rim.roughness < 0.12, 'gloss metal rim, not brushed or satin');
+    assert.ok(rim.metalness >= 0.99 && rim.color.getHSL({}).l > 0.6, 'bright polished metal, not gunmetal or gray plastic');
+  });
+
+  // Reference 07: the windows have a bright bevel before the dark cut, the face ends in a raised lip past a groove, the
+  // centre lock is a chamfered nut with a hex socket. Bevels and chamfers face 30-60 degrees off the axle (local X),
+  // which no flat face, barrel or straight cut does, so they are what catches the reflection.
+  test(`riftfin-t2 ${lod} GLB: the metal rim has bevelled windows, a lip and a chamfered centre lock`, async () => {
+    const { scene } = await parseGlb(read(urls[lod]));
+    let rim;
+    scene.getObjectByName('wheel_fl').traverse(o => { if (o.isMesh && o.material.name === 'riftfin_rim') rim = o; });
+    const { position } = rim.geometry.attributes, index = rim.geometry.index;
+    const v = i => new Vector3().fromBufferAttribute(position, index ? index.getX(i) : i);
+    let bevel = 0;
+    for (let t = 0; t < (index ? index.count : position.count); t += 3) {
+      const a = v(t), n = v(t + 1).sub(a).cross(v(t + 2).sub(a)).normalize();
+      if (Math.abs(n.x) > 0.5 && Math.abs(n.x) < 0.87) bevel++;
+    }
+    assert.ok(bevel >= 150, `bevelled rim triangles: ${bevel}`);
   });
 
   // Wrinkles show as sharp creases between neighbouring paint triangles. The unsmoothed scan had 10.8% (Low 15.2%) of

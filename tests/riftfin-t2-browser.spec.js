@@ -109,3 +109,59 @@ test('race: the equipped Riftfin T2 races with its two rear nozzles and compiles
   expect(await paintHex(page)).toBe(MATTE_GRAY);
   expect(errors).toEqual([]);
 });
+
+for (const view of ['road', 'studio']) {
+  test(`Garage ${view} keeps presenting the same scene during a slow car switch`, async ({ gameplayPage: page, gameplayURL }) => {
+    test.setTimeout(ciTimeout(90000));
+    await prepare(page, gameplayURL, { storage: OWNED });
+    const world = page.locator('#world');
+    await page.locator('#garage-button').click();
+    await useGarageRoadView(page);
+    await expect.poll(() => dressed(page)).toBe('roadster2');
+    if (view === 'studio') {
+      await page.locator('#garage-studio-open').click();
+      await expect.poll(async () => Boolean((await instances(page)).studio)).toBe(true);
+    }
+    await expect(world).not.toHaveAttribute('data-frame-loading', '');
+    // Delay the new GLB without delaying the current road/studio scene.
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    let requested = false;
+    await page.route(/\/models\/cars\/riftfin-t2\/riftfin-t2-low\.glb$/, async route => {
+      requested = true;
+      await pending;
+      await route.continue();
+    });
+    await page.evaluate(() => {
+      const canvas = document.querySelector('#world'), { composer } = window.gameScene;
+      const original = composer.render.bind(composer), scene = composer.passes[0].scene;
+      const stats = window.carSwitchFrames = { frames: 0, changedScene: 0, hidden: 0, canvas, observer: null };
+      stats.observer = new MutationObserver(records => {
+        stats.hidden += records.filter(record => record.oldValue === null).length;
+      });
+      stats.observer.observe(canvas, { attributes: true, attributeFilter: ['data-frame-loading'], attributeOldValue: true });
+      composer.render = dt => {
+        original(dt);
+        stats.frames++;
+        if (composer.passes[0].scene !== scene) stats.changedScene++;
+      };
+    });
+    try {
+      await carButton(page, 'riftfin-t2').click();
+      await expect.poll(() => requested).toBe(true);
+      const start = await page.evaluate(() => window.carSwitchFrames.frames);
+      await expect.poll(() => page.evaluate(() => window.carSwitchFrames.frames), { timeout: ciTimeout(15000) }).toBeGreaterThan(start + 2);
+      await expect(world).not.toHaveAttribute('data-frame-loading', '');
+      await attach(page, `riftfin-${view}-switch-pending`);
+    } finally { release(); }
+    if (view === 'road') await expect.poll(() => dressed(page)).toBe('riftfin-t2');
+    else await expect.poll(async () => Boolean((await instances(page)).studio)).toBe(true);
+    await expect(world).not.toHaveAttribute('data-frame-loading', '');
+    expect(await page.evaluate(() => {
+      const s = window.carSwitchFrames;
+      s.observer.disconnect();
+      return { hidden: s.hidden, changedScene: s.changedScene, sameCanvas: s.canvas === document.querySelector('#world') };
+    })).toEqual({ hidden: 0, changedScene: 0, sameCanvas: true });
+    await attach(page, `riftfin-${view}-switch-complete`);
+  });
+}

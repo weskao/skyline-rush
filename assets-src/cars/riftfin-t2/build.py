@@ -59,9 +59,9 @@ MATERIALS = {
     "riftfin_nozzle": ((0.30, 0.30, 0.32), 0.90, 0.26, {}),
     "riftfin_throat": ((0.012, 0.013, 0.015), 0.30, 0.45, {}),
     "riftfin_fan": ((0.165, 0.219, 0.254), 0.65, 0.45, {}),
-    # The reference (matte-gray/) has smoked glass, satin gunmetal rims and black rubber.
+    # The reference (matte-gray/) has smoked glass, metal rims and black rubber; the owner chose gloss rims (2026-12-11).
     "riftfin_glass": ((0.004, 0.004, 0.005), 0.0, 0.14, {}),      # near-black, lightly glossy: no mirror strip
-    "riftfin_rim": ((0.20, 0.205, 0.21), 0.85, 0.36, {}),
+    "riftfin_rim": ((0.80, 0.81, 0.83), 1.0, 0.08, {}),           # polished aluminium: full metal, gloss
     "riftfin_tyre": ((0.018, 0.018, 0.019), 0.0, 0.82, {}),
 }
 # Taubin (lambda/mu) smoothing irons out the scan's wrinkles without shrinking the body (a plain Laplacian shrinks it).
@@ -414,26 +414,59 @@ def body_shell(ob, tris):
 
 
 TREAD, TREAD_DEPTH, TREAD_LEAD = 30, .012, .2  # chevrons round the tyre, groove depth (m), the shoulders' lag (rad)
+# Wheel face (x, r), hub cap on +X: the barrel, a 45-degree chamfered lip standing 6 mm proud of the face, a 1 cm groove
+# inside it, then the flat face to the hub. The chamfers are what catch the reflection on a metal rim (reference 07).
+RIM = [(-.13, .06), (-.13, .352), (.114, .352), (.122, .344), (.122, .338), (.112, .328), (.106, .326), (.11, .32), (.116, .316), (.116, .06)]
+BEVEL = .012   # the windows' bright 45-degree bevel, measured on the face, before the dark through-cut
+
+
+def revolve(profile, n):
+    """Closed solid of revolution about X from (x, r) pairs; the first and last rings are capped."""
+    m = len(profile)
+    verts = [(x, r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n)) for i in range(n) for x, r in profile]
+    faces = [(i * m + j, (i + 1) % n * m + j, (i + 1) % n * m + j + 1, i * m + j + 1) for i in range(n) for j in range(m - 1)]
+    return verts, faces + [tuple(i * m for i in range(n)), tuple(i * m + m - 1 for i in range(n))]
+
+
+def grow(poly, d):
+    """A convex 2D polygon with every edge moved out by d (corners re-intersected)."""
+    p = np.array(poly); c = p.mean(0); out = []
+    for i in range(len(p)):
+        ns = []
+        for a, b in ((p[i - 1], p[i]), (p[i], p[(i + 1) % len(p)])):
+            n = np.array((b[1] - a[1], a[0] - b[0])); n /= np.linalg.norm(n)
+            ns.append(n if n @ ((a + b) / 2 - c) > 0 else -n)
+        out.append(p[i] + d * (ns[0] + ns[1]) / (1 + ns[0] @ ns[1]))
+    return out
 
 
 def wheel_mesh(rim, tyre):
-    """The wheel of reference 07, axle on X with the hub cap on +X: a flat disc with three dark trapezoid windows cut
-    right through, a dark hub boss with a hex centre-lock nut standing on it, and a tyre whose rings are sheared into
-    chevrons so the tread grooves run along the mesh. The scan's wheel was a blob; nothing of it ships."""
+    """The wheel of reference 07, axle on X with the hub cap on +X: a flat disc inside a chamfered lip and groove, three
+    trapezoid windows with a bright bevel cut right through to dark, a dark hub boss with a chamfered hex centre-lock
+    nut and its hex socket, and a tyre whose rings are sheared into chevrons so the tread grooves run along the mesh.
+    The scan's wheel was a blob; nothing of it ships."""
     seed = bpy.data.meshes.new("slots"); seed.materials.append(rim); seed.materials.append(tyre)
     seed = bpy.data.objects.new("slots", seed)
     ring = lambda r, x0, x1, k: disc(0, 0, r, x0, x1, k)
     spoke = lambda a, r, w: (r * math.cos(a) - w * math.sin(a), r * math.sin(a) + w * math.cos(a))
-    holes = []
+    bevels, holes = [], []
+    face = RIM[-1][0]
     for a in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6):     # windows: narrow at the hub, wide at the rim
         corners = [np.array(spoke(a, r, w)) for r, w in ((.15, -.045), (.15, .045), (.295, .095), (.295, -.095))]
         cut = [p + (q - p) * .018 / np.linalg.norm(q - p) for i, p in enumerate(corners) for q in (corners[i - 1], corners[(i + 1) % 4])]
         holes.append(prism([(-.1, *p) for p in cut], (.3, 0, 0)))  # chamfered corners
-    wheel = cutter(seed, "riftfin_wheel", [ring(.352, -.13, .115, 48)], 0)
+        lo, hi = face - BEVEL, face + .02                           # 45 degrees: grows by its own depth
+        k = len(cut)
+        bevels.append(([(lo, *p) for p in cut] + [(hi, *p) for p in grow(cut, hi - lo)],
+                       [tuple(range(k)), tuple(range(k, 2 * k))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)]))
+    wheel = cutter(seed, "riftfin_wheel", [revolve(RIM, 64)], 0)
+    boolean(wheel, cutter(seed, "bevels", bevels, 0))               # the bevel keeps the rim's metal
     boolean(wheel, cutter(seed, "holes", holes, 1))                # cut faces take the rubber's black
-    boolean(wheel, cutter(seed, "boss", [ring(.085, .1, .13, 24)], 1), "UNION")
-    boolean(wheel, cutter(seed, "lock", [ring(.05, .12, .15, 6)], 0), "UNION")
-    profile = [(-.145, .35), (-.145, .41), (-.125, .445), (-.09, .46), (0, .46), (.09, .46), (.125, .445), (.145, .41), (.145, .35)]
+    boolean(wheel, cutter(seed, "boss", [revolve([(.1, .02), (.1, .085), (.124, .085), (.13, .079), (.13, .02)], 32)], 1), "UNION")
+    boolean(wheel, cutter(seed, "lock", [revolve([(.12, .02), (.12, .05), (.143, .05), (.15, .043), (.15, .02)], 6)], 0), "UNION")
+    boolean(wheel, cutter(seed, "socket", [ring(.026, .138, .2, 6)], 1))
+    profile = [(-.145, .35), (-.145, .365), (-.15, .372), (-.147, .381), (-.145, .41), (-.125, .445), (-.09, .46), (0, .46),
+               (.09, .46), (.125, .445), (.145, .41), (.147, .381), (.15, .372), (.145, .365), (.145, .35)]   # rim protector bead
     m = len(profile); n = 4 * TREAD                                 # per chevron: two rows of land, two of groove
     verts = []
     for i in range(n):
