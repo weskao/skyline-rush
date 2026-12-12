@@ -177,11 +177,11 @@ function makeLandmarks(group: THREE.Group, from: number, to: number,
     group.add(root);
     const mistMaterial = createScenicMist(palette.falls);
     for (let i = 0; i < 3; i++) {
-      const {x,height,ledgeY,ledgeZ,fallZ} = monsoonCascadeAt(i);
+      const {x,width,height,ledgeY,ledgeZ,fallZ} = monsoonCascadeAt(i);
       const ledge=box(root, 'waterfall basalt ledge', [24, 7, 15],
         new THREE.Vector3(x, ledgeY, ledgeZ), patinaStone, true);
       chipMonsoonCascadeLedge(ledge.geometry,i);
-      const fall = new THREE.Mesh(new THREE.PlaneGeometry(16, height), cascade);
+      const fall = new THREE.Mesh(new THREE.PlaneGeometry(width, height), cascade);
       fall.name = 'animated-waterfall-cascade';
       fall.position.copy(positioned(new THREE.Vector3(x,height/2,fallZ))); fall.rotation.y=yaw;
       flow.add(fall);
