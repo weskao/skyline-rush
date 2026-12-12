@@ -357,7 +357,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const graphPoint = (s, x, y, origin, item, out) => lastRace.course && item ? courseItemVisualPoint(lastRace.course, item, x, y, courseOriginPoint, out) : trackLocalPosition(trackId, s, x, y, origin, out), graphFrame = (s, item) => courseItemVisualFrame(lastRace.course, item);
   const classicEffects = { worldPoint: classicPosition, worldFrame: effectFrame }, framedEffects = { worldPoint: graphPoint }; // effects options, refreshed in place each frame
   const classicRoadRender = createClassicRoadRender({ road, laneLines, curbs, edgeLines, railLights, tunnelRoofs, tunnelWalls, shortcutDeck, surfaceMarks }, segments, put, SHORTCUT_TOLERANCE);
-  let photoView = null, photoCapture = null, garageCamera = null, garageHomePreview = false, garagePose = null, garageLighting = 'bright';
+  let photoView = null, photoCapture = null, garageCamera = null, garageHomePreview = false, garagePose = null, garageLighting = 'bright'; const isRaceFilmView = () => !cameraMode && !photoView;
   const syncGarageLighting = () => { lens.uniforms.gain.value = garageCamera || garagePose ? GARAGE_LIGHTING[garageLighting] : 1; };
   const raceVisuals = createRaceVisuals({ scene, renderer, sky: sky.material.uniforms });
   let warmupPending = true, garageWarmupPending = true; const garagePaintWarmup = createGaragePaintWarmup(renderer, camera);
@@ -449,7 +449,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       visual=vfxSettings(options); garageHomeVisual = { ...visual, airflow: true }; garageHiddenVisual = { ...visual, enabled: false }; garageStage?.configureVFX(visual);
       sizing.setQuality(visual.quality);
     },
-    cycleCamera() { cameraMode = (cameraMode + 1) % 2; return cameraMode; },
+    cycleCamera() { cameraMode = (cameraMode + 1) % 2; return cameraMode; }, isRaceFilmView,
     resetRaceCamera() { initialized = false; cameraMode = cameraSwing = carBank = 0; },
     setPhotoView(options) { raceVisuals.photo(options ? options.sky : null); photoView = normalizePhotoView(options); },
     capturePhoto() {
@@ -802,10 +802,10 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       lens.uniforms.time.value = time;
       const boostGlow = sprintActive ? sprintBloomBoost(sprintFrame, visual.bloom, feedback.ignition) : 0;
       const bloomStrength = lighting ? upcomingRaceBloom(boostGlow) : TOUR_IDS.has(trackId) ? .085 : coastLook.bloomStrength(trackId === 'coast' ? COAST_LIGHTING.bloom : .42) + boostGlow;
-      const finishFilm = configureRaceFilmBloom(bloom, visual.quality, bloomStrength, lighting ? UPCOMING_BLOOM_THRESHOLD : coastLook.bloomThreshold(1.1), !!opening?.protectHighlights, presentation, !!(cameraMode || photoView));
+      const finishFilm = configureRaceFilmBloom(bloom, visual.quality, bloomStrength, lighting ? UPCOMING_BLOOM_THRESHOLD : coastLook.bloomThreshold(1.1), !!opening?.protectHighlights, presentation, !isRaceFilmView());
       if (warmupPending && !opening) { warmupPending = false; warmupShaders(renderer, scene, camera, composer.readBuffer); } if (garageHomePreview && !modelPending && !snapshot) garagePaintWarmup.prepare(scene, player, composer.readBuffer, trackId);
       const showroomFrame = homeShowroom.begin(showroom && (!opening || opening.venue === 'home'), snapshot);
-      try { if (!drawFrame(race, dt, snapshot, garageHomePreview ? null : race.trackId, opening?.venue === 'home' && !reducedMotion && visual.enabled ? { ...opening, onArrival: cue => { const standIn = arrivalEffects.begin(race, cue); effects.update(standIn, motionDt, center, true, reducedMotion, flightVehicles, frameEffects, origin, true, true); aero.update(standIn, motionDt, origin ?? aeroOrigin.set(center, 0, -distance), visual, reducedMotion, null, false, false, true); return showroomFrame ? arrivalLayers() : undefined; } } : opening ?? undefined, finishFilm, cameraMode || photoView ? null : presentation.preRaceCameraMs)) return false; }
+      try { if (!drawFrame(race, dt, snapshot, garageHomePreview ? null : race.trackId, opening?.venue === 'home' && !reducedMotion && visual.enabled ? { ...opening, onArrival: cue => { const standIn = arrivalEffects.begin(race, cue); effects.update(standIn, motionDt, center, true, reducedMotion, flightVehicles, frameEffects, origin, true, true); aero.update(standIn, motionDt, origin ?? aeroOrigin.set(center, 0, -distance), visual, reducedMotion, null, false, false, true); return showroomFrame ? arrivalLayers() : undefined; } } : opening ?? undefined, finishFilm, isRaceFilmView() ? presentation.preRaceCameraMs : null)) return false; }
       finally { if (showroomFrame) homeShowroom.end(); }
       if (photoCapture) {
         const request = photoCapture;
