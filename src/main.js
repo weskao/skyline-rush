@@ -84,7 +84,7 @@ const touchPreference = matchMedia('(pointer: coarse)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let race = createRace();
 let tutorial = null, tutorialReturn = null, raceAfterTutorial = false;
-let world;
+let world; const canUseRaceFilm = () => !tutorial && !!world?.isRaceFilmView();
 let contextLost = false; // iOS drops WebGL on lock/app switch and may never restore it
 let previousPhase;
 let goUntil = 0, countdownBlocked = false;
@@ -102,7 +102,7 @@ let daily = null; // the challenge being raced; its modifier lives on race.modif
 let sprintSeries = null; // Aggregated Custom heats; never career progress or genuine circuit laps.
 let cup = null; // Three unlocked point-to-point heats, with rival points carried between heats.
 let stunt = null; // Timed score run composed of explicit point-to-point heats, never fake laps.
-const presentation = createPresentation(updateRaceHalfwayView, { ...bindFinishCinematicUI($('#skip-finish-cinematic'), () => !tutorial && vfx.settings().quality !== 'low' && !!world?.isRaceFilmView(), () => presentation.skipFinish()), ...bindRacePreludeUI($('#skip-race-prelude'), $('#always-skip-race-prelude'), () => !tutorial, () => { controls.clear(); presentation.skipPrelude(); }) });
+const presentation = createPresentation(updateRaceHalfwayView, { ...bindFinishCinematicUI($('#skip-finish-cinematic'), () => canUseRaceFilm() && vfx.settings().quality !== 'low', () => presentation.skipFinish()), ...bindRacePreludeUI($('#skip-race-prelude'), $('#always-skip-race-prelude'), canUseRaceFilm, () => { controls.clear(); presentation.skipPrelude(); }) });
 let presentationState = presentation.update(race, 0);
 let resultCounts = [], lastResult;
 try { ({ audio, volume } = readAudio(localStorage)); } catch { /* Audio defaults to on when storage is blocked. */ }

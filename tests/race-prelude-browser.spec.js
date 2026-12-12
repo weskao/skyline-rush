@@ -78,6 +78,23 @@ test('Escape skips the film, not the countdown', async ({ gameplayPage: page }) 
   await expectRestoredCountdown(page);
 });
 
+test('choosing first-person during the film releases directly into the ordinary countdown', async ({ gameplayPage: page }) => {
+  test.setTimeout(ciTimeout(85_000));
+  await watchFirstDigit(page);
+  await page.evaluate(() => window.addEventListener('keydown', event => {
+    if (event.code === 'KeyC') window.cameraKeyDuringPrelude = document.body.hasAttribute('data-race-prelude');
+  }, { capture: true }));
+  await start(page);
+  await expect(film(page)).toBeVisible({ timeout: ciTimeout(25_000) });
+  await page.keyboard.press('c');
+  expect(await page.evaluate(() => window.cameraKeyDuringPrelude)).toBe(true);
+  await expect(page.locator('#camera-button')).toHaveAttribute('aria-pressed', 'true');
+  const stillBlocking = await page.evaluate(() => new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve(document.body.hasAttribute('data-race-prelude'))))));
+  expect(stillBlocking).toBe(false);
+  await expectRestoredCountdown(page);
+});
+
 test.describe('touch landscape', () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true });
   test('a tap away from the hint skips and starts at three', async ({ gameplayPage: page }) => {
