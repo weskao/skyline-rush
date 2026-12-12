@@ -49,6 +49,25 @@ for obj in temple_lanterns:
     assert obj.data.materials[0].node_tree.nodes.get('Principled BSDF').inputs['Emission Strength'].default_value > .5
 quay = sorted(obj.name for obj in parts if obj.get("source_file") == "taipei-runtime-riverbank.blend")
 assert len(quay) == 133 and any(name.endswith("7040 m") for name in quay) and any(name.endswith("10208 m") for name in quay)
+river_sources = {f"Taipei quay and river · {int(row['s'])} m": row for row in
+                 run_path(str(here/"build-runtime-riverbank.py"))["extract"]()}
+assert len(river_sources) == 133
+for obj in (n for n in parts if n.get("source_file") == "taipei-runtime-riverbank.blend"):
+    row = river_sources[obj.name]
+    mesh = obj.data
+    palette = mesh.color_attributes["AtlasColor"].data
+    codes = mesh.attributes["RiverCode"].data
+    assert len(palette) == len(codes) == len(mesh.vertices) == len(row["vertices"]) // 3
+    for i, vertex in enumerate(mesh.vertices):
+        x,y,z = row["vertices"][3*i:3*i+3]
+        p = obj.matrix_world @ vertex.co
+        assert (p-Vector((x,-z,y))).length < .002
+        rgb = row["colors"][3*i:3*i+3]
+        assert max(abs(a-b) for a,b in zip(palette[i].color[:3],rgb)) < 1e-6, (obj.name,i,palette[i].color[:3],rgb)
+        assert max(abs(a-b) for a,b in zip(codes[i].vector,row["codes"][3*i:3*i+3])) < .001
+    assert all(tuple(f.vertices)==tuple(row["faces"][3*i:3*i+3]) for i,f in enumerate(mesh.polygons))
+print("Verified the runtime palette, river codes and faces in 133 editable Taipei quay sections.")
+
 far_bank = 0
 skyline = 0
 parapet = 0
