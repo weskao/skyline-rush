@@ -202,6 +202,12 @@ if (atlasOrbitalSheen > 0.) {
   if (atlasOrbitalDockOrigin.y > .5) {
     float orbitalDockStation = vAtlasRoadUV.y * ${ROAD_UV_METRES.toFixed(1)} + atlasOrbitalDockOrigin.x;
     float orbitalStation = orbitalDockStation;
+    // Violet spill under the right-hand service approach; the central racing line stays dark.
+    float orbitalServiceApproach = smoothstep(3520.,3710.,orbitalStation)*(1.-smoothstep(4660.,4880.,orbitalStation));
+    float orbitalServiceSide = smoothstep(.65,.88,vAtlasRoadUV.x)*(1.-smoothstep(.90,1.,vAtlasRoadUV.x));
+    float orbitalServiceSheen = orbitalServiceApproach*orbitalServiceSide*(.18+.82*lamp)*(1.-.55*orbitalPlateJoint);
+    diffuseColor.rgb += vec3(.077,.062,.124)*orbitalServiceSheen;
+    orbitalPlateLight += .84*orbitalServiceSheen;
     // A pair of soft static streaks under each existing overhead rib. Keep
     // the darker centre lane and fade before the tunnel shell opens.
     const float hyperdriveFrom = ${(hyperdrive?.from ?? 0).toFixed(1)};

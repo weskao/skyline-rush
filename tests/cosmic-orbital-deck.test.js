@@ -51,3 +51,22 @@ test('docking deck glints follow absolute streamed metres only on finite Cosmic 
     assert.equal(material.onBeforeCompile,original);
   }finally{material.dispose();}
 });
+
+test('orbital service-approach sheen stays on the right of the finite low-gravity deck',()=>{
+  const road=new MeshStandardMaterial();
+  try{
+    setAtlasRoadSurface(road,'cosmic','high',-1,NaN,4120);
+    const shader={...ShaderLib.standard,uniforms:{}};
+    road.onBeforeCompile(shader);
+    const fragment=shader.fragmentShader;
+    const state=shader.uniforms.atlasOrbitalDockOrigin.value;
+    assert.deepEqual(state.toArray(),[4104,1]);
+    assert.match(fragment,/orbitalServiceApproach\s*=\s*smoothstep\(3520\.,3710\.,orbitalStation\)[\s\S]+smoothstep\(4660\.,4880\.,orbitalStation\)/);
+    assert.match(fragment,/orbitalServiceSide\s*=\s*smoothstep\(\.65,\.88,vAtlasRoadUV\.x\)/);
+    assert.match(fragment,/orbitalServiceSheen\s*=.*orbitalServiceApproach.*orbitalServiceSide.*lamp/);
+    assert.match(fragment,/orbitalPlateLight\s*\+=.*orbitalServiceSheen/);
+    assert.equal(setAtlasRoadSurface(road,'cosmic','medium'),false);
+    assert.deepEqual(state.toArray(),[0,0],'Endless lacks a finite-road anchor');
+    assert.equal(setAtlasRoadSurface(road,'cosmic','low',-1,NaN,4120),true);
+  }finally{road.dispose();}
+});
