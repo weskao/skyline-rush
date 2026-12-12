@@ -181,11 +181,11 @@ export function createHomeFraming(canvas: HTMLCanvasElement, camera: Perspective
     if (crop !== identity) applyHomeCarCrop(camera, crop);
   }
   /** A Coming Soon stage poses the camera itself (upcoming-showcase.ts): fit the car it draws with the same crop. */
-  function fitStage(automatic: boolean, snapshot: boolean, stage: string, fold: FoldableRect | undefined, measure: Measure, host: Host): void {
+  function fitStage(automatic: boolean, snapshot: boolean, stage: string, fold: FoldableRect | undefined, measure: Measure, host: Host, model: string | undefined): void {
     prepare(automatic, snapshot);
     camera.getWorldDirection(stageLook).add(camera.position);
     const silhouette = Math.round((host.car.userData.wheels?.[0]?.rotation.z ?? 0) * 4);
-    project(camera.fov, 1, undefined, camera.position, stageLook, stage, canvas.dataset.garageModelInstances, silhouette, fold, measure,
+    project(camera.fov, 1, undefined, camera.position, stageLook, stage, model, silhouette, fold, measure,
       snapshot ? automatic : undefined, host);
   }
   return { prepare, project, fitStage, dispose: () => observer.disconnect() };

@@ -85,6 +85,25 @@ test('camera switch: Home ↔ Studio and repeated syncs reuse each instance with
   assert.deepEqual(cache.log, ['load:pipeline-probe:high']);
 });
 
+test('releasing the film Studio does not invalidate the fitted Home car', async () => {
+  const { model, dataset } = setup();
+  const home = host(), studio = host('studio');
+  model.sync(true, 'high', home, 'garage');
+  model.sync(true, 'high', studio, 'garage');
+  await settle();
+  const homeKey = model.instanceKey(home), studioKey = model.instanceKey(studio);
+  assert.ok(homeKey && studioKey && homeKey !== studioKey);
+  const before = dataset.garageModelInstances;
+  model.sync(true, 'high', home, 'drive');
+  assert.notEqual(dataset.garageModelInstances, before, 'the combined QA report changes');
+  assert.equal(model.instanceKey(home), homeKey, 'Home still has the same silhouette');
+  assert.equal(model.instanceKey(studio), undefined);
+  model.sync(true, 'low', home, 'drive');
+  await settle();
+  assert.ok(model.instanceKey(home));
+  assert.notEqual(model.instanceKey(home), homeKey, 'replacing the real Home model still refits it');
+});
+
 test('quality change: loads the other quality, swaps, then releases the old handle', async () => {
   const { model, cache, dataset } = setup();
   const home = host();
