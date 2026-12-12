@@ -7857,3 +7857,10 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [x] 375px 的中文長提示曾把錶面撐寬並上移 16.5 CSS px。固定窄版儀表寬度，並在 359px 以下為英文 AUTO 提示預留第三行。實際中英文文案在 320×568、375×667、390×844 與 844×390 切換時，錶面的垂直位置皆不變。
 - [x] Chrome WebGL 賽道與模式矩陣涵蓋 10 條經典賽道、6 條開發預覽賽道、11 個其他模式或每日挑戰，桌面及手機直向、橫向的儀表穩定性檢查通過。
 - [ ] 完整 `make verify`、此提交的 GitHub `quality-gate` 和手機實機。
+
+# 推進器與 Nitro HUD 配色
+
+- [ ] 共用 HUD 在桌面及手機直向、橫向呈現更亮的 BOOST 橘色充能條和 Nitro 金色分段，與各自按鈕配色一致。確認低電量、停用及高對比模式仍能辨識。
+- [x] `tests/sprint-color-tokens.test.js` 配色檢查在原本的藍色充能條上失敗，改用按鈕色票後通過。配色、模組大小、衝刺狀態和按鈕對比共 21 項通過。
+- [x] TypeScript、Vue、JS 型別檢查與正式建置通過。
+- [ ] 完整 `make verify`、GitHub `quality-gate` 與手機實機驗收。

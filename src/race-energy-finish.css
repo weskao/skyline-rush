@@ -1,8 +1,8 @@
 /* One shared finish for the existing energy panel and speedometer.
    Paint only: the established portrait, hinged, touch and desktop docks own layout. */
 .telemetry #fuel-meter {
-  --charge-core: #4cadca;
-  --charge-rim: #afdfeb;
+  --charge-core: var(--boost);
+  --charge-rim: var(--boost-text);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -10,7 +10,7 @@
   box-shadow: inset 0 0 0 1px #6b9aad80;
 }
 .telemetry #fuel-meter > i {
-  background: linear-gradient(180deg, var(--charge-rim), var(--charge-core) 72%, #162b3c);
+  background: linear-gradient(180deg, var(--charge-rim), var(--charge-core) 65%, color-mix(in srgb, var(--charge-core), black 25%));
   animation: none;
 }
 .telemetry #fuel-meter[data-refilling="pickup"] > i { filter: brightness(1.12); box-shadow: none; }
@@ -27,18 +27,24 @@ body:is(.vfx-comfort, [data-vfx-enabled="false"]) .telemetry #fuel-meter[data-re
   background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), #10233398 calc(25% - 1px) 25%);
   pointer-events: none;
 }
-.telemetry #fuel-meter[data-refilling="true"] { --charge-core: #43bad0; --charge-rim: #b5edf1; }
-body.boost-draining .telemetry #fuel-meter { --charge-core: color-mix(in srgb, var(--boost) 78%, #3c3530); --charge-rim: #ffdd9c; }
+.telemetry #fuel-meter[data-refilling="true"] { --charge-rim: color-mix(in srgb, var(--boost-text), white 36%); }
+body.airborne .telemetry #fuel-meter { --charge-core: var(--fly); --charge-rim: var(--fly-text); }
+body.boost-draining .telemetry #fuel-meter { --charge-core: var(--boost); --charge-rim: color-mix(in srgb, var(--boost-text), white 30%); }
 body.low-charge .telemetry #fuel-meter { --charge-core: #c86b5b; --charge-rim: #efac93; }
 .telemetry #fuel-meter[data-refilling="true"]::after { animation-iteration-count: 1; opacity: .32; }
 
 .telemetry #nitro-meter {
-  --nitro-rail: #203247;
-  --nitro-key: #88b6df;
+  --nitro-rail: color-mix(in srgb, var(--nitro-deep) 35%, #203247);
+  --nitro-key: var(--nitro);
+  --nitro-highlight: var(--nitro-text);
 }
 /* Do not dim a full meter in a loop; the tutorial still owns its explicit reward. */
 body:not([data-tutorial-reward="nitro"]) .telemetry #nitro-meter { animation: none; }
-.telemetry #nitro-meter[data-nitro-state="active"] { --nitro-rail: #493753; --nitro-key: #d6addc; }
+.telemetry #nitro-meter[data-nitro-state="active"] {
+  --nitro-rail: var(--nitro-deep);
+  --nitro-key: var(--nitro-text);
+  --nitro-highlight: color-mix(in srgb, var(--nitro-text), white 40%);
+}
 .telemetry #nitro-meter[data-nitro-state="disabled"] { --nitro-rail: #202933; --nitro-key: #8a99a5; }
 .telemetry #nitro-meter .nitro-segment {
   background: linear-gradient(#111b2a, var(--nitro-rail));
@@ -47,15 +53,11 @@ body:not([data-tutorial-reward="nitro"]) .telemetry #nitro-meter { animation: no
 }
 .telemetry #nitro-meter[data-nitro-state="active"] .nitro-segment,
 .telemetry #nitro-meter .nitro-segment.is-full { border-color: var(--nitro-key); }
-.telemetry #nitro-meter .nitro-segment:nth-child(n) > i {
-  background: linear-gradient(180deg, #b9e5ff, #579bd4 65%, #315571);
+.telemetry #nitro-meter .nitro-segment > i {
+  background: linear-gradient(180deg, var(--nitro-highlight), var(--nitro) 65%, color-mix(in srgb, var(--nitro), var(--nitro-deep) 38%));
   animation: none;
 }
-.telemetry #nitro-meter .nitro-segment:nth-child(3) > i,
-.telemetry #nitro-meter[data-nitro-state="active"] .nitro-segment:nth-child(n) > i {
-  background: linear-gradient(180deg, #e2caec, #aa77be 65%, #644679);
-}
-.telemetry #nitro-meter[data-nitro-state="disabled"] .nitro-segment:nth-child(n) > i {
+.telemetry #nitro-meter[data-nitro-state="disabled"] .nitro-segment > i {
   background: #7b8c9b;
 }
 .telemetry #nitro-meter[data-refilling="true"] .nitro-segment > i::after { opacity: .38; }
@@ -72,11 +74,10 @@ body:not([data-tutorial-reward="nitro"]) .telemetry #nitro-meter { animation: no
 @media (max-width: 359px) and (orientation: portrait) {
   #live-speedometer #speed-caption:lang(en) { min-block-size: 3lh; }
 }
-.telemetry .boost-status[data-state="ready"] { color: #e1bd8b; }
-.telemetry #boost-status[data-state="active"] { color: #ffdda4; text-shadow: none; }
+.telemetry .boost-status[data-state="ready"] { color: var(--boost-text); }
+.telemetry #boost-status[data-state="active"] { color: var(--boost-text); text-shadow: none; }
 .telemetry .boost-status[data-state="standby"] { color: #a8b5c0; }
-.telemetry .nitro-hud:has(#nitro-meter[data-nitro-state="ready"]) #nitro-status { color: #d0eafd; }
-.telemetry .nitro-hud:has(#nitro-meter[data-nitro-state="active"]) #nitro-status { color: #eed8f4; }
+.telemetry .nitro-hud:has(#nitro-meter[data-nitro-state="active"]) #nitro-status { color: var(--nitro-text); }
 .telemetry .nitro-hud:has(#nitro-meter[data-nitro-state="disabled"]) #nitro-status { color: #aebbc6; }
 
 #speedometer-face .speed-bezel-detail { stroke: url(#speed-bezel-light); stroke-width: 1.25; fill: none; }
@@ -109,8 +110,8 @@ body[data-vfx-enabled="false"] .telemetry :is(#fuel-meter, #nitro-meter .nitro-s
   .telemetry :is(#fuel-meter, #nitro-meter .nitro-segment) { forced-color-adjust: none; background: Canvas; box-shadow: inset 0 0 0 1px GrayText; }
   .telemetry #nitro-meter .nitro-segment { border-color: GrayText; }
   .telemetry #nitro-meter .nitro-segment.is-full { border-color: Highlight; }
-  .telemetry #fuel-meter > i, .telemetry #nitro-meter .nitro-segment:nth-child(n) > i { background: Highlight; }
-  .telemetry #nitro-meter[data-nitro-state="disabled"] .nitro-segment:nth-child(n) > i { background: GrayText; }
+  .telemetry #fuel-meter > i, .telemetry #nitro-meter .nitro-segment > i { background: Highlight; }
+  .telemetry #nitro-meter[data-nitro-state="disabled"] .nitro-segment > i { background: GrayText; }
   .telemetry #fuel-meter::before, .telemetry :is(#fuel-meter, .nitro-segment > i)::after,
   #speedometer-face :is(.speed-bezel-detail, .speed-sprint-rim) { display: none; }
   .telemetry #boost-status, .telemetry .nitro-hud #nitro-status { color: CanvasText !important; }

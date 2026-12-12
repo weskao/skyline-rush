@@ -12,6 +12,8 @@ const app = read('src/App.vue');
 const aero = read('src/aero-vfx.js') + read('src/airflow-shaders.js'); // the flow shader moved to airflow-shaders.js
 const plume = read('src/sprint-plume.ts'); // the jet shaders moved here from aero-vfx.js
 const hud = read('src/race-hud.ts');
+const energy = read('src/race-energy-finish.css');
+const desktop = read('src/motorsport-reference-finish.css');
 
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 function hue(hex) {
@@ -73,7 +75,17 @@ test('the NITRO meter, HUD text and callout are NITRO gold', () => {
   assert.match(rules(style, /^\s*\.event-callout\[data-kind="nitro"\]$/)[0].body, /color: var\(--nitro-text\)/);
 });
 
-test('the shared charge bar, BOOST status and speed ticks turn BOOST colour only while BOOST drains', () => {
+test('the race HUD finish shares the button palette for charge and all three NITRO segments', () => {
+  const fuel = rules(energy, /^\.telemetry #fuel-meter$/)[0].body;
+  assert.match(fuel, /--charge-core: var\(--boost\)/);
+  assert.match(fuel, /--charge-rim: var\(--boost-text\)/);
+  const fill = rules(energy, /^\.telemetry #nitro-meter \.nitro-segment > i$/)[0]?.body;
+  assert.match(fill ?? '', /linear-gradient\(180deg, var\(--nitro-highlight\), var\(--nitro\)/);
+  assert.match(energy, /--nitro-highlight: var\(--nitro-text\)/);
+  assert.doesNotMatch(desktop, /\.nitro-meter[^\n]*\.nitro-segment[^\n]*background:/);
+});
+
+test('the fallback charge bar and speed ticks use the real BOOST drain state', () => {
   // body.boosting also covers NITRO and the tunnel mini-boost, so BOOST gets its own narrow signal.
   assert.match(hud, /classList\.toggle\('boost-draining', car\.boosting && race\.phase === 'racing'\)/);
   const bar = rules(style, /^\s*\.boost-draining \.fuel-track > i$/);
