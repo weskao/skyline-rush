@@ -267,6 +267,7 @@ No storyboard keyframe: this beat was added to the live film.
 - **Eye and aim:** From the chase down to the low rear quarter, where the boost jets burn.
 - **Trajectory and lens:** Drop and tighten on the hit. Vertical FOV: 58–46.
 - **Impact:** Boost hit 0.40 s into the shot: second impulse, a 6-degree FOV punch, on the frame the blue-white jets fire.
+- **Pickup:** A road tank lies in the car's lane through the NITRO chase. The car takes it 0.20 s into the shot, just before the BOOST hit, with the race's own model, absorb and collect burst. It is staged on the film's own road (`pickup` in the shot table): no reward, no race item.
 - **Timing:** 10.35 s cue, 1.25 s duration. Ease-in-out.
 - **Lighting and grade:** Blue-white jets against the warm NITRO trail of the previous beat.
 - **Audio:** Launch accent.
@@ -298,6 +299,7 @@ No storyboard keyframe: this beat was added to the live film.
 - **Eye and aim:** Aerial crane above shoreline; aim over road to horizon.
 - **Trajectory and lens:** Rise to the long shoreline view, then descend with the car. Vertical FOV: 54–57–47.
 - **Impact:** Touchdown 1.75 s into the shot: a short, sharp landing shake.
+- **Landing dust:** On the same frame the race's own landing-dust burst rises where the wheels meet the road, once. The film stages the touchdown on its own road; a real race still raises dust only while racing.
 - **Timing:** 13.10 s cue, 2.10 s duration. Ease-in-out.
 - **Lighting and grade:** Sun behind coastal thin cloud. Mild haze for depth.
 - **Audio:** Wind and musical held note.

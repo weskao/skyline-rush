@@ -1,7 +1,10 @@
 // Hold the live opening film at authored times and save the real WebGL frame in every layout.
 // Run: node scripts/capture-opening-film.mjs [--layouts desktop,phone-portrait] [--shots 05,08] [--quality medium] [--probe] [--live]
+//   [--beats] [--out opening-effects]
 // --probe also prints the camera, lens, view and car position of each held frame.
 // --live does not hold the clock: frames are approximate in time but keep time-driven effects (smoke, sparks).
+// --beats adds the staged effect beats (pickup ahead, its collect, the landing dust). A held frame keeps the burst the unheld frames before it fired.
+// --out names the folder under artifacts/cinematics/ (default: opening).
 // Output: artifacts/cinematics/opening/<layout>/<shot>-<a|b|c>.png plus handoff.png and home.png.
 import { createServer } from 'vite';
 import { chromium } from '@playwright/test';
@@ -23,7 +26,7 @@ const LAYOUTS = {
     segments: [{ left: 0, top: 0, width: 620, height: 408 }, { left: 0, top: 432, width: 620, height: 408 }] },
 };
 const layouts = only('layouts') ?? Object.keys(LAYOUTS), shots = only('shots');
-const quality = arg('quality') ?? 'medium', probe = process.argv.includes('--probe'), live = process.argv.includes('--live');
+const folder = arg('out') ?? 'opening', quality = arg('quality') ?? 'medium', probe = process.argv.includes('--probe'), live = process.argv.includes('--live');
 const visuals = { ...initialDeviceVisuals({ device: { cores: 4, memoryGiB: 8 } }).settings, quality, enabled: true, comfortable: false };
 
 // Three held frames per shot: after its entry, at its middle and before its exit.
@@ -36,6 +39,14 @@ for (const shot of OPENING) {
   elapsed += shot.ms;
 }
 if (!shots) stops.push({ name: 'handoff', ms: elapsed - 50, shot: OPENING.at(-1).id });
+if (process.argv.includes('--beats')) {
+  const start = id => OPENING.slice(0, OPENING.findIndex(shot => shot.id === id)).reduce((sum, shot) => sum + shot.ms, 0);
+  const take = OPENING.find(shot => shot.pickup), touchdown = OPENING.find(shot => shot.id === '10-skyline-reveal');
+  stops.push({ name: 'beat-pickup-ahead', ms: start(take.id) - 300, shot: '08-nitro' },
+    { name: 'beat-pickup-collect', ms: start(take.id) + take.pickup.at + 60, shot: take.id },
+    { name: 'beat-landing-dust', ms: start(touchdown.id) + touchdown.impact.at(-1).at + 300, shot: touchdown.id });
+  stops.sort((a, b) => a.ms - b.ms);
+}
 
 const root = new URL('../', import.meta.url);
 const port = Number(process.env.PLAYWRIGHT_PORT || 5311);
@@ -46,7 +57,7 @@ let failed = false;
 try {
   for (const name of layouts) {
     const { segments, ...device } = LAYOUTS[name];
-    const out = new URL(`../artifacts/cinematics/opening/${name}${live ? '-live' : ''}/`, import.meta.url);
+    const out = new URL(`../artifacts/cinematics/${folder}/${name}${live ? '-live' : ''}/`, import.meta.url);
     mkdirSync(out, { recursive: true });
     const context = await browser.newContext({ ...device, deviceScaleFactor: 1, locale: 'en-US' });
     await context.addInitScript(([key, settings, panes]) => {

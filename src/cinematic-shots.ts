@@ -26,6 +26,8 @@ export interface CinematicShot {
   easeFromLiveMs?: number;
   /** Camera hits (shake, kick, lens punch) in shot time; applied only when motion effects are allowed. */
   impact?: readonly CinematicImpact[];
+  /** A road pickup on the film's own road, taken `at` ms into the shot with the real collect VFX; never a race item. */
+  pickup?: { at: number; tier: 'cell' | 'can' | 'tank' | 'overcharge' };
 }
 const pose = (eye: Offset, target: Offset, fov: number): CinematicPose => ({ eye, target, fov });
 const shot = (id: string, ms: number, from: CinematicPose, to: CinematicPose, easing: CinematicShot['easing'] = 'smooth', live = false): CinematicShot => ({
@@ -65,7 +67,7 @@ export const OPENING = [
     impact: [{ at: 120, ms: 520, shake: .05, kick: .32, punch: 5 }] },
   // The hit drops the camera from the chase to the low rear quarter, where the boost jets burn.
   { ...shot('08b-boost', 1250, tokyoChase, pose([3.3, .75, -5.6], [-.35, .7, .6], 46)), ...tokyoStepFit,
-    impact: [{ at: 400, ms: 480, shake: .07, kick: .22, punch: 6 }] },
+    impact: [{ at: 400, ms: 480, shake: .07, kick: .22, punch: 6 }], pickup: { at: 200, tier: 'tank' } },
   // Act 3, flight.
   { ...shot('09-rocket-flight', 1500, pose([6.8, .48, -6.35], [0, .83, -1.3], 51), coastFlightEnd), ...coastFit, dipOnEntry: true,
     impact: [{ at: 60, ms: 520, shake: .06, kick: .28, punch: 4.5 }] },
