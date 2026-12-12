@@ -48,6 +48,29 @@ test('Canyon bridge ends expose supported deck and never fill the flight gap',()
   }
 });
 
+test('fresh classic ground stays intact until the actual Canyon ravine becomes visible', async()=>{
+  const {createClassicBackdrop}=await import('../src/classic-backdrop.ts');
+  const route=classicRoadRoute('canyon'), scene=new THREE.Scene(), box=new THREE.BoxGeometry();
+  const {sea}=createClassicBackdrop(scene,box,()=>{});
+  const scenery=createClassicTrackScenery(scene,sea);
+  try {
+    const cut=sea.material.uniforms.canyonRavine.value;
+    const clear=()=>assert.deepEqual(cut.toArray(),[0,0,0,0],'a default unit direction must not punch a hole in the ground');
+    clear();
+    for(const [track,at] of [['aurora',1090],['canyon',675],['canyon',5345]]) {
+      scenery.update(track,classicRoadRoute(track),at,'high');
+      clear();
+    }
+    scenery.update('canyon',route,3560,'high');
+    assert.ok(cut.z*cut.z+cut.w*cut.w>.98,'the real bridge still opens the background');
+    scenery.update('canyon',route,5345,'high');
+    clear();
+  } finally {
+    scenery.dispose();
+    for(const m of scene.children)if(m.isMesh){m.geometry.dispose();m.material.dispose();}
+  }
+});
+
 test('the Canyon ravine reveals a real floor below the bridge and restores the common backdrop', async()=>{
   const {createClassicBackdrop}=await import('../src/classic-backdrop.ts');
   const scene=new THREE.Scene(), route=classicRoadRoute('canyon');

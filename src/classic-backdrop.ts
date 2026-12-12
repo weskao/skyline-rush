@@ -184,7 +184,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
   scene.add(sun);
   const auroraIce = makeAuroraIce();
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000), new THREE.ShaderMaterial({
-    uniforms: { ...auroraIce, auroraCurtains, time: { value: 0 }, ground: { value: new THREE.Color('#0a233b') }, fogColor: { value: new THREE.Color('#94758a') }, water: { value: 1 }, canyonRavine: { value: new THREE.Vector4() } },
+    uniforms: { ...auroraIce, auroraCurtains, time: { value: 0 }, ground: { value: new THREE.Color('#0a233b') }, fogColor: { value: new THREE.Color('#94758a') }, water: { value: 1 }, canyonRavine: { value: new THREE.Vector4(0, 0, 0, 0) } },
     vertexShader: 'varying vec3 p; void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
     fragmentShader: `varying vec3 p; uniform float time,water; uniform vec3 ground,fogColor; uniform vec4 canyonRavine;
       ${AURORA_ICE_UNIFORMS}
