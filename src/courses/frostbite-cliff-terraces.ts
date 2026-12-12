@@ -13,6 +13,8 @@ const SITES=[
   [12965,-1,8],[13345,-1,9],[13690,-1,8],[END+165,-1,9],
   // Forward chase view from 5.371 km: leave the opposite vista open.
   [5520,-1,6],
+  // Low outer glacial shelves stay below the lookout skyline before the aerial deck.
+  [6110,1,-1],
 ] as const;
 const ICE=['#68aeca','#74b6d4','#4f93af','#86c2d5','#2b6690'].map(c=>new Color(c));
 const SNOW=new Color('#e4f4fb');

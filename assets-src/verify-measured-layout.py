@@ -158,7 +158,7 @@ if track == "frostbite-canyon":
     assert sum(len(o.data.polygons) for o in basin) == 1035
     assert len({o.material_slots[0].material for o in basin}) == 1
     ledges = [obj for obj in assets if obj.get("source_file") == "frostbite-runtime-cliff-terraces.blend"]
-    assert len(ledges) == 17 and sum(len(o.data.vertices) for o in ledges) == 1041
+    assert len(ledges) == 17 and sum(len(o.data.vertices) for o in ledges) == 1116
     hairpin = next(o for o in ledges if "left approach" in o.name)
     assert len(hairpin.data.vertices) == 64 and len(hairpin.data.polygons) == 98
     slate = next(o for o in ledges if "layered slate" in o.name)
