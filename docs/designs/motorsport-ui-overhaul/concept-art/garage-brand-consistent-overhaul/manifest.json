@@ -1,0 +1,389 @@
+{
+  "expectedBaseline": 67,
+  "packagedBaseline": 1,
+  "independentOwnerVisualReview": "pending",
+  "runtimeImplementation": "not-started",
+  "assessment": {
+    "webpMagicAndDecode": "passed for packaged files",
+    "nativeUncroppedMasters": "retained without upscaling",
+    "imageGeneratorModelVersion": "not exposed",
+    "conversion": "Pillow/libwebp; Polytool and cwebp are not installed"
+  },
+  "entries": [
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/effects.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1586,
+        992
+      ],
+      "displayCssPx": [
+        528,
+        330
+      ],
+      "representedViewportCssPx": [
+        1440,
+        900
+      ],
+      "title": "特效",
+      "tab": "effects",
+      "category": null,
+      "device": "desktop",
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen, independent original raster with existing wordmark composited",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/garage-public/car-picker/cyan-widebody-gt@3x.webp",
+        "public/feature-assets/collectible-ui/",
+        "public/feature-assets/wheel-rims/"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/desktop/effects.png",
+      "masterSha256": "fb02bdc8322fffee09e1d279ce122f69e078e892dbfc27c2c4498078bc566c29",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "e045ed2a1b03fd3f9dc224f3498165417beecad1d97e5b609e9a09b398568d03",
+      "reviewStatus": "local design check complete; independent owner review pending",
+      "knownDiscrepancies": [
+        "Existing category labels, showroom and Effects toggle are represented; generated category thumbnails are concept-only and must not replace the runtime art or effects."
+      ],
+      "layout": "horizontal desktop fullscreen, broad left showroom with right context and a two-row slim catalog",
+      "interaction": "show 推進器, 氣流, 氮氣尾跡, 起跑閃焰 and 甩尾尾跡, with controlled glow in small preview panels only, stage has no active effect. Show effect display toggle."
+    }
+  ],
+  "missingOrRejected": [
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/overview/garage-overview.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/overview/responsive-overview.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/overview/component-system.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/overview/brand-color-system.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/overview/product-card-states.webp",
+      "reason": "rejected",
+      "notes": [
+        "The generated board incorrectly says a wheel rim must first be unlocked before purchase. In the Trial Shop the five trial wheels can be bought directly with their applicable coin price. Regenerate this board with a real locked collection item rather than an invented locked-rim state."
+      ]
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/overview/navigation-preview-controls.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/cars.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/paints.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/missions.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/store.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/collection.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/ultrawide/cars.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/ultrawide/paints.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/ultrawide/effects.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/ultrawide/missions.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/ultrawide/store.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/ultrawide/collection.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-portrait/cars.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-portrait/paints.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-portrait/effects.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-portrait/missions.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-portrait/store.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-portrait/collection.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-landscape/cars.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-landscape/paints.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-landscape/effects.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-landscape/missions.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-landscape/store.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-landscape/collection.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-portrait/cars.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-portrait/paints.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-portrait/effects.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-portrait/missions.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-portrait/store.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-portrait/collection.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-landscape/cars.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-landscape/paints.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-landscape/effects.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-landscape/missions.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-landscape/store.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-landscape/collection.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-folded/cars.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-folded/paints.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-folded/effects.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-folded/missions.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-folded/store.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-folded/collection.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-unfolded/cars.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-unfolded/paints.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-unfolded/effects.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-unfolded/missions.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-unfolded/store.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-unfolded/collection.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/cars.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/paints.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/effects.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/missions.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/store.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/collection.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/all.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/thrusters.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/airflow.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/nitro-trails.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/launch-flares.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/drift-trails.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/wheel-rims.webp",
+      "reason": "not yet inspected",
+      "notes": []
+    }
+  ]
+}
