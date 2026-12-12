@@ -70,3 +70,24 @@ test('orbital service-approach sheen stays on the right of the finite low-gravit
     assert.equal(setAtlasRoadSurface(road,'cosmic','low',-1,NaN,4120),true);
   }finally{road.dispose();}
 });
+
+test('a restrained warm deck streak extends outside the docking entry, not onto the racing line',()=>{
+  const road=new MeshStandardMaterial(), original=road.onBeforeCompile;
+  try{
+    setAtlasRoadSurface(road,'cosmic','high',-1,NaN,9480);
+    const shader={...ShaderLib.standard,uniforms:{}};
+    road.onBeforeCompile(shader);
+    assert.match(shader.fragmentShader,/float cosmicDockApron/, 'the existing approach road needs a finite docking apron sheen');
+    assert.match(shader.fragmentShader,/cosmicDockApron[^;]*smoothstep\(9460[.],9515[.],orbitalStation\)/);
+    assert.match(shader.fragmentShader,/float dockApronRight[^;]*vAtlasRoadUV\.x/);
+    assert.match(shader.fragmentShader,/orbitalDockGlint\s*\+=\s*[^;]*cosmicDockApron/);
+    const origin=shader.uniforms.atlasOrbitalDockOrigin.value;
+    assert.equal(origin.y,1);
+    setAtlasRoadSurface(road,'coastal','high',-1,NaN,9480);
+    assert.equal(origin.y,0);
+    setAtlasRoadSurface(road,'cosmic','medium');
+    assert.equal(origin.y,0);
+    setAtlasRoadSurface(road,'cosmic','low',-1,NaN,9480);
+    assert.equal(road.onBeforeCompile,original);
+  }finally{road.dispose();}
+});

@@ -5,7 +5,7 @@ import { CLASSIC_BEACON_SPACING_M } from './classic-gap-furniture.ts';
 import { AURORA_GALLERY_BAYS } from './aurora-gallery.ts';
 import { AURORA_ROAD_MIRROR_EMISSION, AURORA_ROAD_MIRROR_GLSL } from './aurora-road-mirror.ts';
 import { RACE_TRACKS } from './race-tracks.ts';
-import { COSMIC_DOCK_STATIONS, COSMIC_DOCK_LAMPS } from './cosmic-docking-layout.ts';
+import { COSMIC_DOCK_APRON_SHEEN } from './cosmic-dock-apron-sheen.ts';
 
 type Profile = readonly [tint: string, grain: number, edge: number, seam: number, damp: number, paint?: number, tireWear?: number];
 const profiles: Readonly<Record<string, Profile>> = {
@@ -237,21 +237,7 @@ if (atlasOrbitalSheen > 0.) {
       diffuseColor.rgb+=vec3(.113,.057,.184)*orbitalReflection;
       orbitalPlateGloss+=.16*orbitalReflection;
     }
-    float firstBay=orbitalDockStation-${COSMIC_DOCK_STATIONS[0].toFixed(1)};
-    float rearBay=orbitalDockStation-${COSMIC_DOCK_STATIONS[1].toFixed(1)};
-    float bayMetres=abs(firstBay)<abs(rearBay)?firstBay:rearBay;
-    float deckFade=1.-smoothstep(22.,44.,abs(bayMetres));
-    if (deckFade > 0.) {
-      // Long, split glints under the existing warm lamps. This is a baked
-      // material cue, not a reflection render or a new moving light.
-      vec4 lampOffset=abs(vec4(bayMetres+3.4)-vec4(${COSMIC_DOCK_LAMPS.map(x=>x.toFixed(1)).join(',')}));
-      vec4 streak=1.-smoothstep(vec4(1.1),vec4(8.8),lampOffset);
-      float lamps=max(max(streak.x,streak.y),max(streak.z,streak.w));
-      float lanes=1.-smoothstep(.046,.13,abs(abs(vAtlasRoadUV.x-.5)-.129));
-      orbitalDockGlint=deckFade*lamps*lanes*(1.-.5*orbitalPlateJoint);
-      diffuseColor.rgb += vec3(.094,.047,.018)*orbitalDockGlint;
-      orbitalPlateGloss += .10*orbitalDockGlint;
-    }
+    ${COSMIC_DOCK_APRON_SHEEN}
   }
 }
 if (atlasRoadTireWear > 0.) {
