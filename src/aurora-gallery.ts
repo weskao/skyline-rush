@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { ClassicRoad } from './classic-road-routes.ts';
+import type { VfxQuality } from './vfx-settings.ts';
 
 export const AURORA_GALLERY_BAYS={from:4060,to:4440,spacing:24} as const;
 const {from:FROM,to:TO,spacing:BAY}=AURORA_GALLERY_BAYS;
@@ -11,7 +12,7 @@ const AMBER=new THREE.Color('#f5bb68'), SOCKET=new THREE.Color('#495263');
 const WARM_BOUNCE=new THREE.Color('#ad865f');
 
 export function createAuroraGalleryGeometry(route:ClassicRoad):THREE.BufferGeometry {
-  const xyz:number[]=[], rgb:number[]=[], index:number[]=[], bayEnds:number[]=[];
+  const xyz:number[]=[], rgb:number[]=[], index:number[]=[], bayEnds:number[]=[], concreteMask:number[]=[];
   const paint=new THREE.Color();
   type Cross=readonly [offset:number, height:number];
   type Tint=(s:number,x:number,y:number)=>THREE.Color;
@@ -43,6 +44,7 @@ export function createAuroraGalleryGeometry(route:ClassicRoad):THREE.BufferGeome
     xyz.push(px,(route.elevation?.(s)??0)+y,pz);
     const color=typeof tint==='function'?tint(s,x,y):tint;
     rgb.push(color.r,color.g,color.b);
+    concreteMask.push(tint===concrete||tint===rearWall?255:0);
     return i;
   }
   const quad=(a:number,b:number,c:number,d:number)=>index.push(a,b,c,a,c,d);
@@ -110,6 +112,7 @@ export function createAuroraGalleryGeometry(route:ClassicRoad):THREE.BufferGeome
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+  geometry.setAttribute('galleryConcrete',new THREE.Uint8BufferAttribute(concreteMask,1,true));
   geometry.setIndex(index);
   geometry.userData.bayEnds=bayEnds;
   geometry.computeVertexNormals();
@@ -120,9 +123,40 @@ export function createAuroraGallery(scene:THREE.Scene) {
   let mesh:THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>|undefined;
   let last:ClassicRoad|undefined, disposed=false;
   const material=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.88});
-  material.customProgramCacheKey=()=> 'aurora-gallery-opaque-v1';
+  const formwork={value:0};
+  material.customProgramCacheKey=()=> 'aurora-gallery-opaque-v2';
   material.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+    shader.uniforms.auroraGalleryFormwork=formwork;
+    const varying='varying vec3 vGalleryWorld;\nvarying float vGalleryConcrete;';
+    shader.vertexShader=shader.vertexShader
+      .replace('#include <common>',`#include <common>\nattribute float galleryConcrete;\n${varying}`)
+      // Gallery geometry is built at absolute route coordinates, before mesh rebasing.
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvGalleryWorld=position;\nvGalleryConcrete=galleryConcrete;');
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>',`#include <common>\n${varying}\nuniform float auroraGalleryFormwork;`)
+      .replace('#include <color_fragment>',`
+        #include <color_fragment>
+        if (auroraGalleryFormwork > 0.5) {
+          vec3 galleryP = vGalleryWorld;
+          float course = galleryP.y * 0.76;
+          float distanceAlong = -galleryP.z + 0.36 * galleryP.x;
+          float coursePixel = max(0.006, fwidth(course));
+          float alongPixel = max(0.008, fwidth(distanceAlong));
+          float nearForm = (1.0 - smoothstep(90.0, 220.0, length(vViewPosition)))
+            * (1.0 - smoothstep(0.26, 0.75, coursePixel));
+          if (vGalleryConcrete > 0.5 && nearForm > 0.001) {
+            float courseEdge = abs(fract(course) - 0.5);
+            float formJoint = 1.0 - smoothstep(0.016, 0.045 + coursePixel, courseEdge);
+            float jointPhase = distanceAlong * 0.145 + 0.5 * mod(floor(course + 0.5), 2.0);
+            float panelJoint = 1.0 - smoothstep(0.012, 0.045 + alongPixel * 0.145, abs(fract(jointPhase) - 0.5));
+            float mottled = sin(distanceAlong * 0.25 + sin(course * 0.41))
+              * sin(distanceAlong * 0.77 - course * 0.27);
+            float damp = smoothstep(0.18, 0.86, mottled) * (0.5 + 0.5 * sin(course * 0.28 + distanceAlong * 0.08));
+            diffuseColor.rgb *= 1.0 - nearForm * (0.24 * formJoint + 0.16 * panelJoint + 0.19 * damp);
+          }
+        }
+      `)
+      .replace('#include <emissivemap_fragment>',`
       #include <emissivemap_fragment>
       #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
       float galleryAmber = smoothstep(0.73,0.92,vColor.r) * (1.0-smoothstep(0.42,0.55,vColor.b));
@@ -131,8 +165,9 @@ export function createAuroraGallery(scene:THREE.Scene) {
     `);
   };
   return {
-    update(route:ClassicRoad,distance:number):void {
+    update(route:ClassicRoad,distance:number,surfaceQuality:VfxQuality='low'):void {
       if(disposed)return;
+      formwork.value=surfaceQuality==='low'?0:1;
       if(!route.elevation||distance<FROM-680||distance>TO+260){if(mesh)mesh.visible=false;return;}
       if(!mesh || route!==last){
         if(mesh){mesh.removeFromParent();mesh.geometry.dispose();}
