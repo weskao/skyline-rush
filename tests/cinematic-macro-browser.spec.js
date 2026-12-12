@@ -65,6 +65,16 @@ test('the ignition close-up douses the platform rims only for that live shot', a
   await expect.poll(opacity).toBe(0);
   await page.waitForFunction(() => window.studioRimFrames['02-wheel-detail'], null, { timeout: ciTimeout(22_000) });
   expect(await page.evaluate(() => window.studioRimFrames['02-wheel-detail'])).toEqual([true, true]);
+  // Jump past the strongest part of the edit after showing only its faint outgoing edge.
+  await seek(1310);
+  await expect.poll(opacity).toBeCloseTo(.009, 2);
+  await seek(1685);
+  await expect(page.locator('#cinematic-opening')).toHaveAttribute('data-shot', '02-wheel-detail');
+  await expect.poll(opacity).toBeCloseTo(.44, 2);
+  await seek(1745);
+  await expect.poll(opacity).toBeCloseTo(.144, 2);
+  await seek(1825);
+  await expect.poll(opacity).toBe(0);
   await page.keyboard.press('Escape');
   await expect(page.locator('#start-button')).toBeFocused();
 });
