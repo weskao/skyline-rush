@@ -1,5 +1,13 @@
 import type { MeshStandardMaterial } from 'three';
 import type { VfxQuality } from './vfx-settings.ts';
+import { classicRoadRoute } from './classic-road-routes.ts';
+import { CANYON_INLAND_ROCK_CUTS } from './canyon-mesa-scenery.ts';
+
+const canyonRoute = classicRoadRoute('canyon')!;
+const cutMasks = CANYON_INLAND_ROCK_CUTS.map(([from,to])=>{
+  const a=-canyonRoute.point(from)[1], b=-canyonRoute.point(to)[1];
+  return `(smoothstep(${(a-15).toFixed(2)},${(a+70).toFixed(2)},-p.z)*(1.-smoothstep(${(b-70).toFixed(2)},${(b+15).toFixed(2)},-p.z)))`;
+});
 
 export const canyonRockDetail = (quality: VfxQuality) => quality === 'high' ? 1 : quality === 'medium' ? .65 : 0;
 
@@ -17,15 +25,14 @@ export function applyCanyonRockPatina(material: MeshStandardMaterial, strength: 
 export function setCanyonRoadsidePatina(layers: readonly {material:MeshStandardMaterial}[],
   strength: {value:number}, authored: boolean, previousAuthored: boolean): void {
   if(authored===previousAuthored)return;
-  const apply=authored?applyCanyonLithicPatina:applyCanyonRockPatina;
   for(const {material} of layers.slice(0,3)){
-    apply(material,strength);
+    applyRockPatina(material,strength,false,authored,authored);
     material.needsUpdate=true; // Invalidate only the program variant, not the mesh or material.
   }
 }
 
-function applyRockPatina(material: MeshStandardMaterial, strength: {value:number}, mask: boolean, lithic: boolean) {
-  material.customProgramCacheKey = () => lithic ? 'canyon-escarpment-lithic-v2'
+function applyRockPatina(material: MeshStandardMaterial, strength: {value:number}, mask: boolean, lithic: boolean, entryCuts=false) {
+  material.customProgramCacheKey = () => entryCuts ? 'canyon-entry-cut-weathering-v1' : lithic ? 'canyon-escarpment-lithic-v2'
     : mask ? 'canyon-sandstone-patina-v4-masked' : 'canyon-sandstone-patina-v4';
   const varying = 'varying vec3 vCanyonStone;' + (mask ? ' varying float vCanyonPatinaMask;' : '');
   const detail = mask ? 'atlasSandstoneDetail * vCanyonPatinaMask' : 'atlasSandstoneDetail';
@@ -91,6 +98,19 @@ function applyRockPatina(material: MeshStandardMaterial, strength: {value:number
           float canyonMineralBands = (.105*layers-.27*thin)${mask ? ' * canyonCourseWear' : lithic ? ' * (.23 + .46*canyonLithicMottle)' : ' * .54'};
           ${lithic ? `
           float canyonSlantedFracture = canyonVerticalJoint * smoothstep(.16,.76,canyonLithicMottle);
+          ` : ''}
+          ${entryCuts ? `
+          // Break the repeated broad layers with anchored, irregular fractures.
+          // Nothing moves with the chase camera or changes the shell's footprint.
+          float canyonCutWeatherWindow = max(${cutMasks[0]},${cutMasks[1]});
+          float canyonCutJointPhase = dot(p,vec3(.125,.043,-.215))
+            + .34*sin(dot(p,vec3(.28,.133,.093))) + .11*lithicWarp;
+          float canyonCutWidth = clamp(fwidth(canyonCutJointPhase),.015,.35);
+          float canyonCutWidthMask = 1.-smoothstep(.028,.074+canyonCutWidth,abs(fract(canyonCutJointPhase+.5)-.5));
+          float canyonCutExposure = smoothstep(-.34,.55,sin(p.y*.465+p.z*.117+floor(canyonCutJointPhase+.5)*2.61));
+          float canyonCutFracture = canyonCutWidthMask*canyonCutExposure*(1.-smoothstep(.14,.35,canyonCutWidth));
+          float canyonCutStone = .5+.5*sin(dot(p,vec3(.37,.67,.34))+.5*lithicWarp);
+          diffuseColor.rgb *= 1.+shade*canyonCutWeatherWindow*(.11*(canyonCutStone-.5)-.42*canyonCutFracture);
           ` : ''}
           diffuseColor.rgb *= 1. + shade*(canyonMineralBands-${lithic ? '.49*canyonSlantedFracture' : (mask ? '.39' : '.55')+'*canyonVerticalJoint'}
             + .14*canyonStoneGrit*gritFade);
