@@ -85,7 +85,8 @@
   letter-spacing: .012em;
   text-transform: uppercase;
 }
-[data-car-showcase]:is([data-reveal-shot="signature"], [data-reveal-shot="profile"], [data-reveal-shot="thrusters"]) .acquisition-copy {
+[data-car-showcase]:is([data-reveal-shot="signature"], [data-reveal-shot="profile"], [data-reveal-shot="thrusters"],
+  [data-reveal-shot="flake"], [data-reveal-shot="clearcoat"]) .acquisition-copy {
   opacity: 0;
 }
 [data-reveal-shot="hero"] .acquisition-copy { animation: acquisition-lockup 420ms 100ms cubic-bezier(.18,.75,.23,1) both; }
