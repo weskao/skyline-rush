@@ -12,6 +12,11 @@ The Blender material has a lightweight preview of the mask. The game adds its
 own derivative-faded fine strata on the existing terrain draw, not a
 downloaded texture. The portable file imports both slope banks without links.
 
+The left bank at 8.430–9.060 km carries a tapered slate tint on its two
+middle slope rings. The road shoulder and high snow ring retain their
+original colors. The native verifier checks all 176 banks against the
+runtime vertex positions, face winding, palette and rock mask.
+
 To rebuild with Node 22.18+ and Blender 4.3+:
 
 ```sh

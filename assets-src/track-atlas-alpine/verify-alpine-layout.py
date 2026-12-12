@@ -3,7 +3,7 @@ from pathlib import Path
 from runpy import run_path
 
 import bpy
-from mathutils import kdtree
+from mathutils import Vector, kdtree
 
 here = Path(__file__).resolve().parent
 bpy.ops.wm.open_mainfile(filepath=str(here / "alpine-route-layout.blend"))
@@ -57,6 +57,22 @@ pines = verify_linked_props("alpine-runtime-pine-footings.blend","build-runtime-
 previous = [obj for obj in parts if obj not in slopes and obj not in train and obj not in roofs and obj not in rocks and obj not in pines]
 assert len(previous) == 298 and len({obj.data for obj in previous}) == 112
 assert len(slopes) == 176 and len({obj.data for obj in slopes}) == 176
+runtime_slopes = run_path(str(here/"build-runtime-slope-banks.py"))["extract"]()
+by_label = {obj.name: obj for obj in slopes}
+for record in runtime_slopes:
+    label = f"Slope {'L' if record['side'] == 0 else 'R'} · {record['station']:05d} m"
+    obj = by_label[label]
+    colors = obj.data.color_attributes["AtlasColor"].data
+    mask = obj.data.attributes["AtlasAlpineSlope"].data
+    assert len(colors) == len(mask) == len(obj.data.vertices) == len(record["vertices"]) // 3
+    for i, vertex in enumerate(obj.data.vertices):
+        x,y,z = record["vertices"][i*3:i*3+3]
+        assert (obj.matrix_world @ vertex.co - Vector((x,-z,y))).length < .004
+        assert max(abs(p-q) for p,q in zip(colors[i].color[:3],record["colors"][i*3:i*3+3])) < 1e-6, (label, i, tuple(colors[i].color[:3]), record["colors"][i*3:i*3+3])
+        assert abs(mask[i].value-record["mask"][i]) < 1e-6
+    assert [list(face.vertices) for face in obj.data.polygons] == record["faces"]
+print("Verified exact vertex colors, geometry and rock masks in 176 editable Alpine slope banks.")
+
 for side in ("L","R"):
     side_banks = sorted((obj for obj in slopes if obj.name.startswith(f"Slope {side} · ")),
                         key=lambda obj: obj["race_station_m"])

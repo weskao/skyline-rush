@@ -25,7 +25,7 @@ const DRAIN = [[16.36,.02,1.31],[16.51,.40,.92],[16.68,.15,.54],
 
 // Snow collects high and in the folds; the shoulder stays visually separate.
 const RINGS = [0,.14,.38,.65];
-const fillMountainColors = (start: number, end: number, side: number, vertices: readonly number[]) => {
+const fillMountainColors = (start: number, end: number, side: number, vertices: readonly number[], showDescentRock: boolean) => {
   const rows = vertices.length / 12;
   const colors: number[] = [];
   for (let row=0;row<rows;row++) {
@@ -41,8 +41,17 @@ const fillMountainColors = (start: number, end: number, side: number, vertices: 
       const snow=ring<2?THREE.MathUtils.smoothstep(drift,.28,.87)
         :THREE.MathUtils.smoothstep(drift,.27,.78)*THREE.MathUtils.smoothstep(rise,7,30);
       const shading=.99+.12*broad+.085*narrow;
-      colors.push(shading*(1.18+snow*4.65),shading*(1.12+snow*4.0),
-        shading*(1.32+snow*5.6));
+      let r=1.18+snow*4.65, g=1.12+snow*4.0, b=1.32+snow*5.6;
+      if(showDescentRock && side<0 && (ring===1 || ring===2) && s>8430 && s<9060){
+        // Lower slate bands on the sheltered cut; leave the shoulder and high drifts intact.
+        const taper=THREE.MathUtils.smoothstep(Math.min(s-8430,9060-s),0,72);
+        const vein=Math.sin(s*.037+ring*.81+.44*Math.sin(s*.015));
+        const mix=taper*(ring===1?.35:.76)*(.65+.35*THREE.MathUtils.smoothstep(vein,-.72,.81));
+        r=THREE.MathUtils.lerp(r,1.12,mix);
+        g=THREE.MathUtils.lerp(g,.97,mix);
+        b=THREE.MathUtils.lerp(b,.85,mix);
+      }
+      colors.push(shading*r,shading*g,shading*b);
     }
   }
   return colors;
@@ -58,7 +67,7 @@ const litTriangle = (a: Point,b: Point,c: Point) => {
 /** Lay quarried granite into the existing uphill mesh, not over the road. */
 export function styleAlpineTerrain(vertices: number[], triangles: number[],
   start: number, end: number, side: number, low: boolean, finite = true) {
-  const colors = fillMountainColors(start,end,side,vertices);
+  const colors = fillMountainColors(start,end,side,vertices,finite&&!low);
   if(finite)appendAlpineDescentValley(vertices,triangles,colors,start,end,side);
   const grid = low ? 4 : 3;
   const courses = low ? 2 : 3;
