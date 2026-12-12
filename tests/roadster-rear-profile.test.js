@@ -44,16 +44,31 @@ for(const suffix of ['', '-low']) test('Roadster '+(suffix?'Low':'High')+' paint
     assert.ok(Math.min(...trailing.map(([,y]) => y)) >= .23, 'shorter rear diffuser apron');
     assert.ok(trailing.some(([,y,z]) => y >= .258 && y <= .278 && z > 2.4), 'raised trailing floor lip');
   }
-  const gate = a.getObjectByName('diffuser_gate');
-  assert.ok(gate?.isMesh, 'the GLB carries a separately hinged diffuser gate');
+  const frame = a.getObjectByName('diffuser_gate');
+  const leaves = ['diffuser_gate_l','diffuser_gate_r'].map(name => a.getObjectByName(name));
+  assert.ok(frame?.isMesh && leaves.every(leaf => leaf?.isMesh), 'the GLB carries a fixed gate frame and two sliding leaf pairs');
+  const { window: [halfW, halfH], slide } = profile.gate.authored;
   for (const [x,y,z] of profile.authored.centers) {
     assert.ok(z >= 2.38, 'the deeper lip puts the next jet origin further aft');
-    assert.ok(rayAt(gate,x,y)>z, 'the stowed gate covers all four lower mouths');
+    assert.ok(rayAt(leaves[+(x > 0)],x,y)>z, 'a stowed leaf covers each lower mouth');
+    assert.equal(rayAt(frame,x,y),undefined,'the frame has a window at each mouth');
+    assert.ok(rayAt(frame,x+halfW+.02,y)>z, 'the frame is solid between the windows');
   }
-  gate.rotation.x = -1.48;
+  // Open: each pair drops behind the frame, then slides sideways away from the centreline.
+  leaves.forEach((leaf, i) => {
+    leaf.position.x += (i ? 1 : -1) * slide;
+    leaf.position.z -= profile.gate.recess;
+  });
   a.updateMatrixWorld(true);
-  for (const [x,y] of profile.authored.centers) {
-    assert.equal(rayAt(gate,x,y),undefined,'the open gate clears the outlet axis');
+  const box = mesh => new THREE.Box3().setFromObject(mesh);
+  for (const [x,y] of profile.authored.centers) for (const dx of [-.9,0,.9]) for (const dy of [-.9,0,.9]) {
+    for (const mesh of [frame,...leaves]) assert.equal(rayAt(mesh,x+dx*halfW,y+dy*halfH),undefined,'the open gate clears the whole window');
+  }
+  for (const leaf of leaves) {
+    assert.ok(box(leaf).max.z <= box(frame).min.z, 'open leaves park behind the frame');
+    for (const [x,y] of [[box(leaf).min.x+.002,box(leaf).min.y+.002],[box(leaf).max.x-.002,box(leaf).max.y-.002]]) {
+      assert.ok(rayAt(frame,x,y)>0, 'the frame hides the parked leaves from behind the car');
+    }
   }
   const stored=points(shell.geometry);
   for(const [x,y,z] of profile.authored.centers){

@@ -10,35 +10,45 @@ const FRAME = 'diffuser_gate', LEAVES = [['diffuser_gate_l', -1], ['diffuser_gat
 const { gap, outline, procedural, recess, thickness } = profile.gate;
 const UNLATCH = .3; // share of the travel spent dropping behind the frame before the slide
 const [halfW, halfH] = procedural.window;
-const rect = (x, y, w, h) => new THREE.Path().setFromPoints(
-  [[-w, -h], [-w, h], [w, h], [w, -h]].map(([dx, dy]) => new THREE.Vector2(x + dx, y + dy)));
+const rect = (x, y, w, h, path = new THREE.Path()) => path.setFromPoints(
+  [[-w, -h], [w, -h], [w, h], [-w, h]].map(([dx, dy]) => new THREE.Vector2(x + dx, y + dy)));
 const windows = profile.procedural.centers.map(([x, y]) => [x, y - procedural.y]);
 const plate = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x * procedural.halfWidth, y * procedural.height)));
 plate.holes = windows.map(([x, y]) => rect(x, y, halfW, halfH));
-const extrude = shapes => new THREE.ExtrudeGeometry(shapes, { depth: thickness, bevelEnabled: false });
-const frameGeometry = extrude(plate);
-const leafGeometry = LEAVES.map(([, side]) => extrude(windows.filter(([x]) => x * side > 0)
-  .map(([x, y]) => new THREE.Shape(rect(x, y, halfW - gap, halfH - gap).getPoints()))));
+const frameGeometry = new THREE.ExtrudeGeometry(plate, { depth: thickness, bevelEnabled: false });
+// One flush panel per mouth; the outlets are mirrored, so both pairs share the right pair's geometry about its middle.
+const right = windows.filter(([x]) => x > 0);
+const pairX = right.reduce((sum, [x]) => sum + x, 0) / right.length;
+const leafGeometry = new THREE.ShapeGeometry(right.map(([x, y]) =>
+  rect(x - pairX, y, halfW - gap, halfH - gap, new THREE.Shape()))).translate(0, 0, thickness);
 export const showsRoadsterRear = studio =>
   ((studio ? garagePreviewModel() : undefined) ?? equippedCarModel()) === 'roadster2';
 
 const finish = new THREE.MeshStandardMaterial({ color: '#292e34', roughness: .74, metalness: .12 });
 
 export function addRoadsterDiffuserGate(car) {
+  // A moving part like the old hinge: grouped apart from the merged static trim.
+  const rig = new THREE.Group();
+  rig.name = 'diffuser_gate_rig';
+  rig.position.set(0, procedural.y, procedural.z);
   // Like the other moving body parts, each car has its own material for fading and reflections.
   const material = finish.clone();
-  [[FRAME], ...LEAVES].forEach(([name], i) => {
-    const mesh = new THREE.Mesh(i ? leafGeometry[i - 1] : frameGeometry, material);
-    mesh.name = name;
-    mesh.position.set(0, procedural.y, procedural.z);
-    car.add(mesh);
-  });
+  const frame = new THREE.Mesh(frameGeometry, material);
+  frame.name = FRAME;
+  rig.add(frame);
+  for (const [name, side] of LEAVES) {
+    const leaf = new THREE.Mesh(leafGeometry, material);
+    leaf.name = name;
+    leaf.position.x = side * pairX;
+    rig.add(leaf);
+  }
+  car.add(rig);
 }
 
 /** Cosmetic rack, driven by presentation time. Speeds are in m/s. */
 export function createRoadsterRearEffects(vehicle, local) {
   const jets = createRoadsterLowerJetVfx(local);
-  // [leaf, side, rest x, rest z]: the rest pose is read once per fitted model, never per frame.
+  // [leaf, side, rest x, rest z, slide]: the rest pose is read once per fitted model, never per frame.
   const find = (root, fit) => LEAVES.map(([name, side]) => [root.getObjectByName(name), side])
     .filter(([leaf]) => leaf).map(([leaf, side]) => [leaf, side, leaf.position.x, leaf.position.z, fit.slide]);
   const fallback = find(vehicle, procedural);
