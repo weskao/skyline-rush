@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MeshStandardMaterial } from 'three';
+import { MeshStandardMaterial, ShaderLib } from 'three';
 import { setMonsoonRoadFilm } from '../src/courses/monsoon-wet-road.ts';
 
 test('a grazing wet-road highlight follows broken asphalt grain while Low restores the stock program',()=>{
@@ -19,4 +19,21 @@ test('a grazing wet-road highlight follows broken asphalt grain while Low restor
  assert.doesNotMatch(dry.fragmentShader,/monsoonAsphaltGrain/);
  assert.equal(material.customProgramCacheKey(),stock);
  material.dispose();
+});
+
+test('wet Monsoon runnels concentrate the existing grazing sheen without brightening the entire lane',()=>{
+ const material=new MeshStandardMaterial();
+ try{
+  setMonsoonRoadFilm(material,true);
+  const shader={vertexShader:ShaderLib.standard.vertexShader,fragmentShader:ShaderLib.standard.fragmentShader,uniforms:{}};
+  material.onBeforeCompile(shader);
+  const mix=shader.fragmentShader.match(/totalEmissiveRadiance \+= vec3\(([^)]+)\) \* monsoonWetFilm \* \(([.\d]+) \+ ([.\d]+) \* monsoonRunnels\)/);
+  assert.ok(mix);
+  const tint=mix[1].split(',').map(Number),base=Number(mix[2]),runnel=Number(mix[3]);
+  assert.ok(base<=.34&&runnel>=.66&&Math.abs(base+runnel-1)<1e-6);
+  assert.ok(Math.max(...tint)<=.085,'preserve the wide-highlight safety ceiling');
+  assert.doesNotMatch(shader.fragmentShader,/\btexture(?:2D)?\s*\(|\bdiscard\s*;/);
+  setMonsoonRoadFilm(material,false);
+  assert.doesNotMatch(material.onBeforeCompile.toString(),/monsoonRunnels/);
+ }finally{material.dispose();}
 });
