@@ -11,6 +11,8 @@ const SITES=[
   // The basin reference keeps exposed glacier on the inside and opens the
   // outside bank towards the finish. These ridges use the same tile batch.
   [12965,-1,8],[13345,-1,9],[13690,-1,8],[END+165,-1,9],
+  // Forward chase view from 5.371 km: leave the opposite vista open.
+  [5520,-1,6],
 ] as const;
 const ICE=['#68aeca','#74b6d4','#4f93af','#86c2d5','#2b6690'].map(c=>new Color(c));
 const SNOW=new Color('#e4f4fb');
@@ -28,7 +30,7 @@ export function buildFrostbiteCliffTerraces(tile:number,ground:Ground):Map<strin
     return [point.x,point.y,point.z];
   });
   const pieces=new Map<string,Bucket>(),paint=new Color();
-  SITES.forEach(([station,side,basinRise],site)=>{
+  SITES.forEach(([station,side,crestRise],site)=>{
     for(let i=0;i<5;i++){
       const s=station+(i-2)*21;
       const {point,right,forward}=s<=END ? frostbiteFrame(s) : trackRunoutFrame(FROSTBITE_ID,s);
@@ -36,7 +38,7 @@ export function buildFrostbiteCliffTerraces(tile:number,ground:Ground):Map<strin
       const width=5.9+((i+site)%4)*.9,length=10.7+(i%3)*1.1;
       const nearDrive = ([px,,pz]:readonly number[])=>(px-x)**2+(pz-z)**2<(27+length*1.5)**2;
       if(routes.some(nearDrive) || s>END && tail.some(nearDrive))continue;
-      const base=ground(x,z,point.y),height=7.4+(site*7+i*3)%7*1.05+basinRise;
+      const base=ground(x,z,point.y),height=7.4+(site*7+i*3)%7*1.05+crestRise;
       const key=Math.floor(x/tile)+','+Math.floor(z/tile);
       const bucket=pieces.get(key)??{position:[],colors:[],faces:[]};
       pieces.set(key,bucket);

@@ -97,3 +97,32 @@ test('cliff strata mark only the exposed vertical ice, preserving snow caps and 
     assert.ok(cliffs.every(mesh=>mesh.material===low),'low visual is unchanged');
   }finally{race.dispose();}
 });
+
+test('the visible inside bank ahead of 5.371 km has grounded ice crests, not an empty snow horizon',()=>{
+  const station=5520, ground=createCorridorHeight(),tiles=buildFrostbiteCliffTerraces(480,ground);
+  const feet=[];
+  try{
+    for(const g of tiles.values()){
+      const p=g.attributes.position;
+      for(let i=0;i<p.count;i+=15){
+        const midpoint=new THREE.Vector3();
+        for(let corner=0;corner<5;corner++)
+          midpoint.add(new THREE.Vector3().fromBufferAttribute(p,i+corner));
+        midpoint.multiplyScalar(.2);
+        for(let j=0;j<5;j++){
+          const {point,right}=frostbiteFrame(station+(j-2)*21);
+          const offset=57+j%3*4, x=point.x-right[0]*offset, z=point.z-right[2]*offset;
+          if(Math.hypot(midpoint.x-x,midpoint.z-z)>.03)continue;
+          for(let corner=0;corner<5;corner++){
+            const foot=new THREE.Vector3().fromBufferAttribute(p,i+corner);
+            assert.ok(foot.y<ground(foot.x,foot.z)-1.6,'the new rock foot remains buried');
+          }
+          const crown=Array.from({length:5},(_,k)=>p.getY(i+10+k));
+          assert.ok(Math.max(...crown)>ground(x,z)+12,'glacier crest is raised behind the existing bank');
+          feet.push(j);
+        }
+      }
+    }
+    assert.ok(new Set(feet).size>=4,'a real row of four or more crests frames the forward chase view');
+  }finally{for(const g of tiles.values())g.dispose();}
+});
