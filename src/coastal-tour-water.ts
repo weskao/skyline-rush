@@ -8,7 +8,7 @@ export function createCoastalTourWater(){
     color:'#376d7b',transparent:true,opacity:.75,metalness:.04,roughness:.86,depthWrite:false,side:DoubleSide,
   });
   const edge={value:0}, swellOrigin={value:new Vector2()}, swellTime={value:0};
-  material.customProgramCacheKey=()=> 'coastal-tour-water-fade-swell-v2';
+  material.customProgramCacheKey=()=> 'coastal-tour-water-fade-swell-v3';
   material.onBeforeCompile=shader=>{
     shader.uniforms.coastalWaterEdge=edge;
     shader.uniforms.coastalSwellOrigin=swellOrigin;
@@ -29,9 +29,16 @@ export function createCoastalTourWater(){
         float wave=sin(coastalCrestPhase);
         float clarity=(1.-smoothstep(.18,.85,fwidth(coastalCrestPhase)))
           *(1.-smoothstep(420.,1160.,farEdge));
-        float crest=smoothstep(.46,.99,wave)*clarity;
-        diffuseColor.rgb *= 1.+.10*wave*clarity;
-        diffuseColor.rgb += crest * vec3(.046,.079,.080);
+        // Broad oblique wind patches interrupt equally bright ribbon crests.
+        // Their slower drift and lower amplitude leave the swell direction legible.
+        float swellPacket=sin(dot(seaPoint,vec2(-.025,.020))-coastalSwellTime*.11
+          +.9*sin(dot(seaPoint,vec2(.013,.041))))*.5+.5;
+        float swellSecondary=dot(seaPoint,vec2(-.29,.18))-coastalSwellTime*.93+.46*wave;
+        float secondary=(1.-smoothstep(.23,.94,fwidth(swellSecondary)))*sin(swellSecondary);
+        float packet=.17+.83*smoothstep(.23,.84,swellPacket);
+        float crest=smoothstep(.47,.998,wave)*clarity*packet;
+        diffuseColor.rgb *= 1.+(.064*wave*packet+.024*secondary)*clarity;
+        diffuseColor.rgb += crest * vec3(.044,.075,.078);
       }`);
   };
   const mesh=new Mesh(new PlaneGeometry(4000,4000),material);
