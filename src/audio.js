@@ -1,5 +1,6 @@
 import { acquisitionAudioBuffer } from './acquisition-audio.ts';
-import { createLoopingNoiseGain, createNoiseBuffer, createTrainNoise } from './audio-noise.ts';
+import { createLoopingNoiseGain, createNoiseBuffer } from './audio-noise.ts';
+import { createTrainVoice } from './tokyo-train-voice.ts';
 import { audioSessionInterrupted, createAudioContextHealth } from './audio-context-health.ts';
 import { FEEDBACK_SOUNDS, FEEDBACK_TEXTURES, STINGERS, playTrainCrash } from './feedback-sounds.ts';
 import { musicForMode } from './mode-audio.ts'; import { driftTier } from './drive-rules.ts';
@@ -298,7 +299,7 @@ export function createSound(gapWarning = () => null) {
       thrustGain = createLoopingNoiseGain(context, noiseBuffer, master, 950, 'bandpass');
       windGain = createLoopingNoiseGain(context, noiseBuffer, master, 400, 'lowpass');
       skidGain = createLoopingNoiseGain(context, noiseBuffer, master, 2300, 'bandpass');
-      train = createTrainNoise(context, noiseBuffer, master);
+      train = createTrainVoice(context, noiseBuffer, master);
       warm = filtered('lowpass', 1800);
       hats = filtered('highpass', 7000);
       snares = filtered('bandpass', 1800);
