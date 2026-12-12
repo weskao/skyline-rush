@@ -15,7 +15,7 @@ import { createMiniBoostStreaks } from './mini-boost-streaks.js';
 import { LIFT_PORTS, liftPort } from './lift-ports.js';
 import { createNitroSparks } from './nitro-sparks.ts';
 import { createParticlePool } from './effects-particle-pool.js';
-import { chasePickupTier, closePickupScale } from './pickup-chase-visibility.ts';
+import { chasePickupTier, closePickupScale, pickupHasGroundContact } from './pickup-chase-visibility.ts';
 import { blue, bonusStyles, driftMistLook, gas, gold, mist, orange, pickupColors, purple, ringColors } from './effects-palette.ts';
 
 // These finite routes have a verified near-camera pickup absorption occlusion.
@@ -166,7 +166,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
                 source === 0 ? pickupColors[item.tier] : ringColors[ringType], car.speed);
               if (source === 0) collectVfx.spawn(item.tier, item, {
                 quality: options.quality, reducedMotion, follow: true, markerTime: flowTime,
-                groundContact: !(pickupFrame.coastalShortcutFlight && item.tier === 'tank' && item.altitude > .2),
+                groundContact: pickupHasGroundContact(race.trackId,!!race.endless,!!car.inShortcut,item.tier,item.altitude),
               });
             }
           }

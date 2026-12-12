@@ -794,7 +794,7 @@ test('finite Coastal flight shrinks the collected tank at the chase camera witho
 });
 
 
-test('a tank collected in finite Coastal flight omits only the displaced contact pulse',()=>{
+test('verified airborne Coastal and Stormline pickups omit only the displaced contact pulse',()=>{
   globalThis.devicePixelRatio=1;
   try {
     const sample=({track='coastal',altitude=6,inShortcut=true,endless=false,tier='tank'}={})=>{
@@ -823,5 +823,17 @@ test('a tank collected in finite Coastal flight omits only the displaced contact
     assert.equal(sample({endless:true}).pulse,true);
     assert.equal(sample({altitude:0}).pulse,true);
     assert.equal(sample({tier:'cell'}).pulse,true);
+    for (const tier of ['tank','cell']) {
+      const track='stormline-megacity';
+      const storm=sample({track,tier});
+      assert.equal(storm.pulse,false,`no floating road contact decal for a Stormline ${tier}`);
+      assert.equal(storm.ring,true);
+      assert.equal(storm.shards,true);
+      assert.equal(sample({track,tier,inShortcut:false}).pulse,true);
+      assert.equal(sample({track,tier,altitude:0}).pulse,true);
+      assert.equal(sample({track,tier,endless:true}).pulse,true);
+    }
+    assert.equal(sample({track:'stormline-megacity',tier:'overcharge'}).pulse,true);
+    assert.equal(sample({track:'monsoon-ruins'}).pulse,true);
   }finally{delete globalThis.devicePixelRatio;}
 });
