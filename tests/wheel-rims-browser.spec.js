@@ -156,6 +156,22 @@ for (const [car, quality] of [['crimson-gt', 'high'], ['riftfin-t2', 'low']]) {
   });
 }
 
+test('an interrupted first rim download recovers the selected GT preview without another click', async ({ page, gameplayURL }) => {
+  test.setTimeout(ciTimeout(100_000));
+  let requests = 0;
+  await page.route('**/models/wheel-rims/arc-3.glb', route =>
+    ++requests === 1 ? route.abort('connectionreset') : route.continue());
+  await setup(page, gameplayURL, 'high', ['rim-arc-3'], 'crimson-gt');
+  await page.locator('#garage-button').click();
+  await page.locator('#garage-studio-open').click();
+  const panel = page.locator('[data-rim-panel="garage"]');
+  await panel.locator('summary').click();
+  await panel.locator('[data-rim-style="rim-arc-3"]').click();
+  await expect(world(page)).toHaveAttribute('data-wheel-rim-studio', 'rim-arc-3');
+  expect(requests).toBe(2);
+  expect(await wheelsOn(page, 'studio')).toHaveLength(4);
+});
+
 test('saved rim warms while the cold Roadster loads and is mounted at GO', async ({ page, gameplayURL }) => {
   test.setTimeout(ciTimeout(100_000));
   let releaseModel;

@@ -20,33 +20,45 @@ export function createWheelRimRenderer(baseUrl: string, compile: (object: Object
   let disposed = false;
   let loader: Promise<typeof import('three/addons/loaders/GLTFLoader.js')> | undefined;
 
+  async function download(url: string, retry = true): Promise<ArrayBuffer | null> {
+    if (disposed) return null;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (response.ok) return await response.arrayBuffer();
+      if (response.status < 500) return null; // a missing asset is permanent for this session
+    } catch {
+      // An interrupted download must not poison this style's shared cache on the first attempt.
+    } finally {
+      clearTimeout(timer);
+    }
+    return retry ? download(url, false) : null;
+  }
+
   function load(pick: WheelRimId) {
     const prior = assets.get(pick);
     if (prior) return prior;
     const file = wheelRim(pick)!.file;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
     const work = Promise.all([loader ??= import('three/addons/loaders/GLTFLoader.js'),
-      fetch(`${baseUrl}${RIM_MODEL_DIR}${file}.glb`, { signal: controller.signal }).then(response => {
-        if (!response.ok) throw new Error(`Wheel rim asset: ${response.status}`);
-        return response.arrayBuffer();
-      }),
-    ]).then(([{ GLTFLoader }, bytes]) => new GLTFLoader().parseAsync(bytes, ''))
-      .then(({ scene }) => {
-        const mesh = scene.getObjectByName('rim_finish') as RimMesh | undefined;
-        if (!mesh?.isMesh || !(mesh.material instanceof MeshStandardMaterial) || disposed) {
-          scene.traverse(node => {
-            if (!(node instanceof Mesh)) return;
-            node.geometry.dispose();
-            for (const material of [node.material].flat()) material.dispose();
-          });
-          return null;
-        }
-        return mesh;
-      }).catch(() => {
-        // Leave the factory parts intact. One attempt per style per renderer avoids failed per-frame requests.
+      download(`${baseUrl}${RIM_MODEL_DIR}${file}.glb`),
+    ]).then(async ([{ GLTFLoader }, bytes]) => {
+      if (!bytes || disposed) return null;
+      const { scene } = await new GLTFLoader().parseAsync(bytes, '');
+      const mesh = scene.getObjectByName('rim_finish') as RimMesh | undefined;
+      if (!mesh?.isMesh || !(mesh.material instanceof MeshStandardMaterial) || disposed) {
+        scene.traverse(node => {
+          if (!(node instanceof Mesh)) return;
+          node.geometry.dispose();
+          for (const material of [node.material].flat()) material.dispose();
+        });
         return null;
-      }).finally(() => clearTimeout(timer));
+      }
+      return mesh;
+    }).catch(() => {
+      // Malformed data leaves the factory parts intact. Cache the result to avoid per-frame requests.
+      return null;
+    });
     assets.set(pick, work);
     return work;
   }
