@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { trackFrame } from './track-paths.ts';
 
-const SPANS=[[5536,6150],[6480,7050],[7760,8275]] as const;
+// Retain the three original pitch anchors; never bridge the 7.250–7.700 km window.
+const SPANS=[[5536,6480],[6480,7250],[7760,8520]] as const;
 const PITCH=53, OUTBOARD=27;
 let shared:THREE.BufferGeometry|undefined;
 

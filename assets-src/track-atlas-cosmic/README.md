@@ -33,7 +33,7 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/verify-cos
 
 ## Open-deck service spines
 
-The 33 open-deck support assemblies share a single editable mesh in the
+The 48 open-deck support assemblies share a single editable mesh in the
 native race layout. They leave the flight windows open and sit outside
 the road. In the game neighbouring blocks use the existing static pool.
 
