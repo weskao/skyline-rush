@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GarageHudTab from './GarageHudTab.vue';
 import CollectibleIcon from './CollectibleIcon.vue';
 import { computed, inject, nextTick, ref, watch } from 'vue';
 import GarageArtworkImage from './GarageArtworkImage.vue';
@@ -93,10 +94,10 @@ const statusText = (id: SkinId, locale: string) => {
     <p class="garage-vfx-message">{{ GARAGE_RELEASE_MODE === 'trial' ? (locale === 'zh-TW' ? '點選卡片即可在車上預覽。免費試用期間可暫時裝備，這不是擁有權；試用結束後會還原為預設。' : 'Tap a card to preview it on the car. Free trial: equip it for now. This is not ownership; it returns to default when the trial ends.') : (locale === 'zh-TW' ? '預覽不會解鎖外觀。裝備需要有效擁有權。' : 'Preview does not unlock skins. Equip requires ownership.') }}</p>
     <nav class="garage-vfx-index" aria-labelledby="garage-vfx-index-label">
       <span id="garage-vfx-index-label">{{ locale === 'zh-TW' ? '跳至特效分類' : 'Jump to effect category' }}</span>
-      <button v-for="category in displayCategories" :key="category" type="button"
+      <GarageHudTab v-for="category in displayCategories" :key="category"
         :aria-controls="'garage-vfx-heading-' + category" @click="jumpToCategory(category, $event)">
         {{ categoryNames[category][locale === 'zh-TW' ? 'zh-TW' : 'en'] }}
-      </button>
+      </GarageHudTab>
     </nav>
     <section v-show="garageStudioView.effectsVisible" id="garage-vfx-live-loadout" class="garage-vfx-live-loadout" :aria-label="locale === 'zh-TW' ? '目前外觀特效' : 'Current VFX appearance'">
       <h4>{{ locale === 'zh-TW' ? '目前外觀特效' : 'Current VFX appearance' }}</h4>
@@ -174,18 +175,9 @@ const statusText = (id: SkinId, locale: string) => {
   color: #d4e5f2; font-size: 12px; font-weight: 750;
 }
 .garage-vfx-index > span { flex: 1 0 100%; }
-.garage-vfx-index button {
-  box-sizing: border-box; flex: 1 1 auto; min-inline-size: 0; min-block-size: 44px;
-  border: 1px solid #65829b; border-radius: 3px 10px;
-  padding: 5px 10px; font: inherit; color-scheme: dark; color: #ecf8ff;
-  background: linear-gradient(155deg, #2e4254, #101e2f);
-}
-.garage-vfx-index button { min-inline-size: 44px; cursor: pointer; overflow-wrap: anywhere; }
-.garage-vfx-index button:focus-visible, .garage-vfx-category > h4:focus-visible {
+.garage-vfx-index button { flex: 1 1 auto; }
+.garage-vfx-category > h4:focus-visible {
   outline: 2px solid var(--motorsport-focus, #a4e6ff); outline-offset: 2px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .garage-vfx-index button:hover { border-color: #e2a46d; }
 }
 .garage-vfx-live-loadout {
   padding: 8px; border: 1px solid #314d62; border-radius: 12px;

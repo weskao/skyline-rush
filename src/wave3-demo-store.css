@@ -34,17 +34,16 @@
 .demo-concept-icon { box-sizing: border-box; display: grid; place-items: center; flex: 0 0 88px;
   width: 88px; height: 88px; padding: 8px; border: 1px solid #395e82; border-radius: 12px; background: #102841; }
 .demo-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.demo-filters { grid-area: filters; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; min-width: 0; }
+/* Reserve enough room for the one longest unbroken label in a seven-up row. */
+.demo-filters {
+  --demo-filter-row: minmax(44px, .9fr) minmax(84px, 1.14fr) repeat(5, minmax(44px, 1fr));
+  grid-area: filters; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; min-width: 0; }
 button { box-sizing: border-box; min-height: 44px; color: inherit; cursor: pointer; touch-action: manipulation; }
-.demo-filters button, .demo-actions button:not(.store-action-button) { border: 1px solid var(--shop-border); border-radius: 8px; padding: 7px 9px; background: #1a2945; }
+.demo-actions button:not(.store-action-button) { border: 1px solid var(--shop-border); border-radius: 8px; padding: 7px 9px; background: #1a2945; }
 .demo-actions button:not(.store-action-button) { min-width: 0; font-family: inherit; font-size: 13px;
   font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
-.demo-filters button { border-radius: 3px 10px 3px 10px; min-width: 0; padding-inline: 5px; font: inherit; font-size: 12px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
-.demo-filters button[aria-pressed="true"] {
-  border-color: #86cadb; background: linear-gradient(115deg, #25475f, #1c2d47); color: #f9faff;
-  box-shadow: inset 0 -2px #86cadb; }
 .demo-actions button:not(.store-action-button):not(:disabled):active { border-color: var(--shop-cyan); background: #244d66; }
-button:focus-visible { outline: 3px solid #8af4ff; outline-offset: 2px; }
+button:not(.garage-hud-tab):focus-visible { outline: 3px solid #8af4ff; outline-offset: 2px; }
 button:not(.store-action-button):disabled { cursor: not-allowed; opacity: .55; }
 .demo-showroom { display: grid; grid-template-areas: 'filters' 'checkout' 'catalog'; gap: 10px; margin: 10px 0; }
 .demo-checkout { grid-area: checkout; min-width: 0; }
@@ -80,7 +79,7 @@ button:not(.store-action-button):disabled { cursor: not-allowed; opacity: .55; }
 .demo-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @container (min-width: 500px) {
   .demo-showroom { grid-template-columns: minmax(0, 1fr) minmax(184px, 32%); grid-template-areas: 'filters filters' 'catalog checkout'; align-items: start; }
-  .demo-filters { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .demo-filters { grid-template-columns: var(--demo-filter-row); }
   .demo-checkout { position: sticky; top: 10px; }
   .demo-detail-art { display: grid; place-items: center; margin-bottom: 10px; border-radius: 9px;
     background: radial-gradient(ellipse at 50% 56%, #364475, #192745 65%, #122037); }
@@ -92,17 +91,16 @@ button:not(.store-action-button):disabled { cursor: not-allowed; opacity: .55; }
   .demo-showroom { grid-template-columns: minmax(110px, 16%) minmax(0, 1fr) minmax(196px, 27%);
     grid-template-areas: 'filters catalog checkout'; }
   .demo-filters { position: sticky; top: 10px; grid-template-columns: minmax(0, 1fr);
-    padding: 6px; border: 1px solid var(--shop-border); border-radius: 10px; background: #10192c; }
+    gap: 6px; }
   .demo-filters button { text-align: start; padding-inline: 10px; }
-  .demo-filters button[aria-pressed="true"] { box-shadow: inset 3px 0 #86cadb; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .demo-checkout, .demo-filters { position: static; }
   .demo-detail-art { display: none; }
-  @container (min-width: 410px) {
+  @container (min-width: 500px) {
     .demo-showroom { grid-template-columns: minmax(0, 1fr) minmax(148px, 32%);
       grid-template-areas: 'filters filters' 'catalog checkout'; }
-    .demo-filters { grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 0; border: 0; }
+    .demo-filters { grid-template-columns: var(--demo-filter-row); }
     .demo-filters button { text-align: center; padding-inline: 5px; }
     .demo-detail .demo-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .demo-detail .demo-primary { grid-column: 1 / -1; }
@@ -160,18 +158,12 @@ button:not(.store-action-button):disabled { cursor: not-allowed; opacity: .55; }
   .demo-showroom[data-rim-store] { grid-template-columns: minmax(110px, 16%) minmax(0, 1fr); grid-template-areas: 'filters checkout'; }
 }
 
-/* Seven categories still occupy two rows in narrow storefronts, with 44px buttons. */
-@container (max-width: 410px) {
-  .demo-filters:has(> [data-rim-open-store]) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .demo-filters:has(> [data-rim-open-store]) > button:first-child { grid-column: span 2; }
-  .demo-filters:has(> [data-rim-open-store]) > button {
-    display: grid; grid-template-columns: 24px minmax(0, 1fr);
-    align-items: center; gap: 3px; padding: 3px; text-align: start;
-    font-size: 11px; line-height: 1.1;
-  }
-  .demo-filters:has(> [data-rim-open-store]) > button > .collectible-icon {
-    display: block; margin: 0; inline-size: 24px; block-size: 24px;
-  }
+/* Seven filters fill two rows on phones. Give the longest unbroken English
+   label two cells instead of breaking “Thrusters” across lines. */
+@container (width < 500px) {
+  .demo-filters > [data-demo-filter="thruster"] { grid-column: span 2; }
+  .demo-filters > button { padding-inline: 5px; font-size: 11px; }
+  .demo-filters > button > .collectible-icon { inline-size: 18px; block-size: 18px; }
 }
 
 /* The rim shelf names the target car; the duplicate showroom brief obscures

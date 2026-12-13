@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import GarageHudTab from './GarageHudTab.vue';
+import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import CollectibleIcon from './CollectibleIcon.vue';
 import { inject, computed, nextTick, ref, shallowRef, useId, watch } from 'vue';
 import GaragePlaytestEquip from '#garage-playtest-equip';
@@ -282,12 +284,12 @@ async function confirmRedemption(): Promise<void> {
 
     <div class="demo-showroom" :data-rim-store="showRims || undefined">
       <nav class="demo-filters" :aria-label="tr('Filter cosmetic categories', '篩選外觀類別')">
-        <button v-for="category in categories" :key="category" type="button"
+        <GarageHudTab v-for="category in categories" :key="category" :data-demo-filter="category"
           :aria-pressed="!showRims && filter === category" :disabled="submitting" @click="showRims = false; selectCategory(category)">
           <CollectibleIcon :name="skinCategoryIcon[category]" /><span>{{ categoryLabel(category) }}</span>
-        </button>
-        <button type="button" data-rim-open-store :aria-pressed="showRims" :disabled="submitting || !!confirmationId"
-          @click="showRims = true"><CollectibleIcon name="car" /><span>{{ tr('Wheel rims', '輪框') }}</span></button>
+        </GarageHudTab>
+        <GarageHudTab data-rim-open-store :aria-pressed="showRims" :disabled="submitting || !!confirmationId"
+          @click="showRims = true"><MotorsportArtIcon class="collectible-icon" name="wheel" fallback="◉" /><span>{{ tr('Wheel rims', '輪框') }}</span></GarageHudTab>
       </nav>
       <GarageWheelRims v-if="showRims" class="demo-checkout" :port="port" :locale="locale" :active="active" store />
       <div v-else class="demo-checkout">

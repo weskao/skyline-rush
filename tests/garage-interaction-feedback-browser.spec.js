@@ -47,10 +47,10 @@ test.describe('desktop fine pointer', () => {
     await expect(tab).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => page.evaluate(() => window.__garageAnimations)).toContain('garage-section-in');
     const timing = await tab.evaluate(el => {
-      const style = getComputedStyle(el);
+      const style = getComputedStyle(el.querySelector('.garage-hud-tab-light'), '::after');
       return { property: style.transitionProperty, duration: parseFloat(style.transitionDuration) * 1000 };
     });
-    expect(timing.property).toContain('box-shadow');
+    expect(timing.property).toContain('opacity');
     expect(timing.duration).toBeGreaterThanOrEqual(120);
     expect(timing.duration).toBeLessThanOrEqual(240);
     const section = page.locator('#garage-screen .garage-paints');
@@ -119,7 +119,7 @@ test.describe('Comfort effects', () => {
     await expect(tab).toHaveAttribute('aria-pressed', 'true');
     await page.evaluate(() => new Promise(requestAnimationFrame));
     expect(await page.evaluate(() => window.__garageAnimations)).toEqual([]); // settled: absence after a rendered tab change
-    expect(await tab.evaluate(el => getComputedStyle(el).transitionDuration)).toBe('0s');
+    expect(await tab.evaluate(el => getComputedStyle(el.querySelector('.garage-hud-tab-light'), '::after').transitionDuration)).toBe('0s');
   });
 });
 

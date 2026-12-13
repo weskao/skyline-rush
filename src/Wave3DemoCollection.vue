@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GarageHudTab from './GarageHudTab.vue';
 import CollectibleIcon from './CollectibleIcon.vue';
 import { computed, nextTick, ref, watch } from 'vue';
 import GarageArtworkImage from './GarageArtworkImage.vue';
@@ -133,10 +134,10 @@ function closePreview(): void {
     </p>
 
     <nav class="collection-filters" :aria-label="tr('Filter collection statuses', '篩選收藏狀態')">
-      <button v-for="state in filters" :key="state" type="button"
+      <GarageHudTab v-for="state in filters" :key="state"
         :aria-pressed="filter === state" @click="filter = state; closePreview()">
-        <CollectibleIcon :name="filterIcon[state]" />{{ filterLabel(state) }}
-      </button>
+        <CollectibleIcon :name="filterIcon[state]" /><span>{{ filterLabel(state) }}</span>
+      </GarageHudTab>
     </nav>
 
     <p v-if="items.length === 0" class="collection-empty" role="status">
@@ -192,10 +193,9 @@ function closePreview(): void {
 .collection-filters, .collection-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .collection-filters { margin: 14px 0; }
 button { box-sizing: border-box; min-height: 44px; cursor: pointer; touch-action: manipulation; color: inherit; }
-.collection-filters button, .collection-actions button, .collection-empty button { border: 1px solid #557fab;
+.collection-actions button, .collection-empty button { border: 1px solid #557fab;
   border-radius: 9px; background: #1a3659; padding: 9px 12px; }
-.collection-filters button[aria-pressed="true"] { border-color: #6ce5ef; background: #22617f; }
-button:focus-visible { outline: 3px solid #9ef3ff; outline-offset: 2px; }
+button:not(.garage-hud-tab):focus-visible { outline: 3px solid #9ef3ff; outline-offset: 2px; }
 button:disabled { cursor: not-allowed; opacity: .55; }
 .collection-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); gap: 10px; }
 .collection-item { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 8px;

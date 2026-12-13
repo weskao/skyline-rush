@@ -24,14 +24,6 @@
   line-height: 1.05;
 }
 #garage-screen #garage-portrait-nav .garage-section-nav button .garage-section-label { text-align: center; }
-@media (forced-colors: none) {
-  #garage-screen #garage-portrait-nav .garage-section-nav button[aria-pressed="true"] {
-    color: #fff3db;
-    border-color: #efb66f;
-    background: linear-gradient(143deg, #704519, #3c2a1f);
-    box-shadow: inset 0 1px #ffde935e, inset 0 -2px #f7b364;
-  }
-}
 @media (min-width: 390px) and (max-width: 550px) and (min-height: 780px) and (orientation: portrait) and (pointer: coarse) {
   body:not([data-fold-axis]) #garage-screen[data-page="home"] .garage-layout[data-active-section="cars"] .garage-collection {
     flex-basis: clamp(190px, 28%, 214px);

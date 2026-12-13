@@ -11,12 +11,6 @@
     /* v-show restarts this each time a tab's section becomes displayed. */
     & .garage-catalog-scroll > * { animation: garage-section-in var(--dur-base) var(--ease-out); }
 
-    & .garage-section-nav button {
-      transition-property: background-color, border-color, box-shadow, color, filter;
-      transition-duration: var(--dur-fast);
-      transition-timing-function: var(--ease-out);
-    }
-
     & details { interpolate-size: allow-keywords; }
     & details::details-content {
       block-size: 0; overflow: clip;

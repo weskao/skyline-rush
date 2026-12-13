@@ -20,7 +20,6 @@
   }
   #race-overlay .overlay-buttons :is(#resume-button, #next-button, #next-stage)::after { animation: none; }
   #race-overlay .overlay-buttons button.text-button:not([data-primary-action]),
-  #garage-screen .garage-section-nav button:not([aria-pressed="true"]),
   #track-chooser[open] .track-gallery-browse button:not([aria-disabled="true"]) {
     border-color: var(--reference-steel-edge);
     border-block-end-color: #293b4a;
@@ -28,8 +27,6 @@
     box-shadow: inset 0 1px 0 #dbedff50, inset 0 -2px 0 #020c15aa;
     color: var(--motorsport-ink);
   }
-  /* Garage catalog tabs stay flat inside the scrollable section rail. */
-  #garage-screen .garage-section-nav button:not([aria-pressed="true"]) { box-shadow: none; }
   #track-chooser[open] .track-card-select[aria-pressed="true"],
   #intro.lobby-compact #lobby-mode-options button[aria-pressed="true"],
   #garage-screen .garage-car-options button[data-car-preview="true"] {
@@ -356,29 +353,6 @@
   .garage-showroom-brief > small { color: #c3d1de; font-size: 12px; }
   #garage-showroom-switch[aria-pressed="true"] { border-color: #ffad73; color: #fff1dd; box-shadow: inset 0 1px #ffc38a59; }
 
-  /* Cut only the painted face, not the keyboard ring or the target itself. */
-  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-section-nav button {
-    position: relative; isolation: isolate;
-    border-color: transparent; background: none; box-shadow: none;
-  }
-  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-section-nav button::before {
-    content: ''; position: absolute; z-index: -1; inset: 0;
-    pointer-events: none; clip-path: polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%);
-    background: linear-gradient(160deg, #334452 0%, #161f2b 24%, #0a131e 72%, #202b38 100%);
-    box-shadow: var(--garage-tab-top-edge, inset 0 1px #a6b9c575), inset 0 -3px #020b15cc;
-  }
-  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-section-nav button[aria-pressed="true"]::before {
-    background: linear-gradient(160deg, #4e5c67 0%, #223540 32%, #101a24 80%);
-    box-shadow: var(--garage-tab-top-edge, inset 0 1px #e1e8df9c), inset 0 -3px #ffaf69;
-  }
-  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-section-nav button:focus-visible {
-    outline: 2px solid #d6f8ff; outline-offset: 1px;
-  }
-  /* Keep focus inside the clipped desktop face, separate from its orange selected edge. */
-  #garage-screen[data-showroom="true"] #garage-desktop-nav button:focus-visible {
-    outline: none;
-    --garage-tab-top-edge: inset 0 3px #d6f8ff;
-  }
   body:not([data-fold-axis]) #garage-screen[data-showroom="true"] :is(
     .garage-car-options > button[data-car-preview="true"],
     .garage-car-options:not(:has(> button[data-car-preview="true"])) > button[aria-pressed="true"]

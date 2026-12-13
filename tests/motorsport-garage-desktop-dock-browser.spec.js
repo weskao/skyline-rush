@@ -17,12 +17,14 @@ test('desktop Garage selection uses only the angled face and preserves keyboard 
   const face = button => button.evaluate(el => {
     const style = getComputedStyle(el);
     const angle = getComputedStyle(el, '::before');
+    const light = el.querySelector('.garage-hud-tab-light');
     return {
       border: style.borderTopColor,
       background: style.backgroundImage,
       shadow: style.boxShadow,
       angled: angle.clipPath.startsWith('polygon('),
-      accent: angle.boxShadow,
+      accent: getComputedStyle(light, '::after').opacity,
+      focus: getComputedStyle(el, '::after').boxShadow,
     };
   });
   if (process.env.MOTORSPORT_VISUAL) {
@@ -33,11 +35,11 @@ test('desktop Garage selection uses only the angled face and preserves keyboard 
   });
   expect((await face(cars)).accent).not.toBe((await face(paints)).accent);
   expect((await cars.boundingBox()).height).toBeGreaterThanOrEqual(44);
-  const unfocusedPaint = (await face(paints)).accent;
+  const unfocusedPaint = (await face(paints)).focus;
   await page.keyboard.press('Tab');
   await expect(paints).toBeFocused();
   await expect(paints).toHaveCSS('outline-style', 'none');
-  expect((await face(paints)).accent).not.toBe(unfocusedPaint);
+  expect((await face(paints)).focus).not.toBe(unfocusedPaint);
   await page.keyboard.press('Space');
   await expect(paints).toHaveAttribute('aria-pressed', 'true');
   await expect(cars).toHaveAttribute('aria-pressed', 'false');
@@ -45,7 +47,7 @@ test('desktop Garage selection uses only the angled face and preserves keyboard 
   expect(await face(cars)).toMatchObject({
     border: 'rgba(0, 0, 0, 0)', shadow: 'none', angled: true,
   });
-  expect(await cars.evaluate(el => getComputedStyle(el, '::before').filter)).toBe('brightness(1.2)');
+  expect(await cars.evaluate(el => getComputedStyle(el.querySelector('.garage-hud-tab-light'), '::before').opacity)).toBe('1');
   expect(await face(paints)).toMatchObject({
     border: 'rgba(0, 0, 0, 0)', background: 'none', shadow: 'none', angled: true,
   });

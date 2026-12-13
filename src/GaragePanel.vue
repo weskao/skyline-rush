@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GarageHudTab from './GarageHudTab.vue';
 import CollectibleIcon from './CollectibleIcon.vue';
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import CameraStepperChevron from './CameraStepperChevron.vue';
@@ -204,15 +205,15 @@ const isPreviewingPaint = (id: string): boolean =>
       <aside class="garage-collection">
         <Teleport :to="navTarget ?? '#garage-desktop-nav'" :disabled="!navTarget" defer>
         <nav ref="nav" class="garage-section-nav" :aria-label="locale === 'zh-TW' ? '車庫分類' : 'Garage sections'">
-          <button v-for="id in sections" v-show="id !== 'collection' || wave3DemoEnabled"
-            :key="id" type="button" :data-garage-section="id" :aria-pressed="section === id"
+          <GarageHudTab v-for="id in sections" v-show="id !== 'collection' || wave3DemoEnabled"
+            :key="id" :data-garage-section="id" :aria-pressed="section === id"
             :data-wave3-open-store="id === 'store' && wave3DemoEnabled ? '' : undefined"
             :data-wave3-open-collection="id === 'collection' && wave3DemoEnabled ? '' : undefined"
             aria-controls="garage-catalog-scroll" :aria-label="sectionLabel(id)"
             :aria-describedby="id === 'missions' && claimable ? 'garage-claim-count' : undefined" @click="selectSection(id)">
             <MotorsportArtIcon class="collectible-icon garage-section-icon" :name="id" :fallback="sectionIcon[id]" /><span class="garage-section-label">{{ sectionLabel(id) }}</span>
             <small v-if="id === 'missions' && claimable" class="garage-claim-count" aria-hidden="true">{{ claimable }}</small>
-          </button>
+          </GarageHudTab>
         </nav>
         </Teleport>
         <span id="garage-claim-count" class="garage-visually-hidden" role="status">{{ claimable ? copy.claimReady(claimable) : '' }}</span>
@@ -353,7 +354,7 @@ const isPreviewingPaint = (id: string): boolean =>
 #garage-screen .garage-collection .controls-reset:disabled { background: #294150; border-color: #506473; color: #c4d0d9; }
 #garage-screen .garage-restore { display: block; width: 100%; border: 1px solid #49667a; border-radius: 8px; min-height: 44px; background: #10263a; color: #e0f1fc; }
 #garage-screen .garage-cosmetic { border-top: 1px solid #28485a; color: #8caab9; font-size: 11px; padding-top: 10px; }
-#garage-screen button:focus-visible, #garage-screen .garage-preview:focus-visible { outline: 3px solid #60e6ff; outline-offset: 2px; }
+#garage-screen button:where(:not(.garage-hud-tab)):focus-visible, #garage-screen .garage-preview:focus-visible { outline: 3px solid #60e6ff; outline-offset: 2px; }
 @media (max-width: 650px) and (orientation: portrait) {
   #garage-screen.garage-screen { padding-inline: max(7px, env(safe-area-inset-left)) max(7px, env(safe-area-inset-right)); gap: 5px; }
   #garage-screen[data-page="studio"] .garage-visual { flex: 1 1 0; min-height: 0; padding: 3px; }

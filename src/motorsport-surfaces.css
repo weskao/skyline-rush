@@ -9,9 +9,7 @@
   --motorsport-muted: #c3d5e3;
 }
 @media (forced-colors: none) {
-  .intro .lobby-picker-toggle,
-  #garage-screen .garage-section-nav button,
-  #garage-screen .garage-layout[data-demo-store] .garage-section-nav button {
+  .intro .lobby-picker-toggle {
     background: var(--motorsport-control); border-color: var(--motorsport-edge); color: var(--motorsport-ink);
   }
   .intro .lobby-race-heading { background: var(--motorsport-surface); border-color: var(--motorsport-edge); }
@@ -20,11 +18,6 @@
   #garage-screen .garage-collection { background: var(--motorsport-surface); }
   .track-chooser .track-select .track-preview::after {
     background: linear-gradient(180deg, #07111ded 0%, #07111dc4 31%, #07111d38 60%, #07111ded 100%);
-  }
-  #garage-screen .garage-section-nav button[aria-pressed="true"],
-  #garage-screen .garage-layout[data-demo-store] .garage-section-nav button[aria-pressed="true"] {
-    background: var(--motorsport-cool-selection); color: #e3faff; border-color: #85dfed;
-    box-shadow: inset 0 -3px #85dfed;
   }
   #garage-screen .garage-collection :is(.paint-options button, .garage-vfx-category .garage-skin-card) {
     --garage-card-surface: radial-gradient(ellipse at 50% 19%, hsl(var(--card-hue, 195) 60% 36% / .15), transparent 74%), var(--motorsport-surface);
@@ -299,7 +292,6 @@
   #intro.lobby-compact .race-mode-tabs button[aria-pressed="true"] { border-color: var(--motorsport-action); }
   #intro.lobby-compact :is(button, a):focus-visible, #race-overlay .overlay-buttons button:focus-visible { outline-color: var(--motorsport-focus); }
   #intro.lobby-compact #lobby-access-note { color: var(--motorsport-warning); }
-  #garage-screen .garage-section-nav button[aria-pressed="true"] { border-color: var(--motorsport-telemetry); }
 }
 
 /* Wide desktop: art leads a browsable gallery; the one real selection/pack brief

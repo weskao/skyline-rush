@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GarageHudTab from './GarageHudTab.vue';
 import CollectibleIcon from './CollectibleIcon.vue';
 import { collectibleIconUrl } from './collectible-icons.ts';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
@@ -80,8 +81,8 @@ onUnmounted(() => stopListening?.());
         : 'Browse categories and preview concepts. Prices, checkout, redemption and item ownership are not available.' }}</p>
     </section>
     <div class="garage-source-filters" role="group" :aria-label="locale === 'zh-TW' ? '篩選收藏類型' : 'Filter catalog category'">
-      <button v-for="item in config.filters" :key="item.id" type="button" :data-wave3-filter="item.id"
-        :aria-pressed="filter === item.id" @click="setFilter(item.id)"><CollectibleIcon :name="sourceFilterIcon[item.id]" />{{ copy(item.name) }}</button>
+      <GarageHudTab v-for="item in config.filters" :key="item.id" :data-wave3-filter="item.id"
+        :aria-pressed="filter === item.id" @click="setFilter(item.id)"><CollectibleIcon :name="sourceFilterIcon[item.id]" /><span>{{ copy(item.name) }}</span></GarageHudTab>
     </div>
     <div class="garage-source-grid">
       <button v-for="item in visible" :key="item.id" type="button" class="garage-source-choice"
@@ -152,10 +153,6 @@ onUnmounted(() => stopListening?.());
   background: #5d456b88; color: #e5caff; font-size: 11px; letter-spacing: .02em; }
 .garage-source-hint { font-size: 12px; line-height: 1.5; color: #abc8dd; margin: 8px 0; }
 .garage-source-filters { display: flex; flex-wrap: wrap; gap: 7px; margin: 13px 0; }
-.garage-source-filters button { min-height: 44px; padding: 7px 12px; border-radius: 8px;
-  border: 1px solid #436584; background: #172b46; color: #d7ebff; cursor: pointer; }
-.garage-source-filters button[aria-pressed="true"] { border-color: #72e3ff; color: #f8feff;
-  background: linear-gradient(130deg, #174e70, #263c77); box-shadow: 0 0 10px #25b3e944; }
 .garage-source-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
   gap: 10px; align-items: stretch; }
  .garage-source-choice {
@@ -168,7 +165,7 @@ onUnmounted(() => stopListening?.());
 .garage-source-choice :deep(.artwork-img) { object-fit: contain; object-position: center; image-rendering: auto; }
 .garage-source-choice[aria-pressed="true"] { outline: 2px solid #8beaff; outline-offset: 1px;
   box-shadow: 0 0 18px #21a5eb66; }
-.garage-source-choice:focus-visible, .garage-source-filters button:focus-visible,
+.garage-source-choice:focus-visible,
 .garage-source-art summary:focus-visible { outline: 3px solid #74e6ff; outline-offset: 3px; }
 .garage-source-detail { margin-top: 13px; padding: 12px; border: 1px solid #4e608b;
   border-radius: 12px; background: linear-gradient(140deg, #233456, #121f35); min-width: 0; }
@@ -201,7 +198,6 @@ onUnmounted(() => stopListening?.());
 .garage-store-detail-footer span { color: #e6c4f7; font-size: 12px; }
 @media (hover: hover) and (pointer: fine) {
   .garage-source-choice:hover { border-color: #7adcf7; box-shadow: inset 0 0 0 1px #7adcf770; }
-  .garage-source-filters button:hover { border-color: #7adcf7; }
 }
 @media (prefers-reduced-motion: reduce) { .garage-source-choice { transition: none; } }
 </style>

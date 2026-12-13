@@ -1,0 +1,101 @@
+/* Adapted from Project Hub’s HUD control: a slanted rim, inset face, and
+   independently animated sheen/underline. Only paint is clipped; the original
+   native button, hit target, focus order and event listeners are unchanged. */
+button.garage-hud-tab {
+  --tab-cut: clamp(5px, .8vw, 12px);
+  --tab-shape: polygon(var(--tab-cut) 0, calc(100% - 3px) 0, 100% 3px,
+    calc(100% - var(--tab-cut)) 100%, 3px 100%, 0 calc(100% - 3px));
+  --tab-rim: linear-gradient(160deg, #9cb7c2 0%, #435c6f 37%, #374a60 68%, #68869a);
+  --tab-face: linear-gradient(163deg, #293a49, #152332 49%, #111c2a 83%, #1a2b3a);
+  --tab-accent: #ffb677;
+  --tab-halo: #ed93513b;
+  --tab-focus: #b8f1ff;
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #d9e8f0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.demo-filters > .garage-hud-tab,
+.collection-filters > .garage-hud-tab {
+  --tab-accent: #9ce0ed;
+  --tab-halo: #58bade3b;
+}
+button.garage-hud-tab:disabled { opacity: .55; cursor: not-allowed; }
+button.garage-hud-tab[aria-pressed="true"] { color: #fff5e7; }
+button.garage-hud-tab:focus-visible { outline: 2px solid var(--tab-focus); outline-offset: -4px; }
+
+@media (forced-colors: none) {
+  button.garage-hud-tab:is([aria-pressed="true"], :focus-visible) {
+    --tab-rim: linear-gradient(163deg, #c4d0d5, #708799 42%, var(--tab-accent));
+  }
+  button.garage-hud-tab[aria-pressed="true"] {
+    --tab-face: linear-gradient(163deg, #3b4148, #233846 47%, #162634);
+  }
+  button.garage-hud-tab::before,
+  button.garage-hud-tab::after,
+  .garage-hud-tab-light {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    clip-path: var(--tab-shape);
+  }
+  button.garage-hud-tab::before { inset: -1px; z-index: -3; background: var(--tab-rim); }
+  button.garage-hud-tab::after { inset: 1px; z-index: -2; background: var(--tab-face); }
+  .garage-hud-tab-light { inset: 1px; z-index: -1; }
+  .garage-hud-tab-light::before,
+  .garage-hud-tab-light::after { content: ""; position: absolute; inset: 0; }
+  .garage-hud-tab-light::before {
+    background: linear-gradient(117deg, transparent 27%, #addefa24 47%, #e1f6ff37 54%, transparent 72%);
+    opacity: 0;
+    transform: translateX(-38%);
+  }
+  .garage-hud-tab-light::after {
+    background: linear-gradient(90deg, transparent, var(--tab-accent) 28% 72%, transparent) center bottom / 86% 2px no-repeat,
+      radial-gradient(ellipse at 50% 100%, var(--tab-halo), transparent 69%);
+    opacity: 0;
+  }
+  [aria-pressed="true"] > .garage-hud-tab-light::after { opacity: 1; }
+  html:not([data-input="pointer"]) button.garage-hud-tab:focus-visible {
+    outline: none;
+    --tab-rim: var(--tab-focus);
+  }
+  html:not([data-input="pointer"]) button.garage-hud-tab:focus-visible::after {
+    box-shadow: inset 0 2px var(--tab-focus);
+  }
+  button.garage-hud-tab:active:not(:disabled) { filter: none; --tab-face: #10202c; }
+}
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  button.garage-hud-tab:hover:not(:disabled) {
+    color: #fff;
+    --tab-rim: linear-gradient(160deg, #bddee8, #66899b 47%, var(--tab-accent));
+  }
+  .garage-hud-tab:hover:not(:disabled) > .garage-hud-tab-light::before { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  body:not(.vfx-comfort, [data-vfx-enabled="false"]) {
+    & .garage-hud-tab-light::before { transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out); }
+    & .garage-hud-tab-light::after { transition: opacity var(--dur-base) var(--ease-out); }
+    @media (hover: hover) and (pointer: fine) {
+      & .garage-hud-tab:hover:not(:disabled) > .garage-hud-tab-light::before { transform: translateX(18%); }
+    }
+  }
+}
+@media (forced-colors: active) {
+  button.garage-hud-tab { border-color: ButtonText; background: ButtonFace; color: ButtonText; }
+  button.garage-hud-tab[aria-pressed="true"] { border-color: Highlight; background: Highlight; color: HighlightText; }
+  button.garage-hud-tab:focus-visible { outline-color: CanvasText; }
+  button.garage-hud-tab[aria-pressed="true"]:focus-visible { outline-color: HighlightText; }
+}
