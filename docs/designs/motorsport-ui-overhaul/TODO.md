@@ -784,5 +784,9 @@ An independent Chrome check also reproduced a missing equip flash after the pain
 | Desktop 1440 × 900 at 1× | 16.7/16.8 ms | 2–4 | 40.0 → 54.6, 35.9 → 57.8, 30.1 → 38.8 |
 | Phone emulation 412 × 915 at 6× | 16.7/133.3 ms | 13–19 | 33.2 → 48.4, 39.0 → 35.0, 37.3 → 32.0 |
 
-Open acceptance includes a physical foldable and screen reader check in both languages, a human listening pass, and repeatable performance evidence on physical phones. The throttled phone runs had visible frame stalls on this busy host. A matched run under controlled load is needed to attribute them. The heap samples span one interaction cycle per page.
+The final `make garage-qa` on `7c6c0a0bc84691f6d25f7aef504f06d40fefec8d` passed the artwork and Trial build audits, all 445 unit tests and 359 browser tests, with six opt-in browser cases skipped. All three reference-framing cases passed when run separately. The three equipment audit cases remain opt-in. The broader local `make verify` passed type checks, units and the build. Its browser run was stopped after five failures outside Garage in the sprint, flight HUD and personal medals tests. The local World Tour stage did not start.
+
+On the same source, both final `make perf` runs passed at 6× CPU throttle. Three desktop race rounds recorded median p50/p95 of 33.3/66.6 ms and 29.6 fps. Three emulated phone race rounds recorded 33.3/66.7 ms and 28.1 fps. With other browser and build jobs finished, the separate Garage interaction sample recorded median p95 of 16.8 ms and zero long tasks on desktop, and 66.7 ms and 4–7 long tasks on the throttled phone profile. Both sets of heap samples span one interaction cycle per page.
+
+Open acceptance includes a physical foldable, screen reader checks in both languages, a human listening pass, and repeatable performance evidence on physical phones. The throttled phone still showed frame stalls on the quieter run. The two Chrome runs used different host loads, so the change in timing cannot be attributed to the Garage fixes.
 
