@@ -177,3 +177,15 @@ test('desktop side rail lists paints as the concept one-column rows: swatch on t
   // The previewing tag sits on the swatch so it never covers a long paint name.
   assert.match(rule(`${row} .garage-preview-badge`), /left: 6px;[^}]*right: auto;/);
 });
+
+test('desktop Cars board: the shown car name plate sits on the right of the stage behind a cyan slash, and dock cars are angled plates', () => {
+  const css = readFileSync(new URL('../src/garage-car-rows.css', import.meta.url), 'utf8');
+  const marker = '@media (min-width: 1200px) and (min-height: 760px) and (orientation: landscape) and (pointer: fine) and (forced-colors: none) {';
+  const desk = css.slice(css.indexOf(marker), css.indexOf('\n}\n', css.indexOf(marker)));
+  assert.ok(desk.length > 40, 'desktop block exists');
+  const brief = 'body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-visual > .garage-showroom-brief';
+  const rule = sel => desk.slice(desk.indexOf(sel + ' {'), desk.indexOf('}', desk.indexOf(sel + ' {')));
+  assert.match(rule(brief), /inset: clamp\(32px, 6vh, 72px\) clamp\(20px, 3vw, 48px\) auto auto;/);
+  assert.match(rule(`${brief} > h3::before`), /content: "\/";[^}]*color: #6de6f4;/);
+  assert.match(rule('body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options > button[data-car]'), /border-radius: 4px 16px 4px 16px;/);
+});

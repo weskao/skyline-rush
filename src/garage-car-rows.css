@@ -22,3 +22,15 @@
     grid-area: badge; align-self: start; display: inline-flex; align-items: center; gap: 4px;
   }
 }
+/* Concept board (desktop Cars): the shown car's name plate stands to the right of the stage, its name behind
+   a cyan slash, and the dock below holds the cars as angled plates. The stage controls sit below the stage,
+   so the plate has the upper right to itself; a fixed-canopy note, when shown, stays in the top 40 px above it. */
+@media (min-width: 1200px) and (min-height: 760px) and (orientation: landscape) and (pointer: fine) and (forced-colors: none) {
+  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-visual > .garage-showroom-brief {
+    inset: clamp(32px, 6vh, 72px) clamp(20px, 3vw, 48px) auto auto;
+  }
+  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-visual > .garage-showroom-brief > h3::before {
+    content: "/"; margin-inline-end: 10px; color: #6de6f4; font-style: italic;
+  }
+  body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options > button[data-car] { border-radius: 4px 16px 4px 16px; }
+}
