@@ -76,3 +76,19 @@ test('Effects category tiles carry the shared category icon and light up the cat
   assert.match(style, /\.garage-vfx-index > span \{ grid-column: 1 \/ -1; \}/);
   assert.match(style, /\.garage-vfx-index button\[aria-current="true"\] \{[^}]*border-color: var\(--garage-select-edge\);[^}]*background: var\(--garage-select-face\);/);
 });
+
+test('the portrait phone dock uses the same angled tab plates as the desktop showroom tabs', () => {
+  const dock = readFileSync(new URL('../src/garage-portrait-navigation.css', import.meta.url), 'utf8');
+  const block = dock.slice(dock.indexOf('/* Concept dock'));
+  assert.ok(block.length > 40, 'concept dock block exists');
+  const tab = '#garage-screen #garage-portrait-nav .garage-section-nav button';
+  const rule = selector => block.match(new RegExp(`${selector.replace(/[[\]().*"#:]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? '';
+  assert.match(rule(tab), /position: relative;[^}]*isolation: isolate;[^}]*border-color: transparent;[^}]*background: none;[^}]*box-shadow: none;/);
+  assert.match(rule(`${tab}::before`), /clip-path: polygon\(8px 0, 100% 0, calc\(100% - 8px\) 100%, 0 100%\);/);
+  assert.match(rule(`${tab}[aria-pressed="true"]::before`), /background: var\(--garage-select-face\);[^}]*var\(--garage-select-rail\), var\(--garage-select-glow\)/);
+  const selected = dock.match(/#garage-screen #garage-portrait-nav \.garage-section-nav button\[aria-pressed="true"\] \{([^}]*)\}/)?.[1] ?? '';
+  assert.match(selected, /color: var\(--garage-select-ink\);/);
+  assert.doesNotMatch(selected, /background|border-color|box-shadow/, 'selected face is painted by the plate, not a rectangle');
+  assert.match(rule(`${tab}:focus-visible`), /outline: 2px solid #d6f8ff;/);
+  assert.match(block, /@media \(hover: hover\) and \(pointer: fine\) \{\s*#garage-screen #garage-portrait-nav \.garage-section-nav button:not\(\[aria-pressed="true"\]\):hover::before \{[^}]*background: var\(--garage-hover-fill\);/);
+});

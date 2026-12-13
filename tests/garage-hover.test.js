@@ -33,7 +33,7 @@ test('one shared hover treatment covers every Garage control, only where a preci
   const block = feedback.slice(feedback.indexOf(hoverGate));
   assert.ok(feedback.includes(hoverGate));
   assert.match(block, /#garage-screen \{/);
-  assert.match(block, /:is\(button, \[role="tab"\]\):not\(:disabled, \[aria-pressed="true"\], \[aria-selected="true"\], \.store-action-button, \.garage-mission-claim, \.garage-skin-preview-hitarea\):not\(:where\(\[data-showroom="true"\] \.garage-section-nav button\)\):hover \{[^}]*border-color: var\(--garage-hover-edge\)[^}]*background-color: var\(--garage-hover-fill\)[^}]*color: var\(--garage-hover-ink\)[^}]*box-shadow: var\(--garage-hover-glow\)/);
+  assert.match(block, /:is\(button, \[role="tab"\]\):not\(:disabled, \[aria-pressed="true"\], \[aria-selected="true"\], \.store-action-button, \.garage-mission-claim, \.garage-skin-preview-hitarea\):not\(:where\(\[data-showroom="true"\] \.garage-section-nav button, #garage-portrait-nav \.garage-section-nav button\)\):hover \{[^}]*border-color: var\(--garage-hover-edge\)[^}]*background-color: var\(--garage-hover-fill\)[^}]*color: var\(--garage-hover-ink\)[^}]*box-shadow: var\(--garage-hover-glow\)/);
   assert.match(block, /\[aria-pressed="true"\]:not\(:disabled\):hover \{[^}]*filter: brightness\(1\.1\)/);
   assert.match(block, /\.garage-skin-card:not\(\[data-preview-active="true"\]\):has\(> \.garage-skin-preview-hitarea:hover\) \{[^}]*var\(--garage-hover-edge\)/);
   assert.match(block, /:is\(\.demo-item-preview, \.collection-item\)[^{]*:hover[^{]*\{[^}]*var\(--garage-hover-glow\)/);

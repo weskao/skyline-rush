@@ -25,11 +25,9 @@
 }
 #garage-screen #garage-portrait-nav .garage-section-nav button .garage-section-label { text-align: center; }
 @media (forced-colors: none) {
+  /* The angled plate below paints the selected face; the tab keeps the selected ink. */
   #garage-screen #garage-portrait-nav .garage-section-nav button[aria-pressed="true"] {
     color: var(--garage-select-ink);
-    border-color: var(--garage-select-edge);
-    background: var(--garage-select-face);
-    box-shadow: var(--garage-select-rail), var(--garage-select-glow);
   }
 }
 @media (min-width: 390px) and (max-width: 550px) and (min-height: 780px) and (orientation: portrait) and (pointer: coarse) {
@@ -84,5 +82,33 @@
 @media (max-width: 430px) and (orientation: portrait) {
   body:not([data-fold-axis]) #garage-screen[data-page="studio"] .garage-layout[data-active-section="cars"] .garage-collection {
     flex-basis: clamp(185px, 30%, 250px);
+  }
+}
+
+/* Concept dock: each tab is an angled plate like the desktop showroom tabs.
+   Only the painted face is cut; the 44px target and the focus ring stay whole. */
+@media (forced-colors: none) {
+  #garage-screen #garage-portrait-nav .garage-section-nav button {
+    position: relative; isolation: isolate;
+    border-color: transparent; background: none; box-shadow: none;
+  }
+  #garage-screen #garage-portrait-nav .garage-section-nav button::before {
+    content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none;
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    background: linear-gradient(160deg, #334452 0%, #161f2b 24%, #0a131e 72%, #202b38 100%);
+    box-shadow: inset 0 1px #a6b9c575, inset 0 -3px #020b15cc;
+  }
+  #garage-screen #garage-portrait-nav .garage-section-nav button[aria-pressed="true"]::before {
+    background: var(--garage-select-face);
+    box-shadow: var(--garage-tab-top-edge, inset 0 1px #e1e8df9c), var(--garage-select-rail), var(--garage-select-glow);
+  }
+  #garage-screen #garage-portrait-nav .garage-section-nav button:focus-visible {
+    outline: 2px solid #d6f8ff; outline-offset: 1px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    #garage-screen #garage-portrait-nav .garage-section-nav button:not([aria-pressed="true"]):hover::before {
+      background: var(--garage-hover-fill);
+      box-shadow: inset 0 1px var(--garage-hover-edge), inset 0 -3px #020b15cc;
+    }
   }
 }
