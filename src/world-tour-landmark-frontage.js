@@ -47,10 +47,12 @@ export function relocateTaipeiShelter(item, placed, blocks) {
 export function useCoastalVerge(plan,solid){
   return plan.filter(item=>{
     const inland=item.side===-1, inlandPier=inland&&item.kind==='pier';
+    // Retain the offshore marker, but clear the four oversized near floats from the lighthouse sightline.
+    const lighthouse=!inland&&item.kind==='buoy'&&item.offset<=30&&item.distance>=1420&&item.distance<1730;
     const headland=inlandPier&&item.distance>=2900&&item.distance<4700;
     const seawall=inland&&(inlandPier||item.kind==='buoy')&&item.distance>=4700&&item.distance<6650;
     const bay=(inlandPier||item.kind==='palm')&&item.distance>=6650&&item.distance<10520;
-    return !(headland||seawall||bay)||solid(item);
+    return !(lighthouse||headland||seawall||bay)||solid(item);
   });
 }
 
