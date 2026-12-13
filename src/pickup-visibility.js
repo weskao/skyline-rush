@@ -5,7 +5,7 @@ export const pickupTargetPixels = (aspect, height) => aspect >= .8 && height <= 
 // compensate further; the bound keeps a far item from towering over tunnels and signs.
 export function pickupVisibilityCaps(height) {
   const short = Number.isFinite(height) && height > 0 ? Math.min(1.45, Math.max(1, 720 / height)) : 1;
-  return { model: 1.9 * short, halo: 2.8 * short };
+  return { model: 1.5 * short, halo: 2.8 * short };
 }
 
 // Portrait only: tank and overcharge ease to 85% between about 15 and 50 m so they do not cover

@@ -1,0 +1,2537 @@
+{
+  "sourceCommit": "1e47828ca63d44694ec4f008d17e8422c6b65b38",
+  "scope": {
+    "public/feature-assets/collectible-ui/": 48,
+    "public/feature-assets/wave3-demo/raster/": 6,
+    "public/feature-assets/garage-vfx-skins/": 61,
+    "public/icons/": 7,
+    "docs/designs/3x-asset-library/": 130,
+    "docs/designs/motorsport-ui-overhaul/color-icon-art/": 101,
+    "docs/designs/motorsport-ui-overhaul/color-followup-manifest.json": 1
+  },
+  "resolverSources": [
+    "src/collectible-icons.ts",
+    "src/wave3-demo-art.ts",
+    "src/MotorsportArtIcon.vue",
+    "src/garage-skin-catalog.ts",
+    "src/garage-wave3-preview-catalog.ts"
+  ],
+  "reviewStatus": "owner-visual-review-pending",
+  "summary": {
+    "REUSE_EXISTING": 115,
+    "REUSE_ALIAS": 35,
+    "MISSING": 0,
+    "NOT_APPLICABLE": 21
+  },
+  "uniqueDecodedAssets": 128,
+  "items": [
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "nav:cars",
+      "sourcePath": "public/feature-assets/motorsport-icons/cars@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "nav:paints",
+      "sourcePath": "public/feature-assets/motorsport-icons/paints@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "nav:effects",
+      "sourcePath": "public/feature-assets/motorsport-icons/effects@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "nav:missions",
+      "sourcePath": "public/feature-assets/motorsport-icons/missions@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "nav:store",
+      "sourcePath": "public/feature-assets/motorsport-icons/store@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "nav:collection",
+      "sourcePath": "public/feature-assets/motorsport-icons/collection@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "nav:inspect",
+      "sourcePath": "public/feature-assets/motorsport-icons/inspect@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "close",
+      "sourcePath": "public/feature-assets/collectible-ui/close@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "ground",
+      "sourcePath": "public/feature-assets/collectible-ui/ground@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "flight",
+      "sourcePath": "public/feature-assets/collectible-ui/flight@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "wing",
+      "sourcePath": "public/feature-assets/collectible-ui/wing@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "orbit",
+      "sourcePath": "public/feature-assets/collectible-ui/orbit@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "zoom-out",
+      "sourcePath": "public/feature-assets/collectible-ui/zoom-out@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "zoom-in",
+      "sourcePath": "public/feature-assets/collectible-ui/zoom-in@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "reset",
+      "sourcePath": "public/feature-assets/collectible-ui/reset@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "undo",
+      "sourcePath": "public/feature-assets/collectible-ui/undo@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "redo",
+      "sourcePath": "public/feature-assets/collectible-ui/redo@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "check",
+      "sourcePath": "public/feature-assets/collectible-ui/check@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "unlocked",
+      "sourcePath": "public/feature-assets/collectible-ui/unlocked@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "locked",
+      "sourcePath": "public/feature-assets/collectible-ui/locked@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "cart",
+      "sourcePath": "public/feature-assets/collectible-ui/cart@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "paint",
+      "sourcePath": "public/feature-assets/collectible-ui/paint@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "store-teaser",
+      "sourcePath": "public/feature-assets/collectible-ui/cart-panel@3x.webp",
+      "displayCssPx": [
+        52,
+        52
+      ],
+      "sourcePx": [
+        156,
+        156
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "angle-prev",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing CameraStepperChevron is a directional control; not an illustration. Keep its labelled behavior."
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "angle-next",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing CameraStepperChevron is a directional control; not an illustration. Keep its labelled behavior."
+    },
+    {
+      "consumer": "src/GarageDoorToggle.vue",
+      "semanticId": "door-closed",
+      "sourcePath": "src/assets/garage/doors/door-closed.png",
+      "displayCssPx": [
+        30,
+        23
+      ],
+      "sourcePx": [
+        128,
+        96
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageDoorToggle.vue",
+      "semanticId": "door-open",
+      "sourcePath": "src/assets/garage/doors/door-open.png",
+      "displayCssPx": [
+        30,
+        23
+      ],
+      "sourcePx": [
+        128,
+        96
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageLightingToggle.vue",
+      "semanticId": "sun",
+      "sourcePath": "public/feature-assets/collectible-ui/sun@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageLightingToggle.vue",
+      "semanticId": "moon",
+      "sourcePath": "public/feature-assets/collectible-ui/moon@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageEffectsToggle.vue",
+      "semanticId": "effects",
+      "sourcePath": "public/feature-assets/collectible-ui/effects@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageEffectsToggle.vue",
+      "semanticId": "effects-off",
+      "sourcePath": "public/feature-assets/collectible-ui/effects-off@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageCarPicker.vue",
+      "semanticId": "car",
+      "sourcePath": "public/feature-assets/collectible-ui/car@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageCarPicker.vue",
+      "semanticId": "check",
+      "sourcePath": "public/feature-assets/collectible-ui/check@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageCarPicker.vue",
+      "semanticId": "locked",
+      "sourcePath": "public/feature-assets/collectible-ui/locked@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageCarPicker.vue",
+      "semanticId": "play",
+      "sourcePath": "public/feature-assets/collectible-ui/play@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageCarPicker.vue",
+      "semanticId": "roadster",
+      "sourcePath": "public/feature-assets/garage-public/car-picker/roadster@3x.webp",
+      "displayCssPx": [
+        144,
+        66
+      ],
+      "sourcePx": [
+        432,
+        198
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageCarPicker.vue",
+      "semanticId": "crimson-gt",
+      "sourcePath": "public/feature-assets/garage-public/car-picker/crimson-gt@3x.webp",
+      "displayCssPx": [
+        144,
+        66
+      ],
+      "sourcePx": [
+        432,
+        198
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageCarPicker.vue",
+      "semanticId": "riftfin-t2",
+      "sourcePath": "public/feature-assets/garage-public/car-picker/riftfin-t2@3x.webp",
+      "displayCssPx": [
+        144,
+        66
+      ],
+      "sourcePx": [
+        432,
+        198
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageCarPicker.vue",
+      "semanticId": "cyan-widebody-gt",
+      "sourcePath": "public/feature-assets/garage-public/car-picker/cyan-widebody-gt@3x.webp",
+      "displayCssPx": [
+        144,
+        66
+      ],
+      "sourcePx": [
+        432,
+        198
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GaragePaintPreview.vue",
+      "semanticId": "aurora",
+      "sourcePath": "public/feature-assets/garage-public/paint-cards/aurora@3x.webp",
+      "displayCssPx": [
+        320,
+        170
+      ],
+      "sourcePx": [
+        960,
+        510
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing finish image; authored runtime dimensions 960 × 510."
+    },
+    {
+      "consumer": "src/GaragePaintPreview.vue",
+      "semanticId": "cobalt",
+      "sourcePath": "public/feature-assets/garage-public/paint-cards/cobalt@3x.webp",
+      "displayCssPx": [
+        320,
+        170
+      ],
+      "sourcePx": [
+        960,
+        510
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing finish image; authored runtime dimensions 960 × 510."
+    },
+    {
+      "consumer": "src/GaragePaintPreview.vue",
+      "semanticId": "coral",
+      "sourcePath": "public/feature-assets/garage-public/paint-cards/coral@3x.webp",
+      "displayCssPx": [
+        320,
+        170
+      ],
+      "sourcePx": [
+        960,
+        510
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing finish image; authored runtime dimensions 960 × 510."
+    },
+    {
+      "consumer": "src/GaragePaintPreview.vue",
+      "semanticId": "crimson",
+      "sourcePath": "public/feature-assets/garage-public/paint-cards/crimson@3x.webp",
+      "displayCssPx": [
+        320,
+        170
+      ],
+      "sourcePx": [
+        960,
+        510
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing finish image; authored runtime dimensions 960 × 510."
+    },
+    {
+      "consumer": "src/GaragePaintPreview.vue",
+      "semanticId": "glacier",
+      "sourcePath": "public/feature-assets/garage-public/paint-cards/glacier@3x.webp",
+      "displayCssPx": [
+        320,
+        170
+      ],
+      "sourcePx": [
+        960,
+        510
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing finish image; authored runtime dimensions 960 × 510."
+    },
+    {
+      "consumer": "src/GaragePaintPreview.vue",
+      "semanticId": "matte-gray",
+      "sourcePath": "public/feature-assets/garage-public/paint-cards/matte-gray@3x.webp",
+      "displayCssPx": [
+        320,
+        170
+      ],
+      "sourcePx": [
+        960,
+        510
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing finish image; authored runtime dimensions 960 × 510."
+    },
+    {
+      "consumer": "src/GaragePaintPreview.vue",
+      "semanticId": "obsidian",
+      "sourcePath": "public/feature-assets/garage-public/paint-cards/obsidian@3x.webp",
+      "displayCssPx": [
+        320,
+        170
+      ],
+      "sourcePx": [
+        960,
+        510
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing finish image; authored runtime dimensions 960 × 510."
+    },
+    {
+      "consumer": "src/GaragePaintPreview.vue",
+      "semanticId": "pearl",
+      "sourcePath": "public/feature-assets/garage-public/paint-cards/pearl@3x.webp",
+      "displayCssPx": [
+        320,
+        170
+      ],
+      "sourcePx": [
+        960,
+        510
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing finish image; authored runtime dimensions 960 × 510."
+    },
+    {
+      "consumer": "src/GarageSkinCatalog.vue",
+      "semanticId": "tools",
+      "sourcePath": "public/feature-assets/collectible-ui/tools@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageSkinCatalog.vue",
+      "semanticId": "locked",
+      "sourcePath": "public/feature-assets/collectible-ui/locked@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "airflow-basic@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/airflow-basic@3x.png",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "airflow-prism@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/airflow-prism@3x.png",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "airflow-slipstream@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/airflow-slipstream@3x.png",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "airflow-vortex@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/airflow-vortex@3x.png",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "badge-equipped@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/badge-equipped@3x.png",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "badge-equipped@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/badge-equipped@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "badge-favorite@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/badge-favorite@3x.png",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "badge-favorite@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/badge-favorite@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "badge-limited@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/badge-limited@3x.png",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "badge-limited@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/badge-limited@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "badge-locked@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/badge-locked@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "badge-new@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/badge-new@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "badge-trial@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/badge-trial@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "drift-trail-arc@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/drift-trail-arc@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "drift-trail-basic@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/drift-trail-basic@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "drift-trail-flame@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/drift-trail-flame@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "drift-trail-ice@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/drift-trail-ice@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "drift-trail-rainbow@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/drift-trail-rainbow@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "drift-trail-stardust@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/drift-trail-stardust@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "flare-blue@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/flare-blue@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "flare-cyan@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/flare-cyan@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "flare-gold@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/flare-gold@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "flare-magenta@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/flare-magenta@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "flare-purple@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/flare-purple@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "flare-red@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/flare-red@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "flare-ring@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/flare-ring@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "flare-white@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/flare-white@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "rarity-common@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/rarity-common@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "rarity-epic@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/rarity-epic@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "rarity-legendary@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/rarity-legendary@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "rarity-mythic@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/rarity-mythic@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "rarity-rare@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/rarity-rare@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "thruster-basic@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/thruster-basic@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "thruster-ion@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/thruster-ion@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "thruster-plasma@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/thruster-plasma@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "thruster-void@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/thruster-void@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "trail-cyan@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/trail-cyan@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "trail-gold@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/trail-gold@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "trail-purple@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/trail-purple@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCardFace.vue",
+      "semanticId": "trail-red@3x",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/raster/trail-red@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Existing source candidate; the current skinArtwork resolver determines which file is used on each card."
+    },
+    {
+      "consumer": "src/GarageSkinCatalog.vue",
+      "semanticId": "badge-equipped",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/redrawn-badges/badge-equipped@3x.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageSkinCatalog.vue",
+      "semanticId": "badge-favorite",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/redrawn-badges/badge-favorite@3x.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageSkinCatalog.vue",
+      "semanticId": "badge-limited",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/redrawn-badges/badge-limited@3x.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageSkinCatalog.vue",
+      "semanticId": "badge-locked",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/redrawn-badges/badge-locked@3x.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageSkinCatalog.vue",
+      "semanticId": "badge-new",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/redrawn-badges/badge-new@3x.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageSkinCatalog.vue",
+      "semanticId": "badge-trial",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/redrawn-badges/badge-trial@3x.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageSkinCatalog.vue",
+      "semanticId": "rarity-common",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/redrawn-badges/rarity-common@3x.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageSkinCatalog.vue",
+      "semanticId": "rarity-epic",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/redrawn-badges/rarity-epic@3x.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageSkinCatalog.vue",
+      "semanticId": "rarity-legendary",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/redrawn-badges/rarity-legendary@3x.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageSkinCatalog.vue",
+      "semanticId": "rarity-mythic",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/redrawn-badges/rarity-mythic@3x.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageSkinCatalog.vue",
+      "semanticId": "rarity-rare",
+      "sourcePath": "public/feature-assets/garage-vfx-skins/redrawn-badges/rarity-rare@3x.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageMissionBoard.vue",
+      "semanticId": "mission-combo",
+      "sourcePath": "public/feature-assets/garage-rewards-and-missions/raster/mission-combo@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageMissionBoard.vue",
+      "semanticId": "mission-drift",
+      "sourcePath": "public/feature-assets/garage-rewards-and-missions/raster/mission-drift@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageMissionBoard.vue",
+      "semanticId": "mission-race",
+      "sourcePath": "public/feature-assets/garage-rewards-and-missions/raster/mission-race@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageMissionBoard.vue",
+      "semanticId": "mission-time",
+      "sourcePath": "public/feature-assets/garage-rewards-and-missions/raster/mission-time@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageMissionBoard.vue",
+      "semanticId": "trophy-bronze",
+      "sourcePath": "public/feature-assets/garage-rewards-and-missions/raster/trophy-bronze@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageMissionBoard.vue",
+      "semanticId": "trophy-gold",
+      "sourcePath": "public/feature-assets/garage-rewards-and-missions/raster/trophy-gold@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageMissionBoard.vue",
+      "semanticId": "trophy-platinum",
+      "sourcePath": "public/feature-assets/garage-rewards-and-missions/raster/trophy-platinum@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageMissionBoard.vue",
+      "semanticId": "trophy-silver",
+      "sourcePath": "public/feature-assets/garage-rewards-and-missions/raster/trophy-silver@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageSourceArtGallery.vue",
+      "semanticId": "store-box",
+      "sourcePath": "public/feature-assets/garage-store-readiness/raster/store-box@3x.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageSourceArtGallery.vue",
+      "semanticId": "store-bundle",
+      "sourcePath": "public/feature-assets/garage-store-readiness/raster/store-bundle@3x.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageSourceArtGallery.vue",
+      "semanticId": "store-cart",
+      "sourcePath": "public/feature-assets/garage-store-readiness/raster/store-cart@3x.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageSourceArtGallery.vue",
+      "semanticId": "store-collection",
+      "sourcePath": "public/feature-assets/garage-store-readiness/raster/store-collection@3x.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageSourceArtGallery.vue",
+      "semanticId": "store-star",
+      "sourcePath": "public/feature-assets/garage-store-readiness/raster/store-star@3x.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageSourceArtGallery.vue",
+      "semanticId": "store-tag",
+      "sourcePath": "public/feature-assets/garage-store-readiness/raster/store-tag@3x.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageMissionBoard.vue",
+      "semanticId": "check",
+      "sourcePath": "public/feature-assets/collectible-ui/check@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageMissionBoard.vue",
+      "semanticId": "claim",
+      "sourcePath": "public/feature-assets/wave3-demo/raster/demo-claim@3x.webp",
+      "displayCssPx": [
+        32,
+        32
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoStore.vue",
+      "semanticId": "all",
+      "sourcePath": "public/feature-assets/collectible-ui/collection@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoStore.vue",
+      "semanticId": "thruster",
+      "sourcePath": "public/feature-assets/collectible-ui/equipment@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoStore.vue",
+      "semanticId": "airflow",
+      "sourcePath": "public/feature-assets/collectible-ui/airflow@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoStore.vue",
+      "semanticId": "nitro-trail",
+      "sourcePath": "public/feature-assets/collectible-ui/nitro@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoStore.vue",
+      "semanticId": "launch-flare",
+      "sourcePath": "public/feature-assets/collectible-ui/launch@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoStore.vue",
+      "semanticId": "drift-trail",
+      "sourcePath": "public/feature-assets/collectible-ui/drift@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoStore.vue",
+      "semanticId": "wheel-rims",
+      "sourcePath": "public/feature-assets/collectible-ui/car@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoStore.vue",
+      "semanticId": "inspect",
+      "sourcePath": "public/feature-assets/collectible-ui/inspect@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoStore.vue",
+      "semanticId": "collection",
+      "sourcePath": "public/feature-assets/collectible-ui/collection@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoStore.vue",
+      "semanticId": "cancel",
+      "sourcePath": "public/feature-assets/collectible-ui/close@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoEntry.vue",
+      "semanticId": "cart",
+      "sourcePath": "public/feature-assets/collectible-ui/cart@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoEntry.vue",
+      "semanticId": "collection",
+      "sourcePath": "public/feature-assets/collectible-ui/collection@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoEntry.vue",
+      "semanticId": "reset",
+      "sourcePath": "public/feature-assets/collectible-ui/reset@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3CurrencyAmount.vue",
+      "semanticId": "points",
+      "sourcePath": "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3CurrencyAmount.vue",
+      "semanticId": "coins",
+      "sourcePath": "public/feature-assets/wave3-demo/raster/wallet-coin@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        144,
+        144
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3CurrencyAmount.vue",
+      "semanticId": "diamonds",
+      "sourcePath": "public/feature-assets/wave3-demo/raster/wallet-diamond@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        144,
+        144
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3CurrencyStrip.vue",
+      "semanticId": "points",
+      "sourcePath": "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+      "displayCssPx": [
+        48,
+        48
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3CurrencyStrip.vue",
+      "semanticId": "coins",
+      "sourcePath": "public/feature-assets/wave3-demo/raster/wallet-coin@3x.webp",
+      "displayCssPx": [
+        48,
+        48
+      ],
+      "sourcePx": [
+        144,
+        144
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3CurrencyStrip.vue",
+      "semanticId": "diamonds",
+      "sourcePath": "public/feature-assets/wave3-demo/raster/wallet-diamond@3x.webp",
+      "displayCssPx": [
+        48,
+        48
+      ],
+      "sourcePx": [
+        144,
+        144
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoCollection.vue",
+      "semanticId": "filter-all",
+      "sourcePath": "public/feature-assets/collectible-ui/collection@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoCollection.vue",
+      "semanticId": "filter-demo-unlocked",
+      "sourcePath": "public/feature-assets/collectible-ui/unlocked@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoCollection.vue",
+      "semanticId": "filter-trial",
+      "sourcePath": "public/feature-assets/collectible-ui/pending@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoCollection.vue",
+      "semanticId": "filter-locked",
+      "sourcePath": "public/feature-assets/collectible-ui/locked@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoCollection.vue",
+      "semanticId": "filter-preview-only",
+      "sourcePath": "public/feature-assets/collectible-ui/inspect@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoCollection.vue",
+      "semanticId": "preview",
+      "sourcePath": "public/feature-assets/collectible-ui/inspect@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoCollection.vue",
+      "semanticId": "equipped",
+      "sourcePath": "public/feature-assets/collectible-ui/check@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoCollection.vue",
+      "semanticId": "equip",
+      "sourcePath": "public/feature-assets/collectible-ui/tools@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoCollection.vue",
+      "semanticId": "close",
+      "sourcePath": "public/feature-assets/collectible-ui/close@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoCollection.vue",
+      "semanticId": "store",
+      "sourcePath": "public/feature-assets/collectible-ui/cart@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoCollection.vue",
+      "semanticId": "return-to-race",
+      "sourcePath": "public/feature-assets/collectible-ui/track@3x.webp",
+      "displayCssPx": [
+        24,
+        24
+      ],
+      "sourcePx": [
+        72,
+        72
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/Wave3DemoCollection.vue",
+      "semanticId": "empty",
+      "sourcePath": "public/feature-assets/wave3-demo/raster/demo-collection-empty@3x.webp",
+      "displayCssPx": [
+        96,
+        96
+      ],
+      "sourcePx": [
+        288,
+        288
+      ],
+      "classification": "REUSE_ALIAS",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageWheelRims.vue",
+      "semanticId": "rim-arc-3",
+      "sourcePath": "public/feature-assets/wheel-rims/arc-3.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageWheelRims.vue",
+      "semanticId": "rim-fork-6",
+      "sourcePath": "public/feature-assets/wheel-rims/fork-6.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageWheelRims.vue",
+      "semanticId": "rim-bridge-5",
+      "sourcePath": "public/feature-assets/wheel-rims/bridge-5.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageWheelRims.vue",
+      "semanticId": "rim-lattice",
+      "sourcePath": "public/feature-assets/wheel-rims/lattice.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageWheelRims.vue",
+      "semanticId": "rim-slot-8",
+      "sourcePath": "public/feature-assets/wheel-rims/slot-8.webp",
+      "displayCssPx": [
+        72,
+        72
+      ],
+      "sourcePx": [
+        216,
+        216
+      ],
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified"
+    },
+    {
+      "consumer": "src/GarageWheelRims.vue",
+      "semanticId": "factory",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    },
+    {
+      "consumer": "src/GarageWheelRims.vue",
+      "semanticId": "apply",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    },
+    {
+      "consumer": "src/GarageWheelRims.vue",
+      "semanticId": "buy",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    },
+    {
+      "consumer": "src/GarageWheelRims.vue",
+      "semanticId": "confirm",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    },
+    {
+      "consumer": "src/GarageWheelRims.vue",
+      "semanticId": "cancel",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    },
+    {
+      "consumer": "src/GarageWheelRims.vue",
+      "semanticId": "end-preview",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    },
+    {
+      "consumer": "src/Wave3DemoStore.vue",
+      "semanticId": "offer-select",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    },
+    {
+      "consumer": "src/Wave3DemoStore.vue",
+      "semanticId": "purchase",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    },
+    {
+      "consumer": "src/Wave3DemoStore.vue",
+      "semanticId": "confirm",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    },
+    {
+      "consumer": "src/Wave3DemoStore.vue",
+      "semanticId": "insufficient-funds",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    },
+    {
+      "consumer": "src/Wave3DemoStore.vue",
+      "semanticId": "purchase-complete",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    },
+    {
+      "consumer": "src/Wave3DemoStore.vue",
+      "semanticId": "memory-only",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    },
+    {
+      "consumer": "src/GaragePreviewTier.vue",
+      "semanticId": "tier-selector",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    },
+    {
+      "consumer": "src/GarageMissionBoard.vue",
+      "semanticId": "progress",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    },
+    {
+      "consumer": "src/GarageMissionBoard.vue",
+      "semanticId": "in-progress",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    },
+    {
+      "consumer": "src/GarageMissionBoard.vue",
+      "semanticId": "claim-unavailable",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "paint-selection",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "native-disclosure",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    },
+    {
+      "consumer": "src/GaragePanel.vue",
+      "semanticId": "showroom-switch",
+      "sourcePath": null,
+      "displayCssPx": null,
+      "sourcePx": null,
+      "classification": "NOT_APPLICABLE",
+      "reviewStatus": "no-new-raster-required",
+      "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
+    }
+  ]
+}

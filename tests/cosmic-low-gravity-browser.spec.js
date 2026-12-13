@@ -48,7 +48,8 @@ for (const [name, viewport, hasTouch] of [
       const race = window.gameplay.race, sector = race.sections.find(s => s.type === 'low-gravity');
       Object.assign(race.player, { distance: sector.from + 20, x: 7.5, speed: 0, altitude: 10, verticalSpeed: 0, fuel: 0 });
       const start = race.elapsed;
-      await new Promise(requestAnimationFrame);
+      // A render callback can arrive before the next fixed simulation step.
+      while (race.elapsed === start) await new Promise(requestAnimationFrame);
       return { section: race.player.section, rate: -race.player.verticalSpeed / Math.max(race.elapsed - start, 1e-6) };
     });
     expect(fall.section).toBe('low-gravity');

@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="588" viewBox="0 0 1200 588" role="img" aria-labelledby="diagram-title diagram-desc" lang="zh-Hant">
+  <title id="diagram-title">東京夜行 · 十字路口標線與路面</title><desc id="diagram-desc">中心位於 0.712 km，兩組橫向斑馬線與兩條斜向標線均依遊戲內座標繪製。</desc>
+  <rect x="0" y="0" width="1200" height="588" rx="0" fill="#0b1327" stroke="none"/>
+  <g font-family="'PingFang TC', 'Noto Sans CJK TC', 'Microsoft JhengHei', sans-serif">
+  <text x="36" y="54" fill="#edf4ff" font-size="31" font-weight="700" text-anchor="start">東京夜行 · 十字路口標線與路面</text>
+  <text x="37" y="82" fill="#b2c2d9" font-size="14" font-weight="450" text-anchor="start">中心位於 0.712 km，兩組橫向斑馬線與兩條斜向標線均依遊戲內座標繪製。</text>
+  <rect x="36" y="112" width="1128" height="440" rx="14" fill="#101d34" stroke="#293a56"/>
+  <text x="62" y="152" fill="#edf4ff" font-size="23" font-weight="650" text-anchor="start">平面圖</text>
+  <text x="600" y="152" fill="#edf4ff" font-size="23" font-weight="650" text-anchor="start">縱剖面</text>
+  <text x="62" y="179" fill="#b2c2d9" font-size="14" font-weight="450" text-anchor="start">圖面向上為行車方向</text>
+  <text x="600" y="179" fill="#b2c2d9" font-size="14" font-weight="450" text-anchor="start">0.650–0.780 km 之間維持起跑線高程</text>
+  <path d="M240.82 472.82 L240.85 458.84 L240.88 444.85 L240.9 430.87 L240.92 416.88 L240.94 402.9 L240.96 388.91 L240.97 374.93 L240.98 360.94 L240.99 346.96 L241 332.97 L241 318.99 L241 305 L241 291.01 L241 277.03 L240.99 263.04 L240.98 249.06 L240.97 235.07 L240.96 221.09 L240.94 207.1 L240.92 193.11 L240.9 179.13 L240.88 165.14 L240.86 151.16 L240.83 137.17 L408.83 136.83 L408.86 150.85 L408.88 164.86 L408.9 178.87 L408.92 192.89 L408.94 206.9 L408.96 220.91 L408.97 234.93 L408.98 248.94 L408.99 262.96 L409 276.97 L409 290.99 L409 305 L409 319.01 L409 333.03 L408.99 347.04 L408.98 361.06 L408.97 375.07 L408.96 389.09 L408.94 403.1 L408.92 417.12 L408.9 431.13 L408.88 445.15 L408.85 459.16 L408.82 473.18 Z" fill="#21344e" stroke="#69d8ef" stroke-width="1.5"/>
+  <path d="M249.06 401.49 L253.82 401.5 L253.78 432.3 L249.02 432.29 Z" fill="#edf4ff"/>
+  <path d="M259.56 401.51 L264.32 401.52 L264.28 432.32 L259.52 432.31 Z" fill="#edf4ff"/>
+  <path d="M270.06 401.52 L274.82 401.53 L274.78 432.33 L270.02 432.32 Z" fill="#edf4ff"/>
+  <path d="M280.56 401.54 L285.32 401.54 L285.28 432.34 L280.52 432.34 Z" fill="#edf4ff"/>
+  <path d="M291.06 401.55 L295.82 401.56 L295.78 432.36 L291.02 432.35 Z" fill="#edf4ff"/>
+  <path d="M301.56 401.57 L306.32 401.57 L306.28 432.37 L301.52 432.37 Z" fill="#edf4ff"/>
+  <path d="M312.06 401.58 L316.82 401.59 L316.78 432.39 L312.02 432.38 Z" fill="#edf4ff"/>
+  <path d="M322.56 401.6 L327.32 401.6 L327.28 432.4 L322.52 432.4 Z" fill="#edf4ff"/>
+  <path d="M333.06 401.61 L337.82 401.62 L337.78 432.42 L333.02 432.41 Z" fill="#edf4ff"/>
+  <path d="M343.56 401.63 L348.32 401.63 L348.28 432.43 L343.52 432.43 Z" fill="#edf4ff"/>
+  <path d="M354.06 401.64 L358.82 401.65 L358.78 432.45 L354.02 432.44 Z" fill="#edf4ff"/>
+  <path d="M364.56 401.66 L369.32 401.66 L369.28 432.46 L364.52 432.46 Z" fill="#edf4ff"/>
+  <path d="M375.06 401.67 L379.82 401.68 L379.78 432.48 L375.02 432.47 Z" fill="#edf4ff"/>
+  <path d="M385.56 401.68 L390.32 401.69 L390.28 432.49 L385.52 432.48 Z" fill="#edf4ff"/>
+  <path d="M396.06 401.7 L400.82 401.71 L400.78 432.51 L396.02 432.5 Z" fill="#edf4ff"/>
+  <path d="M386.67 379.63 L399.55 366.77 L403.26 370.49 L390.38 383.35 Z" fill="#edf4ff"/>
+  <path d="M372.69 365.61 L385.56 352.75 L389.27 356.47 L376.4 369.33 Z" fill="#edf4ff"/>
+  <path d="M358.69 351.6 L371.57 338.73 L375.28 342.45 L362.41 355.31 Z" fill="#edf4ff"/>
+  <path d="M344.7 337.59 L357.58 324.72 L361.29 328.43 L348.41 341.3 Z" fill="#edf4ff"/>
+  <path d="M330.71 323.58 L343.58 310.71 L347.29 314.43 L334.42 327.29 Z" fill="#edf4ff"/>
+  <path d="M302.71 295.58 L315.57 282.71 L319.29 286.42 L306.42 299.29 Z" fill="#edf4ff"/>
+  <path d="M288.71 281.59 L301.57 268.72 L305.28 272.43 L292.42 285.3 Z" fill="#edf4ff"/>
+  <path d="M274.7 267.6 L287.56 254.73 L291.28 258.44 L278.41 271.31 Z" fill="#edf4ff"/>
+  <path d="M260.69 253.62 L273.55 240.74 L277.27 244.45 L264.41 257.33 Z" fill="#edf4ff"/>
+  <path d="M246.68 239.65 L259.54 226.76 L263.26 230.47 L250.4 243.35 Z" fill="#edf4ff"/>
+  <path d="M249.02 177.7 L253.78 177.7 L253.82 208.5 L249.06 208.5 Z" fill="#edf4ff"/>
+  <path d="M259.52 177.69 L264.28 177.68 L264.32 208.48 L259.56 208.49 Z" fill="#edf4ff"/>
+  <path d="M270.02 177.67 L274.78 177.67 L274.82 208.47 L270.06 208.47 Z" fill="#edf4ff"/>
+  <path d="M280.52 177.66 L285.28 177.65 L285.32 208.45 L280.56 208.46 Z" fill="#edf4ff"/>
+  <path d="M291.02 177.65 L295.78 177.64 L295.82 208.44 L291.06 208.45 Z" fill="#edf4ff"/>
+  <path d="M301.52 177.63 L306.28 177.63 L306.32 208.43 L301.56 208.43 Z" fill="#edf4ff"/>
+  <path d="M312.02 177.62 L316.78 177.61 L316.82 208.41 L312.06 208.42 Z" fill="#edf4ff"/>
+  <path d="M322.52 177.6 L327.28 177.6 L327.32 208.4 L322.56 208.4 Z" fill="#edf4ff"/>
+  <path d="M333.02 177.59 L337.78 177.58 L337.82 208.38 L333.06 208.39 Z" fill="#edf4ff"/>
+  <path d="M343.52 177.57 L348.28 177.57 L348.32 208.37 L343.56 208.37 Z" fill="#edf4ff"/>
+  <path d="M354.02 177.56 L358.78 177.55 L358.82 208.35 L354.06 208.36 Z" fill="#edf4ff"/>
+  <path d="M364.52 177.55 L369.28 177.54 L369.32 208.34 L364.56 208.35 Z" fill="#edf4ff"/>
+  <path d="M375.02 177.53 L379.78 177.53 L379.82 208.33 L375.06 208.33 Z" fill="#edf4ff"/>
+  <path d="M385.52 177.52 L390.28 177.51 L390.32 208.31 L385.56 208.32 Z" fill="#edf4ff"/>
+  <path d="M396.02 177.5 L400.78 177.5 L400.82 208.3 L396.06 208.3 Z" fill="#edf4ff"/>
+  <path d="M250.4 366.64 L263.26 379.52 L259.54 383.23 L246.68 370.35 Z" fill="#edf4ff"/>
+  <path d="M264.41 352.67 L277.27 365.55 L273.55 369.26 L260.69 356.38 Z" fill="#edf4ff"/>
+  <path d="M278.41 338.69 L291.28 351.56 L287.56 355.27 L274.7 342.4 Z" fill="#edf4ff"/>
+  <path d="M292.42 324.7 L305.28 337.57 L301.57 341.28 L288.71 328.41 Z" fill="#edf4ff"/>
+  <path d="M306.42 310.71 L319.29 323.58 L315.57 327.29 L302.71 314.42 Z" fill="#edf4ff"/>
+  <path d="M334.42 282.71 L347.29 295.57 L343.58 299.29 L330.71 286.42 Z" fill="#edf4ff"/>
+  <path d="M348.41 268.7 L361.29 281.57 L357.58 285.28 L344.7 272.41 Z" fill="#edf4ff"/>
+  <path d="M362.41 254.69 L375.28 267.55 L371.57 271.27 L358.69 258.4 Z" fill="#edf4ff"/>
+  <path d="M376.4 240.67 L389.27 253.53 L385.57 257.25 L372.69 244.39 Z" fill="#edf4ff"/>
+  <path d="M390.38 226.65 L403.26 239.51 L399.55 243.23 L386.67 230.37 Z" fill="#edf4ff"/>
+  <path d="M205 384 L205 224" fill="none" stroke="#69d8ef" stroke-width="2"/>
+  <path d="M199 232 L205 224 L211 232" fill="none" stroke="#69d8ef" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="421" y="195" fill="#b2c2d9" font-size="14" font-weight="450" text-anchor="start">0.728 km</text>
+  <path d="M410 193 L400 193" fill="none" stroke="#b2c2d9" stroke-width="1"/>
+  <text x="421" y="420" fill="#b2c2d9" font-size="14" font-weight="450" text-anchor="start">0.696 km</text>
+  <path d="M410 417 L400 417" fill="none" stroke="#b2c2d9" stroke-width="1"/>
+  <path d="M73 518 L143 518" fill="none" stroke="#b2c2d9" stroke-width="2"/>
+  <path d="M73 514 L73 522" fill="none" stroke="#b2c2d9" stroke-width="1"/>
+  <path d="M143 514 L143 522" fill="none" stroke="#b2c2d9" stroke-width="1"/>
+  <text x="153" y="523" fill="#b2c2d9" font-size="13" font-weight="450" text-anchor="start">10 m</text>
+  <path d="M652 387 L1085 387" fill="none" stroke="#293a56" stroke-width="1"/>
+  <text x="642" y="392" fill="#b2c2d9" font-size="13" font-weight="450" text-anchor="end">-1 m</text>
+  <path d="M652 309 L1085 309" fill="none" stroke="#4d6081" stroke-width="1"/>
+  <text x="642" y="314" fill="#b2c2d9" font-size="13" font-weight="450" text-anchor="end">0 m</text>
+  <path d="M652 231 L1085 231" fill="none" stroke="#293a56" stroke-width="1"/>
+  <text x="642" y="236" fill="#b2c2d9" font-size="13" font-weight="450" text-anchor="end">1 m</text>
+  <path d="M652 231 L652 387" fill="none" stroke="#293a56" stroke-width="1"/>
+  <text x="652" y="410" fill="#b2c2d9" font-size="13" font-weight="450" text-anchor="middle">0.65</text>
+  <path d="M805.22 231 L805.22 387" fill="none" stroke="#293a56" stroke-width="1"/>
+  <text x="805.22" y="410" fill="#b2c2d9" font-size="13" font-weight="450" text-anchor="middle">0.696</text>
+  <path d="M858.51 231 L858.51 387" fill="none" stroke="#293a56" stroke-width="1"/>
+  <text x="858.51" y="410" fill="#b2c2d9" font-size="13" font-weight="450" text-anchor="middle">0.712</text>
+  <path d="M911.8 231 L911.8 387" fill="none" stroke="#293a56" stroke-width="1"/>
+  <text x="911.8" y="410" fill="#b2c2d9" font-size="13" font-weight="450" text-anchor="middle">0.728</text>
+  <path d="M1085 231 L1085 387" fill="none" stroke="#293a56" stroke-width="1"/>
+  <text x="1085" y="410" fill="#b2c2d9" font-size="13" font-weight="450" text-anchor="middle">0.78</text>
+  <path d="M652 309 L668.65 309 L685.31 309 L701.96 309 L718.62 309 L735.27 309 L751.92 309 L768.58 309 L785.23 309 L801.88 309 L818.54 309 L835.19 309 L851.85 309 L868.5 309 L885.15 309 L901.81 309 L918.46 309 L935.12 309 L951.77 309 L968.42 309 L985.08 309 L1001.73 309 L1018.38 309 L1035.04 309 L1051.69 309 L1068.35 309 L1085 309" fill="none" stroke="#69d8ef" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="1085" y="432" fill="#b2c2d9" font-size="13" font-weight="450" text-anchor="end">主線里程（km）</text>
+  <circle cx="805.22" cy="309" r="4" fill="#69d8ef" stroke="#0b1327" stroke-width="1.5"/>
+  <circle cx="858.51" cy="309" r="4" fill="#ffcc77" stroke="#0b1327" stroke-width="1.5"/>
+  <circle cx="911.8" cy="309" r="4" fill="#69d8ef" stroke="#0b1327" stroke-width="1.5"/>
+  <path d="M652 472 L678 472" fill="none" stroke="#69d8ef" stroke-width="3"/><text x="687" y="477" fill="#b2c2d9" font-size="14" font-weight="450" text-anchor="start">路面維持 0.00 m</text>
+  <text x="652" y="513" fill="#b2c2d9" font-size="14" font-weight="450" text-anchor="start">兩道斑馬線中心相距 32 m。</text>
+  </g>
+</svg>

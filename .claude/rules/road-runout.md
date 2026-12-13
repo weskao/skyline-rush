@@ -14,12 +14,13 @@ paths:
   - "src/course-race-scene.ts"
   - "src/road-runout.ts"
   - "src/finished-rival.js"
+  - "src/finish-coast.ts"
   - "src/presentation.ts"
   - "src/world.js"
-  - "tests/finish-coast.test.js"
   - "src/race-rivals.js"
   - "src/track-paths.ts"
   - "tests/finish-line-rival-contact.test.js"
+  - "tests/finish-coast.test.js"
   - "tests/road-runout.test.js"
 ---
 
@@ -39,12 +40,12 @@ of the centreline, a course edge that simply stops), existing and new.
   run the ordinary follow response against a parked rival: capping the trailing driver at the parked speed
   can keep it short of the line. Periodic Circuit frames wrap the pose, while CourseGraph uses a separate
   run-out offset to keep the signed gate and leaderboard state at the end of the edge.
-- Finish presentation is visual-only: the official physics snapshot and result stay frozen. Clamp the
-  decorative coast to the nearest same-height, overlapping-lane vehicle's physical bumper clearance
-  (including Circuit wrap and CourseGraph run-out), and move along the road frame, not global Z.
-  Do not undo a resolved collision during the result animation. Guard with `tests/finish-coast.test.js`.
 - Guard the shared behavior with `tests/finish-line-rival-contact.test.js` and check the model is still visible
   during the shove with `tests/finish-line-rival-browser.spec.js`.
+- Race physics freezes at FINISH. Bound any presentation-only roll by the available bumper clearance to
+  traffic, rivals, solid prop parts and active blocking hazards. Use the same road frame as the collision
+  bounds, including Circuit wrap and CourseGraph run-out, and retain collision-resolved recovery poses.
+  `tests/finish-coast.test.js` and the finish-line rival tests catch the old uncapped offset.
 - Take the run-out from the route's own continuation (its Endless or next-lap extension, or the centreline
   extrapolated along its last heading and grade), joined with the same position and tangent as the finish. Never a
   second hand-drawn stub with its own width or material. Where the map's chunk builder cannot sample past its last

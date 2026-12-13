@@ -81,6 +81,13 @@ for (const { segments, ...viewport } of [
     await expect(page.locator('#result-links')).toBeVisible();
     // Signed out: the cloud line's sign-in button joins the actions column and must fit too (unreachable() checks every button).
     await expect(page.locator('#result-cloud-login')).toBeVisible();
+    if (viewport.height <= 380) {
+      // No duplicate vertical spacing; a hidden receipt must not occupy an empty flex slot.
+      await expect(page.locator('#result-cloud')).toHaveCSS('margin-top', '0px');
+      const rewards = page.locator('#result-rewards');
+      if (!(await rewards.locator(':scope > :not([hidden])').count())) await expect(rewards).toHaveCSS('display', 'none');
+      expect(await page.locator('#result-cloud-login').evaluate(button => button.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    }
     // Polled: the results slide in (enter() 'slow') and the stars arrive after ~1.1s.
     await expect.poll(() => page.evaluate(unreachable), { timeout: ciTimeout(4000) }).toEqual({ misses: [], scroll: 0 });
     if (segments) await expect.poll(() => page.evaluate(offHinge, hinge), { timeout: ciTimeout(4000) }).toEqual([]);

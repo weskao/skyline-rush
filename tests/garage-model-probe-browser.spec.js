@@ -1,3 +1,4 @@
+import { useGarageRoadView } from './helpers/garage-browser.js';
 import { clickLobbyOption } from './helpers/home-lobby.js';
 import { test, dressedAs, watchRequests } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
@@ -61,6 +62,7 @@ test('without the probe query the Garage draws the equipped Roadster GLB', async
 test('camera switch: Home dock views and Home ↔ Studio reuse the instances with one fetch', async ({ gameplayPage: page, gameplayURL }) => {
   const requests = await prepare(page, `${gameplayURL}?model=probe`);
   await page.locator('#garage-button').click();
+  await useGarageRoadView(page);
   await expect(world(page)).toHaveAttribute('data-garage-model', 'model', { timeout: ciTimeout(15000) });
   await expect.poll(() => homeCar(page)).toEqual(expect.objectContaining({ roadster: 0 }));
   expect((await homeCar(page)).probe).toBeGreaterThan(0); // settled: polled above
@@ -109,6 +111,7 @@ test('track switch after closing the Garage returns GPU memory to the no-probe b
   };
   const cycle = async () => {
     await page.locator('#garage-button').click();
+    await useGarageRoadView(page);
     await expect(page.locator('#garage-screen')).toHaveAttribute('data-page', 'home');
     await expect(world(page)).toHaveAttribute('data-garage-model', 'model', { timeout: ciTimeout(15000) });
     await expect.poll(async () => (await homeCar(page)).probe).toBeGreaterThan(0);
@@ -126,6 +129,10 @@ test('track switch after closing the Garage returns GPU memory to the no-probe b
 
   await prepare(page, `${gameplayURL}?model=probe`, { quality: 'low' });
   await trackRoundTrip();
+  // Select an explicit Home angle before opening Garage. It keeps the shared
+  // Road scene active without allocating the separate cached showroom stage.
+  await page.locator('#showcase-camera-next').click();
+  await expect(page.locator('#showcase-camera-dock')).toHaveAttribute('data-view', 'front');
   const baseline = await stable();
   await cycle(); // keep the renderer alive from probe load through both track switches
   await expect.poll(() => memory(page), { timeout: ciTimeout(20000) }).toEqual(baseline);

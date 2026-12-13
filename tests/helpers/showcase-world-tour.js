@@ -32,6 +32,6 @@ export const airflowAngles = (page, id) => page.evaluate(async id => {
 }, id);
 
 export const landmarkAt = (page, id, kind, at) => page.evaluate(async ([id, kind, at]) => {
-  for (let i = 0; i < 40; i++) { await new Promise(requestAnimationFrame); window.worldTourProbe(id, at); }
+  for (let i = 0; i < 40; i++) { await new Promise(requestAnimationFrame); await window.worldTourProbe(id, at); }
   return window.worldTourLandmarks().find(entry => entry.kind === kind);
 }, [id, kind, at]);

@@ -30,3 +30,29 @@ test('hotfix branch pushes are included in CI triggers', () => {
   const push = workflow.split('\n  pull_request:')[0];
   assert.match(push, /^\s+- 'hotfix\/\*\*'$/m);
 });
+
+test('Pages reruns upload and deploy the same attempt-specific artifact', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const deploy = workflow.slice(workflow.indexOf('\n  deploy:\n'), workflow.indexOf('\n  notify-telegram:\n'));
+  const name = 'github-pages-${{ github.run_attempt }}';
+  assert.ok(deploy.includes('name: ' + name), 'upload a uniquely named archive for this attempt');
+  assert.ok(deploy.includes('artifact_name: ' + name), 'deploy the archive from this same attempt');
+  assert.match(deploy, /actions\/upload-pages-artifact@v3/);
+  assert.match(deploy, /actions\/deploy-pages@v4/);
+  assert.ok(deploy.includes("github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))"),
+    'publish only when dispatched on main or on a release tag');
+});
+
+test('release publishing defaults to Vercel and keeps Pages opt-in', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const makefile = readFileSync(new URL('../Makefile', import.meta.url), 'utf8');
+  const release = readFileSync(new URL('../scripts/release.sh', import.meta.url), 'utf8');
+  assert.match(workflow, /options: \[vercel, github-pages\]\n\s+default: vercel/);
+  assert.match(workflow, /if: inputs.platform == 'vercel'\n\s+env:[\s\S]*?vercel@68 deploy --prebuilt --prod/);
+  assert.match(workflow, /actions\/deploy-pages@v4\n\s+if: inputs.platform == 'github-pages'/);
+  assert.match(workflow, /needs\.release-verified\.result == 'success'/);
+  assert.match(makefile, /^deploy: publish-vercel/m);
+  assert.match(makefile, /workflow run ci\.yml .* -f platform=github-pages/);
+  assert.match(release, /RELEASE_PLATFORM:-vercel/);
+  assert.match(release, /RELEASE_REF="v\$\{1#v\}"/);
+});

@@ -77,14 +77,18 @@ test('drift yaw eases into and out of a slide instead of snapping 25 degrees on 
   assert.equal(smoothDriftYaw(release, null, 0), release, 'paused rendering cannot animate drift');
 });
 
-// Owner, 2026-11-28 (sixth report): the nose points along the road; only a drift yaws the drawn car.
-test('outside a drift the drawn nose eases back along the road, and nothing else yaws it', () => {
+// Owner, 2026-11-29 (seventh report): the car goes where its nose points, so the drawn nose shows the simulated
+// heading (yawed like a drift toward the same side) and lies along the road when the heading is 0.
+test('outside a drift the drawn nose eases to the simulated heading, and along the road when that is 0', () => {
   let angle = .2;
   for (let i = 0; i < 60; i++) angle = smoothDriftYaw(angle, null, 1 / 60);
   assert.ok(Math.abs(angle) < .001, `nose settles along the road: ${angle}`);
-  assert.equal(smoothDriftYaw(0, null, 1 / 60), 0, 'a released car stays pointed along the road');
+  assert.equal(smoothDriftYaw(0, null, 1 / 60), 0, 'a nose on the road\'s line stays drawn along the road');
+  let wide = 0;
+  for (let i = 0; i < 60; i++) wide = smoothDriftYaw(wide, null, 1 / 60, .1);
+  assert.ok(Math.abs(wide + .1) < .001, `a nose angled toward +x is drawn as a drift toward +x: ${wide}`);
   const world = readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(world, /car\.heading/, 'no simulation heading turns the drawn car');
+  assert.equal(world.match(/smoothDriftYaw\([^)]*, car\.heading\)/g)?.length, 2, 'the player and rival paths both draw the heading');
 });
 
 test('car presentation reuses one mesh-owned render buffer and preserves exact simulation flags', async () => {

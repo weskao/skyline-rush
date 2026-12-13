@@ -77,20 +77,32 @@ for (const { viewport, touch } of [
       await gotoHome(page);
       await openGarage(page);
       await openGarageSection(page, 'effects');
-      const cards = page.locator('[data-vfx-category="thruster"] .garage-skin-card');
+      const category = page.locator('[data-vfx-category="thruster"]');
+      const cards = category.locator('.garage-skin-card');
       await expect(cards).toHaveCount(4);
       await cards.first().scrollIntoViewIfNeeded();
       const read = () => cards.evaluateAll(all => all.map(card => {
         const visible = el => !!el && getComputedStyle(el).display !== 'none';
         const pill = [...card.querySelectorAll('.garage-skin-status, .garage-skin-preview-label')].filter(visible).map(el => el.textContent.trim()).filter(Boolean);
         const r = card.getBoundingClientRect(), action = card.querySelector('.garage-skin-action');
-        return { pill, action: action.textContent.trim(), top: Math.round(r.top), left: Math.round(r.left), actionHeight: action.offsetHeight };
+        const status = card.querySelector('.garage-skin-equipped');
+        const row = action ?? status;
+        return { pill, action: row?.textContent.replace(/^\s*✓/, '').trim(), top: Math.round(r.top), left: Math.round(r.left),
+          rowHeight: row?.offsetHeight, equipped: card.dataset.state === 'equipped', hasAction: Boolean(action) };
       }));
       await expect.poll(async () => (await read()).every(card => card.pill.length <= 1 && !card.pill.includes(card.action))).toBe(true);
       const layout = await read(); // settled: the poll above read the same rendered cards
       expect(new Set(layout.map(card => card.top)).size).toBe(2);
       expect(new Set(layout.map(card => card.left)).size).toBe(2);
-      for (const card of layout) expect(card.actionHeight).toBeGreaterThanOrEqual(44);
+      for (const card of layout) expect(card.rowHeight).toBeGreaterThanOrEqual(44);
+      const equipped = layout.filter(card => card.equipped);
+      expect(equipped).toHaveLength(1);
+      expect(equipped[0]).toMatchObject({ action: locale === 'zh-TW' ? '已裝備' : 'Equipped', hasAction: false });
+      expect(layout.filter(card => !card.equipped).every(card => card.hasAction)).toBe(true);
+      const status = cards.locator('.garage-skin-equipped');
+      await expect(status.locator('.garage-skin-equipped-mark')).toHaveAttribute('aria-hidden', 'true');
+      await expect(category.locator('[data-state="equipped"] .garage-skin-preview-hitarea'))
+        .toHaveAccessibleDescription(locale === 'zh-TW' ? '已裝備' : 'Equipped');
     });
   });
 }

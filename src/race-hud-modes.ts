@@ -1,5 +1,5 @@
 import { updateCircuitHud } from './circuit-hud.ts';
-import { setTextIfChanged as setHudText, setHiddenIfChanged as setHudHidden } from './hud-dom.ts';
+import { setTextIfChanged as setHudText, setHiddenIfChanged as setHudHidden, setAttributeIfChanged as setHudAttr } from './hud-dom.ts';
 import { t } from './i18n.ts';
 import type { ItemRace } from './item-ui.ts';
 import { checkpointDirection } from './checkpoint-rush.ts';
@@ -28,25 +28,25 @@ export function createModePanels(options: ModePanelOptions) {
     setHudHidden(cleanTrialHud, race.mode !== 'time' || !race.config.clean || race.phase === 'ready');
     if (!cleanTrialHud.hidden) {
       setHudText(cleanTrialHud, t(race.player.collisions ? 'mode.cleanBroken' : 'mode.cleanActive'));
-      cleanTrialHud.dataset.broken = String(race.player.collisions > 0);
+      setHudAttr(cleanTrialHud, 'data-broken', String(race.player.collisions > 0));
     }
     const hazardWarning = hudNodes['hazard-warning']!;
-    const hazardAhead = race.hazards.length ? race.hazards.find((h: HudRace) => !h.passed && !h.hit && h.distance > race.player.distance && isWarnedHazard(h)) : null;
+    const hazardAhead = race.phase === 'racing' && race.hazards.length ? race.hazards.find((h: HudRace) => !h.passed && !h.hit && h.distance > race.player.distance && isWarnedHazard(h)) : null;
     const hazardDistance = hazardAhead ? Math.ceil(hazardAhead.distance - race.player.distance) : Infinity;
     setHudHidden(hazardWarning, !hazardAhead || hazardDistance > hazardWarningDistance(hazardAhead) || race.phase !== 'racing');
     if (!hazardWarning.hidden) setHudText(hazardWarning, t(hazardWarningKey(hazardAhead), { n: hazardDistance }));
     const eliminationHud = hudNodes['elimination-hud']!;
     setHudHidden(eliminationHud, !race.elimination || race.phase === 'ready');
-    if (race.elimination) {
+    if (!eliminationHud.hidden) {
       setHudText(eliminationHud, t('mode.eliminationHud', {
         active: race.rivals.length + 1,
         seconds: Math.max(0, Math.ceil(race.elimination.nextAt - race.elapsed)),
       }));
-      eliminationHud.dataset.urgent = String(race.elimination.nextAt - race.elapsed <= 3);
+      setHudAttr(eliminationHud, 'data-urgent', String(race.elimination.nextAt - race.elapsed <= 3));
     }
     const checkpointHud = hudNodes['checkpoint-hud']!;
     setHudHidden(checkpointHud, !race.checkpoint || race.phase === 'ready');
-    if (race.checkpoint) {
+    if (!checkpointHud.hidden) {
       const next = race.checkpoint.gates.find((g: HudRace) => !g.passed && !g.missed);
       setHudText(checkpointHud, t('mode.checkpointHud', {
         n: race.checkpoint.passed, total: race.checkpoint.gates.length,
@@ -55,7 +55,7 @@ export function createModePanels(options: ModePanelOptions) {
         direction: next ? t('mode.direction.' + checkpointDirection(race.player, next)) : '—',
         perfect: race.checkpoint.perfect,
       }));
-      checkpointHud.dataset.urgent = String(race.checkpoint.timeLeft < 10);
+      setHudAttr(checkpointHud, 'data-urgent', String(race.checkpoint.timeLeft < 10));
     }
   }
   function updateSeriesPanels(race: HudRace): void {
@@ -70,7 +70,7 @@ export function createModePanels(options: ModePanelOptions) {
     options.updateItem(race);
     const stuntHud = hudNodes['stunt-hud']!;
     setHudHidden(stuntHud, !stunt || race.phase === 'ready');
-    if (stunt) {
+    if (stunt && !stuntHud.hidden) {
       const active = race.phase === 'finished' ? 0 : race.elapsed;
       setHudText(stuntHud, t('mode.stuntHud', {
         time: Math.ceil(Math.max(0, stunt.duration - stunt.elapsed - active)),
@@ -80,7 +80,7 @@ export function createModePanels(options: ModePanelOptions) {
     }
     const practiceHud = hudNodes['practice-hud']!;
     setHudHidden(practiceHud, !race.practice || options.isTutorialActive());
-    if (race.practice) setHudText(practiceHud, t('mode.practiceTelemetry', {
+    if (!practiceHud.hidden) setHudText(practiceHud, t('mode.practiceTelemetry', {
       km: (race.practice.travelled / 1000).toFixed(2),
       max: Math.round(race.practice.maxSpeed * 3.6),
       air: race.practice.airTime.toFixed(1),

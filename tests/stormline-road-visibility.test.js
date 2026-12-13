@@ -42,3 +42,27 @@ test('visible guide dashes do not disappear when streaming splits inside a dash'
     }
   } finally { whole.dispose(); first.dispose(); second.dispose(); }
 });
+
+test('storm rail and edge glow each draw both sides once without a connector across the racing lane',()=>{
+  const chunk=createStormlineChunk('night-start',8,123,sample,'medium');
+  try {
+    const lights=chunk.group.children.filter(o=>o.isLine);
+    assert.equal(lights.length,2);
+    assert.equal(lights.filter(o=>o.material.transparent).length,1);
+    for(const batched of lights) {
+      assert.ok(batched.isLineSegments);
+      const vertices=batched.geometry.getAttribute('position'),index=batched.geometry.index;
+      assert.ok(index && index.count%4===0);
+      const chords=[];
+      for(let i=0;i<index.count;i+=2){
+        const a=index.getX(i),b=index.getX(i+1);
+        assert.equal(vertices.getX(a),vertices.getX(b),'there is no beam across the lane');
+        const z0=vertices.getZ(a),z1=vertices.getZ(b);
+        assert.ok(Math.abs(z1-z0)>0 && Math.abs(z1-z0)<=8.0001);
+        chords.push(Math.abs(z1-z0));
+      }
+      assert.ok(Math.abs(chords.reduce((x,y)=>x+y,0)-230)<1e-4,
+        'both illuminated strips travel exactly the same length across the chunk');
+    }
+  }finally{chunk.dispose();}
+});

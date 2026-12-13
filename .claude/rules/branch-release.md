@@ -25,3 +25,8 @@ paths:
   the same rule on every push to `main`.
 - Direct pushes cannot be prevented by Markdown; branch rulesets are required for
   server-enforced status protection.
+
+- Motorsport UI/UX provisional checks are a development-only status. The release script runs
+  `scripts/check-motorsport-release.mjs` before tagging and refuses open boxes, provisional tags or
+  missing/empty dedicated checklists. Attach actual evidence and remove provisional tags only after
+  release recheck; ordinary development CI must not be blocked by pending human review.

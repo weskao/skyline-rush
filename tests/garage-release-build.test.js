@@ -73,7 +73,7 @@ test('Pages deploy pins a reviewed garage release mode instead of inheriting mut
 
 test('unpublished skin IDs must be absent from shared race shader and covered by production leak markers', async () => {
   const { readFileSync } = await import('node:fs');
-  const shader = ['aero-vfx.js', 'sprint-plume.ts'].map(file => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8')).join('\n'); // the jets' shader lives in sprint-plume.ts
+  const shader = ['aero-vfx.js', 'airflow-shaders.js', 'sprint-plume.ts'].map(file => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8')).join('\n'); // the jets' shader lives in sprint-plume.ts
   const gate = readFileSync(new URL('../scripts/assert-production-locked.mjs', import.meta.url), 'utf8');
   for (const id of ['thruster-ion', 'airflow-slipstream', 'nitro-trail-cyan', 'launch-flare-blue']) {
     assert.doesNotMatch(shader, new RegExp(id));
@@ -216,6 +216,7 @@ test('production audit rejects missing public Garage artwork in locked and Pages
   for (const directory of ['dist', 'scripts', 'src']) mkdirSync(join(root, directory));
   const script = join(root, 'scripts', 'assert-production-locked.mjs');
   copyFileSync(new URL('../scripts/assert-production-locked.mjs', import.meta.url), script);
+  copyFileSync(new URL('../src/wheel-rim-catalog.ts', import.meta.url), join(root, 'src', 'wheel-rim-catalog.ts'));
   const catalog = readFileSync(new URL('../src/appearance.ts', import.meta.url), 'utf8');
   writeFileSync(join(root, 'package.json'), '{"type":"module"}');
   writeFileSync(join(root, 'src', 'appearance.ts'), catalog + '\nPAINTS["test-violet"] = { ...PAINTS.pearl };\n');
@@ -229,6 +230,8 @@ test('production audit rejects missing public Garage artwork in locked and Pages
     assert.match(result.stderr, /public Garage artwork missing: .*crimson@3x\.webp/, mode);
     assert.match(result.stderr, /public Garage artwork missing: .*mission-race@3x\.webp/, mode);
     assert.match(result.stderr, /public Garage artwork missing: .*trophy-gold@3x\.webp/, mode);
+    if (mode === 'trial') assert.match(result.stderr, /demo wheel rim asset missing: .*arc-3\.glb/);
+    else assert.doesNotMatch(result.stderr, /demo wheel rim asset missing/);
     assert.equal(result.status, 1, mode);
   }
 });
@@ -270,4 +273,26 @@ test('the bundle fence marker is unique to the Firestore preview store, not the 
   assert.deepEqual(holders, ['wave3-preview-firestore.ts']);
   const vite = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8');
   assert.match(vite, /includes\(WAVE3_PREVIEW_STORE_MARKER\)/);
+});
+
+test('locked jet effects accept a different car’s ports without allocating effects', async () => {
+  const { pathToFileURL } = await import('node:url');
+  const { Group, Object3D } = await import('three');
+  const { rearPortsOf } = await import('../src/rear-ports.ts');
+  const car = new Group();
+  for (const [index, x] of [[1, -.44], [2, .44]]) {
+    const nozzle = new Object3D();
+    nozzle.name = 'nozzle_rear_0' + index;
+    nozzle.position.set(x, .52, 2.39);
+    car.add(nozzle);
+  }
+  const ports = rearPortsOf(car);
+  assert.equal(ports.length, 2);
+  const { aliases } = selectGarageReleaseBuild('production');
+  const { createVoidPulseBeams } = await import(pathToFileURL(aliases['#garage-void-beams']).href);
+  const { createNitroTrail } = await import(pathToFileURL(aliases['#garage-nitro-trail']).href);
+  const beams = createVoidPulseBeams();
+  const trail = createNitroTrail();
+  for (const effect of [beams, trail]) effect.setPorts(ports);
+  assert.deepEqual([beams.mesh, trail.streaks, trail.halo, trail.pool].map(part => part.visible), [false, false, false, false]);
 });

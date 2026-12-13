@@ -74,6 +74,15 @@ test.describe('GAS hides while AUTO is on', () => {
         expect(off.throttle.visibility, `${tag} GAS shown with AUTO off`).toBe('visible');
         near(on.boost.rect, off.boost.rect, `${tag} BOOST`);
         near(on.fly.rect, off.fly.rect, `${tag} FLY`);
+        if (mode === 'buttons' && size.width === 390 && size.height === 844) {
+          // The tall portrait shelf puts the gas on the lower pedal row, so
+          // AUTO does not resize Nitro or disturb the two adjacent wing actions.
+          near(on.nitro.rect, off.nitro.rect, `${tag} NITRO shelf`);
+          expect(on.nitro.hit, `${tag} NITRO takes the touch`).toBe(true);
+          expect(on.nitro.rect.y, `${tag} NITRO above gas`).toBeLessThan(off.throttle.rect.y);
+          expect(on.nitro.flanks.map(flank => flank.display), `${tag} no borrowed gas-slot flanks`).toEqual(['none', 'none']);
+          continue;
+        }
         const row = { x: Math.min(off.nitro.rect.x, off.throttle.rect.x), right: Math.max(off.nitro.rect.x + off.nitro.rect.width, off.throttle.rect.x + off.throttle.rect.width) };
         near(on.nitro.rect, { x: row.x, y: off.nitro.rect.y, width: row.right - row.x, height: off.nitro.rect.height }, `${tag} NITRO`);
         expect(on.nitro.hit, `${tag} NITRO takes the touch`).toBe(true);

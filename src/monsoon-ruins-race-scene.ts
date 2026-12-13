@@ -5,8 +5,11 @@ import { MONSOON_RUINS_COURSE, MONSOON_RUNOUT, sampleMonsoonRoute } from './cour
 import { createMonsoonRuinsChunk } from './courses/monsoon-ruins-scene.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { DECK_DEPTH } from './road-falls.ts';
+import type { VfxQuality } from './vfx-settings.ts';
 
 const CHUNK = 240, VIEW_RADIUS = 1500, BEHIND = 300;
+const FOLIAGE_FAR = 1050, FOLIAGE_NEAR = 900;
+const BANK_DETAIL_RADIUS = 680;
 function deckGeometry(from: number, to: number, x: number, top: number): THREE.BufferGeometry {
   const vertices: number[] = [], indices: number[] = [];
   const rows = Math.max(1, Math.ceil((to - from) / 6));
@@ -39,10 +42,9 @@ function deckGeometry(from: number, to: number, x: number, top: number): THREE.B
 export function createMonsoonRuinsRaceScene(scene: THREE.Scene) {
   const group = new THREE.Group();
   group.name = 'Monsoon Ruins race'; group.visible = false;
-  const chunks: {
-    group: THREE.Group; x: number; z: number; radius: number;
-    update: (time: number, reduce?: boolean) => void; dispose: () => void;
-  }[] = [];
+  const chunks: (ReturnType<typeof createMonsoonRuinsChunk> & {
+    x: number; z: number; radius: number; distant: boolean;
+  })[] = [];
   // Source scene distances are authored 0..12500; the shared graph spline's
   // measured odometer differs slightly. Both share the same world-space road.
   // Scenery runs on past FINISH so the post-race camera never looks out over an empty plane.
@@ -53,7 +55,7 @@ export function createMonsoonRuinsRaceScene(scene: THREE.Scene) {
     // Obstacles are visual-only until the 1D game's collision adapter is wired.
     chunk.group.traverse(object => { if (object.name.startsWith('solid-')) object.visible = false; });
     const p = sampleMonsoonRoute('ground', (from + to) / 2).point;
-    chunks.push({ ...chunk, x: p[0], z: p[2], radius: CHUNK / 2 + 80 });
+    chunks.push({ ...chunk, x: p[0], z: p[2], radius: CHUNK / 2 + 80, distant:false });
     group.add(chunk.group);
   }
   const materials = {
@@ -83,16 +85,20 @@ export function createMonsoonRuinsRaceScene(scene: THREE.Scene) {
   scene.add(skipHiddenMatrixWork(group));
   return {
     group,
-    update(distance: number, time = 0, reducedMotion = false): void {
+    update(distance: number, time = 0, reducedMotion = false, quality:VfxQuality = 'medium'): void {
       const { point, forward } = monsoonFrame(distance);
       group.visible = true;
       group.position.set(-point.x, -point.y, -point.z);
       for (const chunk of chunks) {
         const dx = chunk.x - point.x, dz = chunk.z - point.z;
-        const visible = Math.hypot(dx, dz) < VIEW_RADIUS + chunk.radius &&
-          dx * forward[0] + dz * forward[2] > -BEHIND - chunk.radius;
+        const separation=dx*dx+dz*dz, reach=VIEW_RADIUS+chunk.radius;
+        const visible = separation < reach*reach && dx*forward[0]+dz*forward[2]>-BEHIND-chunk.radius;
         chunk.group.visible = visible;
-        if (visible) chunk.update(time, reducedMotion);
+        if (visible) {
+          const cutoff=chunk.distant?FOLIAGE_NEAR:FOLIAGE_FAR;
+          chunk.distant=separation>cutoff*cutoff;
+          chunk.update(time,reducedMotion,quality,chunk.distant,separation<BANK_DETAIL_RADIUS*BANK_DETAIL_RADIUS);
+        }
       }
     },
     hide(): void { group.visible = false; },

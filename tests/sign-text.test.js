@@ -20,8 +20,16 @@ test('sign text shrinks the font until the label fits, never below 12 px, and ad
   assert.match(floor.drawn.font, /^bold 12px "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif$/);
 });
 
-test('world.js imports sign text instead of defining it', () => {
-  const world = readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
+test('section and finish signs use the same text fitter outside world.js', () => {
+  const source = name => readFileSync(new URL('../src/' + name, import.meta.url), 'utf8');
+  const world = source('world.js');
   assert.doesNotMatch(world, /function fitText|const signFont/);
-  assert.match(world, /import \{ fitText \} from '\.\/sign-text\.ts';/);
+  for (const [factory, module] of [
+    ['createSectionSignMaterials', 'section-sign-materials.ts'],
+    ['createRaceFinishVisual', 'race-finish-visual.ts'],
+  ]) {
+    assert.ok(world.includes(`import { ${factory} } from './${module}';`));
+    assert.match(source(module), /import \{ fitText \} from '\.\/sign-text\.ts';/);
+    assert.match(source(module), /fitText\(/);
+  }
 });

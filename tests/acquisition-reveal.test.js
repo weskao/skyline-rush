@@ -8,6 +8,15 @@ import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
 
 const item = { id: 'gt', kind: 'car', status: 'unlocked', name: { en: 'Vantaire GT', 'zh-TW': '夜鋒 GT' } };
 
+test('a newly earned Riftfin T2 joins the shared race reveal with its catalog name and picker art', () => {
+  const [car] = raceAcquisitionItems({ unlockedCars: ['riftfin-t2'], unlockedTrack: false, next: null, unlockedPaints: [], medals: [], challengeMedals: [] });
+  assert.deepEqual(car, {
+    id: 'riftfin-t2', kind: 'car', status: 'unlocked',
+    name: { en: 'Riftfin T2', 'zh-TW': '裂鰭 T2' },
+    artwork: { src: 'feature-assets/garage-public/car-picker/riftfin-t2@3x.webp', style: 'cutout' },
+  });
+});
+
 test('queues committed batches in order, ignores replay and advances only the active batch', () => {
   const queue = createAcquisitionQueue();
   const seen = [];

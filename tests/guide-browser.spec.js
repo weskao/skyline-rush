@@ -97,7 +97,8 @@ test('opening guide from paused controls does not resume the race', async ({ pag
   await page.goto('/');
   await page.locator('#start-button').click();
   await page.locator('#guide-start-race').click();
-  await expect(page.locator('#race-status')).toHaveText(/COUNTDOWN|RACING/);
+  // Escape skips the prelude while COUNTDOWN is staged but hidden.
+  await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(20000) });
   await page.keyboard.press('Escape');
   await expect(page.locator('#race-status')).toHaveText('PAUSED');
   await openGuide(page);

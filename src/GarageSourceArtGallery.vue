@@ -10,7 +10,7 @@ import { getLocale, onLocaleChange } from './i18n.ts';
 import { WAVE3_PREVIEW_CATALOG, filterWave3PreviewItems, STORE_ITEM_PRESENTATION } from './garage-wave3-preview-catalog.ts';
 import type { Wave3PreviewCategory, Wave3PreviewGroup, Wave3Text } from './garage-wave3-preview-catalog.ts';
 
-const props = defineProps<{ category: Wave3PreviewCategory }>();
+const props = defineProps<{ category: Wave3PreviewCategory; active?: boolean }>();
 const detailsRef = ref<HTMLDetailsElement | null>(null);
 function openStore(): void {
   if (props.category !== 'garage-store-readiness' || !detailsRef.value) return;
@@ -54,10 +54,11 @@ onUnmounted(() => stopListening?.());
         <GarageArtworkImage v-if="category === 'garage-store-readiness'"
           :src="collectibleIconUrl('collection-panel')"
           :size="72" image-id="store-collection-summary"
+          :loading="props.active ? 'eager' : 'lazy'"
           :alt="locale === 'zh-TW' ? '商店收藏概念圖示' : 'Store collection concept artwork'"
-          :fallback-text="locale === 'zh-TW' ? '收藏圖示' : 'Collection art'" loading="eager" />
+          :fallback-text="locale === 'zh-TW' ? '收藏圖示' : 'Collection art'" />
         <GarageArtworkImage v-else :src="collectibleIconUrl('mission-panel')"
-          :size="40" :alt="''" :fallback-text="copy(config.heading)" loading="eager" />
+          :size="40" :alt="''" :fallback-text="copy(config.heading)" />
       </span>
       <span class="garage-source-summary-label">{{ copy(config.heading) }}
         <small v-if="category === 'garage-store-readiness'">{{ locale === 'zh-TW' ? '檢視 6 款現有 3× 圖示' : 'View 6 existing 3× icons' }}</small>
@@ -112,7 +113,7 @@ onUnmounted(() => stopListening?.());
           :style="{ width: config.cssSize + 'px', height: config.cssSize + 'px' }">
           <GarageArtworkImage :src="image(current.id)" :size="config.cssSize"
             :image-id="current.id + '-detail'"
-            :alt="copy(current.name)" :fallback-text="copy(current.name)" loading="eager" />
+            :alt="copy(current.name)" :fallback-text="copy(current.name)" />
         </div>
         <p data-wave3-description aria-live="polite" aria-atomic="true">{{ copy(current.description) }}</p>
       </div>
@@ -199,9 +200,8 @@ onUnmounted(() => stopListening?.());
   align-items: center; justify-content: space-between; gap: 10px; }
 .garage-store-detail-footer span { color: #e6c4f7; font-size: 12px; }
 @media (hover: hover) and (pointer: fine) {
-  .garage-source-choice:hover { transform: translateY(-3px); box-shadow: 0 0 17px #3ec0f355; }
+  .garage-source-choice:hover { border-color: #7adcf7; box-shadow: inset 0 0 0 1px #7adcf770; }
   .garage-source-filters button:hover { border-color: #7adcf7; }
 }
-@media (prefers-reduced-motion: reduce) { .garage-source-choice { transition: none; }
-  .garage-source-choice:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .garage-source-choice { transition: none; } }
 </style>

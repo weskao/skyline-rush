@@ -352,11 +352,10 @@ test('the boats GLB loads beside the scenery only with a boat clock, and joins t
 test('world.js hands the procedural sky dome, sun disc, sea plane, sea lines, mountains, city, towers and lamp posts to the Coast assets', async () => {
   const { readFileSync } = await import('node:fs');
   const world = readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
-  assert.match(world, /createWorldCoastAssets\(renderer, \{ scene, scenery: coastScenery, road, sky, sun, sea, seaLines, mountains, city, towers, poles, replaced: \[[^\]]+\], spiral: skyScene\.parts \}, canvas\.dataset\)/);
-  // A lamp's side comes from its absolute 60 m index, as the GLB lamp posts' does (coastChunkPlan). Keyed by its slot
-  // in the moving window, every lamp changed sides each 60 m driven and stood opposite its post half the time.
-  assert.match(world, /const side = d \/ 60 % 2 \? 1 : -1;/);
-  assert.doesNotMatch(world, /const side = i % 2 \? 1 : -1;\n\s+const yaw = curvedClassic/);
+  assert.match(world, /createWorldCoastAssets\(renderer, \{ scene, scenery: coastScenery, road, sky, sun, sea, seaLines, mountains, city, towers, poles, replaced: \[[^\]]+\], spiral: skyScene\.parts, tour: worldTourScene \}, canvas\.dataset\)/);
+  // Keep the legacy lamps on the distance-anchored path that matches GLB lamp posts.
+  // Their stable side through pool recycling is exercised by the furniture regression test.
+  assert.match(world, /updateClassicRoadFurniture\(pillars, poles, lamps, trackId, race\.sections, distance,/);
 });
 
 test('Sky Spiral scenery is pending until the selected road set is installed', async () => {
@@ -395,4 +394,35 @@ test('a failed Neon prefetch reports fallback on the selected road and pavement'
   assert.equal(dataset.coastRoadSet, 'none');
   assert.equal(dataset.neonGround, 'fallback');
   assets.dispose();
+});
+
+test('a Medium Tokyo opening reuses its detached road sets until the short replay window expires', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const f = roadFakes(), materials = {};
+  const tour = { road: f.mesh, detailedLook: {
+    attachKit() {}, detachKit() {}, show() {},
+    pave(value) { materials.road = value; },
+    line(value) { materials.lining = value; },
+    marks(value) { materials.decals = value; },
+  } };
+  const assets = createCoastAssets({ scenery, cache: never, road: f.road, tour });
+  t.after(() => assets.dispose());
+  const film = () => assets.update('tokyo', 'medium', false, 'track', false, undefined, 0, undefined, 0, false, true);
+  film();
+  await new Promise(setImmediate);
+  film();
+  const first = Object.values(materials);
+  assert.ok(first.length === 3 && first.every(Boolean), 'all film sets are installed');
+  let disposed = 0;
+  first.forEach(material => material.addEventListener('dispose', () => disposed++));
+  assets.update('coast', 'low', false);
+  assert.deepEqual(Object.values(materials), [null, null, null], 'detach all Tokyo appearance outside that venue');
+  assert.equal(disposed, 0, 'detached program owner survives only for a quick replay');
+  const requests = f.log.length;
+  film();
+  assert.deepEqual(Object.values(materials), first);
+  assert.equal(f.log.length, requests, 'replay should not ask for the texture files a second time');
+  assets.update('coast', 'low', false);
+  t.mock.timers.tick(60_001);
+  assert.equal(disposed, 3, 'even if rendering stops, release unused textures and shader owners');
 });

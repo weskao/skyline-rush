@@ -18,17 +18,50 @@ for (const pageName of ['home', 'studio']) {
     await expect(image).toHaveJSProperty('naturalWidth', 288);
     await expect(image).toHaveJSProperty('naturalHeight', 288);
     await expect(image).toHaveAttribute('data-static-src', /raster\//);
-    // A badge is a pure specular sweep: original 3x art stays, CSS draws the light.
+    // A badge is a native 3x WebP with a one-time in-view reveal.
     const badge = page.locator('#garage-vfx-art-badges [data-badge-art="badge-equipped"]');
     await badge.scrollIntoViewIfNeeded();
     await expect(badge.locator('img')).toHaveAttribute('data-animation-active', 'false');
-    await expect(badge.locator('img')).toHaveAttribute('src', /raster\/badge-equipped@3x\.(png|webp)$/);
+    await expect(badge.locator('img')).toHaveAttribute('src', /redrawn-badges\/badge-equipped@3x\.webp$/);
     await expect(badge.locator('img')).toHaveJSProperty('naturalWidth', 216);
-    await expect.poll(() => badge.locator('.garage-art-sweep').evaluate(el =>
-      getComputedStyle(el, '::after').animationDuration)).toBe('6.8s');
+    await expect(badge).toHaveAttribute('data-badge-entered', '');
+    await expect(badge.locator('img')).toHaveCSS('animation-name', 'garage-badge-arrive');
+    await expect(badge.locator('.garage-art-sweep')).toHaveCount(0);
+    await expect(badge).toHaveCSS('background-image', 'none');
+    await expect(badge).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    await expect(badge).toHaveCSS('box-shadow', 'none');
     await expect(page.locator('#garage-preview #world')).toBeVisible();
   });
 }
+
+test('badge particles play once and honor motion, contrast and effects preferences', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference', forcedColors: 'none' });
+  await page.goto('/');
+  await page.locator('#garage-button').click();
+  await openGarageSection(page, 'effects');
+  const badge = page.locator('#garage-vfx-art-badges [data-badge-art="badge-equipped"]');
+  await badge.scrollIntoViewIfNeeded();
+  await expect(badge).toHaveAttribute('data-badge-entered', '');
+  const frame = badge.locator('.garage-badge-art-frame');
+  const particleStyle = () => frame.evaluate(el => {
+    const styles = getComputedStyle(el, '::after');
+    return { animation: styles.animationName, count: styles.animationIterationCount, pointer: styles.pointerEvents };
+  });
+  expect(await particleStyle()).toEqual({ animation: 'garage-badge-sparks', count: '1', pointer: 'none' });
+  await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'none' });
+  expect((await particleStyle()).animation).toBe('none');
+  await page.emulateMedia({ reducedMotion: 'no-preference', forcedColors: 'active' });
+  expect((await particleStyle()).animation).toBe('none');
+  await page.emulateMedia({ reducedMotion: 'no-preference', forcedColors: 'none' });
+  await page.evaluate(() => document.body.classList.add('vfx-comfort'));
+  expect((await particleStyle()).animation).toBe('none');
+  await page.evaluate(() => {
+    document.body.classList.remove('vfx-comfort');
+    document.body.dataset.vfxEnabled = 'false';
+  });
+  expect((await particleStyle()).animation).toBe('none');
+  await expect(badge.locator('img')).toHaveJSProperty('naturalWidth', 216);
+});
 
 test('Garage store concepts animate each original gift box while retaining original fallback', async ({ page }) => {
   await page.goto('/');
@@ -69,7 +102,7 @@ test('failed GIF falls back to source WebP without changing equipped state', asy
   await expect(skin).toHaveAttribute('data-owned', 'false');
 });
 
-test('25 part-motion cards map to their own GIFs; 14 sweep cards share one CSS sweep on Home and Studio', async ({ page }) => {
+test('25 part-motion cards keep their GIFs; 11 redrawn badges use scoped motion and 3 Store tiles keep one sweep', async ({ page }) => {
   await page.goto('/');
   await page.locator('#garage-button').click();
   await openGarageSection(page, 'store');
@@ -87,9 +120,12 @@ test('25 part-motion cards map to their own GIFs; 14 sweep cards share one CSS s
     expect([skin.length, badges.length, store.length]).toEqual([22, 11, 6]);
     const combined = [...skin, ...badges, ...store];
     expect(new Set(combined.map(item => item.id)).size).toBe(39);
-    const swept = /^(badge-|rarity-)|^store-(cart|star|tag)$/;
+    const swept = /^store-(cart|star|tag)$/;
     for (const item of combined) {
-      if (swept.test(item.id)) {
+      if (/^(badge-|rarity-)/.test(item.id)) {
+        expect(item.src, 'redrawn badges do not request a GIF').toBeUndefined();
+        expect(item.sweep, 'redrawn badges do not sweep').toBeNull();
+      } else if (swept.test(item.id)) {
         expect(item.src, `${item.id} is a CSS sweep, not a GIF`).toBeUndefined();
         expect(item.sweep, `${item.id} sweep cycle`).toBe('6.8s');
       } else {

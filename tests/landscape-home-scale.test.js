@@ -41,3 +41,30 @@ test('the scale follows the visible panel and is published as --home-scale', t =
   observers[0].callback();
   assert.equal(writes.length, 1, 'a hidden panel (race running) keeps the last scale');
 });
+
+test('unchanged Home scale skips root CSS writes and disposal ignores queued observations', t => {
+  let callback, disconnected = 0;
+  globalThis.ResizeObserver = class {
+    constructor(fn) { callback = fn; }
+    observe() {}
+    disconnect() { disconnected++; }
+  };
+  t.after(() => { delete globalThis.ResizeObserver; });
+  let panel = { height: 171, bottom: 255 };
+  const writes = [];
+  const stop = scale.trackLandscapeHomeScale({ getBoundingClientRect: () => panel },
+    { getBoundingClientRect: () => ({ bottom: 94 }) },
+    { style: { setProperty: (_, value) => writes.push(value) } });
+  callback();
+  for (let i = 0; i < 100; i++) callback();
+  assert.deepEqual(writes, ['0.72']);
+  panel = { height: 200, bottom: 300 };
+  callback();
+  assert.deepEqual(writes, ['0.72', '0.84']);
+  stop();
+  stop();
+  assert.equal(disconnected, 1);
+  panel = { height: 236, bottom: 400 };
+  callback();
+  assert.deepEqual(writes, ['0.72', '0.84']);
+});

@@ -2,6 +2,7 @@
 // (wheels, active wing, lift fans, paint, rear LED). GLB pivots sit at the procedural pivots, so each bound node
 // copies its partner's local TRS. Per frame: copies only, no allocation.
 import type { Color, Material, Mesh, Object3D, ShaderMaterial, Vector4 } from 'three';
+import { setMatte } from './appearance.ts';
 
 interface Tinted extends Material { color?: Color; emissive?: Color; emissiveIntensity?: number; metalness?: number; roughness?: number }
 interface CarParts {
@@ -107,6 +108,7 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
         paint.color?.copy(body.color);
         paint.metalness = body.metalness;
         paint.roughness = body.roughness;
+        setMatte(paint, body.userData.matte === true);
       }
       if (led?.emissive) for (const light of lights) { light.emissive?.copy(led.emissive); light.emissiveIntensity = led.emissiveIntensity; }
       if (faded.length && finish!.opacity / solid !== fade) {

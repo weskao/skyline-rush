@@ -281,7 +281,7 @@ test.describe('desktop', () => {
     await page.keyboard.press('Escape');
     await expect(viewer).toBeHidden();
     await page.locator('#release-items .release-zoom:not(.release-play)').first().click();
-    expect(await cursor(viewer.locator('img'))).toBe('zoom-out'); // pictures close on any tap
+    expect(await cursor(viewer.locator(':scope > img'))).toBe('zoom-out'); // pictures close on any tap
   });
 
   test('the clip is downloaded once: reopening the notes, switching versions and reloading reuse it', async ({ page, gameplayURL }) => {

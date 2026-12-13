@@ -16,5 +16,5 @@ test('dialogs never chain their own exit animation into close', () => {
 test('the shared exit holds its last frame and releases it when the dialog closes', () => {
   const navigation = read('dialog-navigation.ts');
   assert.match(navigation, /fill: 'forwards'/);
-  assert.match(navigation, /addEventListener\('close', \(\) => leaving\.splice\(0\)\.forEach\(animation => animation\.cancel\(\)\)\)/);
+  assert.match(navigation, /addEventListener\('close', \(\) => \{[\s\S]*?if \(dialog\.open\) return;[\s\S]*?cleanup\(\);[\s\S]*?leaving\.splice\(0\)\.forEach\(animation => animation\.cancel\(\)\)/);
 });

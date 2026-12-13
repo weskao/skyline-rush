@@ -136,10 +136,23 @@ test('canceling a real track swipe preserves the selected atmosphere and current
   await clickLobbyOption(page, 'button[data-race-mode="custom"]');
   await page.locator('#race-mode-rules > summary').click();
   await choosePreset(page, 'Night');
+  const modes = page.locator('#lobby-modes-toggle');
+  if (await modes.getAttribute('aria-expanded') === 'true') await modes.click();
+  await expect(page.locator('#lobby-mode-options')).toBeHidden();
   await waitForWorldFrame(page);
-  await page.mouse.move(1150, 600);
+  // Choose a real span of uncovered canvas after the responsive rules panel opens.
+  const point = await page.locator('#world').evaluate(canvas => {
+    const { x, y, width, height } = canvas.getBoundingClientRect();
+    for (const yf of [.62,.56,.68,.5,.74]) for (const xf of [.8,.72,.88,.64,.94]) {
+      const start = [x + width * xf, y + height * yf];
+      if ([0,-15,-30].every(dx => document.elementFromPoint(start[0] + dx, start[1]) === canvas)) return start;
+    }
+    return null;
+  });
+  expect(point, 'a native swipe lane on the live scene is reachable').not.toBeNull();
+  await page.mouse.move(point[0], point[1]);
   await page.mouse.down();
-  await page.mouse.move(1120, 600, { steps: 4 });
+  await page.mouse.move(point[0] - 30, point[1], { steps: 4 });
   await expect(page.locator('#track-swipe-scenes canvas')).toHaveCount(2);
   await page.waitForTimeout(160); // A held short drag must cancel, rather than count as a flick.
   await page.mouse.up();

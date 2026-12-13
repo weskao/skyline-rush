@@ -1,12 +1,12 @@
 import { captureHooks, test } from './helpers/gameplay-browser.js';
-import { openGarageSection } from './helpers/garage-browser.js';
+import { openGarageSection, useGarageRoadView } from './helpers/garage-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { expect } from '@playwright/test';
 import { chooseGarageAngle } from './helpers/garage-angle.js';
 
 // The authored Roadster GLB replaces the procedural car in the Garage and follows its
 // wheels, active wing, flight pose and paint (src/garage-model-rig.ts).
-const GLB = /\/models\/roadster2\/roadster2(-low)?\.glb$/;
+const GLB = /\/models\/cars\/roadster2\/roadster2(-low)?\.glb$/;
 
 async function prepare(page, url, quality = 'high') {
   await captureHooks(page);
@@ -45,6 +45,7 @@ const attach = async (page, name) => {
 test('Garage Home shows the Roadster GLB; wheels, wing, flight and paint follow the procedural car', async ({ page, gameplayURL }) => {
   const { requests, errors } = await prepare(page, gameplayURL);
   await page.locator('#garage-button').click();
+  await useGarageRoadView(page);
   await expect(world(page)).toHaveAttribute('data-garage-model', 'model', { timeout: ciTimeout(20000) });
   expect(requests).toHaveLength(1); // settled: model state polled above
   await expect.poll(() => pair(page, 'wheel_fl', 'wheel')).toEqual(expect.objectContaining({ glb: expect.any(Array) }));
@@ -86,7 +87,7 @@ for (const [label, search] of [['plain', ''], ['legacy', '?3d=1&look=3d&model=ro
     const { requests, errors } = await prepare(page, gameplayURL + search, 'low');
     await page.locator('#garage-button').click();
     await expect(world(page)).toHaveAttribute('data-garage-model', 'model', { timeout: ciTimeout(15000) });
-    expect(requests.map(u => new URL(u).pathname)).toEqual(['/models/roadster2/roadster2-low.glb']); // settled: model state polled above
+    expect(requests.map(u => new URL(u).pathname)).toEqual(['/models/cars/roadster2/roadster2-low.glb']); // settled: model state polled above
     await expect.poll(() => page.evaluate(() => ['body', 'wheel_fl_spin', 'wing_blade', 'thruster_04'].every(n => window.gameScene.player.getObjectByName(n)))).toBe(true);
     await attach(page, `roadster-low-lod-${label}`);
     expect(errors).toEqual([]);

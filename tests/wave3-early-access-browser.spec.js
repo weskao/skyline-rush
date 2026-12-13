@@ -34,6 +34,28 @@ test('fresh guest can open the real Garage, missions and demo entry without sign
   await expect(page.locator('#garage-screen')).not.toContainText(/purchase confirmed|server verified/i);
 });
 
+test('Garage reopens a selected demo category after returning to its menu and resetting', async ({ page }) => {
+  await openGarage(page);
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(viewport);
+    const store = await openStore(page);
+    await page.getByRole('button', { name: 'Back to demo menu' }).click();
+    const reset = page.locator('[data-wave3-reset]');
+    await expect(reset).toBeEnabled();
+    await reset.click();
+    await expect(reset).toBeEnabled();
+    await openStore(page);
+    await expect(store.locator('.demo-wallet strong')).toHaveText('20');
+    await page.locator('[data-wave3-open-collection]').click();
+    const collection = page.locator('[data-wave3-demo-collection]');
+    await expect(collection).toBeVisible();
+    await page.getByRole('button', { name: 'Back to demo menu' }).click();
+    await expect(collection).toBeHidden();
+    await page.locator('[data-wave3-open-collection]').click();
+    await expect(collection).toBeVisible();
+  }
+});
+
 test('real Garage gives the trial store room for desktop preview and portrait browsing', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openGarage(page);

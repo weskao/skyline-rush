@@ -64,7 +64,7 @@ onMounted(async () => {
   try {
     const { createGarageDriftPreview } = await import('./garage-drift-preview.ts');
     if (!live || !canvas.value) return;
-    stage = createGarageDriftPreview(canvas.value, garageStudioView.car, PAINTS[garageView.selected]?.paint ?? '#dfe3ec');
+    stage = createGarageDriftPreview(canvas.value, garageStudioView.car, PAINTS[garageView.selected] ?? PAINTS.pearl);
     void stage.loaded.then(id => { if (live) { model.value = id; schedule(); } });
     restart();
     resize();

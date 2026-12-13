@@ -498,6 +498,10 @@ for (const quality of ['medium', 'high']) {
       await expect.poll(() => selected(page)).toBe('neon');
       await page.screenshot({ path: info.outputPath('02-release.png') });
       await expect.poll(() => page.evaluate(() => window.__coldSwipe.slideEnd)).not.toBeNull();
+      const loading = page.locator('#track-loading');
+      await expect(loading).toBeVisible();
+      await expect(loading.locator('.track-loading-name')).toHaveText('Neon Downtown');
+      await expect(loading).toHaveAttribute('aria-busy', 'true');
       await page.screenshot({ path: info.outputPath('03-slide-ended-held.png') });
       heldView = await layer.evaluate(scenes => {
         const art = scenes.querySelector('[data-swipe-track="neon"] img');
@@ -510,6 +514,7 @@ for (const quality of ['medium', 'high']) {
     } finally { release(); }
     await expect.poll(() => page.evaluate(() => window.__coldSwipe.firstPaint.map(event => event.track))).toContain('neon');
     await expect(layer).toHaveJSProperty('childElementCount', 0);
+    await expect(page.locator('#track-loading')).toBeHidden();
     await page.screenshot({ path: info.outputPath('04-formal-frame.png') });
     const evidence = await page.evaluate(() => window.__coldSwipe);
     await writeFile(info.outputPath('cold-swipe-timings.json'), JSON.stringify(evidence, null, 2));

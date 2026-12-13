@@ -11,9 +11,9 @@ test('game icon atlas uses actual generated WebP artwork and hover frames', () =
   assert.match(css, /background-position:\s*100% 0/);
   assert.match(css, /background-position:\s*100% 100%/);
 });
-test('mobile chooser remains smaller than viewport in portrait and landscape', () => {
-  assert.match(css, /height:\s*min\(78dvh,/);
-  assert.match(css, /height:\s*min\(84dvh,/);
+test('the mobile chooser uses its full-screen base without a floating sheet override', () => {
+  assert.match(css, /#track-chooser\.track-chooser\s*\{[^}]*inset:\s*0;[^}]*height:\s*100dvh;/s);
+  assert.doesNotMatch(css, /height:\s*min\((?:78|84)dvh,/);
 });
 test('small visual glyph retains a 44px touch target', () => {
   assert.match(css, /\.track-pack-action::before\s*\{[^}]*width:\s*40px/s);

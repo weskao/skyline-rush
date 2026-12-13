@@ -19,7 +19,13 @@ for (const [name, viewport, hasTouch, angle, button, clicks] of [
   test.describe(name, () => {
     test.use({ viewport, hasTouch });
 
-    test(`Start cuts from the ${angle} showcase to the rear chase camera`, async ({ gameplayPage: page }, info) => {
+    // The authored grid film deliberately uses side views. race-prelude-browser.spec.js
+    // and race-film-handoff-browser.spec.js cover that path separately.
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1'));
+    });
+
+    test(`Start without the optional grid film cuts from the ${angle} showcase to the rear chase camera`, async ({ gameplayPage: page }, info) => {
       test.setTimeout(ciTimeout(65000));
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));

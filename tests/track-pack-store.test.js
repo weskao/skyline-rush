@@ -174,3 +174,14 @@ test('remaining size counts only missing cache keys and discloses unknown file s
   assert.deepEqual(await store.remainingSize(cached), { bytes: 0, unknown: 0 });
   assert.equal(requests.length, 1, 'a size estimate does not download assets');
 });
+
+test('superseded size estimates stop cache reads without downloading anything', async () => {
+  const storage = new MemoryStorage(), requests = [], store = create(storage, requests);
+  const controller = new AbortController(), cache = await storage.open(ASSET_CACHE);
+  const bundle = { ...pack(), assets: [{ url: 'old.glb', bytes: 3 }, { url: 'never-read.glb', bytes: 5 }] };
+  let reads = 0;
+  cache.match = async () => { reads++; controller.abort(); return undefined; };
+  await assert.rejects(store.remainingSize(bundle, {}, controller.signal), { name: 'AbortError' });
+  assert.equal(reads, 1);
+  assert.equal(requests.length, 0);
+});

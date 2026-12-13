@@ -7,15 +7,17 @@ test('home daily challenge and medal badge have one Vue-owned reactive state', a
   assert.ok(existsSync(state), 'start-screen status should be a TypeScript Vue state');
   const { homeStatusView, updateHomeStatusView } = await import('../src/home-status-view-state.ts');
   updateHomeStatusView({
-    dailyRoute: 'Tokyo · No Flight', dailyBest: '01:24.50',
+    dailyRoute: 'Tokyo', dailyModifier: 'No Flight', dailyBest: '01:24.50',
     dailyStartDisabled: false, medalCount: '2/4',
     medalLabel: '2 medals', hasMedals: true,
   });
-  assert.equal(homeStatusView.dailyRoute, 'Tokyo · No Flight');
+  assert.equal(homeStatusView.dailyRoute, 'Tokyo');
+  assert.equal(homeStatusView.dailyModifier, 'No Flight');
   assert.equal(homeStatusView.dailyStartDisabled, false);
   assert.equal(homeStatusView.medalLabel, '2 medals');
   const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8');
   assert.match(app, /\{\{\s*homeStatusView\.dailyRoute\s*\}\}/);
+  assert.match(app, /\{\{\s*homeStatusView\.dailyModifier\s*\}\}/);
   assert.match(app, /\{\{\s*homeStatusView\.dailyBest\s*\}\}/);
   assert.match(app, /:disabled="homeStatusView\.dailyStartDisabled"/);
   assert.match(app, /:aria-label="homeStatusView\.medalLabel"/);

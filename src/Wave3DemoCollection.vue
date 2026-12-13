@@ -124,7 +124,7 @@ function closePreview(): void {
     <p v-if="unlockedCount === 0" class="collection-empty" role="status">
       <span class="collection-empty-art" data-wave3-demo-art="demo-collection-empty" aria-hidden="true">
         <GarageArtworkImage :src="emptyArt"
-          :size="96" image-id="demo-collection-empty" alt="" fallback-text="" loading="eager" />
+          :size="96" image-id="demo-collection-empty" alt="" fallback-text="" />
         <span class="collection-empty-scan" aria-hidden="true"></span>
       </span>
       <span>{{ tr('Your Demo Collection is empty. Browse cosmetics and earn demo points in races to try an unlock.',

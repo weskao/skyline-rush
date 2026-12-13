@@ -159,6 +159,9 @@ test('both supported languages display the shared colour and the model names', (
   assert.deepEqual(SUPPORTED_LOCALES.map(locale => [
     t('paint.crimson', undefined, locale), t('car.roadster', undefined, locale), t('car.crimson-gt', undefined, locale),
   ]), [['Deep Crimson', 'Stratosway R2', 'Vantaire GT'], ['深紅', '天航 R2', '夜鋒 GT']]);
+  assert.deepEqual(SUPPORTED_LOCALES.map(locale => [
+    t('paint.matte-gray', undefined, locale), t('car.riftfin-t2', undefined, locale),
+  ]), [['Matte Gray', 'Riftfin T2'], ['消光灰', '裂鰭 T2']]);
 });
 
 // The browser flow only sees strings it renders; this catches stray English in every zh-TW message.
@@ -170,8 +173,8 @@ test('zh-TW catalog keeps English to the allowed brand terms', () => {
 });
 
 // Static template keys must be translated, not silently displayed as their raw identifiers.
-test('all static App.vue translation keys and mode History badges exist in both locales', () => {
-  const template = ['App.vue', 'PhotoStudio.vue', 'RaceRecovery.vue'].map(name => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8')).join('\n');
+test('static App and extracted panel keys plus mode History badges exist in both locales', () => {
+  const template = ['App.vue', 'PhotoStudio.vue', 'RaceRecovery.vue', 'TrackChooser.vue', 'ShowcaseCameraDock.vue'].map(name => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8')).join('\n');
   const keys = new Set([...template.matchAll(/data-i18n(?:-aria-label|-title)?="([\w.-]+)"/g)].map(match => match[1]));
   keys.add('mode.historyPersonalBest');
   keys.add('mode.historyGhost');

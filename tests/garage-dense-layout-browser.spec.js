@@ -69,6 +69,14 @@ for (const size of sizes) {
     const paints = page.getByRole('button', { name: 'Paints', exact: true });
     const effects = page.getByRole('button', { name: 'Effects', exact: true });
     await expect(cars).toHaveAttribute('aria-pressed', 'true');
+    const selectedEdge = button => button.evaluate(element => {
+      const pseudo = getComputedStyle(element, '::before');
+      return pseudo.content !== 'none' && pseudo.boxShadow !== 'none'
+        ? pseudo.boxShadow : getComputedStyle(element).boxShadow;
+    });
+    const unselectedEdge = await selectedEdge(paints);
+    expect(await selectedEdge(cars)).toContain('inset');
+    expect(await selectedEdge(cars)).not.toBe(unselectedEdge);
     await expect(page.locator('[data-paint="pearl"]')).toBeHidden();
     await expect(page.getByRole('button', { name: 'Missions', exact: true })).toBeInViewport();
     await expect(page.getByRole('button', { name: 'Demo Store', exact: true })).toBeInViewport();
@@ -76,9 +84,26 @@ for (const size of sizes) {
     expect(original.height).toBeGreaterThan(size.height * .4);
     if (size.width > size.height) {
       const navigation = await paints.boundingBox();
-      expect(navigation.x).toBeGreaterThan(original.x + original.width);
+      if (size.width >= 1200 && size.height >= 760) {
+        expect(navigation.y + navigation.height).toBeLessThan(original.y);
+      } else {
+        expect(navigation.x).toBeGreaterThan(original.x + original.width);
+      }
     }
     await paints.click();
+    if (size.width > size.height) {
+      const navigation = await paints.boundingBox();
+      const paintedPreview = await preview.boundingBox();
+      if (size.width >= 1200 && size.height >= 760) {
+        expect(navigation.y + navigation.height).toBeLessThan(paintedPreview.y);
+      } else {
+        expect(navigation.x).toBeGreaterThan(paintedPreview.x + paintedPreview.width);
+      }
+    }
+    await expect(paints).toHaveAttribute('aria-pressed', 'true');
+    await expect(cars).toHaveAttribute('aria-pressed', 'false');
+    expect(await selectedEdge(paints)).toContain('inset');
+    expect(await selectedEdge(paints)).not.toBe(await selectedEdge(cars));
     await expect(page.locator('[data-car="roadster"]')).toBeHidden();
     await page.locator('[data-paint="obsidian"]').click();
     await expect(page.locator('#garage-status')).toContainText(/unlocks at \d+ stars/);

@@ -7,7 +7,12 @@ for(const viewport of [{width:390,height:844},{width:844,height:390},{width:1440
     await page.locator('[data-wave3-open-store]').click();
     await page.getByRole('button',{name:'Demo Collection'}).click();
     const collection=page.locator('[data-wave3-demo-collection]');
-    const image=collection.locator('.collection-empty-art img');
+    const art=collection.locator('.collection-empty-art');
+    // The collection is below the live showroom on compact screens. Reach the
+    // artwork through the catalog scroller before checking native lazy decode.
+    await art.scrollIntoViewIfNeeded();
+    await expect(art).toBeInViewport({ratio:.95});
+    const image=art.locator('img');
     await expect(image).toHaveAttribute('src',/demo-collection-empty@3x\.webp$/);
     await expect(image).toHaveJSProperty('naturalWidth',288);
     await expect(image).toHaveJSProperty('naturalHeight',288);
@@ -27,6 +32,7 @@ test('A-05 fallback preserves empty-copy and motion accessibility',async({page})
   await page.locator('[data-wave3-open-store]').click();
   await page.getByRole('button',{name:'Demo Collection'}).click();
   const collection=page.locator('[data-wave3-demo-collection]');
+  await collection.locator('.collection-empty-art').scrollIntoViewIfNeeded();
   // A-05 intentionally ships only WebP: a failed image must keep readable copy, not request a deleted PNG.
   await expect(collection.locator('.collection-empty-art img')).toHaveCount(0);
   await expect(collection.locator('.collection-empty-art .artwork-fallback')).toBeVisible();

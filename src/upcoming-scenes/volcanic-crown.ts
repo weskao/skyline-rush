@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createScenicFlame, updateScenicFlow } from '../scenic-flame.ts';
 
 // Stage-1 HOME showroom slice only. The shared host owns the car, camera and render loop.
 type Quality = 'low' | 'medium' | 'high';
@@ -217,9 +218,8 @@ export function createUpcomingEnvironment(scene: THREE.Scene): Environment {
   const plume = new THREE.Group();
   plume.name = 'eruption-plume';
   plume.position.set(78, 46, -265);
-  const flame = new THREE.Mesh(new THREE.ConeGeometry(9, 27, 9),
-    new THREE.MeshBasicMaterial({ color: '#ff6a21', transparent: true, opacity: 0.75, depthWrite: false }));
-  flame.position.y = 12;
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(9, 48, 9), createScenicFlame());
+  flame.position.y = 1;
   plume.add(flame);
   group.add(plume);
 
@@ -341,7 +341,7 @@ export function createUpcomingEnvironment(scene: THREE.Scene): Environment {
     lavaMaterial.uniforms.uTime.value = t;
     sparkMaterial.uniforms.uTime.value = t;
     lavaLight.intensity = reducedMotion ? 8 : 8 + Math.sin(t * 0.83) * 1.4;
-    plume.scale.y = reducedMotion ? 1 : 1 + Math.sin(t * 0.38) * 0.12;
+    updateScenicFlow(flame.material, t, reducedMotion);
     sparks.visible = quality !== 'low' && !reducedMotion;
     particleGeo.setDrawRange(0, quality === 'high' ? particleCount : 18);
     smoke.visible = quality !== 'low' && !reducedMotion;

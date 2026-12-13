@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../src/GaragePanel.vue', import.meta.url), 'utf8');
-const markup = source.match(/<template>([\s\S]*?)<\/template>/)?.[1] ?? '';
+const markup = source.slice(source.indexOf('<template>'), source.lastIndexOf('</template>'));
 
 test('Garage Home consumes the full safe viewport without a capped content width', () => {
   const header = markup.match(/<header class="garage-heading">([\s\S]*?)<\/header>/)?.[1] ?? '';

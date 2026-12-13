@@ -1,4 +1,4 @@
-import { test, expect, openGarage } from './helpers/test.js';
+import { test, expect, openGarage, settled } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 
@@ -119,6 +119,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
     await openGarageSection(page, 'missions');
     const gallery = page.locator('#garage-art-source-garage-rewards-and-missions');
     await gallery.locator('summary').click();
+    // 18-02 grows ::details-content from 0: a scroll taken mid-open leaves the lazy card below the fold.
+    await settled(gallery);
     const cards = gallery.locator('.garage-badge-card');
     await expect(cards).toHaveCount(8);
     for (const card of await cards.all()) {

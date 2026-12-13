@@ -62,6 +62,10 @@ paths:
   - **No sideways reach on the wide NITRO.** It ends at the cluster's right edge, so the usual `--flame-side`
     reach overflowed `#touch-controls` by 10px (352>342, `i18n-browser.spec.js` phone race HUD). Its effect box
     has side inset 0; the centred flame and both flanks fit inside the wide button.
+  - The expanding AUTO NITRO readiness ring must also be clipped horizontally inside its effect wrapper.
+    Clip the decoration, not the real button or vertical flames. The transformed ring otherwise
+    expands the 342px grid's scrollable width; `tests/responsive-browser.spec.js` exercises the
+    shock mid-animation and verifies the real control still accepts a pointer hit.
   - HUD overlap checks that list GAS call `checkVisibility({ visibilityProperty: true })`: the hidden GAS keeps its
     cell under the wide NITRO, and a bare `checkVisibility()` reports them as overlapping.
   - Hiding is `visibility: hidden` (layout and `offsetWidth` stay). A spec that reads or presses GAS starts with

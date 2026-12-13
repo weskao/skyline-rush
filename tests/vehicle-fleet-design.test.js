@@ -73,7 +73,7 @@ test('new race/traffic models do not hardcode a manufacturer badge', () => {
 test('Roadster nose and rear fascia retain distinct curved structural pieces without added logos', () => {
   const car = makeCar(CAR_STYLES.roadster);
   assert.equal(named(car, 'Roadster sculpted front fascia').length, 1);
-  assert.equal(named(car, 'Roadster corner intake').length, 2);
+  assert.equal(named(car, 'Roadster corner intake').length, 0, 'the prototype nose has clean painted cheeks');
   assert.equal(named(car, 'Roadster curved rear fascia').length, 1);
   assert.equal(named(car, 'Roadster rear light edge').length, 1);
   assert.equal(named(car, 'Roadster triangular headlamp').length, 2);

@@ -16,7 +16,12 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
     const thruster = loadout.locator('[data-loadout-category="thruster"]');
     await expect(thruster).toHaveAttribute('data-equipped-skin', 'thruster-basic');
     await expect(thruster.locator('.artwork-img')).toHaveAttribute('src', /raster\/thruster-basic@3x\.webp$/);
-    const size = await thruster.locator('.artwork-img').evaluate(async img => {
+    // The full loadout can fill more than a phone viewport. Scroll the
+    // actual native-lazy image, not just the surrounding loadout panel.
+    const artwork = thruster.locator('.artwork-img');
+    await artwork.scrollIntoViewIfNeeded();
+    await expect(artwork).toBeInViewport({ ratio: 1 });
+    const size = await artwork.evaluate(async img => {
       await img.decode();
       const box = img.getBoundingClientRect();
       return [img.naturalWidth, img.naturalHeight, box.width, box.height];

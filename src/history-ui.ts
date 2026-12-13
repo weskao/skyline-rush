@@ -130,6 +130,7 @@ export function createHistoryView({ getData, timeString }: HistoryDependencies) 
     const points = historyTrendPoints(recent);
     updateHistoryView({
       careerSummary,
+      previewTrack: trackId,
       historyEmpty: runs.length === 0,
       trendVisible: recent.length !== 0,
       trendLabel: count('history.trend', recent.length),
@@ -154,21 +155,25 @@ export function createHistoryView({ getData, timeString }: HistoryDependencies) 
     updateHistoryView({ historyRuns });
     const today = dailyChallenge();
     const board: Array<Pick<SavedDailyRace, 'time' | 'position' | 'score'>> = dailyBoard(sessionDaily, today.id).slice(0, 5);
+    const name = trackName(today.track, getLocale());
+    const modifier = t('modifier.' + today.modifier);
     updateHistoryView({
-      dailyStatus: t('daily.status', { track: trackName(today.track, getLocale()), modifier: t('modifier.' + today.modifier) }),
+      dailyCourse: { track: today.track, name, modifier },
+      dailyStatus: t('daily.status', { track: name, modifier }),
       dailyStartDisabled: !world,
-      dailyBoard: board.length
-        ? board.map((run, i) => t('daily.line', {
-          rank: i + 1, time: timeString(run.time), position: run.position, score: Math.round(run.score),
-        })) : [t('daily.empty')],
+      dailyBoard: board.map(run => ({
+        time: timeString(run.time), finish: t('history.position', { n: run.position }),
+        style: t('daily.style', { score: Math.round(run.score) }),
+      })),
     });
     const medalAwards = Object.fromEntries(MEDALS.map(id => [
       id, sessionMedals[id] ? t('medal.awarded', { date: shortDate(sessionMedals[id]) }) : null,
     ]));
+    const awardedMedalCount = Object.values(medalAwards).filter(Boolean).length;
     updateHistoryView({
-      medalAwards,
+      medalAwards, awardedMedalCount,
       medalNotAwarded: t('medal.notAwarded'),
-      achievementStatus: t('medal.count', { n: Object.keys(sessionMedals).length }),
+      achievementStatus: t('medal.count', { n: awardedMedalCount }),
     });
   }
   // Home status: today's challenge and the medal tally sit on the start screen instead of inside History.
@@ -178,7 +183,8 @@ export function createHistoryView({ getData, timeString }: HistoryDependencies) 
     const best = dailyBoard(sessionDaily, today.id)[0];
     const medals = Object.keys(sessionMedals).length;
     updateHomeStatusView({
-      dailyRoute: `${trackName(today.track, getLocale())} · ${t(`modifier.${today.modifier}`)}`,
+      dailyRoute: trackName(today.track, getLocale()),
+      dailyModifier: t(`modifier.${today.modifier}`),
       dailyBest: best ? t('daily.best', { time: timeString(best.time), position: best.position }) : t('daily.fresh'),
       dailyStartDisabled: !world,
       medalCount: `${medals}/${MEDALS.length}`,

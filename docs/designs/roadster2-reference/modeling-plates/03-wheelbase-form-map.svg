@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1240" width="1600" height="1240" role="img"><title>TIANHANG R2 / PHOTO-REGISTERED FORM MAP</title><desc>Side: reference 14 trace   ·   Plan: inferred from 07 / 11   ·   Unscaled, wheelbase = 1.000</desc><defs><pattern id="g" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M 24 0 H 0 V 24" fill="none" stroke="#e8edf0" stroke-width="1"/></pattern></defs><rect width="1600" height="1240" fill="#fcfdfe"/><rect x="28" y="105" width="1544" height="1094" rx="8" fill="url(#g)" stroke="#cfdae3"/>
+<text x="55" y="53" fill="#283d50" font-family="DejaVu Sans, sans-serif" font-size="33" font-weight="700" text-anchor="start">TIANHANG R2 / PHOTO-REGISTERED FORM MAP</text>
+<text x="56" y="83" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">Side: reference 14 trace   ·   Plan: inferred from 07 / 11   ·   Unscaled, wheelbase = 1.000</text>
+<text x="54" y="137" fill="#283d50" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start">01   LEFT SIDE / PHOTO TRACE</text>
+<text x="54" y="533" fill="#283d50" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start">02   TOP PLAN / INFERRED WIDTHS</text>
+<path d="M184.35 157.00 L184.35 1149.00" stroke="#007c91" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 7"/>
+<text x="184.35000000000002" y="151" fill="#007c91" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle">A</text>
+<text x="184.35000000000002" y="1178" fill="#007c91" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle">A</text>
+<path d="M370.00 157.00 L370.00 1149.00" stroke="#007c91" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 7"/>
+<text x="370" y="151" fill="#007c91" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle">B</text>
+<text x="370" y="1178" fill="#007c91" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle">B</text>
+<path d="M555.65 157.00 L555.65 1149.00" stroke="#007c91" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 7"/>
+<text x="555.65" y="151" fill="#007c91" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle">C</text>
+<text x="555.65" y="1178" fill="#007c91" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle">C</text>
+<path d="M780.80 157.00 L780.80 1149.00" stroke="#007c91" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 7"/>
+<text x="780.8" y="151" fill="#007c91" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle">D</text>
+<text x="780.8" y="1178" fill="#007c91" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle">D</text>
+<path d="M1160.00 157.00 L1160.00 1149.00" stroke="#007c91" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 7"/>
+<text x="1160" y="151" fill="#007c91" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle">E</text>
+<text x="1160" y="1178" fill="#007c91" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle">E</text>
+<path d="M1318.00 157.00 L1318.00 1149.00" stroke="#007c91" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 7"/>
+<text x="1318.0" y="151" fill="#007c91" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle">F</text>
+<text x="1318.0" y="1178" fill="#007c91" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle">F</text>
+<path d="M70.00 465.00 L1530.00 465.00" stroke="#283d50" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="72" y="492" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="start">GROUND / h = 0</text>
+<path d="M 150.26 394.37 L 160.73 376.06 L 155.50 323.74 C 213.05 287.12 288.91 245.26 354.30 237.42 L 422.32 232.19 C 503.41 211.26 594.97 172.02 694.37 156.32 C 751.92 145.86 825.17 151.09 901.03 164.17 C 1037.05 179.87 1173.08 224.34 1280.33 232.19 L 1340.50 234.80 L 1327.42 300.20 L 1316.95 368.21 L 1296.03 412.68 L 1243.71 425.76 L 267.98 423.15 L 165.96 412.68 Z" stroke="#283d50" stroke-width="3.5" fill="#e7eef1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 163.34 378.68 C 218.28 389.14 291.52 399.60 377.85 396.99 L 793.77 386.52 C 929.80 378.68 1003.05 368.21 1081.52 355.13 L 1267.25 321.13 L 1324.80 287.12 L 1314.34 370.83 L 1293.41 412.68 L 1241.09 425.76 L 267.98 423.15 L 165.96 412.68 L 150.26 402.22 Z" stroke="#283d50" stroke-width="2" fill="#344650" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 430.17 232.19 C 498.18 211.26 589.74 179.87 694.37 161.56 C 772.85 151.09 869.64 164.17 969.04 179.87 C 924.57 192.95 859.17 211.26 765.00 219.11 L 576.66 240.03 Z" stroke="#283d50" stroke-width="2.4" fill="#577487" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 534.80 274.04 L 553.11 383.91 M 906.26 169.40 L 819.93 383.91 M 472.02 281.89 L 524.34 276.66 M 1280.33 310.66 L 1322.19 292.35" stroke="#283d50" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="370.000" cy="362.980" r="100.000" fill="#243341" stroke="#283d50" stroke-width="2"/>
+<circle cx="370.000" cy="362.980" r="81.000" fill="#e1e8ed" stroke="#283d50" stroke-width="2"/>
+<circle cx="370.000" cy="362.980" r="14.000" fill="#293d50" stroke="#283d50" stroke-width="2"/>
+<path d="M385.45 370.07 L439.99 395.08" stroke="#283d50" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M371.59 379.91 L377.20 439.64" stroke="#283d50" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M356.14 372.82 L307.21 407.54" stroke="#283d50" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M354.55 355.89 L300.01 330.88" stroke="#283d50" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M368.41 346.05 L362.80 286.32" stroke="#283d50" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M383.86 353.14 L432.79 318.42" stroke="#283d50" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="370.000" cy="362.980" r="3.000" fill="#19a5ba" stroke="#007c91" stroke-width="2"/>
+<text x="370.0" y="492" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="middle">FRONT AXLE / 0.000</text>
+<circle cx="1160.000" cy="368.212" r="100.000" fill="#243341" stroke="#283d50" stroke-width="2"/>
+<circle cx="1160.000" cy="368.212" r="81.000" fill="#e1e8ed" stroke="#283d50" stroke-width="2"/>
+<circle cx="1160.000" cy="368.212" r="14.000" fill="#293d50" stroke="#283d50" stroke-width="2"/>
+<path d="M1175.45 375.30 L1229.99 400.31" stroke="#283d50" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1161.59 385.14 L1167.20 444.87" stroke="#283d50" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1146.14 378.05 L1097.21 412.78" stroke="#283d50" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1144.55 361.13 L1090.01 336.11" stroke="#283d50" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1158.41 351.29 L1152.80 291.55" stroke="#283d50" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1173.86 358.37 L1222.79 323.65" stroke="#283d50" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1160.000" cy="368.212" r="3.000" fill="#19a5ba" stroke="#007c91" stroke-width="2"/>
+<text x="1160.0" y="492" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="middle">REAR AXLE / 1.000</text>
+<path d="M155.11999999999998 629.0699999999999 C159.99 623.80 148.54 609.06 184.35 597.47 C220.16 585.88 308.12 566.92 370.00 559.55 C431.88 553.23 487.18 553.23 555.65 553.23 C624.12 554.02 680.07 564.29 780.80 564.29 C881.52 563.37 1070.47 547.70 1160.00 547.70 C1249.53 549.81 1287.85 570.48 1318.00 576.93 C1348.15 583.38 1337.09 584.83 1340.91 586.41 L1340.91 1093.59 C1337.09 1095.17 1348.15 1096.62 1318.00 1103.07 C1287.85 1109.52 1249.53 1130.19 1160.00 1132.30 C1070.47 1132.30 881.52 1116.63 780.80 1115.71 C680.07 1115.71 624.12 1125.98 555.65 1126.77 C487.18 1126.77 431.88 1126.77 370.00 1120.45 C308.12 1113.08 220.16 1094.12 184.35 1082.53 C148.54 1070.94 159.99 1056.20 155.12 1050.93 Z" stroke="#007c91" stroke-width="2.9" fill="#eff6f8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M425.3 730.1899999999999 C447.02 713.20 496.40 645.53 555.65 628.28 C614.90 626.70 709.04 626.70 780.80 626.70 C852.56 629.07 923.00 636.05 986.20 642.50 C1049.40 648.95 1117.21 644.74 1160.00 665.41 C1202.79 686.08 1229.12 749.68 1242.95 766.53 L1242.9499999999998 913.47 C1229.12 930.32 1202.79 993.92 1160.00 1014.59 C1117.21 1035.26 1049.40 1031.05 986.20 1037.50 C923.00 1043.95 852.56 1050.93 780.80 1053.30 C709.04 1053.30 614.90 1053.30 555.65 1051.72 C496.40 1034.47 447.02 966.80 425.30 949.81 Z" stroke="#283d50" stroke-width="2.2" fill="#708797" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M188.29999999999998 654.35 C214.63 650.53 297.58 631.44 346.30 631.44 C395.02 639.34 458.22 690.03 480.60 701.75 L480.6 978.25 C458.22 989.97 395.02 1040.66 346.30 1048.56 C297.58 1048.56 214.63 1029.47 188.30 1025.65 Z" stroke="#007c91" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6"/>
+<path d="M1239.0 612.48 C1255.06 609.72 1319.32 598.65 1335.38 595.89 L1335.38 1084.11 C1319.32 1081.34 1255.06 1070.28 1239.00 1067.52 Z" stroke="#283d50" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M100.00 840.00 L1500.00 840.00" stroke="#007c91" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="12 7"/>
+<path d="M184.35 552.00 L184.35 1149.00" stroke="#007c91" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 8"/>
+<path d="M370.00 552.00 L370.00 1149.00" stroke="#007c91" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 8"/>
+<path d="M555.65 552.00 L555.65 1149.00" stroke="#007c91" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 8"/>
+<path d="M780.80 552.00 L780.80 1149.00" stroke="#007c91" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 8"/>
+<path d="M1160.00 552.00 L1160.00 1149.00" stroke="#007c91" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 8"/>
+<path d="M1318.00 552.00 L1318.00 1149.00" stroke="#007c91" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 8"/>
+<text x="56" y="1203" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Use side profile for proportions; cross-check all widths with approved front/rear photographs before changing the game rig.</text>
+</svg>

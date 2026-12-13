@@ -1,0 +1,129 @@
+# Dedicated same-runner A/B evidence, not a deploy or substitute for release gates.
+name: Motorsport performance A/B
+on:
+  push:
+    branches: ['feature/ui-ux-motorsport-overhaul']
+    paths:
+      - 'src/**'
+      - '.github/workflows/motorsport-performance.yml'
+      - 'tests/thermal-replay-browser.spec.js'
+      - 'tests/motorsport-browser-cost-browser.spec.js'
+      - 'scripts/thermal-compare.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: motorsport-performance-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      BASE_SHA: af2f1808b1fa71f32650074a2f9d1bb147eb443d # Stage 16 redesign, before Stage 17 optimization
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Prepare exact baseline and candidate
+        run: |
+          git fetch --depth=1 origin "$BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/motorsport-baseline" "$BASE_SHA"
+          # Identical test-only replay instrumentation on each revision; no runtime source changes.
+          cp tests/thermal-replay-browser.spec.js tests/motorsport-browser-cost-browser.spec.js "$RUNNER_TEMP/motorsport-baseline/tests/"
+          pnpm install --frozen-lockfile
+          pnpm run build
+          (cd "$RUNNER_TEMP/motorsport-baseline"; pnpm install --frozen-lockfile; pnpm run build)
+      - name: Alternate revisions for three rounds on the same runner
+        shell: bash
+        run: |
+          for round in 1 2 3; do
+            order=(baseline candidate)
+            if [[ "$round" == 2 ]]; then order=(candidate baseline); fi
+            for side in "${order[@]}"; do
+              dir="$GITHUB_WORKSPACE"
+              sha="$GITHUB_SHA"
+              if [[ "$side" == baseline ]]; then
+                dir="$RUNNER_TEMP/motorsport-baseline"
+                sha="$BASE_SHA"
+              fi
+              (cd "$dir"; MOTORSPORT_BENCH=1 GITHUB_SHA="$sha" pnpm exec playwright test tests/thermal-baseline-browser.spec.js tests/thermal-replay-browser.spec.js tests/motorsport-browser-cost-browser.spec.js --grep 'thermal scene: (home|racing)/(coast|neon|harbor-circuit)$|fixed inputs replay through the actual app simulation and chase camera twice|measure production startup, chooser navigation and browser costs' --workers=1 --retries=0 --output="$RUNNER_TEMP/motorsport-ab/$round/$side")
+            done
+          done
+      - name: Compare matched scenes and validate replay identity
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync, readdirSync, writeFileSync, appendFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          import { compareRuns, renderTable, replayWorkloadMatches } from './scripts/thermal-compare.mjs';
+          const root = join(process.env.RUNNER_TEMP, 'motorsport-ab');
+          const expected = ['coast', 'neon', 'harbor-circuit'].flatMap(track => ['home', 'racing'].map(phase => phase + '/' + track)).sort();
+          function load(round, side) {
+            const dir = join(root, String(round), side);
+            const data = readdirSync(dir, { recursive: true }).filter(name => /render-performance-thermal-.*\.json$/.test(name))
+              .map(name => JSON.parse(readFileSync(join(dir, name), 'utf8')));
+            const sha = side === 'baseline' ? process.env.BASE_SHA : process.env.GITHUB_SHA;
+            assert(data.every(record => record.sha === sha && record.source === 'ci-software-webgl'));
+            const records = data.filter(record => record.harness === 'fixed-step-scene-probe');
+            assert.deepEqual(records.map(record => record.scenario + '/' + record.track).sort(), expected);
+            const replays = data.filter(record => record.harness === 'actual-app-fixed-tick-replay');
+            assert.equal(replays.length, 1);
+            assert.equal(replays[0].seed, 12345);
+            const costs = readdirSync(dir, { recursive: true }).filter(name => name.endsWith('/browser-cost.json'));
+            assert.equal(costs.length, 1);
+            const browser = JSON.parse(readFileSync(join(dir, costs[0]), 'utf8'));
+            assert.equal(browser.sha, sha);
+            return { browser, scene: { harness: 'fixed-step-scene-probe', frames: 32, width: 1440, height: 900, dpr: 0.25, source: 'ci-software-webgl', records }, replay: replays[0] };
+          }
+          const sections = ['# Same-runner Linux WebGL evidence', 'The renderer below is reported by Chromium. Physical release devices are checked separately. Chooser frame callbacks are scheduling landmarks, not proof of presentation.'];
+          const display = value => Number.isFinite(value) ? value.toFixed(2) : 'not observed';
+          for (let round = 1; round <= 3; round++) {
+            const a = load(round, 'baseline'), b = load(round, 'candidate');
+            assert.deepEqual(a.browser.settings, b.browser.settings);
+            const result = compareRuns(a.scene, b.scene);
+            assert.equal(result.skipped.length, 0, result.skipped.join('; '));
+            assert.equal(result.rows.filter(row => row.metric === 'drawCalls').length, expected.length);
+            const unequalLoad = new Set(result.rows.filter(row => ['drawCalls', 'triangles'].includes(row.metric) && row.before !== row.after).map(row => row.scenario));
+            const timed = result.rows.filter(row => !unequalLoad.has(row.scenario) ||
+              ['drawCalls', 'triangles', 'geometries', 'textures', 'shaderPrograms'].includes(row.metric));
+            sections.push('## Round ' + round, 'Chromium renderer: ' + (a.browser.settings.gpuRenderer ?? 'unavailable'),
+              renderTable({ ...result, rows: timed }));
+            if (unequalLoad.size) sections.push('Timing omitted for unequal terminal renderer workloads: ' + [...unequalLoad].join(', '));
+            sections.push('| Browser metric | Before | After |\n| --- | ---: | ---: |\n' +
+              Object.entries(a.browser).filter(([metric, value]) => Number.isFinite(value) || Number.isFinite(b.browser[metric]) || metric.startsWith('chooser')).map(([metric, value]) =>
+                '| ' + metric + ' | ' + display(value) + ' | ' + display(b.browser[metric]) + ' |').join('\n'));
+            for (const name of ['first', 'second']) {
+              const x = a.replay[name], y = b.replay[name];
+              assert.deepEqual(x.inputs, y.inputs);
+              assert.deepEqual(x.simulation, y.simulation);
+              assert.equal(x.ticks, y.ticks);
+              assert.equal(x.ticks, 180);
+              for (let i = 0; i < x.camera.length; i++) {
+                const c = x.camera[i], d = y.camera[i];
+                assert(Math.hypot(...c.position.map((v, j) => v - d.position[j])) < 0.5);
+                assert(Math.abs(c.fov - d.fov) < 0.5);
+                assert(Math.abs(c.quaternion.reduce((sum, v, j) => sum + v * d.quaternion[j], 0)) > 0.999);
+              }
+              const before = x.diagnostics.reports['racing/coast'], after = y.diagnostics.reports['racing/coast'];
+              const matched = replayWorkloadMatches(x, y);
+              sections.push('Replay ' + name + ': ' + (matched ? 'matched frame count, terminal draw calls, triangles and config' : 'unmatched workload, do not compare timing') +
+                '; terminal draw calls ' + before.load.drawCalls + ' → ' + after.load.drawCalls +
+                ', triangles ' + before.load.triangles + ' → ' + after.load.triangles +
+                '; GPU ' + x.diagnostics.gpuStatus + ' / ' + y.diagnostics.gpuStatus + '; raw diagnostics attached.');
+            }
+          }
+          const markdown = sections.join('\n\n') + '\n';
+          writeFileSync(join(root, 'comparison.md'), markdown);
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
+          NODE
+      - name: Preserve evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: motorsport-ab-${{ github.sha }}
+          path: ${{ runner.temp }}/motorsport-ab/
+          if-no-files-found: warn

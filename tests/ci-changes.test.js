@@ -20,7 +20,8 @@ test('docs and media outside shipped paths skip the suites', () => {
 test('code, config, shipped assets, test inputs and empty retriggers run the suites', () => {
   for (const path of ['src/App.vue', 'src/assets/logo.png', 'public/whats-new/0.26.0/a.webp', 'public/og-image.jpeg',
     'tests/fixtures/a.txt', 'scripts/notes.md', '.github/workflows/ci.yml', 'package.json', 'index.html',
-    'docs/Makefile', 'docs/garage-release-policy.md']) {
+    'docs/Makefile', 'docs/garage-release-policy.md', 'docs/cinematics/storyboards/README.md',
+    'docs/cinematics/storyboards/01-awakening.png']) {
     assert.equal(docOnly(path), false, path);
     assert.equal(needsCi(['README.md', path]), true, path);
   }
@@ -59,4 +60,13 @@ test('every suite waits on the change check; history and release checks never sk
     const lines = gate.slice(gate.indexOf(step)).split('\n').slice(0, 3).join('\n');
     assert.match(lines, /needs\.changes\.outputs\.code == 'true'/, `${step} needs the browser evidence`);
   }
+});
+
+test('the unit checkout fetches the versioned Riftfin master before verifying its checksum', () => {
+  const unit = job('unit-tests');
+  const checkout = unit.indexOf('uses: actions/checkout@v4');
+  const hydrate = unit.indexOf('git lfs pull --include="assets-src/cars/riftfin-t2/riftfin-t2.blend" --exclude=""');
+  const verify = unit.indexOf('run: pnpm test');
+  assert.ok(checkout >= 0 && checkout < hydrate && hydrate < verify,
+    'fetch the small checked master before testing, without pulling the large Tripo source');
 });

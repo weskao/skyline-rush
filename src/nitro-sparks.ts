@@ -2,7 +2,7 @@
 // what to emit; `effects.js` draws them in its particle pool (no mesh, material or draw call of their own).
 import { skinVfxPalette } from '#garage-skin-palette';
 import type { SkinCategory, SkinId } from './garage-skin-catalog.ts';
-import { REAR_PORTS } from './aero-vfx.js';
+import { REAR_PORTS, type RearPort } from './rear-ports.ts';
 import { gold } from './effects-palette.ts';
 import { NITRO_CHAIN_LIFT } from './vfx-settings.ts';
 import type { VfxQuality } from './vfx-settings.ts';
@@ -28,16 +28,16 @@ export const createSparkBatch = (): SparkBatch => ({ count: 0, carry: 0, port: 0
  * Comfortable. `chain`: charges spent in the burst (car.nitroBurst); it makes sparks faster, so they reach further, and nothing else.
  */
 export function nitroSparks(out: SparkBatch, power: number, quality: VfxQuality, dt: number, calm: boolean,
-  chain = 1, random: () => number = Math.random): SparkBatch {
+  chain = 1, random: () => number = Math.random, ports: readonly RearPort[] = REAR_PORTS): SparkBatch {
   out.count = 0;
   if (calm || !(power > 0)) { out.carry = 0; return out; }
   out.carry = Math.min(SPARKS_PER_FRAME, out.carry + Math.max(0, dt) * SPARK_RATE[quality] * Math.min(1, power));
   const lift = NITRO_CHAIN_LIFT[Math.max(0, Math.min(NITRO_CHAIN_LIFT.length, Math.round(chain)) - 1)]!;
   for (; out.carry >= 1; out.carry--) {
     const spark = out.sparks[out.count++]!;
-    spark.port = out.port; out.port = (out.port + 1) % REAR_PORTS.length;
+    spark.port = out.port % ports.length; out.port = (spark.port + 1) % ports.length; // the car's own ports (rear-ports.ts)
     // Each port throws to its own side: the jets are additive and wash out a spark that stays inside them.
-    spark.side = Math.sign(REAR_PORTS[spark.port]!.position[0]!) * (2 + random() * 2.5);
+    spark.side = Math.sign(ports[spark.port]!.position[0]!) * (2 + random() * 2.5);
     // Slow in the car's frame: the NITRO chase eye is under 4 m behind the nozzles, and a faster spark passes the lens.
     spark.up = 1 + random() * 1.5; // with SPARK_GRAVITY it never drops below its port, where the frame ends
     spark.back = (2.4 + random() * 1.2) * lift;
@@ -56,7 +56,7 @@ export function sparkColor(ids: Partial<Record<SkinCategory, SkinId>> = {}): Rgb
 }
 
 type Node = { matrixWorld: { elements: ArrayLike<number> }; updateWorldMatrix(parents: boolean, children: boolean): void;
-  getObjectByName(name: string): Node | undefined };
+  getObjectByName(name: string): Node | undefined; userData?: { ports?: readonly RearPort[] } };
 type Burning = { nitroTime: number; nitroBurst?: number; speed: number };
 type Emit = (x: number, y: number, distance: number, vx: number, vy: number, forward: number, size: number, life: number,
   color: Rgb, gravity: number, kind: number, opacity: number) => void;
@@ -70,12 +70,14 @@ export function createNitroSparks(emit: Emit, random: () => number = Math.random
     /** Call while racing with VFX on. `heading`: the road's, in radians; `center`/`originZ`: the pool's floating origin. */
     update(pose: Node | undefined, car: Burning, heading: number, center: number, originZ: number, dt: number,
       quality: VfxQuality, calm: boolean): void {
-      if (!pose || !nitroSparks(batch, car.nitroTime > 0 ? 1 : 0, quality, dt, calm, car.nitroBurst, random).count) return;
+      if (!pose) return;
       if (host !== pose) { host = pose; rear = pose.getObjectByName('Rear ports') ?? pose; } // looked up once per car
+      const ports = rear!.userData?.ports ?? REAR_PORTS; // aero-vfx.js keeps the shown car's ports on the group
+      if (!nitroSparks(batch, car.nitroTime > 0 ? 1 : 0, quality, dt, calm, car.nitroBurst, random, ports).count) return;
       rear!.updateWorldMatrix(true, false);
       const m = rear!.matrixWorld.elements, carX = Math.sin(heading) * car.speed, carForward = Math.cos(heading) * car.speed;
       for (let i = 0; i < batch.count; i++) {
-        const spark = batch.sparks[i]!, port = REAR_PORTS[spark.port]!.position, x = port[0]!, y = port[1]!, z = port[2]!;
+        const spark = batch.sparks[i]!, port = ports[spark.port]!.position, x = port[0]!, y = port[1]!, z = port[2]!;
         const vx = m[0]! * spark.side + m[4]! * spark.up + m[8]! * spark.back + carX;
         const vy = m[1]! * spark.side + m[5]! * spark.up + m[9]! * spark.back;
         const forward = carForward - (m[2]! * spark.side + m[6]! * spark.up + m[10]! * spark.back);

@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
+import { readWave3DemoCheckpoint, encodeWave3DemoCheckpoint } from '../src/wave3-demo-storage.ts';
+
+test('one real Demo Coin purchase unlocks the rim for any car, but equips are independent', () => {
+  const now = () => 1_800_000_000_000;
+  const demo = createWave3LocalDemo({ now });
+  const rim = 'rim-fork-6';
+  assert.equal(demo.redeemPreview(rim).status, 'insufficient-demo-coins');
+  const start = demo.getCheckpoint();
+  assert.ok(demo.restoreCheckpoint({ ...start, snapshot: {
+    ...start.snapshot, demoEconomy: { coins: 700, diamonds: 20, firstFinishes: [] },
+  } }));
+  const cost = demo.redeemPreview(rim);
+  assert.equal(cost.status, 'completed');
+  assert.equal(cost.deltaDemoCoins, -260);
+  assert.equal(cost.deltaDemoPoints, 0);
+  assert.equal(cost.deltaDemoDiamonds, 0);
+  assert.equal(demo.redeemPreview(rim).status, 'duplicate');
+  assert.equal(demo.equipPreview(rim).status, 'invalid', 'rims do not replace the singleton VFX slot');
+  assert.equal(demo.equipWheelRim('roadster', 'rim-slot-8').status, 'ineligible');
+  assert.equal(demo.equipWheelRim('roadster', rim).status, 'completed');
+  assert.equal(demo.equipWheelRim('riftfin-t2', rim).status, 'completed');
+  assert.equal(demo.equipWheelRim('crimson-gt', rim).status, 'completed');
+  assert.equal(demo.equipWheelRim('cyan-widebody-gt', rim).status, 'completed');
+  assert.equal(demo.equipWheelRim('crimson-gt', 'factory').status, 'completed');
+  const raw = encodeWave3DemoCheckpoint(demo.getCheckpoint(), now());
+  const next = createWave3LocalDemo({ now });
+  assert.ok(next.restoreCheckpoint(readWave3DemoCheckpoint(raw, 'guest', now()).checkpoint));
+  assert.deepEqual(next.getSnapshot().equippedWheelRims, { roadster: rim, 'riftfin-t2': rim, 'cyan-widebody-gt': rim });
+  assert.equal(next.getSnapshot().demoEconomy.coins, 440);
+  assert.equal(next.setAccount('another-user').equippedWheelRims, undefined);
+  assert.equal(demo.resetDemo().equippedWheelRims, undefined);
+});
+
+import { readFile } from 'node:fs/promises';
+import { Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { CARS } from '../src/car-catalog.ts';
+import { WHEEL_RIMS } from '../src/wheel-rim-catalog.ts';
+import { createRimFitter } from '../src/wheel-rim-fit.ts';
+import { readWheelGlb } from './helpers/wheel-rim-glb.js';
+
+test('Traditional Chinese wheel shop explains shared ownership without a fixed car count', async () => {
+  const panel = await readFile(new URL('../src/GarageWheelRims.vue', import.meta.url), 'utf8');
+  assert.ok(panel.includes('使用試玩金幣購買一次，每台車可各自套用。'));
+});
+
+const corners = ['fl', 'fr', 'rl', 'rr'];
+const read = path => readWheelGlb(new URL('../public/' + path, import.meta.url));
+test('each shipped Three.js rim is a single draw, under the shared budget, with a matching 3× thumbnail', async () => {
+  const finishes = new Set();
+  for (const { file } of WHEEL_RIMS) {
+    const { scene, parser } = await read(`models/wheel-rims/${file}.glb`);
+    assert.equal(parser.json.meshes.length, 1);
+    const [primitive] = parser.json.meshes[0].primitives;
+    assert.equal(parser.json.meshes[0].primitives.length, 1);
+    assert.ok(primitive.attributes.COLOR_0 >= 0);
+    const rim = scene.getObjectByName('rim_finish');
+    assert.ok(rim.geometry.index.count / 3 <= 2500);
+    assert.ok(rim.material.emissive.getHex() === 0);
+    assert.equal(rim.material.map, null);
+    assert.ok(rim.material.roughness >= .27 && rim.material.roughness <= .56);
+    assert.ok(rim.material.metalness >= .5 && rim.material.metalness <= .8);
+    const finish = rim.material.roughness.toFixed(2) + ':' + rim.material.metalness.toFixed(2);
+    assert.ok(!finishes.has(finish), file + ' has its own metal finish');
+    finishes.add(finish);
+    assert.equal(parser.json.extensionsUsed?.includes('KHR_materials_clearcoat') ?? false, false);
+    assert.equal(parser.json.textures, undefined);
+    const image = await readFile(new URL(`../public/feature-assets/wheel-rims/${file}.webp`, import.meta.url));
+    assert.equal(image.subarray(8, 12).toString(), 'WEBP');
+    assert.ok(image.length < 12_000);
+  }
+});
+
+for (const [car, { model }] of Object.entries(CARS)) {
+  test(`${car}: all five GLBs fit four real spin pivots, high and low, and factory restores intact`, async () => {
+    const { mount, dispose } = createRimFitter();
+    try {
+      for (const lod of ['', '-low']) {
+        const { scene } = await read(`models/cars/${model}/${model}${lod}.glb`);
+        const isCyan = car === 'cyan-widebody-gt';
+        const factory = corners.map(c => scene.getObjectByName(isCyan ? `${c}_tire` : `wheel_${c}_${car === 'riftfin-t2' ? 'wheel' : 'tire'}`));
+        const cyanRims = isCyan ? corners.flatMap(c => [scene.getObjectByName(`wheel_${c}_spin_cyan_gt_rim`), scene.getObjectByName(`${c}_rim_cyan`)]) : [];
+        const factoryRims = factory.map(node => node.isGroup
+          ? node.children.find(mesh => mesh.material.name === 'riftfin_rim') : undefined);
+        const tyres = factory.map((node, i) => factoryRims[i]
+          ? node.children.find(mesh => mesh.material.name === 'riftfin_tyre') : node);
+        const positions = tyres.map(t => t.geometry.attributes.position.array.slice());
+        const original = tyres.map(t => t.geometry);
+        for (const { file } of WHEEL_RIMS) {
+          const { scene: asset } = await read(`models/wheel-rims/${file}.glb`);
+          const template = asset.getObjectByName('rim_finish');
+          const undo = mount(scene, car, template);
+          assert.ok(undo, 'all four attachments matched contract');
+          try {
+            const all = corners.map(c => scene.getObjectByName(`wheel_${c}_spin`).getObjectByName('custom_wheel_rim'));
+            for (const [i, rim] of all.entries()) {
+              assert.equal(rim.geometry, template.geometry);
+              assert.equal(rim.material, template.material);
+              assert.equal(rim.parent.name, `wheel_${corners[i]}_spin`);
+              assert.equal(tyres[i].visible, true);
+              assert.deepEqual(tyres[i].geometry.attributes.position.array, positions[i]);
+              if (factoryRims[i]) {
+                assert.equal(factoryRims[i].visible, false);
+                assert.equal(tyres[i].geometry, original[i]);
+              } else if (car === 'riftfin-t2') assert.ok(tyres[i].geometry.index.count < original[i].index.count);
+              if (isCyan) {
+                assert.ok(cyanRims.every(piece => !piece.visible));
+                assert.equal(tyres[i].geometry, original[i]);
+                assert.equal(scene.getObjectByName(`${corners[i]}_caliper`).visible, true);
+                assert.equal(scene.getObjectByName(`${corners[i]}_disc`).visible, true);
+                // New face stays within the authored lip and inside the wheel envelope on both sides.
+                rim.updateMatrix();
+                const pos = rim.geometry.getAttribute('position'), point = new Vector3();
+                let x = -Infinity, radial = 0;
+                for (let j = 0; j < pos.count; j++) {
+                  point.fromBufferAttribute(pos, j).applyMatrix4(rim.matrix);
+                  x = Math.max(x, Math.abs(point.x));
+                  radial = Math.max(radial, Math.hypot(point.y, point.z));
+                }
+                assert.ok(x > .15 && x <= .171, `flush wheel face: ${x}`);
+                assert.ok(radial > .31 && radial <= .323, `fits the authored outer lip: ${radial}`);
+              }
+              if (car === 'crimson-gt') {
+                assert.equal(scene.getObjectByName(`wheel_${corners[i]}_caliper`).visible, true);
+                assert.equal(scene.getObjectByName(`wheel_${corners[i]}_disc`).visible, true);
+              }
+            }
+            scene.updateMatrixWorld(true);
+            const right = all[1], left = all[0];
+            const p = new Vector3(.31, .2, .07);
+            const rightDelta = right.localToWorld(p.clone()).sub(right.parent.getWorldPosition(new Vector3()));
+            const leftDelta = left.localToWorld(p.clone()).sub(left.parent.getWorldPosition(new Vector3()));
+            assert.ok(rightDelta.distanceTo(new Vector3(-leftDelta.x, leftDelta.y, leftDelta.z)) < 1e-5);
+          } finally { undo(); }
+          assert.deepEqual(tyres.map(t => t.geometry), original);
+          assert.ok(factoryRims.every(rim => !rim || rim.visible));
+          assert.ok(cyanRims.every(rim => rim.visible));
+          assert.equal(scene.getObjectByName('custom_wheel_rim'), undefined);
+        }
+      }
+    } finally { dispose(); }
+  });
+}
+
+test('Riftfin split primitives replace only four factory rims, preserving tyres and original visibility', async () => {
+  const { scene } = await read('models/cars/riftfin-t2/riftfin-t2.glb');
+  const { scene: asset } = await read('models/wheel-rims/arc-3.glb');
+  const template = asset.getObjectByName('rim_finish');
+  const pairs = corners.map(corner => {
+    const stem = `wheel_${corner}`;
+    const previous = scene.getObjectByName(`${stem}_wheel`);
+    const geometry = previous.isMesh ? previous.geometry : previous.children[0].geometry;
+    const group = new Group();
+    group.name = previous.name;
+    const tyre = new Mesh(geometry, new MeshStandardMaterial({ name: 'riftfin_tyre' }));
+    const rim = new Mesh(geometry, new MeshStandardMaterial({ name: 'riftfin_rim' }));
+    previous.parent.add(group.add(tyre, rim));
+    previous.removeFromParent();
+    return { tyre, rim };
+  });
+  pairs[0].rim.visible = false;
+  const fitter = createRimFitter();
+  try {
+    const undo = fitter.mount(scene, 'riftfin-t2', template);
+    assert.ok(undo);
+    assert.ok(pairs.every(({ tyre, rim }) => tyre.visible && !rim.visible));
+    assert.equal(corners.filter(c => scene.getObjectByName(`wheel_${c}_spin`)
+      .getObjectByName('custom_wheel_rim')?.geometry === template.geometry).length, 4);
+    undo();
+    assert.deepEqual(pairs.map(({ rim }) => rim.visible), [false, true, true, true]);
+    assert.ok(pairs.every(({ tyre }) => tyre.visible));
+    pairs[3].rim.material.name = 'unknown';
+    assert.equal(fitter.mount(scene, 'riftfin-t2', template), null, 'reject an unrecognized fourth wheel before mutating any wheel');
+    assert.deepEqual(pairs.map(({ rim }) => rim.visible), [false, true, true, true]);
+    assert.equal(scene.getObjectByName('custom_wheel_rim'), undefined);
+  } finally { fitter.dispose(); }
+});

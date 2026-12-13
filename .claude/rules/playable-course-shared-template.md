@@ -103,7 +103,8 @@ reuse or transpose another course's loop.
   one coherent state; only the map-owned visuals change. Return to a classic
   track must restore its original Start/Locked behavior.
 - Preserve the existing `#world` renderer, `#track-swipe` dock,
-  `#showcase-camera-dock`, `SHOWCASE_VIEWS`, and 50-degree FOV.
+  `#showcase-camera-dock` and `SHOWCASE_VIEWS`; the Drive view opens on the shared
+  42-degree front three-quarter hero (`.claude/rules/track-showcase.md`).
   The default hero camera is calibrated in the local route tangent/right/up
   basis, not fixed global axes or a track-specific CSS workaround.
 
