@@ -10,6 +10,7 @@ import { batchStaticChunk } from './world-tour-batching.ts';
 interface SceneryKit {
   build(id: string, kind: string, size?:number, detailedStaticProp?:boolean): Object3D;
   terrain(id: string, chunk: number, low?: boolean, endless?: boolean, streets?: string | null): Object3D | null;
+  warmCoastalRetaining?(earth:Object3D):void;
 }
 interface TunnelKit {
   buildChunk(id: string, chunk: number, sections: { type: string; from: number; to: number }[]): Object3D;
@@ -26,7 +27,10 @@ export function buildShaderRack(id: string, kit: SceneryKit, tunnelKit: TunnelKi
   const build=(kind:string)=>kit.build(id,kind,1,id==='cosmic'&&(kind==='habitat'||kind==='solar-panel'));
   for (const kind of kinds) for (let i = 0; i < 3; i++) sample.add(build(kind));
   const earth = kit.terrain(id, 0);
-  if (earth) sample.add(earth);
+  if (earth) {
+    if(id==='coastal')kit.warmCoastalRetaining?.(earth);
+    sample.add(earth);
+  }
   const streets = id === 'tokyo' && kit.terrain(id, 0, false, false, 'medium');
   if (streets) sample.add(streets);
   const marks = id === 'tokyo' && decals && tokyoRoadDecalMesh(decals, 0, SCENERY_CHUNK_METRES * 4); // the chunk meshes' program

@@ -1,3 +1,4 @@
+import { warmCoastalRetainingFace } from './coastal-retaining-look.ts';
 import { packTourTerrainBanks } from './tour-terrain-bank-pack.ts';
 import { buildPooledCoastalSeaWall } from './coastal-seawall.ts';
 import { prepareCoastalTerrainBank, stylePackedCoastalTerrain } from './coastal-cliff-relief.ts';
@@ -387,5 +388,6 @@ export function createSceneryKit() {
     if(packed&&trackId==='alpine'&&!low&&finiteDetails)return styleAlpineGraniteBatch(terrain,materials);
     return packed&&trackId==='coastal'&&!low?stylePackedCoastalTerrain(terrain,materials,start,end,strips+1,finiteDetails,coastalBreeze):terrain;
   }
-  return { build,place,terrain,material,coastalBreeze,dispose(){taipeiProps.dispose();dispose();} };
+  return { build,place,terrain,material,coastalBreeze,
+    warmCoastalRetaining:earth=>warmCoastalRetainingFace(earth,material('#ffffff',false,true,true),materials),dispose(){taipeiProps.dispose();dispose();} };
 }

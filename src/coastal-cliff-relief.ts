@@ -1,3 +1,4 @@
+import { dressCoastalRetainingFace } from './coastal-retaining-look.ts';
 import { appendCoastalBayBluff, COASTAL_BAY_BLUFF_FROM, COASTAL_BAY_BLUFF_TO } from './coastal-bay-bluff.ts';
 import { coastalWindwardLedges } from './coastal-windward-ledges.ts';
 import { coastalInlandWall } from './coastal-retaining-wall.ts';
@@ -51,6 +52,7 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
     if(bayCliff)appendCoastalBayBluff(cliff,start,end,rows);
     return root;
   }
+  if(finiteDetails&&dressCoastalRetainingFace(cliff,materials,start,end,rows))return root;
   const cape=finiteDetails && start<CAPE_TO && end>CAPE_FROM;
   const headland=start<4700 && end>2900;
   if(!cape&&!headland)return root;
