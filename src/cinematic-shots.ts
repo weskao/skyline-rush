@@ -63,7 +63,9 @@ export const OPENING = [
   { ...shot('01-awakening', 1200, pose([2.2, .66, 3.96], [.49, .66, 2.514], 30), lampEnd, 'out'), ...studioFit },
   // Glide away from the lamp early enough to hold the full wheel before the pullback.
   { ...shot('02-wheel-detail', 1200, lampEnd, wheelEnd, 'settle'), ...studioFit },
-  { ...shot('03-vehicle-reveal', 1200, wheelEnd, studioHero, 'out'), ...studioFit, via: pose([5.9, 1.25, 6.25], [0, .6, 0], 41) },
+  // One pullback into the hero pose. An exterior waypoint made the camera
+  // fall back past the portrait, then push in before the orbit.
+  { ...shot('03-vehicle-reveal', 1200, wheelEnd, studioHero, 'out'), ...studioFit, via: pose([4.98, 1.35, 5.45], [0, .62, 0], 38.5) },
   // The orbit turns the body through the key light (the paint beat) and settles low on the lit rear quarter.
   { ...shot('04-orbital-camera', 2000, studioHero, rearQuarter), ...studioFit, via: pose([7.5, 2.5, -.97], [0, .55, .12], 43) },
   // Act 2, speed. A match cut on the rear quarter: the car pulls away and the camera rises into the establishing wide.
