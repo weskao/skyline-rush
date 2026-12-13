@@ -62,7 +62,11 @@ const FINISH_FOOTINGS = [
   [9417,-44,6.045,16], [9472,44,9.402,18], [9523,44,5.2,15], [9587,-39,7.382,23],
   [9808,-44,4.298,15], [9859,-44,7.819,18], [9910,-44,9.968,21], [9931,44,3.11,18],
 ] as const;
-export const AURORA_FIR_COMPANIONS = [...GROVE_FOOTINGS,...LAKESHORE_FOOTINGS,...FINISH_FOOTINGS].map(([station,lane,foot,height]) => ({
+// Last in the stream list, so the cheaper tier keeps its existing alternating companions.
+const NEAR_BEND_FOOTINGS = [
+  [3330,-35,3.098,18], [3671,-37,2.872,20], [3736,38,5.133,21],
+] as const;
+export const AURORA_FIR_COMPANIONS = [...GROVE_FOOTINGS,...LAKESHORE_FOOTINGS,...FINISH_FOOTINGS,...NEAR_BEND_FOOTINGS].map(([station,lane,foot,height]) => ({
   station,lane,seat:foot+.96,height,radius:height*.21,trunkHeight:Math.max(4.4,height*.26),trunkWidth:.95+height*.047,
 }));
 export type AuroraFirCompanion = typeof AURORA_FIR_COMPANIONS[number];

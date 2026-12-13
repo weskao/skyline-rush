@@ -127,7 +127,7 @@ test('the S-bend companions root on the snow shelf without adding any forest or 
   const record=(slot)=>layers.slice(0,3).map(mesh=>{mesh.getMatrixAt(slot,m);return [...m.elements]});
   try{
     kit.update('aurora',route,2100,'high',true);
-    assert.deepEqual(counts(),[50,50,50,24],'four new back-row trees extend only the three existing forest batches');
+    assert.deepEqual(counts(),[51,51,51,24],'the closer fir extends only the existing forest batches');
     const matrices=anchors.map(([station,lane],i)=>{
       const [canopy,trunk,snow]=record(24+i);
       assert.deepEqual(canopy,snow,'snow sits on the corresponding needles');

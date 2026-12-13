@@ -164,3 +164,33 @@ test('late switchback firs occupy the existing snowy ridges and never widen the 
     assert.deepEqual(layers.map(l=>l.count),[24,24,24,24]);
   }finally{terrain.dispose();kit.dispose();}
 });
+
+test('three near-bend firs use opaque snow footings and the existing instanced forest',()=>{
+ const route=classicRoadRoute('aurora'),scene=new Scene(),terrain=createAuroraEscarpment(scene);
+ const kit=createClassicTrackScenery(scene),matrix=new Matrix4();
+ try{
+  const added=[3330,3671,3736];
+  const all=auroraFirCompanions(2880,4260,'high');
+  assert.deepEqual(all.filter(t=>added.includes(t.station)).map(t=>[t.station,t.lane]),[[3330,-35],[3671,-37],[3736,38]]);
+  assert.deepEqual(auroraFirCompanions(2880,4260,'low'),[]);
+  assert.deepEqual(auroraFirCompanions(2880,3780,'medium').filter(t=>added.includes(t.station)).map(t=>t.station),[3671]);
+  kit.update('aurora',route,3000,'high',true);
+  const pieces=kit.groups.aurora.children;
+  assert.deepEqual(pieces.map(p=>p.count),[24+all.length,24+all.length,24+all.length,24]);
+  for(const t of all.filter(t=>added.includes(t.station))){
+   const {station,lane,trunkWidth,trunkHeight}=t;
+   assert.ok(Math.abs(lane)-t.radius>=29,'the branches remain beyond the road and signs');
+   terrain.update(route,station,'high'); scene.updateMatrixWorld(true);
+   const cliff=scene.getObjectByName('Aurora snow-layered escarpment'),[ox,oz]=route.point(station);
+   pieces[1].getMatrixAt(24+all.indexOf(t),matrix);
+   const p=new Vector3().setFromMatrixPosition(matrix);
+   const seat=p.y-route.elevation(station)-trunkHeight/2;
+   for(let sample=0;sample<17;sample++){
+    const radial=sample===16?0:.23*trunkWidth,theta=sample*Math.PI/8;
+    const ray=new Raycaster(new Vector3(p.x-ox+radial*Math.cos(theta),85,p.z-oz+radial*Math.sin(theta)),new Vector3(0,-1,0));
+    const hit=ray.intersectObject(cliff,false)[0];
+    assert.ok(hit&&hit.point.y-seat>=.1&&hit.point.y-seat<1.26,`the root at ${station} m sits securely on the snow shelf`);
+   }
+  }
+ }finally{terrain.dispose();kit.dispose();}
+});
