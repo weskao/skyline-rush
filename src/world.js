@@ -5,7 +5,7 @@ import { createHomeShowroom } from './home-showroom.js';
 import { createTaipeiDusk } from './taipei-boulevard-dusk.ts';
 import { createClassicCliffs } from './classic-cliffs.ts';
 import { updateAuroraIce } from './aurora-lakeshore-ice.ts';
-import { updateSkyline, shadeSkylinePool, SKYLINE_TRIM } from './skyline-scenery.ts'; import { onNeonRoof, neonRoofVisualAltitude } from './neon-roof.ts';
+import { updateSkyline, shadeSkylinePool, SKYLINE_TRIM } from './skyline-scenery.ts'; import { neonRoofVisualAltitude } from './neon-roof.ts'; import { onRoof } from './vehicle-roof.ts';
 import * as THREE from 'three';
 import { normalizePhotoView, preserveCameraView } from './world-photo-view.ts';
 import { capturePhoto } from './photo-capture.ts';
@@ -316,7 +316,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const homeShowroom = createHomeShowroom(scene, camera, player, [ambient, sunlight], canvas);
   function updateCar(mesh, car, distance, center, time, dt, isPlayer = false, input = {}, pose = car, graphTravel = undefined) {
     const graphView = lastRace?.course && isCourseRuntime(trackId) ? graphCarVisual(lastRace.course, isPlayer ? 'YOU' : car.id, courseOriginPoint, graphTravel) : null;
-    const relative = graphView ? graphView.separation : physicalGap(trackId, distance, pose.distance), rooftop = isPlayer && onNeonRoof(lastRace, car);
+    const relative = graphView ? graphView.separation : physicalGap(trackId, distance, pose.distance), rooftop = isPlayer && onRoof(lastRace, car);
     const pastLine = !endlessActive && pose.distance > lastRace.length;
     const onRunout = pastLine && (car.finishTime != null || (isPlayer && lastRace.phase === 'finished') || (trackId === 'tokyo' && lastRace.traffic.includes(car)));
     const offRoad = car.finishTime == null && (graphView?.finished || (pastLine && !onRunout && trackId !== CIRCUIT_ID && (trackId === 'spiral' || framedRoad(trackId))));
@@ -612,7 +612,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       }
       const { roadDistance, altitude: lift, span } = player.userData; // Classic: equals player.position.y; banked/sloped roads: height above the road
       if (classicRoute.elevation || trackId === 'spiral' || framedRoad(trackId, endlessActive)) placeGroundShadow(shadow, graphCentre ? (player.userData.graphRoadFrame ?? race.course.cars.get('YOU').pose) : trackId === 'spiral' ? skyFrame(roadDistance) : trackFrame(trackId, roadDistance, span, car.tokyoShortcut), player.position, lift);
-      else { shadow.position.set(player.position.x, onNeonRoof(race, car) && !preview ? visualCar.altitude + .03 : .03, player.position.z); shadow.rotation.set(-Math.PI / 2, 0, 0); }
+      else { shadow.position.set(player.position.x, onRoof(race, car) && !preview ? visualCar.altitude + .03 : .03, player.position.z); shadow.rotation.set(-Math.PI / 2, 0, 0); }
       updateContactShadow(lift, visual.quality, !recovery || recovery.reseated);
       const graphFinish = graphCentre ? graphFinishVisual(race.course, courseOriginPoint) : null;
       if (trackId === 'spiral' || framedRoad(trackId, endlessActive)) {

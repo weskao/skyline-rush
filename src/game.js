@@ -1,6 +1,6 @@
 import { advanceTokyoCar } from './tokyo-shortcuts.ts';
 import { advanceCountdown } from './frame-pacing.ts';
-import { stepPlayerDrift } from './player-drift.ts'; import { blockNeonPortal, onNeonRoof, overNeonRoof, supportNeonRoof } from './neon-roof.ts';
+import { stepPlayerDrift } from './player-drift.ts'; import { blockNeonPortal, overNeonRoof } from './neon-roof.ts'; import { onRoof, rideSpeed, supportRoof } from './vehicle-roof.ts';
 export { startRace } from './frame-pacing.ts';
 import { prepareEndless, streamEndless } from './endless-highway.ts';
 import { playerLateralPosition, playerRoadLimit } from './player-lateral.js';
@@ -268,7 +268,7 @@ export function stepRace(race, input, dt) {
   const previousScore = car.score;
   if (race.config.activeItems || race.config.bonusGates) tickItemCooldown(car, dt);
   const section = !car.tokyoShortcut && race.sections.find(s => car.distance >= s.from && car.distance < s.to);
-  car.section = section?.type ?? null; const grounded = car.altitude === 0 || onNeonRoof(race, car);
+  car.section = section?.type ?? null; const grounded = car.altitude === 0 || onRoof(race, car);
   car.inShortcut = car.section === 'shortcut' && Math.abs(car.x - section.x) < SHORTCUT_HALF_WIDTH &&
     Math.abs(car.altitude - section.altitude) < SHORTCUT_TOLERANCE;
   const brake = input.brake === true;
@@ -321,7 +321,7 @@ export function stepRace(race, input, dt) {
   const limit = hitSpeed * (baseLimit + (slip.active ? SLIPSTREAM_CAP_BONUS : 0) + (car.inShortcut ? SHORTCUT_CAP_BONUS : 0));
   const drive = drifting ? -DRIFT_BLEED : (throttle ? THROTTLE_ACCEL : -4) - brakeDecel;
   const acceleration = car.speed > limit ? -OVER_CAP_DECEL - brakeDecel : drive + (boosted ? BOOST_ACCEL : 0) + (nitro ? NITRO_ACCEL : 0);
-  car.speed = clamp(car.speed + acceleration * hitSpeed * dt, 0, Math.max(limit, car.speed));
+  car.speed = clamp(car.speed + acceleration * hitSpeed * dt, rideSpeed(race, car), Math.max(limit, car.speed)); // a bus roof carries it
   car.nitroTime = Math.max(0, car.nitroTime - dt);
   car.miniBoost = Math.max(0, car.miniBoost - dt);
   trackPhaseExit(race, dt);
@@ -375,11 +375,11 @@ export function stepRace(race, input, dt) {
     car.verticalSpeed = Math.min(0, car.verticalSpeed);
     car.trick = null;
   }
-  if (car.altitude > 0 && !onNeonRoof(race, car)) car.drift = null; // taking off loses the drift build-up
+  if (car.altitude > 0 && !onRoof(race, car)) car.drift = null; // taking off loses the drift build-up
   const previousDistance = car.distance, previousContacts = car.collisions + car.falls, previousBranch = car.tokyoShortcut;
   if (race.trackId === 'tokyo' && !race.endless) advanceTokyoCar(car, roadAdvance(car, dt));
   else car.distance += roadAdvance(car, dt);
-  const portalHit = blockNeonPortal(race, car, previousDistance), roofLanded = supportNeonRoof(race, car, previousAltitude);
+  const portalHit = blockNeonPortal(race, car, previousDistance), roofLanded = supportRoof(race, car, previousAltitude);
   const skyGap = race.trackId === 'spiral' && skyJumpGap(car.distance, !!race.endless);
   const gapNow = race.course ? stepCoursePlayer(race, dt, contact) :
     skyGap || (race.trackId !== 'spiral' && race.sections.find(s => s.type === 'gap' && car.distance >= s.from && car.distance < s.to));
@@ -433,7 +433,7 @@ export function stepRace(race, input, dt) {
     car.score += Math.floor(car.cleanDistance / 500) * 100;
     car.cleanDistance %= 500;
   }
-  if (car.altitude > 0 && !onNeonRoof(race, car) && car.speed >= 18) car.score += dt * 10;
+  if (car.altitude > 0 && !onRoof(race, car) && car.speed >= 18) car.score += dt * 10;
   if (race.checkpoint) {
     car.score += stepCheckpointRush(race.checkpoint, previousDistance, car, dt);
   }

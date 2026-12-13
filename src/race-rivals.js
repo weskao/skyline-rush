@@ -10,6 +10,7 @@ import { RIVAL_HOP_PERIOD, rivalCollects, rivalSeek } from './rival-items.ts';
 import { stepRivalDeck } from './road-falls.ts';
 import { stepCarries } from './prop-carry.ts';
 import { keepImpactClear } from './impact-clearance.ts';
+import { stepRivalRoof } from './vehicle-roof.ts';
 
 export function stepRaceRivals(race, dt) {
   const car = race.player;
@@ -32,7 +33,7 @@ export function stepRaceRivals(race, dt) {
     if (race.trackId === 'tokyo' && !race.endless) advanceTokyoCar(rival, rival.pace * dt);
     else rival.distance += rival.pace * dt;
     if (rival.tokyoShortcut) return;
-    rivalSeek(race, rival); avoidObstacles(race, rival, rival.pace, dt); stepRivalDeck(rival, race.sections, hopFrom, CAR_HEIGHT);
+    rivalSeek(race, rival); avoidObstacles(race, rival, rival.pace, dt); stepRivalDeck(rival, race.sections, hopFrom, CAR_HEIGHT); stepRivalRoof(race, rival, hopFrom, dt);
     aiImpacts(race, rival, before, rival.pace); rivalCollects(race, rival, before);
     if (!race.endless && !race.circuit && !race.course && rival.distance >= race.length && rival.finishTime === null) {
       rival.finishTime = race.elapsed - dt + Math.max(0, race.length - before) / rival.pace;
