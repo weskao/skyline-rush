@@ -80,10 +80,23 @@ export function createCinematicDirector() {
     const baseShare = liveShare = shot.live ? progress : canEaseEntry ? 1 - entryMix(frame) : 0;
     // The fit pane keeps the canvas lens, so its share of the width sets the field it shows across.
     const across = shot.minSpan ? 2 * MathUtils.RAD2DEG * Math.atan(Math.tan(shot.minSpan * MathUtils.DEG2RAD / 2) / (camera.aspect * (pane && shot.compactClearance ? pane.width : 1))) : 0;
-    const lens = Math.max(across, from.fov + (to.fov - from.fov) * blend);
-    camera.position.lerp(eye.lerp(toEye, blend), 1 - baseShare);
-    camera.quaternion.slerp(qA.slerp(qB, blend), 1 - baseShare).normalize();
-    camera.fov += (lens - camera.fov) * (1 - baseShare);
+    let lens = from.fov + (to.fov - from.fov) * blend;
+    eye.lerp(toEye, blend);
+    qA.slerp(qB, blend);
+    if (shot.wideHero) {
+      // A zero-slope envelope keeps the two original poses and moves into the close-up without a cut.
+      const envelope = 4 * progress * (1 - progress);
+      const close = envelope * envelope * MathUtils.smoothstep(usable, 1.25, 1.55);
+      if (close > 0) {
+        orient(shot.wideHero, origin, toEye, qB, pullback, sideScale);
+        eye.lerp(toEye, close);
+        qA.slerp(qB, close);
+        lens = MathUtils.lerp(lens, shot.wideHero.fov, close);
+      }
+    }
+    camera.position.lerp(eye, 1 - baseShare);
+    camera.quaternion.slerp(qA, 1 - baseShare).normalize();
+    camera.fov += (Math.max(across, lens) - camera.fov) * (1 - baseShare);
     camera.updateProjectionMatrix();
     return true;
   }

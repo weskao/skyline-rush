@@ -91,6 +91,9 @@ Chromium Low and Medium; held frames show composition, not timing or FPS.
 - **09–12:** Coast flight, shore reveal, and title keep the real coastline.
   The low takeoff view tracks the car from behind, keeping the short
   portrait camera on the road side of the guardrail until the car clears it.
+  On wide views only, the camera moves a little closer at the middle of the
+  takeoff to feature the rear quarter, then returns to the original shared
+  pose before the crane. Phone portrait and compact fold framing is unchanged.
   The flight rises into the wide shoreline view, then visibly descends and
   slows into the title without changing road station. An uncut camera path
   carries the near flight into the crane and returns to the title angle. The

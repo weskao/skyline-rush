@@ -3,8 +3,9 @@
 // can read the same record. Both GLBs follow the playable-car contract (ground-centre pivot, nose toward -Z, metres,
 // roadster2 rig node names), so making one a player car needs no rebuild.
 
-/** Contact box from the model pivot, in road metres (the shape vehicle-contact-size.js uses for every car). */
-export interface VehicleBody { readonly halfWidth: number; readonly front: number; readonly rear: number }
+/** Contact box from the model pivot, in road metres (the shape vehicle-contact-size.js uses for every car). `height`: the
+ * roof above the road, solid up to it and a surface on top (vehicle-roof.ts); a body without one is 1.8 m tall. */
+export interface VehicleBody { readonly halfWidth: number; readonly front: number; readonly rear: number; readonly height?: number }
 export interface TrafficVehicle {
   readonly id: string;
   /** Under the app base URL; the low LOD is drawn on the Low graphics tier. */
@@ -19,7 +20,7 @@ export interface TrafficVehicle {
 const vehicle = (id: string, length: number, width: number, height: number, wheelbase: number, wheelRadius: number,
   paint: string, band: string, front = length / 2, rear = length / 2): TrafficVehicle => Object.freeze({
   id, glb: `models/${id}/${id}.glb`, lowGlb: `models/${id}/${id}-low.glb`, length, width, height, wheelbase, wheelRadius,
-  body: Object.freeze({ halfWidth: width / 2, front, rear }), paint, band,
+  body: Object.freeze({ halfWidth: width / 2, front, rear, height }), paint, band,
 });
 
 export const TRAFFIC_VEHICLES: Readonly<Record<string, TrafficVehicle>> = Object.freeze({

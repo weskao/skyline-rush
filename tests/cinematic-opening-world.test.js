@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { OPENING } from '../src/cinematic-shots.ts';
 import { openingLocation } from '../src/cinematic-locations.ts';
 import { createCinematicRehearsal } from '../src/cinematic-rehearsal.ts';
+import { previewRival } from '../src/track-preview.ts';
 import { tokyoLineTrainCentre, tokyoRailBridges } from '../src/tokyo-rail-bridge.ts';
 import { tokyoTrainParts } from '../src/tokyo-layout.ts';
 import { tokyoTrainShift } from '../src/tokyo-train-motion.ts';
@@ -62,24 +63,28 @@ test('a Tokyo line train crosses over the road ahead for the whole establishing 
 
 // The drawn car is the contact box of game.js: 4.4 m long, 1.7 m wide side to side between two cars.
 const BOX = { halfLength: 2.2, halfWidth: .85, height: 1.4 };
+const tokyoSolids = roadObstacles('tokyo').filter(part => part.bottom < BOX.height);
+/** A staged car is on the road, a lane apart from the film car and clear of every Tokyo solid and the deck train. */
+function assertClearStagedCar(car, location, label) {
+  assert.ok(Math.abs(car.x) <= ROAD_LIMIT - 1, `${label}: on the road`);
+  assert.ok(Math.abs(car.x - location.x) >= 2 * BOX.halfWidth + 1, `${label}: a lane apart from the player, never inside it`);
+  const deck = tokyoTrainParts(tokyoTrainShift(RACE_TRACKS.tokyo.seed, location.sceneTime)).filter(part => part.bottom < BOX.height);
+  for (const part of [...tokyoSolids, ...deck]) {
+    const hit = car.distance + BOX.halfLength > part.from && car.distance - BOX.halfLength < part.to
+      && car.x + BOX.halfWidth > part.left && car.x - BOX.halfWidth < part.right;
+    assert.ok(!hit, `${label}: inside ${part.kind} at ${part.from}`);
+  }
+}
 test('the NITRO run overtakes a staged rival in its own lane, clear of the player and every Tokyo solid', () => {
   const window = span('07-drift', '08b-boost');
   for (const ms of [...span('05-launch', '06-tokyo-night', 25), ...span('09-rocket-flight', '11-logo-reveal', 25)]) {
-    assert.equal(openingLocation(ms).rival, undefined, `${ms} ms: no staged rival outside the Tokyo station run`);
+    assert.equal(openingLocation(ms).rivals?.[0], undefined, `${ms} ms: no overtaken rival outside the Tokyo station run`);
   }
-  const seed = RACE_TRACKS.tokyo.seed, solids = roadObstacles('tokyo').filter(part => part.bottom < BOX.height);
   let passedAt = null, before = null;
   for (const ms of window) {
-    const location = openingLocation(ms), { rival } = location;
+    const location = openingLocation(ms), rival = location.rivals?.[0];
     assert.ok(rival, `${ms} ms: staged`);
-    assert.ok(Math.abs(rival.x) <= ROAD_LIMIT - 1, 'on the road');
-    assert.ok(Math.abs(rival.x - location.x) >= 2 * BOX.halfWidth + 1, `${ms} ms: a lane apart from the player, never inside it`);
-    const deck = tokyoTrainParts(tokyoTrainShift(seed, location.sceneTime)).filter(part => part.bottom < BOX.height);
-    for (const part of [...solids, ...deck]) {
-      const hit = rival.distance + BOX.halfLength > part.from && rival.distance - BOX.halfLength < part.to
-        && rival.x + BOX.halfWidth > part.left && rival.x - BOX.halfWidth < part.right;
-      assert.ok(!hit, `${ms} ms: rival inside ${part.kind} at ${part.from}`);
-    }
+    assertClearStagedCar(rival, location, `${ms} ms: overtaken rival`);
     const ahead = rival.distance > location.distance;
     if (before === true && !ahead) passedAt = { ms, nitro: location.nitro };
     before = ahead;
@@ -87,22 +92,54 @@ test('the NITRO run overtakes a staged rival in its own lane, clear of the playe
   assert.ok(passedAt, 'the player passes the rival');
   assert.ok(passedAt.ms >= starts['08-nitro'] && passedAt.ms < end('08-nitro'), `in the NITRO beat (${passedAt.ms} ms)`);
   assert.ok(passedAt.nitro, 'under NITRO');
-  assert.ok(openingLocation(starts['07-drift'] + 1).rival.distance > openingLocation(starts['07-drift'] + 1).distance + 6, 'seen ahead during the drift');
+  assert.ok(openingLocation(starts['07-drift'] + 1).rivals[0].distance > openingLocation(starts['07-drift'] + 1).distance + 6, 'seen ahead during the drift');
 });
 
-test('the rehearsal stages the overtaken rival on a real grid rival only while the beat runs', () => {
+test('the tower approach stages rivals 1 and 2 cruising ahead in the right-hand lanes; the flyer keeps its Home slot', () => {
+  for (const ms of span('05-launch', '06-tokyo-night', 10)) {
+    const location = openingLocation(ms), [flyer, ...field] = location.rivals;
+    assert.equal(flyer, undefined, `${ms} ms: rival 0 keeps its Home slot`);
+    assert.equal(field.length, 2);
+    for (const [i, car] of field.entries()) {
+      assertClearStagedCar(car, location, `${ms} ms: field car ${i + 1}`);
+      assert.ok(car.x > 0, 'right of the film car');
+      assert.ok(car.distance > location.distance + 2 * BOX.halfLength + 6, `${ms} ms: field car ${i + 1} stays ahead, in view`);
+    }
+  }
+});
+
+// Trap (2026-12-13): the tower approach drew the Home showcase rivals at their parked stations, and the film
+// drove the player through the one standing on the centre line at 3557 m (two car bodies in one place).
+test('no rival drawn in a film road shot ever stands inside the film car', () => {
+  const rehearsal = createCinematicRehearsal();
+  for (const ms of span('05-launch', '11-logo-reveal', 10)) {
+    const location = openingLocation(ms), race = rehearsal.road(location);
+    for (let i = 0; i < 3; i++) for (const hero of [false, true]) {
+      // world.js draws each of the three showcase rivals: the film's staged car, else the Home showcase slot.
+      const car = rehearsal.stagedRivals(location)?.[i] ?? previewRival(location.venue, i, race.rivals[i], 0, true, hero);
+      const inside = Math.abs(car.distance - location.distance) < 2 * BOX.halfLength
+        && Math.abs(car.x - location.x) < 2 * BOX.halfWidth && Math.abs((car.altitude ?? 0) - location.altitude) < BOX.height + .4;
+      assert.ok(!inside, `${ms} ms (${location.venue}): rival ${i}${hero ? ' (hero slot)' : ''} at ${car.distance.toFixed(1)} m, x ${car.x} inside the film car at ${location.distance.toFixed(1)} m, x ${location.x}`);
+    }
+  }
+});
+
+test('the rehearsal stages the film cars on real grid rivals only while their beat runs', () => {
   const rehearsal = createCinematicRehearsal();
   const station = openingLocation(starts['08-nitro'] + 200), race = rehearsal.road(station);
   const [rival] = race.rivals;
-  assert.equal(rival.distance, station.rival.distance);
-  assert.equal(rival.x, station.rival.x);
-  assert.equal(rival.speed, station.rival.speed);
+  assert.equal(rival.distance, station.rivals[0].distance);
+  assert.equal(rival.x, station.rivals[0].x);
+  assert.equal(rival.speed, station.rivals[0].speed);
   assert.equal(rival.altitude, 0);
   assert.ok(rival.id && rival.id !== 'YOU', 'a real rival, with its own model and paint');
-  assert.equal(rehearsal.stagedRival(station), rival);
-  assert.equal(rehearsal.stagedRival(openingLocation(starts['06-tokyo-night'] + 200)), null, 'the wide keeps the Home showcase rivals');
-  assert.equal(rehearsal.stagedRival(openingLocation(starts['10-skyline-reveal'])), null);
-  assert.equal(rehearsal.stagedRival(null), null);
+  assert.deepEqual(rehearsal.stagedRivals(station), [rival]);
+  const wide = openingLocation(starts['06-tokyo-night'] + 200), field = rehearsal.road(wide).rivals;
+  assert.deepEqual(rehearsal.stagedRivals(wide), [null, field[1], field[2]], 'the wide keeps the flying Home rival and stages the other two');
+  assert.equal(field[2].x, wide.rivals[2].x);
+  assert.equal(field[2].altitude, 0);
+  assert.equal(rehearsal.stagedRivals(openingLocation(starts['10-skyline-reveal'])), null);
+  assert.equal(rehearsal.stagedRivals(null), null);
 });
 
 test('the Tokyo wide keeps the Tower and the passing train in the active view on desktop, phone and a fold', async () => {
