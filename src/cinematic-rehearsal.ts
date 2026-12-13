@@ -24,11 +24,18 @@ export function createCinematicRehearsal() {
     stage(race, location);
     // The track's own seed: with the film's scene clock, what the trains show is a pure function of film time.
     race.layoutSeed = race.seed;
-    if (location.rival) Object.assign(race.rivals[0], location.rival, STAGED);
+    location.rivals?.forEach((car, i) => { if (car && race.rivals[i]) Object.assign(race.rivals[i], car, STAGED); });
     return race;
   }
-  /** The real grid rival standing in for the overtaken car, or null while no beat stages one. */
-  const stagedRival = (location: OpeningLocation | null) =>
-    isOpeningRoad(location) && location.rival ? roads.get(location.venue)?.rivals[0] ?? null : null;
-  return { road, studio, stagedRival, clear: () => roads.clear() };
+  const drawn: (ReturnType<typeof createRace>['rivals'][number] | null)[] = [];
+  /** The real grid rivals standing in for the film's staged cars by index (null keeps that Home slot), or null while none is staged. One reused array. */
+  function stagedRivals(location: OpeningLocation | null) {
+    if (!isOpeningRoad(location) || !location.rivals) return null;
+    const staged = location.rivals, race = roads.get(location.venue);
+    if (!race) return null;
+    drawn.length = staged.length;
+    for (let i = 0; i < drawn.length; i++) drawn[i] = staged[i] ? race.rivals[i] ?? null : null;
+    return drawn;
+  }
+  return { road, studio, stagedRivals, clear: () => roads.clear() };
 }
