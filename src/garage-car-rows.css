@@ -1,0 +1,24 @@
+/* Concept board (portrait Cars): one car per row, read like the showroom's name plates. The name, behind the
+   board's orange slash, and its status sit on the left; the car art sits on the right. Every row keeps its
+   art (the board shows it only on the chosen car) so each car is recognisable before it is picked.
+   Selection, equipped, preview and hover keep the shared car rules; hinge layouts keep their own split. */
+@media (max-width: 650px) and (orientation: portrait) {
+  body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options > button[data-car] {
+    grid-template-columns: minmax(0, 1fr) minmax(96px, 46%); grid-template-rows: auto auto;
+    grid-template-areas: 'name art' 'badge art'; align-content: center; align-items: center; justify-items: start;
+    gap: 4px 10px; min-height: 44px; padding: 6px 8px 6px 12px; border-radius: 4px 14px 4px 14px; text-align: start;
+  }
+  body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options > button[data-car] .garage-car-art {
+    grid-area: art; justify-self: end; width: min(100%, 144px);
+  }
+  body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options > button[data-car] .garage-car-name {
+    grid-area: name; align-self: end; font-size: 15px; line-height: 1.2;
+  }
+  body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options > button[data-car] .garage-car-name::before {
+    content: "/"; margin-inline-end: 6px; color: var(--garage-surface-corner); font-weight: 900;
+  }
+  body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options > button[data-car] .garage-car-badge {
+    grid-area: badge; align-self: start; display: inline-flex; align-items: center; gap: 4px;
+  }
+}

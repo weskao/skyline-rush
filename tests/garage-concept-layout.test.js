@@ -143,3 +143,22 @@ test('portrait phones show paints as the concept four-across swatch grid with th
   // Selection, state colours and hover stay with the shared paint rules.
   assert.doesNotMatch(css, /aria-pressed|:hover|background:(?!\s*none)|box-shadow|border-color/);
 });
+
+test('portrait phones list cars as the concept plates: one car per row, slashed name on the left, art on the right', () => {
+  const panel = readFileSync(new URL('../src/GaragePanel.vue', import.meta.url), 'utf8');
+  assert.match(panel, /<style src="\.\/garage-car-rows\.css"><\/style>/);
+  assert.ok(panel.indexOf('garage-car-rows.css') > panel.indexOf('garage-section-layout.css'), 'loads after the compact card rules');
+  const css = readFileSync(new URL('../src/garage-car-rows.css', import.meta.url), 'utf8');
+  const phone = css.slice(css.indexOf('@media (max-width: 650px) and (orientation: portrait) {'));
+  assert.ok(phone.length > 40, 'portrait phone block exists');
+  const plate = 'body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options > button[data-car]';
+  const rule = sel => phone.slice(phone.indexOf(sel + ' {'), phone.indexOf('}', phone.indexOf(sel + ' {')));
+  assert.match(rule('body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options'), /grid-template-columns: minmax\(0, 1fr\);/);
+  assert.match(rule(plate), /grid-template-areas: 'name art' 'badge art';[^}]*min-height: 44px;[^}]*text-align: start;/);
+  assert.match(rule(`${plate} .garage-car-art`), /grid-area: art;[^}]*justify-self: end;/);
+  assert.match(rule(`${plate} .garage-car-name`), /grid-area: name;/);
+  assert.match(rule(`${plate} .garage-car-name::before`), /content: "\/";[^}]*color: var\(--garage-surface-corner\);/);
+  assert.match(rule(`${plate} .garage-car-badge`), /grid-area: badge;/);
+  // Selection, equipped and hover stay with the shared car rules: only the layout changes here.
+  assert.doesNotMatch(css, /aria-pressed|data-car-preview|:hover|background:(?!\s*none)|box-shadow|border-color/);
+});
