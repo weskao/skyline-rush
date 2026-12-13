@@ -41,8 +41,8 @@ button { box-sizing: border-box; min-height: 44px; color: inherit; cursor: point
   font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .demo-filters button { border-radius: 3px 10px 3px 10px; min-width: 0; padding-inline: 5px; font: inherit; font-size: 12px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .demo-filters button[aria-pressed="true"] {
-  border-color: #86cadb; background: linear-gradient(115deg, #25475f, #1c2d47); color: #f9faff;
-  box-shadow: inset 0 -2px #86cadb; }
+  border-color: var(--garage-select-edge); background: var(--garage-select-face); color: var(--garage-select-ink);
+  box-shadow: var(--garage-select-rail); }
 .demo-actions button:not(.store-action-button):not(:disabled):active { border-color: var(--shop-cyan); background: #244d66; }
 button:focus-visible { outline: 3px solid #8af4ff; outline-offset: 2px; }
 button:not(.store-action-button):disabled { cursor: not-allowed; opacity: .55; }
@@ -94,7 +94,7 @@ button:not(.store-action-button):disabled { cursor: not-allowed; opacity: .55; }
   .demo-filters { position: sticky; top: 10px; grid-template-columns: minmax(0, 1fr);
     padding: 6px; border: 1px solid var(--shop-border); border-radius: 10px; background: #10192c; }
   .demo-filters button { text-align: start; padding-inline: 10px; }
-  .demo-filters button[aria-pressed="true"] { box-shadow: inset 3px 0 #86cadb; }
+  .demo-filters button[aria-pressed="true"] { box-shadow: inset 3px 0 var(--garage-select-edge); }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .demo-checkout, .demo-filters { position: static; }

@@ -196,7 +196,7 @@ function closePreview(): void {
 button { box-sizing: border-box; min-height: 44px; cursor: pointer; touch-action: manipulation; color: inherit; }
 .collection-filters button, .collection-actions button, .collection-empty button { border: 1px solid #557fab;
   border-radius: 9px; background: #1a3659; padding: 9px 12px; }
-.collection-filters button[aria-pressed="true"] { border-color: #6ce5ef; background: #22617f; }
+.collection-filters button[aria-pressed="true"] { border-color: var(--garage-select-edge); background: var(--garage-select-face); box-shadow: var(--garage-select-rail); }
 button:focus-visible { outline: 3px solid #9ef3ff; outline-offset: 2px; }
 button:disabled { cursor: not-allowed; opacity: .55; }
 .collection-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); gap: 10px; }

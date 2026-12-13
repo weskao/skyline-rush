@@ -58,3 +58,20 @@ test('the showroom camera switch marks its pressed state with the same selection
 test('the Garage panel loads the shared token stylesheet', () => {
   assert.match(css('GaragePanel.vue'), /<style src="\.\/garage-design-tokens\.css"><\/style>/);
 });
+
+test('Trial Shop, Collection and rim filter chips share the same selected edge and face', () => {
+  const sources = {
+    'wave3-demo-store.css': /\.demo-filters button\[aria-pressed="true"\]/,
+    'Wave3DemoCollection.vue': /\.collection-filters button\[aria-pressed="true"\]/,
+    'GarageWheelRims.vue': /\.rim-options button\[aria-pressed="true"\]/,
+  };
+  for (const [file, pattern] of Object.entries(sources)) {
+    const bodies = [...css(file).matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, selector, body]) => pattern.test(selector) && !/Highlight/.test(body)).map(([, , body]) => body);
+    assert.ok(bodies.length > 0, file);
+    for (const body of bodies) {
+      for (const declaration of body.match(/(?:background(?:-color)?|border-color|box-shadow)\s*:[^;]+/g) ?? [])
+        assert.match(declaration, /var\(--garage-select-/, `${file}: ${declaration}`);
+    }
+  }
+});
