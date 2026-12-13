@@ -3,7 +3,8 @@ import { sampleVolcanicRoute } from './volcanic-crown.ts';
 
 const WINDOWS: Readonly<Partial<Record<string, readonly [number,number]>>> = {
   'ground-8': [456,1392],
-  'ground-9': [396,1188],
+  // Start on the next ground edge, not on the exposed join or the lava side.
+  'ground-9': [120,1188],
 };
 const STEP = 12, POINTS_PER_SECTION = 6;
 const SHOULDER = new THREE.Color('#1b1b20');
