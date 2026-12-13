@@ -75,7 +75,7 @@ for (const size of sizes) {
         ? pseudo.boxShadow : getComputedStyle(element).boxShadow;
     });
     const unselectedEdge = await selectedEdge(paints);
-    expect(await selectedEdge(cars)).toContain('inset');
+    await expect.poll(() => selectedEdge(cars)).toContain('inset');
     expect(await selectedEdge(cars)).not.toBe(unselectedEdge);
     await expect(page.locator('[data-paint="pearl"]')).toBeHidden();
     await expect(page.getByRole('button', { name: 'Missions', exact: true })).toBeInViewport();
@@ -102,7 +102,7 @@ for (const size of sizes) {
     }
     await expect(paints).toHaveAttribute('aria-pressed', 'true');
     await expect(cars).toHaveAttribute('aria-pressed', 'false');
-    expect(await selectedEdge(paints)).toContain('inset');
+    await expect.poll(() => selectedEdge(paints)).toContain('inset');
     expect(await selectedEdge(paints)).not.toBe(await selectedEdge(cars));
     await expect(page.locator('[data-car="roadster"]')).toBeHidden();
     await page.locator('[data-paint="obsidian"]').click();

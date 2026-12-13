@@ -51,8 +51,8 @@ const artworkBase = import.meta.env.BASE_URL;
 .garage-car-trials { display: grid; gap: 4px; min-width: 0; }
 .garage-car-trial { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 6px 0 0; font-size: .8rem; color: #cfdaeb; }
 .garage-car-trial .text-button { min-height: 44px; padding: 5px 10px; }
-#garage-screen .garage-car-options button[data-car-preview="true"] { border-color: #8eaff2; }
-/* Same card language as the paint collection (garage-card-styles.css): cyan frame = selected, teal pill = in use. */
+#garage-screen .garage-car-options button[data-car-preview="true"] { border-color: var(--garage-select-edge); }
+/* Same card language as the paint collection (garage-card-styles.css): cyan frame = selected, filled equipped pill (state tokens) = in use. */
 #garage-screen .garage-car-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; margin-bottom: 12px; }
 #garage-screen .garage-car-options button {
   --car-light: #5caee34d;
@@ -85,13 +85,13 @@ const artworkBase = import.meta.env.BASE_URL;
   #garage-screen .garage-car-options button:hover .garage-car-badge { border-color: #7fc4ea; color: #e6f4ff; }
 }
 #garage-screen .garage-car-options button[aria-pressed="true"] {
-  border-color: #3df2ff; color: #f5fbff;
+  border-color: var(--garage-select-edge); color: #f5fbff;
   background: radial-gradient(ellipse at 50% 0, var(--car-light), transparent 64%), linear-gradient(180deg, #14506f, #0a2438 78%);
-  box-shadow: 0 0 0 2px #02c9e755, 0 0 20px #06d3f68c, inset 0 1px #b3ffffa0;
+  box-shadow: 0 0 0 2px #6de6f440, 0 0 12px #6de6f44d, inset 0 1px #b3ffffa0;
 }
 #garage-screen .garage-car-options button[aria-pressed="true"] .garage-car-art { filter: none; }
 #garage-screen .garage-car-options button[aria-pressed="true"] .garage-car-badge {
-  color: #032a24; border-color: #7dffe6; background: linear-gradient(180deg, #5ff5d6, #1fcfae); box-shadow: 0 0 10px #2be6c266;
+  color: var(--garage-state-equipped-ink); border-color: var(--garage-state-equipped-edge); background: var(--garage-state-equipped-fill);
 }
 @media (prefers-reduced-motion: reduce) {
   #garage-screen .garage-car-options button, #garage-screen .garage-car-options button * { transition: none; }

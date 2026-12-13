@@ -2,6 +2,8 @@ import { test } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { expect } from '@playwright/test';
 
+test.describe.configure({ timeout: ciTimeout(90000) });
+
 // The Garage picker gives the Riftfin T2 the same lock, star requirement, trial, expiry and focus behaviour as the GT.
 const DAY = 86_400_000;
 const COPY = {
@@ -26,7 +28,6 @@ const row = (page, id) => page.locator(`#garage-screen [data-trial-car="${id}"]`
 
 for (const [locale, copy] of Object.entries(COPY)) {
   test(`Riftfin T2 trial row, focus and expiry match the GT in ${locale}`, async ({ gameplayPage: page, gameplayURL }) => {
-    test.setTimeout(ciTimeout(90000));
     await openCars(page, gameplayURL, locale);
     await expect(car(page, 'riftfin-t2')).toHaveAttribute('data-car-access', 'locked');
     await expect(car(page, 'riftfin-t2')).toHaveAccessibleName(copy.name);
@@ -46,7 +47,6 @@ for (const [locale, copy] of Object.entries(COPY)) {
   });
 
   test(`an expired Riftfin T2 trial is locked, never restartable and leaves the GT trial alone in ${locale}`, async ({ gameplayPage: page, gameplayURL }) => {
-    test.setTimeout(ciTimeout(90000));
     await openCars(page, gameplayURL, locale, { 'skyline-rush-riftfin-t2-trial-started-at': Date.now() - DAY - 60_000 });
     await expect(car(page, 'riftfin-t2')).toHaveAttribute('data-car-access', 'locked');
     await expect(row(page, 'riftfin-t2')).toContainText(copy.ended);

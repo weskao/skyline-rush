@@ -5,6 +5,14 @@
   from { opacity: .35; }
   to { opacity: 1; }
 }
+/* A selection lands with a short cyan flare, then settles on the element's own rail and glow. */
+@keyframes garage-select-pop {
+  from { box-shadow: 0 0 0 2px #6de6f4, 0 0 26px #6de6f4b3; filter: brightness(1.2); }
+}
+/* Equipped is confirmed with a warm flash on the existing state pill. */
+@keyframes garage-equip-in {
+  from { opacity: .4; box-shadow: 0 0 0 2px #ff8248, 0 0 18px #ff8248b3; filter: brightness(1.35); }
+}
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   body:not(.vfx-comfort, [data-vfx-enabled="false"]) #garage-screen {
@@ -17,11 +25,58 @@
       transition-timing-function: var(--ease-out);
     }
 
+    /* Press: every enabled control dims while held and eases back on release. */
+    & button:not(:disabled, .garage-skin-preview-hitarea) {
+      transition-property: background-color, border-color, box-shadow, color, filter;
+      transition-duration: var(--dur-fast);
+      transition-timing-function: var(--ease-out);
+    }
+    & button:not(:disabled, .garage-skin-preview-hitarea):active { filter: brightness(.86); transition-duration: 40ms; }
+    & :is(.store-action-button:enabled, .garage-mission-claim):active {
+      box-shadow: 0 0 0 3px #ff824859, inset 0 2px 5px #220d0466;
+    }
+
+    /* Selection and equip: the newly matching state replays its flare once. */
+    & :is(button, [role="tab"], [role="option"])[aria-pressed="true"]:not(.garage-skin-preview-hitarea),
+    & .garage-skin-card[data-preview-active="true"] { animation: garage-select-pop var(--dur-slow) var(--ease-out); }
+    & .garage-car-options [data-car][aria-pressed="true"] .garage-car-badge,
+    & [data-paint][data-state="equipped"] .garage-paint-badge,
+    & .garage-skin-card[data-state="equipped"] .garage-skin-equipped,
+    & .rim-card-state[data-state="equipped"],
+    & .garage-state-pill[data-garage-tone="equipped"] { animation: garage-equip-in var(--dur-slow) var(--ease-out); }
+
     & details { interpolate-size: allow-keywords; }
     & details::details-content {
       block-size: 0; overflow: clip;
       transition: block-size var(--dur-base) var(--ease-out), content-visibility var(--dur-base) allow-discrete;
     }
     & details[open]::details-content { block-size: auto; }
+  }
+}
+
+/* Hover (precise pointers only): one shared preview of selection. Touch never sees a stuck hover. */
+@media (hover: hover) and (pointer: fine) {
+  #garage-screen {
+    /* desktop-button-hover.css paints its gap-fill rim from these, so it matches the Garage hover too. */
+    --desktop-hover-rim: var(--garage-hover-edge);
+    --desktop-hover-lip: #6de6f433;
+    & .garage-mission-claim { --desktop-hover-rim: #ffc2a2; --desktop-hover-lip: #ffd9c466; }
+    & button:not(:disabled) { cursor: pointer; }
+    & button:disabled:hover { cursor: not-allowed; }
+    & :is(button, [role="tab"]):not(:disabled, [aria-pressed="true"], [aria-selected="true"], .store-action-button, .garage-mission-claim, .garage-skin-preview-hitarea):not(:where([data-showroom="true"] .garage-section-nav button, #garage-portrait-nav .garage-section-nav button)):hover {
+      border-color: var(--garage-hover-edge);
+      background-color: var(--garage-hover-fill);
+      color: var(--garage-hover-ink);
+      box-shadow: var(--garage-hover-glow);
+    }
+    & :is(button, [role="tab"])[aria-pressed="true"]:not(:disabled):hover { filter: brightness(1.1); }
+    & :is(.demo-item-preview, .collection-item):not(:disabled, [aria-pressed="true"]):hover {
+      border-color: var(--garage-hover-edge);
+      box-shadow: var(--garage-hover-glow);
+    }
+    & .garage-skin-card:not([data-preview-active="true"]):has(> .garage-skin-preview-hitarea:hover) {
+      border-color: var(--garage-hover-edge);
+      box-shadow: var(--garage-hover-glow);
+    }
   }
 }

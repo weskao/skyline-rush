@@ -636,9 +636,9 @@ Baseline: **67 independently generated WebP concept images**, plus confirmed mis
 | P1 | 原始尺寸與可重用素材 | 68 張均可作為方向參考；圖像 displayCssPx 是文件展示尺寸，不是 3× 全裝置截圖。66 筆尺寸不恰等於 3×（向下取整可接受，仍須檢查實際展示密度）；實際裝置比例與 target 需分開測試。只使用既有真實 3D 車模與 raster icon，不能用整張概念圖作為 runtime UI。 |
 
 - [x] Reconcile branch tree, manifest entries, existing PNG master paths, icon inventory paths, gallery image and full-size links; view all 68 concept WebP images.
-- [ ] Recompute bytes/hashes, decode dimensions, alpha and inspect actual icon assets and native master provenance after merging develop.
+- [x] Recompute bytes/hashes, decode dimensions, alpha and inspect actual icon assets after merging develop (`make garage-art`; see 18-09). Native master provenance and model version remain unexposed.
 - [ ] Resolve P0/P1 design findings; update individual raster concepts or provide corrected explicit implementation reference, without generating new SVG or duplicating existing icons. Keep art gate pending until re-reviewed and approved.
-- [ ] Merge latest origin/develop into feature/garage-brand-consistent-overhaul; resolve conflicts while preserving design assets and current behavior. Do not merge back into develop/main.
+- [x] Merge latest origin/develop into feature/garage-brand-consistent-overhaul; resolve conflicts while preserving design assets and current behavior. Do not merge back into develop/main. (develop 4f0085ff714987beb7bf64b3ef7567e624514612, clean merge, see 18-09)
 - [ ] Implement shared design tokens/navigation/controls and six tabs, all nine device layouts and horizontal/vertical fold cases with TDD; retain live 3D stage and existing catalog/economy/preview/equip behavior.
 - [ ] Run actual browser/device viewport QA, accessibility, interaction, visual regression, performance and project tests; record evidence, remaining blockers and actual progress. Do not mark runtime complete based on raster previews.
 
@@ -683,3 +683,109 @@ Baseline: **67 independently generated WebP concept images**, plus confirmed mis
 - [x] Account for all 67 baseline concepts: 65 corrected, two retained; retain the original foldable supplemental plate and deliver 45 new supplemental references.
 - [x] Keep true WebP and native PNG source/derivatives, SHA-256, exact paths, original identity, and separate verified catalog, wallet and model data. 150 existing mappings reused; zero confirmed missing runtime assets, and no runtime illustration introduced.
 - [ ] Independent owner approval, ongoing CI/develop synchronization, and real implementation/device acceptance are separate.
+
+## 18-09 — Runtime implementation progress (2026-12-13)
+
+The original 74% checkpoint for `feature/garage-brand-consistent-overhaul` followed integration of develop `4f0085ff714987beb7bf64b3ef7567e624514612`. The baseline then had 6,006 passing tests, 4 skips and 1 Git LFS failure out of 6,011. The table preserves that checkpoint. Current browser evidence is recorded below it.
+
+| Area | Done | Verified % | Evidence |
+| --- | --- | --- | --- |
+| Integrate develop, baseline tests | Merge commit, ancestry check, full unit run | 100 | `git merge-base --is-ancestor origin/develop HEAD` |
+| Concept package and icon inventory | 113 WebP + 113 PNG masters (67 baseline, 46 supplements after correction batches 1–4): SHA-256, header size, full decode, preview links, icon paths; inventory records runtime Trial Shop icons | 100 | `make garage-art`, `tests/garage-concept-art.test.js` |
+| Semantic icons (P0) | One icon map for tabs, categories and shortcuts; wheel rims use the OEM wheel icon, thrusters the equipment icon; no new SVG or generated art | 100 | `src/garage-icon-map.ts`, `tests/garage-shop-categories.test.js` |
+| Shared tokens and single selection (P0) | Brand palette and cyan selection tokens with WCAG checks; all selected tabs, filter chips, rim options and the showroom switch use them; orange only for primary actions. One `GarageStatePill` (existing collectible icon + contrast-checked neutral, trial, owned and filled equipped tones) replaces the separate Trial Shop and Collection status pills, cards and detail panels alike. Cars, paints, effects and wheel rims use the same filled equipped treatment for the item in use, distinct from owned, and the selected car and paint frames use the cyan edge with a lighter glow | 95 | `src/garage-design-tokens.*`, `src/GarageStatePill.vue`, `tests/garage-design-tokens.test.js`, `tests/garage-state-pill.test.js` |
+| Navigation placement (P0) | Layout tiers from size, aspect, pointer and segments; one bottom dock for coarse-pointer portrait phones 320–550 px wide; folded/segmented and landscape phones keep tabs in the catalog rail | 80 | `src/garage-device-layout.ts`, `tests/garage-device-layout.test.js` |
+| Hinge layouts (vertical and horizontal) | Existing fold CSS splits Cars/Paints/Effects/Missions across panes and keeps Trial Shop/Collection in one pane | 50 | CSS present; browser fold specs not run here |
+| Trial Shop and Collection states | Runtime already renders real catalog, balances, prices, confirmation, shortfall, owned/equipped and rims; category model unified. A Collection item that is not unlocked now links back to its own Trial Shop card and category, and a timed trial shows its end time (the unlimited development trial shows none). Browser specs added, not run here | 80 | `tests/wave3-demo-*.test.js`, `tests/wave3-demo-store-links.test.js` |
+| Accessibility | 44 px targets, focus rings, reduced motion, en/zh-TW labels guarded | 70 | `tests/garage-accessibility-contract.test.js` |
+| Per-tab cards and density | Every mission card now shows its exact demo reward; car thumbnails, paint finishes and effect previews already render real runtime assets. On ultrawide the Trial Shop column widens to `clamp(580px, 60vw, 1600px)` so the catalog fits at least four cards instead of three. Tablet and phone density is unchanged until it can be measured in Chrome | 35 | `tests/garage-mission-board-catalog.test.js`, `tests/garage-density.test.js` |
+| Concept visual match (owner request: match the boards as closely as usable) | Surfaces: Trial Shop, Collection and Missions use the brand navy panel and card surfaces (`--garage-surface-*`) with a cyan-tinted edge, orange corner accents and the orange title slash; buy, redeem and claim use the solid orange primary button; state tags use the angled tag shape; every selected tab, chip, rim option, car and previewed effect card gets the cyan selection (selected cars no longer use the race amber bevel). Layout: Trial Shop categories are the board's divided list (730 px and wider), a side column on landscape phones (560 px storefront and wider) and a left column beside offer rows on portrait phones (280 px and wider); the Trial Collection is one chip row of filters above item rows (art on the left, name over its state); the Effects jump list is a row of category tiles with the Trial Shop's own category icons, and the category in focus lights cyan and aims the studio at that effect; the portrait phone dock uses the showroom's angled tab plates; Missions are one per row with the claim at the row end (440 px rows and wider) and their tags lose the legacy purple. Hover: one shared cyan preview on precise pointers. Cars and Paints follow their boards too: portrait phones list one car per row as a name plate (orange slash and name with its status on the left, car art on the right), portrait phones show the paints four across (three below 360 px) with the name under each swatch, and the desktop side rail (980 px landscape and wider) lists the paints as one column of rows, swatch on the left and name beside it. On desktop the shown car's name plate now stands to the right of the stage behind a cyan slash, and the dock cars are angled plates. Portrait tablets (651–979 px) show the paints as two columns of rows and the cars as two-column cards (slashed name on top, art below, status under it). No browser screenshot comparison yet | 92 | `tests/garage-concept-surfaces.test.js`, `tests/garage-concept-layout.test.js`, `tests/garage-hover.test.js` |
+| Press and selection motion, sound | Owner request 2026-12-13. Every enabled Garage control dims while held and eases back on release; Trial Shop primary buttons and mission claims add an orange press ring; a newly selected tab, chip, card or effect preview flares cyan once (`garage-select-pop`); the equipped pill flashes in the action colour (`garage-equip-in`). Paint-only keyframes behind the reduced-motion, forced-colors, Comfort and VFX Off gates. Sound: the existing synthesized SFX bus already plays `menu-select` for every `aria-pressed` selection and `menu-tap`/`menu-confirm`/`menu-back` for presses, honouring the sound toggle and SFX volume; a failed mission claim now plays `action-unavailable`, and a test checks every Garage cue name exists in the engine. No audio files are needed, because the engine synthesizes every cue. Not yet seen or heard in a browser. | 70 | `tests/garage-interaction-motion.test.js`, `tests/ui-click-audio.test.js` |
+| Browser QA, 54 device/tab combinations + horizontal hinge, screenshots | Spec written: 19 devices (17 sizes, vertical and horizontal hinge) × 6 tabs check tier/nav, one pressed tab, 44 px tabs, no hinge crossing, no horizontal overflow and catalog columns, and save screenshots to `implementation-qa/<device>/<tab>.png` with `GARAGE_QA_SCREENSHOTS=1`. Waived by the owner on 2026-12-13 ("不需要裝置截圖"), after this cloud computer turned out to block browser downloads. Not run, and left out of the overall figure; the spec still runs with `make garage-qa` | waived | `tests/garage-device-matrix-browser.spec.js`, `make garage-qa` |
+| Performance evidence | Static guards only: no concept board ships (byte comparison against `public/`), card art and icons load lazily, no Garage or Trial Shop component creates its own WebGL renderer. Shipped bytes measured on 2026-12-13 with `vite build` of this branch against `origin/develop` (4f0085f): the main stylesheet grows by 12,828 bytes (734,267 to 747,095; +1,598 bytes gzipped) and the main script by 803 bytes (+406 gzipped); no new chunk, image or font ships. Frame time and memory not measured | 20 | `tests/garage-runtime-budget.test.js`; profiling needs Chrome (`make perf`) |
+
+On 2026-12-13 the branch also took the six artwork-correction commits pushed to `origin/feature/garage-brand-consistent-overhaul` (18-04 to 18-08) and the latest develop `efba7e9fa2b27490cb1ae674beae1a06ea8cec12`. After that `pnpm test` runs 6171 tests: 6166 pass, 4 skipped, and the same single LFS failure.
+
+Where the concept boards and usability disagree, usability wins (owner request 2026-12-13):
+- Primary buttons use dark text on the orange face. The boards put white text on orange, which is about 2.4:1 and fails WCAG; dark text is about 7:1.
+- Keyboard focus keeps the cyan outline. The card-state board marks focus in orange, but orange is reserved for primary actions, so an orange focus ring would read as a buy button.
+- Equipped keeps the filled cyan-green tag. On the card-state board, selected and equipped use almost the same dark tag, which makes the item in use hard to spot.
+- Inactive tabs have no orange underline. On the boards it competes with the selected tab and with the orange primary action.
+- The desktop Trial Shop catalog stays a dense card grid (at least three columns at 1440 and 1920 px, four on ultrawide, per the density requirement) instead of the board's two wide cards in a bottom tray. The categories do follow the board: one divided list with a full cyan plate for the selection.
+- Hover (precise pointers only) previews selection with a translucent cyan edge, lighter navy face and faint glow; the boards show no hover state, and touch devices never get one.
+- The Trial Collection keeps its Equip, Inspect and Trial Shop actions in the detail panel under the list instead of a button on every row as the board shows. Each row stays one 44 px target, and the result message stays next to the actions.
+- The Effects category tiles show the shared category icon and name but no per-category artwork strip; the board's strips would be crops of concept art, which the asset rules forbid.
+- Paint swatches use the existing runtime finish art (car-body cards) rather than the boards' paint spheres, because new artwork is out of scope. In the four-across portrait grid the state word moves into each button's accessible name and the tile shows the state icon only.
+- Every portrait car plate keeps its art (the board shows art only on the chosen car), so each car is recognisable before it is picked.
+- The desktop name plate follows the Cars board and stands to the right of the stage, on the Paints tab too, so it does not jump between tabs. The stage controls sit below the stage, so the plate does not cover them; the fixed-canopy note stays in the top 40 px above it. Not yet seen in a browser. The desktop car dock keeps art and status on each card.
+- The tablet-portrait Paints board's large featured swatch is left out: the live 3D stage above the list already shows the chosen finish at full size, and a second copy would push the list below the fold.
+
+Layout follow-up (owner allowed larger layout changes, 2026-12-13): portrait phones with a storefront of at least 280 px now follow the mobile board, with the categories as a left column of 44 px rows and the offers as one column of rows (64 px art, name, state pill, price) beside it; the selected offer's checkout stays above both. Landscape phones with at least 560 px of storefront put the categories in a side column so the offers keep the short screen height; narrower landscape storefronts keep the two-row grid. The regression test `narrow portrait category controls fit at touch size` still describes the layout (every category inside the navigation and at least 44 px tall), but none of this has been seen in a browser yet. Later the same day: the Trial Collection became a chip row of filters above one list of item rows (art left, name over the state pills; rows wrap to two columns from about 620 px), the Effects jump list became category tiles that mark the category in focus, the portrait phone dock got the angled tab plates, and a selected or previewed car uses the cyan selection everywhere (the showroom browser spec now expects the cyan face). None of these has been seen in a browser yet.
+
+The original **74%** was the plain average of twelve rows and excluded the browser matrix, which was waived for that checkpoint. The browser verification requested in the follow-up covers these nine remaining items. The shortfalls are points within each original row.
+
+| Original remaining item | Short by | Verification scope |
+| --- | --- | --- |
+| Performance | 80 | Frame time, long tasks and memory while changing tabs and scrolling Trial Shop, on desktop and a CPU-throttled phone profile |
+| Card density | 65 | Visible cards, columns and card heights per tab on tablets and phones |
+| Hinges | 50 | Vertical and horizontal folds, including unobstructed tabs and stage controls |
+| Accessibility | 30 | 44 CSS px targets, keyboard order, visible focus, reduced motion and screen reader in English and Traditional Chinese |
+| Motion and sound | 30 | Hover, press, select and equip feedback, plus the SFX switch |
+| Navigation | 20 | Viewport tiers, bottom dock, catalog rail and focus after rotation |
+| Trial Shop and Collection | 20 | Buy, insufficient points, redeem, equip and trial expiry |
+| Concept match | 8 | Compare all six tabs with the desktop and portrait boards using the approved runtime finish art |
+| Shared tokens | 5 | Palette, gradients, selected and equipped states, and forced colours |
+
+### Browser verification follow-up
+
+The fetched feature branch matched `56fa20fbdf6f9892fbf591318292ac8edcf3ec66`. `git lfs pull` restored `riftfin-t2.blend`. The baseline full suite passed with 6,167 passing, 4 skipped and 0 failing out of 6,171. All three type checks passed.
+
+Compared all six boards with Chrome captures at 1440 × 900 (English) and 390 × 844 (Traditional Chinese). Checked the navy surfaces, cyan gradient and selected edges, orange actions, and the filled state tag.
+
+| Tab | On-screen comparison |
+| --- | --- |
+| Cars | Live stage and cyan nameplate on desktop, single slashed car plates on portrait phones, with the approved runtime car and lighting |
+| Paints | Cyan selected edge and separate equipped tag, desktop swatch rows, four across in the portrait capture, using real finish thumbnails |
+| Effects | Cyan active category tiles and live preview, with the shared category icons |
+| Missions | One dark card per row, blue progress, slashed heading and orange claim when eligible |
+| Trial Shop | Cyan category selection and orange primary action, dense desktop grid, side categories beside the portrait offer rows and a separate selected-item action |
+| Trial Collection | Cyan filter selection, item art and state tags, with the item action in the details panel and the guest empty state above the library |
+
+Browser coverage includes the device matrix, Playwright trial flows and independent keyboard and audio checks. The selected tab used a visible cyan edge and a 3 px system focus outline under forced colours. The five-orientation density run checked 609 reachable control instances across both languages, all at least 44 CSS px. Keyboard Tab traversed the six Garage tabs in order in both languages and Enter selected the focused tab. Chrome showed hover, held press and select feedback, suppressed motion with the reduced-motion preference, emitted all six selection cues and emitted none with the shared SFX switch off.
+
+The density run counted the maximum columns per row in the default Cars, Paints, Effects category, Missions, Trial Shop and Trial Collection lists.
+
+| Chrome viewport | Cars | Paints | Effects | Missions | Trial Shop | Trial Collection |
+| --- | --- | --- | --- | --- | --- | --- |
+| Desktop 1440 × 900 | 4 | 1 | 3 | 1 | 3 | 1 |
+| Phone portrait 390 × 844 | 1 | 4 | 3 | 1 | 1 | 1 |
+| Phone landscape 844 × 390 | 2 | 2 | 3 | 1 | 2 | 1 |
+| Tablet portrait 820 × 1180 | 2 | 2 | 2 | 1 | 2 | 1 |
+| Tablet landscape 1180 × 820 | 1 | 1 | 3 | 1 | 2 | 1 |
+
+The first landscape phone viewport shows partial cards or section controls on most tabs. Scroll reveals the rest. The Store and Collection headings and details can precede the first full card on a short viewport. Portrait Studio still shows the full first two car plates, with the stage restored to 379.39 CSS px of an 844 px viewport.
+
+The product regressions reproduced before the fix were the zero-height Store preview on compact portraits, the vertical-hinge Store stage intercepting the Cars tab, three rows of Effects categories on landscape phones, a cramped portrait Studio, and a duplicate selection flare inside an Effects card. The tests now check the intended behavior and settled selection styling. Browser assertions for dense portraits, compact Paints, lazy Cyan Widebody GT artwork, the portrait navigation host and the Wave 3 art and GIF selectors were brought into line with the approved layout and assets.
+
+The test-first reruns passed 40 browser cases covering the 19 profiles and both emulated hinges, dense portrait, rotation and audio. A final matrix rerun passed all 19 profiles across the six tabs and captured all 114 combinations, including the vertical and horizontal hinge. Five additional runtime cases and 14 layout and source-art cases passed on the updated Trial build. TypeScript, Vue and JavaScript type checks, the three module-size diagnostics, 501 targeted tests, and both Trial and Coming Soon build audits passed. The full `make garage-qa` and `make verify` outcomes are tracked separately from these focused runs.
+
+The four Riftfin trial and expiry cases timed out while setting up the real-game fixture in the baseline run. The independent rerun reproduced the English trial timeout. Moving the existing timeout to file scope let it apply during fixture setup. All four cases passed with the original trial, focus, expiry and bilingual assertions intact.
+
+The baseline `make garage-qa` passed the concept-art audit and 445 unit tests. Playwright reported 337 passed, 6 skipped and 21 failed out of 364. The failures covered two dense portrait selection samples, the vertical hinge, landscape Effects density, three Paints quality tiers, portrait Cyan Widebody GT artwork, the duplicate Effects selection animation, portrait Studio, six Wave 3 native artwork cases, four Riftfin fixture startups, and one doors-and-rims fixture connection reset. Every original failing case passed a targeted rerun after its fix or, for the connection reset, on retry with the existing assertions. Independent checks also corrected stale assertions for the short portrait dock and the Collection GIF selector.
+
+The first full rerun reached 444 of 445 unit tests. The trial-expiry test depended on completing an initial assertion within 50 ms of wall time. The deterministic clock version asserts that the item remains equipped one millisecond before expiry, then revokes and notifies subscribers at the deadline. The targeted unit suite passed all 445 cases after this change.
+
+An independent Chrome check also reproduced a missing equip flash after the paint changed to Equipped. The shared motion rule now includes the existing Cars, Paints, Effects and wheel-rim badges alongside the Shop and Collection pills. Chrome observed the paint equip event with motion enabled and a successful equip without animation under reduced motion. The shared SFX switch still muted the measured tab cues.
+
+`make perf` completed three production race rounds per profile on the frozen `56fa20f` source at 6× CPU throttle. Desktop at 1440 × 900 recorded median p50/p95 of 33.4/100.0 ms and 22.8 fps. Phone emulation at 412 × 915 recorded 66.7/166.6 ms and 13.7 fps. The host was also running browser and build jobs. These runs measure a race. The Garage interaction sample below tracks browser animation frames, long tasks and JavaScript heap over a tab cycle and two Trial Shop scroll inputs.
+
+| Updated Trial build, three rounds | Median frame p50/p95 | Long tasks per round | JS heap before → after (MB) |
+| --- | --- | --- | --- |
+| Desktop 1440 × 900 at 1× | 16.7/16.8 ms | 2–4 | 40.0 → 54.6, 35.9 → 57.8, 30.1 → 38.8 |
+| Phone emulation 412 × 915 at 6× | 16.7/133.3 ms | 13–19 | 33.2 → 48.4, 39.0 → 35.0, 37.3 → 32.0 |
+
+The final `make garage-qa` on `7c6c0a0bc84691f6d25f7aef504f06d40fefec8d` passed the artwork and Trial build audits, all 445 unit tests and 359 browser tests, with six opt-in browser cases skipped. All three reference-framing cases passed when run separately. The three equipment audit cases remain opt-in. The broader local `make verify` passed type checks, units and the build. Its browser run was stopped after five failures outside Garage in the sprint, flight HUD and personal medals tests. The local World Tour stage did not start.
+
+On the same source, both final `make perf` runs passed at 6× CPU throttle. Three desktop race rounds recorded median p50/p95 of 33.3/66.6 ms and 29.6 fps. Three emulated phone race rounds recorded 33.3/66.7 ms and 28.1 fps. With other browser and build jobs finished, the separate Garage interaction sample recorded median p95 of 16.8 ms and zero long tasks on desktop, and 66.7 ms and 4–7 long tasks on the throttled phone profile. Both sets of heap samples span one interaction cycle per page.
+
+Open acceptance includes a physical foldable, screen reader checks in both languages, a human listening pass, and repeatable performance evidence on physical phones. The throttled phone still showed frame stalls on the quieter run. The two Chrome runs used different host loads, so the change in timing cannot be attributed to the Garage fixes.

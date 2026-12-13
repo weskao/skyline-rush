@@ -69,7 +69,8 @@ for (const { name, viewport, hasTouch, zh, segments } of cases) {
         await checkGeometry();
       } else {
         await expect(location).toHaveCount(0);
-        await expect(dialog.locator('.garage-collection .garage-section-nav')).toBeVisible();
+        const host = name === 'short portrait' ? '#garage-portrait-nav' : '.garage-collection';
+        await expect(dialog.locator(`${host} .garage-section-nav`)).toBeVisible();
       }
 
       await tab('effects').focus();
