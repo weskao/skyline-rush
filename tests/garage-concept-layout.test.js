@@ -110,3 +110,15 @@ test('a selected or previewed car card uses the cyan selection, never the warm r
   assert.deepEqual(offenders, []);
   assert.ok(cyan >= 4, `found ${cyan} cyan car selection rules`);
 });
+
+test('Missions follow the concept: one mission per row, the claim or claimed mark at the row end, no legacy purple', () => {
+  const vue = readFileSync(new URL('../src/GarageMissionBoard.vue', import.meta.url), 'utf8');
+  const style = vue.slice(vue.indexOf('<style'));
+  assert.match(style, /\.garage-mission-grid \{ display:grid; grid-template-columns:minmax\(0,1fr\); gap:10px; container-type:inline-size; \}/);
+  const wide = style.slice(style.indexOf('@container (min-width: 440px)'));
+  assert.ok(wide.length > 40, 'wide row rule exists');
+  assert.match(wide, /\.garage-mission-meta \{ display:grid; grid-template-columns:minmax\(0,1fr\) auto;/);
+  assert.match(wide, /\.garage-mission-meta > :is\(\.garage-mission-claim, \.wave3-demo-art\) \{ grid-column:2; grid-row:1 \/ span 6; align-self:center; \}/);
+  assert.doesNotMatch(style, /#373057|#f0d1ff/, 'tags use the brand surfaces');
+  assert.match(style, /\.garage-mission-coming \{[^}]*background:var\(--garage-surface-card\);[^}]*border:1px solid var\(--garage-surface-edge\);/);
+});

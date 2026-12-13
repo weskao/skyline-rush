@@ -219,9 +219,9 @@ onUnmounted(() => { stopLocale?.(); stopExperience?.(); clearInterval(minuteTime
 .garage-mission-heading h3 { display:flex; align-items:center; gap:8px; margin:0; font-size:16px; }
 .garage-mission-heading h3::before { content:''; inline-size:4px; block-size:16px; flex:none; border-radius:1px;
   background:var(--garage-action); transform:skewX(-18deg); box-shadow:0 0 6px #ff824880; }
-.garage-mission-coming { padding:4px 9px; border-radius:30px; font-size:11px; background:#373057; color:#f0d1ff; }
+.garage-mission-coming { padding:4px 9px; border-radius:30px; font-size:11px; background:var(--garage-surface-card); color:var(--garage-hover-ink); border:1px solid var(--garage-surface-edge); }
 .garage-mission-notice { margin:8px 0 12px; font-size:12px; line-height:1.55; color:#b7cee7; }
-.garage-mission-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr)); gap:10px; }
+.garage-mission-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; container-type:inline-size; }
 .garage-mission-card { display:flex; gap:9px; align-items:center; min-width:0; padding:10px;
   border:1px solid var(--garage-surface-edge); border-radius:4px 12px 4px 12px; background:var(--garage-surface-card); }
 .garage-mission-card :deep(.artwork-img) { flex:0 0 96px; object-fit:contain; }
@@ -239,7 +239,12 @@ onUnmounted(() => { stopLocale?.(); stopExperience?.(); clearInterval(minuteTime
 .garage-trophy-card figcaption { display:grid; gap:1px; min-width:0; line-height:1.25; text-align:center; overflow-wrap:anywhere; }
 .garage-trophy-card strong { font-size:12px; }
 .garage-trophy-card small { font-size:11px; color:#afc5dc; }
-@media (max-width:420px) { .garage-mission-grid { grid-template-columns:1fr; } }
+/* Concept board: a roomy row puts the claim button or claimed mark at the row's end. */
+@container (min-width: 440px) {
+  .garage-mission-meta { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:12px; row-gap:5px; align-items:center; }
+  .garage-mission-meta > * { grid-column:1; }
+  .garage-mission-meta > :is(.garage-mission-claim, .wave3-demo-art) { grid-column:2; grid-row:1 / span 6; align-self:center; }
+}
 @media (prefers-reduced-motion:reduce) { .garage-mission-card, .garage-mission-card * { animation:none!important; transition:none!important; } }
 
 .garage-mission-card progress,.garage-period-card progress {display:block;width:100%;height:10px;accent-color:var(--garage-selection)}
