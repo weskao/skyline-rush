@@ -2,7 +2,7 @@
   "expectedBaseline": 67,
   "packagedBaseline": 67,
   "packagedSupplement": 1,
-  "independentOwnerVisualReview": "pending",
+  "independentOwnerVisualReview": "independent concept inspection completed; changes required; final owner approval pending",
   "runtimeImplementation": "not-started",
   "assessment": {
     "webpMagicAndDecode": "passed for packaged files",
@@ -46,7 +46,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "5153181d5f087024e49160d0f7141de918d9640926adfa36444781e75a584880",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Original Cyan appearance, all six core navigation labels, actual category names. Removed unsourced marketing prose and trial economy controls. Concept preview only.",
         "Generated output 1671×941; represented CSS viewport 1440×900. Unstretched, original proportions kept; verify device fit separately."
@@ -89,7 +89,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "b18714f97c0687b29d6aee3477332a8f11dba836e556a25cc23a8ed4550d7069",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "One responsive overview showing the nine intended viewport styles in separate panels. It is not used as a cropped source for any device-specific file.",
         "Generated output 1672×941; represented CSS viewport 1440×900. Unstretched, original proportions kept; verify device fit separately."
@@ -132,7 +132,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "47e307752b57f1ad780b16f78a3bebd97560b9ff7b40d46f687dc29f06f6e2b9",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Reference-only visual board for controls, product cards, focus, swatches, switch, preview and confirmation. It no longer assigns invented car thumbnails to selection cards.",
         "Generated output 1672×941; represented CSS viewport 1440×900. Unstretched, original proportions kept; verify device fit separately."
@@ -175,7 +175,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "79401f1038d40d6b13d073527fb3d3aa17f559015708760985216be13196b4ef",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Color tokens and hierarchy are concept guidance. Replace the depicted generated control artwork with the approved assets identified in the inventory when implementing."
       ],
@@ -217,7 +217,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "0cb0266a0b1b5c8b1b2d153abe09511eb640777c124239f181b5b2755b2af45c",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Shows six real visual states plus ownership examples. The locked item is a true cosmetic (離子推進器), not a falsely locked wheel.",
         "Generated output 1672×941; represented CSS viewport 1440×900. Unstretched, original proportions kept; verify device fit separately."
@@ -260,7 +260,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "4bdcb9e4ee5ebc6343d6a486b058ca22f717c3abfd1f3b8d6f5e23ef0d37787c",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Reflects actual orbit, zoom, Studio, ground, flight and door controls. Match the exact runtime per-car wing and door behavior; separate owner review still required."
       ],
@@ -302,7 +302,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "eee241b639ed86fecc7f20a923e6bd9d47f9d797456b4e8c0ec574f840c6a63e",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Native 16:9 replacement uses the correct four names, visible shared tabs, and identified 蒼鋒 GT as selected. Test real motion, original icon placements and car/picker asset fidelity in the independent review.",
         "Exact logo width constrained inside the available top-left lane to avoid covering the first navigation tab."
@@ -345,7 +345,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "7ced808cdf147abe5087ccdd5f5587e4647bb680b0a3c6eb02fc4efbd310b8a7",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Native 16:9, all eight actual finishes and localized labels, matching selected Cyan. Independent artwork review pending."
       ],
@@ -387,7 +387,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "713341d81864cd1210774cc08fcb8f53ecd50148d15914f4d5edc8075ebf58d0",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Separate 16:9 re-render; validated original source dimensions 1672×941. Replaces the initial 16:10 pilot without cropping or upscaling."
       ],
@@ -429,7 +429,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "5a1773bdd1933831dfbaf0f6e396652cc51750a4d59350490b4938368ab06d7b",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Native 16:9. All four source daily task families and goals are correct (1/1/2/1); states are examples only. Keep claimable, not-started and in-progress copy based on real data in runtime.",
         "Exact logo width constrained inside the available top-left lane to avoid covering the first navigation tab."
@@ -472,7 +472,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "216fdfdecdc685bd6c2ed98aab280fe193f7934520fdc23851c19d4b65641e13",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Verified actual two wheel offers, native 16:9, both gold trial coin amounts and actual buy/preview choices."
       ],
@@ -514,7 +514,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "eb3773b8aed2ec48706ef9302ce5132c0ce971422b5c727e178e2cc39878e738",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Exact current filters and selected-skin status, cosmetics-only catalogue, no invented prices or wheel inventory. Original runtime icon/material review still pending."
       ],
@@ -556,7 +556,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "f2016372ea5b2d747a5bc198a1ca36744adfaf4247340a689af333f41800203b",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Four real car names with the correct 蒼鋒 GT hero, 21:9 and six visible tabs. Existing camera and door controls are shown."
       ],
@@ -598,7 +598,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "b8936d0e6a2134658855e5e0fc842280300a54606b1f291a3385bf5e6cb6e602",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Shows the eight source finish names with consistent actual palette and usable horizontal action zone."
       ],
@@ -640,7 +640,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "72fd0ac9dc2201f6b82466ea53cd96dd4588d99ad8aa83dd021e1b1e7842e581",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "The vehicle remains centered in the wide view; effect previews are isolated on the lower strip and the toggle stays above. Display art is concept-only."
       ],
@@ -682,7 +682,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "06319302ec9be44e9bf2d8ba944bc7417d488c5ea36255429f5f8dfb4e531b03",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Verified the four actual source daily goals and bar states. Only one claim is active; no fictional payout or mission data."
       ],
@@ -724,7 +724,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "b4aacafc3b5bbe31e3d58b4e87b8397acfc381be07752445d54d659c31e50745",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Native 21:9 shop. Two correct existing wheel examples and trial coin prices 160/260, with separate preview and purchase."
       ],
@@ -766,7 +766,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "c0b82d5b74c762a20e667843041dd327e96caf234b236707c6362056b3ae6942",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Live-cosmetics presentation only. Exact source filter labels and Cyan identity with independent selection shelf."
       ],
@@ -808,7 +808,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "0db74fca3f4793b5f7b00c8f5bd4bac9010bcea378bedf45fd629d15b0cd95c2",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Single bottom six-tab nav and actual Cyan chosen in four named car list. Retain official art in a future implementation."
       ],
@@ -850,7 +850,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "da1772e737abbc97e0b56073860403bb287e4a582ef1dde22c2c00f91470ee4f",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Eight actual localized finish swatches, bottom nav and paired preview action buttons. Native portrait aspects conserved."
       ],
@@ -892,7 +892,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "618b3d4d02c66fbf88f1bc4eacdb21e3a66b509af90eae9d80c5516f2105d8e4",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Category-first stacked portrait layout, one-hand navigation, and showroom toggle. Product thumbnails communicate motion but are not runtime effect artwork."
       ],
@@ -934,7 +934,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "4c5ce4d5df34011d74668385ec369e9e684c35e9fa790274a1f064368c6d8bbc",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Verified the four actual source daily goals and bar states. Only one claim is active; no fictional payout or mission data."
       ],
@@ -976,7 +976,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "68576955d7e3de2021aad890bcbfdc29ed5ba004e92e0747783d5dbb626a2fe6",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Native 852×1846 portrait, a single navigation row and two correct gold-priced examples with a separate preview."
       ],
@@ -1018,7 +1018,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "b20e3d650a2d977b239eebca51000977693c250226d6bf74babb75edf12eaee9",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Native 852×1846, single bottom nav, exact eligible equipped item and locked preview. No fictional pricing or cars in the cosmetics roster."
       ],
@@ -1060,7 +1060,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "b08990095ca61a9d7b3af8c71af4f711de1cee4fd8718eeb3e1e04f0986895a7",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Actual four car names and Cyan identity, eye-level vehicle preview, short wide layout with six whole tabs. Source vehicle thumbnails and icons for a future UI still independently reviewed."
       ],
@@ -1102,7 +1102,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "0958c0d859e48864abc04be5a4c209e4c56cb8e15f0506392b177cfe1bd98e17",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Eight existing finishes on mobile landscape with no fictional material control, full hero and footer. Native shape preserved."
       ],
@@ -1144,7 +1144,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "d4df403a20f55a1861f57108f78934b16a911fab8089b61cf7fd5b12ce4fea1f",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Native short-wide ratio; car geometry and six shared tabs retained. Fixed the false cart by using the supported 預覽 action and corrected the drift category to 甩尾痕跡."
       ],
@@ -1186,7 +1186,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "6ef5fcac17e15dbea9e7594fe3860f17b89c2726d5b4615d281194843890cd31",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Fits native short wide viewport and shows the four actual daily mission families, with 1/1/2/1 targets. Progress values are visual examples."
       ],
@@ -1228,7 +1228,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "66502c8c8b2215dbf6d1f85f1b7bf5ac49d0d9443ec89646a40a801cd38d71b1",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Correct two representative wheel types with gold trial-coin denominations 160 and 260; purchase CTA stays selected-rim-specific. Native short landscape."
       ],
@@ -1270,7 +1270,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "23b75eb518ed24599300202bbf5402fec6a9c4edd6df3698c8ada0f4d5c7afff",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Actual cosmetic selection and collection filters in a short horizontal scene. In implementation avoid duplicate action on both selected tile and preview footer."
       ],
@@ -1312,7 +1312,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "f23ccb04626088162eee6f758c4ec354c3313cc3801b97610990c2038e838cb9",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Native tablet frame, six tabs and four genuine car names; only the exact Cyan is shown as selected and pictured. Neutral empty swatches avoid invented thumbnails."
       ],
@@ -1354,7 +1354,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "adaedf67db1b3e4b414cbe5b27e3d069bdc8f32a01f7de7881fc9d23195768f9",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Native tablet portrait scene with exact localized finishes, no fake selector and accessible bottom actions."
       ],
@@ -1396,7 +1396,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "cb70ff9e81f949b7223f9c06675b192a276f25d7ff809074faf93976b166fa13",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Two-column browsing with upper-stage car. Confirm real artwork and typography during owner review."
       ],
@@ -1438,7 +1438,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "57db814185bb802a304e7466d0615291abe8c4d42255b78226f9b941e7407e35",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Verified the four actual source daily goals and bar states. Only one claim is active; no fictional payout or mission data."
       ],
@@ -1480,7 +1480,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "2ed9b8209f1acab9dba7111935c57ab94a035ce196dcf204303d86dc942ecec7",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Two real wheel cards and correct denominations in native tablet portrait, no fabricated pricing or purchasing effects."
       ],
@@ -1522,7 +1522,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "c65507401fcd9f05d5d3d5305ac8d8a622791c5d7538b3e48513a86183a4a1f8",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Actual cosmetic labels and the correct unique equip action for the acquired 青色尾跡; trial and locked rows have preview only."
       ],
@@ -1564,7 +1564,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "1408c899c2533fcd021d5668dcc29368882231f6d95490182443ca067d5ca2a0",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Accurate chosen Cyan hero; four exact current car names and real camera/door controls in a tablet layout."
       ],
@@ -1606,7 +1606,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "0f7327155fe086ddf7b5ce0a6dd1ae84f488cd372d73f143ff4c2f72f1f47e84",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Eight source finish swatches, standard cancel/apply and actual original car hero. Native medium-wide canvas suitable for tablet."
       ],
@@ -1648,7 +1648,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "10b30c592296569953bae90b128f0c10872f0a9853887658c49d83e6c895b0de",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Independent touch+split layout. The render is a concept only; active category and visible effect cards must match actual product selection in the game."
       ],
@@ -1690,7 +1690,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "84876504af4c8fe177701f5dd523e9252c76789c7568d290a7756e54043c171c",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Native tablet layout: four real daily goals and bar states; no fake extra category controls."
       ],
@@ -1732,7 +1732,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "fbdbfd6f5fd821aa927974899f5bc66a8732e7221e965ba58286706b2ce168b7",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Actual two wheel cards, trial coin 160/260, and separate preview/purchase. No false wallet symbol."
       ],
@@ -1774,7 +1774,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "27b648ba8879ba56ed201319d5682bf749fdeee40ef894087f20fcbec3bef184",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Correct confirmed source cosmetic identity/status row and equip availability. Original car and effect art remains subject to owner check."
       ],
@@ -1816,7 +1816,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "9f386c6f88eff4190f6dca0183e047466295ed28010e200199764c1ae101744e",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Cover-size device with one bottom nav row, accurate model names and only the actual Cyan hero in preview."
       ],
@@ -1858,7 +1858,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "e4ad99a491d4403ea114970c9f2dd533369324ea639ad87e6620f1971ddd8edf",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Native narrow cover display showing the eight actual swatches and two bottom review actions."
       ],
@@ -1900,7 +1900,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "64169079027196299bba46635363272d3fdd48bc87c34950fa157dadeff6c152",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Use the narrow cover accordion and 44px touch targets. Check the exact approved category icons and label text before approval."
       ],
@@ -1942,7 +1942,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "48b3254a427bceb612fd4ec7e2acaf8e8e57cc16eed71b415349654b0a5730b9",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Native folded-cover view; only bottom nav, four actual daily challenges and correct progress bars, one current claim."
       ],
@@ -1984,7 +1984,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "93089cfdd963a589d5e14f4e222829db8ef2b24332b63855bada6a3654bfe807",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Compact folded-cover list with two true gold-coin prices and clear purchase/preview distinction."
       ],
@@ -2026,7 +2026,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "ea8b5ad99ef12739d77d1f364687796d07d3bd788a6f787bd161a3885727ee2f",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Native folded-cover preview; current cosmetic collection and actual acquired versus trial/locked states. Only acquired cosmetic may equip. No duplicate nav."
       ],
@@ -2068,7 +2068,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "3bffe2e282a827a71615f62399ef897418260f15281e29f5b2e89ab41937f034",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Eight compact control areas with four actual model names; abstract neutral vehicle glyphs are category proxies, not invented car thumbnails."
       ],
@@ -2110,7 +2110,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "8cc82bf145aa364c5c66ca9f0e5942d5dbd7c8f872f163b55a16f537433f3984",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Actual eight finish values and separate swatch preview panel in full folded-open canvas."
       ],
@@ -2152,7 +2152,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "b12c1ba128990661ab06e2d66151fe44416421f40fa4be1bf9601245ed214335",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Continuous open display: keep the showroom above a multi-column browser, unlike the dual-pane hinge case."
       ],
@@ -2194,7 +2194,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "f23a25b9fd90b0ecec9985359f9dd8124ea7cafaa8fed079abf19efbfc377722",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Full inner-display format with unlock-free example of four actual daily mission targets and the only claimable action."
       ],
@@ -2236,7 +2236,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "cc9096052017123c4527210407990f742ee08ea4529f151d064191b0cd5d8923",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Native unfolded inner-display scene, three current wheel choices with exact matching gold trial price 160/260/340. No invented upgrade stats."
       ],
@@ -2278,7 +2278,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "2653404e07f96d51733203221933bb991c738d0870b748837188229bc0a67765",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Native continuous folded-open aspect with actual cosmetics and source-state eligibility. Repeated selected-detail action is a layout option, not an extra function."
       ],
@@ -2320,7 +2320,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "9fd694f946b0bf2e1d161d972955b8e7d089f7ca0be05ea7a4a2ca813b2e50c5",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Native near 884:720 image. Left and right nav tab groups are separate and no control crosses the vertical hinge. Four correct car names and the actual reference hero identity."
       ],
@@ -2362,7 +2362,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "99ee98eb4dca7d06b871bcbd0592fb47b9ba0a57124fd44bf10e46f6dbcb2916",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "No content crosses the full-height empty hinge; actual finish swatches and real actions are in the right pane."
       ],
@@ -2404,7 +2404,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "327dbd2508279a406408e79267bd9fbe91be7b44c70e8f241013f2344ef1bb02",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Correct 884:720-proportion composition, full-height clean vertical hinge, tabs left, accurate effect category labels on right. Independent original artwork and actual control review pending."
       ],
@@ -2446,7 +2446,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "5c4eaae724478184ca3b2c110c6e45a036263572082b71989b81d4d03317407e",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Native near 884:720; clean vertical full-height hinge, navigation in left pane, four real daily families and 1/1/2/1 goals in right pane. Real progress data and official icons to be checked in owner review."
       ],
@@ -2488,7 +2488,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "82b3f7b3fe9a6287b474ff957cb87de324dc19e79bd6508646790d9957b3b3bd",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Full-height vertical hinge, two actual wheel examples with gold trial coin prices, and valid preview versus purchase."
       ],
@@ -2530,7 +2530,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "932a60013d46a981f6e77b09ffd1dbefd58f6fd2d03a69e3650c434cf286fdd5",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Native two separated panes and no duplicate lower navigation. Only acquired selected cosmetic can equip; other statuses preview."
       ],
@@ -2572,7 +2572,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "8f700906bfd052fda5d7d2f1809fd2792b1712e0d91a15fccef4adde67d9874a",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Three examples are actual collections items, not invented assets or wallet top-up; the artwork focuses on selection and preview.",
         "Generated output 1672×941; represented CSS viewport 1440×900. Unstretched, original proportions kept; verify device fit separately."
@@ -2615,7 +2615,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "fbb2b2458de34bcc0b9346d7a0ec8d36e2965baa283f1545322ac4dec7e92126",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Actual three names and rates 25 points / 100 points / 15 diamonds; defaults are not shown as purchasable. Native 16:9.",
         "Generated output 1672×941; represented CSS viewport 1440×900. Unstretched, original proportions kept; verify device fit separately."
@@ -2658,7 +2658,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "1c3bbe8e7f7423c74b109c630554e22f148e2fe03092ffae92d95cdeb445b4fd",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Three actual named airflow variants and source trial prices 350 gold / 520 gold / 15 diamonds. Native independent display boards remain subject to owner art review.",
         "Generated output 1672×941; represented CSS viewport 1440×900. Unstretched, original proportions kept; verify device fit separately."
@@ -2701,7 +2701,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "b1cf5cc716cea2c705c5f96b7153c5f8c63ea5b9628c2c0a84723892fa8f654b",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Correct three listed skins and trial coin values 150/470/650. The pictured buttons now clearly preview, not a fictitious paid trial.",
         "Generated output 1672×941; represented CSS viewport 1440×900. Unstretched, original proportions kept; verify device fit separately."
@@ -2744,7 +2744,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "6b875742641ae341577d1ed342e8f016dcafaa5445268ee3f6f68ae4cd9c081a",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Three actual launch-flare items and trial denominations: 45 points, 220 gold, 80 points. Clear selected card and shared tabs; native independent 16:9.",
         "Generated output 1672×941; represented CSS viewport 1440×900. Unstretched, original proportions kept; verify device fit separately."
@@ -2787,7 +2787,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "f28ba209c586296151e2ffd0b5e769522c7f37f531da54a7ce85075e9b01a5be",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Exact drift category label 甩尾痕跡 and two correctly named existing trial gold offers 裂冰晶痕 380 and 霓電弧 520. Original native full-width design.",
         "Generated output 1671×941; represented CSS viewport 1440×900. Unstretched, original proportions kept; verify device fit separately."
@@ -2830,7 +2830,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "2fd5a27ac8a821397cd2ebde91e50325fa312ad997d3e80202acba9819be036e",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "All five actual rim names and trial coin prices are right. Not a game screenshot; selected state, real wheel tile imagery, wide chosen category versus persistent filters and purchase confirmation should be checked by owner.",
         "Exact logo width constrained inside the available top-left lane to avoid covering the first navigation tab.",
@@ -2874,7 +2874,7 @@
       "requiresTransparency": false,
       "alphaBoundsPx": null,
       "sha256": "a073aa83ec0a93199a75620b5c54c082ab303707418d3494f1701d325eb6fa50",
-      "reviewStatus": "local design check complete; independent owner review pending",
+      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
       "knownDiscrepancies": [
         "Independent native horizontal-hinge accessory. Whole horizontal strip occlusion is dark and uninterrupted; preview and main tabs stay above, effect controls below."
       ],
@@ -2882,5 +2882,56 @@
       "interaction": "上窗格預覽；下窗格特效；摺痕留白不遮住任何內容。"
     }
   ],
-  "missingOrRejected": []
+  "missingOrRejected": [],
+  "independentReview": {
+    "sourceCommit": "a0acec092ecae4e879fb28f8691d3186baa7797e",
+    "date": "2026-12-13",
+    "visualInspected": 68,
+    "baselinePresent": 67,
+    "supplementPresent": 1,
+    "uniqueWebpGitBlobs": 68,
+    "uniqueMasterGitBlobs": 68,
+    "missingManifestPaths": 0,
+    "missingGalleryLinks": 0,
+    "missingIconPaths": 0,
+    "status": "changes-required",
+    "limitations": "No independent byte-level SHA-256 recomputation, master generation provenance, full icon pixel comparison or browser/physical-device tests; model version not exposed.",
+    "findings": [
+      {
+        "priority": "P0",
+        "area": "圖示與品牌",
+        "description": "mobile-portrait/store.webp、mobile-landscape/store.webp、tablet-portrait/store.webp、tablet-landscape/store.webp、foldable-folded/store.webp、foldable-segmented/store.webp、ultrawide/store.webp、ultrawide/effects.webp、foldable-unfolded/effects.webp、shop-categories/thrusters.webp 等將輪框圖示用於推進器；商城與收藏的導航 icon 也有購物車、箱子、書籤等不一致版本。正式 UI 必須使用 inventory 對應的既有語意 icon，不從概念圖裁出圖示。統一官方 Logo 容器，去除不必要的黑色補丁。"
+      },
+      {
+        "priority": "P0",
+        "area": "商城與資料",
+        "description": "九裝置 store 稿及七分類稿必須由真實 catalog 渲染；補齊試玩點數／金幣／鑽石餘額、原廠與所有商品、價格／幣別、預覽、購買確認、餘額不足、已取得與已裝備、取消／失敗、試玩限定提示。不可把概念稿內的假資料或省略項目視為正式規格。shop-categories/wheel-rims.webp 缺分類切換及原廠項；其套用 CTA 不能取代未擁有商品的購買流程。"
+      },
+      {
+        "priority": "P0",
+        "area": "共用導航與互動",
+        "description": "青色選取、橙色主要動作、獨立 focus/disabled/owned/equipped 語意統一；多張非車款頁仍有車款橙色底線，避免雙重 active。窄屏固定一套可及的導航與 CTA 排版，保留返回及原有攝影棚、相機、旋轉、縮放、地面／飛行及車門控制；只呈現 runtime 支援功能。"
+      },
+      {
+        "priority": "P1",
+        "area": "車款／車漆／特效",
+        "description": "desktop/cars.webp、ultrawide/cars.webp、mobile-portrait/cars.webp、tablet-portrait/cars.webp、tablet-landscape/cars.webp、foldable-folded/cars.webp、foldable-unfolded/cars.webp、foldable-segmented/cars.webp：補實際車款縮圖或明確狀態，勿以空卡片或相同輪廓代替。車漆色票形狀和材質跨裝置不一致，統一由實際材質驅動；特效應對應正確分類及真實效果，橫向摺痕補充稿的氣流等縮圖疑似被畫成不同顏色噴射。"
+      },
+      {
+        "priority": "P1",
+        "area": "任務／收藏",
+        "description": "使用現有任務與收藏 resolver 的實際條件、獎勵、領取及擁有狀態；任務稿普遍缺數字獎勵，收藏稿狀態 icon 與同一商品縮圖不一致。補已領取、空清單及錯誤等真實狀態；勿虛構新功能。"
+      },
+      {
+        "priority": "P0",
+        "area": "RWD 與摺疊",
+        "description": "mobile-portrait/store.webp 的常駐分類側欄擠壓商品，改橫向 chips 或抽屜；foldable-folded 的頂部／底部導航不一致，應固定方案並實測 360px。tablet-portrait 與手機大量空白、超寬僅兩張商品，需按 viewport 優化密度。雙窗格保留 hinge 安全區及一致導航；橫向摺痕僅有特效稿，其他五 Tab 需實作與測試，是否加稿由實作前缺口評估決定。所有 44 CSS px hit target、safe area、scroll、焦點、狀態保留均需 runtime 驗證。"
+      },
+      {
+        "priority": "P1",
+        "area": "原始尺寸與可重用素材",
+        "description": "68 張均可作為方向參考；圖像 displayCssPx 是文件展示尺寸，不是 3× 全裝置截圖。66 筆尺寸不恰等於 3×（向下取整可接受，仍須檢查實際展示密度）；實際裝置比例與 target 需分開測試。只使用既有真實 3D 車模與 raster icon，不能用整張概念圖作為 runtime UI。"
+      }
+    ]
+  }
 }

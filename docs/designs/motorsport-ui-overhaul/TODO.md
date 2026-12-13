@@ -592,16 +592,16 @@ Repository-relative root: `docs/designs/motorsport-ui-overhaul/concept-art/garag
 Baseline: **67 independently generated WebP concept images**, plus confirmed missing icons and necessary additional state/fold-direction images. All nine device folders contain the same six tab filenames; the segmented fold baseline identifies hinge direction and additional direction images are separate. Filenames are delivery conventions, not new runtime category IDs. Save native 3× icon PNG masters in the relevant `docs/designs/3x-asset-library/` source subdirectory and approved transparent WebP icons in the relevant existing `public/feature-assets/` runtime subdirectory; record exact paths in manifest. No newly created SVG; preserve the existing official logo unchanged.
 
 - [x] Document exact output folders, baseline filenames, relative HTML path convention and post-generation review in both documents.
-- [ ] Generate and commit all baseline WebP files to this feature branch; preserve separate images, not crops of an overview or renamed PNGs.
+- [x] Baseline WebP files committed; independent Git blob/path checks and visual inspection complete. Native provenance and byte-level revalidation remain open.
 - [ ] Complete icon inventory and generate only confirmed gaps; commit masters, WebP derivatives and contact sheet where applicable.
-- [ ] Write populated manifests with actual verified paths and file metadata, not placeholder success entries.
-- [ ] Update HTML gallery using `concept-art/garage-brand-consistent-overhaul/<folder>/<name>.webp` relative paths, captions, alt text, full-size links and per-image design guidance after files exist.
+- [x] Populated manifests exist and paths reconcile; independent byte-level SHA-256 and metadata checks remain open.
+- [x] HTML gallery contains all 68 concept image paths and full-size links.
 - [ ] **Owner-triggered review after generation:** inspect actual branch head, reconcile expected vs. delivered filenames/counts, verify WebP magic/decoding, dimensions, alpha, SHA-256, relative links, independent content, original logo/orange-cyan identity, approved icon reuse, tab/device/category coverage and data/UX fidelity. Report missing or rejected assets, corrections and verified progress before approving art gate. Separate from later real-game browser and physical-device QA.
 
 <!-- garage-concept-checkpoint:begin -->
 ### 車庫概念圖交付紀錄（獨立審查未完成）
 
-- 已封裝 67 / 67 張基準圖、1 張補充圖；[0 個待補或待重做項目](concept-art/garage-brand-consistent-overhaul/manifest.json)。
+- 已封裝 67 / 67 張基準圖、1 張補充圖；[0 個交付方原先列出的待補項目；獨立審查修正另見 18-03](concept-art/garage-brand-consistent-overhaul/manifest.json)。
 - 已封裝 WebP 通過識別、解碼、尺寸、原圖唯一性與連結驗證。原始 PNG 未裁切、未放大，保留在設計素材庫。
 - [圖示盤點](concept-art/garage-brand-consistent-overhaul/icon-inventory.json)：128 個既有素材已解碼，0 個確認缺項。
 - 所有概念圖仍待獨立審查：車款、商品、字詞、裝置比例及未被虛構的功能；遊戲 UI 實作未開始。
@@ -619,3 +619,25 @@ Baseline: **67 independently generated WebP concept images**, plus confirmed mis
 - ultrawide/：6 張。
 
 <!-- garage-concept-checkpoint:end -->
+
+
+## 18-03 — Independent concept review and implementation handoff (2026-12-13)
+
+固定來源 a0acec092ecae4e879fb28f8691d3186baa7797e；67/67 基準 + 1 補充，68/68 已逐張顯示檢視。68 個不同 WebP Git blob、68 個不同 PNG master Git blob、68 個 manifest path 與各自 SHA-256 宣告均唯一；全部 master/reference 文件路徑、126 個不同 public icon 路徑及 HTML 288 個 img 引用存在；68/68 概念圖 src 與 full-size href 齊全。盤點 115 REUSE_EXISTING、35 REUSE_ALIAS、0 MISSING、21 NOT_APPLICABLE（171 consumer mappings）。與 1e47828 比較新增 SVG 0、src/public 變更 0。尚未獨立重新計算所有 SHA-256、PNG/WebP 原始位元、alpha、實際瀏覽器密度或逐一比對 126 icon 像素；交付方的 612 checks 為其報告，不是本次重跑。模型版本未公開；不聲稱 GPT Image 2.6 已核實。結論：交付 100%，概念視覺審查覆蓋 100%，正式設計驗收未通過（尚有 P0），runtime implementation 0%（以本次設計交付 diff 為準）。
+
+| Priority | Area | Required correction |
+| --- | --- | --- |
+| P0 | 圖示與品牌 | mobile-portrait/store.webp、mobile-landscape/store.webp、tablet-portrait/store.webp、tablet-landscape/store.webp、foldable-folded/store.webp、foldable-segmented/store.webp、ultrawide/store.webp、ultrawide/effects.webp、foldable-unfolded/effects.webp、shop-categories/thrusters.webp 等將輪框圖示用於推進器；商城與收藏的導航 icon 也有購物車、箱子、書籤等不一致版本。正式 UI 必須使用 inventory 對應的既有語意 icon，不從概念圖裁出圖示。統一官方 Logo 容器，去除不必要的黑色補丁。 |
+| P0 | 商城與資料 | 九裝置 store 稿及七分類稿必須由真實 catalog 渲染；補齊試玩點數／金幣／鑽石餘額、原廠與所有商品、價格／幣別、預覽、購買確認、餘額不足、已取得與已裝備、取消／失敗、試玩限定提示。不可把概念稿內的假資料或省略項目視為正式規格。shop-categories/wheel-rims.webp 缺分類切換及原廠項；其套用 CTA 不能取代未擁有商品的購買流程。 |
+| P0 | 共用導航與互動 | 青色選取、橙色主要動作、獨立 focus/disabled/owned/equipped 語意統一；多張非車款頁仍有車款橙色底線，避免雙重 active。窄屏固定一套可及的導航與 CTA 排版，保留返回及原有攝影棚、相機、旋轉、縮放、地面／飛行及車門控制；只呈現 runtime 支援功能。 |
+| P1 | 車款／車漆／特效 | desktop/cars.webp、ultrawide/cars.webp、mobile-portrait/cars.webp、tablet-portrait/cars.webp、tablet-landscape/cars.webp、foldable-folded/cars.webp、foldable-unfolded/cars.webp、foldable-segmented/cars.webp：補實際車款縮圖或明確狀態，勿以空卡片或相同輪廓代替。車漆色票形狀和材質跨裝置不一致，統一由實際材質驅動；特效應對應正確分類及真實效果，橫向摺痕補充稿的氣流等縮圖疑似被畫成不同顏色噴射。 |
+| P1 | 任務／收藏 | 使用現有任務與收藏 resolver 的實際條件、獎勵、領取及擁有狀態；任務稿普遍缺數字獎勵，收藏稿狀態 icon 與同一商品縮圖不一致。補已領取、空清單及錯誤等真實狀態；勿虛構新功能。 |
+| P0 | RWD 與摺疊 | mobile-portrait/store.webp 的常駐分類側欄擠壓商品，改橫向 chips 或抽屜；foldable-folded 的頂部／底部導航不一致，應固定方案並實測 360px。tablet-portrait 與手機大量空白、超寬僅兩張商品，需按 viewport 優化密度。雙窗格保留 hinge 安全區及一致導航；橫向摺痕僅有特效稿，其他五 Tab 需實作與測試，是否加稿由實作前缺口評估決定。所有 44 CSS px hit target、safe area、scroll、焦點、狀態保留均需 runtime 驗證。 |
+| P1 | 原始尺寸與可重用素材 | 68 張均可作為方向參考；圖像 displayCssPx 是文件展示尺寸，不是 3× 全裝置截圖。66 筆尺寸不恰等於 3×（向下取整可接受，仍須檢查實際展示密度）；實際裝置比例與 target 需分開測試。只使用既有真實 3D 車模與 raster icon，不能用整張概念圖作為 runtime UI。 |
+
+- [x] Reconcile branch tree, manifest entries, existing PNG master paths, icon inventory paths, gallery image and full-size links; view all 68 concept WebP images.
+- [ ] Recompute bytes/hashes, decode dimensions, alpha and inspect actual icon assets and native master provenance after merging develop.
+- [ ] Resolve P0/P1 design findings; update individual raster concepts or provide corrected explicit implementation reference, without generating new SVG or duplicating existing icons. Keep art gate pending until re-reviewed and approved.
+- [ ] Merge latest origin/develop into feature/garage-brand-consistent-overhaul; resolve conflicts while preserving design assets and current behavior. Do not merge back into develop/main.
+- [ ] Implement shared design tokens/navigation/controls and six tabs, all nine device layouts and horizontal/vertical fold cases with TDD; retain live 3D stage and existing catalog/economy/preview/equip behavior.
+- [ ] Run actual browser/device viewport QA, accessibility, interaction, visual regression, performance and project tests; record evidence, remaining blockers and actual progress. Do not mark runtime complete based on raster previews.
