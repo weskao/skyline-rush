@@ -656,11 +656,13 @@ Branch `feature/garage-brand-consistent-overhaul`; integrated develop `4f0085ff7
 | Hinge layouts (vertical and horizontal) | Existing fold CSS splits Cars/Paints/Effects/Missions across panes and keeps Trial Shop/Collection in one pane | 50 | CSS present; browser fold specs not run here |
 | Trial Shop catalog and states | Runtime already renders real catalog, balances, prices, confirmation, shortfall, owned/equipped and rims; category model unified | 70 | `tests/wave3-demo-*.test.js` |
 | Accessibility | 44 px targets, focus rings, reduced motion, en/zh-TW labels guarded | 70 | `tests/garage-accessibility-contract.test.js` |
-| Per-tab density (ultrawide, tablet, phone) and car/paint/effect/mission card fixes | Not started | 0 | — |
+| Per-tab cards and density | Every mission card now shows its exact demo reward; car thumbnails, paint finishes and effect previews already render real runtime assets. Ultrawide, tablet and phone density is unchanged until it can be measured in Chrome | 30 | `tests/garage-mission-board-catalog.test.js` |
 | Browser QA, 54 device/tab combinations + horizontal hinge, screenshots | Blocked | 0 | No Chrome in this environment (see blockers) |
 | Performance evidence | Not measured | 0 | Needs Chrome (`make perf`) |
 
-Overall verified completion, weighted by scope (browser/device QA carries the most weight): **45%**. Not complete: browser/device QA, screenshots and performance are unverified, and the per-tab density work has not started.
+After these changes `pnpm test` runs 6041 tests: 6036 pass, 4 skipped, and the same single LFS failure.
+
+Overall verified completion, weighted by scope (browser/device QA carries the most weight): **48%**. Not complete: browser/device QA, screenshots and performance are unverified, and density changes wait for Chrome measurements.
 
 Commands: `make garage-art` (concept bytes and inventory), `make garage-qa` (Garage units, build, Garage Chrome specs), `make verify` (full gate).
 
