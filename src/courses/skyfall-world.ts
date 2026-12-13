@@ -233,6 +233,10 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
   for(const geometry of [islands.flightStrata,islands.flightTurf])if(geometry)sharedGeometry.add(geometry);
   const sharedMaterials = new Set<THREE.Material>([ground,air,islands.stone,islands.grass,bridge]);
   const chunks = new Map<string, THREE.Group>();
+  const edgeLengths = new Map(SKYFALL_COURSE.edges.map(edge => [edge.id, getSkyfallEdgeLength(edge.id)]));
+  const wanted = new Set<string>();
+  const focusEdges: string[] = [];
+  const focusRegions: number[] = [];
   const cascade = addSkyfallCascades(group,paintedRoad);
   addSkyfallStaticLandmarks(group,paintedRoad);
   const clouds = addSkyfallCloudOcean(group, quality, framePoint);
@@ -257,7 +261,26 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
   /** Pass camera and all rival positions; off-screen edges release their GPU data. */
   function setFocus(foci: readonly Focus[]): void {
     if (disposed) return;
-    const wanted = new Set<string>();
+    // Each edge/index/neighbor combination maps to the same ordered streaming set.
+    // Cache by vehicle order so newly loaded transparent groups retain their order.
+    let count = 0, changed = false;
+    for (const { edgeId, localS } of foci) {
+      const length = edgeLengths.get(edgeId);
+      if (length === undefined || !Number.isFinite(localS)) continue;
+      const s = Math.max(0, Math.min(length, localS));
+      const i = Math.min(Math.ceil(length / CHUNK_METERS) - 1, Math.floor(s / CHUNK_METERS));
+      // The downstream window can begin mid-chunk; do not use the chunk index alone.
+      const region = i * 4 + (s < CHUNK_METERS ? 1 : 0) + (length - s < CHUNK_METERS ? 2 : 0);
+      if (focusEdges[count] !== edgeId || focusRegions[count] !== region) {
+        focusEdges[count] = edgeId;
+        focusRegions[count] = region;
+        changed = true;
+      }
+      count++;
+    }
+    if (!changed && count === focusEdges.length) return;
+    focusEdges.length = focusRegions.length = count;
+    wanted.clear();
     const include = (edgeId: string, index: number): void => {
       const count = Math.ceil(getSkyfallEdgeLength(edgeId) / CHUNK_METERS);
       if (index >= 0 && index < count) wanted.add(`${edgeId}:${index}`);
@@ -350,6 +373,8 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium')
       sharedGeometry.forEach(geometry => geometry.dispose());
       sharedMaterials.forEach(material => material.dispose());
       group.clear();
+      wanted.clear();
+      focusEdges.length = focusRegions.length = 0;
     },
   };
 }
