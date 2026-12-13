@@ -2,10 +2,11 @@ import { BufferGeometry, Color, Float32BufferAttribute, Mesh, type Group, type M
 import { skyfallFramePoint } from './skyfall-frame-point.ts';
 import { sampleSkyfallRoad } from './skyfall-archipelago.ts';
 
-const STRIPS: Readonly<Record<string, readonly [number,number,number,number]>> = {
-  // Begin just beyond the entry waterfall so the near rock never hides its curtain.
-  approach: [274,407,33,17],
-  descent: [1260,1505,39,22],
+type Strip = readonly [number,number,number,number];
+const STRIPS: Readonly<Record<string, readonly Strip[]>> = {
+  // Begin beyond the waterfall, then bridge the spaces between the left-bank crags.
+  approach: [[274,407,33,17],[1379,1544,17,21]],
+  descent: [[1260,1505,39,22]],
 };
 const PROFILE = [
   // Outward depth, height fraction, rock colour. The exposed crown wraps over the lip.
@@ -16,7 +17,7 @@ const PROFILE = [
 
 /** A single tapering, opaque chunk-owned cliff face. Never used as road or collider. */
 export function addSkyfallCurvedCliff(group:Group, edgeId:string, start:number, end:number, material:MeshStandardMaterial) {
-  const strip=STRIPS[edgeId];
+  const strip=STRIPS[edgeId]?.find(([from,to])=>start<to&&end>from);
   if(!strip)return;
   const [from,to,height,extra]=strip, lo=Math.max(from,start), hi=Math.min(to,end);
   if(hi-lo<.01)return;
