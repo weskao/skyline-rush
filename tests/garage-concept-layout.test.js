@@ -189,3 +189,33 @@ test('desktop Cars board: the shown car name plate sits on the right of the stag
   assert.match(rule(`${brief} > h3::before`), /content: "\/";[^}]*color: #6de6f4;/);
   assert.match(rule('body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options > button[data-car]'), /border-radius: 4px 16px 4px 16px;/);
 });
+
+const TABLET_PORTRAIT = '@media (min-width: 651px) and (max-width: 979px) and (orientation: portrait) {';
+const block = (file, marker) => {
+  const css = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
+  return css.slice(css.indexOf(marker), css.indexOf('\n}\n', css.indexOf(marker)));
+};
+const ruleIn = (css, sel) => css.slice(css.indexOf(sel + ' {'), css.indexOf('}', css.indexOf(sel + ' {')));
+
+test('portrait tablets list paints as the concept two-column rows: swatch on the left, name beside it', () => {
+  const tab = block('garage-paint-swatches.css', TABLET_PORTRAIT);
+  assert.ok(tab.length > 40, 'tablet portrait block exists');
+  const row = 'body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options > button[data-paint]';
+  assert.match(ruleIn(tab, 'body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options'), /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
+  assert.match(ruleIn(tab, row), /display: grid;[^}]*grid-template-columns: minmax\(72px, 40%\) minmax\(0, 1fr\);[^}]*min-height: 56px;[^}]*text-align: start;/);
+  assert.match(ruleIn(tab, `${row} .garage-paint-preview`), /grid-column: 1;[^}]*min-height: 0;/);
+  assert.match(ruleIn(tab, `${row} .garage-paint-meta`), /grid-column: 2;[^}]*flex-direction: column;[^}]*align-items: flex-start;/);
+  assert.match(ruleIn(tab, `${row} .garage-preview-badge`), /left: 4px;[^}]*right: auto;/);
+  assert.doesNotMatch(tab, /aria-pressed|:hover|background:(?!\s*none)|box-shadow|border-color/, 'selection and hover paint stay with the shared tokens');
+});
+
+test('portrait tablets show cars as the concept two-column cards: slashed name on top, art below, status under it', () => {
+  const tab = block('garage-car-rows.css', TABLET_PORTRAIT);
+  assert.ok(tab.length > 40, 'tablet portrait block exists');
+  const card = 'body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options > button[data-car]';
+  assert.match(ruleIn(tab, 'body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options'), /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
+  assert.match(ruleIn(tab, card), /grid-template-areas: 'name' 'art' 'badge';[^}]*justify-items: start;[^}]*text-align: start;/);
+  assert.match(ruleIn(tab, `${card} .garage-car-art`), /grid-area: art;[^}]*justify-self: center;/);
+  assert.match(ruleIn(tab, `${card} .garage-car-name::before`), /content: "\/";[^}]*color: var\(--garage-surface-corner\);/);
+  assert.doesNotMatch(tab, /aria-pressed|:hover|background:(?!\s*none)|box-shadow|border-color/, 'selection and hover paint stay with the shared tokens');
+});

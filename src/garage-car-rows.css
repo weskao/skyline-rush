@@ -34,3 +34,24 @@
   }
   body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options > button[data-car] { border-radius: 4px 16px 4px 16px; }
 }
+/* Concept board (tablet-portrait Cars): two-column cards, the slashed name at the top left, the car art below
+   it and the status under the art. Selection, equipped, preview and hover keep the shared car rules. */
+@media (min-width: 651px) and (max-width: 979px) and (orientation: portrait) {
+  body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options > button[data-car] {
+    grid-template-rows: auto 1fr auto; grid-template-areas: 'name' 'art' 'badge'; justify-items: start;
+    gap: 6px; padding: 10px 12px 12px; border-radius: 4px 16px 4px 16px; text-align: start;
+  }
+  body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options > button[data-car] .garage-car-art {
+    grid-area: art; justify-self: center; width: min(100%, 220px);
+  }
+  body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options > button[data-car] .garage-car-name {
+    grid-area: name; font-size: 16px; line-height: 1.2;
+  }
+  body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options > button[data-car] .garage-car-name::before {
+    content: "/"; margin-inline-end: 6px; color: var(--garage-surface-corner); font-weight: 900;
+  }
+  body:not([data-fold-axis]) #garage-screen .garage-cars .garage-car-options > button[data-car] .garage-car-badge {
+    grid-area: badge; display: inline-flex; align-items: center; gap: 4px;
+  }
+}

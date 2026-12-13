@@ -50,3 +50,23 @@
     top: 8px; left: 6px; right: auto; font-size: 10px;
   }
 }
+/* Concept board (tablet-portrait Paints): two columns of rows, swatch on the left and name beside it. The board's
+   large featured swatch is left out: the live 3D stage above already shows the chosen finish at full size. */
+@media (min-width: 651px) and (max-width: 979px) and (orientation: portrait) {
+  body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options > button[data-paint] {
+    display: grid; grid-template-columns: minmax(72px, 40%) minmax(0, 1fr); align-items: center; column-gap: 12px;
+    min-height: 56px; padding: 5px 10px 5px 5px; border-radius: 4px 12px 4px 12px; text-align: start;
+  }
+  body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-preview {
+    grid-column: 1; grid-row: 1; width: 100%; min-height: 0; border-radius: 3px 9px 3px 9px;
+  }
+  body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-meta {
+    grid-column: 2; grid-row: 1; min-width: 0; display: flex; flex-direction: column; flex-wrap: nowrap;
+    align-items: flex-start; justify-content: center; gap: 5px; padding: 0; border-top: 0; background: none;
+  }
+  body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-name { font-size: 14px; }
+  body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options > button[data-paint] .garage-preview-badge {
+    top: 6px; left: 4px; right: auto; font-size: 10px;
+  }
+}
