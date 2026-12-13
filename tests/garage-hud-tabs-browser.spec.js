@@ -64,8 +64,10 @@ for (const [width, height, hasTouch, locale] of [
       await expect(buttons.first()).toHaveAttribute('aria-pressed', 'true');
       expect((await tabPaint(buttons.first())).accent).toBe('#7ce8ff');
       const sizes = await buttons.evaluateAll(elements => {
-        elements[0].parentElement.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+        const rail = elements[0].parentElement;
+        rail.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
         return elements.map(el => {
+          if (rail.scrollWidth > rail.clientWidth) rail.scrollLeft += el.getBoundingClientRect().left - rail.getBoundingClientRect().left;
           const { x, y, width, height } = el.getBoundingClientRect();
           const range = document.createRange();
           range.selectNodeContents(el.lastElementChild);

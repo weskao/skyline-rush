@@ -20,23 +20,6 @@
   letter-spacing: 0;
 }
 .demo-title p, .demo-disclaimer { margin: 0; font-size: 12px; line-height: 1.6; color: #bad4e9; }
-.demo-wallet-grid { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.demo-wallet-cell { --wallet-edge: #5478b6; display: flex; align-items: center; gap: 8px; min-width: 0;
-  border: 1px solid var(--shop-border); border-inline-start: 3px solid var(--wallet-edge);
-  border-radius: 4px 10px 4px 10px; padding: 7px clamp(5px, 1.6cqw, 14px);
-  background: linear-gradient(112deg, color-mix(in srgb, var(--wallet-edge) 13%, #0c1a26), #0c1a26 70%); font-size: 11px; line-height: 1.2; color: #bfcee7; }
-.demo-wallet { --wallet-edge: #62d1dc; }
-.demo-wallet-cell[data-demo-balance="coins"] { --wallet-edge: #dba258; }
-.demo-wallet-cell[data-demo-balance="diamonds"] { --wallet-edge: #a5a1ff; }
-.demo-wallet-cell > span:not(.wave3-demo-art) { min-width: 0; overflow-wrap: anywhere; }
-.demo-wallet-cell strong { display: block; margin-bottom: 2px; color: #f1f8ff; font-size: 18px;
-  line-height: 1.12; font-variant-numeric: tabular-nums; }
-.demo-wallet-cell :deep(.wave3-demo-art) { width: 26px; min-width: 26px; height: 26px; padding: 0; }
-.demo-wallet-cell :deep(.artwork-img) { display: block; min-width: 0; min-height: 0; }
-.demo-concept-art { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0; margin: 10px 0;
-  scrollbar-width: thin; }
-.demo-concept-icon { box-sizing: border-box; display: grid; place-items: center; flex: 0 0 88px;
-  width: 88px; height: 88px; padding: 8px; border: 1px solid #395e82; border-radius: 12px; background: #102841; }
 .demo-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 /* Reserve enough room for the one longest unbroken label in a seven-up row. */
 .demo-filters {
@@ -135,14 +118,10 @@ button:not(.store-action-button):disabled { cursor: not-allowed; opacity: .55; }
   .demo-item-preview :deep(.garage-vfx-art) { width: 96px; height: 96px; padding: 0; }
   .demo-detail-copy p { display: none; }
   .demo-actions button:not(.store-action-button) { padding-inline: 6px; font-size: 11px; }
-  .demo-wallet-cell { gap: 4px; }
   /* The img carries an inline 26 px height (GarageArtworkImage size); cap it with the box or it squashes. */
-  .demo-wallet-cell :deep(.wave3-demo-art) { width: 21px; min-width: 21px; height: 21px; }
-  .demo-wallet-cell :deep(.artwork-img) { max-height: 21px; }
 }
 @media (max-width: 360px) and (orientation: portrait) {
   .demo-header { gap: 6px; }
-  .demo-wallet-cell { padding-block: 5px; }
   .demo-showroom { gap: 7px; margin-block-start: 5px; }
   .demo-detail { padding: 0; border: 0; background: transparent; }
   /* Each card shows its own shortfall; the hidden copy still describes the redeem button. */

@@ -26,6 +26,7 @@ import GarageEffectsToggle from './GarageEffectsToggle.vue';
 import GarageSkinCatalog from '#garage-skin-ui';
 import { GARAGE_RELEASE_MODE } from '#garage-release-config';
 import { useGarageLayout } from './garage-layout-observer.ts';
+import { studioChapter } from './garage-studio-copy.ts';
 const wave3DemoEnabled = wave3DemoExperience !== null;
 const locale = ref(getLocale());
 const storeCatalog = ref<{ openStore: () => void } | null>(null);
@@ -36,7 +37,18 @@ const catalog = ref<HTMLElement>();
 const claimable = ref(0);
 const { tier: layoutTier, nav: navPlacement } = useGarageLayout();
 const NAV_HOSTS = { desktop: '#garage-desktop-nav', dock: '#garage-portrait-nav', catalog: null } as const;
-const navTarget = computed(() => garageStudioView.page === 'home' ? NAV_HOSTS[navPlacement.value] : null);
+const navTarget = computed(() => layoutTier.value === 'segmented' ? null
+  : (NAV_HOSTS[navPlacement.value] ?? NAV_HOSTS.dock));
+const isInspect = computed(() => garageStudioView.page === 'studio');
+const studioWorkspace = computed(() => ['missions', 'store', 'collection'].includes(section.value)
+  ? 'full' : isInspect.value ? 'inspect' : 'feature');
+const studioHeading = computed(() => studioChapter(section.value, studioWorkspace.value === 'inspect', locale.value === 'zh-TW'));
+const garageDialog = ref<HTMLDialogElement>();
+function openCatalogInspection() {
+  selectSection('effects');
+  garageDialog.value?.dispatchEvent(new Event('garage-preview-inspection'));
+}
+const brandLogo = `${import.meta.env.BASE_URL}feature-assets/brand/skyline-rush-wide.svg`;
 const nav = ref<HTMLElement>();
 function selectSection(next: typeof section.value, force = false): void {
   if (section.value !== next) {
@@ -116,16 +128,23 @@ const isPreviewingPaint = (id: string): boolean =>
 </script>
 
 <template>
-  <dialog id="garage-screen" @close="resetGarage" class="history-screen garage-screen" :data-page="garageStudioView.page"
+  <dialog id="garage-screen" ref="garageDialog" @close="resetGarage" class="history-screen garage-screen studio-redesign" :data-page="garageStudioView.page"
     :data-garage-layout="layoutTier" :data-garage-nav="navPlacement" aria-labelledby="garage-title">
     <header class="garage-heading">
-      <h2 id="garage-title">{{ copy.title }}</h2>
+      <h2 id="garage-title" class="garage-visually-hidden">{{ copy.title }}</h2>
+      <div class="garage-studio-brand"><img :src="brandLogo" alt="Skyline Rush" width="155" height="32" /><span>01 / SKYLINE STUDIO</span></div>
       <!-- Inspect mode is a state of the one Garage, not a second page: both buttons sit in the same spot. -->
-      <button id="garage-studio-open" v-show="garageStudioView.page === 'home'" type="button" class="garage-entry garage-inspect-toggle"><MotorsportArtIcon name="inspect" fallback="⌕" /><span>{{ copy.open }}</span></button>
+      <button id="garage-studio-open" v-show="garageStudioView.page === 'home' && studioWorkspace !== 'full'" type="button" class="garage-entry garage-inspect-toggle"><MotorsportArtIcon name="inspect" fallback="⌕" /><span>{{ copy.open }}</span></button>
       <PanelNavButton v-show="garageStudioView.page === 'studio'" id="garage-studio-back" kind="back" :label="copy.back"><template #text><span>{{ copy.back }}</span></template></PanelNavButton>
+      <span id="garage-studio-page-actions"></span>
       <CloseButton id="garage-close" label="Close garage" data-i18n-aria-label="garage.close"><CollectibleIcon name="close" /></CloseButton></header>
     <div id="garage-desktop-nav" v-show="navTarget === '#garage-desktop-nav'"></div>
-    <div class="garage-layout" :data-active-section="section" :data-demo-store="wave3DemoEnabled && section === 'store' ? '' : undefined"
+    <div class="garage-studio-heading">
+      <span>{{ studioHeading.kicker }}</span>
+      <h3>{{ studioWorkspace === 'inspect' ? copy.open : (section === 'cars' ? copy.title : sectionLabel(section)) }}</h3>
+      <p>{{ studioHeading.description }}</p>
+    </div>
+    <div class="garage-layout" :data-active-section="section" :data-studio-workspace="studioWorkspace"  :data-demo-store="wave3DemoEnabled && section === 'store' ? '' : undefined"
       :data-demo-catalog="wave3DemoEnabled && (section === 'store' || section === 'collection') ? '' : undefined">
       <section class="garage-visual" data-scroll-cue :aria-label="copy.showroom">
         <div id="garage-preview" class="garage-preview" tabindex="0" role="group" :aria-label="copy.hint"
@@ -134,7 +153,7 @@ const isPreviewingPaint = (id: string): boolean =>
           <p v-show="garageStudioView.page === 'studio'" class="garage-hint">{{ copy.hint }}</p>
         </div>
         <aside class="garage-showroom-brief" :aria-label="copy.vehicle">
-          <span>{{ copy.shown }}</span>
+          <span>ATELIER / 01</span>
           <h3>{{ t('car.' + shownCar, undefined, locale) }}</h3>
           <p>{{ t(garageCars.previewCar ? 'car.preview' : 'car.inUse', undefined, locale) }}</p>
           <dl>
@@ -227,7 +246,7 @@ const isPreviewingPaint = (id: string): boolean =>
           </section>
           <Wave3DemoEntry v-if="wave3DemoEnabled" v-show="section === 'store' || section === 'collection'"
             ref="demo" :locale="locale" :active="section === 'store'" embedded
-            @navigate="followEmbeddedNavigation" />
+            @navigate="followEmbeddedNavigation" @inspect="openCatalogInspection" />
           <section v-show="storeActive" class="garage-store-concepts">
             <section class="garage-store-entry" data-garage-store-entry
               :aria-label="locale === 'zh-TW' ? '車庫商店' : 'Garage Store concepts'">
@@ -257,6 +276,7 @@ const isPreviewingPaint = (id: string): boolean =>
       </aside>
     </div>
     <div id="garage-portrait-nav" v-show="navTarget === '#garage-portrait-nav'"></div>
+    <div id="garage-studio-overlay" class="garage-studio-overlay"></div>
   </dialog>
 </template>
 

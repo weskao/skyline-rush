@@ -58,7 +58,7 @@ for (const { name, viewport, hasTouch, zh, segments } of cases) {
         const preview = dialog.locator('#garage-preview');
         await expect(location).toBeVisible();
         const bounds = await location.boundingBox(), stage = await preview.boundingBox();
-        expect(bounds.y + bounds.height).toBeLessThan(stage.y);
+        expect(bounds.y).toBeGreaterThanOrEqual(stage.y + stage.height);
         await tab('cars').focus();
         await page.setViewportSize({ width: 1100, height: 720 });
         await expect(location).toHaveCount(0);
@@ -69,7 +69,7 @@ for (const { name, viewport, hasTouch, zh, segments } of cases) {
         await checkGeometry();
       } else {
         await expect(location).toHaveCount(0);
-        const host = name === 'short portrait' ? '#garage-portrait-nav' : '.garage-collection';
+        const host = segments ? '.garage-collection' : '#garage-portrait-nav';
         await expect(dialog.locator(`${host} .garage-section-nav`)).toBeVisible();
       }
 

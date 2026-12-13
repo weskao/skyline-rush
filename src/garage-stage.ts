@@ -1,3 +1,4 @@
+import { createGarageStudioBackdrop } from './garage-studio-backdrop.ts';
 import { PORTRAIT_GARAGE_SHOWROOM } from './garage-showroom-layout.ts';
 import * as THREE from 'three';
 import { CAR_STYLES, makeCar, poseWing } from './car-model.js';
@@ -111,6 +112,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   backdrop.position.set(0, 7, -17);
   scene.add(backdrop);
   stageMeshes.push(backdrop);
+  const studioBackdrop = createGarageStudioBackdrop(scene, stageMeshes);
   // Balanced so a white paint keeps its contours under the sun setting; the moon setting dims the whole frame.
   const ambient = new THREE.HemisphereLight('#b8eafa', '#14212a', 1.2);
   const key = new THREE.DirectionalLight('#b9eaff', 2.4);
@@ -125,6 +127,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   let wasShowroom = false;
   function update(camera: THREE.PerspectiveCamera, state: GarageCamera, time: number, reducedMotion: boolean) {
     const showroom = state.showroom === true;
+    studioBackdrop.show(showroom, camera.aspect);
     if (showroom !== wasShowroom) {
       wasShowroom = showroom;
       // The landing preview uses dark metal; keep the existing bright paint
@@ -192,16 +195,16 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     camera.updateProjectionMatrix();
     if (state.showroom) {
       // Keep the optical shift local to this draw: the road/Studio use their
-      // normal frusta. A little more horizontal room is left for real car data.
+      // normal frusta. The Studio information rail is now outside the car bay.
       const lens = camera.projectionMatrix.elements;
       const poster = !flying && posterComposition?.matches === true;
       if (!flying) {
-        const scale = poster ? 1.18 : 1.10;
+        const scale = camera.aspect < 1.45 ? .96 : 1.06;
         lens[0]! *= scale; lens[5]! *= scale;
       }
       const compact = portraitComposition?.matches === true;
-      lens[8]! -= compact ? 0 : poster ? .38 : .30;
-      if (poster) lens[9]! -= .07;
+      lens[8]! -= compact ? 0 : .10;
+      if (poster) lens[9]! -= .025;
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     }
     camera.updateMatrixWorld(true);
@@ -253,6 +256,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   }
 
   function dispose() {
+    studioBackdrop.dispose();
     for (const preview of doorPreviews.values()) preview.dispose();
     // Aero geometry is per-stage, unlike globally shared car-model geometry.
     const released = new Set<THREE.BufferGeometry>();

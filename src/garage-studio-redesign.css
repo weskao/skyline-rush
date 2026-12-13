@@ -1,0 +1,266 @@
+/* Studio design: design prototype garage-studio-preview/studio.css.
+   Layout and texture only: the selected car, models, and all controls stay live. */
+#garage-screen.studio-redesign {
+  --studio-line: #4e708557;
+  --studio-ink: #f2f7fd;
+  --studio-muted: #afbfcd;
+  --studio-cyan: #7ce8ff;
+  --studio-warm: #ffc47d;
+  --studio-ease: cubic-bezier(.2, .75, .25, 1);
+  --studio-showroom: url('/feature-assets/garage-studio-design/showroom.webp');
+  --studio-store: url('/feature-assets/garage-studio-design/store.webp');
+  isolation: isolate;
+  border: 0;
+  color: var(--studio-ink);
+  padding: 0 max(clamp(14px, 3vw, 48px), env(safe-area-inset-right))
+    env(safe-area-inset-bottom) max(clamp(14px, 3vw, 48px), env(safe-area-inset-left));
+  gap: 0;
+  background: radial-gradient(ellipse at 25% 0%, #1a354791, transparent 53%), linear-gradient(155deg, #101f2d, #08131f 70%);
+}
+#garage-screen.studio-redesign[open]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .18;
+  background: var(--studio-showroom) center / cover;
+}
+#garage-screen.studio-redesign[open]:has([data-active-section="store"])::before { background-image: var(--studio-store); opacity: .24; }
+#garage-screen.studio-redesign .garage-heading {
+  min-height: calc(76px + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 1px solid var(--studio-line);
+  order: 0;
+  gap: 12px;
+}
+.garage-studio-brand { display: flex; flex: 1; min-width: 0; align-items: center; gap: 15px; }
+.garage-studio-brand img { display: block; width: min(155px, 41vw); height: auto; }
+.garage-studio-brand span, .garage-studio-heading > span { color: var(--studio-cyan); font-size: 10px; font-weight: 750; letter-spacing: .18em; }
+.garage-studio-brand span { color: #c4d3e1; padding-inline-start: 13px; border-inline-start: 1px solid var(--studio-line); }
+#garage-screen.studio-redesign :is(.garage-heading .garage-entry, .garage-preview-controls button, .garage-camera-controls button) {
+  min-height: 44px;
+  border-radius: 999px;
+}
+.garage-studio-heading { order: 1; flex: none; padding: clamp(11px, 2.3vh, 24px) 0 clamp(10px, 1.6vh, 17px); }
+.garage-studio-heading > span { display: block; line-height: 1.4; }
+.garage-studio-heading h3 { margin: 4px 0 0; font-size: clamp(26px, 3.4vw, 53px); line-height: 1.04; }
+.garage-studio-heading p { margin: 7px 0 1px; color: var(--studio-muted); font-size: 12px; line-height: 1.55; }
+#garage-screen.studio-redesign .garage-layout { order: 2; padding-bottom: 12px; }
+#garage-screen.studio-redesign :is(#garage-desktop-nav, #garage-portrait-nav) {
+  order: 4;
+  align-self: stretch;
+  width: auto;
+  min-height: 61px;
+  border: 0;
+  border-top: 1px solid var(--studio-line);
+  background: transparent;
+  border-radius: 0;
+  padding: 7px 0;
+}
+#garage-screen.studio-redesign :is(#garage-desktop-nav, #garage-portrait-nav) .garage-section-nav {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+#garage-screen.studio-redesign :is(#garage-desktop-nav, #garage-portrait-nav) .garage-section-nav button {
+  flex: 1 0 min(14%, 120px);
+  max-width: 180px;
+}
+#garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout:is([data-studio-workspace="feature"], [data-studio-workspace="inspect"]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.64fr) minmax(310px, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: clamp(8px, 1.5vw, 24px);
+}
+#garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout[data-studio-workspace="full"] {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+#garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-layout[data-studio-workspace="full"] .garage-visual { display: none; }
+#garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout > :is(.garage-visual, .garage-collection) {
+  grid-column: auto;
+  grid-row: auto;
+  margin: 0;
+}
+#garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout .garage-collection {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  min-height: 0;
+}
+#garage-screen.studio-redesign .garage-preview { border-radius: 22px 4px 20px 4px; border-color: #37556b83; }
+#garage-screen.studio-redesign .garage-layout:not([data-studio-workspace="full"]) .garage-visual { position: relative; }
+#garage-screen.studio-redesign .garage-showroom-brief {
+  display: grid;
+  position: absolute;
+  inset: 16px auto auto 18px;
+  width: min(55%, 330px);
+  z-index: 2;
+  padding: 4px 8px 7px;
+  border: 0;
+  background: #0716246b;
+  box-shadow: none;
+  gap: 3px;
+  border-radius: 3px 13px;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+#garage-screen.studio-redesign .garage-showroom-brief > span { color: var(--studio-cyan); font-size: 10px; letter-spacing: .19em; }
+#garage-screen.studio-redesign .garage-showroom-brief h3 { margin: 6px 0; color: #fff; font-size: clamp(22px, 3.5vw, 48px); line-height: 1; }
+#garage-screen.studio-redesign .garage-showroom-brief dl { margin: 0; }
+#garage-screen.studio-redesign .garage-showroom-brief p { margin: 0; }
+#garage-screen.studio-redesign .garage-catalog-scroll { padding: 4px 3px 7px; }
+#garage-screen.studio-redesign .garage-cars h3 { font-size: clamp(19px, 2.2vw, 32px); margin: 0 0 8px; }
+#garage-screen.studio-redesign .garage-collection .garage-car-options { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+#garage-screen.studio-redesign .garage-collection .garage-car-options button {
+  grid-template: minmax(0, 1fr) / 39% minmax(0, 1fr) auto;
+  justify-items: start;
+  text-align: start;
+  align-items: center;
+  min-height: 78px;
+  gap: 7px;
+  padding: 5px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--studio-line);
+  border-radius: 4px 17px 0 0;
+  background: linear-gradient(96deg, #20364a85, #10203070);
+  box-shadow: none;
+}
+#garage-screen.studio-redesign .garage-collection .garage-car-options button:is([aria-pressed="true"], [data-car-preview="true"]) {
+  background: linear-gradient(95deg, #335d746f, #12324477);
+  box-shadow: inset 0 -1px #7ce8ffb4;
+}
+#garage-screen.studio-redesign .garage-car-art { height: 63px; max-width: 100%; }
+#garage-screen.studio-redesign .garage-car-options .garage-car-name { font-weight: 750; }
+#garage-screen.studio-redesign .garage-paints .paint-options > button,
+#garage-screen.studio-redesign #garage-vfx-catalog .garage-skin-card { border-radius: 4px 17px 4px 17px; }
+#garage-screen.studio-redesign .garage-paints .paint-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#garage-screen.studio-redesign .garage-layout[data-studio-workspace="full"] :is(.garage-coming, .garage-cosmetic) { display: none; }
+@media (orientation: portrait) and (width <= 1050px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout:is([data-studio-workspace="feature"], [data-studio-workspace="inspect"]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(185px, 37svh) minmax(0, 1fr);
+  }
+  #garage-screen.studio-redesign .garage-collection .garage-car-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #garage-screen.studio-redesign .garage-collection .garage-car-options button { grid-template-columns: 38% minmax(0, 1fr); }
+  #garage-screen.studio-redesign .garage-car-options .garage-car-badge { display: none; }
+}
+@media (width <= 610px) {
+  #garage-screen.studio-redesign { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
+  #garage-screen.studio-redesign .garage-heading { min-height: calc(50px + env(safe-area-inset-top)); gap: 5px; }
+  .garage-studio-brand img { width: min(119px, 40vw); }
+  .garage-studio-brand span { display: none; }
+  .garage-studio-heading { padding: 10px 0 7px; }
+  .garage-studio-heading h3 { font-size: 29px; }
+  .garage-studio-heading p { margin-top: 3px; font-size: 11px; }
+  #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout:is([data-studio-workspace="feature"], [data-studio-workspace="inspect"]) {
+    grid-template-rows: minmax(146px, 29svh) minmax(0, 1fr);
+    gap: 7px;
+    padding-bottom: 5px;
+  }
+  #garage-screen.studio-redesign :is(#garage-desktop-nav, #garage-portrait-nav) { min-height: 62px; padding: 5px 0; }
+  #garage-screen.studio-redesign :is(#garage-desktop-nav, #garage-portrait-nav) .garage-section-nav { gap: 3px; }
+  #garage-screen.studio-redesign :is(#garage-desktop-nav, #garage-portrait-nav) .garage-section-nav button {
+    flex: 1 0 44px;
+    min-height: 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 3px 1px;
+    font-size: 10px;
+  }
+  #garage-screen.studio-redesign .garage-section-nav button > .garage-section-icon { inline-size: 19px; block-size: 19px; }
+  #garage-screen.studio-redesign .garage-showroom-brief { inset: 7px auto auto 9px; }
+  #garage-screen.studio-redesign .garage-showroom-brief h3 { font-size: 24px; }
+  #garage-screen.studio-redesign .garage-showroom-brief :is(dl, small) { display: none; }
+  #garage-screen.studio-redesign .garage-preview { min-height: 0; border-radius: 16px 3px 15px 3px; }
+  #garage-screen.studio-redesign .garage-collection .garage-car-options button { min-height: 65px; padding: 4px 6px; }
+  #garage-screen.studio-redesign .garage-car-options .garage-car-art { height: 47px; }
+}
+@media (height <= 525px) and (orientation: landscape) {
+  #garage-screen.studio-redesign .garage-heading { min-height: calc(45px + env(safe-area-inset-top)); }
+  .garage-studio-brand img { width: 118px; }
+  .garage-studio-heading { padding: 5px 0; }
+  .garage-studio-heading h3 { font-size: 25px; }
+  .garage-studio-heading p { display: none; }
+  #garage-screen.studio-redesign :is(#garage-desktop-nav, #garage-portrait-nav) { min-height: 48px; padding: 2px 0; }
+  #garage-screen.studio-redesign :is(#garage-desktop-nav, #garage-portrait-nav) .garage-section-nav button { min-height: 44px; }
+  #garage-screen.studio-redesign .garage-showroom-brief { inset: 6px auto auto 10px; }
+  #garage-screen.studio-redesign .garage-showroom-brief h3 { font-size: 23px; }
+  #garage-screen.studio-redesign .garage-showroom-brief :is(dl, small) { display: none; }
+}
+@media (forced-colors: active) {
+  #garage-screen.studio-redesign[open]::before { display: none; }
+}
+/* The photographic studio plate replaces the decorative ceiling rails in
+   this workspace. The actual car/door angles stay in the live canvas. */
+body:not([data-fold-axis]) #garage-screen.studio-redesign[data-showroom="true"] #garage-preview::after { display: none; }
+/* Retire the old bottom-card dock's internal two-column placement when the
+   redesign puts it in a narrow right-hand work rail. */
+#garage-screen.garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-cars {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+#garage-screen.garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-collection .garage-car-options > button[data-car] {
+  grid-template-areas: 'art name badge';
+}
+#garage-screen.garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-car-options > button[data-car] > .garage-car-art { grid-area: art; justify-self: start; }
+#garage-screen.garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-car-options > button[data-car] > .garage-car-name { grid-area: name; align-self: center; }
+#garage-screen.garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-car-options > button[data-car] > .garage-car-badge { grid-area: badge; align-self: center; }
+#garage-screen.garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-car-options > button[data-car] > .garage-car-name::before { content: none; }
+body:not([data-fold-axis]) #garage-screen.garage-screen.studio-redesign[data-showroom="true"] .garage-visual > .garage-showroom-brief {
+  inset: 16px auto auto 18px;
+}
+body:not([data-fold-axis]) #garage-screen.garage-screen.studio-redesign[data-showroom="true"] .garage-visual > .garage-showroom-brief > h3::before { content: none; }
+@media (orientation: portrait) and (width <= 1050px) {
+  #garage-screen.garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-collection .garage-car-options > button[data-car] {
+    grid-template: minmax(0, 1fr) / 38% minmax(0, 1fr);
+    grid-template-areas: 'art name';
+  }
+  #garage-screen.garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-car-options > button[data-car] > .garage-car-badge { display: none; }
+}
+@media (width <= 610px), (height <= 525px) and (orientation: landscape) {
+  body:not([data-fold-axis]) #garage-screen.garage-screen.studio-redesign[data-showroom="true"] .garage-visual > .garage-showroom-brief { inset: 7px auto auto 9px; }
+}
+#garage-studio-page-actions { display: contents; }
+#garage-screen.studio-redesign .garage-heading .wave3-store-back { border-radius: 999px; }
+@media (min-height: 560px) {
+  #garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-visual .garage-preview-controls {
+    position: absolute;
+    inset: auto 10px 10px;
+    z-index: 3;
+    background: #0c1c2a80;
+    border-radius: 999px;
+    padding: 4px;
+  }
+}
+
+/* The reading workspaces do not reserve empty space for the 3D stage. */
+#garage-screen.studio-redesign .garage-layout[data-studio-workspace="full"] :is(.garage-mission-board, .wave3-demo-collection) {
+  margin-block: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+#garage-screen.studio-redesign .garage-mission-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#garage-screen.studio-redesign .garage-period-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+#garage-screen.studio-redesign :is(.garage-mission-card, .garage-period-card, .collection-item) {
+  border-radius: 4px 22px 4px 17px;
+  background: linear-gradient(127deg, #1d3a529e, #0a1827e0 72%);
+}
+#garage-screen.studio-redesign .collection-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#garage-screen.studio-redesign .collection-empty {
+  border-radius: 4px 22px;
+  background: radial-gradient(ellipse at 50% 25%, #244e6a60, transparent 62%);
+  border-top: 1px solid var(--studio-line);
+}
+#garage-screen.studio-redesign .collection-actions button { border-radius: 999px; }
+@media (width <= 1050px) {
+  #garage-screen.studio-redesign :is(.garage-mission-grid, .collection-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (width <= 380px) {
+  #garage-screen.studio-redesign .garage-mission-grid { grid-template-columns: minmax(0, 1fr); }
+}

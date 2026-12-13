@@ -89,6 +89,7 @@ test('Garage and Demo Store actually mount source WebP instead of requesting rem
   assert.doesNotMatch(garage, /<Wave3CurrencyStrip/);
   assert.match(garage, /<GarageMissionBoard/);
   assert.match(garage, /<GarageSourceArtGallery[^>]*category="garage-rewards-and-missions"/);
-  assert.match(store, /storeArt\(icon\)/);
+  assert.match(store, /<GarageStoreConceptArtwork/);
+  assert.match(source('src/GarageStoreConceptArtwork.vue'), /storeArt\(icon\)/);
   assert.doesNotMatch(store, /storeArt\(icon,\s*'png'\)|fallback-src="storeArt/);
 });

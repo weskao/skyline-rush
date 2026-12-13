@@ -1,5 +1,4 @@
 import { createGarageDoorControl } from './garage-door-control.ts';
-import { PORTRAIT_GARAGE_SHOWROOM } from './garage-showroom-layout.ts';
 import { garagePresentation } from './garage-presentation.ts';
 export { garagePresentation } from './garage-presentation.ts';
 import { PAINTS, type PaintPreset } from './appearance.ts';
@@ -56,11 +55,10 @@ export function setupGarageUI({
   const previewControls = $('#garage-screen .garage-preview-controls');
   const dock = $('#showcase-camera-dock');
   const dockParent = dock.parentElement!, dockNext = dock.nextSibling;
-  const wideShowroom = matchMedia('(min-width: 1200px) and (min-height: 760px) and (pointer: fine) and (forced-colors: none)');
-  const tallShowroom = matchMedia(PORTRAIT_GARAGE_SHOWROOM);
+  const studioViewport = matchMedia('(min-width: 320px) and (min-height: 350px) and (forced-colors: none)');
   const showroomButton = $<HTMLButtonElement>('#garage-showroom-switch');
   let showroomPreference: boolean | null = null; // affects only this Garage visit
-  const eligibleShowroom = () => (wideShowroom.matches || tallShowroom.matches) && !document.body.hasAttribute('data-fold-axis');
+  const eligibleShowroom = () => studioViewport.matches && !document.body.hasAttribute('data-fold-axis');
   const defaultShowroom = () => dock.dataset.view === 'drive';
   const historyKey = '__skylineGaragePage';
   let leavingGarage = false;
@@ -282,8 +280,7 @@ export function setupGarageUI({
     clearControls();
     showroomPreference = null;
     garageScreen.showModal();
-    wideShowroom.addEventListener('change', refreshGaragePresentation);
-    tallShowroom.addEventListener('change', refreshGaragePresentation);
+    studioViewport.addEventListener('change', refreshGaragePresentation);
     window.addEventListener('foldablelayoutchange', refreshGaragePresentation);
     window.addEventListener('popstate', onGarageBack);
     dockObserver.observe(dock, { attributes: true, attributeFilter: ['data-view'] });
@@ -298,7 +295,12 @@ export function setupGarageUI({
     setCamera(defaultGarageCamera());
     pushPage('home');
   });
-  $('#garage-studio-open').addEventListener('click', () => { pushPage('studio'); cue?.('ui'); });
+  function enterStudio() {
+    if (garageStudioView.page !== 'studio') { pushPage('studio'); cue?.('ui'); }
+    else refreshGaragePresentation();
+  }
+  $('#garage-studio-open').addEventListener('click', enterStudio);
+  garageScreen.addEventListener('garage-preview-inspection', enterStudio);
   $('#garage-studio-back').addEventListener('click', () => {
     if (history.state?.[historyKey] === 'studio') history.back();
     else showPage('home');
@@ -321,8 +323,7 @@ export function setupGarageUI({
     gestures.clear();
     previewInspection.cancel();
     dockObserver.disconnect();
-    wideShowroom.removeEventListener('change', refreshGaragePresentation);
-    tallShowroom.removeEventListener('change', refreshGaragePresentation);
+    studioViewport.removeEventListener('change', refreshGaragePresentation);
     window.removeEventListener('foldablelayoutchange', refreshGaragePresentation);
     delete garageScreen.dataset.showroom;
     showroomButton.hidden = true;

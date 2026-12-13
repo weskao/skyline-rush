@@ -23,15 +23,15 @@ test('portrait Garage docks one live category row below the real showroom and pr
     .toBeLessThanOrEqual((await dock.boundingBox()).y + 1);
   const preview = garage.locator('#garage-preview');
   await expect(preview).toHaveAttribute('data-car-in-frame', 'true');
-  expect((await preview.boundingBox()).height).toBeGreaterThan(844 * .4);
+  expect((await preview.boundingBox()).height).toBeGreaterThan(844 * .23);
   if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath('garage-portrait-dock.png'), scale: 'css' });
   const paints = nav.getByRole('button', { name: 'Paints' });
   await paints.click();
   await expect(paints).toHaveAttribute('aria-pressed', 'true');
   await paints.focus();
   await page.setViewportSize({ width: 844, height: 390 });
-  await expect(dock).toBeHidden();
-  await expect(catalog.locator('nav.garage-section-nav')).toHaveCount(1);
+  await expect(dock).toBeInViewport({ ratio: .98 });
+  await expect(dock.locator('nav.garage-section-nav')).toHaveCount(1);
   await expect(paints).toBeFocused();
   await expect(paints).toHaveAttribute('aria-pressed', 'true');
   await page.setViewportSize({ width: 390, height: 844 });

@@ -12,7 +12,11 @@ import type { SkinId } from './garage-skin-catalog.ts';
 
 const cue = inject<(name: string) => void>('game-audio-cue', () => {});
 const props = withDefaults(defineProps<{ locale: string; embedded?: boolean; active?: boolean }>(), { active: true });
-const emit = defineEmits<{ navigate: [page: 'home' | 'store' | 'collection'] }>();
+const emit = defineEmits<{ navigate: [page: 'home' | 'store' | 'collection']; inspect: [] }>();
+function previewItem(id: SkinId) {
+  selectGarageSkin(id);
+  if (props.embedded) emit('inspect');
+}
 const screen = ref<HTMLElement>();
 const page = ref<'home' | 'store' | 'collection'>('home');
 const collectionItem = ref<SkinId>();
@@ -78,14 +82,16 @@ const returnToRace = () => document.querySelector<HTMLButtonElement>('#garage-cl
       <Wave3DemoStore v-if="page === 'store'" :port="wave3DemoExperience" :locale="locale" :active="active"
         :embedded="embedded" :initial-item-id="storeItem"
         :trial-access="garageSkinEntry" :skin-revision="garageSkinState.revision"
-        @preview="selectGarageSkin" @open-collection="openCollection">
+        @preview="previewItem" @open-collection="openCollection">
         <template v-if="embedded" #navigation>
-          <PanelNavButton kind="back" :label="backLabel" class="wave3-store-back" @click="navigate('home')"><template #text>{{ backLabel }}</template></PanelNavButton>
+          <Teleport to="#garage-studio-page-actions" defer>
+            <PanelNavButton kind="back" :label="backLabel" class="wave3-store-back" @click="navigate('home')"><template #text>{{ backLabel }}</template></PanelNavButton>
+          </Teleport>
         </template>
       </Wave3DemoStore>
       <Wave3DemoCollection v-else :port="wave3DemoExperience" :locale="locale" :initial-item-id="collectionItem"
         :trial-access="garageSkinEntry" :skin-revision="garageSkinState.revision"
-        @preview="selectGarageSkin" @equipped-preview="cue('equip-confirmed')"
+        @preview="previewItem" @equipped-preview="cue('equip-confirmed')"
         @open-store="openStore" @return-to-race="returnToRace" />
     </template>
   </section>
