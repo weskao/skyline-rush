@@ -1,7 +1,7 @@
 {
   "expectedBaseline": 67,
   "packagedBaseline": 67,
-  "packagedSupplement": 1,
+  "packagedSupplement": 16,
   "independentOwnerVisualReview": "independent concept inspection completed; changes required; final owner approval pending",
   "runtimeImplementation": "not-started",
   "assessment": {
@@ -2880,6 +2880,754 @@
       ],
       "layout": "橫向摺痕獨立參考圖",
       "interaction": "上窗格預覽；下窗格特效；摺痕留白不遮住任何內容。"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/icon-review/contact-sheet.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1668,
+        1074
+      ],
+      "displayCssPx": [
+        556,
+        358
+      ],
+      "representedViewportCssPx": null,
+      "title": "車庫圖示覆核",
+      "tab": null,
+      "category": null,
+      "device": "icon-review",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "Review contact sheet composed from approved repository raster assets at native size or downsampled only; not ImageGen and not runtime artwork",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/motorsport-icons/cars@3x.webp",
+        "public/feature-assets/motorsport-icons/paints@3x.webp",
+        "public/feature-assets/motorsport-icons/effects@3x.webp",
+        "public/feature-assets/motorsport-icons/missions@3x.webp",
+        "public/feature-assets/motorsport-icons/store@3x.webp",
+        "public/feature-assets/motorsport-icons/collection@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp",
+        "public/feature-assets/collectible-ui/equipment@3x.webp",
+        "public/feature-assets/collectible-ui/airflow@3x.webp",
+        "public/feature-assets/collectible-ui/nitro@3x.webp",
+        "public/feature-assets/collectible-ui/launch@3x.webp",
+        "public/feature-assets/collectible-ui/drift@3x.webp",
+        "public/feature-assets/collectible-ui/car@3x.webp",
+        "public/feature-assets/garage-vfx-skins/raster/thruster-basic@3x.webp",
+        "public/feature-assets/wheel-rims/arc-3.webp",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-coin@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-diamond@3x.webp",
+        "public/feature-assets/collectible-ui/check@3x.webp",
+        "public/feature-assets/collectible-ui/unlocked@3x.webp",
+        "public/feature-assets/collectible-ui/locked@3x.webp",
+        "public/feature-assets/collectible-ui/inspect@3x.webp",
+        "public/feature-assets/collectible-ui/close@3x.webp",
+        "public/feature-assets/collectible-ui/cart@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/icon-review/contact-sheet.png",
+      "masterSha256": "556f320d90f5f87f6e6e813b641ce8901ba3ba044c247022db0b0de529fd9291",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "2626924fc013ccb7e5963d612caacac2572b852d9eb32da85be5647703d9d076",
+      "reviewStatus": "independent icon review contact sheet, exact native gallery display dimensions confirmed",
+      "knownDiscrepancies": [],
+      "layout": "Review contact sheet; 1x and exact pixel dimensions noted per original asset",
+      "interaction": "既有素材總覽 · 導航、商城分類、錢包、操作狀態"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/icon-review/navigation-icons.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1248,
+        648
+      ],
+      "displayCssPx": [
+        416,
+        216
+      ],
+      "representedViewportCssPx": null,
+      "title": "六分頁導航圖示",
+      "tab": null,
+      "category": null,
+      "device": "icon-review",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "Review contact sheet composed from approved repository raster assets at native size or downsampled only; not ImageGen and not runtime artwork",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/motorsport-icons/cars@3x.webp",
+        "public/feature-assets/motorsport-icons/paints@3x.webp",
+        "public/feature-assets/motorsport-icons/effects@3x.webp",
+        "public/feature-assets/motorsport-icons/missions@3x.webp",
+        "public/feature-assets/motorsport-icons/store@3x.webp",
+        "public/feature-assets/motorsport-icons/collection@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/icon-review/navigation-icons.png",
+      "masterSha256": "cd795b6047d2e345aecfccfbf9f6c67bb4035f646c3d6f8a5cba1fedf7a6eb6d",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "77d6f77955bb945c1abdc64a39ed2c8bf99ad02407a95b81d23ad714e845b4df",
+      "reviewStatus": "independent icon review contact sheet, exact native gallery display dimensions confirmed",
+      "knownDiscrepancies": [],
+      "layout": "Review contact sheet; 1x and exact pixel dimensions noted per original asset",
+      "interaction": "六款一致使用對應遊戲圖示；青色只標目前頁。"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/icon-review/shop-category-icons.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1248,
+        861
+      ],
+      "displayCssPx": [
+        416,
+        287
+      ],
+      "representedViewportCssPx": null,
+      "title": "商城分類與具象對照",
+      "tab": null,
+      "category": null,
+      "device": "icon-review",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "Review contact sheet composed from approved repository raster assets at native size or downsampled only; not ImageGen and not runtime artwork",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/collectible-ui/collection@3x.webp",
+        "public/feature-assets/collectible-ui/equipment@3x.webp",
+        "public/feature-assets/collectible-ui/airflow@3x.webp",
+        "public/feature-assets/collectible-ui/nitro@3x.webp",
+        "public/feature-assets/collectible-ui/launch@3x.webp",
+        "public/feature-assets/collectible-ui/drift@3x.webp",
+        "public/feature-assets/collectible-ui/car@3x.webp",
+        "public/feature-assets/garage-vfx-skins/raster/thruster-basic@3x.webp",
+        "public/feature-assets/wheel-rims/arc-3.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/icon-review/shop-category-icons.png",
+      "masterSha256": "0498a62b1b1867acd787e49636fd036b7735356993b5af44d2a6f3fde9109316",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "1c39be4d27c6f1284681a0f6c1e84cca079e3123e02a45bce403b4fc9733e6e9",
+      "reviewStatus": "independent icon review contact sheet, exact native gallery display dimensions confirmed",
+      "knownDiscrepancies": [],
+      "layout": "Review contact sheet; 1x and exact pixel dimensions noted per original asset",
+      "interaction": "現行分類沿用在前；最後兩款是既有商品圖，不是現行分類映射。"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/icon-review/currency-icons.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1248,
+        435
+      ],
+      "displayCssPx": [
+        416,
+        145
+      ],
+      "representedViewportCssPx": null,
+      "title": "試玩錢包圖示",
+      "tab": null,
+      "category": null,
+      "device": "icon-review",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "Review contact sheet composed from approved repository raster assets at native size or downsampled only; not ImageGen and not runtime artwork",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-coin@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-diamond@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/icon-review/currency-icons.png",
+      "masterSha256": "755cd15091d31d3e2e423a43c7c4d36631cf0f595aecd86ab8697813515ac37f",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "07da2091215f3f5b02c4186a0793d050c305ec4bb228d1f2c5510ef4453fc7ba",
+      "reviewStatus": "independent icon review contact sheet, exact native gallery display dimensions confirmed",
+      "knownDiscrepancies": [],
+      "layout": "Review contact sheet; 1x and exact pixel dimensions noted per original asset",
+      "interaction": "三個獨立試玩幣別；提供語意名稱，不代表現金或數值。"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/icon-review/interaction-state-icons.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1248,
+        648
+      ],
+      "displayCssPx": [
+        416,
+        216
+      ],
+      "representedViewportCssPx": null,
+      "title": "操作狀態圖示",
+      "tab": null,
+      "category": null,
+      "device": "icon-review",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "Review contact sheet composed from approved repository raster assets at native size or downsampled only; not ImageGen and not runtime artwork",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/collectible-ui/check@3x.webp",
+        "public/feature-assets/collectible-ui/unlocked@3x.webp",
+        "public/feature-assets/collectible-ui/locked@3x.webp",
+        "public/feature-assets/collectible-ui/inspect@3x.webp",
+        "public/feature-assets/collectible-ui/close@3x.webp",
+        "public/feature-assets/collectible-ui/cart@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/icon-review/interaction-state-icons.png",
+      "masterSha256": "8f6afa030c3db71924407a4982ca9401615978fb6fe8cb367b20b5c3ea4860bc",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "cfc039eb01b5022665fff354f63b2eac17c000f703527e478a19d06faf5e6829",
+      "reviewStatus": "independent icon review contact sheet, exact native gallery display dimensions confirmed",
+      "knownDiscrepancies": [],
+      "layout": "Review contact sheet; 1x and exact pixel dimensions noted per original asset",
+      "interaction": "既有圖示輔助；選取、鎖定、預覽和裝備狀態不得只靠顏色。"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/vehicle-review/vehicle-thumbnail-contact-sheet.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1152,
+        954
+      ],
+      "displayCssPx": [
+        384,
+        318
+      ],
+      "representedViewportCssPx": null,
+      "title": "四車官方縮圖對照",
+      "tab": null,
+      "category": null,
+      "device": "vehicle-review",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "Lossless Pillow WebP from a native-size actual-asset comparison sheet. No AI or raster upscaling.",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/garage-public/car-picker/roadster@3x.webp",
+        "public/feature-assets/garage-public/car-picker/crimson-gt@3x.webp",
+        "public/feature-assets/garage-public/car-picker/riftfin-t2@3x.webp",
+        "public/feature-assets/garage-public/car-picker/cyan-widebody-gt@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/vehicle-review/vehicle-thumbnail-contact-sheet.png",
+      "masterSha256": "1c2a29774aa905c2d75a3a1275e0f33ff3d29b67185ee0767c476a00295ef371",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "86a0ce8263b34b676e023b2d4e1b39adad9c8eb50ffacae1faa3b708e25114bd",
+      "reviewStatus": "編製及驗證完成；非正式設計驗收或遊戲截圖",
+      "knownDiscrepancies": [],
+      "layout": "獨立檢視參考圖",
+      "interaction": "Displays each unaltered official thumbnail at 144×66 CSS. The updated Cyan image from develop corrects front orientation. No new car-picker runtime file."
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/vehicle-review/vehicle-framing-comparison.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1308,
+        1680
+      ],
+      "displayCssPx": [
+        436,
+        560
+      ],
+      "representedViewportCssPx": null,
+      "title": "四車實際 3D 取景比較",
+      "tab": null,
+      "category": null,
+      "device": "vehicle-review",
+      "supplement": true,
+      "orientation": "portrait",
+      "hingeDirection": null,
+      "source": "Lossless Pillow WebP from a native-size actual-asset comparison sheet. No AI or raster upscaling.",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/models/cars/roadster2/roadster2.glb",
+        "public/models/cars/crimson-gt/crimson-gt.glb",
+        "public/models/cars/riftfin-t2/riftfin-t2.glb",
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/vehicle-review/vehicle-framing-comparison.png",
+      "masterSha256": "2a41b225fa61627da26a75f74f65f654a644458db0d9775b090faad7e5959c6d",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "8abf06e08c2130ac6183f390f70c1493c91ab4c4a45814ada9fbf6a34440d0db",
+      "reviewStatus": "編製及驗證完成；非正式設計驗收或遊戲截圖",
+      "knownDiscrepancies": [],
+      "layout": "獨立檢視參考圖",
+      "interaction": "Direct Three.js high-detail model geometry; settled factory pose, no simulated gameplay camera or invented geometry. Hero and side camera vectors logged in render receipt."
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/wheel-rim-complete-catalog.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1242,
+        1242
+      ],
+      "displayCssPx": [
+        414,
+        414
+      ],
+      "representedViewportCssPx": null,
+      "title": "原廠與五款實際輪框",
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "Lossless Pillow WebP from a native-size actual-asset comparison sheet. No AI or raster upscaling.",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb",
+        "public/feature-assets/wheel-rims/arc-3.webp",
+        "public/feature-assets/wheel-rims/fork-6.webp",
+        "public/feature-assets/wheel-rims/bridge-5.webp",
+        "public/feature-assets/wheel-rims/lattice.webp",
+        "public/feature-assets/wheel-rims/slot-8.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-coin@3x.webp",
+        "src/wheel-rim-catalog.ts",
+        "src/GarageWheelRims.vue"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/wheel-rim-complete-catalog.png",
+      "masterSha256": "7c5d83cf675c56e9430cd51b4271eac7f98d1d2c4e6f0825648cc56a2f47ae83",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "a4c9e327acd05b274d7cff8a5e3420f57f437ee8fb98b749af2900282d5b4511",
+      "reviewStatus": "編製及驗證完成；非正式設計驗收或遊戲截圖",
+      "knownDiscrepancies": [],
+      "layout": "獨立檢視參考圖",
+      "interaction": "All five exact offers and OEM factory state; no fabricated wallet balance. OEM panel is an intentional close-up on the factory Cyan front-right wheel, not a newly invented purchasable icon."
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/wheel-rim-preview.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1242,
+        1116
+      ],
+      "displayCssPx": [
+        414,
+        372
+      ],
+      "representedViewportCssPx": null,
+      "title": "蒼鋒 GT｜輪框預覽",
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "Lossless Pillow WebP from a native-size actual-asset comparison sheet. No AI or raster upscaling.",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb",
+        "public/models/wheel-rims/bridge-5.glb",
+        "src/wheel-rim-fit.ts",
+        "src/GarageWheelRims.vue"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/wheel-rim-preview.png",
+      "masterSha256": "f1e8f7199fe464cb227d68177fc65318f94c488cdfa01da440d7fbfd1781e649",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "9b6e434f96c153c910e4932114f85d29c71954482dc784ba8aff6666eb6df6bb",
+      "reviewStatus": "編製及驗證完成；非正式設計驗收或遊戲截圖",
+      "knownDiscrepancies": [],
+      "layout": "獨立檢視參考圖",
+      "interaction": "Production fit mounted exactly four rim meshes. Close-up of exact front-right wheel only; some surrounding car body intentionally exits frame, rim and tire are fully visible. State is an implementation reference, not a purchase claim."
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/wheel-rim-equipped.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1242,
+        1116
+      ],
+      "displayCssPx": [
+        414,
+        372
+      ],
+      "representedViewportCssPx": null,
+      "title": "蒼鋒 GT｜已裝備輪框",
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "Lossless Pillow WebP from a native-size actual-asset comparison sheet. No AI or raster upscaling.",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb",
+        "public/models/wheel-rims/slot-8.glb",
+        "src/wheel-rim-fit.ts",
+        "src/GarageWheelRims.vue"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/wheel-rim-equipped.png",
+      "masterSha256": "7a2b273ab0364864aea6c1f2c01ec7c7419cc2bb2b7d7d93e6cd595e451e3a6b",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "6804ad2f24ef253257ca66881219383729d14f844b29036ab9f6809f9a2bc92b",
+      "reviewStatus": "編製及驗證完成；非正式設計驗收或遊戲截圖",
+      "knownDiscrepancies": [],
+      "layout": "獨立檢視參考圖",
+      "interaction": "Production fit mounted exactly four rim meshes. Close-up of exact front-right wheel only; some surrounding car body intentionally exits frame, rim and tire are fully visible. State is an implementation reference, not a purchase claim."
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/wallet-desktop.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1674,
+        942
+      ],
+      "displayCssPx": [
+        558,
+        314
+      ],
+      "representedViewportCssPx": null,
+      "title": "試玩錢包｜桌面",
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-coin@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-diamond@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/wallet-desktop.png",
+      "masterSha256": "e9572efef6796e11482ca908a63228e01afd6df1ca22d740d6e9865ce261cd4f",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "8c7f47c610b071ad49c5c55383f5fce210fdb23c70dd5435e961a8b1ced17e97",
+      "reviewStatus": "編製及驗證完成；非正式設計驗收或遊戲截圖",
+      "knownDiscrepancies": [],
+      "layout": "獨立檢視參考圖",
+      "interaction": "Wallet header component design board, not full viewport or runtime implementation. Official semantic icon files reused. Transparent logo rasterized from existing SVG, no new vector. No clip/upscale; optional 0–2 pixel document matte.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/wallet-desktop.png",
+      "rawImageGenMasterSha256": "5914864b50125a62f45457c19b8df7173296d5e4ed5f2999f32985e0ebeea660",
+      "rawImageGenDimensionsPx": [
+        1672,
+        941
+      ],
+      "mattePaddingPx": [
+        2,
+        1
+      ],
+      "runtimeFixture": "createWave3LocalDemo fresh guest snapshot",
+      "runtimeValues": [
+        {
+          "id": "demo-points",
+          "label": "試玩點數",
+          "amount": 20,
+          "note": "本機試玩 · 可重設"
+        },
+        {
+          "id": "coins",
+          "label": "試玩金幣",
+          "amount": 0,
+          "note": "本機試玩 · 可重設"
+        },
+        {
+          "id": "diamonds",
+          "label": "試玩鑽石",
+          "amount": 0,
+          "note": "本機試玩 · 可重設"
+        }
+      ]
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/wallet-mobile-portrait.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        942,
+        1674
+      ],
+      "displayCssPx": [
+        314,
+        558
+      ],
+      "representedViewportCssPx": null,
+      "title": "試玩錢包｜手機直向",
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "portrait",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-coin@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-diamond@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/wallet-mobile-portrait.png",
+      "masterSha256": "74ad6b81021f693c548c5552239a112df092864bee6c555d9cb3f6bc7605c8d8",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "1929daeffbaf46cf6a784fbb689bb95f54f58e225698314db1f66d86de3d3082",
+      "reviewStatus": "編製及驗證完成；非正式設計驗收或遊戲截圖",
+      "knownDiscrepancies": [],
+      "layout": "獨立檢視參考圖",
+      "interaction": "Wallet header component design board, not full viewport or runtime implementation. Official semantic icon files reused. Transparent logo rasterized from existing SVG, no new vector. No clip/upscale; optional 0–2 pixel document matte.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/wallet-mobile-portrait.png",
+      "rawImageGenMasterSha256": "dd247a227fc2a935fd4669f4daaf695b5ed89bafcd00fc2d0186dc1091dbec10",
+      "rawImageGenDimensionsPx": [
+        941,
+        1672
+      ],
+      "mattePaddingPx": [
+        1,
+        2
+      ],
+      "runtimeFixture": "createWave3LocalDemo fresh guest snapshot",
+      "runtimeValues": [
+        {
+          "id": "demo-points",
+          "label": "試玩點數",
+          "amount": 20,
+          "note": "本機試玩 · 可重設"
+        },
+        {
+          "id": "coins",
+          "label": "試玩金幣",
+          "amount": 0,
+          "note": "本機試玩 · 可重設"
+        },
+        {
+          "id": "diamonds",
+          "label": "試玩鑽石",
+          "amount": 0,
+          "note": "本機試玩 · 可重設"
+        }
+      ]
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/wallet-mobile-landscape.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1923,
+        819
+      ],
+      "displayCssPx": [
+        641,
+        273
+      ],
+      "representedViewportCssPx": null,
+      "title": "試玩錢包｜手機橫向",
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-coin@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-diamond@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/wallet-mobile-landscape.png",
+      "masterSha256": "a496467fbc163fa483d66bafe324a1b53330be03d7b3ba4f7a893eb56c22458e",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "876935c2800e73d41744a6787020913e1e01a32c4949ff2af0ca987bcada5df5",
+      "reviewStatus": "編製及驗證完成；非正式設計驗收或遊戲截圖",
+      "knownDiscrepancies": [],
+      "layout": "獨立檢視參考圖",
+      "interaction": "Wallet header component design board, not full viewport or runtime implementation. Official semantic icon files reused. Transparent logo rasterized from existing SVG, no new vector. No clip/upscale; optional 0–2 pixel document matte.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/wallet-mobile-landscape.png",
+      "rawImageGenMasterSha256": "69ac5fede3214ba0a9fd82657cec18a0741179c3aeeaff63564557876e3e9931",
+      "rawImageGenDimensionsPx": [
+        1923,
+        818
+      ],
+      "mattePaddingPx": [
+        0,
+        1
+      ],
+      "runtimeFixture": "createWave3LocalDemo fresh guest snapshot",
+      "runtimeValues": [
+        {
+          "id": "demo-points",
+          "label": "試玩點數",
+          "amount": 20,
+          "note": "本機試玩 · 可重設"
+        },
+        {
+          "id": "coins",
+          "label": "試玩金幣",
+          "amount": 0,
+          "note": "本機試玩 · 可重設"
+        },
+        {
+          "id": "diamonds",
+          "label": "試玩鑽石",
+          "amount": 0,
+          "note": "本機試玩 · 可重設"
+        }
+      ]
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/wallet-tablet.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1449,
+        1086
+      ],
+      "displayCssPx": [
+        483,
+        362
+      ],
+      "representedViewportCssPx": null,
+      "title": "試玩錢包｜平板",
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-coin@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-diamond@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/wallet-tablet.png",
+      "masterSha256": "3bf0430fdfd529dfaa2f81b8fa189dfb5f8f9c87e0815931ada21b64edb76b53",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "2a24ea8ba0ccafbaf949f2d1356e29eeab7e7e5cc42f28f375ba34f2a5efc150",
+      "reviewStatus": "編製及驗證完成；非正式設計驗收或遊戲截圖",
+      "knownDiscrepancies": [],
+      "layout": "獨立檢視參考圖",
+      "interaction": "Wallet header component design board, not full viewport or runtime implementation. Official semantic icon files reused. Transparent logo rasterized from existing SVG, no new vector. No clip/upscale; optional 0–2 pixel document matte.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/wallet-tablet.png",
+      "rawImageGenMasterSha256": "43c3341eaf5a282a7e4f25786528639f07a38806f9f2981c4d4eca954601a7e3",
+      "rawImageGenDimensionsPx": [
+        1448,
+        1086
+      ],
+      "mattePaddingPx": [
+        1,
+        0
+      ],
+      "runtimeFixture": "createWave3LocalDemo fresh guest snapshot",
+      "runtimeValues": [
+        {
+          "id": "demo-points",
+          "label": "試玩點數",
+          "amount": 20,
+          "note": "本機試玩 · 可重設"
+        },
+        {
+          "id": "coins",
+          "label": "試玩金幣",
+          "amount": 0,
+          "note": "本機試玩 · 可重設"
+        },
+        {
+          "id": "diamonds",
+          "label": "試玩鑽石",
+          "amount": 0,
+          "note": "本機試玩 · 可重設"
+        }
+      ]
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/wallet-foldable.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1449,
+        1086
+      ],
+      "displayCssPx": [
+        483,
+        362
+      ],
+      "representedViewportCssPx": null,
+      "title": "試玩錢包｜摺疊螢幕",
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-coin@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-diamond@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/wallet-foldable.png",
+      "masterSha256": "6f69648ee1f6ff7889ecf82ebcee597e3a46d4f8089de6a38dd816f06fd072c6",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "2f02464afdd879326c1d6d4cd1fb95e5645973402b9ea42ded5f27f7d9e5d099",
+      "reviewStatus": "編製及驗證完成；非正式設計驗收或遊戲截圖",
+      "knownDiscrepancies": [],
+      "layout": "獨立檢視參考圖",
+      "interaction": "Wallet header component design board, not full viewport or runtime implementation. Official semantic icon files reused. Transparent logo rasterized from existing SVG, no new vector. No clip/upscale; optional 0–2 pixel document matte.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/wallet-foldable.png",
+      "rawImageGenMasterSha256": "c663494d17e6c1c68bb9f805910cbe96a7646f518b9411eda66cdfc35caa9f59",
+      "rawImageGenDimensionsPx": [
+        1448,
+        1086
+      ],
+      "mattePaddingPx": [
+        1,
+        0
+      ],
+      "runtimeFixture": "createWave3LocalDemo fresh guest snapshot",
+      "runtimeValues": [
+        {
+          "id": "demo-points",
+          "label": "試玩點數",
+          "amount": 20,
+          "note": "本機試玩 · 可重設"
+        },
+        {
+          "id": "coins",
+          "label": "試玩金幣",
+          "amount": 0,
+          "note": "本機試玩 · 可重設"
+        },
+        {
+          "id": "diamonds",
+          "label": "試玩鑽石",
+          "amount": 0,
+          "note": "本機試玩 · 可重設"
+        }
+      ]
     }
   ],
   "missingOrRejected": [],
@@ -2932,6 +3680,28 @@
         "area": "原始尺寸與可重用素材",
         "description": "68 張均可作為方向參考；圖像 displayCssPx 是文件展示尺寸，不是 3× 全裝置截圖。66 筆尺寸不恰等於 3×（向下取整可接受，仍須檢查實際展示密度）；實際裝置比例與 target 需分開測試。只使用既有真實 3D 車模與 raster icon，不能用整張概念圖作為 runtime UI。"
       }
+    ]
+  },
+  "artCorrectionPass1": {
+    "reviewedHead": "6fdf6c3ff40f3c2416ec7cbb8f9db59ff7953490",
+    "catalogSourceHead": "4f0085ff714987beb7bf64b3ef7567e624514612",
+    "originalConceptsRetained": 68,
+    "baselineConceptsCorrectedInThisBatch": 0,
+    "newIndependentReferences": 15,
+    "newRuntimeIcons": 0,
+    "independentChecks": {
+      "existingWebps": 68,
+      "existingMasters": 68,
+      "browserGallerySamples": 612,
+      "uniqueExistingSourceImages": 128,
+      "reusedConsumerMappings": 150,
+      "confirmedMissingRuntimeIcons": 0,
+      "notApplicableMappings": 21
+    },
+    "pending": [
+      "Correct original concepts that still show inconsistent icon semantics or layout.",
+      "Add per-state and horizontal-hinge references that have not yet been validated.",
+      "Owner final approval and live device UI acceptance remain pending."
     ]
   }
 }

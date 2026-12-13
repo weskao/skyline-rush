@@ -641,3 +641,14 @@ Baseline: **67 independently generated WebP concept images**, plus confirmed mis
 - [ ] Merge latest origin/develop into feature/garage-brand-consistent-overhaul; resolve conflicts while preserving design assets and current behavior. Do not merge back into develop/main.
 - [ ] Implement shared design tokens/navigation/controls and six tabs, all nine device layouts and horizontal/vertical fold cases with TDD; retain live 3D stage and existing catalog/economy/preview/equip behavior.
 - [ ] Run actual browser/device viewport QA, accessibility, interaction, visual regression, performance and project tests; record evidence, remaining blockers and actual progress. Do not mark runtime complete based on raster previews.
+
+
+## 18-04 — Artwork correction batch 1 (2026-12-13)
+
+- [x] Independently recompute SHA-256 and decode the exact reviewed 68 WebPs and 68 native PNG masters; 68 unique images in each set, with the opacity declared by the original manifest. Replayed the actual gallery in nine layouts (612 readings, minimum display density 3.0×). Art display dimensions are not represented in-game viewport dimensions.
+- [x] Revalidate 150 supported icon mappings across 128 distinct source files (115 existing, 35 aliases); 21 not applicable and zero confirmed missing runtime icons. The original category/brand code and SVG assets are unchanged.
+- [x] Add five approved-art icon comparison sheets, two four-car references, three actual rim catalog/preview/equipped references, and five independently generated Trial Wallet concept components. WebP and PNG pairs checked and matched at native 3× display; wallet original ImageGen plates kept separately without resampling. Fresh guest wallet shown from the actual reset snapshot: 20 points, 0 gold and 0 diamonds.
+- [ ] Replace baseline concepts only as corrections pass visual review; this batch retains all 68 original concepts. P0/P1 category semantics, responsive shop, horizontal-hinge tabs and other supported states remain open until their final evidence is present.
+- [ ] Final owner art decision and runtime implementation/physical-device tests are separate; do not infer them from these reference sheets.
+
+[Gallery](visual-overhaul-preview.html#garage-correction-reference-batch-1) · [Exact paths and SHA-256](concept-art/garage-brand-consistent-overhaul/manifest.json)
