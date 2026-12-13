@@ -47,7 +47,7 @@ function boundPairs(car: Object3D, instance: Object3D): [Object3D, Object3D][] {
   return pairs;
 }
 
-/** Gives `instance` its own paint/light materials (named `<x>_paint` / `<x>_light`) and binds them and its nodes to `car`. */
+/** Gives `instance` its own paint/light/shut-line materials (named `<x>_paint` / `<x>_light` / `<x>_shutline`) and binds them and its nodes to `car`. */
 export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = false): GarageRig {
   const parts = car.userData as CarParts;
   const pairs = boundPairs(car, instance);
@@ -56,7 +56,7 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
   const fades = finish?.transparent === true;
   const owned = new Map<Material, Tinted>(); // per instance; all of them when fading or adjusting the whole finish
   const own = (material: Material): Material => {
-    if (!(fades || ownFinish || /_(paint|light)$/.test(material.name))) return material;
+    if (!(fades || ownFinish || /_(paint|light|shutline)$/.test(material.name))) return material;
     let copy = owned.get(material);
     if (!copy) {
       copy = material.clone() as Tinted;
