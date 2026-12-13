@@ -268,6 +268,20 @@ test('finish film keeps the car in portrait and both active fold panes without c
   }
 });
 
+test('the desktop title uses a centered full frame and restores the cropped Home view', () => {
+  const director = createCinematicDirector(), camera = new PerspectiveCamera(55, 1.6, .1, 100);
+  camera.setViewOffset(1600, 1000, 120, 75, 1360, 850);
+  const liveView = { ...camera.view }, liveProjection = camera.projectionMatrix.clone();
+  director.start(OPENING, 0, () => {});
+  director.draw(15500, camera, new Vector3(), new Vector3(0, 0, -1), () => {
+    assert.equal(director.shot, '11-logo-reveal');
+    assert.notEqual(camera.view?.enabled, true);
+    assert.ok(camera.projectionMatrix.equals(new PerspectiveCamera(camera.fov, camera.aspect, camera.near, camera.far).projectionMatrix));
+  }, { x: 0, y: 0, width: 1, height: 1 });
+  assert.deepEqual(camera.view, liveView);
+  assert.ok(camera.projectionMatrix.equals(liveProjection));
+});
+
 test('the title reveal keeps its car in the same fold pane as the title', () => {
   const pane = { x: 462 / 900, y: 0, width: 438 / 900, height: 1 };
   const c = new PerspectiveCamera(50, 900 / 700), d = createCinematicDirector();

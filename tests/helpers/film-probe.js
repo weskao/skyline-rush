@@ -30,6 +30,12 @@ export async function installFilmProbe(context) {
   });
 }
 
+export function replaceFrameHook(source, anchor, replacement) {
+  const matches = source.split(anchor).length - 1;
+  if (matches !== 1) throw Error(`Expected exactly one capture hook for ${anchor}, found ${matches}`);
+  return source.replace(anchor, () => replacement);
+}
+
 const spread = (a, b) => Math.max(...a.map((value, i) => Math.abs(value - b[i])));
 /** Largest difference between two submitted frames, per part of the join contract. */
 export function frameDifference(a, b) {

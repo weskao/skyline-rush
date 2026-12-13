@@ -119,7 +119,9 @@ export function createCinematicDirector() {
         if (mix > 0) {
           const fromX = liveView?.enabled ? liveView.offsetX / liveView.fullWidth * camera.aspect : 0;
           const fromY = liveView?.enabled ? liveView.offsetY / liveView.fullHeight : 0;
-          camera.setViewOffset(camera.aspect, 1, fromX + (x - fromX) * mix, fromY + (y - fromY) * mix, camera.aspect, 1);
+          const offsetX = fromX + (x - fromX) * mix, offsetY = fromY + (y - fromY) * mix;
+          if (offsetX || offsetY) camera.setViewOffset(camera.aspect, 1, offsetX, offsetY, camera.aspect, 1);
+          else if (camera.view?.enabled) camera.clearViewOffset(); // A centred, full-frame shot needs no view crop.
         }
       } else if (shifted) camera.clearViewOffset();
       try {

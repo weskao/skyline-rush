@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import { captureHooks, test } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
+import { replaceFrameHook } from './helpers/film-probe.js';
 
 for (const { type, viewport, segments } of [
   { type: 'desktop', viewport: { width: 1180, height: 780 } },
@@ -35,16 +36,15 @@ for (const { type, viewport, segments } of [
       });
       await page.route(url => url.pathname === '/src/world-cinematic-frames.ts', async route => {
         const response = await route.fetch(), source = await response.text();
-        const anchor = 'return render(finish, finishMs, () => gradeFinish(race, finish.shot, finish.progress, submit), player, finishPane);';
-        expect(source).toContain(anchor);
-        await route.fulfill({ response, body: source.replace(anchor, `return render(finish, finishMs, () => {
-          const submitted = gradeFinish(race, finish.shot, finish.progress, submit);
+        const anchor = 'return render(finish, finishMs, recordFinish, player, finishPane, finishSide);';
+        await route.fulfill({ response, body: replaceFrameHook(source, anchor, `return render(finish, finishMs, () => {
+          const submitted = recordFinish();
           const world = new Vector3(0, .65, 0).applyMatrix4(player.matrixWorld).project(camera);
           const local = camera.position.clone().sub(player.position);
           window.finishContinuity.push({ time: finishMs, role: window.finishFrameRole, shot: finish.shot, relative: local.toArray(),
             q: camera.quaternion.toArray(), fov: camera.fov, ndc: world.toArray() });
           return submitted;
-        }, player, finishPane);`) });
+        }, player, finishPane, finishSide);`) });
       });
       await captureHooks(page);
       await page.goto(gameplayURL);

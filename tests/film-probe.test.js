@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { installFilmProbe } from './helpers/film-probe.js';
+import { installFilmProbe, replaceFrameHook } from './helpers/film-probe.js';
 
 async function capturedBody(body) {
   let handler;
@@ -30,4 +30,10 @@ test('film probe rejects absent or ambiguous frame hooks instead of skipping the
   const hook = 'function draw(race, submit, frame) {}';
   await assert.rejects(capturedBody('function render(race, submit, frame) {}'), /found 0/);
   await assert.rejects(capturedBody(hook + '\n' + hook), /found 2/);
+});
+
+test('literal frame hook replaces exactly one site without expanding dollar escapes', () => {
+  assert.equal(replaceFrameHook('before submit() after', 'submit()', 'capture($&)'), 'before capture($&) after');
+  assert.throws(() => replaceFrameHook('other()', 'submit()', 'capture()'), /found 0/);
+  assert.throws(() => replaceFrameHook('submit(); submit()', 'submit()', 'capture()'), /found 2/);
 });
