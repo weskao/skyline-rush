@@ -1,6 +1,6 @@
 import { makeWorldTourHero, placeWorldTourLandmarks, syncWorldTourHeroLook } from './world-tour-landmark-placement.js';
 import { filterTourDetailPlan, useAuthoredStaticProp } from './world-tour-detail-plan.js';
-import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRaceRoadside } from './taipei-race-roadside.ts';
+import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRaceRoadside } from './taipei-race-roadside.ts'; import { createTaipeiMarketGlaze } from './taipei-market-glaze.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
 import { trackPoint, trackFrame } from './track-paths.ts';
@@ -88,7 +88,7 @@ export function createWorldTourScene(scene,vehicles){
   const roadEnvironment = scene.environment;
   const geometry=roadRibbon(ROWS);
   const [positions,normals,indices]=[geometry.attributes.position.array,geometry.attributes.normal.array,geometry.index.array];
-  const roadMat=new THREE.MeshStandardMaterial({color:'#253446',metalness:.035,roughness:.93,side:THREE.DoubleSide});
+  const roadMat=new THREE.MeshStandardMaterial({color:'#253446',metalness:.035,roughness:.93,side:THREE.DoubleSide}), marketGlaze=createTaipeiMarketGlaze(roadMat);
   const road=new THREE.Mesh(geometry,roadMat);road.frustumCulled=false;group.add(road);
   const glowMat=new THREE.MeshBasicMaterial({color:'#899a9d',toneMapped:true});
   const architectureMat=new THREE.MeshStandardMaterial({color:'#546582',roughness:.65,metalness:.25});
@@ -300,7 +300,7 @@ export function createWorldTourScene(scene,vehicles){
         road.material = material ?? roadMat; branchRoad?.pave(road.material);
       },
     },
-    update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false,seed=0,liveRace=false,hasReferencePlanet=false,preview=false){
+    update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false,seed=0,liveRace=false,hasReferencePlanet=false,preview=false,preset='track'){
       if (!Object.hasOwn(WORLD_THEMES, id)) { group.visible = false; return; }
       if(endlessActive!==endless){cachedOrigin=null;homeOrigin=null;clearChunks();}
       const detailedHero=!endless&&((id==='coastal'&&quality!=='low')||(id==='alpine'&&(quality==='medium'||quality==='high')));
@@ -314,7 +314,7 @@ export function createWorldTourScene(scene,vehicles){
       // Before: >1000 CPU transforms + GPU instance-buffer uploads per frame.
       // Now: only when travelling into the next 12 m road sector.
       const origin=Math.floor(Math.max(0,distance)/STEP)*STEP, start=Math.max(0,origin-160);
-      setAtlasRoadSurface(roadMat,endless?'':id,quality,-1,NaN,start);
+      setAtlasRoadSurface(roadMat,endless?'':id,quality,-1,NaN,start); marketGlaze(id,preset,quality,endless||preview,start);
       const home=trackPoint(id,origin,endlessActive),current=trackPoint(id,distance,endlessActive);
       group.position.set(home.x-current.x,home.y-current.y,home.z-current.z);
       sceneryLayer.position.set(-home.x,-home.y,-home.z);
