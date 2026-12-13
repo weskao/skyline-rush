@@ -45,7 +45,7 @@ import { currentFoldableLayout, foldScenePane, updateFoldableProjection } from '
 import { createUpcomingShowcase } from './upcoming-showcase.ts';
 import { UPCOMING_ENVIRONMENTS } from './upcoming-scenes/index.ts';
 import { createCircuitScene } from './circuit-scene.ts';
-import { createRaceFinishVisual } from './race-finish-visual.ts'; import { createFrostbiteRaceScene } from './frostbite-race-scene.ts'; import { fitText } from './sign-text.ts'; import { MEASURED_COURSE_IDS, createMeasuredCourseScenes } from './measured-course-scenes.ts';
+import { createRaceFinishVisual } from './race-finish-visual.ts'; import { fitText } from './sign-text.ts'; import { MEASURED_COURSE_IDS, createMeasuredCourseScenes } from './measured-course-scenes.ts';
 import { courseModelLoader, createCourseRaceScene } from './course-race-scene.ts'; import { graphOrigin, graphCarVisual, graphLookAhead, graphFinishVisual, graphRenderTravel } from './course-render-pose.ts'; import { courseItemVisualFrame, courseItemVisualPoint } from './course-items.ts'; import { isCourseRuntime } from './course-runtimes.ts';
 import { FROSTBITE_ID, FROSTBITE_SPAN, frostbiteObjectSpan } from './courses/frostbite-race.ts';
 import { CIRCUIT_ID, physicalGap } from './circuit-track.ts';
@@ -282,7 +282,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     desiredCamera.add(offset(clearancePlan));
   }
   const effectFrame = (s, item) => trackFrame(trackId, s, trackId === FROSTBITE_ID && !!item && frostbiteObjectSpan(s, item.x, item.altitude));
-  const circuitScene = createCircuitScene(scene), frostbiteScene = createFrostbiteRaceScene(scene), courseScene = createCourseRaceScene(scene, courseModelLoader(renderer)), measuredScenes = createMeasuredCourseScenes(scene);
+  const circuitScene = createCircuitScene(scene), courseScene = createCourseRaceScene(scene, courseModelLoader(renderer)), measuredScenes = createMeasuredCourseScenes(scene);
   const effects = createEffects(scene, (s) => trackId === CIRCUIT_ID ? 0 : framedRoad(trackId, endlessActive) ? trackPoint(trackId,s).x : trackId === 'spiral' ? skyPosition(s)[0] : roadCenter(s), { camera, renderer, pickupEnvironment: carEnvironment, player, roadShadow: shadow });
   const aero = createAeroVFX(scene, player, shadow), arrivalEffects = createHomeArrivalEffects(ids => { aero.setSkins(ids); effects.setDriftTrail(ids['drift-trail']); effects.setNitroTrail(ids); }), arrivalLayers = createHomeArrivalLayers(aero.worldEffects, effects.previewParticles, effects.previewMarks);
   const garageModel = createWorldGarageModel(canvas, renderer, camera), homeModelHost = { name: 'home', car: player, keep: aero.group, scene, fitAirflow: aero.fitAirflow };
@@ -493,7 +493,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const opaqueIce = trackId==='aurora' && curvedClassic && !endlessActive && visual.quality!=='low' && visualPreset==='track';
       const snowWind = !raining && !endlessActive ? trackId === 'aurora' ? 2.7 : trackId === FROSTBITE_ID ? 3.6 : 0 : 0;
       if (weather.visible) animateWeather(time, flakes, raining, snowWind, trackId === 'stormline-megacity' && visual.quality !== 'low', opaqueIce);
-      if (trackId === CIRCUIT_ID) circuitScene.update(distance); else circuitScene.hide(); if (trackId === FROSTBITE_ID && !endlessActive) frostbiteScene.update(distance,visual.enabled?visual.quality:'low'); else frostbiteScene.hide(); if (!graphCentre) courseScene.hide(); else if (courseScene.update(race, visual.quality, time, reducedMotion, graphCentre)) warmupPending = true; measuredScenes.update(endlessActive ? '' : trackId, distance, time, reducedMotion, visual.enabled ? visual.quality : 'low');
+      if (trackId === CIRCUIT_ID) circuitScene.update(distance); else circuitScene.hide(); if (!graphCentre) courseScene.hide(); else if (courseScene.update(race, visual.quality, time, reducedMotion, graphCentre)) warmupPending = true; measuredScenes.update(endlessActive ? '' : trackId, distance, time, reducedMotion, visual.enabled ? visual.quality : 'low');
       const showClassicTowers = classicBridgeTowersVisible(trackId,curvedClassic,endlessActive,visualPreset), showClassicLamps = trackId !== 'canyon' || showClassicTowers;
       const framedClassic = trackId === 'spiral' || framedRoad(trackId, endlessActive);
       if (framedClassic) {
