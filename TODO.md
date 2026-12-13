@@ -1,3 +1,9 @@
+# CI：開場世界畫面取樣掛鉤（2026-12-13，develop）
+
+- [x] CI 49033875213 shards 7、10、15：渲染 draw 增加 showcaseId 參數，原本 world-beat probe 固定參數字串找不到掛鉤。與 film probe 共用唯一掛鉤辨識，保留實際 submit、火車與超車畫面量測及完整斷言。
+- [x] LOCAL-NODE RED：新增 world-beat probe 測試重現 Missing capture hook；GREEN：實際 submit 一次、取樣時間、矩陣及缺失/重複掛鉤拒絕均通過；聚焦 60/60，完整 5999 通過、4 既有跳過、0 失敗。TS/Vue/JS 型別檢查、正式建置與 bundle lock 通過。
+- [ ] Playwright 本機 Chrome 執行檔缺失；三個世界畫面案例、其他開場/結尾與 UI 案例及 exact-HEAD quality-gate 待遠端驗證。
+
 # 車庫蒼鋒 GT 選車縮圖
 
 - [x] 舊圖在車庫顯示右側車尾。以 `assets-src/cars/cyan-widebody-gt/cyan-widebody-gt.blend` 從右前方重繪為 432×198 透明 WebP，與其他三款同樣車頭朝右。

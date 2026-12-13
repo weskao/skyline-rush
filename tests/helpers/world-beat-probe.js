@@ -1,6 +1,6 @@
 // Records, at the moment each opening frame is submitted, where the film's line trains and other cars are drawn and
 // where they project. Vite dev server only (it rewrites one served module); production is untouched.
-const ANCHOR = 'function draw(race, submit, frame, finishMs, preRaceMs) {';
+import { installDrawProbe } from './film-probe.js';
 const PROBE = `
     {
       const live = submit, beats = (globalThis.__worldBeats ??= []);
@@ -28,12 +28,6 @@ const PROBE = `
       };
     }`;
 
-export async function installWorldBeatProbe(context) {
-  await context.route(/\/src\/world-cinematic-frames\.ts/, async route => {
-    const response = await route.fetch(), body = await response.text();
-    if (!body.includes(ANCHOR)) throw Error('Missing capture hook in world-cinematic-frames.ts');
-    await route.fulfill({ response, body: body.replace(ANCHOR, ANCHOR + PROBE) });
-  });
-}
+export const installWorldBeatProbe = context => installDrawProbe(context, PROBE);
 
 export const inFrame = ([x, y, z]) => Math.abs(x) <= 1 && Math.abs(y) <= 1 && z < 1;

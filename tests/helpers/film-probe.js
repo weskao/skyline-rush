@@ -21,14 +21,16 @@ const PROBE = `
       };
     }`;
 
-export async function installFilmProbe(context) {
+export async function installDrawProbe(context, probe) {
   await context.route(/\/src\/world-cinematic-frames\.ts/, async route => {
     const response = await route.fetch(), body = await response.text();
     const matches = [...body.matchAll(ANCHOR)];
     if (matches.length !== 1) throw Error(`Expected exactly one frame capture hook in world-cinematic-frames.ts, found ${matches.length}`);
-    await route.fulfill({ response, body: body.replace(ANCHOR, signature => signature + PROBE) });
+    await route.fulfill({ response, body: body.replace(ANCHOR, signature => signature + probe) });
   });
 }
+
+export const installFilmProbe = context => installDrawProbe(context, PROBE);
 
 const spread = (a, b) => Math.max(...a.map((value, i) => Math.abs(value - b[i])));
 /** Largest difference between two submitted frames, per part of the join contract. */
