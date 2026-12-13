@@ -570,7 +570,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         rivals.forEach((mesh,i) => {
           mesh.visible = i < 3; if (!mesh.visible) return; // Preserve Wave 1 showcase.
           const standIn = { x: [-7.5, -2.5, 7.5][i], distance: 0, speed: 0, altitude: 0, steering: 0 };
-          updateCar(mesh, i === 0 && opening?.rival || previewRival(trackId,i,race.rivals[i] ?? standIn,idleTime,reducedMotion,!!heroPose),distance,center,time,dt); // the film's overtaken rival
+          updateCar(mesh, opening?.rivals?.[i] || previewRival(trackId,i,race.rivals[i] ?? standIn,idleTime,reducedMotion,!!heroPose),distance,center,time,dt); // the film's staged cars, else the Home slots
         });
         traffic.forEach((mesh,i)=>{
           mesh.visible=i<race.traffic.length;

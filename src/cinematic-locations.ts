@@ -1,6 +1,6 @@
 import { OPENING, sampleCinematic, type CinematicShot } from './cinematic-shots.ts';
 import { TOKYO_RAIL, TOKYO_TOWER } from './tokyo-layout.ts';
-import { openingSceneTime, overtakenRival, type StagedRival } from './cinematic-world-beats.ts';
+import { openingSceneTime, overtakenRival, towerField, type StagedRival } from './cinematic-world-beats.ts';
 
 type RoadVenue = 'coast' | 'tokyo';
 interface RoadShot {
@@ -23,8 +23,8 @@ interface RoadShot {
   touchdown?: Readonly<{ distance: number; speed: number }>;
   /** Seconds on the scene clock (trains, sea) for this film frame. */
   sceneTime: number;
-  /** The rival the NITRO run overtakes, while that beat runs. */
-  rival?: StagedRival;
+  /** Cars the film stages in place of Home showcase rivals, by grid rival index: the tower field, then the rival the NITRO run overtakes. */
+  rivals?: readonly (StagedRival | undefined)[];
 }
 type StagedPickup = { distance: number; x: number; tier: NonNullable<CinematicShot['pickup']>['tier'] };
 export type OpeningLocation = { venue: 'garage'; ignition: boolean } | { venue: 'home' } | RoadShot;
@@ -50,7 +50,8 @@ const launchTravel = (CRAWL + CRUISE) / 2 * LAUNCH;
 const towerStart = TOKYO_TOWER.preview - 22 - CRUISE * seconds('06-tokyo-night') - launchTravel;
 function tokyoTower(t: number): RoadShot {
   const launch = Math.min(t, LAUNCH), cruise = t - launch, gain = (CRUISE - CRAWL) / LAUNCH;
-  return road('tokyo', { distance: towerStart + CRAWL * launch + gain * launch * launch / 2 + CRUISE * cruise, x: TOWER_LANE, speed: CRAWL + gain * launch });
+  return road('tokyo', { distance: towerStart + CRAWL * launch + gain * launch * launch / 2 + CRUISE * cruise, x: TOWER_LANE, speed: CRAWL + gain * launch,
+    rivals: towerField(towerStart, t) });
 }
 
 // Tokyo, station: one run under the rail lights. Drift, then NITRO on its camera hit, then BOOST on its own.
@@ -65,7 +66,7 @@ function tokyoStation(t: number): RoadShot {
     distance: STATION + CRUISE * t + NITRO_GAIN * burn * burn / 2 + nitroSpeed * held + BOOST_GAIN * boost * boost / 2,
     x: slide * 1.75 - 1.4, steering: .6 * slide, speed: CRUISE + nitroSpeed + BOOST_GAIN * boost,
     nitro: t >= nitroAt && t < nitroEnd, boosting: t >= boostAt, pickup: staged && staged[t >= pickupAt ? 1 : 0],
-    rival: overtakenRival(STATION, t),
+    rivals: [overtakenRival(STATION, t)],
   });
 }
 // The pickup lies where the car is on its take frame, in the car's lane: [ahead, taken], built once.
