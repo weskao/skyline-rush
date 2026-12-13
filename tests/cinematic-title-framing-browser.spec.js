@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
+import { replaceFrameHook } from './helpers/film-probe.js';
 
 test.use({ startupSeen: false, cinematicSeen: false, lowGraphics: false, viewport: { width: 1440, height: 900 } });
 
@@ -16,9 +17,9 @@ test('the live desktop title uses its own lens instead of cropping the car with 
   });
   await page.route(url => url.pathname === '/src/world-cinematic-frames.ts', async route => {
     const response = await route.fetch(), source = await response.text();
-    const anchor = 'return practical.draw(opening.shot, opening.progress, submit,';
-    expect(source).toContain(anchor);
-    await route.fulfill({ response, body: source.replace(anchor, `return practical.draw(opening.shot, opening.progress, () => {
+    const anchor = 'practical.draw(opening.shot, opening.progress, submit,';
+    // Instrument the submit within the existing paint and light wrappers.
+    await route.fulfill({ response, body: replaceFrameHook(source, anchor, `practical.draw(opening.shot, opening.progress, () => {
       const result = submit();
       if (opening.shot === '11-logo-reveal') {
         const coordinates = [];

@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { captureHooks, test } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
+import { replaceFrameHook } from './helpers/film-probe.js';
 
 test.use({ lowGraphics: false, viewport: { width: 1180, height: 780 } });
 
@@ -16,15 +17,14 @@ for (const wins of [true, false]) {
     await captureHooks(page);
     await page.route(url => url.pathname === '/src/world-cinematic-frames.ts', async route => {
       const response = await route.fetch(), source = await response.text();
-      const anchor = 'return render(finish, finishMs, () => gradeFinish(race, finish.shot, finish.progress, submit), player, finishPane);';
-      expect(source).toContain(anchor);
+      const anchor = 'return gradeFinish(finishRace, finish.shot, finish.progress, finishSubmit);';
       // Observe the actual composer submit, not the DOM overlay's separate celebration palette.
-      await route.fulfill({ response, body: source.replace(anchor, `return render(finish, finishMs, () => {
+      await route.fulfill({ response, body: replaceFrameHook(source, anchor, `
         const lens = window.gameScene.composer.passes.find(p => p.uniforms?.tint);
         const tint = () => lens.uniforms.tint.value.toArray();
         const before = tint();
-        const output = gradeFinish(race, finish.shot, finish.progress, () => {
-          const live = tint(), submitted = submit();
+        const output = gradeFinish(finishRace, finish.shot, finish.progress, () => {
+          const live = tint(), submitted = finishSubmit();
           window.finishGradeFrames.push({
             shot: finish.shot, progress: finish.progress, before, live,
             resultsVisible: !document.querySelector('#race-overlay').hidden
@@ -33,7 +33,7 @@ for (const wins of [true, false]) {
         });
         window.finishGradeFrames.at(-1).restored = tint();
         return output;
-      }, player, finishPane);`) });
+      `) });
     });
     await page.goto(gameplayURL);
     if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();

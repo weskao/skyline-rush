@@ -293,6 +293,12 @@ body[data-fold-axis="horizontal"] #garage-screen .garage-layout[data-demo-catalo
     grid-template: minmax(0, 1fr) clamp(180px, 20dvh, 190px) / minmax(0, 1fr);
     gap: 8px;
   }
+  @media (max-height: 820px) {
+    body:not([data-fold-axis]) #garage-screen[data-page] .garage-layout[data-active-section="cars"]:not([data-demo-store], [data-demo-catalog]) {
+      /* The desktop cards need about 188px including the navigation and title. */
+      grid-template-rows: minmax(0, 1fr) 190px;
+    }
+  }
   /* Fit both 44px trial controls without shrinking the button targets. */
   body:not([data-fold-axis]) #garage-screen[data-page] .garage-layout[data-active-section="cars"]:not([data-demo-store], [data-demo-catalog]) .garage-collection {
     padding-block: 6px;

@@ -78,9 +78,10 @@ test('every film shot is centred in the whole frame when no fold pane is reporte
   const race = { phase: 'ready', trackId: 'coast' };
   for (const [index, shot] of OPENING.entries()) {
     const now = OPENING.slice(0, index).reduce((sum, item) => sum + item.ms, 0) + shot.ms / 2;
-    const view = draw(race, () => ({ x: camera.view.offsetX, y: camera.view.offsetY, on: camera.view.enabled, film: camera.filmOffset, lens: camera.projectionMatrix.elements[8] }), { now, venue: shot.liveOnly ? 'home' : 'garage', actor });
+    const view = draw(race, () => ({ x: camera.view?.enabled ? camera.view.offsetX : 0, y: camera.view?.enabled ? camera.view.offsetY : 0, on: Boolean(camera.view?.enabled), film: camera.filmOffset, lens: camera.projectionMatrix.elements[8] }), { now, venue: shot.liveOnly ? 'home' : 'garage', actor });
     if (shot.liveOnly) assert.deepEqual(view, { x: .3, y: -.2, on: true, film: 6, lens: homeLens }, 'the Home shot keeps the live view and lens untouched');
     else assert.deepEqual([view.x, view.y, view.film, view.lens], [0, 0, 0, 0], `${shot.id} is centred`);
+    if (shot.id === '11-logo-reveal') assert.equal(view.on, false, 'the full-frame title does not retain a view crop');
     assert.deepEqual([camera.filmOffset, camera.projectionMatrix.elements[8]], [6, homeLens], `${shot.id} restores the Home lens`);
     assert.deepEqual([camera.view.offsetX, camera.view.offsetY, camera.view.enabled], [.3, -.2, true], `${shot.id} restores the live view`);
   }
