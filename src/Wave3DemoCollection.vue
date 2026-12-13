@@ -189,33 +189,36 @@ function closePreview(): void {
 </template>
 
 <style scoped>
-.wave3-demo-collection { box-sizing: border-box; min-width: 0; padding: 14px; border: 1px solid #3b7dab;
-  border-radius: 16px; background: radial-gradient(ellipse at 10% 0, #283e68 0, transparent 50%), #091b30; color: #eaf5ff; }
+.wave3-demo-collection { box-sizing: border-box; min-width: 0; padding: 14px; border: 1px solid var(--garage-surface-edge);
+  border-radius: 16px 6px 16px 6px; background: var(--garage-surface-panel); box-shadow: var(--garage-surface-glow); color: #eaf5ff; }
 .collection-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .collection-head > div:first-child { flex: 1 1 200px; min-width: 0; }
-.collection-kicker { color: #79e0f1; font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+.collection-kicker { display: inline-flex; align-items: center; gap: 7px; color: #a9e7f3; font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+.collection-kicker::before { content: ''; inline-size: 4px; block-size: 14px; flex: none; border-radius: 1px;
+  background: var(--garage-action); transform: skewX(-18deg); box-shadow: 0 0 6px #ff824880; }
 .collection-head h3 { margin: 6px 0; font-size: clamp(18px, 2vw, 24px); }
 .collection-head p, .collection-disclaimer { margin: 0; font-size: 12px; line-height: 1.6; color: #bfd6ed; }
 .collection-count { min-width: 110px; padding: 10px; display: flex; flex-direction: column; text-align: center;
-  border: 1px solid #41cfc5; border-radius: 12px; background: #0a3540; }
+  border: 1px solid #41cfc5; border-radius: 4px 12px 4px 12px; background: #0b2a30; }
 .collection-count strong { font-variant-numeric: tabular-nums; font-size: 26px; }
 .collection-count span { color: #a0f6dc; font-size: 11px; }
 .collection-filters, .collection-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .collection-filters { margin: 14px 0; }
 button { box-sizing: border-box; min-height: 44px; cursor: pointer; touch-action: manipulation; color: inherit; }
-.collection-filters button, .collection-actions button, .collection-empty button { border: 1px solid #557fab;
-  border-radius: 9px; background: #1a3659; padding: 9px 12px; }
+.collection-filters button, .collection-actions button, .collection-empty button { border: 1px solid var(--garage-surface-edge);
+  border-radius: 4px 10px 4px 10px; background: #0f2130; padding: 9px 12px; }
 .collection-filters button[aria-pressed="true"] { border-color: var(--garage-select-edge); background: var(--garage-select-face); box-shadow: var(--garage-select-rail); }
 button:focus-visible { outline: 3px solid #9ef3ff; outline-offset: 2px; }
 button:disabled { cursor: not-allowed; opacity: .55; }
 .collection-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); gap: 10px; }
 .collection-item { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 8px;
-  text-align: center; background: linear-gradient(160deg, #14354d, #111d35); border: 1px solid #476787; border-radius: 13px; }
-.collection-item[aria-pressed="true"] { border-color: #73eff4; box-shadow: 0 0 0 1px #4cbce8; }
-.collection-empty { margin: 14px 0; padding: 12px; background: #1a314b; border-radius: 10px;
+  text-align: center; background: radial-gradient(ellipse at 50% 18%, #6de6f41c, transparent 62%), var(--garage-surface-card);
+  border: 1px solid var(--garage-surface-edge); border-radius: 4px 14px 4px 14px; }
+.collection-item[aria-pressed="true"] { border-color: var(--garage-select-edge); box-shadow: 0 0 0 1px #6de6f499, 0 0 14px #6de6f44d; }
+.collection-empty { margin: 14px 0; padding: 12px; background: #0f2130; border-radius: 10px;
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12px; line-height: 1.6; }
-.collection-detail { margin-top: 12px; padding: 13px; border: 1px solid #507da0;
-  border-radius: 12px; background: #13304a; }
+.collection-detail { margin-top: 12px; padding: 13px; border: 1px solid var(--garage-surface-edge);
+  border-radius: 4px 12px 4px 12px; background: var(--garage-surface-card); }
 .collection-detail h4 { margin: 0 0 7px; }
 .collection-detail p { margin: 4px 0 10px; font-size: 12px; line-height: 1.5; }
 .collection-trial-ends { color: var(--garage-state-trial-ink); font-weight: 700; }

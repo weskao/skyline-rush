@@ -20,7 +20,9 @@ const tone = computed(() => GARAGE_STATE_TONE[props.state]);
   --pill-edge: var(--garage-state-neutral-edge);
   --pill-face: var(--garage-state-neutral-face);
   display: inline-flex; align-items: center; gap: 4px;
-  padding: 2px 8px 2px 4px; border: 1px solid var(--pill-edge); border-radius: 20px;
+  padding: 2px 12px 2px 9px; border: 1px solid var(--pill-edge); border-radius: 2px;
+  /* Angled tag from the card-state concept board; the face colour carries the state on the cut edges. */
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
   color: var(--pill-ink); background: var(--pill-face);
   font-size: 11px; font-weight: 700; line-height: 1.3;
 }

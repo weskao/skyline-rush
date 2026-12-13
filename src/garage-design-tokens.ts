@@ -23,6 +23,24 @@ export const GARAGE_STATE_COLORS = {
   equipped: { ink: '#032a24', edge: '#7dffe6', face: '#1fcfae' },
 } as const;
 
+/** Panel and card surfaces from the concept boards: brand navy, cyan-tinted edge, orange corner accent. */
+export const GARAGE_SURFACE = {
+  panel: 'linear-gradient(160deg, #16293a 0%, #0d1c29 52%, #08121c 100%)',
+  card: 'linear-gradient(180deg, #132a3b 0%, #0c1a26 100%)',
+  edge: '#2f5a70',
+  glow: 'inset 0 1px #6de6f41f, 0 0 0 1px #6de6f40d',
+  corner: '#ff8248',
+} as const;
+
+/** Primary buy / redeem: dark orange face, orange edge and glow, as on the concept boards. */
+export const GARAGE_ACTION_BUTTON = {
+  face: 'linear-gradient(180deg, #47220f, #241309)',
+  faceStops: ['#47220f', '#241309'],
+  edge: '#ff8248',
+  ink: '#fff1e6',
+  glow: '0 0 12px #ff824859, inset 0 0 10px #ff824829',
+} as const;
+
 export type GarageStateTone = keyof typeof GARAGE_STATE_COLORS;
 
 const channel = (value: number): number => {
