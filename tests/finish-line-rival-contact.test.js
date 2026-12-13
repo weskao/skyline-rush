@@ -56,8 +56,10 @@ for (const trackId of [...sprintTracks, 'harbor-circuit']) {
     assert.equal(rival.finishTime, finishTime);
     const clearance = Math.max(0, carGap(race, race.player, rival) -
       vehicleContactSize(race, race.player).front - vehicleContactSize(race, rival).rear);
+    const official = structuredClone(race.result);
     assert.ok(createPresentation().update(race, 0.6).finishDistance <= clearance + 1e-6,
       'the result animation must preserve the physical bumper separation');
+    assert.deepEqual(race.result, official, 'the result animation must not change the official result');
     if (race.course) {
       const car = race.course.cars.get(rival.id);
       const pose = graphCarVisual(race.course, rival.id, graphOrigin(race.course));

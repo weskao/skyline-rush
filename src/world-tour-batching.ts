@@ -281,3 +281,13 @@ export function mergeStaticMeshes(root: THREE.Object3D, minimumMeshes = 2, reuse
   }
   return removed;
 }
+
+/** Evict only buffers owned by this streamed chunk, never shared models or materials. */
+export function releaseStaticChunk(node: THREE.Object3D): void {
+  node.traverse(object => {
+    if (!(object instanceof THREE.Mesh)) return;
+    if (object.userData.ownGeometry) object.geometry.dispose();
+    if (object instanceof THREE.InstancedMesh && object.userData.batchCount) object.dispose();
+  });
+  node.removeFromParent();
+}

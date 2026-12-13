@@ -71,11 +71,15 @@ test('the packed terrain preserves one draw and keeps the slipway off other qual
     const build=(low,finite)=>kit.terrain('coastal',52,low,false,null,true,finite);
     const high=build(false,true), endlessLook=build(false,false), low=build(true,true);
     assert.deepEqual([high.children.length,endlessLook.children.length,low.children.length],[1,1,1]);
-    assert.equal(high.children[0].material,endlessLook.children[0].material);
+    // The nearby inland retaining surface warms one finite program for this
+    // paired bank, but its per-vertex mask must not paint the seaward slipway.
+    assert.match(high.children[0].material.customProgramCacheKey(),/coastal-retaining-concrete/);
+    assert.equal(low.children[0].material,endlessLook.children[0].material);
     const geom=high.children[0].geometry;
     const slab=coastalSlipway(start,end,rows,bank());
     const n=slab.points.length;
     assert.deepEqual(Array.from(geom.getAttribute('position').array.slice(-n)),slab.points.map(Math.fround));
+    assert.ok(geom.getAttribute('coastalWallSite').array.slice(-n).every(x=>x===0));
     assert.equal(geom.index.array.length%3,0);
     assert.notDeepEqual(Array.from(low.children[0].geometry.attributes.position.array.slice(-n)),slab.points.map(Math.fround));
     assert.notDeepEqual(Array.from(endlessLook.children[0].geometry.attributes.position.array.slice(-n)),slab.points.map(Math.fround));

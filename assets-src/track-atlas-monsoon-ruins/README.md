@@ -158,3 +158,11 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/bui
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-route-layout.py
 blender -b assets-src/track-atlas-monsoon-ruins/monsoon-ruins-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/verify-runtime-ridge-ferns.py
 ```
+
+The shared forest templates keep the rainy canopy's warm upper leaves and
+cooler dense underside in the existing point color channel,
+`AtlasColor`. Rebuild the canopy, forest placement archive, and route
+layout in that order. `verify-runtime-forest.py` compares the three
+template color arrays to the game's cached buffers as well as the original
+placement transforms and instance tints. The Three.js runtime still owns
+wind, distance culling, and quality-dependent density.

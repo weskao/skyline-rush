@@ -56,7 +56,8 @@ test('finite inshore rockfall nets share the packed pass, hug exact ground, and 
       const ground=kit.terrain('coastal',i).children[0];
       const f=trackFrame('coastal',coastalNetStations[0],true);
       const p=main.geometry.getAttribute('position');
-      const net=Array.from({length:p.count-coastalNetStart},(_,j)=>j+coastalNetStart);
+      const netEnd=main.geometry.userData.coastalWindwardParapet?.first??p.count;
+      const net=Array.from({length:netEnd-coastalNetStart},(_,j)=>j+coastalNetStart);
       const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0)), point=new Vector3();
       for(const j of net){
         point.fromBufferAttribute(p,j);

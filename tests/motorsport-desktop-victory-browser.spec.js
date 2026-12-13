@@ -69,7 +69,11 @@ test('capture desktop victory and ordinary result with real settlement',async({g
       })).toEqual([1020,1320]);
       const rank = stats.locator(':scope > div').first().locator('strong');
       await expect(rank).toHaveText(/1\s*\/\s*8/);
-      const winnerEmblem = await rank.evaluate(node => {
+      const hero = stats.locator('.desktop-result-winning-emblem');
+      await expect(hero).toHaveAttribute('aria-hidden','true');
+      const headline = hero.locator('strong');
+      await expect(headline).toHaveText(await rank.textContent());
+      const winnerEmblem = await headline.evaluate(node => {
         const rankBox = node.getBoundingClientRect(), row = node.parentElement.getBoundingClientRect();
         const left = getComputedStyle(node, '::before'), right = getComputedStyle(node, '::after');
         return {
@@ -117,14 +121,17 @@ test('capture desktop victory and ordinary result with real settlement',async({g
       await expect(next).toBeFocused();
       await page.setViewportSize({width:1100,height:720});
       await expect(overlay).not.toHaveAttribute('data-action-rail','');
+      await expect(hero).toBeHidden();
       await expect(next).toBeFocused();
       await page.setViewportSize({width:1440,height:900});
       await expect(overlay).toHaveAttribute('data-action-rail','');
+      await expect(hero).toBeVisible();
       await expect(next).toBeFocused();
     } else {
       await expect(overlay).not.toHaveAttribute('data-action-rail','');
       expect(art.image).toBe('none');
       await expect(stats.locator('.result-trophy-art')).toHaveCount(0);
+      await expect(stats.locator('.desktop-result-winning-emblem')).toHaveCount(0);
       const rank = stats.locator(':scope > div').first().locator('strong');
       await expect(rank).toHaveText(/8\s*\/\s*8/);
       expect(await rank.evaluate(node => getComputedStyle(node, '::before').backgroundImage)).toBe('none');

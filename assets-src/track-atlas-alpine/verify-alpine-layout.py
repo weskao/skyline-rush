@@ -54,7 +54,22 @@ def verify_linked_props(archive, builder, part_key, count):
 
 rocks = verify_linked_props("alpine-runtime-uphill-rocks.blend","build-runtime-uphill-rocks.py","rock_part",116)
 pines = verify_linked_props("alpine-runtime-pine-footings.blend","build-runtime-pine-footings.py","pine_part",444)
-previous = [obj for obj in parts if obj not in slopes and obj not in train and obj not in roofs and obj not in rocks and obj not in pines]
+ridge, = (obj for obj in parts if obj.get("source_file") == "alpine-runtime-avalanche-landmark.blend")
+ridge_tool = run_path(str(here / "build-runtime-avalanche-landmark.py"))
+ridge_runtime = ridge_tool["extract"]()
+assert ridge["race_station_m"] == ridge_runtime["station"] == 6060
+assert ridge["road_side"] == ridge_runtime["side"] == -1 and ridge["offset_m"] == ridge_runtime["offset"] == 145
+assert ridge["collision_role"] == "visual only"
+matrix = ridge_tool["matrix_for"](ridge_runtime["matrix"])
+assert max(abs(a-b) for p,q in zip(ridge.matrix_world,matrix) for a,b in zip(p,q)) < .001
+assert len(ridge.data.vertices)*3 == len(ridge_runtime["p"]) and len(ridge.data.polygons)*3 == len(ridge_runtime["f"])
+for i,vertex in enumerate(ridge.data.vertices):
+    x,y,z = ridge_runtime["p"][3*i:3*i+3]
+    assert max(abs(a-b) for a,b in zip(vertex.co,(x,-z,y))) < .00001
+    tint = ridge.data.color_attributes["AtlasColor"].data[i].color
+    assert max(abs(a-b) for a,b in zip(tint[:3],ridge_runtime["colors"][3*i:3*i+3])) < .00001
+assert all(tuple(f.vertices) == tuple(ridge_runtime["f"][3*i:3*i+3]) for i,f in enumerate(ridge.data.polygons))
+previous = [obj for obj in parts if obj not in slopes and obj not in train and obj not in roofs and obj not in rocks and obj not in pines and obj != ridge]
 assert len(previous) == 298 and len({obj.data for obj in previous}) == 112
 assert len(slopes) == 176 and len({obj.data for obj in slopes}) == 176
 runtime_slopes = run_path(str(here/"build-runtime-slope-banks.py"))["extract"]()

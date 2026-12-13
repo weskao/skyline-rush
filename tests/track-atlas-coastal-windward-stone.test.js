@@ -26,7 +26,7 @@ test('finite windward inland rock has staggered facets in the existing bank pass
     const ledgesStart=bank.geometry.userData.coastalWindwardLedges.first;
     assert.equal(ledgesStart,88+24,'the anchor block is still present in full');
     assert.ok(w.array.subarray(88,ledgesStart).every(x=>x===0),'embedded anchors never receive rock tint');
-    assert.ok(w.array.subarray(ledgesStart).every(x=>x<0),'new ledges shade as inland stone, not anchors');
+    assert.ok(w.array.subarray(ledgesStart,bank.geometry.userData.coastalWindwardParapet?.first).every(x=>x<0),'new ledges shade as inland stone, not anchors');
     assert.ok(relief(old).array.every(x=>x>=0),'legacy Endless unchanged');
     assert.ok(relief(cape).array.every(x=>x>=0),'lighthouse cape retains its earlier rock detail');
     for(let i=0;i<88;i+=4)assert.equal(w.getX(i),0,'road-facing shoulder stays outside the effect');
@@ -43,4 +43,21 @@ test('finite windward inland rock has staggered facets in the existing bank pass
   } finally {
     banks.forEach(mesh=>mesh.geometry.dispose());kit.dispose();
   }
+});
+
+test('weathered inland slate breaks up layer seams with world-anchored staggered faulting',()=>{
+  const kit=createSceneryKit();
+  const [bank]=kit.terrain('coastal',28,false,true,null,true,true).children;
+  try {
+    const shader={uniforms:{},vertexShader:ShaderLib.standard.vertexShader,fragmentShader:ShaderLib.standard.fragmentShader};
+    bank.material.onBeforeCompile(shader);
+    const code=shader.fragmentShader;
+    assert.match(code,/coastalBeddingRow\s*=\s*floor\(coastalCoarseVein\)/);
+    assert.match(code,/coastalBeddingOffset\s*=\s*fract\(coastalBeddingRow/);
+    assert.match(code,/coastalCrossJoint\s*=\s*coastalJointLine\s*\+\s*coastalBeddingOffset/);
+    assert.match(code,/fwidth\(coastalJointLine\)/);
+    assert.match(code,/grain=[^;]+;[\s\S]*?bedding\*coastalBrokenLayer/);
+    assert.match(code,/float crossWidth=.*?[\s\S]*?if \(cliffPoint\.w < -\.035\)/);
+    assert.doesNotMatch(code,/texture\(|\bdiscard\s*;/);
+  } finally { bank.geometry.dispose(); kit.dispose(); }
 });

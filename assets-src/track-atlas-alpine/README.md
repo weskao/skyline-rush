@@ -20,14 +20,20 @@ blender -b -t 2 --python assets-src/track-atlas-alpine/build.py -- /tmp/atlas-al
 ## Editable route layout
 
 `alpine-route-layout.blend` puts the 10 km carriageway, four atlas stations,
-granite walls, rack rail bed, rail snow gallery, portals and snow fences in
-their route positions. Its 229 authored scenery placements use 43 meshes
-without outside Blender dependencies. **Rack rail gallery inspection** and
+granite walls, rack rail bed, rail snow gallery, portals, snow fences and the
+6.060 km avalanche crest in their route positions. It contains 1,158 editable
+scenery placements without outside Blender dependencies. **Rack rail gallery inspection** and
 **Layout overview** are saved cameras. The 500 m flying corridor is a
 non-solid review guide, not a new road deck. This scene doesn't replace
 streamed terrain, lighting, weather, rolling stock or collision in the game.
 
+The [avalanche crest source](alpine-runtime-avalanche-landmark.blend) mirrors
+the visible finite Medium/High landmark's mesh, transform and baked vertex
+colours. Its extra rock fractures are applied only by the game shader. The
+crest is visual-only and has no role in driving or collision.
+
 ```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-alpine/build-runtime-avalanche-landmark.py
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-alpine/build-alpine-layout.py
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-alpine/verify-alpine-layout.py
 ```

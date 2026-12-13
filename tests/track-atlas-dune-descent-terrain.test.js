@@ -84,7 +84,9 @@ test('sandstone wall bedding only reaches existing off-road descent tiles and le
   const terrain=createDuneTerrain(),mesh=terrain.group.children[0],mask='duneDescentStrata';
   try {
     const tiles=terrain.group.children,live=tiles.filter(tile=>tile.geometry.getAttribute(mask)?.array.some(value=>value>0));
-    assert.ok(live.length>=12&&live.length<=40,'only the existing sandstone descent may get a bedding map');
+    const descent=live.filter(tile=>tile.userData.descentScour);
+    assert.ok(descent.length>=12&&descent.length<=40,'the existing sandstone descent retains its bounded bedding coverage');
+    assert.ok(live.every(tile=>tile.userData.descentScour||tile.userData.dustFrontCut),'masks cannot leak onto unrelated sand');
     assert.equal(tiles.length,205);
     assert.equal(new Set(tiles.map(tile=>tile.material)).size,1);
     assert.equal(new Set(tiles.filter(tile=>!live.includes(tile)).map(tile=>tile.geometry.getAttribute(mask))).size,1,
@@ -134,5 +136,25 @@ test('descent shader sleeps outside of the sandstone window and activates on the
     terrain.update(off.point[0],off.point[2],'high',off);assert.equal(d.value,0,'no active shader branch near the finish');
     terrain.update(on.point[0],on.point[2],'high',on);assert.ok(d.value>.75);
     terrain.update(off.point[0],off.point[2],'high',off);assert.equal(d.value,0);
+  }finally{terrain.dispose();}
+});
+
+test('the early windcut escarpment reuses the sandstone mask while nearby sand and Low stay unpainted',()=>{
+  const terrain=createDuneTerrain(), tiles=terrain.group.children;
+  try{
+    const entry=sampleRoute(graph,graph.groundRoute[0],1050),[x,,z]=entry.point;
+    const cliffs=tiles.filter(o=>o.userData.dustFrontCut&&!o.userData.descentScour);
+    assert.ok(cliffs.length>0);
+    const painted=cliffs.filter(o=>o.geometry.getAttribute('duneDescentStrata').array.some(value=>value>0));
+    assert.ok(painted.length>=6,'early exposed stone has a rock mask; its sand stays unmarked');
+    assert.ok(painted.every(o=>o.geometry.getAttribute('duneDescentStrata').array.some(q=>q===0)));
+    const material=tiles[0].material;
+    const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>'};
+    material.onBeforeCompile(shader);
+    terrain.update(x,z,'high',entry);
+    assert.ok(shader.uniforms.atlasDuneDescent.value>.55,'warm stone bands are visible on the first curve');
+    terrain.update(x,z,'low',entry);
+    assert.equal(shader.uniforms.atlasDuneDescent.value,0);
+    assert.ok(tiles.every(o=>o.material===material));
   }finally{terrain.dispose();}
 });

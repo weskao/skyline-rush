@@ -39,6 +39,23 @@ function deckGeometry(from: number, to: number, x: number, top: number): THREE.B
   return geometry;
 }
 
+// Only full-race siblings share these tables: their geometries live and dispose
+// together. Compare every entry before sharing so decorated banks stay exact.
+function shareGroundIndices(root: THREE.Object3D, cache: Map<number, THREE.BufferAttribute[]>) {
+  root.traverse(node => {
+    if (!(node instanceof THREE.Mesh) || !/^(monsoon-course-mud-road|monsoon-running-river|monsoon-jungle-river-valley-terrain)$/.test(node.name)) return;
+    const index = node.geometry.index;
+    if (!index) return;
+    const { array } = index as THREE.BufferAttribute;
+    const bucket = cache.get(array.length);
+    const same = bucket?.find(candidate => candidate.array.constructor === array.constructor &&
+      candidate.array.every((value, offset) => value === array[offset]));
+    if (same) node.geometry.setIndex(same);
+    else if (bucket) bucket.push(index);
+    else cache.set(array.length, [index]);
+  });
+}
+
 export function createMonsoonRuinsRaceScene(scene: THREE.Scene) {
   const group = new THREE.Group();
   group.name = 'Monsoon Ruins race'; group.visible = false;
@@ -49,9 +66,11 @@ export function createMonsoonRuinsRaceScene(scene: THREE.Scene) {
   // measured odometer differs slightly. Both share the same world-space road.
   // Scenery runs on past FINISH so the post-race camera never looks out over an empty plane.
   const sceneryEnd = MONSOON_RUINS_COURSE.length + MONSOON_RUNOUT;
+  const groundIndices = new Map<number, THREE.BufferAttribute[]>();
   for (let from = 0; from < sceneryEnd; from += CHUNK) {
     const to = Math.min(sceneryEnd, from + CHUNK);
     const chunk = createMonsoonRuinsChunk({ edgeId: 'ground', from, to, quality: 'medium' });
+    shareGroundIndices(chunk.group, groundIndices);
     // Obstacles are visual-only until the 1D game's collision adapter is wired.
     chunk.group.traverse(object => { if (object.name.startsWith('solid-')) object.visible = false; });
     const p = sampleMonsoonRoute('ground', (from + to) / 2).point;

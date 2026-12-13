@@ -116,3 +116,26 @@ test('near Canyon rock layers share one strength and leave rails and other style
     assert.equal(strength.value,0);
   }finally{scenery.dispose();}
 });
+
+test('the right bank frames the existing Canyon bend after the shortcut without reuploading steady batches',()=>{
+ const bay=81, stock=canyonCliffAt(bay,1,false), detailed=canyonCliffAt(bay,1,true);
+ assert.ok(detailed.lane<stock.lane-5,'the high detail cliff should frame the inside bend');
+ assert.ok(detailed.height>stock.height+7);
+ assert.ok(detailed.lane>=54,'the closer cliff base stays outboard');
+ for(const b of [76,85,100])assert.deepEqual(canyonCliffAt(b,1,true),canyonCliffAt(b,1,false));
+ assert.deepEqual(canyonCliffAt(bay,-1,true),canyonCliffAt(bay,-1,false));
+ const scene=new THREE.Scene(),route=classicRoadRoute('canyon'),cliff=createCanyonEscarpment(scene);
+ try{
+   cliff.update(route,6040,'low','low');
+   const mesh=scene.children[0],g=mesh.geometry,initial=mesh.instanceMatrix.version;
+   const low=Array.from(mesh.instanceMatrix.array);
+   cliff.update(route,6040,'low','medium');
+   assert.ok(mesh.instanceMatrix.version>initial);
+   assert.notDeepEqual(Array.from(mesh.instanceMatrix.array),low);
+   const changed=mesh.instanceMatrix.version;
+   cliff.update(route,6041,'low','medium');
+   assert.equal(mesh.instanceMatrix.version,changed);
+   assert.equal(mesh.geometry,g);
+   assert.equal(scene.children.length,1);
+ }finally{cliff.dispose();}
+});

@@ -34,3 +34,22 @@ test('Frostbite reference daylight stays in the existing sky dome and leaves Aur
     box.dispose();
   }
 });
+
+test('the finite polar sky keeps its pale horizon and bright snow cloud tips while deepening the blue above them',()=>{
+  const scene=new Scene(), box=new BoxGeometry(), back=createClassicBackdrop(scene,box,()=>{});
+  try{
+    const shader=back.sky.material.fragmentShader;
+    const polar=shader.match(/else if \(polarDaylight\) \{\s*skyTop=vec3\(([^)]+)\);\s*skyHorizon=vec3\(([^)]+)\);/);
+    assert.ok(polar,'use the existing scoped polar daylight sky');
+    const [r,g,b]=polar[1].split(',').map(Number);
+    assert.ok(r>=.19&&r<=.25 && g-r>=.14 && b-g>=.17,'clearly blue rather than slate gray overhead');
+    assert.deepEqual(polar[2].split(',').map(Number),[.59,.69,.77],'keep existing horizon fog transition');
+    assert.match(shader,/vec3 iceCloud=mix\(vec3\([^)]*\),vec3\(\.83,\.86,\.88\),smoothstep/);
+  }finally{
+    for(const obj of scene.children){
+      if(obj.geometry!==box)obj.geometry.dispose();
+      obj.material.dispose();
+    }
+    box.dispose();
+  }
+});

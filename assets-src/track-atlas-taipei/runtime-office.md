@@ -25,9 +25,11 @@ are unchanged. Low quality, reduced motion and Endless keep the still pose.
 ## Sidewalk planting
 
 `taipei-runtime-office-planting.blend` contains 13 editable sandstone planters
-and low hedges along the left approach from 1.169 to 1.651 km. Each section
-retains the race model's vertex colors, metres and world position. The game
-draws the sections in one opaque batch, outside the pooled scenery chunks.
+and low hedges along the left approach from 1.169 to 1.651 km, plus a separate
+civic ground parcel from 0.970 to 1.695 km with a left park and paved right verge. The sidewalk
+and hedge positions are unchanged. Every section retains the race model's
+vertex colors, metres and world position. They share one opaque draw outside
+the pooled scenery chunks.
 
 ```sh
 blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-market-barriers.py -- --office-planting

@@ -29,10 +29,35 @@ export function crystalMaterial(emissiveIntensity: number): THREE.MeshStandardMa
   });
 }
 
+/** Bake dense blue ice at the base and pale translucent tips using the existing vertex-color path. */
+function applyRaceCrystalPigment(geometry:THREE.BufferGeometry, material:THREE.MeshStandardMaterial, strength:{value:number}) {
+  const p=geometry.getAttribute('position'), rgb=new Float32Array(p.count*3);
+  for(let i=0;i<p.count;i++){
+    const y=p.getY(i), x=p.getX(i),z=p.getZ(i);
+    const facets=THREE.MathUtils.smoothstep(x*.68+z*.43+y*.24,-.93,.91);
+    const cap=THREE.MathUtils.smoothstep(y,.49,1);
+    const haze=Math.min(1,.60*facets+.68*cap);
+    rgb[i*3]=.36+.64*haze;
+    rgb[i*3+1]=.52+.48*haze;
+    rgb[i*3+2]=.78+.22*haze;
+  }
+  geometry.setAttribute('color',new THREE.BufferAttribute(rgb,3));
+  material.vertexColors=true;
+  material.customProgramCacheKey=()=> 'frostbite-race-field-pigment-v1';
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.atlasFrostbiteFieldColour=strength;
+    shader.vertexShader='uniform float atlasFrostbiteFieldColour;\n'+shader.vertexShader.replace(
+      '#include <color_vertex>','#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = mix(vec3(1.0), vColor.rgb, atlasFrostbiteFieldColour);\n#endif');
+  };
+}
+
 /** Crystal field along both shots: one instanced draw, seeded placement, sunk into real terrain. */
 export function crystalField(graph: CourseGraph, height: Height, seed: () => number,
-  sites: readonly { edgeId: string; from: number; to: number; side: number }[]): THREE.InstancedMesh {
-  const perSite = 14, mesh = new THREE.InstancedMesh(crystalGeometry(), crystalMaterial(.55), sites.length * perSite);
+  sites: readonly { edgeId: string; from: number; to: number; side: number }[],
+  racePigment?: {value:number}): THREE.InstancedMesh {
+  const perSite = 14, geometry=crystalGeometry(), material=crystalMaterial(.55);
+  if(racePigment)applyRaceCrystalPigment(geometry,material,racePigment);
+  const mesh = new THREE.InstancedMesh(geometry,material,sites.length * perSite);
   let n = 0;
   for (const site of sites) for (let i = 0; i < perSite; i++) {
     const s = site.from + (site.to - site.from) * seed();

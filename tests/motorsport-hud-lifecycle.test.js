@@ -16,7 +16,7 @@ test('countdown motion is owned, visible-only and cancelled by calm mode, GO exp
   let starts = 0, cancels = 0, loading = false, film = false;
   const number = { animate() { starts++; return { cancel() { cancels++; } }; } };
   const label = {};
-  const options = { waitingForScenery: () => loading, isPreRaceFilm: () => film, getGoUntil: () => 2, isAutoThrottle: () => false };
+  const options = { waitingForScenery: () => loading, countdownCovered: () => film, getGoUntil: () => 2, isAutoThrottle: () => false };
   const update = new Function('ui', 'countdownNumber', 'countdownLabel', 'options', 'setHudHidden', 'setHudText',
     'L', 'motionOptions', 'countdownMotion', extract('  function updateCountdown(', '  function updateStatus(') + '\nreturn updateCountdown;')(
     ui, number, label, options, setHiddenIfChanged, setTextIfChanged, { 'hud.go': 'GO' }, () => ({}), createAnimationGate(number));

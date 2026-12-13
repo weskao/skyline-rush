@@ -31,7 +31,7 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-coastal/build-run
 
 `coastal-route-layout.blend` combines the 10 km carriageway with the
 headland, lighthouse approach and runtime compound, sheltered bay and 24 segmented
-seawall modules. The 766 terrain/scenery placements reuse 239 editable
+seawall modules. The 809 terrain/scenery placements reuse 282 editable
 meshes, and the compound retains 66 independent runtime-source parts. Terrain groups and individual walls
 remain selectable; the **Sea wall inspection** and **Layout overview** cameras
 are included. The 500 m flying shortcut is a non-solid review guide.
@@ -51,6 +51,17 @@ the paired bank draw on the finite route; this archive is for editing only.
 
 ```sh
 blender -b --python-exit-code 1 -P assets-src/track-atlas-coastal/build-runtime-headland-anchors.py
+```
+
+### Headland storm-wall spans
+
+The editable `coastal-runtime-windward-parapet.blend` stores ten streamed
+sections of the seaward storm wall (422 triangles). The runtime appends
+those vertices to the original opaque bank, not to the road or collision mesh.
+The wall ends before the flight entrance and is not added in Low or Endless.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-coastal/build-runtime-windward-parapet.py
 ```
 
 ## Low dune scrub

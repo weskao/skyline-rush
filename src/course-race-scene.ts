@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CoursePoint3 } from './course-graph.ts';
 import { edgeOf, routeLength, sampleRoute } from './course-route-frame.ts';
-import { TRAFFIC_PREFIX, type CourseRuntime } from './course-race.ts';
+import { TRAFFIC_PREFIX, type CourseCar, type CourseRuntime } from './course-race.ts';
 import { DUNE_TEMPEST_ID } from './courses/dune-tempest-race.ts';
 import { SKYFALL_ARCHIPELAGO_ID } from './courses/skyfall-archipelago-race.ts';
 import { createSkyfallWorld } from './courses/skyfall-world.ts';
@@ -37,6 +37,19 @@ export function createCourseRaceScene(scene: THREE.Scene, load?: LoadModel) {
   let runout: ReturnType<typeof createRoadRunout> | null = null;
   let skyfall: ReturnType<typeof createSkyfallWorld> | null = null;
   let quality: Quality | null = null;
+  const skyfallFoci: { edgeId: string; localS: number }[] = [];
+  let skyfallFocusCount = 0;
+  const feedSkyfallFocus = ({ travel }: CourseCar, id: string) => {
+    if (id.startsWith(TRAFFIC_PREFIX)) return;
+    const index = skyfallFocusCount++;
+    const existing = skyfallFoci[index];
+    if (existing) {
+      existing.edgeId = travel.currentEdgeId;
+      existing.localS = travel.localS;
+    } else {
+      skyfallFoci[index] = { edgeId: travel.currentEdgeId, localS: travel.localS };
+    }
+  };
   const kits = createSkyfallKitLoader(load);
   let builtKit: ReturnType<typeof kits.kit> = null;
   const clear = () => {
@@ -46,6 +59,7 @@ export function createCourseRaceScene(scene: THREE.Scene, load?: LoadModel) {
     runout = null;
     skyfall?.dispose();
     skyfall = null;
+    skyfallFoci.length = 0;
     root.visible = false;
   };
   const hide = () => {
@@ -76,9 +90,11 @@ export function createCourseRaceScene(scene: THREE.Scene, load?: LoadModel) {
         attached = !!builtKit;
       }
       root.visible = true;
-      skyfall.setFocus([...runtime.cars].filter(([id]) => !id.startsWith(TRAFFIC_PREFIX)).map(([, car]) => ({
-        edgeId: car.travel.currentEdgeId, localS: car.travel.localS,
-      })));
+      // Retain map order without rematerializing the car list and per-car foci.
+      skyfallFocusCount = 0;
+      runtime.cars.forEach(feedSkyfallFocus);
+      skyfallFoci.length = skyfallFocusCount;
+      skyfall.setFocus(skyfallFoci);
       skyfall.update(time, reducedMotion);
       const player = runtime.cars.get('YOU');
       if (player) {

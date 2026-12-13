@@ -47,6 +47,16 @@ test('a traffic car across the circuit seam still stops the finish coast', () =>
   assert.ok(createPresentation().update(race, 0.6).finishDistance <= 0.21);
 });
 
+test('a finished rival across the circuit seam still limits the finish coast', () => {
+  const race = finish('harbor-circuit');
+  race.player.distance = 3 * CIRCUIT_LENGTH;
+  race.rivals.push({ name: 'NOVA', distance: CIRCUIT_LENGTH + 6, x: 0, altitude: 0, speed: 0, finishTime: 29 });
+  const snapshot = structuredClone(race);
+  const state = createPresentation().update(race, 0.6);
+  assert.ok(state.finishDistance > 0 && state.finishDistance <= 0.47);
+  assert.deepEqual(race, snapshot);
+});
+
 test('a clear lane, a passing car on the other Tokyo branch, and a higher deck leave the coast free', () => {
   const race = finish('tokyo');
   race.traffic.push({ ...traffic, x: 4 }, { ...traffic, tokyoShortcut: 'A' }, { ...traffic, altitude: 5 });

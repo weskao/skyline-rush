@@ -23,7 +23,21 @@ landscape=[obj for obj in parts if obj not in lighthouse and obj not in (sea_arc
 assert sea_arch["race_station_m"]==5060 and len(sea_arch.data.polygons)==164
 arch_heights=[(sea_arch.matrix_world @ vertex.co).z for vertex in sea_arch.data.vertices]
 assert min(arch_heights)<-33 and 9<max(arch_heights)<45
-assert len(landscape) == 799 and len({obj.data for obj in landscape}) == 272
+parapet = [obj for obj in landscape if obj.get("source_file") == "coastal-runtime-windward-parapet.blend"]
+parapet_source = {s["start"]:s for s in run_path(str(here / "build-runtime-windward-parapet.py"))["extract"]()}
+assert len(landscape) == 799 + len(parapet) and len({obj.data for obj in landscape}) == 272 + len(parapet)
+assert len(parapet) == len(parapet_source) and 8 <= len(parapet) <= 11
+for obj in parapet:
+    section = parapet_source[obj["windward_parapet_chunk_m"]]
+    ink = obj.data.color_attributes["AtlasColor"].data
+    assert len(obj.data.vertices)*3 == len(section["points"]) == len(section["colors"])
+    for i, vertex in enumerate(obj.data.vertices):
+        point = obj.matrix_world @ vertex.co
+        x,y,z = section["points"][3*i:3*i+3]
+        assert max(abs(a-b) for a,b in zip(point,(x,-z,y))) < .001
+        assert max(abs(a-b) for a,b in zip(ink[i].color[:3],section["colors"][3*i:3*i+3])) < 1e-6
+    assert len(obj.data.polygons)*3 == len(section["faces"])
+    assert all(tuple(f.vertices)==tuple(section["faces"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
 assert len(lighthouse)==66 and {obj["race_station_m"] for obj in lighthouse}=={1630}
 assert {obj["lift_m"] for obj in lighthouse}=={10.5}
 assert len({obj.data.materials[0] for obj in lighthouse})==5
@@ -145,10 +159,11 @@ const windward={};
 for(let chunk=24;chunk<=39;chunk++){
   const geo=kit.terrain('coastal',chunk,false,false,null,true,true).children[0].geometry;
   const ledge=geo.userData.coastalWindwardLedges;
+  const rail=geo.userData.coastalWindwardParapet;
   if(ledge)windward[ledge.stations[0]]={
-    p:Array.from(geo.attributes.position.array.slice(ledge.first*3)),
-    c:Array.from(geo.attributes.color.array.slice(ledge.first*3)),
-    i:Array.from(geo.index.array.slice(ledge.firstIndex),n=>n-ledge.first),
+    p:Array.from(geo.attributes.position.array.slice(ledge.first*3,rail?rail.first*3:undefined)),
+    c:Array.from(geo.attributes.color.array.slice(ledge.first*3,rail?rail.first*3:undefined)),
+    i:Array.from(geo.index.array.slice(ledge.firstIndex,rail?rail.firstIndex:undefined),n=>n-ledge.first),
   };
   geo.dispose();
 }
@@ -209,4 +224,9 @@ for a,b in zip(bay,bay[1:]):
         assert (end-start).length < .001
 assert all(min((obj.matrix_world @ v.co).z for v in obj.data.vertices)<-33 for obj in bay[2:-2])
 assert not bpy.data.libraries
-print("799 landscape placements, 272 editable meshes and 33 sheltered bay rock-foot segments, 66 keeper compound parts, 54 dune clusters, 29 bay verge markers, 1 matched coastal slipway, 10 editable windward ledge sites")
+print(
+    f"{len(landscape)} landscape placements, {len({obj.data for obj in landscape})} editable meshes; "
+    f"{len(parapet)} coastal storm-wall chunks and {sum(len(obj.data.polygons) for obj in parapet)} parapet triangles; "
+    f"{len(ledges)} windward ledge sites, {len(bay)} sheltered rock-foot segments, "
+    f"{len(lighthouse)} keeper compound parts and one matched coastal slipway"
+)

@@ -110,3 +110,11 @@ python3 assets-src/verify-track-atlas-layouts.py --runtime frostbite-canyon
 The four comparisons verify actual race-road meshes and paint, all three
 ice shortcut shapes, the runtime terrain grid and the placed landmarks.
 The game still owns streamed graphics behavior, animated mist and physics.
+
+The finite race crystal field stores its shared local color gradient in
+`AtlasCrystalPigment` on the editable 28-vertex crystal mesh. The Blender
+surface multiplies that attribute into the original material's base color.
+The browser switches the pigment to neutral white on Low, without moving or
+adding instances. The rotation, opacity, sorting and terrain clearance
+remain on the same authored assets. The layout verifier checks this
+attribute as well as all instance transforms.

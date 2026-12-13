@@ -14,6 +14,9 @@ test('masked ravine courses break up under variable erosion without changing dis
     assert.match(near.fragmentShader,/float canyonCourseWear\s*=/);
     assert.match(near.fragmentShader,/float canyonMineralBands\s*=.*canyonCourseWear/);
     assert.match(near.fragmentShader,/vCanyonPatinaMask/);
+    assert.match(near.fragmentShader,/float canyonBandFilter\s*=\s*1\.-smoothstep\(\.22,1\.12,canyonPhaseAA\)/);
+    assert.match(near.fragmentShader,/canyonMineralBands\s*=.*canyonCourseWear\s*\*\s*canyonBandFilter/);
+    assert.doesNotMatch(far.fragmentShader,/canyonBandFilter/);
     assert.doesNotMatch(far.fragmentShader,/canyonCourseWear/);
     assert.match(far.fragmentShader,/canyonNaturalStone/);
     assert.equal(gorge.transparent,false);

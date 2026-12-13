@@ -10,7 +10,7 @@ export function addWetReflections(material: MeshStandardMaterial, stormFlash: { 
   const exitGrates = curve?.floodExitGrates;
   const lamps = (streetDrain?.lamps??[]).map(([s,lane])=>new Vector2(s,lane));
   const needStation = Boolean(curve||lamps.length);
-  material.customProgramCacheKey = () => 'stormline-wet-rail-sheen-v5'
+  material.customProgramCacheKey = () => 'stormline-wet-rail-sheen-v6'
     + (stormFlash ? '-flash' : '') + (streetDrain ? '-drains' : '') + (curve ? '-curve' : '') + (exitGrates ? '-flood-exit-grates' : '')
     + (lamps.length ? `-wet-lamps-${lamps.length}` : '');
   material.onBeforeCompile = shader => {
@@ -114,6 +114,14 @@ export function addWetReflections(material: MeshStandardMaterial, stormFlash: { 
         vec3 atlasRailCyan = vec3(0.026, 0.18, 0.23);
         vec3 atlasLamp = mix(atlasRailAmber, atlasRailCyan, atlasWetReflectedV.x);
         totalEmissiveRadiance += atlasLamp * atlasEdge * atlasGrazing * atlasGrazing * atlasStreak${streetDrain ? ' * (1. - .79 * atlasStreetDrain)' : ''}${curve ? ' * (1. - .40 * atlasStormCurvePaint)' : ''}${exitGrates ? ' * (1. - .72 * atlasFloodExitGrate)' : ''};
+        ${streetDrain ? `
+        if (atlasStreetDrainEnabled > .5) {
+          float stormlineFilmAcross = smoothstep(.12,.23,abs(atlasWetReflectedV.x-.5)) * (1. - smoothstep(.30,.39,abs(atlasWetReflectedV.x-.5)));
+          float stormlineFilmPulse = smoothstep(.37,.86,atlasStreak) * (1. - smoothstep(2.,10.,fwidth(atlasWetReflectedV.y)));
+          vec3 stormlineFilmInk = mix(vec3(.143,.069,.026),vec3(.025,.094,.133),smoothstep(.33,.67,atlasWetReflectedV.x));
+          totalEmissiveRadiance += stormlineFilmInk * stormlineFilmAcross * stormlineFilmPulse
+            * atlasGrazing * atlasGrazing * (1. - .85 * atlasStreetDrain);
+        }` : ''}
         ${lamps.length ? `
         if (atlasStreetDrainEnabled > .5) {
           float atlasStreetLampReflection = 0.;

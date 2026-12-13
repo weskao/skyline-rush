@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -108,4 +109,12 @@ test('Frostbite terrain is built only on a Frostbite visit and is not warmed whe
     assert.equal(pylons.instanceMatrix,matrices);
     assert.equal(shader.uniforms.atlasFrostMistTime.value,8);
   }finally{measured.dispose();}
+});
+
+test('the main world uses only the lazy measured-course owner for Frostbite scenery',()=>{
+  const world=readFileSync(new URL('../src/world.js',import.meta.url),'utf8');
+  assert.doesNotMatch(world,/\bcreateFrostbiteRaceScene\b|\bfrostbiteScene\b/,
+    'a direct Frostbite instance uploads a second course even when Coast is active');
+  assert.match(world,/measuredScenes\s*=\s*createMeasuredCourseScenes\(scene\)/);
+  assert.match(world,/measuredScenes\.update\(endlessActive \? '' : trackId, distance, time, reducedMotion/);
 });
