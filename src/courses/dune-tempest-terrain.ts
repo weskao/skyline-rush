@@ -4,6 +4,7 @@ import { PLAYABLE_COURSE_GRAPH as graph, DUNE_TEMPEST_RUNTIME_METADATA as metada
 import { applyDuneBasinPatina, duneBasinRockLook } from './dune-basin-patina.ts';
 import { duneDescentRockLook, duneRockBeddingMask } from './dune-descent-strata.ts';
 import { createDuneBasinTalus } from './dune-basin-talus.ts';
+import { createDuneTileVisibility } from './dune-tile-visibility.ts';
 import { duneCrestBank, duneCrestQuality, duneCrestSpan } from './dune-crest-shale.ts';
 import type { VfxQuality } from '../vfx-settings.ts';
 
@@ -347,6 +348,7 @@ export function createDuneTerrain() {
     group.add(mesh);
   }
   const meshes = group.children.slice() as THREE.Mesh[];
+  const updateVisibility=createDuneTileVisibility(meshes,TILE,VISIBLE_RANGE);
   let talus:ReturnType<typeof createDuneBasinTalus>|undefined;
   // Barycentric height of the exact indexed terrain grid, not a smooth proxy.
   const heightAt = (x:number,z:number) => {
@@ -382,10 +384,7 @@ export function createDuneTerrain() {
       if(talus)talus.mesh.visible=showTalus;
       descentLook.value = duneDescentRockLook(station,quality);
       // Exp2 fog already covers this distance. Limit software rasterization and GPU draw calls.
-      for (const mesh of meshes) {
-        const { x: tileX, z: tileZ } = mesh.position;
-        mesh.visible = Math.max(Math.abs(tileX - x), Math.abs(tileZ - z)) < VISIBLE_RANGE;
-      }
+      updateVisibility(x,z);
     },
     dispose() {
       talus?.dispose();
