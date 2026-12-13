@@ -42,7 +42,7 @@ from mathutils.bvhtree import BVHTree
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "..", "roadster2", "build")]
 
-from roadster_geom import cylinder, loft, node, part  # noqa: E402
+from roadster_geom import cylinder, loft, merge, node, part  # noqa: E402
 from roadster_materials import make_materials  # noqa: E402
 from roadster_parts import LIFT_PORTS, RAM_BASE_Y, RAM_BASE_Z, WHEEL_Y, WHEELS, WING_POS, ram_rest_pose  # noqa: E402
 
@@ -71,6 +71,7 @@ MATERIALS = {
     "riftfin_rim": ((0.80, 0.81, 0.83), 1.0, 0.08, {}),           # polished aluminium: full metal, gloss
     "riftfin_tyre": ((0.018, 0.018, 0.019), 0.0, 0.82, {}),
 }
+MATERIALS["riftfin_shutline"] = (tuple(.78 * value for value in MATERIALS["riftfin_paint"][0]), .08, .82, {})
 # Taubin (lambda/mu) smoothing irons out the scan's wrinkles without shrinking the body (a plain Laplacian shrinks it).
 TAUBIN = (.5, -.53)
 SMOOTH_ITER = 120
@@ -524,8 +525,8 @@ def rig_nodes(c, wheel_me, mats):
 
 
 DOOR = json.load(open(os.path.join(HERE, "door-fit.json")))      # the apertures the game cuts the leaves with (src/roadster-door-aperture.ts)
-SHUT_INSET, SHUT_HALF, SHUT_LIFT, SHUT_STEP = .02, .003, .003, .02   # shut line: inside the leaf, 6 mm wide, 3 mm proud of the paint, sampled every 2 cm
-SHUT_TOP = 1.2            # the lines climb the paint up to the glass and stop where the paint ends or turns away
+SHUT_INSET, SHUT_HALF, SHUT_LIFT, SHUT_STEP = .015, .0025, .003, .01
+SHUT_TOP = 1.24
 LEAF_Z = {"front": lambda y: DOOR["frontZ"] + DOOR["frontSlope"] * (y - DOOR["sillY"]) + SHUT_INSET,
           "rear": lambda y: DOOR["rearZ"] - DOOR["rearSlope"] * (y - DOOR["sillY"]) - SHUT_INSET}
 PULL = (.40, .57, .79, .815)   # flush pull on the shoulder: z0, z1, y0, y1 (game frame), inside the rear shut line at that height
@@ -534,14 +535,14 @@ PULL = (.40, .57, .79, .815)   # flush pull on the shoulder: z0, z1, y0, y1 (gam
 def skin_point(tree, side, y, z):
     """The paint flank at game (y, z), seen from outside along x, lifted off it; None where the paint is not there."""
     hit = tree.ray_cast(Vector((side * 1.6, -z, y)), Vector((-side, 0, 0)))
-    if hit[0] is None or side * hit[0].x < .4 or hit[1].x * side < .2:
+    if hit[0] is None or side * hit[0].x < .51 or hit[1].x * side < .08:
         return None
     p, n = hit[0] + hit[1].normalized() * SHUT_LIFT, hit[1].normalized()
     return (p.x, p.z, -p.y), (n.x, n.z, -n.y)                        # game frame
 
 
 def ribbon(points):
-    """A dark strip along a polyline of (position, normal) pairs: two vertices per point, quads between."""
+    """A strip along a polyline of surface positions and normals."""
     verts, faces = [], []
     for i, (p, n) in enumerate(points):
         a, b = points[max(i - 1, 0)][0], points[min(i + 1, len(points) - 1)][0]
@@ -564,25 +565,55 @@ def door_trim(tree, side):
                 break
             line.append(hit)
         lines.append(line)
-    low = [skin_point(tree, side, sill, z) for z in np.arange(LEAF_Z["front"](sill), LEAF_Z["rear"](sill) + 1e-6, SHUT_STEP)]
-    lines.append([h for h in low if h])
+    front, rear = LEAF_Z["front"](sill), LEAF_Z["rear"](sill)
+    low = [skin_point(tree, side, sill, z) for z in np.linspace(front, rear, 1 + math.ceil((rear - front) / SHUT_STEP))]
+    verts, faces = ribbon(lines[0][:0:-1] + [h for h in low if h] + lines[1][1:])
     z0, z1, y0, y1 = PULL
-    grid = [[skin_point(tree, side, y, z) for z in np.linspace(z0, z1, 9)] for y in np.linspace(y0, y1, 3)]
-    verts, faces = [], []
-    for line in lines:
-        if len(line) > 1:
-            v, f = ribbon(line); faces += [tuple(i + len(verts) for i in q) for q in f]; verts += v
+    ys = (y0 + y1) / 2
+    grid = [[skin_point(tree, side, ys + (y - ys) * taper, z)
+             for z, taper in zip(np.linspace(z0, z1, 9), (.18, .92, 1, 1, 1, 1, 1, .92, .18))]
+            for y in (y0, ys, y1)]
     if all(h for row in grid for h in row):
         base = len(verts); verts += [h[0] for row in grid for h in row]
         faces += [(base + r * 9 + c, base + r * 9 + c + 1, base + (r + 1) * 9 + c + 1, base + (r + 1) * 9 + c) for r in range(2) for c in range(8)]
-    return [(x, -z, y) for x, y, z in verts], faces                  # back to the Blender frame
+    return verts, faces
+
+
+def door_hardware(tree, side, tag, collection, material):
+    x, _, z = DOOR["pivot"]
+    fixed, leaf = [], []
+    for y in (.51, .74):
+        pin = (side * x, y, z)
+        fore = DOOR["frontZ"] + DOOR["frontSlope"] * (y - DOOR["sillY"])
+        chassis_z, door_z = fore - .11, fore + .12
+        chassis, _ = skin_point(tree, side, y + .035, chassis_z)
+        panel, _ = skin_point(tree, side, y, door_z)
+        elbow, _ = skin_point(tree, side, y, door_z - .045)
+        bend = (elbow[0] - side * .028, y, door_z - .045)
+        fixed.extend((
+            cylinder((pin[0], y - .043, z), (pin[0], y + .043, z), .012, .012, 12),
+            cylinder((pin[0], y + .035, z), chassis, .012, .004, 8),
+        ))
+        leaf.extend((
+            cylinder((pin[0], y - .021, z), (pin[0], y + .021, z), .021, .021, 12),
+            cylinder(pin, bend, .014, .013, 8),
+            cylinder(bend, panel, .013, .004, 8),
+        ))
+    for name, brackets in (("fixed", fixed), ("leaf", leaf)):
+        verts, faces = merge(*brackets)
+        # Fit the outer corners of each tapered mount under the curved paint.
+        for i, (vx, vy, vz) in enumerate(verts):
+            surface, _ = skin_point(tree, side, vy, vz)
+            verts[i] = (side * min(side * vx, side * surface[0] - .007), vy, vz)
+        part(f"door_hinge_{name}_{tag}", collection, verts, faces, material)
 
 
 def split_body(car, mats, glass):
     """`body` keeps the paint; the trim (`body_trim`) and the glass (`glass_canopy`) become their own meshes, so each can be cut.
     `glass`: the dome's vertex normals of `car` (zero = the mesh's own); a bmesh round trip drops custom normals, so they are re-set here."""
     car.calc_loop_triangles()
-    tree = BVHTree.FromPolygons([v.co.copy() for v in car.vertices], [t.vertices[:] for t in car.loop_triangles])
+    tree = BVHTree.FromPolygons([v.co.copy() for v in car.vertices],
+                               [t.vertices[:] for t in car.loop_triangles if t.material_index == 0])
     paint, extras = None, []
     for index, name, obj_name in ((0, "riftfin_paint", "body"), (1, "riftfin_trim", "body_trim"), (2, "riftfin_glass", "glass_canopy")):
         me = car.copy(); me.name = obj_name
@@ -629,10 +660,8 @@ def assemble(car, out):
     for name, me in extras:
         low.objects.link(bpy.data.objects.new(name, me))             # siblings: meshopt's quantize would wrap a parent's mesh in an unnamed child
     for tag, side in (("l", -1), ("r", 1)):
-        verts, faces = door_trim(tree, side)
-        me = bpy.data.meshes.new("door_handle_" + tag); me.from_pydata(verts, [], faces)
-        me.materials.append(mats["riftfin_trim"]); me.update()
-        low.objects.link(bpy.data.objects.new("door_handle_" + tag, me))
+        part("door_handle_" + tag, low, *door_trim(tree, side), mats["riftfin_shutline"])
+        door_hardware(tree, side, tag, low, mats["riftfin_trim"])
     rig_nodes(low, wheel, mats)
 
     tris = sum(len(o.data.loop_triangles) for o in low.all_objects if o.type == "MESH" and not o.data.calc_loop_triangles())

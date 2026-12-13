@@ -8,6 +8,7 @@ import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { doorPose, partitionDoor, GARAGE_DOOR_MODELS } from '../src/roadster-doors.ts';
 import { MODEL_MANIFEST } from '../src/model-manifest.ts';
 import { doorAperture } from '../src/roadster-door-aperture.ts';
+import { addPlayerCarTrim } from '../src/player-car-appearance.ts';
 
 // Hubs (build.py) and a point on the trailing edge at belt height. Tyre radius is 0.46 on both.
 const CARS = {
@@ -43,6 +44,57 @@ for (const [id, { tyres, trailing }] of Object.entries(CARS)) {
   });
 
   for (const url of [entry.url, entry.lods[0].url]) {
+    if (id === 'riftfin-t2') test(`${url}: both door leaves stay pinned and their shut lines follow the paint`, async () => {
+      const scene = await load(url);
+      const parts = leafParts(scene);
+      const paint = parts[0].material;
+      const line = scene.getObjectByName('door_handle_r');
+      const matchesPaint = () => ['r', 'g', 'b'].every(c => Math.abs(line.material.color[c] - .78 * paint.color[c]) < 1e-5);
+      assert.ok(matchesPaint(), 'the master bakes the same tone');
+      const ray = new Three.Raycaster(), sample = new Three.Vector3(), direction = new Three.Vector3();
+      for (const [tag, side] of [['l', -1], ['r', 1]]) {
+        for (const kind of ['fixed', 'leaf']) {
+          const hardware = scene.getObjectByName(`door_hinge_${kind}_${tag}`);
+          assert.ok(hardware?.isMesh);
+          const positions = hardware.geometry.attributes.position;
+          for (let v = 0; v < positions.count; v += 2) {
+            sample.fromBufferAttribute(positions, v).applyMatrix4(hardware.matrixWorld);
+            ray.set(new Three.Vector3(1.6 * side, sample.y, sample.z), direction.set(-side, 0, 0));
+            const skin = ray.intersectObject(parts[0])[0];
+            assert.ok(skin && side * (sample.x - skin.point.x) < .003, `${hardware.name} must sit under the closed paint`);
+          }
+        }
+      }
+      addPlayerCarTrim(scene, id);
+      const controller = create();
+      try {
+        for (const amount of [0, .25, .5, .75, 1, 0]) {
+          controller.update(scene, parts, amount);
+          scene.updateMatrixWorld(true);
+          for (const [i, side] of [-1, 1].entries()) {
+            const tag = i === 0 ? 'l' : 'r';
+            const fixed = scene.getObjectByName(`door_hinge_fixed_${tag}`);
+            const moving = scene.getObjectByName(`door_hinge_leaf_${tag}`);
+            const pin = pose(side, 0).position;
+            assert.ok(fixed?.isMesh && moving?.isMesh, 'both brackets are authored in this LOD');
+            assert.equal(fixed.parent, scene);
+            assert.equal(moving.parent, amount ? scene.getObjectByName(fit.hinges[i]) : scene);
+            assert.ok(pose(side, amount).position.distanceTo(pin) < 1e-8, 'the pin stays on the body');
+            for (const height of [.51, .74]) {
+              const joint = pin.clone().setY(height);
+              assert.ok(new Three.Box3().setFromObject(fixed, true).containsPoint(joint));
+              assert.ok(new Three.Box3().setFromObject(moving, true).containsPoint(joint));
+            }
+          }
+          for (const hex of [0x52575f, 0xd1adff, 0x191e20]) {
+            paint.color.setHex(hex);
+            line.onBeforeRender(null, null, null, line.geometry, line.material);
+            assert.ok(matchesPaint());
+          }
+        }
+      } finally { controller.dispose(); }
+    });
+
     test(`${url}: body and glass each give two real leaves and a shell, and the pulls stay inside their leaf`, async () => {
       const scene = await load(url);
       for (const mesh of leafParts(scene).filter(m => m.name === 'body' || m.name === 'glass_canopy')) {

@@ -14,14 +14,15 @@ export const playerCarAssetQuality = (graphics: string): ModelQuality => graphic
 const SHUT_LINE_TONE = .34;
 const SHUT_LINE = '_shutline';
 
-/** GLB door shut lines (`door_handle_l/r`) take a darker tone of the body paint with the Roadster's satin finish,
- *  instead of the near-black trim they were authored with. One material per instance: the rig copies and disposes it. */
+/** GLB door shut lines take a darker tone of the body paint. The rig copies and disposes it. */
 function tonePaintedShutLines(instance: Object3D, body: Mesh, id: string): void {
-  const line = new MeshStandardMaterial({ name: id + SHUT_LINE, metalness: .16, roughness: .6 });
+  const riftfin = id === 'riftfin-t2';
+  const tone = riftfin ? .78 : SHUT_LINE_TONE;
+  const line = new MeshStandardMaterial({ name: id + SHUT_LINE, metalness: riftfin ? .08 : .16, roughness: riftfin ? .82 : .6 });
   const follow = (_r: unknown, _s: unknown, _c: unknown, _g: unknown, material: Material) => {
     const paint = body.material as MeshStandardMaterial;
     // Shadow, depth and override passes hand in their own material: leave it alone.
-    if (material.name === line.name && paint.color) (material as MeshStandardMaterial).color.copy(paint.color).multiplyScalar(SHUT_LINE_TONE);
+    if (material.name === line.name && paint.color) (material as MeshStandardMaterial).color.copy(paint.color).multiplyScalar(tone);
   };
   for (const name of ['door_handle_l', 'door_handle_r']) instance.getObjectByName(name)?.traverse(object => {
     const mesh = object as Mesh;

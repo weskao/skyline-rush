@@ -8,10 +8,10 @@ export const RIFTFIN_T2_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/cars/riftfin-t2/riftfin-t2.blend',
     script: 'assets-src/cars/riftfin-t2/build.py',
-    masterSha256: '29d563a33c289e4b43079940abc63cf6e8968d628063aabffd6067564e80148d',
-    scriptSha256: '6c415fd5bda0e8346eb162066595b5d226e9a60d9277ca8b91b91920e050c58d',
+    masterSha256: '669a4b03208c201be4c60d8136881b0841c8f49ead23e3035471236c1a9d55a9',
+    scriptSha256: '7385ba580e8143c034b26adc29bee997b6f89eec01eaf9183017490d7883ead4',
   },
-  glb: { sha256: '1d7df17d407ccc1e1b5c96e103bcda0a8be50cbeb6966f93349d3e5ce7fa3a9c', bytes: 159_528 },
+  glb: { sha256: '4435edf02bf8df8096931c475b751a8ebe85b182c6b07037724b114b08eab39d', bytes: 169_872 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',
@@ -32,7 +32,7 @@ export const RIFTFIN_T2_MODEL: ModelManifestEntry = {
     'thruster_01', 'thruster_02', 'thruster_03', 'thruster_04', 'nozzle_rear_01', 'nozzle_rear_02',
     'lift_fans', 'lift_fan_01', 'lift_fan_02', 'lift_fan_03', 'lift_fan_04',
   ],
-  materials: ['riftfin_paint', 'riftfin_trim', 'riftfin_glass', 'riftfin_rim', 'riftfin_tyre', 'riftfin_nozzle', 'riftfin_throat', 'riftfin_fan'],
+  materials: ['riftfin_paint', 'riftfin_trim', 'riftfin_glass', 'riftfin_rim', 'riftfin_tyre', 'riftfin_nozzle', 'riftfin_throat', 'riftfin_fan', 'riftfin_shutline'],
   lods: [{ quality: 'low', url: 'models/cars/riftfin-t2/riftfin-t2-low.glb' }],
   fallback: 'procedural-car',
   decoders: ['meshopt', 'ktx2'],

@@ -153,15 +153,18 @@ function createDoorPreview(fit:DoorFit) {
   const parts: Array<{source: T.Mesh; original: T.BufferGeometry; split:ReturnType<typeof partitionRoadsterDoor>}>=[];
   let target:T.Object3D|undefined;
   let mounted=false;
+  const movingTrim = (parent:T.Object3D, index:number) => {
+    const side = index === 0 ? 'l' : 'r';
+    return parent.children.filter(child => child.name === `door_handle_${side}` || child.name === `door_hinge_leaf_${side}`);
+  };
   function detach() {
     for(const {source,original} of parts)source.geometry=original;
     sides.forEach((hinge, index) => {
-      const handle = hinge.children.find(child => child.name === (index === 0 ? 'door_handle_l' : 'door_handle_r'));
-      if (handle && target) {
+      if (target) {
         const closed = doorPose(index === 0 ? -1 : 1, 0, fit);
         hinge.position.copy(closed.position);
         hinge.quaternion.copy(closed.quaternion);
-        target.attach(handle);
+        for (const part of movingTrim(hinge, index)) target.attach(part);
       }
       hinge.removeFromParent();
     });
@@ -202,12 +205,10 @@ function createDoorPreview(fit:DoorFit) {
       if(!mounted) {
         model.add(interior,...sides);
         sides.forEach((hinge, index) => {
-          const handle = model.getObjectByName(index === 0 ? 'door_handle_l' : 'door_handle_r');
-          if (handle?.parent !== model) return;
           const closed = doorPose(index === 0 ? -1 : 1, 0, fit);
           hinge.position.copy(closed.position);
           hinge.quaternion.copy(closed.quaternion);
-          hinge.attach(handle);
+          for (const part of movingTrim(model, index)) hinge.attach(part);
         });
         const lines=model.getObjectByName(sideDetails);if(lines)lines.visible=false;
         for(const {source,split} of parts)source.geometry=split.shell;
