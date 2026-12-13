@@ -1,7 +1,7 @@
 import { openSettingsSection } from './helpers/settings-browser.js';
 import { toggleSettingsSection } from './helpers/settings-browser.js';
 import { selectLocale } from './helpers/locale-browser.js';
-import { test,expect } from './helpers/test.js';
+import { test,expect,settled } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 
 test('browser specs start at Low with no notice unless they opt out', async ({ page }) => {
@@ -61,6 +61,9 @@ const panels = {
       const list = page.getByRole('listbox', { name: 'Visual style' });
       await expect(control).toHaveAttribute('aria-expanded', 'false');
       await expect(list).toBeHidden();
+      // The display section animates in after the downgrade notice is hidden. Let its motion
+      // finish before spending the click budget; keep Playwright's real pointer checks.
+      await settled(control);
       // This click opens an in-page popover, not a document navigation. Keep real pointer hit-testing
       // and wait for the visible outcome instead of Playwright's post-click navigation wait.
       await control.click({ noWaitAfter: true, timeout: ciTimeout(5000) });
