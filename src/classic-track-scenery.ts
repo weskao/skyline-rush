@@ -16,6 +16,7 @@ import { createCanyonFinishShelf } from './canyon-finish-shelf.ts';
 import { createCanyonChevrons } from './canyon-chevrons.ts';
 import { canyonEntryAt, canyonLandingApronAt, canyonMesaAt } from './canyon-mesa-scenery.ts';
 import type { CanyonBackdrop } from './canyon-ravine.ts';
+import { markRange } from './effects-particle-upload.js';
 
 // Thematic roadside meshes positioned outside the driveable corridor.
 export const CLASSIC_SCENIC_TRACKS = ['neon', 'canyon', 'aurora'] as const;
@@ -190,8 +191,9 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
     if (id === 'canyon') for (const rock of meshes.slice(0,3)) applyCanyonRockPatina(rock.material, sandstone);
     // Retain classic object names (including the former van and stand batches) for diagnostics.
     meshes[3].name = `${id} ${color.name}`;
-    for (const mesh of meshes) {
+    for (const [layer,mesh] of meshes.entries()) {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      if (id==='aurora' && layer<3) mesh.instanceMatrix.onUpload(()=>mesh.instanceMatrix.clearUpdateRanges());
       mesh.frustumCulled = false;
       group.add(mesh);
     }
@@ -333,7 +335,10 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       }
       for (const [layer,mesh] of kit.meshes.entries()) {
         mesh.count = active + (layer<3 ? kit.companions ?? 0 : 0);
-        if (moved) mesh.instanceMatrix.needsUpdate = true;
+        if (!moved) continue;
+        // Tree slots beyond count are invisible. Retain the widest queued prefix until WebGL uploads it.
+        if (id==='aurora' && layer<3) markRange(mesh.instanceMatrix,0,mesh.count);
+        else mesh.instanceMatrix.needsUpdate = true;
       }
       kit.previousQuality = quality;
       const [x,z] = route.point(distance);
