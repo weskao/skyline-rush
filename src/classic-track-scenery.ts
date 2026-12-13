@@ -1,6 +1,6 @@
 import { createAuroraLakeRail } from './aurora-lake-rail.ts';
 import { spruceGeometry, setAuroraFirProfile } from './aurora-fir-profile.ts';
-import { auroraForestBand, auroraFirCompanions, AURORA_FIR_COMPANIONS, type AuroraFirCompanion } from './aurora-forest-bands.ts';
+import { auroraForestBand, auroraFirCompanions, auroraFirCompanionCapacity, type AuroraFirCompanion } from './aurora-forest-bands.ts';
 import { sandstoneGeometry, setCanyonSandstoneFooting } from './canyon-sandstone-geometry.ts';
 import { applyCanyonRockPatina, canyonRockDetail, setCanyonRoadsidePatina } from './canyon-rock-patina.ts';
 import * as THREE from 'three';
@@ -22,6 +22,7 @@ export const CLASSIC_SCENIC_TRACKS = ['neon', 'canyon', 'aurora'] as const;
 type Theme = typeof CLASSIC_SCENIC_TRACKS[number];
 const DENSITY: Record<VfxQuality, number> = { low: 8, medium: 16, high: 24 };
 const TOTAL = DENSITY.high, STEP = 60, UP = new THREE.Vector3(0, 1, 0);
+const AURORA_COMPANION_CAPACITY = auroraFirCompanionCapacity(TOTAL,STEP);
 const LOCAL_RIGHT = new THREE.Vector3(1, 0, 0);
 // Use the same curb dimensions and section boundary snaps as the drivable render.
 const CURB_POST_SEAT = CLASSIC_CURB.height / 2 - .02;
@@ -180,7 +181,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       accent.emissive.set('#4eb3dc');
       accent.emissiveIntensity = .4;
     }
-    const trees = TOTAL + (id==='aurora' ? AURORA_FIR_COMPANIONS.length : 0);
+    const trees = TOTAL + (id==='aurora' ? AURORA_COMPANION_CAPACITY : 0);
     const meshes = [new THREE.InstancedMesh(bodyGeometry, material(color.body, bodyGeometry), trees),
       new THREE.InstancedMesh(trimGeometry, material(color.trim, trimGeometry), trees),
       new THREE.InstancedMesh(accentGeometry, accent, trees),

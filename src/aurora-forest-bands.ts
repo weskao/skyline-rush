@@ -55,11 +55,28 @@ const LAKESHORE_FOOTINGS = [
   [1116,-33,1.232,19], [1144,-42,9.352,14], [1175,-36,5.469,17], [1205,-45,10.740,21],
   [1230,-51,4.243,14], [1262,-48,10.076,19], [1299,-39,9.299,18], [1377,-42,13.848,16],
 ] as const;
-export const AURORA_FIR_COMPANIONS = [...GROVE_FOOTINGS,...LAKESHORE_FOOTINGS].map(([station,lane,foot,height]) => ({
+// Restore the dark fir silhouettes from the final reference window, in
+// existing snow shelves outside the race area and the finish gantry.
+const FINISH_FOOTINGS = [
+  [8979,44,6.856,14], [9030,44,6.479,20], [9094,-44,3.601,18], [9145,-44,3.656,21],
+  [9417,-44,6.045,16], [9472,44,9.402,18], [9523,44,5.2,15], [9587,-39,7.382,23],
+  [9808,-44,4.298,15], [9859,-44,7.819,18], [9910,-44,9.968,21], [9931,44,3.11,18],
+] as const;
+export const AURORA_FIR_COMPANIONS = [...GROVE_FOOTINGS,...LAKESHORE_FOOTINGS,...FINISH_FOOTINGS].map(([station,lane,foot,height]) => ({
   station,lane,seat:foot+.96,height,radius:height*.21,trunkHeight:Math.max(4.4,height*.26),trunkWidth:.95+height*.047,
 }));
 export type AuroraFirCompanion = typeof AURORA_FIR_COMPANIONS[number];
 export function auroraFirCompanions(first:number, last:number, quality:'low'|'medium'|'high') {
   return quality==='low' ? [] : AURORA_FIR_COMPANIONS.filter(({station},i)=>
     station>=first&&station<=last&&(station<1990||first>=1860)&&(quality==='high'||i%2===0));
+}
+
+// Only one rolling window can be drawn at a time. Medium has a shorter
+// window and fewer companions; Low has none.
+export function auroraFirCompanionCapacity(slots:number,step:number) {
+  const last=Math.max(0,...AURORA_FIR_COMPANIONS.map(({station})=>station));
+  let capacity=0;
+  for(let first=0;first<=last;first+=step)
+    capacity=Math.max(capacity,auroraFirCompanions(first,first+(slots-1)*step,'high').length);
+  return capacity;
 }
