@@ -295,7 +295,15 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
       `).replace('#include <fog_fragment>',`
         #include <fog_fragment>
         #ifdef USE_FOG
-          if(canyonPeakTone>.5){
+          if(alpinePeakTone>.5){
+            // Preserve distant snow caps without removing the atmospheric depth of the valley.
+            float slope = vMountainCrest - .28*abs(vAuroraLakeFace.y);
+            float gully = .095*sin(vAuroraLakeFace.x*17.+vAuroraLakeFace.y*9.);
+            float cap = smoothstep(-.05,.41,slope+gully);
+            vec3 alpineDistanceStone=mix(vec3(.226,.315,.428),vec3(.615,.700,.795),cap);
+            float alpineAerial=smoothstep(840.,1940.,vFogDepth);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb,alpineDistanceStone,.64-.25*alpineAerial);
+          } else if(canyonPeakTone>.5){
             float canyonMesaHaze = smoothstep(680.,1900.,vFogDepth);
             gl_FragColor.rgb = mix(gl_FragColor.rgb,vec3(.52,.43,.49),.30 + .33*canyonMesaHaze);
             ${CANYON_MESA_FOG_BEDDING}

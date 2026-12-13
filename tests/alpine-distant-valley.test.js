@@ -56,3 +56,25 @@ test('switching from Alpine back to Coastal restores the original mountain insta
  assert.equal(mountains.geometry,originalGeometry);
  disposeInactiveMountainGeometry();
 });
+
+test('Alpine ridge keeps subdued rock and snow contrast after the distance fog',async()=>{
+ const {Scene,BoxGeometry,ShaderLib}=await import('three');
+ const scene=new Scene(),box=new BoxGeometry();
+ const {mountains,updateSky,disposeInactiveMountainGeometry}=backdrop.createClassicBackdrop(scene,box,()=>{});
+ const shader={...ShaderLib.standard,uniforms:{}};
+ try{
+   mountains.material.onBeforeCompile(shader);
+   assert.match(shader.fragmentShader,/#include <fog_fragment>\s*#ifdef USE_FOG\s*if\(alpinePeakTone>\.5\)/);
+   assert.match(shader.fragmentShader,/vMountainCrest[^;]+vAuroraLakeFace\.y/);
+   assert.match(shader.fragmentShader,/mix\(gl_FragColor\.rgb,alpineDistanceStone,[^;]+alpineAerial/);
+   updateSky('alpine','track',false,'high',8670);
+   assert.equal(shader.uniforms.alpinePeakTone.value,1);
+   assert.equal(mountains.count,30);
+   updateSky('alpine','track',false,'low',8670);
+   assert.equal(shader.uniforms.alpinePeakTone.value,0);
+ }finally{
+   disposeInactiveMountainGeometry();
+   scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.();});
+   box.dispose();
+ }
+});
