@@ -51,7 +51,7 @@ import { FROSTBITE_ID, FROSTBITE_SPAN, frostbiteObjectSpan } from './courses/fro
 import { CIRCUIT_ID, physicalGap } from './circuit-track.ts';
 import { instances, material, block, CAR_STYLES, makeCar, stepWing } from './car-model.js';
 import { createTrafficFleet } from './traffic-fleet.ts';
-import { installCosmicShortcutPylonPaint, updateFallbackShortcutPylons } from './shortcut-pylon-render.ts';
+import { installShortcutPylonPaint, updateFallbackShortcutPylons } from './shortcut-pylon-render.ts';
 import { createCoastScenery } from './coast-visuals.ts';
 import { createWorldCoastAssets } from './coast-assets.ts';
 import { nearestLandmark } from './landmark-bounds.ts';
@@ -70,7 +70,7 @@ import { createRoadRecoveryView, poseRoadRecovery, frameRoadRecovery } from './r
 import { poseFor, smoothDriftYaw, squatPitch, rearAxleLift, renderTraffic } from './vehicle-render-motion.js';
 import { tokyoDriverFrame } from './tokyo-shortcuts.ts';
 import { trackPoint as finitePoint, trackFrame as finiteFrame, trackLocalPosition as finitePosition, lookAheadDistance, trackRunoutFrame } from './track-paths.ts'; import { roadLift, roadLookAhead } from './road-look-ahead.ts';
-import { HERO_PREVIEWS,SHOWCASE_BACKS,previewDistance,previewPlayer,previewRival,showcaseCameraPose } from './track-preview.ts';
+import { HERO_PREVIEWS,SHOWCASE_BACKS,previewDistance,previewRival,previewTrackPlayer,showcaseCameraPose } from './track-preview.ts';
 import { createHomeShowcaseCamera } from './home-showcase-camera.ts'; import { createHomeFraming } from './home-framing.ts';
 import { sectionSignKey } from './section-signs.ts';
 import { createWorldTourScene, usesUnifiedCoastalSea } from './world-tour-scene.js';
@@ -163,7 +163,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   // Shortcut floor sits at the corridor's lower edge, so the car visibly flies the band above it.
   const shortcutDeck = instances(box, new THREE.MeshBasicMaterial({ transparent: true, opacity: .28, depthWrite: false }), segments, scene);
   const shortcutPylonMeshes = instances(box, material('#d9dcda', .4, .5), 8, scene);
-  const paintCosmicShortcutPylons = installCosmicShortcutPylonPaint(shortcutPylonMeshes.material);
+  const paintShortcutPylons = installShortcutPylonPaint(shortcutPylonMeshes.material);
   const hazardMeshes = createHazardRenderer(scene, box, instances, put, (id, s, x, y, origin, center) => id === 'spiral' ? skyPosition(s, x, y, origin)
     : framedRoad(id, endlessActive) ? trackLocalPosition(id, s, x, y, origin) : classicPosition(s, x, y, origin),
     (_, s) => curvedClassic ? -roadHeading(s) : 0);
@@ -463,7 +463,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         visual.quality,endlessActive,!preview&&!garageHomePreview&&race.phase!=='finished');
       const distance = preview && !opening?.road ? previewDistance(trackId, !!heroPose) : visualCar.distance;
       updateTaipeiDusk(trackId,visualPreset,distance,endlessActive);
-      const time = race.elapsed + idleTime; detailLook(trackId, distance, visualPreset === 'track' && !endlessActive && !garageHomePreview);
+      const time = opening?.road ? opening.sceneTime : race.elapsed + idleTime; detailLook(trackId, distance, visualPreset === 'track' && !endlessActive && !garageHomePreview); // the film's road keeps its own scene clock (cinematic-world-beats.ts)
       const sideTraffic = worldTourScene.detailedLook.traffic;
       if (!endlessActive) void sideTraffic.prefetch(trackId, visual.quality);
       if (coastAssets.update(trackId, visual.quality, race.phase === 'racing', visualPreset, visual.ultra, curvedClassic ? classicRoute : undefined, distance, race.endless ? race.seed : undefined, time, reducedMotion, opening?.venue === 'tokyo')) warmupPending = true; if (trackId === 'neon' && !preview && !car.recovery) { const y = neonRoofVisualAltitude(visualCar.distance, visualCar.altitude, tunnelRoofs.material.visible); if (y !== visualCar.altitude) visualCar = Object.assign(player.userData.roofPose ??= {}, visualCar, { altitude: y }); } // new materials compile before GO; only player pose adapts to original roof; the kits hide the fallback roof by material
@@ -483,7 +483,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       updateWorldTourLamps(roadsideLamps, trackId, distance, reducedMotion, trackLocalPosition, sunny, opening?.venue === 'tokyo' && visual.enabled);
       sea.material.uniforms.time.value = reducedMotion ? 0 : time;
       updateAuroraIce(auroraIce, trackId, origin, distance, endlessActive, visual.quality);
-      const hasReferencePlanet=updateSky(trackId,photoView&&photoView.sky!=='original'?photoView.sky:visualPreset,endlessActive,visual.quality,reducedMotion ? 0 : time,distance);
+      const hasReferencePlanet=updateSky(trackId,photoView&&photoView.sky!=='original'?photoView.sky:visualPreset,endlessActive,visual.quality,reducedMotion ? 0 : time,distance,origin);
       const touch = touchPreference.matches;
       const raining = isRaining(visualPreset, trackId);
       weather.visible = !reducedMotion && visual.enabled && (raining || visualPreset === 'snow' || blizzard > 0 || (visualPreset === 'track' && (trackId === 'aurora' || trackId === FROSTBITE_ID)));
@@ -514,9 +514,9 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         openingTokyoRoadLights.apply(tourRoad.visible && tourRoad.parent?.visible ? tourRoad.material : null);
       }
       if (setAtlasRoadSurface(roadMaterial, road.visible && !endlessActive ? trackId : '', visual.quality, visualPreset==='track' ? reducedMotion ? 0 : time : -1, opaqueIce ? distance : NaN)) warmupPending = true;
-      if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic, !endlessActive, opaqueIce, visualCar.altitude);
+      if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic, !endlessActive, opaqueIce, visualCar.altitude, visual.quality !== 'low');
       atlasScene.update(trackId,distance,visual.quality,origin,!endlessActive&&!garageHomePreview,!!graphCentre);
-      paintCosmicShortcutPylons(trackId, endlessActive, visual.quality);
+      paintShortcutPylons(trackId, endlessActive, visual.quality);
       updateFallbackShortcutPylons(shortcutPylonMeshes, trackId, endlessActive, race.sections, distance,
         trackId === 'spiral' ? skyPosition : classicPosition, { quality: visual.quality, altitude: visualCar.altitude, preview });
       sectionSigns.forEach(({ group, panel }, i) => {
@@ -563,17 +563,14 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       drawRamps(launchRamps, preview ? null : race.ramps, distance, at, curvedClassic ? roadHeading : undefined);
 
       if (preview) {
-        // The automatic Coast introduction presents the car on the pavement.
-        // Explicit views and race posing are unchanged; GARAGE poses still
-        // take priority in previewPlayer.
-        const groundedShowcase = visual.enabled && visual.airflow || !!heroPose;
         const curated=!!HERO_PREVIEWS[trackId];
-        updateCar(player, opening?.road ? car : { ...previewPlayer(trackId,car,idleTime,reducedMotion,groundedShowcase,garagePose), distance },
+        updateCar(player, opening?.road ? car : previewTrackPlayer(trackId,car,idleTime,reducedMotion,garagePose,
+          { distance, grounded: visual.enabled && visual.airflow || !!heroPose, arrival: opening?.venue === 'home' }),
           distance,center,time,dt,true);
         rivals.forEach((mesh,i) => {
           mesh.visible = i < 3; if (!mesh.visible) return; // Preserve Wave 1 showcase.
           const standIn = { x: [-7.5, -2.5, 7.5][i], distance: 0, speed: 0, altitude: 0, steering: 0 };
-          updateCar(mesh, previewRival(trackId,i,race.rivals[i] ?? standIn,idleTime,reducedMotion,!!heroPose),distance,center,time,dt);
+          updateCar(mesh, i === 0 && opening?.rival || previewRival(trackId,i,race.rivals[i] ?? standIn,idleTime,reducedMotion,!!heroPose),distance,center,time,dt); // the film's overtaken rival
         });
         traffic.forEach((mesh,i)=>{
           mesh.visible=i<race.traffic.length;

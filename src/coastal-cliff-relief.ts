@@ -1,3 +1,5 @@
+import { appendCoastalBayBluff, COASTAL_BAY_BLUFF_FROM, COASTAL_BAY_BLUFF_TO } from './coastal-bay-bluff.ts';
+import { coastalWindwardLedges } from './coastal-windward-ledges.ts';
 import { coastalInlandWall } from './coastal-retaining-wall.ts';
 import { coastalHeadlandNet } from './coastal-headland-net.ts';
 import { Float32BufferAttribute, Group, MathUtils, Mesh, MeshStandardMaterial, type Material } from 'three';
@@ -41,9 +43,12 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
   start: number, end: number, rows: number, finiteDetails=false, coastalBreeze={value:0}): Group {
   const cliff = root.children[0];
   if(root.children.length!==1 || !(cliff instanceof Mesh) || !(cliff.material instanceof MeshStandardMaterial)) return root;
-  if(finiteDetails&&end>COASTAL_PATH_FROM&&start<COASTAL_PATH_TO){
+  const bayPath=finiteDetails&&end>COASTAL_PATH_FROM&&start<COASTAL_PATH_TO;
+  const bayCliff=finiteDetails&&start>=COASTAL_BAY_BLUFF_FROM&&end<=COASTAL_BAY_BLUFF_TO;
+  if(bayPath||bayCliff){
     dressCoastalBayPath(cliff,materials,start,end,rows,coastalBreeze);
-    appendCoastalBayGroundDetails(cliff,start,end);
+    if(bayPath)appendCoastalBayGroundDetails(cliff,start,end);
+    if(bayCliff)appendCoastalBayBluff(cliff,start,end,rows);
     return root;
   }
   const cape=finiteDetails && start<CAPE_TO && end>CAPE_FROM;
@@ -54,13 +59,21 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
   if (vertices.count<rows*8 || (vertices.count-rows*8)%24!==0) return root;
   const net=headland&&finiteDetails?coastalHeadlandNet(start,end,rows,vertices.array):null;
   const extension=cape?coastalCapeTerrace(start,end,rows,vertices.array,cliff.geometry.getAttribute('color').array):net;
-  const mask=new Float32Array(vertices.count+(extension?.points.length??0)/3);
-  if(extension?.points.length){
+  const ledges=finiteDetails&&headland?coastalWindwardLedges(start,end,rows,vertices.array):null;
+  const firstLedge=vertices.count+(extension?.points.length??0)/3;
+  const mask=new Float32Array(firstLedge+(ledges?.points.length??0)/3);
+  if(ledges?.relief.length)mask.set(ledges.relief,firstLedge);
+  if(extension?.points.length||ledges?.points.length){
     const g=cliff.geometry, index=g.index!;
-    g.setIndex([...index.array,...extension.indices.map(i=>i+vertices.count)]);
-    g.setAttribute('position',new Float32BufferAttribute([...vertices.array,...extension.points],3));
+    const firstIndex=index.count+(extension?.indices.length??0);
+    g.setIndex([...index.array,...(extension?.indices.map(i=>i+vertices.count)??[]),
+      ...(ledges?.indices.map(i=>i+firstLedge)??[])]);
+    g.setAttribute('position',new Float32BufferAttribute([...vertices.array,...(extension?.points??[]),...(ledges?.points??[])],3));
     const colors=g.getAttribute('color');
-    g.setAttribute('color',new Float32BufferAttribute([...colors.array,...extension.colors],3));
+    g.setAttribute('color',new Float32BufferAttribute([...colors.array,...(extension?.colors??[]),...(ledges?.colors??[])],3));
+    if(ledges?.stations.length)g.userData.coastalWindwardLedges={
+      stations:ledges.stations,first:firstLedge,firstIndex,feet:ledges.feet,
+    };
     g.computeVertexNormals();
     if(cape) {
       // The first and last terrace rows taper to the existing outer bank.
@@ -86,7 +99,8 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
     const capeside=cape?coastalCapeExposure(station):0;
     for(let ring=1;ring<4;ring++){
       const w=exposure[ring]!*amount;
-      mask[row*4+ring]=w+exposure[ring]!*capeside;
+      // A signed mask distinguishes the inland finite face without another GPU attribute.
+      mask[row*4+ring]=(finiteDetails?-w:w)+exposure[ring]!*capeside;
       mask[rows*4+row*4+ring]=w*.91;
       if(cape&&extension?.points.length)mask[vertices.count+row*4+ring]=capeside*.62;
     }
@@ -96,13 +110,13 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
   let relief=materials.get(key);
   if(!relief){
     relief=cliff.material.clone();
-    relief.customProgramCacheKey = () => key+'-mineral-v1';
+    relief.customProgramCacheKey = () => key+'-mineral-v2';
     relief.onBeforeCompile = shader => {
       shader.vertexShader = 'attribute float coastalRelief; varying vec4 cliffPoint;\n' + shader.vertexShader.replace(
         '#include <begin_vertex>', '#include <begin_vertex>\ncliffPoint = vec4(position,coastalRelief);');
       shader.fragmentShader = 'varying vec4 cliffPoint;\n' + shader.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
-          float facing = cliffPoint.w;
+          float facing = abs(cliffPoint.w);
           float fold = sin(dot(cliffPoint.xyz,vec3(.13,.31,-.19)));
           float breakage = sin(dot(cliffPoint.xyz,vec3(.42,.105,.27)) + fold*.92);
           float veinField = dot(cliffPoint.xyz,vec3(.28,.118,.19)) + fold*.68 + breakage*.22;
@@ -121,6 +135,22 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
           vec3 coastalExposedStone = mix(vec3(.105,.091,.073),vec3(.265,.211,.150),coastalIronWeathering);
           coastalExposedStone *= 1.-.42*cracks;
           diffuseColor.rgb = mix(diffuseColor.rgb, coastalExposedStone, clamp(facing*.73,0.,.84));
+          // Wider staggered joints read at chase distance. Narrow broken seams
+          // remain antialiased as the face recedes; the shoulder retains its turf.
+          float coastalCoarseVein=dot(cliffPoint.xyz,vec3(.129,.14,.177)) + .73*fold + .31*breakage;
+          float coarseWidth=max(fwidth(coastalCoarseVein),.011);
+          float grain=1.-smoothstep(.22,.62,coarseWidth);
+          float coarseFace=fract(coastalCoarseVein);
+          float edge=min(coarseFace,1.-coarseFace);
+          float seam=(1.-smoothstep(.035,.07+coarseWidth*.5,edge))*grain;
+          float facet=smoothstep(.09,.81,coarseFace)*grain;
+          float salt=smoothstep(-.4,.86,.70*shelf+.39*breakage);
+          vec3 coastalStoneFace=mix(vec3(.068,.062,.052),vec3(.365,.316,.251),
+            clamp(.23+facet*.50+salt*.39+coastalIronWeathering*.15,0.,1.));
+          coastalStoneFace *= 1.-seam*(.31+.36*mineral);
+          float lichen=smoothstep(.61,.94,fold*.53+breakage*.47)*(1.-seam);
+          coastalStoneFace=mix(coastalStoneFace,vec3(.146,.151,.084),lichen*.56);
+          diffuseColor.rgb=mix(diffuseColor.rgb,coastalStoneFace,smoothstep(.035,.42,-cliffPoint.w)*.96);
 
         `)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>

@@ -40,3 +40,45 @@ test('inland seawall cut has a grounded opaque retaining face without changing t
     }
   } finally {kit.dispose();}
 });
+
+test('the middle seawall race window has a continuous inland cut without moving the terrain foot',()=>{
+  const kit=createSceneryKit(),groups=[];
+  const make=(chunk,low=false,finite=true)=>{
+    const group=kit.terrain('coastal',chunk,low,true,null,true,finite);
+    groups.push(group);
+    assert.equal(group.children.length,1,'retain the paired terrain draw');
+    return group.children[0];
+  };
+  try{
+    const a=make(46),b=make(47),left=make(45),right=make(48),low=make(46,true),
+      legacy=make(46,false,false),legacyB=make(47,false,false);
+    const position=m=>m.geometry.attributes.position.array;
+    const faceRows=21*4,start=44, added=faceRows+40;
+    assert.equal(a.geometry.attributes.position.count,88+33+added,'inland wall must fill in the actual sea-wall turn');
+    assert.equal(b.geometry.attributes.position.count,88+33+added);
+    assert.equal(left.geometry.attributes.position.count,88+33);
+    assert.equal(right.geometry.attributes.position.count,88+33);
+    assert.equal(low.geometry.attributes.position.count,56);
+    assert.equal(legacy.geometry.attributes.position.count,88);
+    assert.equal(legacyB.geometry.attributes.position.count,88);
+    assert.equal(a.material,b.material);
+    for(const [candidate,stock] of [[a,legacy],[b,legacyB]]){
+      assert.deepEqual(position(candidate).subarray(0,44*3),position(stock).subarray(0,44*3));
+      assert.deepEqual(position(candidate).subarray((44+added)*3,(88+added)*3),position(stock).subarray(44*3));
+      assert.equal(candidate.geometry.attributes.coastalRelief,undefined,'leave the rock-specific shading at the headland');
+    }
+    assert.deepEqual(position(a).slice((start+faceRows-4)*3,(start+faceRows)*3),
+      position(b).slice(start*3,(start+4)*3),'seam keeps the same retaining face silhouette');
+    const p=a.geometry.attributes.position, v=new Vector3(), ray=new Raycaster(new Vector3(),new Vector3(0,-1,0));
+    for(const j of [8,10,24,26,40,42,60,62,72,74]){
+      v.fromBufferAttribute(p,start+j);
+      const f=trackFrame('coastal',5520+Math.floor(j/4)*6,true);
+      const lateral=(v.x-f.point.x)*f.right[0]+(v.z-f.point.z)*f.right[2];
+      assert.ok(lateral<-16,'new concrete is outside the racing shoulder');
+      ray.ray.origin.copy(v).y+=9;
+      const under=ray.intersectObject(legacy)[0].point.y;
+      if(j%4===0) assert.ok(under-v.y>0&&under-v.y<.45,'the free edge is embedded in the existing bank');
+      if(j%4===2) assert.ok(v.y-under>(j===10?.55:2.9),'the end tapers while the core reads as a raised retaining face');
+    }
+  }finally{groups.forEach(g=>g.children.forEach(m=>m.geometry.dispose()));kit.dispose();}
+});

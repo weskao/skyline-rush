@@ -86,7 +86,11 @@ test('the coastal lighthouse approach has a continuous low left-side vista', () 
     assert.ok(terrainHeight('coastal', distance, -1, 48, true) < 2);
     assert.ok(terrainHeight('coastal', distance, -1, 92, true) < 2);
   }
-  assert.ok(Math.abs(terrainHeight('coastal', 1630, -1, 92, true) - 15) < .01, 'the keeper wing stays seated beyond the low approach');
+  // The Low cape is deliberately lower for the Home sightline; the keeper compound still needs a level bed.
+  for (const lateral of [48, 68, 92]) {
+    const bed = terrainHeight('coastal', 1630, -1, lateral, true);
+    assert.ok(Math.abs(bed - 2) < .01, `the lowered keeper bed stays level at lateral ${lateral}: ${bed}`);
+  }
   assert.ok(terrainHeight('coastal', 2000, -1, 92, true) > 10);
   assert.ok(Math.abs(terrainHeight('coastal', 1200, -1, 48, true) -
     terrainHeight('coastal', 1201, -1, 48, true)) < 1);

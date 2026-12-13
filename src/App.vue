@@ -135,7 +135,7 @@ const BASE_URL = import.meta.env.BASE_URL;
       <button class="icon-button" id="camera-button" aria-label="Change camera" data-i18n-aria-label="camera.aria" aria-pressed="false" title="Camera · C" data-i18n-title="camera.title" aria-keyshortcuts="C"><MotorsportArtIcon name="camera" :size="22" fallback="▣" /><kbd class="key-badge" aria-hidden="true">C</kbd></button>
       <button class="icon-button" id="restart-button" aria-label="Restart race" data-i18n-aria-label="restart.aria" title="Restart · Backspace" data-i18n-title="restart.title" aria-keyshortcuts="Backspace" hidden><MotorsportArtIcon name="retry" :size="24" fallback="↻" /><kbd class="key-badge" aria-hidden="true">⌫</kbd></button>
       <button type="button" class="icon-button" id="vehicle-reset-button" aria-label="Reset vehicle" data-i18n-aria-label="controls.vehicleReset" data-i18n-title="controls.vehicleResetTitle" title="Reset vehicle · R" aria-keyshortcuts="R">
-        <MotorsportArtIcon name="reset" :size="18" fallback="↶" /><span aria-hidden="true" data-i18n="controls.vehicleResetShort">Reset</span><kbd class="key-badge" aria-hidden="true">R</kbd>
+        <MotorsportArtIcon name="reset" :size="22" fallback="↶" /><kbd class="key-badge" aria-hidden="true">R</kbd>
       </button>
       <button class="icon-button" id="pause-button" aria-label="Pause race" data-i18n-aria-label="pause.aria" title="Pause · Esc" data-i18n-title="pause.title" aria-keyshortcuts="Escape" disabled><MotorsportArtIcon data-toolbar-glyph="pause" name="pause" :size="22" fallback="Ⅱ" /><MotorsportArtIcon data-toolbar-glyph="resume" name="play" fallback="▶" /><kbd class="key-badge" aria-hidden="true">Esc</kbd></button>
     </nav>

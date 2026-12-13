@@ -8,6 +8,8 @@ import { VOLCANIC_OBSTACLES } from './courses/volcanic-crown-obstacles.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { DECK_DEPTH } from './road-falls.ts';
 import { createRoadRunout } from './road-runout.ts';
+import { dressVolcanicFinishBank } from './courses/volcanic-finish-bank.ts';
+import { addVolcanicPylonLook } from './courses/volcanic-pylon-look.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
 // Authored Volcanic chunks follow the very same unrounded CourseGraph arc lengths that
@@ -45,6 +47,8 @@ function bridge(from: number, to: number, lane: number, altitude: number): THREE
 export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
   const group = new THREE.Group();
   group.name = 'Volcanic Crown race'; group.visible = false;
+  const sharedHeatPlane = new THREE.PlaneGeometry(14,8);
+  let disposed = false;
   const chunks: {
     group: THREE.Group; x: number; z: number; radius: number;
     update: ReturnType<typeof createVolcanicCrownChunk>['update']; dispose: () => void;
@@ -61,7 +65,7 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
     const length = runtime.edgeLength(edgeId);
     const count = Math.ceil(length / VOLCANIC_CHUNK_METERS);
     for (let i = 0; i < count; i++) {
-      const chunk = createVolcanicCrownChunk(edgeId, i, 'medium');
+      const chunk = createVolcanicCrownChunk(edgeId, i, 'medium', false, sharedHeatPlane);
       if (edgeId === 'ground-2' && i === count-1 && chunk.group.getObjectByName('volcanic-gallery-steam')) {
         // The exit vents can enter the camera before the old heat card would:
         // pack both already world-positioned banks to free the draw they reuse.
@@ -100,6 +104,8 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
   const runout = createRoadRunout({ ...end, point: [end.point.x, end.point.y, end.point.z] },
     { width: last.width, length: VIEW_RADIUS, road: { color: '#342e32', roughness: .88, metalness: .07 },
       rail: '#ff8d4e', mark: '#d9c9b8', bed: '#1b1b20' });
+  const bed=runout.group.getObjectByName('road-runout-bed');
+  if(bed instanceof THREE.Mesh) dressVolcanicFinishBank(bed);
   chunks.push({ group: runout.group, x: runout.centre.x, z: runout.centre.z, radius: VIEW_RADIUS / 2,
     update() {}, dispose: runout.dispose, decorativeHazards: [] });
   group.add(runout.group);
@@ -118,7 +124,7 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
       emissiveIntensity: .14, transparent: true, opacity: .38, depthWrite: false }),
     pylons: new THREE.MeshStandardMaterial({ color: '#ff8d4e', emissive: '#ff642b', emissiveIntensity: .65 }),
   };
-  const extraGeometry: THREE.BufferGeometry[] = [];
+  const extraGeometry: THREE.BufferGeometry[] = [sharedHeatPlane];
   for (const s of VOLCANIC_TRACK.sections.filter(section => section.type === 'shortcut' && section.deck)) {
     const geo = bridge(s.from, s.to, s.x ?? 0, (s.altitude ?? 0) - SHORTCUT_TOLERANCE);
     const mesh = new THREE.Mesh(geo, materials.deck);
@@ -126,21 +132,9 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
   }
   const spots = VOLCANIC_TRACK.sections.filter(s => s.type === 'shortcut').flatMap(s => shortcutPylons(s));
   const pylonGeometry = new THREE.BoxGeometry(.4, SHORTCUT_TOLERANCE * 2, .4);
-  // Only passed markers inside the chase blind spot are culled. The full
-  // warning and physics footprint remain visible on approach.
-  const forwardStation = {value: 0};
   pylonGeometry.setAttribute('volcanicPylonStation',
     new THREE.InstancedBufferAttribute(Float32Array.from(spots, p=>p.distance),1));
-  materials.pylons.customProgramCacheKey = () => 'volcanic-pylon-passed-v1';
-  materials.pylons.onBeforeCompile = shader => {
-    shader.uniforms.atlasVolcanicPylonPlayer=forwardStation;
-    shader.vertexShader=shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float volcanicPylonStation; uniform float atlasVolcanicPylonPlayer;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        float passed = atlasVolcanicPylonPlayer - volcanicPylonStation;
-        if (passed > 0. && passed < 18.) transformed = vec3(0.);
-      `);
-  };
+  const updatePylonLook=addVolcanicPylonLook(materials.pylons, pylonGeometry.parameters.height);
   extraGeometry.push(pylonGeometry);
   const pylons = new THREE.InstancedMesh(pylonGeometry, materials.pylons, spots.length);
   const object = new THREE.Object3D();
@@ -156,7 +150,7 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
   return {
     group,
     update(distance: number, time = 0, reducedMotion = false, quality: VfxQuality = 'medium'): void {
-      forwardStation.value=distance;
+      updatePylonLook(distance,quality!=='low');
       const { point, forward } = volcanicFrame(distance);
       group.visible = true;
       group.position.set(-point.x, -point.y, -point.z);
@@ -182,6 +176,8 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
     },
     hide(): void { group.visible = false; },
     dispose(): void {
+      if(disposed)return;
+      disposed=true;
       group.removeFromParent();
       chunks.forEach(chunk => chunk.dispose());
       extraGeometry.forEach(g => g.dispose());

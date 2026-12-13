@@ -78,3 +78,61 @@ test('wind flutes carve a bounded, deterministic profile only into the exposed r
  }
  assert.ok(values.some(x=>x>.9)&&values.some(x=>x<.05));
 });
+
+
+test('sandstone wall bedding only reaches existing off-road descent tiles and leaves Low on the original mesh',()=>{
+  const terrain=createDuneTerrain(),mesh=terrain.group.children[0],mask='duneDescentStrata';
+  try {
+    const tiles=terrain.group.children,live=tiles.filter(tile=>tile.geometry.getAttribute(mask)?.array.some(value=>value>0));
+    assert.ok(live.length>=12&&live.length<=40,'only the existing sandstone descent may get a bedding map');
+    assert.equal(tiles.length,205);
+    assert.equal(new Set(tiles.map(tile=>tile.material)).size,1);
+    assert.equal(new Set(tiles.filter(tile=>!live.includes(tile)).map(tile=>tile.geometry.getAttribute(mask))).size,1,
+      'all unaffected tiles share one zero buffer');
+    const road=graph.edges.flatMap(edge=>{
+      const s=routeLength(graph,edge.id), n=Math.ceil(s/12);
+      return Array.from({length:n+1},(_,i)=>sampleRoute(graph,edge.id,i*s/n));
+    });
+    const seam=new Map();
+    for(const tile of tiles){
+      const points=tile.geometry.attributes.position,attr=tile.geometry.getAttribute(mask);
+      assert.ok(attr.normalized && attr.array instanceof Uint8Array);
+      assert.equal(points.count,attr.count);
+      for(let i=0;i<attr.count;i++){
+        const x=points.getX(i)+tile.position.x,z=points.getZ(i)+tile.position.z,v=attr.array[i];
+        const key=x+','+z;
+        if(seam.has(key))assert.equal(v,seam.get(key),'world-space at tile seams');
+        else seam.set(key,v);
+        if(v>0)assert.ok(road.every(({point:[rx,,rz],width})=>Math.hypot(x-rx,z-rz)>width/2+23));
+      }
+    }
+    const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>'};
+    mesh.material.onBeforeCompile(shader);
+    assert.match(shader.fragmentShader,/fwidth\(duneBeddingPhase\)/);
+    assert.match(shader.fragmentShader,/duneFacies.*bed\.y.*tile\./,'strata drift rather than repeat perfectly in y');
+    assert.match(shader.fragmentShader,/groove\s*\*\s*seamFade\s*\*\s*duneFracturedBed/,
+      'some carved seams die into the rock instead of crossing every wall');
+
+    assert.doesNotMatch(shader.fragmentShader,/texture\(|\bdiscard\s*;/);
+    assert.equal(mesh.material.transparent,false);assert.equal(mesh.material.depthWrite,true);
+    const shot=sampleRoute(graph,id,routeLength(graph,id)*.5), [x,,z]=shot.point;
+    terrain.update(x,z,'low',shot);assert.equal(shader.uniforms.atlasDuneDescent.value,0);
+    terrain.update(x,z,'medium',shot);const mid=shader.uniforms.atlasDuneDescent.value;assert.ok(mid>0);
+    terrain.update(x,z,'high',shot);assert.ok(shader.uniforms.atlasDuneDescent.value>mid);
+  }finally{terrain.dispose();}
+});
+
+
+test('descent shader sleeps outside of the sandstone window and activates on the same world route',()=>{
+  const terrain=createDuneTerrain();
+  try{
+    const mat=terrain.group.children[0].material,shader={uniforms:{},
+      vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>'};
+    mat.onBeforeCompile(shader);
+    const d=shader.uniforms.atlasDuneDescent, on=sampleRoute(graph,'rock-gate-descent',routeLength(graph,'rock-gate-descent')*.5);
+    const off=sampleRoute(graph,'finish-sprint',100);
+    terrain.update(off.point[0],off.point[2],'high',off);assert.equal(d.value,0,'no active shader branch near the finish');
+    terrain.update(on.point[0],on.point[2],'high',on);assert.ok(d.value>.75);
+    terrain.update(off.point[0],off.point[2],'high',off);assert.equal(d.value,0);
+  }finally{terrain.dispose();}
+});

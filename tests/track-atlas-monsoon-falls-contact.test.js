@@ -17,6 +17,12 @@ test('water sheets touch their basalt ledges and the opaque rear cliff shares te
     g.traverse(m=>{ if(m.name==='animated-waterfall-cascade') water.push(m); });
     assert.equal(ledges.length,3);
     assert.equal(water.length,3);
+    for (const sheet of water) {
+      sheet.geometry.computeBoundingBox();
+      const {min,max}=sheet.geometry.boundingBox;
+      const width=max.x-min.x;
+      assert.ok(width>=19&&width<=19.5,'widen the visible sheet while keeping the three cascades separate');
+    }
     assert.equal(new Set(water.map(m=>m.material)).size,1);
     const material=water[0].material;
     assert.match(material.fragmentShader,/float strand = .*sin\(u \* 37/);

@@ -32,8 +32,11 @@ test('film probe rejects absent or ambiguous frame hooks instead of skipping the
   await assert.rejects(capturedBody(hook + '\n' + hook), /found 2/);
 });
 
-test('literal frame hook replaces exactly one site without expanding dollar escapes', () => {
-  assert.equal(replaceFrameHook('before submit() after', 'submit()', 'capture($&)'), 'before capture($&) after');
-  assert.throws(() => replaceFrameHook('other()', 'submit()', 'capture()'), /found 0/);
-  assert.throws(() => replaceFrameHook('submit(); submit()', 'submit()', 'capture()'), /found 2/);
+test('a specific submit hook preserves its enclosing renderer and rejects ambiguous insertion', () => {
+  const anchor = 'practical.draw(shot, progress, submit, hdr)';
+  const body = `return paint.draw(shot, progress, () => ${anchor});`;
+  const replacement = 'practical.draw(shot, progress, () => observed($&), hdr)';
+  assert.equal(replaceFrameHook(body, anchor, replacement), `return paint.draw(shot, progress, () => ${replacement});`);
+  assert.throws(() => replaceFrameHook('', anchor, replacement), /found 0/);
+  assert.throws(() => replaceFrameHook(body + body, anchor, replacement), /found 2/);
 });

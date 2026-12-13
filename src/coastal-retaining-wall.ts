@@ -1,7 +1,7 @@
 import { MathUtils } from 'three';
 import { trackFrame } from './track-paths.ts';
 
-const RUNS=[[4920,5160],[6240,6600]] as const;
+const RUNS=[[4920,5160],[5520,5760],[6240,6600]] as const;
 const RINGS=[19.7,20.2,22.3,27.8] as const;
 const CONCRETE=[
   [.66,.65,.60], [1.17,1.02,.86], [1.63,1.36,1.07], [.94,.91,.81],

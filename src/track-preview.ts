@@ -103,6 +103,15 @@ export function previewPlayer<T extends object>(
   };
 }
 
+/** Fit the live arrival's intended wheel stance before the camera measures the silhouette. */
+export function previewTrackPlayer<T extends object>(
+  id: string, car: T, time: number, reducedMotion: boolean, garagePose: GaragePose | null,
+  station: { distance: number; grounded: boolean; arrival: boolean },
+) {
+  return { ...previewPlayer(id, car, time, reducedMotion, station.grounded, garagePose),
+    distance: station.distance, settleWheelTilt: station.arrival };
+}
+
 export function previewRival<T extends object>(
   id: string, index: number, rival: T, idleTime = 0, reducedMotion = false, hero = false,
 ) {

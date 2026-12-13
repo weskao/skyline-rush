@@ -38,7 +38,7 @@ test('Coastal headland strata read in the same opaque draw and fade into untouch
   } finally { chunks.forEach(group=>group.children.forEach(mesh=>mesh.geometry.dispose()));kit.dispose(); }
 });
 
-test('finite Coastal seawall slopes reuse the vertex palette and leave pavement, Bay and Low untouched',()=>{
+test('finite Coastal seawall slopes reuse the vertex palette and leave pavement, the Bay upper bank and Low untouched',()=>{
   const kit=createSceneryKit(), roots=[];
   const get=(chunk,low=false,finite=true)=>{
     const group=kit.terrain('coastal',chunk,low,true,null,true,finite);roots.push(group);
@@ -55,11 +55,14 @@ test('finite Coastal seawall slopes reuse the vertex palette and leave pavement,
     // more rings per along-road sample after (not instead of) the original banks.
     const cliffCount=baseCount/8*3;
     assert.equal(a.count,baseCount+cliffCount);
-    assert.equal(b.count,baseCount+cliffCount);
+    const inlandWallCount=(2*(baseCount/8-1)+1)*4+(baseCount/8-1)*4;
+    assert.equal(b.count,baseCount+cliffCount+inlandWallCount);
     assert.ok(a.array.subarray(0,original.array.length).some((v,i)=>v<original.array[i]-.045),
       'the original wet bands stay visible after the base material tint is baked');
     assert.deepEqual(low.geometry.attributes.color.array,lowOld.geometry.attributes.color.array);
-    assert.deepEqual(bay.geometry.attributes.color.array,bayOld.geometry.attributes.color.array);
+    const originalBay=bayOld.geometry.attributes.color.array;
+    assert.deepEqual(bay.geometry.attributes.color.array.subarray(0,originalBay.length),originalBay);
+    assert.equal(bay.geometry.userData.coastalBayBluff.first,originalBay.length/3);
     const originalPositions=old.geometry.attributes.position.array,originalIndices=old.geometry.index.array;
     assert.deepEqual(wall.geometry.attributes.position.array.subarray(0,originalPositions.length),originalPositions,
       'original road-facing and upper shoreline positions are byte-identical');
@@ -72,7 +75,7 @@ test('finite Coastal seawall slopes reuse the vertex palette and leave pavement,
       assert.equal(a.getZ(i),original.getZ(i));
     }
     for(let side=0;side<2;side++)for(let ring=0;ring<4;ring++){
-      const x=(side+1)*baseCount/2-4+ring,y=side*baseCount/2+ring;
+      const x=(side+1)*baseCount/2-4+ring,y=side*(baseCount/2+inlandWallCount)+ring;
       assert.deepEqual([a.getX(x),a.getY(x),a.getZ(x)],[b.getX(y),b.getY(y),b.getZ(y)]);
     }
   }finally{roots.forEach(g=>g.children.forEach(mesh=>mesh.geometry.dispose()));kit.dispose();}

@@ -273,7 +273,7 @@ test('the desktop title uses a centered full frame and restores the cropped Home
   camera.setViewOffset(1600, 1000, 120, 75, 1360, 850);
   const liveView = { ...camera.view }, liveProjection = camera.projectionMatrix.clone();
   director.start(OPENING, 0, () => {});
-  director.draw(15500, camera, new Vector3(), new Vector3(0, 0, -1), () => {
+  director.draw(openingAt('11-logo-reveal', .5), camera, new Vector3(), new Vector3(0, 0, -1), () => {
     assert.equal(director.shot, '11-logo-reveal');
     assert.notEqual(camera.view?.enabled, true);
     assert.ok(camera.projectionMatrix.equals(new PerspectiveCamera(camera.fov, camera.aspect, camera.near, camera.far).projectionMatrix));

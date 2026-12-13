@@ -1,4 +1,4 @@
-import { Matrix4, Quaternion, Vector3, type PerspectiveCamera } from 'three';
+import { MathUtils, Matrix4, Quaternion, Vector3, type PerspectiveCamera } from 'three';
 import { sampleCinematic, type CinematicPose, type CinematicShot } from './cinematic-shots.ts';
 import { applyCinematicImpact } from './cinematic-impact.ts';
 
@@ -78,7 +78,9 @@ export function createCinematicDirector() {
     // Without an existing split projection there is no live pane framing to preserve.
     const canEaseEntry = !pane || !shot.compactClearance || camera.view?.enabled;
     const baseShare = liveShare = shot.live ? progress : canEaseEntry ? 1 - entryMix(frame) : 0;
-    const lens = from.fov + (to.fov - from.fov) * blend;
+    // The fit pane keeps the canvas lens, so its share of the width sets the field it shows across.
+    const across = shot.minSpan ? 2 * MathUtils.RAD2DEG * Math.atan(Math.tan(shot.minSpan * MathUtils.DEG2RAD / 2) / (camera.aspect * (pane && shot.compactClearance ? pane.width : 1))) : 0;
+    const lens = Math.max(across, from.fov + (to.fov - from.fov) * blend);
     camera.position.lerp(eye.lerp(toEye, blend), 1 - baseShare);
     camera.quaternion.slerp(qA.slerp(qB, blend), 1 - baseShare).normalize();
     camera.fov += (lens - camera.fov) * (1 - baseShare);

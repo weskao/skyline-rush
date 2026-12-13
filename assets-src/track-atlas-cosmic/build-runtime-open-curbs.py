@@ -16,7 +16,7 @@ import { ROAD_CHARACTER } from './src/world-tour-terrain-profile.js';
 const scene=new Scene(),tour=createWorldTourScene(scene),read=new Matrix4(),instances=[];
 let prototype;
 try {
-  for(let origin=5520;origin<=8520;origin+=120){
+  for(let origin=1080;origin<=8520;origin+=120){
     tour.update('cosmic',origin,'high',RACE_TRACKS.cosmic.sections,0,true,false,0,true);
     const start=origin-160,point=trackPoint('cosmic',origin);
     const mesh=scene.getObjectByName('World Tour sidewalk'),g=mesh.geometry;

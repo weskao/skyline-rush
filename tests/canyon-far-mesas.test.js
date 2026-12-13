@@ -71,6 +71,9 @@ test('only the Canyon mountain shading cools the distant silhouette through scen
  updateSky('canyon','track',false,'high',0);
  assert.equal(shader.uniforms.canyonPeakTone.value,1);
  assert.match(shader.fragmentShader,/#ifdef USE_FOG[\s\S]*float canyonMesaHaze = smoothstep\([^;]*vFogDepth/);
+ assert.match(shader.fragmentShader,/if\(canyonPeakTone>\.5\)[\s\S]*float canyonMesaHaze[\s\S]*canyonMesaBedding/,'existing distant mesalands need visible sediment bands');
+ assert.match(shader.fragmentShader,/canyonMesaFootprint\s*=\s*fwidth/);
+ assert.match(shader.fragmentShader,/canyonMesaBedding[^;]*canyonMesaHaze/);
  updateSky('aurora','track',false,'high',0);
  assert.equal(shader.uniforms.canyonPeakTone.value,0);
 });

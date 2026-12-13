@@ -49,3 +49,27 @@ test('wet road keeps the broad damp film but reserves its sharp sheen for broken
     assert.doesNotMatch(shader.fragmentShader,/uniform\s+sampler2D|\bdiscard\b/);
   }finally{chunk.dispose();}
 });
+
+
+test('wet Monsoon road turns the old warm base into slate before preserving the shoulder paint',()=>{
+  const chunk=createMonsoonRuinsChunk({from:600,to:840,quality:'high'});
+  try{
+    const road=get(chunk), oldMaterial=road.material, fixedGeometry=road.geometry;
+    const slate=makeShader();
+    oldMaterial.onBeforeCompile(slate);
+    const shader=slate.fragmentShader, base=shader.indexOf('float monsoonMineralBase');
+    const aggregate=shader.indexOf('vec3 monsoonSlateAggregate');
+    const hue=shader.indexOf('mix(diffuseColor.rgb,monsoonSlateAggregate');
+    const paint=shader.indexOf('float monsoonEdgePaint');
+    assert.ok(base>=0&&base<aggregate&&aggregate<hue&&hue<paint,'only the exposed road bed is retinted');
+    assert.match(shader,/monsoonSlateAggregate[^;]*monsoonWetFilm/);
+    assert.match(shader,/float monsoonMineralBase = dot\(diffuseColor\.rgb,\s*vec3/);
+    assert.doesNotMatch(shader,/sampler2D|\bdiscard\b/);
+    chunk.update(21,true,'low');
+    const stock=makeShader();
+    road.material.onBeforeCompile(stock);
+    assert.equal(road.material,oldMaterial);
+    assert.equal(road.geometry,fixedGeometry);
+    assert.doesNotMatch(stock.fragmentShader,/monsoonMineralBase|monsoonSlateAggregate/);
+  }finally{chunk.dispose();}
+});

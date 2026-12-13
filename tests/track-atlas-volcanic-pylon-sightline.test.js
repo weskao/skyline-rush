@@ -15,7 +15,8 @@ test('passed Volcanic pylons clear the chase sightline without moving the camera
     for(let i=0;i<s.count;i++)assert.ok(Math.abs(s.getX(i)-obstacles[i].distance)<.001);
     assert.equal(g.parameters.height,SHORTCUT_TOLERANCE*2,'keep the warning silhouette at full collision height');
     assert.equal(pylons.material.transparent,false);
-    const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>'};
+    const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',
+      fragmentShader:'#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>'};
     pylons.material.onBeforeCompile(shader,undefined);
     const uniform=shader.uniforms.atlasVolcanicPylonPlayer;
     assert.match(shader.vertexShader,/atlasVolcanicPylonPlayer\s*-\s*volcanicPylonStation/);
@@ -58,4 +59,32 @@ test('fallback pylon batch skips authored tracks before any instance work but pr
     const m=new Matrix4();mesh.getMatrixAt(0,m);
     assert.deepEqual(m.elements.slice(12,15),[2,3,4]);
   }finally{mesh.dispose();g.dispose();material.dispose();}
+});
+
+
+test('the measured Volcanic pylon uses narrow amber warning collars instead of filling the skyline',()=>{
+  const race=createVolcanicCrownRaceScene(new Scene());
+  try{
+    const pylon=race.group.getObjectByName('shortcut-pylons'), geometry=pylon.geometry,
+      material=pylon.material, before=pylon.instanceMatrix.version;
+    const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',
+      fragmentShader:'#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>'};
+    material.onBeforeCompile(shader,undefined);
+    assert.ok(shader.uniforms.atlasVolcanicPylonPaint);
+    const mode=shader.uniforms.atlasVolcanicPylonPaint;
+    assert.match(shader.vertexShader,/vAtlasPylonHeight =/);
+    assert.match(shader.fragmentShader,/float atlasPylonCollar/);
+    assert.match(shader.fragmentShader,/totalEmissiveRadiance \*=.*atlasPylonCollar/);
+    assert.doesNotMatch(shader.fragmentShader,/sampler2D|\bdiscard\b/);
+    race.update(1600,12,true,'medium');
+    assert.equal(mode.value,1);
+    race.update(1600,12,false,'low');
+    assert.equal(mode.value,0);
+    race.update(1600,12,false,'high');
+    assert.equal(mode.value,1);
+    assert.strictEqual(pylon.geometry,geometry);
+    assert.strictEqual(pylon.material,material);
+    assert.equal(pylon.instanceMatrix.version,before);
+    assert.equal(race.group.children.filter(o=>o.name==='shortcut-pylons').length,1);
+  }finally{race.dispose();}
 });

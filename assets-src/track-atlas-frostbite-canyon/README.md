@@ -29,13 +29,34 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/
 ```
 
 ## Basin and runout ice
-`frostbite-runtime-basin-ice.blend` contains six editable terrain tiles with
-525 runtime vertices. The faceted clusters stay outside the drivable
-surface, share the opaque tile draws, and add no collider. Six matched game
-frames retained all draw calls and added 345–460 triangles.
+`frostbite-runtime-basin-ice.blend` contains seven editable terrain tiles with
+675 runtime vertices, including two new foreground groups around 11.9 km.
+The faceted clusters stay outside the drivable surface, share the opaque tile
+draws, and add no collider. The new groups retain the original Low draw range.
+Six matched High game frames add at most 230 triangles with no new draw.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/build-runtime-basin-ice.py
+```
+
+## Glacier cliff terraces
+
+Twenty new glacier ledges extend the inland wall from 12.965 km through the
+finish approach and to the existing runout. They use the same opaque tile
+draws and leave the outer sightline, base terrain and collision untouched.
+The left approach to the 5.1 km hairpin adds a separate stepped ice shelf,
+with two breaks in the snow cut and an editable shear mask. Its 64 vertices
+and 98 triangles append to an existing opaque terrain tile for Medium/High;
+Low keeps the original terrain draw range and culling bounds. The archive
+contains 14 original terrace objects plus the left hairpin shelf and the
+opposite slate bank at 3.474–3.930 km (966 vertices total). The slate bank
+uses 77 vertices and 120 triangles from an existing terrain tile, with the
+editable V mask reserved for the rock joints and bedding.
+Reopen the archive or layout and use the exporter in verification mode to
+check the geometry and its editable ice-shear UV mask.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/build-runtime-cliff-terraces.py
 ```
 
 ## Editable route layout
@@ -50,7 +71,7 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/
 ```
 
 `frostbite-canyon-route-layout.blend` collects the 13.799 km measured race alignment,
-three exact shortcut structures, and 1,903 editable placements (197 mesh
+three exact shortcut structures, and 1,910 editable placements (204 mesh
 datablocks), including 87 base terrain tiles with the race vertex colours.
 The 26 road and 26 paint tiles preserve the original meshes through the 1.5 km
 finish runout; the measured ribbon and shortcut outlines stay selectable as

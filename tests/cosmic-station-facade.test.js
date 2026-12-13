@@ -26,5 +26,10 @@ test('only finite medium and high station façades get recessed warm lighting, w
     assert.match(shader.fragmentShader,/vColor\.r-vColor\.b/);
     assert.match(shader.fragmentShader,/totalEmissiveRadiance\s*\+=/);
     assert.match(shader.vertexShader,/vOrbitalStationLocal\s*=\s*position/);
+    assert.match(shader.fragmentShader,/fwidth\(stationBayCoordinate\)/,
+      'world-scale panel seams must filter rather than flicker between distance samples');
+    assert.match(shader.fragmentShader,/stationServiceBay\s*=\s*stationSide\s*\*\s*\(1\.\s*-\s*warmLens\)/,
+      'the recessed upper panels must not tint the original warm strips');
+
   }finally{base.dispose();}
 });

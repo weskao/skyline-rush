@@ -99,9 +99,9 @@ export function markFrostbiteSlopeStrata(ground: THREE.BufferGeometry): void {
   for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) - 2);
 }
 
-export function frostbiteWaterfallStrata(base: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+export function frostbiteWaterfallStrata(base: THREE.MeshStandardMaterial, slateBank = false): THREE.MeshStandardMaterial {
   const material = base.clone();
-  material.customProgramCacheKey = () => 'frostbite-waterfall-strata-v4';
+  material.customProgramCacheKey = () => slateBank ? 'frostbite-waterfall-slate-v1' : 'frostbite-waterfall-strata-v4';
   material.onBeforeCompile = shader => {
     const varyings = 'varying vec3 atlasCurtainPoint;\nvarying vec2 atlasCurtainUV;\nvarying float atlasSlopeUp;\n';
     shader.vertexShader = varyings + shader.vertexShader.replace(
@@ -152,6 +152,23 @@ export function frostbiteWaterfallStrata(base: THREE.MeshStandardMaterial): THRE
         diffuseColor.rgb += vec3(.014,.103,.137)*tealLip;
         polishedIce = max(crack*.64,tealLip*.42);
       }
+${slateBank ? `
+      // The southeast bedrock bank owns V above 2. Snow, ice, original slopes
+      // and props keep their old UV cases and lighting.
+      float slate = clamp(atlasCurtainUV.y - 2.0, 0.0, 1.0);
+      float bedding = cliffPoint.y*.29 + .19*sin(cliffPoint.z*.085) + cliffPoint.x*.035;
+      float joint = dot(cliffPoint.xz,vec2(.17,.23)) + .18*sin(cliffPoint.y*.19);
+      float stoneSoftness = max(.006, fwidth(bedding));
+      float jointSoftness = max(.006, fwidth(joint));
+      if (slate > 0.0) {
+        float bed = 1.0 - smoothstep(.05,.19 + stoneSoftness,abs(fract(bedding)-.5));
+        float split = 1.0 - smoothstep(.021,.09 + jointSoftness,abs(fract(joint)-.5));
+        float breakup = smoothstep(-.35,.64,sin(cliffPoint.z*.24-cliffPoint.y*.34));
+        float dark = slate*(.31*bed + .38*split*breakup);
+        float grain = .5 + .5*sin(cliffPoint.x*.57 + cliffPoint.y*.49)*cos(cliffPoint.z*.61-cliffPoint.y*.42);
+        diffuseColor.rgb = diffuseColor.rgb * (1.0-dark) + vec3(.019,.023,.027)*slate*grain;
+      }
+      ` : ''}
       if (exposedCurtain > 0.0) {
         vec3 p = atlasCurtainPoint;
         float rise = atlasCurtainUV.y;

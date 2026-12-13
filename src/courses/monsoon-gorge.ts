@@ -8,7 +8,7 @@ const tones = ['#56605e','#697875','#56625d','#63716b','#545f59','#76816b','#758
 
 export function monsoonCascadeAt(index: number) {
   const height = 24 + index*10;
-  return { x: (index-1)*21, height, ledgeY:height+3.25, ledgeZ:-7, fallZ:.63 };
+  return { x: (index-1)*21, width:19.25, height, ledgeY:height+3.25, ledgeZ:-7, fallZ:.63 };
 }
 
 /** Chip the exposed side of the 24 × 7 × 15 m crest rock. The bottom water

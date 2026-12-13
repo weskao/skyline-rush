@@ -26,7 +26,7 @@ test('ice-cliff terraces are seated against the real canyon wall and outside dri
       }
     }
     assert.ok(seats>30,'supports are planted into the existing ice');
-    assert.ok(total>280 && total<1400,`all route terraces stay within their total triangle budget (${total})`);
+    assert.equal(total,1380+115,'budget is the 60 existing terraces plus five 23-triangle outer shelves');
   }finally{for(const g of tiles.values())g.dispose();}
 });
 
@@ -96,4 +96,58 @@ test('cliff strata mark only the exposed vertical ice, preserving snow caps and 
     race.update(5925,'low');
     assert.ok(cliffs.every(mesh=>mesh.material===low),'low visual is unchanged');
   }finally{race.dispose();}
+});
+
+test('the visible inside bank ahead of 5.371 km has grounded ice crests, not an empty snow horizon',()=>{
+  const station=5520, ground=createCorridorHeight(),tiles=buildFrostbiteCliffTerraces(480,ground);
+  const feet=[];
+  try{
+    for(const g of tiles.values()){
+      const p=g.attributes.position;
+      for(let i=0;i<p.count;i+=15){
+        const midpoint=new THREE.Vector3();
+        for(let corner=0;corner<5;corner++)
+          midpoint.add(new THREE.Vector3().fromBufferAttribute(p,i+corner));
+        midpoint.multiplyScalar(.2);
+        for(let j=0;j<5;j++){
+          const {point,right}=frostbiteFrame(station+(j-2)*21);
+          const offset=57+j%3*4, x=point.x-right[0]*offset, z=point.z-right[2]*offset;
+          if(Math.hypot(midpoint.x-x,midpoint.z-z)>.03)continue;
+          for(let corner=0;corner<5;corner++){
+            const foot=new THREE.Vector3().fromBufferAttribute(p,i+corner);
+            assert.ok(foot.y<ground(foot.x,foot.z)-1.6,'the new rock foot remains buried');
+          }
+          const crown=Array.from({length:5},(_,k)=>p.getY(i+10+k));
+          assert.ok(Math.max(...crown)>ground(x,z)+12,'glacier crest is raised behind the existing bank');
+          feet.push(j);
+        }
+      }
+    }
+    assert.ok(new Set(feet).size>=4,'a real row of four or more crests frames the forward chase view');
+  }finally{for(const g of tiles.values())g.dispose();}
+});
+
+test('the right hairpin slope near 6.110 km has low grounded glacier shelves before the flight deck',()=>{
+  const ground=createCorridorHeight(),tiles=buildFrostbiteCliffTerraces(480,ground);
+  const seen=new Set();
+  try{
+    for(const g of tiles.values()){
+      const p=g.attributes.position;
+      for(let i=0;i<p.count;i+=15){
+        const mean=new THREE.Vector3();
+        for(let k=0;k<5;k++)mean.add(new THREE.Vector3().fromBufferAttribute(p,i+k));
+        mean.multiplyScalar(.2);
+        for(let j=0;j<5;j++){
+          const {point,right}=frostbiteFrame(6110+(j-2)*21);
+          const x=point.x+right[0]*(57+j%3*4),z=point.z+right[2]*(57+j%3*4);
+          if(Math.hypot(mean.x-x,mean.z-z)>=.04)continue;
+          seen.add(j);
+          for(let k=0;k<5;k++) assert.ok(p.getY(i+k)<ground(p.getX(i+k),p.getZ(i+k))-1.6);
+          const crest=Math.max(...Array.from({length:5},(_,k)=>p.getY(i+10+k)))-ground(x,z);
+          assert.ok(crest>5&&crest<16,'retain the open valley skyline');
+        }
+      }
+    }
+    assert.equal(seen.size,5,'fill the empty right slope, while leaving the air shortcut beyond the crest unchanged');
+  }finally{for(const g of tiles.values())g.dispose();}
 });

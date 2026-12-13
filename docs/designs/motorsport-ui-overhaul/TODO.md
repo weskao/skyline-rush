@@ -539,3 +539,73 @@ Source owners / review entry points: CloudSavePanel.vue / ConfirmDialog.vue / sh
 
 - [x] Use the existing shared speedometer element for the common cyan-to-amber face, dark housing and centered italic readout across racing and tutorial variants. Keep the viewport-specific dock and separate HUD controls.
 - [x] Keep real speed, 24 active segments, one driven needle and the actual BOOST/NITRO/effects logic. Verify the common face and touch clearance across desktop and mobile, including a simulated fold.
+
+
+## 18-02b — Garage / Trial Shop 品牌保留及素材前置 gate（2026-12-13）
+
+Owner requirement: preserve the original Skyline Rush game name, approved logo color and existing illustrated icons; layout may change substantially for usability. The [visual contract](visual-overhaul-preview.html#garage-brand-asset-contract) takes precedence over generated concept artwork. This follow-up does not change any previous completion count or release gate.
+
+- [x] Document the source-of-truth brand: [wordmark preview](brand-wordmark-preview.html), `src/BrandWordmark.vue`, `src/brand-art.ts`, existing `public/feature-assets/brand/skyline-rush-{wide,stacked}.svg`; silver SKYLINE, warm orange RUSH, unchanged emblem/proportions. Preserve existing orange/cyan identity. Existing official SVG wordmark may be reused unchanged; no new SVG illustrations/icons.
+- [x] Document initial verified asset paths and show existing raster examples in the HTML: `public/feature-assets/collectible-ui/`, `src/collectible-icons.ts`, `public/feature-assets/wave3-demo/raster/` via `src/wave3-demo-art.ts`, existing badge/rarity WebPs in `public/feature-assets/garage-vfx-skins/redrawn-badges/`, and the candidate archive `color-icon-art/`.
+- [ ] **BLOCKING — full icon inventory before UI implementation.** Map every actual tab, category, camera, state, mission, purchase/preview/claim, filter and collection consumer against existing runtime assets and approved art. Record semantic ID, path, 1× size, reuse/alias/missing/N/A, ownership and review. Check source assets and the existing 101-candidate audit (18-07); prefer exact original artwork. Do not assume new assets are needed merely because a concept image shows different artwork.
+- [ ] **BLOCKING — one coordinated generation batch for all confirmed gaps.** Use GPT ImageGen (requested GPT Image 2.6; record actual version if exposed), with the existing game icon art as visual reference. Match original vivid color, silhouette, 3D material, perspective, lighting and complete glow; no SVG, emoji, generic icon packs or hand-coded image replacements. Produce separate native 3× transparent PNG masters and separate WebP files. No upscaling, baked labels or cropped alpha. If inventory finds zero missing icons, record evidence and mark N/A rather than generating duplicates.
+- [ ] **BLOCKING — asset review/manifest.** Retain native originals in `docs/designs/3x-asset-library/`, optimized runtime derivatives in the established public asset path; record provenance, dimensions, alpha margins and mapping. Inspect a contact sheet alongside approved original icons at 1× and 3× on light/dark backgrounds. Apply `.claude/rules/raster-artwork.md` (including 20px safety margin for 216px store icons). No runtime integration before all confirmed gaps pass review.
+- [ ] Update/review each independent concept PNG for brand fidelity before treating it as implementation guidance; retain layout ideas only when generated words, logo, vehicle geometry, prices or functionality differ from source. Use existing wordmark and icons in the HTML/actual UI. Store independent raster images with relative links and manifest; no external game artwork copied into runtime. Previous conversation-generated files are not verified as committed in this branch.
+- [ ] Implement shared responsive layout for all six actual tabs after asset gate: 320/360/390/430 portrait, 667×375/844×390/932×430 landscape, 768×1024/820×1180/1024×768/1180×820 tablet, 1280×720/1440×900/1920×1080/2560×1080 desktop; folded cover, unfolded continuous and segmented foldable panes (vertical/horizontal hinges). Preserve selections, focus, scroll and preview during resize/rotation/fold. No clipping or overlap with safe-area/hinge; touch controls ≥44 CSS px; real catalog, demo-only currency, unlock/ledger and cosmetic-only behavior unchanged.
+- [ ] TDD: extend existing garage browser and framing guards; verify actual artwork decode, natural dimensions, alpha and frame bounds, visible labels, keyboard/touch, reduced-motion/forced-colors, fallback, both locales, all selectable vehicles and all six tabs. Capture actual before/after screenshots, distinguish simulated foldable viewport from physical-device evidence, and obtain exact-HEAD CI and owner visual acceptance before release.
+
+
+### 18-02b 交接補充 — per-tab UX and evidence
+
+Reference: [Garage implementation handoff](visual-overhaul-preview.html#garage-implementation-handoff). These are additional acceptance criteria, not a claim that implementation or art production is complete.
+
+- [x] Document per-tab UX priorities, source precedence, responsive layout strategy and independent raster concept-file delivery in the HTML.
+- [ ] **Design delivery:** commit each original overview and individual tab/device concept raster as a separate file with stable relative HTML links, readable captions, full-size viewing and a manifest (dimensions, provenance, model version if verified, review status). Check that all referenced files exist and decode; label older or brand-inaccurate images as non-authoritative, and do not crop a composite board to pretend it is a standalone generation.
+- [ ] **UX acceptance:** validate every actual tab across the existing device matrix, including short landscape and folded/unfolded panes; no hover-only actions, obscured focus, inaccessible confirmation or unintended purchase on selection. Keep preview distinct from ownership/equip and preserve real balances, cancellation, insufficient funds, existing per-car rim semantics and the demo-only ledger.
+- [ ] **Source fidelity:** compare actual car models, logos, approved icons and catalog data against the implementation; reject invented stats, payment/renewal features, mission categories and other unsupported concept content. Review actual before/after captures using the same car, view and state, and record test evidence per tab/device, distinguishing physical tests from simulation. Preserve prior checks and release gates.
+
+
+### 18-02b — Image delivery paths and post-generation review
+
+Target branch: `feature/garage-brand-consistent-overhaul` (base: develop). See [HTML delivery path contract](visual-overhaul-preview.html#garage-art-delivery-paths). These are planned output locations, not evidence of existing files.
+
+Repository-relative root: `docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/`.
+
+| Relative to artwork root | Required output | Baseline count |
+| --- | --- | ---: |
+| `overview/` | `garage-overview.webp`, `responsive-overview.webp`, `component-system.webp`, `brand-color-system.webp`, `product-card-states.webp`, `navigation-preview-controls.webp` | 6 |
+| `desktop/` | 桌機 16:9; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `ultrawide/` | 桌機 21:9; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `mobile-portrait/` | 手機直向; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `mobile-landscape/` | 手機橫向; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `tablet-portrait/` | 平板直向; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `tablet-landscape/` | 平板橫向; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `foldable-folded/` | 摺疊外屏; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `foldable-unfolded/` | 摺疊展開; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `foldable-segmented/` | 半摺疊雙窗格; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `shop-categories/` | `all.webp`, `thrusters.webp`, `airflow.webp`, `nitro-trails.webp`, `launch-flares.webp`, `drift-trails.webp`, `wheel-rims.webp` | 7 |
+| `interaction-states/` | Additional state images, when needed | Additional |
+| `icon-review/contact-sheet.webp` | Existing/new icon comparison, if new icons required | Additional |
+| `manifest.json` | Actual paths, format, dimensions, CSS size, provenance, model version if verified, reference assets, alpha bounds if applicable, SHA-256, review state | — |
+| `icon-inventory.json` | Complete existing/reused/alias/missing/N/A consumer mapping | — |
+
+Baseline: **67 independently generated WebP concept images**, plus confirmed missing icons and necessary additional state/fold-direction images. All nine device folders contain the same six tab filenames; the segmented fold baseline identifies hinge direction and additional direction images are separate. Filenames are delivery conventions, not new runtime category IDs. Save native 3× icon PNG masters in the relevant `docs/designs/3x-asset-library/` source subdirectory and approved transparent WebP icons in the relevant existing `public/feature-assets/` runtime subdirectory; record exact paths in manifest. No newly created SVG; preserve the existing official logo unchanged.
+
+- [x] Document exact output folders, baseline filenames, relative HTML path convention and post-generation review in both documents.
+- [ ] Generate and commit all baseline WebP files to this feature branch; preserve separate images, not crops of an overview or renamed PNGs.
+- [ ] Complete icon inventory and generate only confirmed gaps; commit masters, WebP derivatives and contact sheet where applicable.
+- [ ] Write populated manifests with actual verified paths and file metadata, not placeholder success entries.
+- [ ] Update HTML gallery using `concept-art/garage-brand-consistent-overhaul/<folder>/<name>.webp` relative paths, captions, alt text, full-size links and per-image design guidance after files exist.
+- [ ] **Owner-triggered review after generation:** inspect actual branch head, reconcile expected vs. delivered filenames/counts, verify WebP magic/decoding, dimensions, alpha, SHA-256, relative links, independent content, original logo/orange-cyan identity, approved icon reuse, tab/device/category coverage and data/UX fidelity. Report missing or rejected assets, corrections and verified progress before approving art gate. Separate from later real-game browser and physical-device QA.
+
+
+<!-- garage-concept-checkpoint:begin -->
+### 車庫概念圖交付紀錄（獨立審查未完成）
+
+- 已封裝 1 / 67；[66 個待補或待重做項目](concept-art/garage-brand-consistent-overhaul/manifest.json)。
+- 已封裝 WebP 通過識別、解碼、尺寸、原圖唯一性與連結驗證。原始 PNG 未裁切、未放大，保留在設計素材庫。
+- [圖示盤點](concept-art/garage-brand-consistent-overhaul/icon-inventory.json)：128 個既有素材已解碼，0 個確認缺項。
+- 所有概念圖仍待獨立審查：車款、商品、字詞、裝置比例及未被虛構的功能；遊戲 UI 實作未開始。
+- desktop/：1 張。
+
+<!-- garage-concept-checkpoint:end -->

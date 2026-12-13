@@ -1,8 +1,9 @@
 """Verify the portable Alpine scene and its authored off-road railway."""
 from pathlib import Path
+from runpy import run_path
 
 import bpy
-from mathutils import kdtree
+from mathutils import Vector, kdtree
 
 here = Path(__file__).resolve().parent
 bpy.ops.wm.open_mainfile(filepath=str(here / "alpine-route-layout.blend"))
@@ -30,9 +31,48 @@ assert len(train) == 3 and len({car.data for car in train}) == 1
 assert {car["race_station_m"] for car in train} == {3908,3924,3940}
 assert all("AtlasColor" in car.data.color_attributes for car in train)
 roofs = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-hut-roofs.blend"]
-previous = [obj for obj in parts if obj not in slopes and obj not in train and obj not in roofs]
+
+def verify_linked_props(archive, builder, part_key, count):
+    objects = [obj for obj in parts if obj.get("source_file") == archive]
+    tool = run_path(str(Path(__file__).with_name(builder)))
+    data = tool["extract"]()
+    assert len(objects) == len(data["rows"]) == count and len({obj.data for obj in objects}) == 2
+    rows = {(row["station"],row["side"],row["i"]):row for row in data["rows"]}
+    assert {(obj["race_station_m"],obj["road_side"],obj[part_key]) for obj in objects} == rows.keys()
+    for obj in objects:
+        row = rows[(obj["race_station_m"],obj["road_side"],obj[part_key])]
+        expected = tool["matrix_for"](row["m"])
+        assert max(abs(a-b) for p,q in zip(obj.matrix_world,expected) for a,b in zip(p,q)) < .001
+        shape = data["parts"][row["role"]]
+        assert len(obj.data.vertices)*3 == len(shape["p"])
+        for i,v in enumerate(obj.data.vertices):
+            x,y,z = shape["p"][3*i:3*i+3]
+            assert max(abs(a-b) for a,b in zip(v.co,(x,-z,y))) < .00001
+        assert all(tuple(f.vertices)==tuple(shape["f"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
+        assert max(abs(a-b) for a,b in zip(obj.data.materials[0].diffuse_color[:3],shape["color"])) < .00001
+    return objects
+
+rocks = verify_linked_props("alpine-runtime-uphill-rocks.blend","build-runtime-uphill-rocks.py","rock_part",116)
+pines = verify_linked_props("alpine-runtime-pine-footings.blend","build-runtime-pine-footings.py","pine_part",444)
+previous = [obj for obj in parts if obj not in slopes and obj not in train and obj not in roofs and obj not in rocks and obj not in pines]
 assert len(previous) == 298 and len({obj.data for obj in previous}) == 112
 assert len(slopes) == 176 and len({obj.data for obj in slopes}) == 176
+runtime_slopes = run_path(str(here/"build-runtime-slope-banks.py"))["extract"]()
+by_label = {obj.name: obj for obj in slopes}
+for record in runtime_slopes:
+    label = f"Slope {'L' if record['side'] == 0 else 'R'} · {record['station']:05d} m"
+    obj = by_label[label]
+    colors = obj.data.color_attributes["AtlasColor"].data
+    mask = obj.data.attributes["AtlasAlpineSlope"].data
+    assert len(colors) == len(mask) == len(obj.data.vertices) == len(record["vertices"]) // 3
+    for i, vertex in enumerate(obj.data.vertices):
+        x,y,z = record["vertices"][i*3:i*3+3]
+        assert (obj.matrix_world @ vertex.co - Vector((x,-z,y))).length < .004
+        assert max(abs(p-q) for p,q in zip(colors[i].color[:3],record["colors"][i*3:i*3+3])) < 1e-6, (label, i, tuple(colors[i].color[:3]), record["colors"][i*3:i*3+3])
+        assert abs(mask[i].value-record["mask"][i]) < 1e-6
+    assert [list(face.vertices) for face in obj.data.polygons] == record["faces"]
+print("Verified exact vertex colors, geometry and rock masks in 176 editable Alpine slope banks.")
+
 for side in ("L","R"):
     side_banks = sorted((obj for obj in slopes if obj.name.startswith(f"Slope {side} · ")),
                         key=lambda obj: obj["race_station_m"])
@@ -92,11 +132,10 @@ for obj in cables:
         point.z = 0
         assert index.find(point)[2] > 16, (obj.name, tuple(point))
 assert not bpy.data.libraries
-from runpy import run_path
 roof_tool=run_path(str(Path(__file__).with_name("build-runtime-hut-roofs.py")))
 roof_data=roof_tool["extract"]()
 rows=sorted(roof_data["rows"],key=lambda row:(row["s"],row["side"]))
-assert len(roofs)==len(rows)==131 and len({obj.data for obj in roofs})==1
+assert len(roofs)==len(rows)==120 and len({obj.data for obj in roofs})==1
 for o,row in zip(sorted(roofs,key=lambda obj:(obj["race_station_m"],obj["road_side"])),rows,strict=True):
     assert abs(o["race_station_m"]-row["s"])<.001 and o["road_side"]==row["side"]
     expected=roof_tool["matrix_for"](row["m"])
@@ -107,4 +146,4 @@ for i,vertex in enumerate(mesh.vertices):
     x,y,z=roof_data["p"][3*i:3*i+3]
     assert max(abs(a-b) for a,b in zip(vertex.co,(x,-z,y)))<.00001
 assert not bpy.data.libraries
-print("608 Alpine placements, including 131 runtime-accurate slate gables; route and flight guide unchanged.")
+print(f"{len(parts)} Alpine placements, including {len(roofs)} slate gables, {len(rocks)} granite parts, and {len(pines)} pine parts; route and flight guide unchanged.")

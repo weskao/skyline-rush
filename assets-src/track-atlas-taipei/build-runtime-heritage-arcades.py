@@ -1,4 +1,4 @@
-"""Mirror the two historic street frontages from Taipei's finite race renderer."""
+"""Mirror the historic street frontages from Taipei's finite race renderer."""
 import json
 from pathlib import Path
 from subprocess import run
@@ -12,7 +12,7 @@ import { createSceneryKit,terrainHeight } from './src/world-tour-scenery.js';
 const kit=createSceneryKit(),rows=[];
 try{
   const g=kit.build('taipei','heritage-arcade').children[0].geometry;
-  for(let chunk=8;chunk<=22;chunk++)for(const i of detailPlan('taipei',chunk,'high',true,true)){
+  for(let chunk=8;chunk<=37;chunk++)for(const i of detailPlan('taipei',chunk,'high',true,true)){
     if(i.kind!=='heritage-arcade')continue;
     const group=kit.build('taipei',i.kind,i.size);
     kit.place(group,'taipei',i.distance,i.side*i.offset,terrainHeight('taipei',i.distance,i.side,i.offset),true);

@@ -225,12 +225,13 @@ Feature triggers (`src/cinematic-locations.ts`) are placed on the same film mill
 ![06 Tokyo Night](./06-tokyo-night.png)
 
 - **Purpose:** Establish Tokyo and the Tower approach.
-- **Eye and aim:** High rear shoulder; look along the road to the Tower.
-- **Trajectory and lens:** Continue the rise and pull back. Vertical FOV: 55–57.
+- **Eye and aim:** High rear shoulder, aimed between the Tower (left of the road) and the line train crossing on the viaduct ahead-right, about 35° apart.
+- **Trajectory and lens:** Continue the rise and pull back. Vertical FOV: 55–57; narrow frames and folded panes widen it to keep at least 44° across, so both landmarks stay in view.
 - **Live framing:** A rear shoulder camera leads into the real station corridor instead of facing across the road; compact and folded screens keep the car inside the active view.
 - **Timing:** 6.70 s cue, 1.20 s duration. Quick ease-out.
 - **Lighting and grade:** Cyan rails, localized magenta. Minor streaks in peripheral pixels.
 - **Audio:** Gear rise + street ambience.
+- **World beat (open):** The Tokyo trains run on the film's own scene clock (`openingSceneTime`, `src/cinematic-world-beats.ts`): one film millisecond is one scene millisecond, the track's own seed, no jump between shots. No authored camera here sees a Tokyo rail line (the only line streamed is left of the curving road, off screen in every layout), so a train passing in frame still needs an owner decision on the wide's aim or the beat's place.
 - **Entry and exit:** Continuous from the launch → drift beat, under the light dip.
 - **Integration owner:** opening director and existing World camera.
 
@@ -261,6 +262,7 @@ Feature triggers (`src/cinematic-locations.ts`) are placed on the same film mill
 - **Timing:** 9.15 s cue, 1.20 s duration. Ease-in-out.
 - **Lighting and grade:** Warm exhaust flames; neutral road edges. Light trails away from vehicle.
 - **Audio:** Nitro ramp + wind tail.
+- **World beat:** A real rival (its own model and paint, rival 0 of the rehearsal race) runs 13.4 m ahead in the outer-left lane at 50 m/s from the drift's first frame (`overtakenRival`); the player passes it about 0.35 s into the NITRO shot, at least 2.7 m apart laterally and clear of every solid prop and the deck train. Home gets its showcase rival back.
 - **Entry and exit:** Continuous from the drift → continuous into BOOST.
 - **Integration owner:** opening director and existing World camera.
 
@@ -273,6 +275,7 @@ No storyboard keyframe: this beat was added to the live film.
 - **Eye and aim:** From the chase down to the low rear quarter, where the boost jets burn.
 - **Trajectory and lens:** Drop and tighten on the hit. Vertical FOV: 58–46.
 - **Impact:** Boost hit 0.40 s into the shot: second impulse, a 6-degree FOV punch, on the frame the blue-white jets fire.
+- **Pickup:** A road tank lies in the car's lane through the NITRO chase. The car takes it 0.20 s into the shot, just before the BOOST hit, with the race's own model, absorb and collect burst. It is staged on the film's own road (`pickup` in the shot table): no reward, no race item.
 - **Timing:** 10.35 s cue, 1.25 s duration. Ease-in-out.
 - **Lighting and grade:** Blue-white jets against the warm NITRO trail of the previous beat.
 - **Audio:** Launch accent.
@@ -304,6 +307,7 @@ No storyboard keyframe: this beat was added to the live film.
 - **Eye and aim:** Aerial crane above shoreline; aim over road to horizon.
 - **Trajectory and lens:** Rise to the long shoreline view, then descend with the car. Vertical FOV: 54–57–47.
 - **Impact:** Touchdown 1.75 s into the shot: a short, sharp landing shake.
+- **Landing dust:** On the same frame the race's own landing-dust burst rises where the wheels meet the road, once. The film stages the touchdown on its own road; a real race still raises dust only while racing.
 - **Timing:** 13.10 s cue, 2.10 s duration. Ease-in-out.
 - **Lighting and grade:** Sun behind coastal thin cloud. Mild haze for depth.
 - **Audio:** Wind and musical held note.
@@ -409,6 +413,14 @@ rather than copy either game's footage or presentation timing.
   lane, craning down to 6.3 m; 57°→54°. It is also the frame that warms the grid, so
   the loading screen and every restart open on it. On a fold it is composed inside
   the scene pane, from further back, so the player's car never sits under the hinge.
+- **Departure (START on Home only):** the first 0.90 s (`departFromHomeMs`) open on the
+  camera Home presented, held relative to the car, which now stands on the grid: a match
+  cut on the car. The camera then cranes about the car (yaw the short way, pitch and
+  distance) into the aerial, while Home's lens (FOV, off-axis shift, fold crop) eases into
+  the film's. From 0.90 s on, every frame is the authored shot. Same timeline, no added
+  delay. A restart, Race again or a skipped prelude opens on the aerial as before
+  (`src/cinematic-departure.ts`, `tests/cinematic-departure.test.js`,
+  `tests/race-departure-browser.spec.js`).
 - **Timing:** 0.00 s cue, 1.05 s duration. Ease-in-out.
 - **Lighting and grade:** Selected track lighting. Reuse warmed environment; no blank frame.
 - **Audio:** Ambience bridge.
@@ -525,6 +537,48 @@ rather than copy either game's footage or presentation timing.
 - **Entry and exit:** Return, Replay and Garage remain independent actions.
 - **Integration owner:** Home arrival controller and World showcase camera.
 - **Implemented:** `home` move (0.45 s, ease-out). It starts from whatever camera was presented on the previous frame, including the finish camera held behind Results. It blends yaw on the shortest arc about the car, so body and road direction match on arrival, and settles on the live Home rig. Reduced Motion, Comfort and VFX Off change immediately.
+
+## Acquisition paint premiere
+
+A newly acquired paint plays in the shared reveal (`presentAcquisition`) on the player's equipped
+car, before the hero framing of the car premiere. The shot table is `paintShots` in
+`src/acquisition-car-camera.ts`. Each pose is yaw, pitch, bounds fill, longitudinal focus and
+vertical FOV relative to the car, plus the key light's azimuth about the car (radians from the
+nose; π is straight behind it). One continuous smoothstep camera, no cuts. The existing short light
+dip marks each beat. No keyframe PNG: the table was tuned on real WebGL captures of the reveal,
+because Crucible was not available. `revealLoadout` (`src/acquisition-stage-loadout.ts`) puts the
+paint on the stage's own copy of the model, so nothing equipped is ever written. Skip, finish, a
+failed model and a lost context therefore have nothing to restore. Reduced Motion, Comfort,
+VFX Off and Low show the paint card unchanged. Guards: `tests/acquisition-paint-premiere.test.js`,
+`tests/acquisition-paint-premiere-browser.spec.js`; captures:
+`tests/acquisition-paint-premiere-capture-browser.spec.js` (`CAPTURE_PAINT=1`).
+
+### P1 Flake
+
+- **Purpose:** Read the colour and its metallic flake up close.
+- **Eye and aim:** Low on the rear-quarter flank, cropped into the body (fill 1.6 → 1.4), looking
+  forward along the panel.
+- **Trajectory and lens:** Slides forward along the flank. Vertical FOV 24 → 26.
+- **Timing:** 0.00–1.70 s.
+- **Lighting:** The key starts behind the car (2.7 rad) and sweeps to the side (1.6 rad), so the
+  highlight runs along the panel.
+
+### P2 Clearcoat
+
+- **Purpose:** Show the clearcoat reflection across the whole silhouette.
+- **Eye and aim:** Near-level profile (pitch .05), the whole car in frame with the nose clear of the pane edge (fill .86).
+- **Trajectory and lens:** Continues from P1 to the side. Vertical FOV 30.
+- **Timing:** 1.70–3.30 s.
+- **Lighting:** The key keeps sweeping towards the nose (1.6 → .7 rad); the reflection travels
+  from tail to front.
+
+### P3 Hero
+
+- **Purpose:** Hand over to the reveal copy on the same framing as the car premiere.
+- **Eye and aim, lens:** Equal to the car premiere's hero pose on every axis.
+- **Timing:** 3.30 s, settling at 4.50 s; still from 5.20 s.
+- **Lighting:** The car premiere's studio key (atan2(3, 5)). The copy is hidden in P1 and P2 and
+  returns here.
 
 ## Runtime and acceptance contracts
 

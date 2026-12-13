@@ -14,15 +14,19 @@ for (const [width, height] of [[320, 568], [743, 340], [1024, 768], [1440, 900]]
       await page.locator('#tutorial-skip-step').click();
       await expect(page.locator('#tutorial-coach')).toHaveAttribute('data-step', step);
     }
-    const cue = page.locator('#tutorial-cue');
-    await expect(cue.locator('kbd')).toHaveText('Shift', { timeout: ciTimeout(20000) });
-    const fit = await cue.evaluate(el => {
-      const key = el.querySelector('kbd'), range = document.createRange();
+    // Both the approaching and timed BOOST cues say Shift, but Vue replaces the toast between them.
+    // Find and measure one live mounted cue in the same tick so a detached chip cannot report zero lines.
+    const fit = await page.waitForFunction(() => {
+      const cue = document.querySelector('#tutorial-cue[data-cue="tutorial.cue.boostGo"]');
+      const key = cue?.querySelector('kbd');
+      if (!key || key.textContent?.trim() !== 'Shift' || !key.clientWidth || !cue.clientWidth
+        || getComputedStyle(cue).visibility !== 'visible') return false;
+      const range = document.createRange();
       range.selectNodeContents(key);
       return { lines: range.getClientRects().length, keyFits: key.scrollWidth <= key.clientWidth,
-        cueFits: el.scrollWidth <= el.clientWidth };
-    });
-    expect(fit).toEqual({ lines: 1, keyFits: true, cueFits: true });
+        cueFits: cue.scrollWidth <= cue.clientWidth };
+    }, null, { timeout: ciTimeout(20000) });
+    expect(await fit.jsonValue()).toEqual({ lines: 1, keyFits: true, cueFits: true });
   });
 }
 

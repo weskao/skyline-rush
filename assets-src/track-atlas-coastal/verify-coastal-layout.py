@@ -23,7 +23,7 @@ landscape=[obj for obj in parts if obj not in lighthouse and obj not in (sea_arc
 assert sea_arch["race_station_m"]==5060 and len(sea_arch.data.polygons)==164
 arch_heights=[(sea_arch.matrix_world @ vertex.co).z for vertex in sea_arch.data.vertices]
 assert min(arch_heights)<-33 and 9<max(arch_heights)<45
-assert len(landscape) == 766 and len({obj.data for obj in landscape}) == 239
+assert len(landscape) == 799 and len({obj.data for obj in landscape}) == 272
 assert len(lighthouse)==66 and {obj["race_station_m"] for obj in lighthouse}=={1630}
 assert {obj["lift_m"] for obj in lighthouse}=={10.5}
 assert len({obj.data.materials[0] for obj in lighthouse})==5
@@ -49,8 +49,12 @@ nets = [obj for obj in banks if obj.get("inland_rockfall_net_stations")]
 assert len(nets)==4 and all("inland" in obj.name for obj in nets)
 assert {s for obj in nets for s in obj["inland_rockfall_net_stations"]}=={3132,3524,3932,4406}
 assert all(len(obj.data.polygons)-60==204 for obj in nets)
+ledges=[obj for obj in banks if obj.get("inland_windward_ledge_stations")]
+assert len(ledges) == 11 and all("inland" in obj.name and obj not in nets for obj in ledges)
+assert {s for obj in ledges for s in obj["inland_windward_ledge_stations"]} == {2970,3062,3310,3446,3652,3760,4035,4142,4265,4494,4599}
+assert all(len(obj.data.polygons)==120 and len(obj.data.vertices)==obj["base_bank_vertices"]+180 for obj in ledges)
 walls=[obj for obj in banks if obj.get("inland_retaining_wall_m")]
-assert {obj["inland_retaining_wall_m"] for obj in walls}=={4920,5040,6240,6360,6480}
+assert {obj["inland_retaining_wall_m"] for obj in walls}=={4920,5040,5520,5640,6240,6360,6480}
 assert all(len(obj.data.polygons)==200 for obj in walls)
 bank_stations = Counter(int(obj.name.split(" · ")[1].split()[0]) for obj in banks)
 assert bank_stations == Counter({station: 2 for station in range(0, 10560, 120)})
@@ -137,7 +141,18 @@ const slab=coastalSlipway(6240,6360,11,unpacked.children[1].geometry.attributes.
 const g=high.children[0].geometry, a=g.attributes;
 const n=slab.points.length, first=a.position.count-n/3;
 const indices=Array.from(g.index.array.slice(-slab.indices.length),i=>i-first);
-console.log(JSON.stringify({indices,p:Array.from(a.position.array.slice(-n)),c:Array.from(a.color.array.slice(-n))}));
+const windward={};
+for(let chunk=24;chunk<=39;chunk++){
+  const geo=kit.terrain('coastal',chunk,false,false,null,true,true).children[0].geometry;
+  const ledge=geo.userData.coastalWindwardLedges;
+  if(ledge)windward[ledge.stations[0]]={
+    p:Array.from(geo.attributes.position.array.slice(ledge.first*3)),
+    c:Array.from(geo.attributes.color.array.slice(ledge.first*3)),
+    i:Array.from(geo.index.array.slice(ledge.firstIndex),n=>n-ledge.first),
+  };
+  geo.dispose();
+}
+console.log(JSON.stringify({indices,p:Array.from(a.position.array.slice(-n)),c:Array.from(a.color.array.slice(-n)),windward}));
 kit.dispose();
 """
 record=json.loads(run(["node","--input-type=module","-e",runtime],cwd=here.parent.parent,
@@ -152,5 +167,46 @@ for i, (v, rgb) in enumerate(zip(slipway.data.vertices,colors,strict=True)):
     assert max(abs(a-b) for a,b in zip(rgb.color[:3],record["c"][i*3:i*3+3]))<1e-6
 assert all(tuple(f.vertices)==tuple(record["indices"][i*3:i*3+3])
            for i,f in enumerate(slipway.data.polygons))
+assert len(record["windward"]) == len(ledges)
+for obj in ledges:
+    station, = obj["inland_windward_ledge_stations"]
+    part = record["windward"][str(station)]
+    count=len(part["p"])//3
+    first=len(obj.data.vertices)-count
+    original_polygon_count = len(obj.data.polygons) - len(part["i"])//3
+    assert count==180 and first==obj["base_bank_vertices"] and original_polygon_count==60
+    color_layer = obj.data.color_attributes["AtlasColor"].data
+    for i in range(count):
+        point = obj.matrix_world @ obj.data.vertices[first+i].co
+        x,y,z = part["p"][3*i:3*i+3]
+        assert max(abs(a-b) for a,b in zip(point,(x,-z,y))) < .001
+        assert max(abs(a-b) for a,b in zip(color_layer[first+i].color[:3],part["c"][3*i:3*i+3]))<1e-6
+    for i,face in enumerate(obj.data.polygons[original_polygon_count:]):
+        assert tuple(v-first for v in face.vertices)==tuple(part["i"][3*i:3*i+3])
+bay = [obj for obj in parts if obj.get("source_file") == "coastal-runtime-bay-bluff.blend"]
+bay.sort(key=lambda obj: obj["offshore_bluff_station_m"])
+source = run_path(str(here / "build-runtime-tidal-bluff.py"))["extract"](True)
+assert len(bay) == len(source) == 33
+assert [obj["offshore_bluff_station_m"] for obj in bay] == list(range(6600, 10560, 120))
+assert sum(len(obj.data.polygons) for obj in bay) == 1320
+for obj, section in zip(bay, source, strict=True):
+    lip = by_station_side[obj["offshore_bluff_station_m"], "seaward"]
+    ink = obj.data.color_attributes["AtlasColor"].data
+    assert len(obj.data.vertices) == len(ink) == 33
+    for i, vertex in enumerate(obj.data.vertices):
+        current = obj.matrix_world @ vertex.co
+        x,y,z = section["position"][3*i:3*i+3]
+        assert max(abs(a-b) for a,b in zip(current,(x,-z,y))) < .001
+        assert max(abs(a-b) for a,b in zip(ink[i].color[:3],section["color"][3*i:3*i+3])) < 1e-6
+        if i%3==0:
+            top = lip.matrix_world @ lip.data.vertices[i//3*4+3].co
+            assert (top-current).length < .001
+    assert all(tuple(f.vertices)==tuple(section["triangles"][i]) for i,f in enumerate(obj.data.polygons))
+for a,b in zip(bay,bay[1:]):
+    for k in range(3):
+        end = a.matrix_world @ a.data.vertices[-3+k].co
+        start = b.matrix_world @ b.data.vertices[k].co
+        assert (end-start).length < .001
+assert all(min((obj.matrix_world @ v.co).z for v in obj.data.vertices)<-33 for obj in bay[2:-2])
 assert not bpy.data.libraries
-print("766 landscape placements, 239 editable meshes, 66 keeper compound parts, 54 dune clusters, 29 bay verge markers, 1 matched coastal slipway")
+print("799 landscape placements, 272 editable meshes and 33 sheltered bay rock-foot segments, 66 keeper compound parts, 54 dune clusters, 29 bay verge markers, 1 matched coastal slipway, 10 editable windward ledge sites")

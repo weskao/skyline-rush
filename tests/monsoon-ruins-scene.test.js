@@ -218,15 +218,21 @@ test('rain/fern animation respects reduced motion and all scene-owned resources 
   chunk.update(3, false);
   assert.notEqual(dropArray[1], before);
   assert.ok(rain.visible);
-  // Twelve ferns per chunk are one instanced draw; each keeps its own sway phase.
+  // This detailed roadside chunk shares twenty ferns in one draw, with independent sway.
   assert.ok(fern.isInstancedMesh, 'ferns share one draw');
-  assert.equal(fern.count, 12);
-  const matrix = new THREE.Matrix4(), euler = new THREE.Euler();
-  const swayOf = i => { fern.getMatrixAt(i, matrix); return euler.setFromRotationMatrix(matrix).z; };
-  for (let i = 0; i < 12; i++) assert.ok(Math.abs(swayOf(i) - .12 * Math.sin(3 * .7 + i)) < 1e-6, `fern ${i} sway`);
+  assert.equal(fern.count, 20);
+  const matrix = new THREE.Matrix4(), rotation = new THREE.Matrix4();
+  // Extract rotation first: the rest forms are not scaled uniformly.
+  const swayOf = i => {
+    fern.getMatrixAt(i, matrix);
+    const {elements}=rotation.extractRotation(matrix);
+    // Yaw * roll keeps the y row in sin/cos without the Euler ambiguity.
+    return Math.atan2(elements[1],elements[5]);
+  };
+  for (let i = 0; i < fern.count; i++) assert.ok(Math.abs(swayOf(i) - .12 * Math.sin(3 * .7 + i)) < 1e-6, `fern ${i} sway`);
   chunk.update(8, true);
   assert.equal(rain.visible, false);
-  for (let i = 0; i < 12; i++) assert.equal(Math.abs(swayOf(i)), 0, `fern ${i} still under reduced motion`);
+  for (let i = 0; i < fern.count; i++) assert.equal(Math.abs(swayOf(i)), 0, `fern ${i} still under reduced motion`);
   const mesh = find(chunk.group, 'monsoon-course-mud-road');
   let disposed = 0;
   mesh.geometry.addEventListener('dispose', () => disposed++);

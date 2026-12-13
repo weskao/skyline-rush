@@ -2,7 +2,7 @@ import type { MeshStandardMaterial } from 'three';
 
 /** A readable road edge and bitumen finish in the existing opaque deck pass. */
 export function applySkyfallRoadFinish(material: MeshStandardMaterial, isFlightDeck: boolean) {
-  material.customProgramCacheKey = () => 'skyfall-road-finish-v2';
+  material.customProgramCacheKey = () => 'skyfall-road-finish-v3';
   material.onBeforeCompile = shader => {
     shader.uniforms.skyfallFlightDeck = { value: isFlightDeck ? 1 : 0 };
     shader.vertexShader = 'varying vec2 skyfallRoadUv;\n' + shader.vertexShader.replace(
@@ -23,7 +23,7 @@ export function applySkyfallRoadFinish(material: MeshStandardMaterial, isFlightD
         float aggregate = grit * (1.0 - smoothstep(.42, 1.22, gritSize));
         float joints = abs(fract(along * .56 + .5) - .5);
         float panelBreak = (1.0 - smoothstep(.009, .038, joints)) * nearDetail;
-        vec3 pavement = diffuseColor.rgb * mix(.43, .64, skyfallFlightDeck)
+        vec3 pavement = diffuseColor.rgb * mix(.36, .64, skyfallFlightDeck)
           * (1.0 + aggregate * .090 - panelBreak * mix(.056, .26, skyfallFlightDeck));
         pavement = mix(pavement, diffuseColor.rgb * .73, sideStrip * .64);
         vec3 edgePaint = mix(vec3(.48, .46, .37), vec3(.21, .62, .69), skyfallFlightDeck);
@@ -40,6 +40,23 @@ export function applySkyfallRoadFinish(material: MeshStandardMaterial, isFlightD
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, .43, wetStripe * .86);
         roughnessFactor = mix(roughnessFactor, .68, max(lane, centrePaint));
+      `)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        // Skylight reflected off patchy wet shoulders. Longitudinal UVs are
+        // continuous across chunks, and every undersampled narrow band fades.
+        vec3 skyfallWetView = normalize(vViewPosition);
+        float skyReflectedGrazing = pow(clamp(1.0 - abs(dot(normal, skyfallWetView)), 0.0, 1.0), 3.0);
+        float skyfallWetShoulder = smoothstep(.33, .9, shoulder) * (1.0 - sideStrip)
+          * (1.0 - max(lane, centrePaint));
+        float skyfallWetStreak = .5 + .5 * sin(skyfallRoadUv.x * 88.0 + 1.06 * sin(along * .42));
+        float skyfallWetAA = 1.0 - smoothstep(.30, 1.20, fwidth(skyfallRoadUv.x) * 88.0);
+        float skyfallWetPatch = .48 + .28 * sin(along * .86 + shoulder * 5.1)
+          + .17 * sin(along * 1.77 - shoulder * 7.5);
+        float skyfallWetPattern = .12 + smoothstep(.27, .76, skyfallWetPatch)
+          * mix(.21, smoothstep(.35, .95, skyfallWetStreak), skyfallWetAA);
+        float skyfallSkySheen = skyfallWetShoulder * (1.0 - skyfallFlightDeck)
+          * skyReflectedGrazing * skyfallWetPattern * .26;
+        reflectedLight.indirectSpecular += vec3(.49,.69,.86) * skyfallSkySheen;
       `);
   };
 }

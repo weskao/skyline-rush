@@ -19,5 +19,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("06 · Continuous docking runway rails", "cosmic-runtime-docking-rails.blend"),
         ("07 · Elevated open-deck curbs", "cosmic-runtime-open-curbs.blend"),
         ("08 · Flight guide marks", "cosmic-runtime-flight-guides.blend"),
+        ("09 · Exterior ring platform", "cosmic-runtime-gantry-platform.blend"),
     ],
 })

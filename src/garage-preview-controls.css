@@ -9,6 +9,25 @@
 
 #garage-screen[data-page="home"] .garage-preview { min-height: 0; }
 
+/* A fixed canopy is a model detail, not another switch. Keep the hint off the toolbar. */
+#garage-screen .garage-door-availability {
+  position: absolute;
+  inset: 8px 8px auto auto;
+  z-index: 2;
+  max-inline-size: calc(100% - 76px);
+  margin: 0;
+  pointer-events: none;
+  font-size: 11px;
+  line-height: 1.35;
+}
+#garage-screen .garage-door-availability:not(:empty) {
+  padding: 4px 8px;
+  border: 1px solid #526978;
+  border-radius: 6px;
+  background: #0a1827;
+  color: #dce9f3;
+}
+
 #garage-screen .garage-mode-controls {
   display: flex;
   flex-wrap: wrap;

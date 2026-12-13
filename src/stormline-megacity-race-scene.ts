@@ -7,6 +7,7 @@ import { createStormlineDistantLightning, stormlineLightningEnvelope } from './c
 import { createStormlineFloodway } from './courses/stormline-floodway.ts';
 import { addStormlineShortcutSoffit } from './courses/stormline-shortcut-soffit.ts';
 import { addStormlineRunoutRails } from './courses/stormline-runout-rails.ts';
+import { createStormlineTerminalSkyline } from './courses/stormline-terminal-skyline.ts';
 import { createStormlineChunk } from './courses/stormline-scenery.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { DECK_DEPTH } from './road-falls.ts';
@@ -21,6 +22,7 @@ const CHUNK = 300, VIEW_RADIUS = 1500, BEHIND = 300;
 /** Deck top = corridor floor (altitude - tolerance), the slab the simulation treats as solid (`stepDeck`). */
 function deckGeometry(from: number, to: number, x: number, top: number, closedEnds: boolean): THREE.BufferGeometry {
   const positions: number[] = [], indices: number[] = [], uv: number[] = [], rows = Math.max(1, Math.ceil((to - from) / 6));
+  const across: number[] = [];
   const corners = [[-1, 0], [1, 0], [1, -DECK_DEPTH], [-1, -DECK_DEPTH]] as const;
   corners.forEach(([side, drop], k) => {
     const [nextSide, nextDrop] = corners[(k + 1) % corners.length], first = positions.length / 3;
@@ -30,6 +32,7 @@ function deckGeometry(from: number, to: number, x: number, top: number, closedEn
       for (const [j, [o, lift]] of ends.entries()) {
         positions.push(f.point.x + f.right[0] * o + f.up[0] * lift, f.point.y + f.right[1] * o + f.up[1] * lift, f.point.z + f.right[2] * o + f.up[2] * lift);
         uv.push(station, k === 0 ? 4 : k === 2 ? j * 2 - 1 : 2 + j);
+        across.push(k === 0 ? j * 255 : 0);
       }
     }
     for (let i = 0; i < rows; i++) { const p = first + i * 2; indices.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); }
@@ -45,6 +48,7 @@ function deckGeometry(from: number, to: number, x: number, top: number, closedEn
           f.point.y + f.right[1] * offset + f.up[1] * lift,
           f.point.z + f.right[2] * offset + f.up[2] * lift);
         uv.push(station, drop === 0 ? 6 : 5);
+        across.push(0);
       }
       const faces = end === 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
       for (const vertex of faces) indices.push(first + vertex);
@@ -53,6 +57,7 @@ function deckGeometry(from: number, to: number, x: number, top: number, closedEn
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('stormlineDeckAcross', new THREE.Uint8BufferAttribute(across, 1, true));
   g.setIndex(indices); g.computeVertexNormals(); g.computeBoundingSphere();
   return g;
 }
@@ -71,6 +76,8 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
   const floodway=createStormlineFloodway();
   group.add(floodway.mesh);
   let floodFrom=Infinity;
+  let terminalSkyline: ReturnType<typeof createStormlineTerminalSkyline> | undefined;
+  let createTerminalSkyline: (() => ReturnType<typeof createStormlineTerminalSkyline>) | undefined;
   let offset = 0; // ground-route distance where this edge begins
   for (const edgeId of graph.groundRoute) {
     if(edgeId==='flood-street')floodFrom=offset;
@@ -87,6 +94,14 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
         || object.userData.canopyFirstInstance !== undefined))
         yardLods.push(chunk.setSubstationLow);
       group.add(chunk.group);
+      if (edgeId==='skyline-finish'&&from+CHUNK>=length) {
+        const towers=chunk.group.getObjectByName('stormline:buildings:skyline-finish');
+        if(towers instanceof THREE.InstancedMesh && towers.material instanceof THREE.MeshStandardMaterial){
+          const edge=graph.edges.find(e=>e.id===edgeId)!;
+          const material=towers.material, pose=sampleStormlineRoad(edgeId,length);
+          createTerminalSkyline=()=>createStormlineTerminalSkyline(pose,edge.width,material);
+        }
+      }
     }
     offset += length;
   }
@@ -164,6 +179,13 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
       group.visible = true;
       group.position.set(-p.x, -p.y, -p.z);
       floodway.update(distance-floodFrom,time,reducedMotion,quality);
+      const showTerminal=!low&&distance>=STORMLINE_TRACK.length-650&&distance<=STORMLINE_TRACK.length+690;
+      // Low-only sessions never allocate or prewarm this geometry.
+      if(showTerminal&&!terminalSkyline&&createTerminalSkyline){
+        terminalSkyline=createTerminalSkyline();
+        group.add(skipHiddenMatrixWork(terminalSkyline));
+      }
+      if(terminalSkyline)terminalSkyline.visible=showTerminal;
       const towardBolt = (boltX - p.x) * f[0] + (boltZ - p.z) * f[2];
       // Only the distant finale approach: never directly overhead, in a tunnel or behind the driver.
       setLightning(quality === 'high' && !reducedMotion && distance >= STORMLINE_TRACK.length - 1400
@@ -183,6 +205,7 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
       disposers.forEach(dispose => dispose());
       const geometries = new Set<THREE.BufferGeometry>();
       group.traverse(object => { if (object instanceof THREE.Mesh) geometries.add(object.geometry); });
+      terminalSkyline?.dispose();
       geometries.forEach(g => g.dispose()); Object.values(materials).forEach(m => m.dispose());
     },
   };

@@ -1,5 +1,5 @@
 import { writeFile } from 'node:fs/promises';
-import { test } from './helpers/gameplay-browser.js';
+import { captureHooks, test } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { expect, settled, waitForHome } from './helpers/test.js';
 import { openSettingsSection } from './helpers/settings-browser.js';
@@ -32,11 +32,9 @@ for (const [device, viewport, hasTouch, locale] of [
     await expect(body).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(25000) });
     await page.evaluate(async () => {
       await document.fonts.ready;
-      const { race } = window.gameplay;
-      const { player } = race;
-      // Keep exact reserve assertions independent of incidental track rewards while we drive.
-      race.pickups = [];
-      race.rings = [];
+      const { player } = window.gameplay.race;
+      // Keep the seeded charge stable while the car travels between assertions.
+      Object.assign(window.gameplay.race, { rings: [], pickups: [], traffic: [], rivals: [] });
       Object.assign(player, { fuel: 70, speed: 70, nitro: .6, x: 0 });
       player.effects.ghost = 30;
     });
@@ -65,6 +63,10 @@ for (const [device, viewport, hasTouch, locale] of [
         nitroButton: hasTouch ? await page.locator('#touch-controls [data-control="nitro"]').boundingBox() : null,
       }));
     };
+    const reset = page.locator('#vehicle-reset-button');
+    await expect(reset).toHaveAccessibleName(/.+/);
+    await expect(reset.locator('.motorsport-art-icon')).toBeVisible();
+    await expect(reset).not.toContainText(/Reset|重置/);
     await capture('charging');
     await page.keyboard.down('Shift');
     await expect(body).toHaveClass(/\bboost-draining\b/);
@@ -159,5 +161,38 @@ for (const [device, viewport, hasTouch, locale] of [
       }));
       expect(hitTargets).toBe(true);
     }
+  });
+});
+
+test.describe('drift preview', () => {
+  test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, reducedMotion: 'no-preference', deviceScaleFactor: 1 });
+  test('a pending tier paints both rails without granting usable energy', async ({ page, gameplayURL }, info) => {
+    test.setTimeout(ciTimeout(100000));
+    // Hold the HUD sample steady while WebGL renders and Chrome takes the screenshot.
+    await captureHooks(page, [['hud.update(now, input);', `
+      const player = race.player;
+      if (window.sample) race.player = { ...player, ...window.sample };
+      hud.update(now, input);
+      race.player = player;
+    `]]);
+    await page.goto(gameplayURL);
+    await page.locator('#start-button').waitFor({ state: 'attached' });
+    if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
+    await waitForHome(page);
+    await page.locator('#start-button').click();
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(25000) });
+    await page.evaluate(() => { window.sample = { fuel: 50, nitro: .5, drift: { time: .4, nitro: 0 } }; });
+    const fuel = page.locator('#fuel-meter'), nitro = page.locator('#nitro-meter');
+    const first = nitro.locator('.nitro-segment').first();
+    await expect(first).toHaveCSS('--drift-target', '60%');
+    await expect(fuel).toHaveCSS('--drift-target', '52%');
+    await expect(nitro).toHaveAttribute('aria-valuenow', '0.5');
+    await expect(fuel).toHaveAttribute('aria-valuenow', '50');
+    await expect(first).toHaveCSS('background-image', /repeating-linear-gradient/);
+    if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath('pending.png') });
+    await page.evaluate(() => { window.sample = { fuel: 52, nitro: .6, drift: null }; });
+    await expect(first).toHaveCSS('--drift-target', '');
+    await expect(first.locator('i')).toHaveCSS('transform', 'matrix(0.6, 0, 0, 1, 0, 0)');
+    await expect(fuel.locator('i')).toHaveCSS('transform', 'matrix(0.52, 0, 0, 1, 0, 0)');
   });
 });

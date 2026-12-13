@@ -55,7 +55,7 @@ test('the finite Aurora lakeshore places snow firs inland without adding any ins
   try{
     for(const first of [0,1440]){
       kit.update('aurora',route,first+121,'high',true);
-      assert.equal(kit.groups.aurora.children[0].count,24);
+      assert.equal(kit.groups.aurora.children[0].count,first===0?36:24);
       for(let i=0;i<24&&first+i*60<1990;i++){
         const {lane,h}=read(first,i);
         assert.ok(lane<=-24&&lane>=-58,`lake-side obstruction at ${first+i*60}m: ${lane}`);
@@ -83,7 +83,7 @@ test('the finite fir-lined bends show a varied forest edge without entering the 
   assert.ok(rows.map(s=>auroraForestBand(s,false)).every(v=>Math.abs(v.lane)>=49),'unlimited scenery keeps its own open pattern');
 });
 
-test('finite Aurora has irregular, darker fir crowns without increasing instanced geometry',()=>{
+test('finite Aurora keeps irregular, darker fir crowns in the same two instanced batches',()=>{
   const kit=createClassicTrackScenery(new Scene()), route=classicRoadRoute('aurora');
   const [body,trunk,snow]=kit.groups.aurora.children;
   const snapshot=m=>({points:[...m.geometry.attributes.position.array],faces:[...m.geometry.index.array],tint:m.material.color.getHex()});
@@ -98,8 +98,13 @@ test('finite Aurora has irregular, darker fir crowns without increasing instance
       assert.ok(geo.boundingBox&&!geo.boundingBox.isEmpty(),'new crowns are ready for shared bounds checks');
     }
     for(const [i,part] of next.entries()){
-      assert.deepEqual(part.faces,previous[i].faces);
-      assert.equal(part.points.length,previous[i].points.length);
+      if(i){
+        assert.deepEqual(part.faces,previous[i].faces);
+        assert.equal(part.points.length,previous[i].points.length);
+      }else{
+        assert.equal(part.faces.length,previous[0].faces.length+28*3);
+        assert.equal(part.points.length,previous[0].points.length+16*3);
+      }
       assert.notDeepEqual(part.points,previous[i].points);
       assert.ok(part.tint<previous[i].tint,'snow and needles avoid the flat pale bands');
     }
@@ -115,14 +120,14 @@ test('finite Aurora has irregular, darker fir crowns without increasing instance
 test('the S-bend companions root on the snow shelf without adding any forest or curb draws',()=>{
   const route=classicRoadRoute('aurora'), terrainScene=new Scene(), slope=createAuroraEscarpment(terrainScene);
   const kit=createClassicTrackScenery(new Scene()), m=new Matrix4(), ray=new Raycaster();
-  const anchors=AURORA_FIR_COMPANIONS.map(({station,lane})=>[station,lane]);
+  const anchors=AURORA_FIR_COMPANIONS.filter(({station})=>station>=1990&&station<3000).map(({station,lane})=>[station,lane]);
   assert.deepEqual(anchors.slice(0,8),[[2064,36],[2202,-33],[2364,-33],[2484,39],[2544,33],[2730,-39],[2844,42],[2970,-36]]);
   const layers=kit.groups.aurora.children;
   const counts=()=>layers.map(mesh=>mesh.count);
   const record=(slot)=>layers.slice(0,3).map(mesh=>{mesh.getMatrixAt(slot,m);return [...m.elements]});
   try{
     kit.update('aurora',route,2100,'high',true);
-    assert.deepEqual(counts(),[39,39,39,24],'the fifteen authored trees extend only the three existing forest batches');
+    assert.deepEqual(counts(),[50,50,50,24],'four new back-row trees extend only the three existing forest batches');
     const matrices=anchors.map(([station,lane],i)=>{
       const [canopy,trunk,snow]=record(24+i);
       assert.deepEqual(canopy,snow,'snow sits on the corresponding needles');
@@ -181,4 +186,37 @@ test('finite Aurora fir stands after the snow gallery keep their lane and shape 
       assert.deepEqual(stations.map(s=>read(toured,s)),poses,'the same firm placements survive quality switching');
     }
   }finally{direct.dispose();toured.dispose();}
+});
+
+test('Aurora lakeshore clusters sit on the measured left footing and reuse existing batches at all tiers',()=>{
+  const anchors=AURORA_FIR_COMPANIONS.filter(({station})=>station<1990);
+  assert.equal(anchors.length,12);
+  const route=classicRoadRoute('aurora'),terrain=new Scene(),slope=createAuroraEscarpment(terrain);
+  const kit=createClassicTrackScenery(new Scene()),m=new Matrix4(),ray=new Raycaster();
+  const batches=kit.groups.aurora.children;
+  try{
+    kit.update('aurora',route,1000,'high',true);
+    assert.equal(batches.length,4);
+    assert.deepEqual(batches.map(x=>x.count),[36,36,36,24]);
+    for(const [i,{station,lane,radius}] of anchors.entries()){
+      assert.ok(lane+radius < -25,'keep every crown inland of the rail and arrow indicators');
+      batches[1].getMatrixAt(24+i,m);
+      const [x,z]=route.point(station,lane),[originX,originZ]=route.point(station);
+      assert.ok(Math.hypot(m.elements[12]-x,m.elements[14]-z)<.002);
+      const root=m.elements[13]-m.elements[5]/2;
+      slope.update(route,station,'high');terrain.updateMatrixWorld(true);
+      const mesh=terrain.getObjectByName('Aurora snow-layered escarpment'),clearance=[];
+      for(const [dx,dz] of [[0,0],[-.46,0],[.46,0],[0,-.46],[0,.46]]){
+        ray.set(new Vector3(x-originX+dx,65,z-originZ+dz),new Vector3(0,-1,0));
+        const hit=ray.intersectObject(mesh,false)[0];
+        assert.ok(hit,'tree footing must meet the real authored snow wall');
+        clearance.push(route.elevation(station)+hit.point.y-root);
+      }
+      assert.ok(Math.min(...clearance)>=.13&&Math.min(...clearance)<=.15);
+    }
+    kit.update('aurora',route,1000,'low',true);
+    assert.deepEqual(batches.map(x=>x.count),[8,8,8,8],'Low has no new forest layers');
+    kit.update('aurora',route,1000,'high',false);
+    assert.deepEqual(batches.map(x=>x.count),[24,24,24,24],'Endless does not add the finite shoreline clusters');
+  }finally{slope.dispose();kit.dispose();}
 });

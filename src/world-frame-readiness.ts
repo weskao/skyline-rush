@@ -99,7 +99,7 @@ export function createWorldFrameDraw(
       onLocation = true;
       const { location } = step;
       onArrival = location.venue === 'home';
-      return { now: step.now, venue: location.venue, ignition: location.venue === 'garage' && location.ignition, protectHighlights: isOpeningRoad(location) && !!location.protectHighlights, road: rehearsal.road(location), studio: location.venue === 'garage' ? rehearsal.studio : null };
+      return { now: step.now, venue: location.venue, ignition: location.venue === 'garage' && location.ignition, protectHighlights: isOpeningRoad(location) && !!location.protectHighlights, road: rehearsal.road(location), sceneTime: isOpeningRoad(location) ? location.sceneTime : 0, rival: rehearsal.stagedRival(location), studio: location.venue === 'garage' ? rehearsal.studio : null };
     },
   });
 }

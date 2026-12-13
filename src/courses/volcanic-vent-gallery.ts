@@ -4,6 +4,7 @@ import { sampleVolcanicRoute, volcanicEdgeLength } from './volcanic-crown.ts';
 const FROM = 960, EXIT = 1680, BAY = 30;
 const ground = new THREE.Color('#1b1b20'), basalt = new THREE.Color('#242027'), weathered = new THREE.Color('#362b2b');
 const iron = new THREE.Color('#524849'), socket = new THREE.Color('#72605a');
+const backingStone = ['#211a1b', '#2d2221', '#42302b'].map(color => new THREE.Color(color));
 
 const OUTLET_OFFSET = 10.6, OUTLET_TOP = 12.2;
 const outlets = (from: number) => [from + 45, from + 165];
@@ -64,7 +65,7 @@ export function dressVolcanicGallery(
       // overhang in every third bay leaves an open view toward the lava.
       fit(box, at(rib, 9.9, topAt(rib) + .8), at(rib, 3.15, topAt(rib) + 2.25),
         3.6, 11.4, bay % 2 ? weathered : basalt);
-    } else {
+    } else if (side > 0) {
       fit(box, at(s, 7, topAt(s)), at(exiting ? end : end + .06, 7, topAt(end)), 4, 4, weathered);
     }
     if (side < 0) {
@@ -81,6 +82,54 @@ export function dressVolcanicGallery(
       fit(duct, at(s - .04, 5, 8), at(exiting ? end : end + .04, 5, 8), 1.24, 1.24, iron);
       fit(duct, at(rib - .32, 5, 8), at(rib + .32, 5, 8), 1.60, 1.60, socket);
       fit(box, at(rib, 7, 6.7), at(rib, 5, 7.7), 1.3, .67, iron);
+    }
+  }
+
+  if (side < 0) {
+    // Cold-side basalt behind the gallery posts. The hot bank remains open;
+    // the wall never becomes a roof or crosses the exterior duct.
+    const routeEnd = volcanicEdgeLength(edgeId);
+    const limit = Math.min(to, routeEnd - 33), stride = BAY;
+    function profile(s: number): THREE.Vector3[] {
+      const ease = Math.min(THREE.MathUtils.smoothstep(s, FROM - 15, FROM + 52),
+        1 - THREE.MathUtils.smoothstep(s, routeEnd - 141, routeEnd - 27));
+      const fold = Math.sin(s * .083) * .71 + Math.sin(s * .319) * .51;
+      const crest = 15.5 + fold * 1.48;
+      return [
+        at(s, 14.1 + fold * .52, -8.2),
+        at(s + fold * 1.25, 13.7 + fold * .37, -3 + 7.4 * ease),
+        at(s - fold * 1.75, 15.05 + fold * .73, -1.9 + 11.3 * ease),
+        at(s, 16.3 + fold * .83, -.2 + crest * ease),
+        at(s, 21.1 + fold * .74, -1.7 + (crest - 3.8) * ease),
+      ];
+    }
+    const emit = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, swatch: THREE.Color) => {
+      for (const v of [a,b,c]) {
+        positions.push(v.x,v.y,v.z);
+        colors.push(swatch.r,swatch.g,swatch.b);
+      }
+    };
+    let previous = profile(from);
+    for (let s = from; s < limit; s += stride) {
+      const end = Math.min(s + stride, limit);
+      const next = profile(end), mid = profile((s + end) / 2), band = Math.round(s / stride);
+      for (let row = 0; row < 4; row++) {
+        const a = previous[row], b = next[row], c = previous[row + 1], d = next[row + 1];
+        const shade = (row === 1 ? 2 : row === 2 || row === 3 ? 1 : 0);
+        const face = backingStone[(band + row * 2) % 6 === 0 ? (shade + 2) % 3 : shade];
+        const second = backingStone[(band * 2 + row) % 5 === 0 ? (shade + 1) % 3 : shade];
+        if (row < 2) {
+          emit(a, c, b, face);
+          emit(b, c, d, second);
+        } else {
+          const fold = mid[row].clone().lerp(mid[row + 1], band % 2 ? .37 : .61);
+          emit(a, c, fold, face);
+          emit(c, d, fold, second);
+          emit(d, b, fold, backingStone[(shade + 1) % 3]);
+          emit(b, a, fold, face);
+        }
+      }
+      previous = next;
     }
   }
 

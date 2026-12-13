@@ -1,8 +1,12 @@
 import * as THREE from 'three';
 import { dressMonsoonGorge } from './monsoon-gorge.ts';
+import { appendMonsoonCourtyardApproach } from './monsoon-courtyard-approach.ts';
 import { appendMonsoonCourtyardAshlar, hasMonsoonCourtyardAshlar } from './monsoon-courtyard-ashlar.ts';
+import { appendMonsoonCourtyardStair, hasMonsoonCourtyardStair } from './monsoon-courtyard-stair.ts';
 import { appendMonsoonEntryFigRoots } from './monsoon-entry-fig.ts';
 import { dressMonsoonEntry } from './monsoon-entry-dressing.ts';
+import { appendMonsoonEntryUnderstory } from './monsoon-entry-understory.ts';
+import { appendMonsoonEntryRetainingWall } from './monsoon-entry-retaining-wall.ts';
 import { appendMonsoonEntryPortals } from './monsoon-entry-portals.ts';
 import { dressMonsoonRidge, hasMonsoonRidgeMortar } from './monsoon-ridge-dressing.ts';
 import { appendMonsoonVergeDrain } from './monsoon-verge-drain.ts';
@@ -51,6 +55,16 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
   if (drainage) {
     const first = indices.length;
     appendMonsoonVergeDrain(from, to, side, positions, colors, indices);
+    const stair=appendMonsoonCourtyardStair(from,to,side,positions,colors,indices,earthy);
+    if(stair)geometry.userData.courtyardStairs=[stair];
+    const accentFirst=indices.length;
+    const entryWall=appendMonsoonEntryRetainingWall(from,to,side,positions,colors,indices,earthy);
+    if(entryWall.length)geometry.userData.entryRetainingWall=entryWall;
+    const understory=appendMonsoonEntryUnderstory(from,to,side,positions,colors,indices,earthy);
+    if(understory.length)geometry.userData.entryUnderstory=understory;
+    const approach=appendMonsoonCourtyardApproach(from,to,side,positions,colors,indices,earthy);
+    if(approach.length)geometry.userData.courtyardApproach=approach;
+    if (indices.length > accentFirst) geometry.userData.accentFirstIndex = accentFirst;
     if (indices.length > first) geometry.userData.drainFirstIndex = first;
   }
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -60,9 +74,10 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
     packed.set(mortar); // non-wall vertices remain zero
     geometry.setAttribute('monsoonRidgeMortar', new THREE.Uint16BufferAttribute(packed, 2, true));
   }
-  if (hasMonsoonCourtyardAshlar(from,to)) {
+  if (hasMonsoonCourtyardAshlar(from,to) || hasMonsoonCourtyardStair(from,to)) {
     const stone=new Uint8Array(positions.length/3);
     for(const range of courtyard)stone.fill(255,range.firstVertex,range.firstVertex+range.vertices);
+    for(const range of geometry.userData.courtyardStairs??[])stone.fill(224,range.firstVertex,range.firstVertex+range.vertices);
     geometry.setAttribute('monsoonCourtyardWeathering',new THREE.Uint8BufferAttribute(stone,1,true));
   }
   geometry.setIndex(indices);
@@ -72,11 +87,11 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
   mesh.receiveShadow = true;
   return mesh;
 }
-export function setMonsoonDrainQuality(terrain: readonly THREE.Mesh[], include: boolean) {
+export function setMonsoonDrainQuality(terrain: readonly THREE.Mesh[], include: boolean, near = true) {
   for (const { geometry } of terrain) {
     const first = geometry.userData.drainFirstIndex;
     if (first === undefined) continue;
-    const count = include ? Infinity : first;
+    const count = include ? (near ? Infinity : (geometry.userData.accentFirstIndex ?? Infinity)) : first;
     if (geometry.drawRange.count !== count) geometry.setDrawRange(0, count);
   }
 }

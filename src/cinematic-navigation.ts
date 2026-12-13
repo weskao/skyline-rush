@@ -1,5 +1,5 @@
 import type { Object3D, PerspectiveCamera } from 'three';
-import { captureMenuPose, createMenuPose, drawMenuPose, measureCar, type MenuArc } from './cinematic-menu-pose.ts';
+import { captureMenuPose, createMenuPose, drawMenuPose, measureCar, type MenuArc, type MenuPose } from './cinematic-menu-pose.ts';
 
 interface Surface { phase: string; garage: boolean; trackId?: string; vehicle?: string; garagePage?: string; garageSection?: string; effect?: string }
 export type CinematicNavigationMove = 'garage' | 'vehicle' | 'track' | 'home' | 'inspect' | 'garage-catalog' | 'paint' | 'effects';
@@ -81,6 +81,8 @@ export function createNavigationMotion() {
       frame.progress = u;
       return frame;
     },
+    /** The last recorded pose, read only: the race departure starts from it. */
+    get presented(): Readonly<MenuPose> { return presented; },
     /** Record whatever camera is on screen (the finish film too), so the next move starts from it. */
     record(camera: PerspectiveCamera, actor?: Object3D) {
       captureMenuPose(camera, actor, presented);

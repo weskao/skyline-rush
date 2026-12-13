@@ -3,6 +3,7 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { createSceneryKit } from '../src/world-tour-scenery.js';
 import { trackFrame } from '../src/track-paths.ts';
+import { createCosmicStationShell } from '../src/cosmic-station-shell.ts';
 
 test('the opening Cosmic station is an opaque, reusable outer shell that leaves flight and vista gaps',()=>{
   const kit=createSceneryKit();
@@ -44,4 +45,36 @@ test('the opening Cosmic station is an opaque, reusable outer shell that leaves 
       }
     }
   }finally{kit.dispose();}
+});
+
+test('the finite detailed debris-weave approach has a sided frontage and retains its planet gap',()=>{
+  const surface=new THREE.MeshStandardMaterial({color:'#fafbff'});
+  const early=(from,to,low=false,finite=true)=>createCosmicStationShell(from,to,low,surface,finite)?.children[0];
+  const baseline=early(360,480);
+  try{
+    assert.equal(early(960,1080),undefined);
+    assert.equal(early(1200,1320,true,true),undefined);
+    assert.equal(early(1200,1320,false,false),undefined);
+    const m=new THREE.Matrix4(),v=new THREE.Vector3(),up=new THREE.Vector3(),down=new THREE.Vector3(),right=new THREE.Vector3();
+    for(const [from,to,count] of [[1080,1200,4],[1200,1320,7]]) {
+      const row=early(from,to);
+      assert.ok(row?.isInstancedMesh && row.geometry===baseline.geometry && row.material===baseline.material);
+      assert.equal(row.count,count);
+      const mesh=new THREE.Mesh(row.geometry,row.material),ray=new THREE.Raycaster();
+      for(let i=0;i<row.count;i++){
+        row.getMatrixAt(i,m);mesh.matrixWorld.copy(m);
+        for(let s=from;s<=to;s+=2){
+          const f=trackFrame('cosmic',s,true);
+          up.fromArray(f.up);right.fromArray(f.right);
+          down.copy(up).negate();
+          for(let lane=-14;lane<=14;lane+=2){
+            v.set(f.point.x,f.point.y,f.point.z).addScaledVector(right,lane).addScaledVector(up,23);
+            ray.set(v,down);ray.far=24;
+            assert.equal(ray.intersectObject(mesh).length,0,'frontage stays out of each course lane');
+          }
+        }
+      }
+      row.dispose();
+    }
+  }finally{baseline.dispose();surface.dispose();}
 });

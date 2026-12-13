@@ -1,0 +1,94 @@
+import { expect } from '@playwright/test';
+import { test, captureHooks, widenModelDeadline } from './helpers/gameplay-browser.js';
+import { ciTimeout } from './helpers/ci.js';
+import { openGarage } from './helpers/test.js';
+import { RACE_TRACKS } from '../src/race-tracks.ts';
+import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
+import { encodeWave3DemoCheckpoint } from '../src/wave3-demo-storage.ts';
+
+const KEY = 'skyline-rush-wave3-demo:v1:guest';
+const candidates = [
+  { id: 'roadster', model: 'roadster2', rim: 'rim-arc-3', doors: ['Roadster left dihedral door','Roadster right dihedral door'] },
+  { id: 'crimson-gt', model: 'crimson-gt', rim: 'rim-fork-6', doors: ['Vantaire GT left door hinge','Vantaire GT right door hinge'] },
+  { id: 'riftfin-t2', model: 'riftfin-t2', rim: 'rim-bridge-5', doors: ['Riftfin T2 left door hinge','Riftfin T2 right door hinge'] },
+  { id: 'cyan-widebody-gt', model: 'cyan-widebody-gt', rim: 'rim-lattice', doors: ['Cyan GT left door hinge','Cyan GT right door hinge'] },
+];
+
+async function mountState(page, car) {
+  return page.evaluate(({ model, doors }) => {
+    const stage = window.gameScene?.composer?.passes[0]?.scene;
+    if (!stage) return null;
+    let rig;
+    stage.traverse(node => { if (node.userData.garageModel === model) rig = node; });
+    if (!rig) return null;
+    const rims = [], tyres = [];
+    rig.traverse(node => {
+      if (node.name === 'custom_wheel_rim' && node.visible) rims.push(node.geometry.uuid);
+      if (node.isMesh && (node.material?.name === 'riftfin_tyre' || /^(?:wheel_)?[fr][lr]_tire$/.test(node.name)))
+        tyres.push([node.name, node.geometry.uuid, node.visible]);
+    });
+    const open = doors.map(name => stage.getObjectByName(name))
+      .map(hinge => !!hinge && hinge.quaternion.angleTo(hinge.quaternion.clone().identity()) > .25);
+    return { rims: rims.sort(), tyres: tyres.sort(), open };
+  }, car);
+}
+
+test('all Garage cars can change rims with both doors open, then close and restore Factory preview', async ({ page, gameplayURL }) => {
+  test.setTimeout(ciTimeout(135_000));
+  await captureHooks(page);
+  await widenModelDeadline(page, true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const demo = createWave3LocalDemo(), checkpoint = demo.getCheckpoint();
+  demo.restoreCheckpoint({ ...checkpoint, snapshot: { ...checkpoint.snapshot, demoInventory: candidates.map(car => car.rim) } });
+  const raw = encodeWave3DemoCheckpoint(demo.getCheckpoint(), Date.now());
+  const stars = Object.fromEntries(Object.keys(RACE_TRACKS).map(id => [id,3]));
+  await page.addInitScript(({ raw, stars, key }) => {
+    for (const [name,value] of Object.entries({ music:'off', sound:'off', stars:JSON.stringify(stars),
+      vfx:JSON.stringify({quality:'low',enabled:true,comfortable:true}) })) localStorage.setItem('skyline-rush-'+name,value);
+    if (!localStorage.getItem(key)) localStorage.setItem(key,raw);
+  }, { raw, stars, key: KEY });
+  await page.goto(gameplayURL);
+  await openGarage(page);
+  await page.locator('#garage-studio-open').click();
+  const door = page.locator('#garage-doors');
+  const panel = page.locator('[data-rim-panel="garage"]');
+  const style = id => panel.locator(`[data-rim-style="${id}"]`);
+  const equipped = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)).snapshot.equippedWheelRims, KEY);
+  const choices = {};
+  for (const car of candidates) await test.step(car.id, async () => {
+    const card = page.locator(`#garage-screen [data-car="${car.id}"]`);
+    await card.click();
+    await expect(card).toHaveAttribute('aria-pressed','true');
+    await expect(door).toHaveAttribute('aria-checked','false');
+    await expect.poll(() => mountState(page,car),{timeout:ciTimeout(25_000)})
+      .toMatchObject({ rims: [], open: [false,false] });
+    const before = await mountState(page,car);
+    expect(before.tyres).toHaveLength(4);
+    expect(before.tyres.every(([, , visible]) => visible)).toBe(true);
+    await door.click();
+    await expect(door).toHaveAttribute('aria-checked','true');
+    await expect.poll(() => mountState(page,car)).toMatchObject({open:[true,true]});
+    if (await panel.getAttribute('open') === null) await panel.locator('summary').click();
+    await style(car.rim).click();
+    await expect(page.locator('#world')).toHaveAttribute('data-wheel-rim-studio',car.rim);
+    const installed = await mountState(page,car);
+    expect(installed.open).toEqual([true,true]);
+    expect(installed.rims).toHaveLength(4);
+    expect(new Set(installed.rims).size).toBe(1);
+    expect(installed.tyres).toEqual(before.tyres);
+    await panel.locator('[data-rim-apply]').click();
+    await expect(style(car.rim)).toContainText('Applied');
+    choices[car.id]=car.rim;
+    expect(await equipped()).toEqual(choices);
+    await door.click();
+    await expect(door).toHaveAttribute('aria-checked','false');
+    await expect.poll(() => mountState(page,car)).toEqual({...installed,open:[false,false]});
+    await style('factory').click();
+    await expect(page.locator('#world')).toHaveAttribute('data-wheel-rim-studio','factory');
+    await expect.poll(() => mountState(page,car)).toEqual(before);
+    // Ending an unsaved preview must restore the saved four-rim fit without altering other cars.
+    await panel.getByRole('button',{name:'End preview',exact:true}).click();
+    await expect(page.locator('#world')).toHaveAttribute('data-wheel-rim-studio',car.rim);
+    expect(await equipped()).toEqual(choices);
+  });
+});

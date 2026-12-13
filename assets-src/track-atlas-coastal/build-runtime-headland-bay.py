@@ -21,6 +21,7 @@ import {COASTAL_SEA_LEVEL} from './src/coastal-waterline.ts';
 import {coastalInlandWall} from './src/coastal-retaining-wall.ts';
 import {COASTAL_SLIPWAY_STATION, coastalSlipway} from './src/coastal-slipway.ts';
 import {coastalHeadlandNet} from './src/coastal-headland-net.ts';
+import {coastalWindwardLedges} from './src/coastal-windward-ledges.ts';
 import {coastalHeadlandTints} from './src/coastal-windward-headland.ts';
 import {createSceneryKit,SCENERY_CHUNK_METRES as CHUNK} from './src/world-tour-scenery.js';
 import {COASTAL_PATH_FROM as FROM,COASTAL_PATH_TO as TO,coastalBayPathSites} from './src/coastal-bay-path.ts';
@@ -41,7 +42,7 @@ for(const [sector,start,end] of windows){
       const tints=coastalHeadlandTints(start,end,side===0?-1:1,rows,true);
       const positions=[...g.attributes.position.array], triangles=[...g.index.array];
       const colors=[...tints.array].map((component,i)=>Math.fround(component*m[i%3]));
-      let netStations=[], retaining=false;
+      let netStations=[], ledgeStations=[], retaining=false;
       if(side===1){
         const dock=coastalSlipway(start,end,rows,positions);
         if(dock.points.length)slipway={...dock,colors:dock.colors.map((c,i)=>Math.fround(c*m[i%3])),station:COASTAL_SLIPWAY_STATION};
@@ -55,13 +56,19 @@ for(const [sector,start,end] of windows){
         colors.push(...net.colors.map(Math.fround));
         triangles.push(...net.indices.map(i=>i+beforeNet));
         netStations=net.panels;
+        const ledges=coastalWindwardLedges(start,end,rows,positions);
+        const beforeLedges=positions.length/3;
+        positions.push(...ledges.points.map(Math.fround));
+        colors.push(...ledges.colors.map(Math.fround));
+        triangles.push(...ledges.indices.map(i=>i+beforeLedges));
+        ledgeStations=ledges.stations;
         const wall=coastalInlandWall(start,end,rows,positions), offset=positions.length/3;
         positions.push(...wall.points.map(Math.fround));
         colors.push(...wall.colors.map((c,i)=>Math.fround(c*m[i%3])));
         triangles.push(...wall.indices.map(i=>i+offset));
         retaining=wall.points.length>0;
       }
-      out.push({sector,chunk,side,path,positions,colors,triangles,baseVertices:rows*4,netStations,retaining});
+      out.push({sector,chunk,side,path,positions,colors,triangles,baseVertices:rows*4,netStations,ledgeStations,retaining});
       g.dispose();
     }
   }
@@ -185,6 +192,8 @@ for bank in archive["banks"]:
         obj["inland_retaining_wall_m"]=bank["chunk"]*120
     if bank["netStations"]:
         obj["inland_rockfall_net_stations"]=bank["netStations"]
+    if bank["ledgeStations"]:
+        obj["inland_windward_ledge_stations"]=bank["ledgeStations"]
     if bank['path'] is not None:
         coords=bank['path']
         assert len(coords)==len(mesh.vertices)*2
