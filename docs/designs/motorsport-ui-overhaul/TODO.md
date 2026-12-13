@@ -771,6 +771,12 @@ The test-first reruns passed 40 browser cases covering the 19 profiles and both 
 
 The four Riftfin trial and expiry cases timed out while setting up the real-game fixture in the baseline run. The independent rerun reproduced the English trial timeout. Moving the existing timeout to file scope let it apply during fixture setup. All four cases passed with the original trial, focus, expiry and bilingual assertions intact.
 
+The baseline `make garage-qa` passed the concept-art audit and 445 unit tests. Playwright reported 337 passed, 6 skipped and 21 failed out of 364. The failures covered two dense portrait selection samples, the vertical hinge, landscape Effects density, three Paints quality tiers, portrait Cyan Widebody GT artwork, the duplicate Effects selection animation, portrait Studio, six Wave 3 native artwork cases, four Riftfin fixture startups, and one doors-and-rims fixture connection reset. Every original failing case passed a targeted rerun after its fix or, for the connection reset, on retry with the existing assertions. Independent checks also corrected stale assertions for the short portrait dock and the Collection GIF selector.
+
+The first full rerun reached 444 of 445 unit tests. The trial-expiry test depended on completing an initial assertion within 50 ms of wall time. The deterministic clock version asserts that the item remains equipped one millisecond before expiry, then revokes and notifies subscribers at the deadline. The targeted unit suite passed all 445 cases after this change.
+
+An independent Chrome check also reproduced a missing equip flash after the paint changed to Equipped. The shared motion rule now includes the existing Cars, Paints, Effects and wheel-rim badges alongside the Shop and Collection pills. Chrome observed the paint equip event with motion enabled and a successful equip without animation under reduced motion. The shared SFX switch still muted the measured tab cues.
+
 `make perf` completed three production race rounds per profile on the frozen `56fa20f` source at 6× CPU throttle. Desktop at 1440 × 900 recorded median p50/p95 of 33.4/100.0 ms and 22.8 fps. Phone emulation at 412 × 915 recorded 66.7/166.6 ms and 13.7 fps. The host was also running browser and build jobs. These runs measure a race. The Garage interaction sample below tracks browser animation frames, long tasks and JavaScript heap over a tab cycle and two Trial Shop scroll inputs.
 
 | Updated Trial build, three rounds | Median frame p50/p95 | Long tasks per round | JS heap before → after (MB) |
