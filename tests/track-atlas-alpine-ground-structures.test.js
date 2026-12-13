@@ -3,7 +3,7 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { createSceneryKit, propParts, terrainHeight } from '../src/world-tour-scenery.js';
 
-const anchors=[['stone-wall',0],['maintenance-hut',0],['rock-cut',3],['signal',0],['signal',3]];
+const anchors=[['stone-wall',0],['maintenance-hut',0],['rock-cut',3],['signal',0],['signal',4]];
 const top=mesh=>mesh.position.y+mesh.scale.y/2;
 const bottom=mesh=>mesh.position.y-mesh.scale.y/2;
 
@@ -43,4 +43,26 @@ test('Alpine hillside structures extend their existing wall base below the downh
     for(const mesh of terrain.children)mesh.geometry.dispose();
     kit.dispose();
   }
+});
+
+
+test('Alpine rail signal houses and both lenses never deform when the footing is buried',()=>{
+  const kit=createSceneryKit();
+  try {
+    for(const [station,side,scale] of [[6414,1,1.12],[3942,-1,.86],[1014,1,1.22]]){
+      for(const finite of [true,false]){
+        const group=kit.build('alpine','signal',scale);
+        const [mast,caseMesh,red,green,pad]=group.children;
+        const shapes=[caseMesh,red,green];
+        const before=shapes.map(part=>[part.position.toArray(),part.scale.toArray()]);
+        const originalBottom=bottom(pad);
+        const lateral=side*37,rise=terrainHeight('alpine',station,side,37);
+        kit.place(group,'alpine',station,lateral,rise,finite);
+        assert.deepEqual(shapes.map(part=>[part.position.toArray(),part.scale.toArray()]),before,
+          'red and green signal lenses keep the original small spherical dimensions');
+        assert.equal(group.children.length,5);
+        assert.ok(bottom(pad)<originalBottom && bottom(mast)<0,'only the named mast and foot reach the slope');
+      }
+    }
+  } finally { kit.dispose(); }
 });

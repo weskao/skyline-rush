@@ -182,7 +182,7 @@ export function makeLandmark(kind, palette = {}) {
     }
     block(0,21.1,7.55,38,1.1,2.1,'stone');
     add(taipeiGateMortar,'dark',0,0,0).name='atlas-masonry';
-    root.userData.gateUplight=createTaipeiGateUplight(mats.stone,mats.dark);
+    root.userData.gateUplight=createTaipeiGateUplight(mats.stone,mats.dark,mats.roof);
 
     block(0,27.7,-1.17,37,13.2,13.6,'brick');
     for(const x of [-16.2,-7,7,16.2])block(x,27.6,6,4.5,12.8,3.9,'brick');

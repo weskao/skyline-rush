@@ -53,7 +53,7 @@ const innerArc = speedDialArc(75);
         <i v-for="(style, index) in tickStyles" :key="index" :style="style"></i>
       </div>
     </div>
-    <span class="speed-caption" id="speed-caption">READY FOR TAKEOFF</span>
+    <div class="speed-caption" id="speed-caption">READY FOR TAKEOFF</div>
   </div>
 </template>
 

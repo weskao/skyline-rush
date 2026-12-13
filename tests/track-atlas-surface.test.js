@@ -158,3 +158,63 @@ test('Aurora asphalt shows short alternating amber glints aligned with world-spa
   assert.equal(mat.transparent,false);
  }finally{mat.dispose();}
 });
+
+
+test('lakeshore ice only compresses the strongest direct sheen in the first Aurora glaze sector',()=>{
+ const mat=new MeshStandardMaterial();try{
+  setAtlasRoadSurface(mat,'aurora','high',-1,1120);
+  const f=shader();f.fragmentShader+='\n#include <lights_fragment_end>';
+  mat.onBeforeCompile(f,undefined);
+  assert.match(f.fragmentShader,/atlasLakeIceGlare\s*=\s*glazeSpan\.x/,
+    'only the lakeshore glaze may enter the direct glint limit');
+  assert.match(f.fragmentShader,/float\s+lakeIceExcess\s*=\s*max\(0\.0,\s*lakeIcePeak\s*-\s*lakeIceKnee\)/,
+    'leave weak specular highlights unchanged');
+  assert.match(f.fragmentShader,/reflectedLight\.directSpecular\s*\*=\s*mix/);
+  assert.doesNotMatch(f.fragmentShader,/reflectedLight\.indirectSpecular\s*\*=|reflectedLight\.directDiffuse\s*\*=/);
+  const low=shader();low.fragmentShader+='\n#include <lights_fragment_end>';
+  setAtlasRoadSurface(mat,'aurora','low',-1,1120);
+  mat.onBeforeCompile(low,undefined);
+  assert.doesNotMatch(low.fragmentShader,/atlasLakeIceGlare/);
+ }finally{mat.dispose();}
+});
+
+
+test('Aurora gallery spill follows the existing amber bay windows and does not add or reflect a physical light',()=>{
+ const mat=new MeshStandardMaterial();
+ try{
+  const f=shader();f.fragmentShader+='\n#include <emissivemap_fragment>';
+  setAtlasRoadSurface(mat,'aurora','high',-1,4224);mat.onBeforeCompile(f,undefined);
+  assert.match(f.fragmentShader,/float\s+auroraGalleryFrom\s*=\s*4060\.0/);
+  assert.match(f.fragmentShader,/float\s+auroraGalleryTo\s*=\s*4440\.0/);
+  assert.match(f.fragmentShader,/min\(auroraBayStart\s*\+\s*auroraGallerySpacing,\s*auroraGalleryTo\)/,
+   'the last partial bay uses its real center');
+  assert.match(f.fragmentShader,/fwidth\(station\)/);
+  assert.match(f.fragmentShader,/auroraGallerySpill\s*=.*atlasUV\.x/s);
+  assert.match(f.fragmentShader,/totalEmissiveRadiance\s*\+=.*auroraGallerySpill/);
+  assert.equal(mat.map,null);assert.equal(mat.transparent,false);
+  setAtlasRoadSurface(mat,'aurora','low',-1,4224);
+  const low=shader();mat.onBeforeCompile(low,undefined);
+  assert.doesNotMatch(low.fragmentShader,/auroraGallerySpill/);
+ }finally{mat.dispose();}
+});
+
+test('Cosmic tunnel floors carry long paired violet reflections only under the existing roof bays',()=>{
+ const mat=new MeshStandardMaterial();
+ try{
+  const s=shader();s.fragmentShader+='\n#include <emissivemap_fragment>';
+  setAtlasRoadSurface(mat,'cosmic','high',0,NaN,5160);
+  mat.onBeforeCompile(s,undefined);
+  assert.match(s.fragmentShader,/orbitalReflection\s*=\s*hyperdriveInside\s*\*/);
+  assert.match(s.fragmentShader,/reflectionFlank\s*=\s*abs\(vAtlasRoadUV\.x-\.5\)/);
+  assert.match(s.fragmentShader,/reflectionRibbon[^;]*reflectionFlank/);
+  assert.match(s.fragmentShader,/totalEmissiveRadiance[^;]*orbitalReflection/);
+  assert.match(s.fragmentShader,/reflectionLength[^;]*hyperdriveBay/);
+  const materialVersion=mat.version;
+  assert.equal(setAtlasRoadSurface(mat,'taipei','medium',0,NaN,5160),false);
+  assert.equal(s.uniforms.atlasOrbitalDockOrigin.value.y,0);
+  assert.equal(mat.version,materialVersion);
+  assert.equal(setAtlasRoadSurface(mat,'cosmic','low'),true);
+  assert.equal(mat.map,null);
+  assert.equal(mat.transparent,false);
+ }finally{mat.dispose();}
+});

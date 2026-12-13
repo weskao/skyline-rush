@@ -12,17 +12,18 @@ test('driving settings are available before the race, when paused and after fini
 test('a settings close that lands after the race resumed leaves focus with the race', () => {
   const focused = [];
   const element = id => ({ id, disabled: false, focus() { focused.push(id); }, addEventListener() {} });
-  const listeners = {};
+  const listeners = {}, body = { classList: { contains: () => false } };
+  let activeElement = body;
   const dialog = {
     open: false, showModal() { this.open = true; }, close() { this.open = false; },
     addEventListener(type, fn) { listeners[type] = fn; },
-    querySelector: selector => element(selector), querySelectorAll: () => [],
+    querySelector: selector => element(selector), querySelectorAll: () => [], contains: () => false,
   };
   const gear = element('#settings-button');
   const previous = globalThis.document;
   globalThis.document = {
     querySelector: selector => ({ '#settings-panel': dialog, '#settings-button': gear })[selector] ?? null,
-    body: { classList: { contains: () => false } },
+    body, get activeElement() { return activeElement; },
   };
   try {
     let phase = 'paused', clears = 0;
@@ -41,6 +42,14 @@ test('a settings close that lands after the race resumed leaves focus with the r
     toggleSettings(false);
     listeners.close();
     assert.equal(focused.at(-1), '#settings-button', 'closing while still paused returns focus to the gear');
+
+    phase = 'ready';
+    toggleSettings(true);
+    toggleSettings(false);
+    activeElement = element('#lobby-tracks-toggle'); // replay and quick Escape finished before Settings' close task
+    const beforeReplayClose = focused.length;
+    listeners.close();
+    assert.equal(focused.length, beforeReplayClose, 'delayed close preserves focus already restored by the opening');
   } finally {
     globalThis.document = previous;
   }

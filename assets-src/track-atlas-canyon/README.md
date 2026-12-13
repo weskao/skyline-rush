@@ -43,6 +43,10 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runt
 80-triangle sandstone mesh used in the finite route. The renderer streams
 one visible batch, keeping the same six sampled draw counts as the old cones;
 high quality adds 2,800 triangles. No new runtime download or collider is needed.
+The 35 eastern entry placements at 0.450–3.000 km now taper down and outward
+to preserve the gorge view. The inland, broken-bridge and final-mesa
+placements, shared mesh, and placement counts are unchanged. Both the
+individual archive and the complete layout use the same revised transforms.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-escarpment.py

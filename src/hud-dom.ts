@@ -75,6 +75,12 @@ export function createSpeedTickUpdater(ticks: readonly HTMLElement[]) {
   };
 }
 
+export function setDriftPreview(rail: HTMLElement, reserve: number, pending: number): void {
+  const target = pending > 0 && reserve + pending > 0 && reserve < 1 ? Math.min(1, reserve + pending) : 0;
+  const width = target ? `${target * 100}%` : '';
+  if (rail.style.getPropertyValue('--drift-target') !== width) rail.style.setProperty('--drift-target', width);
+}
+
 /** Each charge segment owns its refill cue; no overlapping or post-pause animations. */
 export function createNitroSegmentUpdater(segment: HTMLElement) {
   const motion = createAnimationGate(segment);

@@ -4,14 +4,17 @@ import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { FROSTBITE_CANYON_GRAPH as graph, FROSTBITE_SEED } from './courses/frostbite-canyon.ts';
 import { FROSTBITE_SPAN, FROSTBITE_TRACK, frostbiteFrame, frostbiteLeg } from './courses/frostbite-race.ts';
 import { frostbiteBasinDrift } from './courses/frostbite-basin-drift.ts';
+import { buildFrostbiteBasinHorizon } from './courses/frostbite-basin-horizon.ts';
 import { bakeFrostbiteBasinIce, buildFrostbiteBasinIce } from './courses/frostbite-basin-ice.ts';
 import { bakeFrostbiteShoulderAnchors, buildFrostbiteShoulderAnchors } from './courses/frostbite-shoulder-anchors.ts';
 import { createFrostbiteReflectorWindow } from './courses/frostbite-reflector-window.ts';
 import { animateFrostbiteMist } from './courses/frostbite-mist-flow.ts';
 import { addFrostbiteRoadIce } from './courses/frostbite-road-ice.ts';
 import { bakeFrostbiteCliffTerraces,buildFrostbiteCliffTerraces } from './courses/frostbite-cliff-terraces.ts';
+import { bakeFrostbiteBankDetail, buildFrostbiteHairpinWall } from './courses/frostbite-hairpin-icewall.ts';
+import { buildFrostbiteWaterfallSlate } from './courses/frostbite-waterfall-slate.ts';
 import type { VfxQuality } from './vfx-settings.ts';
-import { buildFrostbiteSentinelRidges } from './courses/frostbite-sentinel-ridges.ts';
+import { buildFrostbiteSentinelRidges, setFrostbiteSentinelDetail } from './courses/frostbite-sentinel-ridges.ts';
 import { bakeFrostbiteWaterfall, buildFrostbiteWaterfall, frostbiteWaterfallStrata, markFrostbiteSlopeStrata } from './courses/frostbite-waterfall.ts';
 import { routeLength } from './course-route-frame.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
@@ -248,10 +251,18 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   const updateReflectors=createFrostbiteReflectorWindow(reflectors);
   const shoulderAnchors=buildFrostbiteShoulderAnchors(TILE,reflectors,ROAD_HALF+1.2,height);
   const waterfall = buildFrostbiteWaterfall(TILE, height);
-  const strataTiles: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[] = [];
+  const strataTiles: { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; material: THREE.MeshStandardMaterial }[] = [];
   const waterfallMaterial = frostbiteWaterfallStrata(materials.terrain);
-  const basinIce = buildFrostbiteBasinIce(TILE,(x,z,y)=>height(x,z,y)+frostbiteBasinDrift(x,z));
+  const slateMaterial = frostbiteWaterfallStrata(materials.terrain,true);
+  const basinGround = (x:number,z:number,y:number)=>height(x,z,y)+frostbiteBasinDrift(x,z);
+  const basinIce=buildFrostbiteBasinIce(TILE,basinGround);
+  const basinForeground=buildFrostbiteBasinIce(TILE,basinGround,true);
+  const basinHorizon=buildFrostbiteBasinHorizon(TILE,basinGround);
   const cliffTerraces = buildFrostbiteCliffTerraces(TILE,(x,z,y)=>height(x,z,y)+frostbiteBasinDrift(x,z));
+  const bankRanges: { geometry: THREE.BufferGeometry; lowCount: number; low: THREE.Sphere; full: THREE.Sphere; chunk: typeof chunks[number]; baseRadius: number; fullRadius: number }[] = [];
+  const bankGround = (x:number,z:number,y:number)=>height(x,z,y)+frostbiteBasinDrift(x,z);
+  const hairpinTile = Math.floor(870 / TILE)+','+Math.floor(-3090 / TILE);
+  const slateTile = Math.floor(690 / TILE)+','+Math.floor(-1620 / TILE);
   for (const [tile, fallbackY] of terrainTiles()) {
     const [tx, tz] = tile.split(',').map(Number), x0 = tx * TILE, z0 = tz * TILE, n = TILE / CELL;
     const plane = new THREE.PlaneGeometry(TILE, TILE, n, n).rotateX(-Math.PI / 2).translate(x0 + TILE / 2, 0, z0 + TILE / 2);
@@ -262,19 +273,31 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     }
     plane.computeVertexNormals(); paintGlacier(plane);
     const detail = waterfall.get(tile), ice = basinIce.get(tile), cliffs = cliffTerraces.get(tile);
+    const hairpin = tile === hairpinTile, slate = tile === slateTile;
     if (cliffs) markFrostbiteSlopeStrata(plane);
     const base = detail ? bakeFrostbiteWaterfall(plane, detail) : plane;
     const banks = ice ? bakeFrostbiteBasinIce(base,ice) : base;
     const terraces = cliffs ? bakeFrostbiteCliffTerraces(banks,cliffs) : banks;
     const anchors = shoulderAnchors.get(tile);
-    const terrain = anchors ? bakeFrostbiteShoulderAnchors(terraces,anchors) : terraces;
-    terrain.computeBoundingSphere();
+    const stock = anchors ? bakeFrostbiteShoulderAnchors(terraces,anchors) : terraces;
+    stock.computeBoundingSphere();
+    const low = stock.boundingSphere!;
+    const foreground=basinForeground.get(tile), horizon=basinHorizon.get(tile), bank=hairpin||slate||Boolean(foreground||horizon);
+    const lowCount = stock.index!.count;
+    const ledged = hairpin ? bakeFrostbiteBankDetail(stock, buildFrostbiteHairpinWall(bankGround), 'hairpinWall')
+      : slate ? bakeFrostbiteBankDetail(stock, buildFrostbiteWaterfallSlate(bankGround), 'waterfallSlate') : stock;
+    const shaped=foreground?bakeFrostbiteBasinIce(ledged,foreground,true):ledged;
+    const terrain=horizon?bakeFrostbiteBankDetail(shaped,horizon,"basinHorizon"):shaped;
+    if (bank) terrain.computeBoundingSphere();
     const mesh = new THREE.Mesh(terrain, materials.terrain), chunk = new THREE.Group();
-    if (detail || cliffs) strataTiles.push(mesh);
+    if (detail || cliffs || hairpin || slate) strataTiles.push({ mesh, material: slate ? slateMaterial : waterfallMaterial });
     mesh.name = 'canyon-terrain'; chunk.name = `frostbite-tile-${tile}`; chunk.add(mesh);
     const x = x0 + TILE / 2, z = z0 + TILE / 2, bounds = terrain.boundingSphere!;
-    const radius = detail || ice || cliffs ? bounds.radius + Math.hypot(bounds.center.x - x, bounds.center.z - z) : TILE * Math.SQRT1_2;
-    chunks.push({ group: chunk, x, z, radius });
+    const baseRadius = detail || ice || cliffs ? low.radius + Math.hypot(low.center.x - x, low.center.z - z) : TILE * Math.SQRT1_2;
+    const fullRadius = bank ? Math.max(baseRadius,bounds.radius + Math.hypot(bounds.center.x - x, bounds.center.z - z)) : baseRadius;
+    const entry = { group: chunk, x, z, radius: fullRadius };
+    if (bank) bankRanges.push({ geometry: terrain, lowCount, low, full: bounds, chunk: entry, baseRadius, fullRadius });
+    chunks.push(entry);
     group.add(chunk);
   }
 
@@ -298,11 +321,15 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
 
   // Signature landmarks from the authored set, standing on this corridor's terrain (never on the road).
   const seed = seededRng(FROSTBITE_SEED, 'frostbite-race'), ground = (x: number, z: number): number => height(x, z);
-  for(const sentinels of buildFrostbiteSentinelRidges(ground)){
-    const bounds=(sentinels.children[0] as THREE.Mesh).geometry.boundingSphere!;
-    chunks.push({group:sentinels,x:bounds.center.x,z:bounds.center.z,radius:bounds.radius});
+  const sentinelFacetFinish={value:0};
+  const sentinelRanges=buildFrostbiteSentinelRidges(ground,sentinelFacetFinish).map(sentinels=>{
+    const geo=(sentinels.children[0] as THREE.Mesh).geometry as THREE.BufferGeometry;
+    const bounds=geo.boundingSphere!;
+    const chunk={group:sentinels,x:bounds.center.x,z:bounds.center.z,radius:bounds.radius};
+    chunks.push(chunk);
     group.add(sentinels);
-  }
+    return {geo,chunk};
+  });
   const arch = iceArch(graph, ground, 'glacier-gate', 150, 42);
   const crystals = crystalField(graph, ground, seed, graph.groundRoute.map((edgeId, i) =>
     ({ edgeId, from: 30, to: routeLength(graph, edgeId) - 30, side: i % 2 ? 1 : -1 })));
@@ -318,16 +345,30 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   group.add(mist);
   for (const chunk of chunks) skipHiddenMatrixWork(chunk.group); // culled chunks + parked scene: no hidden matrix work
   scene.add(skipHiddenMatrixWork(group));
-  let disposed = false, strataEnabled = false;
+  let disposed = false, strataEnabled: boolean | undefined, horizonEnabled: boolean | undefined;
 
   return {
     group,
     update(distance: number,quality: VfxQuality = 'medium',time = 0,reducedMotion = false): void {
       if (disposed) return;
       iceStrength.value = quality === 'low' ? 0 : 1;
-      if (strataEnabled !== (quality !== 'low')) {
+      // The receding basin silhouettes are outside the useful view on the approach.
+      const nearHorizon = quality !== 'low' && distance >= 11300;
+      if (strataEnabled !== (quality !== 'low') || horizonEnabled !== nearHorizon) {
         strataEnabled = quality !== 'low';
-        for (const mesh of strataTiles) mesh.material = strataEnabled ? waterfallMaterial : materials.terrain;
+        sentinelFacetFinish.value = strataEnabled ? 1 : 0;
+        horizonEnabled = nearHorizon;
+        for (const { mesh, material } of strataTiles) mesh.material = strataEnabled ? material : materials.terrain;
+        for (const { geometry, lowCount, low, full, chunk, baseRadius, fullRadius } of bankRanges) {
+          const upper = nearHorizon ? undefined : geometry.userData.basinHorizonIndex as number | undefined;
+          geometry.setDrawRange(0,strataEnabled ? upper ?? geometry.index!.count : lowCount);
+          geometry.boundingSphere = strataEnabled ? full : low;
+          chunk.radius = strataEnabled ? fullRadius : baseRadius;
+        }
+        for (const {geo,chunk} of sentinelRanges) {
+          const bounds=setFrostbiteSentinelDetail(geo,strataEnabled);
+          chunk.x=bounds.center.x; chunk.z=bounds.center.z; chunk.radius=bounds.radius;
+        }
       }
       const { point: p, forward: f } = frostbiteFrame(distance);
       group.visible = true;
@@ -346,7 +387,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
       disposed = true;
       group.visible = false;
       group.removeFromParent();
-      const geometries = new Set<THREE.BufferGeometry>(), owned = new Set<THREE.Material>([waterfallMaterial]);
+      const geometries = new Set<THREE.BufferGeometry>(), owned = new Set<THREE.Material>([waterfallMaterial, slateMaterial]);
       group.traverse(object => {
         if (object instanceof THREE.InstancedMesh) object.dispose();
         if (object instanceof THREE.Mesh) { geometries.add(object.geometry); for (const m of [object.material].flat()) owned.add(m); }

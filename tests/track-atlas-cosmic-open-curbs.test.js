@@ -35,6 +35,24 @@ test('the opened orbital deck uses raised, tapered curbs in the existing shared 
     assert.ok(Math.abs(high.bottom-low.bottom)<.001&&high.inner>=12.25-.001);
     draw('cosmic',station,'high',true);
     assert.deepEqual(worldShoulder('cosmic',station,station),low);
+
+    for(const site of [1610,4118]){
+      draw('cosmic',site,'high');
+      const near=worldShoulder('cosmic',site,site);
+      assert.ok(near.top>.7, `orbital shoulder at ${site} m needs the raised, illuminated fascia`);
+      draw('cosmic',site,'low');
+      const unchanged=worldShoulder('cosmic',site,site);
+      assert.ok(Math.abs(unchanged.top+.01)<.001);
+      assert.equal(near.count,unchanged.count);
+      assert.equal(near.geometry,unchanged.geometry);
+      assert.ok(Math.abs(near.bottom-unchanged.bottom)<.001&&near.inner>=12.25-.001);
+    }
+    for(const site of [998,2858,3014,3458,3566,5042,5270,7454]){
+      assert.equal(cosmicOpenCurbRise(site),0,`gap at ${site} m must stay clear`);
+    }
+    for(const [tip,body] of [[1090,1152],[2764,2700],[3634,3696],[4910,4848]]){
+      assert.ok(cosmicOpenCurbRise(tip)>0&&cosmicOpenCurbRise(tip)<cosmicOpenCurbRise(body));
+    }
     assert.equal(physical,roadObstacles('cosmic'));
     assert.equal(cosmicOpenCurbRise(5520),0);
     assert.equal(cosmicOpenCurbRise(7450),0);

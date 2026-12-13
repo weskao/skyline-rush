@@ -1,3 +1,30 @@
+# CI：開場世界畫面取樣掛鉤（2026-12-13，develop）
+
+- [x] CI 49033875213 shards 7、10、15：渲染 draw 增加 showcaseId 參數，原本 world-beat probe 固定參數字串找不到掛鉤。與 film probe 共用唯一掛鉤辨識，保留實際 submit、火車與超車畫面量測及完整斷言。
+- [x] LOCAL-NODE RED：新增 world-beat probe 測試重現 Missing capture hook；GREEN：實際 submit 一次、取樣時間、矩陣及缺失/重複掛鉤拒絕均通過；聚焦 60/60，完整 5999 通過、4 既有跳過、0 失敗。TS/Vue/JS 型別檢查、正式建置與 bundle lock 通過。
+- [ ] Playwright 本機 Chrome 執行檔缺失；三個世界畫面案例、其他開場/結尾與 UI 案例及 exact-HEAD quality-gate 待遠端驗證。
+
+# 車庫蒼鋒 GT 選車縮圖
+
+- [x] 舊圖在車庫顯示右側車尾。以 `assets-src/cars/cyan-widebody-gt/cyan-widebody-gt.blend` 從右前方重繪為 432×198 透明 WebP，與其他三款同樣車頭朝右。
+- [x] `tests/garage-public-artwork-browser.spec.js` 的方向檢查在舊圖 RED。重繪後，正式版與 Pages 試玩版各 8 項通過。檢視 Chrome 桌面、手機直向和橫向截圖，蒼鋒 GT 的車身與車名完整可見。截圖位於 `.artifacts/cyan-picker/`。
+- [x] `tests/cyan-widebody-gt-browser.spec.js` 通過，涵蓋選車、重載與進入比賽。將縮圖方向寫入 `.claude/rules/raster-artwork.md`。
+- [ ] 完整 `make verify` 與此提交的 GitHub `quality-gate`。
+
+# 教學提示按鍵排版（2026-12-13）
+
+- [x] 修正 BOOST 提示擠壓 Shift 按鍵文字；按鍵不再斷行，提示文字仍可換行。
+- [x] LOCAL-CHROME RED：320×568、743×340、1024×768、1440×900 均重現 Shift 斷成兩行；GREEN：四尺寸通過，既有教學版型合計 12 項通過。實際遊戲截圖已檢視並傳送。
+- [ ] 完整 `make verify`、exact-HEAD GitHub `quality-gate`、實體裝置和完整互動驗收。
+
+# BOOST 與 Nitro HUD 色澤與動畫（2026-12-12）
+
+- [x] 使用 BOOST 按鈕色系提亮橘色填充，Nitro 三段使用按鈕的金色。補充能量時，掃光只經過已填充區。保留原有佈局、低量提示與減少動態設定。
+- [x] `node --test tests/sprint-color-tokens.test.js` 在 `c0e7b65c` 的兩個新增案例呈 RED。
+- [x] HUD、按鈕色彩、動畫與模組大小的指定單元測試 24 項通過，並完成正式建置。
+- [x] Chrome 實際遊戲通過桌機、手機直向／橫向、平板和模擬摺疊螢幕五項案例，含減少動態、關閉特效、強制色彩及摺疊後的進度條位置。
+- [ ] 完整 `make verify`、GitHub `quality-gate` 與實體裝置驗收。
+
 # CI：Cyan GT 重載後的車模輪詢（2026-12-12，develop）
 
 - [x] CI 48973259503 shard 12 / retry：重新載入後捕捉場景尚未掛載，`dressedAs` 直接讀取 undefined.player。以共用 helper 區分載入中的 undefined、程序模型 null 與實際 GLB id；原車庫裝備、尾燈、排氣孔及 shader 斷言均保留。
@@ -67,6 +94,14 @@
 - [x] 整合 R2 版 develop 時合併兩份驗證紀錄。保留 1,200 m 起的低沙丘與 1,630 m 燈塔底座。合併前的地形未通過新視線回歸，修正後 63 項指定測試與三項 Chrome 地標案例通過。
 - [ ] GitHub `quality-gate` 與完整 `make verify` 驗收。依指示未執行手機案例。
 
+## 東京夜行列車：日本電車物理建模音效與 HRTF 空間化（2026-12-12）
+
+- [x] 依實際機構合成日本通勤電車（E233 級）：變頻馬達 131 Hz、齒輪嚙合 916 Hz（90 km/h）、依轉向架配置的ガタンゴトン 軌縫節奏、高架低頻共振及距離低通。音高與節奏隨車速、車廂間距及都卜勒效應變化（`src/tokyo-train-voice.ts`）。
+- [x] 兩個 HRTF `PannerNode` 以線聲源方式定位車體兩半，包含前後與高度資訊；沒有 HRTF 時依序退回立體聲與單聲道。倒數 3-2-1 期間依畫面上的場景時間發聲。
+- [x] RED → GREEN：`tests/tokyo-train-voice.test.js` 新增 7 項。焦點單元測試 35/35 通過，連跑三次 audio、train、rail-bridge、cpu-audio-mix 及 module-size 均無失敗。typecheck 與 build 通過（LOCAL-NODE）。
+- [x] `tests/tokyo-spatial-audio-browser.spec.js`（LOCAL-CHROME，離線 PCM）連跑 3/3 通過。HRTF 的寬頻左右差小於 equal-power 聲像，因此改為檢查近側耳寬頻 ≥ 1.2×、高頻 ≥ 2×，且兩耳時間差方向正確。
+- [ ] 真實喇叭／耳機主觀聽感，以及手機直式與橫式實機驗收，尚未執行。
+
 ## 即時開場與全遊戲轉場（2026-12-10）
 
 - [x] 使用現有車型及賽道畫面作為生成參考；製作 22 張 16:9 PNG、兩張總覽及 [分鏡鏡頭表](docs/cinematics/storyboards/README.md)。缺檔測試先失敗，補齊後 4 項素材完整性測試通過。
@@ -105,6 +140,11 @@
 - [x] Add the cosmetic hinged gate and extend the four graphite nozzle lips by 0.032 model units. Update the jet origins with the geometry. Both editable Blender files clear the fixed rear hardware over all 76 frames and expose all four mouths at frame 39.
 - [x] Verify Low speed-triggered opening and closing in Chrome Free Drive, and High Inspect Boost/NITRO plus full decay. Lower VFX stays at zero draws during ordinary high-speed driving and uses one instanced draw during Boost/NITRO.
 - [ ] Confirm the hosted quality gate and review the final gate timing and jet look.
+
+## New player cars
+
+- [ ] Add `glacier-sprint-gt` to the game.
+- [ ] Add `solar-vortex-gt` to the game.
 
 ## Player car asset folders (2026-12-10)
 
@@ -3508,6 +3548,11 @@ VFX `fa5da581` already ancestors; Rewards `01637c6c` merged as `8ef63fd8` (zero 
 
 - [x] Create an actionable **Go-language** backend implementation plan covering Firebase Auth, Firestore transactions/rules, Go service contracts, server-side race verification, mission progress, idempotent settlement, inventory/store boundaries, anti-cheat and TDD. Use the [Wave 3 economy E2E handoff, §8](docs/superpowers/plans/2026-11-13-wave3-economy-e2e-plan.md#8-未來後端接入規劃) for the economy API drafts and rollout order. The local-demo frontend was merged in [`f23aeb2d`](https://github.com/weskao/skyline-rush/commit/f23aeb2db8afc6107116fafccf47a19ae2a9f5d0).
 - [ ] **Prerequisites:** Explicit future implementation authorization; verified Wave 3 frontend/CI baseline; current API/source audit; supported Go version/toolchain; Node 22+; Java 21 and Firebase emulators; dedicated non-production Firebase/GCP project and least-privilege IAM; approved architecture, budgets, privacy/data-retention policy and rollback owner. No credentials committed to this public repo.
+- [ ] **後端接入優先項目｜同帳號只允許一個有效遊戲工作階段。** 涵蓋同一瀏覽器的多分頁、多視窗，以及不同瀏覽器或裝置。
+  - 由後端保存每個帳號唯一的有效工作階段，並以後端資料作為進度、成績與獎勵的唯一可信來源。以原子操作取得或轉移工作階段，防止兩端同時成為有效來源。
+  - 後端對受保護的請求驗證 token 的有效性、到期時間、帳號及綁定的工作階段，並在寫入時確認該工作階段仍然有效。登出、到期或被接管後，拒絕舊端送出的請求，包含離線後補送的寫入。
+  - 第二個分頁或裝置預設提示已有遊戲進行中，由玩家確認後才接管並撤銷舊工作階段。舊端收到失效通知後停止寫入，離線單機遊玩仍可使用。
+  - 驗收涵蓋同瀏覽器多分頁、跨瀏覽器、桌機與手機同時啟動、接管、token 到期與斷線重連。確認任何時刻最多只有一個有效工作階段，舊端無法覆寫進度或重複結算。
 - [ ] **Anti-cheat prerequisite:** Threat-model the client-side race engine and decide how the Go server can *actually verify* eligible completions (server-owned sessions/challenges plus trusted deterministic replay/authoritative simulation when feasible). Auth/App Check/nonce/client telemetry or a browser signature alone are NOT anti-cheat proof; no trustworthy proof means **no redeemable or paid reward grants**.
 - [ ] **Zero regression while backend is absent/down:** Keep existing offline/local racing, tracks, controls, physics, NITRO/FLY/BOOST, tutorials, results/history, PAINTS, Garage/VFX free trials, Coming Soon Store/Rewards previews, localization, and existing local/Cloud Save behavior operational. Never make a Go request mandatory before starting or continuing a race or opening Garage.
 - [ ] **Fail-closed privileged actions:** Without verified Go authority, never create persistent achievement/reward, new paid entitlement, currency balance, purchase, or claim success. Show honest `pending/unavailable/unverified` while retaining existing playable and preview behavior.
@@ -7893,6 +7938,13 @@ Base `origin/develop` `f9735e4c`. Plan and checklist: `docs/designs/3d-pipeline/
 - [ ] Add focused regression tests and compare real WebGL captures on desktop, phone portrait/landscape and tablet; run make verify and exact-HEAD CI.
 - [ ] Expand migration family by family only after the pilot passes; obtain approval before merge.
 
+# 賽車儀表板文字換行
+
+- [x] Chrome WebGL 在 390×844 重現時速表位移 9 CSS px，在 1440×900 重現 12 CSS px。共用文字區預留兩行後，兩種尺寸的位移皆為 0。
+- [x] 375px 的中文長提示曾把錶面撐寬並上移 16.5 CSS px。固定窄版儀表寬度，並在 359px 以下為英文 AUTO 提示預留第三行。實際中英文文案在 320×568、375×667、390×844 與 844×390 切換時，錶面的垂直位置皆不變。
+- [x] Chrome WebGL 賽道與模式矩陣涵蓋 10 條經典賽道、6 條開發預覽賽道、11 個其他模式或每日挑戰，桌面及手機直向、橫向的儀表穩定性檢查通過。
+- [ ] 完整 `make verify`、此提交的 GitHub `quality-gate` 和手機實機。
+
 ## Cyan Widebody GT — feature/cyan-widebody-gt
 
 Original graphite/cyan GT concept: select an independent car in Garage, preserve all existing cars, use one shared race model and four correctly placed rear exhaust VFX anchors.
@@ -7900,3 +7952,16 @@ Original graphite/cyan GT concept: select an independent car in Garage, preserve
 - [x] Reference, Blender source, high/low GLB and actual offline rear-quarter preview.
 - [x] Structural GLB checks and deterministic regression tests for catalogue access, rig pivots, four outlets, tail lamps and LOD budget.
 - [ ] Full local verification and exact-HEAD quality-gate; actual desktop/mobile WebGL captures, cross-track clearance and owner art sign-off. No merge or deployment.
+
+## 2026-12-12 比賽 HUD 甩尾預覽與重置圖示
+
+- [x] 甩尾時以斜紋預告下一階段的 BOOST 燃料與 Nitro，入帳後沿用既有填充動畫。保留實際讀值、減少動態效果與重置按鈕的無障礙名稱和 R 快捷鍵。
+- [x] RED 時缺少 pendingDriftNitro。GREEN 通過 165 項聚焦測試（含全賽道甩尾、溢出換算與模組大小）、三項型別檢查與兩項橫向 Chrome 測試。658×320 驗證按鈕與能量狀態，844×390 以測試資料驗證 50% → 52% 和 0.5 → 0.6 格。截圖保存在本機 artifacts/hud-drift-5743/。
+- [ ] 完整 make verify 尚未確認。執行期間共享 develop 的 HEAD 變動，須在固定版本重驗。實機與確切提交的 quality-gate 待驗。
+
+## Sync UI overhaul with develop
+
+- [x] Preserved both task logs, cinematic replay status, the single pre-race skip control, Garage model warmup and shared track bloom. The world renderer fits the reduced 789-line ceiling.
+- [x] LOCAL-NODE: 81 focused tests passed. TypeScript, Vue and JavaScript checks, the production build and the production bundle guard passed.
+- [x] LOCAL-CHROME: opening replay, saved pre-race skip, portrait and landscape energy meters, and Tokyo train audio passed on the refreshed merge preview. Reviewed the live portrait BOOST and landscape NITRO frames.
+- [ ] Full `make verify`, GitHub `quality-gate`, and physical-device checks.

@@ -200,7 +200,17 @@ gameplayTest('earned ring rewards fill the nitro HUD, announce PERFECT LINE and 
     return player.perfectLines;
   }, [RING_RADIUS, RING_NITRO.nitro, PERFECT_LINE_NITRO]);
   expect(perfectLines, 'The visible first ring group must produce a real PERFECT LINE').toBe(1);
-  expect(await page.evaluate(() => window.halfCharge)).toEqual({ transform: 'scaleX(0.5)', refilling: 'true', color: 'linear-gradient(rgb(185, 229, 255), rgb(87, 155, 212) 65%, rgb(49, 85, 113))' });
+  const expectedGold = await page.evaluate(() => {
+    // Use the browser's gradient serialization, but independent of the meter's live token values.
+    const swatch = document.createElement('span');
+    swatch.hidden = true;
+    swatch.style.backgroundImage = 'linear-gradient(180deg, color-mix(in srgb, #ffe6a8, white 30%), #ffd166 55%, color-mix(in srgb, #ffd166, #ffe6a8 20%))';
+    document.body.append(swatch);
+    try { return getComputedStyle(swatch).backgroundImage; }
+    finally { swatch.remove(); }
+  });
+  expect(expectedGold).not.toBe('none');
+  expect(await page.evaluate(() => window.halfCharge)).toEqual({ transform: 'scaleX(0.5)', refilling: 'true', color: expectedGold });
   await expect(page.locator('#maneuver-report')).toBeVisible();
   await expect(page.locator('#nitro-status')).toHaveText('NITRO READY');
   await expect(page.locator('#nitro-meter')).toHaveAttribute('data-nitro-state', 'ready');

@@ -5,8 +5,10 @@ import { COASTAL_OUTER_BANK } from './coastal-waterline.ts';
 // Valley openings: the hillside on one side sinks to a meadow so the hero
 // peak (WORLD_THEMES alpine mountain, 6060 m left) is not hidden behind the
 // valley wall. 0..1 with 90 m ramps; continuous in distance, so no seams.
+// Existing fence and scree placement has its own transition, independent of the far bank's vista.
+export const ALPINE_CHUTE_SCENERY_SWITCH = 6260;
 export const TERRAIN_VISTAS = Object.freeze({
-  alpine: [{ from: 5350, to: 6260, side: -1 }, { from: 8430, to: 10200, side: 1 }],
+  alpine: [{ from: 5350, to: 6430, side: -1 }, { from: 8430, to: 10200, side: 1 }],
   coastal: [{ from: 1340, to: 1700, side: -1 }],
 });
 const COASTAL_LIGHTHOUSE_CUT = [0,0,3.7,8.5];
@@ -15,6 +17,8 @@ const COASTAL_LIGHTHOUSE_CUT = [0,0,3.7,8.5];
 export const COASTAL_LOW_LIGHTHOUSE_OFFSET = 68;
 const COASTAL_LOW_VISTA = {from:1200,to:1800}, COASTAL_LOW_PLATFORM={from:1450,to:1810};
 const COASTAL_LOW_DUNES=[-1,-2,-4,-7];
+// Lower the flat cape enough to open the view, keeping an even keeper-house foundation.
+const COASTAL_LOW_CAPE_HEIGHT=2;
 function vistaBlend(vista,distance) {
   return Math.max(0,Math.min(1,(distance-vista.from)/90,(vista.to-distance)/90));
 }
@@ -43,7 +47,7 @@ export function terrainHeight(trackId,distance,side,lateral,lowCape=false) {
         const base=h+noise*[.2,.8,2.8,4.5][i]+coastalHeadlandRise(distance,side,i)+coastalBayRise(distance,side,i);
         if(!simpleCoast)return base-COASTAL_LIGHTHOUSE_CUT[i]*open;
         const dune=base+(COASTAL_LOW_DUNES[i]-base)*open;
-        return i<2?dune:dune+(15-dune)*platform;
+        return i<2?dune:dune+(COASTAL_LOW_CAPE_HEIGHT-dune)*platform;
       });
   for(let i=0;i<xs.length-1;i++){
     if(lateral<=xs[i+1]){

@@ -15,7 +15,7 @@ test('the Cosmic bays share an opaque frame and leave a full flight envelope to 
   assert.ok(!surface.transparent && surface.depthWrite);
   const p=first.geometry.getAttribute('position');
   assert.equal(first.geometry.getAttribute('color').count,p.count);
-  assert.ok(p.count<=450);
+  assert.ok(p.count<=570);
   // Check the actual triangles as well as vertices: long crossmembers could otherwise span the lane.
   const local=new THREE.Mesh(first.geometry,surface);
   for(let x=-12;x<=12;x+=2) for(let y=0;y<=15;y+=1.25)
@@ -83,6 +83,26 @@ test('finite Mid/High docking grows into an illuminated bay without enclosing th
         assert.ok(hit&&hit.distance>=5&&hit.distance<=10,'shell follows both race approaches with flight clearance');
       }
     }
-    assert.ok(body.getAttribute('position').count<=450);
+    assert.ok(body.getAttribute('position').count<=570);
   } finally { current?.dispose(); old?.dispose(); assembledGates?.dispose(); scene.dispose(); surface.dispose(); }
+});
+
+test('the enclosed docking approach has tiered station volumes without a second draw or runway intrusion',()=>{
+  const surface=new THREE.MeshStandardMaterial({vertexColors:true});
+  const gate=createCosmicDockingGates(9600,9720,surface);
+  const legacy=createCosmicDockingGates(9600,9720,surface,false);
+  try {
+    assert.ok(gate.isInstancedMesh && !Array.isArray(gate.material) && gate.geometry.groups.length===0);
+    assert.ok(!gate.material.transparent && gate.material.depthWrite);
+    const model=new THREE.Mesh(gate.geometry,gate.material);
+    const fromApproach=(x,y)=>new THREE.Raycaster(new THREE.Vector3(x,y,70),new THREE.Vector3(0,0,-1),0,110).intersectObject(model)[0];
+    const podium=fromApproach(36,8), midDeck=fromApproach(29,21), upperDeck=fromApproach(18,29), crown=fromApproach(23,33);
+    assert.ok(podium && podium.point.z>=25,'right-side podium meets the approach');
+    assert.ok(midDeck && midDeck.point.z>15 && midDeck.point.z<podium.point.z,'middle mass steps back');
+    assert.ok(upperDeck && upperDeck.point.z>5 && upperDeck.point.z<midDeck.point.z,'roof shoulder steps back');
+    assert.ok(crown && crown.point.z<upperDeck.point.z,'equipment crown is set behind the shoulder');
+    assert.ok(!fromApproach(0,15) && !fromApproach(-13,15) && !fromApproach(13,15));
+    legacy.geometry.computeBoundingBox();
+    assert.ok(legacy.geometry.boundingBox.max.y<28 && legacy.geometry.boundingBox.max.x<26);
+  } finally { gate.dispose(); legacy.dispose(); surface.dispose(); }
 });

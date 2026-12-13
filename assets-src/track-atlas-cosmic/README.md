@@ -33,7 +33,7 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-cosmic/verify-cos
 
 ## Open-deck service spines
 
-The 33 open-deck support assemblies share a single editable mesh in the
+The 48 open-deck support assemblies share a single editable mesh in the
 native race layout. They leave the flight windows open and sit outside
 the road. In the game neighbouring blocks use the existing static pool.
 
@@ -59,7 +59,9 @@ python3 assets-src/verify-track-atlas-layouts.py --runtime cosmic
 ### Elevated open-deck curbs
 
 `cosmic-runtime-open-curbs.blend` mirrors the elevated sections of the existing
-shoulders at 5.536–7.250 and 7.700–8.520 km, keeping the central low-gravity gap.
+shoulders at 1.080–2.772, 3.624–4.920, 5.536–7.250 and 7.700–8.520 km.
+The launch, landings, hyperdrive tunnel and second low-gravity gap remain clear.
 `build-runtime-open-curbs.py` reads the rendered shoulder instance matrices
-directly from Three.js. All 420 editable placements link to a single unit mesh;
+directly from Three.js. All 918 editable placements link to a single unit mesh;
 no separate model is downloaded or submitted as an extra runtime draw.
+The inset violet lamps are drawn by the existing game shader.

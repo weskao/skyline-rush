@@ -5,7 +5,7 @@ export { startRace } from './frame-pacing.ts';
 import { prepareEndless, streamEndless } from './endless-highway.ts';
 import { playerLateralPosition, playerRoadLimit } from './player-lateral.js';
 import { earnsAirChain } from './air-chain.ts';
-import { createRings, pickupRun, spreadDistances, ITEMS_PER_CAR, RING_RADIUS, RING_FUEL, RING_NITRO, SLIPSTREAM_BOOST, PERFECT_LINE_NITRO, MYSTERY_EFFECTS, EFFECT_TIMES, NITRO_MAX } from './ring-layout.ts';
+import { NITRO_FUEL_BONUS, fuelAfterNitro, createRings, pickupRun, spreadDistances, ITEMS_PER_CAR, RING_RADIUS, RING_FUEL, RING_NITRO, SLIPSTREAM_BOOST, PERFECT_LINE_NITRO, MYSTERY_EFFECTS, EFFECT_TIMES, NITRO_MAX } from './ring-layout.ts';
 export { RING_RADIUS, RISK_RING_RADIUS, ITEMS_PER_CAR, RING_FUEL, SLIPSTREAM_BOOST, RISK_SCORE, PERFECT_LINE_NITRO, MYSTERY_EFFECTS, EFFECT_TIMES, NITRO_MAX, NITRO_PICKUPS } from './ring-layout.ts';
 import { createCircuit, lapItems, reanchorCircuitPlayer } from './circuit-laps.ts';
 import { attachCourse, stepCoursePlayer, carGap, courseGapWarning, courseResetSeat, placeCourseRecovery } from './course-race-step.ts'; import { finishRaceFrame, finishRecoveryFrame } from './race-finish.js';
@@ -52,8 +52,7 @@ export const GAP_SLOWDOWN = 0.4; // speed kept after falling into a gap
 export const CROSSWIND_SPEED = 4; // m/s sideways push
 export const ICE_RAMP_FACTOR = 4; // steering takes this many times longer to respond on ice
 
-export const NITRO_FUEL_PER_CHARGE = 32; // overflow conversion: each 0.25 charge = 8 fuel
-export const NITRO_FUEL_BONUS = 20; // fuel per charge banked below the cap: each 0.25 charge = 5 fuel
+export { NITRO_FUEL_PER_CHARGE, NITRO_FUEL_BONUS } from './ring-layout.ts';
 
 // AIR TRICK: a steer press opposite to one begun moments earlier, while flying, is a barrel roll; landing it pays nitro.
 export const TRICK_FLICK_WINDOW = 0.3; // s between the starts of the two presses
@@ -116,9 +115,8 @@ function createPickups(track, count, seed) {
 
 // Charges cap at NITRO_MAX; the excess becomes fuel so nothing is wasted. Banked charge also refills flight fuel.
 function addNitro(car, amount, fuelBonus = NITRO_FUEL_BONUS) {
-  const overflow = Math.max(0, car.nitro + amount - NITRO_MAX);
+  const fuel = fuelAfterNitro(car.fuel, car.nitro, amount, fuelBonus);
   car.nitro = Math.min(NITRO_MAX, car.nitro + amount);
-  const fuel = Math.min(100, car.fuel + (amount - overflow) * fuelBonus + overflow * NITRO_FUEL_PER_CHARGE);
   car.rewardFuel += fuel - car.fuel; // running total the callouts diff to announce the charge gained
   car.fuel = fuel;
 }

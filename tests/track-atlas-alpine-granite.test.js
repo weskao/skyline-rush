@@ -79,7 +79,10 @@ test('Alpine snow follows the upper slope, sharing color at chunk and quality bo
         const a=high.children[i].geometry,b=low.children[i].geometry,c=next.children[i].geometry;
         for(let ring=0;ring<4;ring++){
           assert.deepEqual(colorAt(a,10,ring),colorAt(c,0,ring));
-          assert.deepEqual(colorAt(a,5,ring),colorAt(b,3,ring));
+          const station=chunk*120+60;
+          const slate=i===0 && (ring===1 || ring===2) && station>8430 && station<9060;
+          if(slate) assert.ok(colorAt(a,5,ring)[2]<colorAt(b,3,ring)[2],'slate exposes a darker face only in the full-quality descent');
+          else assert.deepEqual(colorAt(a,5,ring),colorAt(b,3,ring));
         }
         for(let row=0;row<=10;row++){
           assert.ok(Math.max(...colorAt(a,row,0))<1.8,'keep the first ring quiet next to the road');

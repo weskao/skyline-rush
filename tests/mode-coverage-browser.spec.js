@@ -3,6 +3,7 @@ import { test } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { resizeTo } from './helpers/viewport.js';
 import { openLobbyModes, clickLobbyOption } from './helpers/home-lobby.js';
+import { expectStableSpeedCaption } from './helpers/speed-caption-layout.js';
 // CI speed: each mode's three touch sizes (390x844, 320x740, 844x390) share one booted race and are resized in place; each size is
 // also freshly booted in two of the six modes. Desktop stays a separate test (hasTouch/isMobile are fixed per browser context).
 
@@ -64,6 +65,7 @@ async function startModeRace(page, mode, setup) {
 // Judges the racing HUD at the page's current size: no two blocks touch, every block stays on screen.
 async function expectModeHudApart(page, mode, width, height) {
   const at = `${mode} ${width}x${height}`;
+  await expectStableSpeedCaption(page);
   if (mode === 'custom') {
     await expect(page.locator('#item-slot'), at).toBeVisible();
     // Measure the held-item row, not the empty slot: the longer status once wrapped USE onto a second row at 320 px.

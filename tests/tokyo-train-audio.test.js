@@ -70,7 +70,7 @@ test('silent off Tokyo, in Endless, paused and finished', () => {
   assert.equal(loud(meet), 1);
   assert.equal(loud(meet, {}, { trackId: 'coast' }), 0);
   assert.equal(loud(meet, {}, { endless: true }), 0);
-  for (const phase of ['paused', 'finished', 'countdown', 'ready']) assert.equal(loud(meet, {}, { phase }), 0, phase);
+  for (const phase of ['paused', 'finished', 'ready']) assert.equal(loud(meet, {}, { phase }), 0, phase); // countdown: tokyo-train-voice.test.js
 });
 
 test('the audio graph follows it: the loop gain tracks the function and goes quiet when paused', t => {

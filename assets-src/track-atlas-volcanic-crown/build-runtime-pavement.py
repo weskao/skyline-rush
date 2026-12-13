@@ -25,7 +25,8 @@ try{
       o.getMatrixAt(i,tmp);return world.multiplyMatrices(o.matrixWorld,tmp).toArray();
     }):[o.matrixWorld.toArray()];
     rows.push({key:k+'|'+index,kind:o.name,points:[...g.attributes.position.array],indices:[...g.index.array],
-      uv:g.attributes.uv?[...g.attributes.uv.array]:null,transforms,
+      uv:g.attributes.uv?[...g.attributes.uv.array]:null,
+      colors:m.vertexColors&&g.attributes.color?[...g.attributes.color.array]:null,transforms,
       rgb:m.color.toArray(),roughness:m.roughness??.95,metal:m.metalness??0,alpha:m.opacity,emissive:m.emissive?.toArray(),glow:m.emissiveIntensity??0});
   });
 }finally{race.dispose();}
@@ -60,6 +61,10 @@ def build():
             for loop in tile.loops:
                 k=2*loop.vertex_index
                 uv.data[loop.index].uv=row["uv"][k:k+2]
+        if row["colors"]:
+            colors=tile.color_attributes.new(name="AtlasColor",type="FLOAT_COLOR",domain="POINT")
+            for i,d in enumerate(colors.data):
+                d.color=(*row["colors"][i*3:i*3+3],1)
         kind=row["kind"]
         if kind not in kinds:
             mat=bpy.data.materials.new(f"Volcanic {kind} · native base")
@@ -67,6 +72,10 @@ def build():
             mat.use_nodes=True
             shader=mat.node_tree.nodes.get("Principled BSDF")
             shader.inputs["Base Color"].default_value=(*row["rgb"],1)
+            if row["colors"]:
+                layer=mat.node_tree.nodes.new("ShaderNodeVertexColor")
+                layer.layer_name="AtlasColor"
+                mat.node_tree.links.new(layer.outputs["Color"],shader.inputs["Base Color"])
             shader.inputs["Alpha"].default_value=row["alpha"]
             shader.inputs["Roughness"].default_value=row["roughness"]
             shader.inputs["Metallic"].default_value=row["metal"]

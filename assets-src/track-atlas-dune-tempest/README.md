@@ -71,9 +71,8 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/buil
 ## Editable route layout
 
 `dune-tempest-route-layout.blend` combines the 13.949 km mainline, the course's
-measured branch geometry, and 51 scenery placements using 51
-editable meshes. The 1 open flight gap have no deck across them;
-the gap is marked by an editor-only curve. The file does not
+measured branch geometry, and 441 scenery placements using 334 editable
+meshes. The open flight gap has no deck; it is marked by an editor-only curve. The file does not
 replace runtime terrain, effects, rendering or gameplay collision.
 
 ```sh
@@ -136,5 +135,19 @@ material. It does not replace any cave, route geometry or collision shape.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-runtime-arches.py
+python3 assets-src/verify-track-atlas-layouts.py --runtime dune-tempest
+```
+
+### Sheltered basin sandstone scree
+
+`dune-tempest-runtime-basin-talus.blend` contains 52 individually placed
+sandstone pieces with one shared flat-shaded mesh and per-object mineral
+colors. The same positions and palette are also part of the route layout.
+The game makes this a single opaque instanced batch, only in Medium/High
+within the basin; it does not import the archive or add collisions.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-runtime-basin-talus.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-route-layout.py
 python3 assets-src/verify-track-atlas-layouts.py --runtime dune-tempest
 ```

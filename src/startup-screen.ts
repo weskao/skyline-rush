@@ -53,7 +53,7 @@ function setupStartup() {
   const deviceSelection = readInitialDeviceVisuals();
   const copy = COPY[locale];
   const viewport = new AbortController();
-  let entered = false;
+  let entered = false, openingPending = false;
   let ready = false;
   let failed = false;
   let preparingTrack = false;
@@ -115,6 +115,7 @@ function setupStartup() {
   return {
     sound, deviceSelection,
     get entered() { return entered; },
+    get openingPending() { return openingPending; },
     get waitingForFrame() { return !entered && !ready && !failed && !preparingTrack; },
     step(step: 1 | 2) {
       if (step === 1) viewport.abort(); // The game owns segment changes after it mounts.
@@ -144,7 +145,7 @@ function setupStartup() {
       sound.primeStartupMusic();
       return requestAnimationFrame(frame);
     },
-    async ready(onEnter: () => void) {
+    async ready(onEnter: () => void, onOpeningSettled: () => void = () => {}) {
       if (!this.waitingForFrame) return;
       ready = true;
       const completion = advanceProgress(3);
@@ -173,10 +174,18 @@ function setupStartup() {
         if (animated && cinematic) root.dataset.entering = 'true';
         const film = animated ? await Promise.race([opening, new Promise<null>(done => setTimeout(done, 800, null))]) : null;
         // First visit: the film takes the scene under the opaque splash, which then dissolves onto its first shot.
+        openingPending = true;
+        let filmSettled = false;
+        const settleOpening = () => {
+          filmSettled = true;
+          if (!root.hidden || !openingPending) return;
+          openingPending = false;
+          onOpeningSettled();
+        };
         let filmStarted = false;
         if (!failed && film?.pending()) {
           enterLobby(onEnter);
-          filmStarted = film.firstVisit();
+          filmStarted = film.firstVisit(settleOpening);
           if (filmStarted) await new Promise(next => requestAnimationFrame(() => requestAnimationFrame(next)));
         }
         if (animated && !failed) {
@@ -191,7 +200,11 @@ function setupStartup() {
         // The film plays Home's arrival when it ends; a skip shows Home at once.
         const playback = canAnimate() && !filmStarted ? 'play' : 'cancel';
         arrival.forEach(animation => animation[playback]());
-        if (!film) void opening.then(late => late?.firstVisit());
+        if (filmStarted) {
+          if (filmSettled) settleOpening();
+        } else if (animated && !film) {
+          void opening.then(late => { if (!late?.firstVisit(settleOpening)) settleOpening(); });
+        } else settleOpening();
       }, { once: true });
     },
     fail(reason: 'module' | 'renderer' | 'track') {

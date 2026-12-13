@@ -106,6 +106,36 @@ test('the Home crop is measured again when the hovering wheels change the car si
   assert.equal(measured, 2, 'folded wheels refit the crop');
 });
 
+test('the opening hands off its actual lens, then eases into a fresh Home fit', t => {
+  stubBrowser(t);
+  const camera = new PerspectiveCamera(50, 1.6, .1, 100);
+  let now = 1000;
+  const framing = createHomeFraming({}, camera, undefined, () => now);
+  const paint = (opening, silhouette, model = 'same') => {
+    camera.clearViewOffset();
+    framing.prepare(true, false, opening);
+    const shift = silhouette === 0 ? 0 : .15;
+    framing.project(50, 1, undefined, new Vector3(), new Vector3(), 'coast', model, silhouette,
+      undefined, () => ({ minX: -.75 + shift, maxX: .65, minY: -.4, maxY: .4 }));
+    return [...camera.projectionMatrix.elements];
+  };
+  const film = paint(true, 0);
+  now += 40;
+  assert.deepEqual(paint(false, -5), film, 'wheel fold must not replace the last film lens on the first live frame');
+  now += 110;
+  const blended = paint(false, -5);
+  now += 110;
+  const settled = paint(false, -5);
+  assert.notDeepEqual(settled, film);
+  assert.ok(Math.abs(blended[0] - film[0]) > 0 && Math.abs(blended[0] - film[0]) < Math.abs(settled[0] - film[0]));
+
+  paint(true, 0);
+  assert.deepEqual(paint(false, -5, 'new model'), settled, 'intentional model changes do not retain the old lens');
+  const filmBeforeResize = paint(true, 0);
+  globalThis.innerWidth = 820;
+  assert.notDeepEqual(paint(false, -5), filmBeforeResize, 'a resize does not reuse the old lens');
+});
+
 test('automatic Home takes one viewport cut, snapshots preserve it, and other cameras still ease', t => {
   stubBrowser(t);
   const camera = new PerspectiveCamera(58, 1.6, .1, 100);

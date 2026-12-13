@@ -1,12 +1,14 @@
-import { Quaternion, Vector3, type Object3D, type PerspectiveCamera } from 'three';
+import { Quaternion, Vector3, type Color, type Object3D, type PerspectiveCamera } from 'three';
 import { createCinematicDirector, type CinematicEnd, type CinematicPane } from './cinematic-director.ts';
 import { OPENING, PRE_RACE, finishShotsForViewport } from './cinematic-shots.ts';
-import { createIgnitionPractical } from './cinematic-lighting.ts';
+import { createFlightHighlightControl, createIgnitionPractical } from './cinematic-lighting.ts';
 import { createOpeningPaint } from './cinematic-paint.ts';
 import { createHomeArrival, type HomeArrivalCue } from './cinematic-home-arrival.ts';
 import { openingLocation } from './cinematic-locations.ts';
 import { createOpeningClock } from './cinematic-opening-clock.ts';
 import { createNavigationMotion, type CinematicNavigationMove } from './cinematic-navigation.ts';
+import { createRaceDeparture } from './cinematic-departure.ts';
+import { makeVictoryGrade } from './cinematic-victory-grade.ts';
 import type { CinematicRaceClock } from './cinematic-race-clock.ts';
 
 export interface OpeningDrawFrame { now: number; actor?: Object3D; venue: string; hdrPractical?: boolean; onArrival?: (cue: HomeArrivalCue) => (() => void) | undefined }
@@ -28,6 +30,7 @@ export interface WorldCinematicCamera {
   canvas: HTMLCanvasElement;
   camera: PerspectiveCamera;
   player: Object3D;
+  finishTint?: Color;
   allowRaceMotion: () => boolean;
   getGarageView?: () => CinematicGarageView | null;
   getScenePane?: () => CinematicPane | undefined;
@@ -41,11 +44,12 @@ export interface WorldCinematicCamera {
 const WHOLE_FRAME: CinematicPane = { x: 0, y: 0, width: 1, height: 1 };
 
 /** The usual World camera remains authoritative and is restored before leaving the actual draw. */
-export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMotion, getGarageView, getScenePane, reportNavigation, getStageActor }: WorldCinematicCamera) {
+export function createWorldCinematicFrames({ canvas, camera, player, finishTint, allowRaceMotion, getGarageView, getScenePane, reportNavigation, getStageActor }: WorldCinematicCamera) {
   const opening = createCinematicDirector(), grid = createCinematicDirector(), finish = createCinematicDirector();
   const practicals = new WeakMap<Object3D, ReturnType<typeof createIgnitionPractical>>();
   const paints = new WeakMap<Object3D, ReturnType<typeof createOpeningPaint>>();
-  const arrive = createHomeArrival();
+  const gradeFinish = makeVictoryGrade(finishTint);
+  const arrive = createHomeArrival(), flightHighlights = createFlightHighlightControl(player);
   const facing = new Vector3(), position = new Vector3(), rotation = new Quaternion();
   const clock = createOpeningClock(), navigation = createNavigationMotion();
   initialized.set(canvas, { director: opening, clock });
@@ -54,15 +58,23 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
   let finishShots: ReturnType<typeof finishShotsForViewport> | undefined;
   // The finish film's presented pose becomes the start of the move out of Results.
   let finishSubmit: () => unknown = () => undefined;
-  const recordFinish = () => { navigation.record(camera, player); return finishSubmit(); };
+  let finishRace: CinematicRaceClock;
+  const recordFinish = () => {
+    navigation.record(camera, player);
+    return gradeFinish(finishRace, finish.shot, finish.progress, finishSubmit);
+  };
   let finishSide = 0;
+  // A race started from Home: shot 16 leaves the pose Home last presented about the car.
+  const departure = createRaceDeparture();
+  let gridSubmit: () => unknown = () => undefined, gridMs = 0;
+  const departSubmit = () => departure.draw(camera, player, gridMs, gridSubmit);
   function render<T>(director: Controller, time: number, submit: () => T, actor = player, pane?: CinematicPane, laneX = 0): T {
     actor.getWorldPosition(position);
     actor.getWorldQuaternion(rotation);
     facing.set(0, 0, -1).applyQuaternion(rotation);
     return director.draw(time, camera, position, facing, submit, pane, laneX, allowRaceMotion());
   }
-  function draw<T>(race: CinematicRaceClock, submit: () => T, frame?: OpeningDrawFrame, finishMs?: number | null, preRaceMs?: number | null): T {
+  function draw<T>(race: CinematicRaceClock, submit: () => T, frame?: OpeningDrawFrame, finishMs?: number | null, preRaceMs?: number | null, showcaseId?: string | null): T {
     if (opening.active) {
       if (race.phase === 'ready') {
         const actor = frame?.actor ?? player;
@@ -73,17 +85,19 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
         paints.set(actor, paint);
         return render(opening, frame?.now ?? clock.latest, () => {
           if (opening.shot !== '01-awakening') practical.clear();
-          if (opening.shot === '12-main-menu' && frame?.venue === 'home') {
-            return arrive(actor, camera, opening.progress, cue => {
-              const restoreLayer = frame.onArrival?.(cue);
-              try { return submit(); } finally { restoreLayer?.(); }
-            });
-          }
           // Home's desktop lens is shifted off-axis; the film's own shots are composed on the optical centre.
           // The frame that completes the film is already Home's: it keeps Home's lens.
           const homeLens = camera.filmOffset, centred = homeLens !== 0 && opening.active && opening.shot !== '12-main-menu';
           if (centred) { camera.filmOffset = 0; camera.updateProjectionMatrix(); }
           try {
+            if (opening.shot === '09-rocket-flight' && frame?.venue === 'coast') return flightHighlights.draw(opening.progress, submit);
+            flightHighlights.clear();
+            if (opening.shot === '12-main-menu' && frame?.venue === 'home') {
+              return arrive(actor, camera, opening.progress, cue => {
+                const restoreLayer = frame.onArrival?.(cue);
+                try { return submit(); } finally { restoreLayer?.(); }
+              });
+            }
             return paint.draw(opening.shot, opening.progress, () => practical.draw(opening.shot, opening.progress, submit, opening.shot === '01-awakening' && frame?.hdrPractical));
           } finally {
             if (centred) { camera.filmOffset = homeLens; camera.updateProjectionMatrix(); }
@@ -92,12 +106,13 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
       }
       opening.stop('cancel');
     }
-    practicals.get(player)?.clear();
+    practicals.get(player)?.clear(); flightHighlights.clear();
     const menuReady = race.phase === 'ready', phaseChanged = race.phase !== lastPhase;
     lastPhase = race.phase;
     const garage = menuReady ? getGarageView?.() : null;
     const menu = menuReady || phaseChanged ? navigation.sample({
-      phase: race.phase, garage: Boolean(garage), trackId: race.trackId,
+      // The committed showroom track can differ from the playable race route.
+      phase: race.phase, garage: Boolean(garage), trackId: showcaseId ?? race.trackId,
       vehicle: garage?.vehicle, garagePage: garage?.page, garageSection: garage?.section, effect: garage?.effect,
     }, performance.now(), menuReady && allowRaceMotion()) : null;
     if (reportedMove !== (menu?.name ?? null)) {
@@ -112,6 +127,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
         finishShots = shots;
         finish.start(shots, 0, () => {});
       }
+      finishRace = race;
       finishSubmit = submit;
       return render(finish, finishMs, recordFinish as () => T, player, finishPane, finishSide);
     }
@@ -119,13 +135,18 @@ export function createWorldCinematicFrames({ canvas, camera, player, allowRaceMo
     const time = race.phase === 'countdown' && typeof preRaceMs === 'number' ? preRaceMs : null;
     if (time === null) {
       if (grid.active) grid.stop('cancel');
-      return menuReady ? navigation.present(camera, garage ? getStageActor?.() ?? player : player, menu, submit, Boolean(menu && getScenePane?.())) : submit();
+      if (!menuReady) return submit();
+      const presented = navigation.present(camera, garage ? getStageActor?.() ?? player : player, menu, submit, Boolean(menu && getScenePane?.()));
+      if (!garage) departure.remember(race, navigation.presented, camera, player);
+      return presented;
     }
-    if (!grid.active) grid.start(PRE_RACE, 0, () => {});
+    if (!grid.active) { grid.start(PRE_RACE, 0, () => {}); departure.begin(race); }
     const pane = getScenePane?.();
     // The authored move starts on the left. Use the outside of the actual grid lane.
     const laneX = race.grid?.find(slot => slot.id === 'YOU')?.x ?? 0;
-    return render(grid, time, submit, player, pane, laneX);
+    gridSubmit = submit;
+    gridMs = time;
+    return render(grid, time, departSubmit as () => T, player, pane, laneX);
   }
   return Object.assign(draw, {
     needsFrame(race: CinematicRaceClock, finishMs?: number | null) {

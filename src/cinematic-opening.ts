@@ -8,6 +8,7 @@ import { createOpeningWatchdog } from './cinematic-opening-clock.ts';
 import type { CinematicEnd } from './cinematic-director.ts';
 import { prepareHomeArrival } from './home-arrival.ts';
 import { t } from './i18n.ts';
+import { focusLobbyTrack } from './race-lobby-ui.ts';
 
 const SEEN = 'skyline-rush-opening-v1';
 const copy = {
@@ -16,8 +17,13 @@ const copy = {
 } as const;
 type OpeningSound = Pick<ReturnType<typeof createSound>, 'setOpening' | 'cue'>;
 const gameCanvas = (): HTMLCanvasElement | null => document.querySelector('#world');
-const blockedMotion = (reduced: MediaQueryList) => reduced.matches
-  || document.body.dataset.vfxEnabled === 'false' || document.body.dataset.vfxComfort === 'true';
+const motionBlock = (reduced: MediaQueryList) => {
+  if (reduced.matches) return 'cinematic.replayReduced';
+  if (document.body.dataset.vfxEnabled === 'false') return 'cinematic.replayEffectsOff';
+  if (document.body.dataset.vfxComfort === 'true') return 'cinematic.replayComfort';
+  return null;
+};
+const notReady = 'cinematic.replayNotReady';
 
 /** Reuse the Home lockup without depending on artwork decoding to show the title. */
 function createOpeningTitle() {
@@ -75,10 +81,13 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
   let seen = true;
   try { seen = localStorage.getItem(SEEN) === '1'; } catch { /* Never replay automatically when storage is blocked. */ }
 
-  function play(): boolean {
+  function play(settings?: HTMLDialogElement, onSettled?: () => void) {
+    const reason = motionBlock(media);
+    if (reason) return reason;
     const canvas = gameCanvas();
-    if (active || !canvas || document.hidden || blockedMotion(media) || document.body.dataset.phase !== 'ready'
-      || document.querySelector('dialog[open]') || canvas.hasAttribute('data-frame-loading')) return false;
+    if (active || !canvas || document.hidden || document.body.dataset.phase !== 'ready'
+      || [...document.querySelectorAll('dialog[open]')].some(dialog => dialog !== settings)
+      || canvas.hasAttribute('data-frame-loading')) return notReady;
     const locale = document.documentElement.lang === 'zh-TW' ? 'zh-TW' : 'en';
     const overlay = document.createElement('dialog');
     const skip = document.createElement('button');
@@ -99,20 +108,23 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
       delete canvas.dataset.cinematicScene;
       sound.setOpening(false);
       // The film ended on the settled car: Home's controls and masthead ease in around it. Skip and cancel show Home at once.
-      if (reason === 'complete' && !blockedMotion(media)) {
+      if (reason === 'complete' && !motionBlock(media)) {
         const reveal = prepareHomeArrival(app, document.querySelector<HTMLElement>('#startup')?.dataset.motion === 'low');
         const timing = reveal[0]?.effect?.getTiming();
         if (timing) reveal.push(app.animate([{ opacity: 0 }, { opacity: 1 }], { pseudoElement: '::before', id: 'home-arrival', duration: timing.duration, easing: timing.easing }));
         reveal.forEach(animation => animation.play());
       }
-      if (document.body.dataset.phase === 'ready' && !document.hidden) {
-        app.querySelector<HTMLElement>('#start-button')?.focus({ preventScroll: true });
+      if (document.body.dataset.phase === 'ready' && !document.hidden && !settings?.open) {
+        const start = app.querySelector<HTMLButtonElement>('#start-button');
+        if (start && !start.disabled) start.focus({ preventScroll: true });
+        else focusLobbyTrack();
       }
+      onSettled?.();
     };
     const started = performance.now();
     const watchdog = createOpeningWatchdog(started);
     const director = beginWorldOpening(canvas, started, finish);
-    if (!director) return false;
+    if (!director) return notReady;
     try {
       overlay.id = 'cinematic-opening';
       overlay.setAttribute('data-native-touch', '');
@@ -121,8 +133,10 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
       overlay.append(logo, skip);
       document.body.append(overlay);
       overlay.showModal();
-      active = true;
+      // Hand off only once the film really has a director and a live modal.
       app.inert = true;
+      settings?.close();
+      active = true;
       canvas.dataset.cinematicScene = '';
       app.dataset.cinematicOpening = 'true';
       skip.focus({ preventScroll: true });
@@ -140,11 +154,11 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
       canvas.addEventListener('webglcontextlost', () => director.stop('cancel'), options);
       document.addEventListener('visibilitychange', () => { if (document.hidden) director.stop('cancel'); }, options);
       window.addEventListener('pagehide', () => director.stop('cancel'), options);
-      media.addEventListener('change', () => { if (blockedMotion(media)) director.stop('cancel'); }, options);
+      media.addEventListener('change', () => { if (motionBlock(media)) director.stop('cancel'); }, options);
       let previousShot: string | null = null;
       const reflectFrame = (now: number) => {
         if (!director.active) return;
-        if (blockedMotion(media)) { director.stop('cancel'); return; }
+        if (motionBlock(media)) { director.stop('cancel'); return; }
         paintCut(cutPlayback(director.presentedElapsed));
         const shot = director.shot;
         watchdog.advance(now, shot, director.progress);
@@ -169,14 +183,31 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
       guard();
     } catch {
       director.stop('cancel');
+      return notReady;
     }
-    return active;
+    return null;
   }
 
-  app.querySelector('#replay-cinematic-opening')?.addEventListener('click', () => {
-    const dialog = app.querySelector<HTMLDialogElement>('#settings-panel');
-    dialog?.close();
-    play();
+  const settings = app.querySelector<HTMLDialogElement>('#settings-panel');
+  const status = settings?.querySelector<HTMLElement>('#opening-replay-status');
+  const clearStatus = () => {
+    if (!status) return;
+    delete status.dataset.i18n;
+    status.textContent = '';
+  };
+  settings?.addEventListener('close', clearStatus);
+  settings?.addEventListener('change', clearStatus);
+  media.addEventListener('change', clearStatus);
+  settings?.querySelector('#replay-cinematic-opening')?.addEventListener('click', () => {
+    if (!settings.open) return;
+    const reason = play(settings);
+    if (!status || !reason || !settings.open) return;
+    status.dataset.i18n = reason;
+    status.textContent = t(reason);
+    status.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
   });
-  return { pending: () => !seen, firstVisit: () => !seen && play() };
+  return {
+    pending: () => !seen,
+    firstVisit: (onSettled?: () => void) => !seen && play(undefined, onSettled) === null,
+  };
 }

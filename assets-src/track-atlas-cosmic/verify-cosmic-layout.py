@@ -13,7 +13,7 @@ branch, = (obj for obj in scene.objects if obj.get("atlas_kind") == "air_corrido
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 assert (branch["from_m"], branch["to_m"]) == (3000, 3500)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 1168 and len({obj.data for obj in parts}) == 17
+assert len({obj.data for obj in parts}) == 18
 gate = [obj for obj in parts if obj.get("source_file") == "cosmic-runtime-flight-gate.blend"]
 anchor, = {obj.parent for obj in gate}
 assert len(gate) == 44 and anchor["race_station_m"] == 4248 and abs(anchor.scale.x - .98) < .0001
@@ -23,7 +23,26 @@ a, b = road.data.vertices[ix:ix + 2]
 mid = road.matrix_world @ ((a.co + b.co) / 2)
 assert abs((anchor.location - mid).dot((b.co-a.co).normalized()) - 72) < .25
 shell = [obj for obj in parts if obj.get("source_file") == "cosmic-orbital-shell.blend"]
-assert len(shell) == 125 and len({obj.data for obj in shell}) == 1
+assert len({obj.data for obj in shell}) == 1
+shell_source = run_path(str(here / "build-orbital-shell.py"))["extract"]()
+assert len(shell) == len(shell_source["instances"]) and 132 <= len(shell) <= 145
+assert len(parts) - len(shell) == 1557
+assert {1080,1200,1320} <= {row["chunk"] * 120 for row in shell_source["instances"]}
+shell_basis = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
+shell_inverse = shell_basis.inverted()
+for obj,row in zip(sorted(shell,key=lambda o:int(o.name.split(" · ")[2].split(".")[0])),
+                   shell_source["instances"],strict=True):
+    values=row["matrix"]
+    m=Matrix(tuple(tuple(values[column*4+line] for column in range(4)) for line in range(4)))
+    expected=shell_basis @ m @ shell_inverse
+    assert max(abs(a-b) for x,y in zip(obj.matrix_world,expected) for a,b in zip(x,y)) < .001
+shell_mesh=shell[0].data
+shell_points,shell_faces=(shell_source[key] for key in ("p","f"))
+assert len(shell_mesh.vertices)==len(shell_points)//3 and len(shell_mesh.polygons)==len(shell_faces)//3
+for i,vertex in enumerate(shell_mesh.vertices):
+    x,y,z=shell_points[3*i:3*i+3]
+    assert (vertex.co-Vector((x,-z,y))).length < .00001
+assert all(tuple(face.vertices)==tuple(shell_faces[3*j:3*j+3]) for j,face in enumerate(shell_mesh.polygons))
 hyperdrive = [obj for obj in parts if obj.get("source_file") == "cosmic-runtime-hyperdrive.blend"]
 assert len(hyperdrive) == 4
 for obj in hyperdrive:
@@ -35,22 +54,36 @@ for obj in hyperdrive:
 runs = sorted(obj.name.split(" · ")[1] for obj in parts if obj.name.startswith("Hyperdrive · "))
 assert runs == ["5060–5160 m", "5160–5280 m", "5280–5400 m", "5400–5500 m"]
 supports = [obj for obj in parts if obj.get("source_file") == "cosmic-runtime-open-deck.blend"]
-assert len(supports) == 33 and len({obj.data for obj in supports}) == 1
+assert len(supports) == 48 and len({obj.data for obj in supports}) == 1
 assert all(not 7250 <= obj["race_station_m"] < 7700 for obj in supports)
+assert {obj["race_station_m"] for obj in supports} == set(range(5536,6480,53)) | set(range(6480,7250,53)) | set(range(7760,8520,53))
 rails = [o for o in parts if o.get("source_file") == "cosmic-runtime-docking-rails.blend"]
 assert len(rails) == 520 and len({o.data for o in rails}) == 1
 assert {o["runtime_chunk_m"] for o in rails} == set(range(8520,11640,120))
 docking = [obj for obj in parts if obj.get("source_file") == "cosmic-docking-frames.blend"]
 assert len(docking) == 2 and len({obj.data for obj in docking}) == 1
 mesh = docking[0].data
-assert len(mesh.vertices) == 448 and len(mesh.polygons) == 224
 assert min(v.co.y for v in mesh.vertices) < -24 and max(v.co.y for v in mesh.vertices) > 24
 assert min(v.co.x for v in mesh.vertices) > -28 and max(v.co.x for v in mesh.vertices) > 32
 assert len(mesh.color_attributes["AtlasColor"].data) == len(mesh.vertices)
 runtime = run_path(str(here / "build-docking-frames.py"))["extract"]()
 v, c, f = (runtime[k] for k in ("p", "c", "f"))
+assert len(mesh.vertices) == len(v) // 3 <= 570 and len(mesh.polygons) == len(f) // 3
+assert 34 < max(point.co.z for point in mesh.vertices) < 36
 basis = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
 inverse = basis.inverted()
+gantry, = (obj for obj in parts if obj.get("source_file") == "cosmic-runtime-gantry-platform.blend")
+gantry_source=run_path(str(here / "build-gantry-platform.py"))["extract"]()
+gm, = gantry_source["instances"]
+g_matrix=Matrix(tuple(tuple(gm[column*4+row] for column in range(4)) for row in range(4)))
+assert max(abs(a-b) for x,y in zip(gantry.matrix_world,basis@g_matrix@inverse) for a,b in zip(x,y)) < .001
+gp,gf=(gantry_source[k] for k in ("p","f"))
+assert len(gantry.data.vertices)==len(gp)//3<=480 and len(gantry.data.polygons)==len(gf)//3<=240
+for i,vertex in enumerate(gantry.data.vertices):
+    x,y,z=gp[3*i:3*i+3]
+    assert (vertex.co-Vector((x,-z,y))).length < .00001
+assert all(tuple(face.vertices)==tuple(gf[3*j:3*j+3]) for j,face in enumerate(gantry.data.polygons))
+
 for placed, values in zip(sorted(docking,key=lambda o:o.name),runtime["instances"],strict=True):
     m = Matrix(tuple(tuple(values[column*4+row] for column in range(4)) for row in range(4)))
     want = basis @ m @ inverse
@@ -63,10 +96,13 @@ assert all(tuple(face.vertices)==tuple(f[3*j:3*j+3]) for j,face in enumerate(mes
 curbs = [obj for obj in parts if obj.get("source_file")=="cosmic-runtime-open-curbs.blend"]
 source = run_path(str(here / "build-runtime-open-curbs.py"))
 layout = source["extract"]()
-assert len(curbs) == len(layout["instances"]) == 420
+assert len(curbs) == len(layout["instances"]) == 918
 assert len({obj.data for obj in curbs}) == 1
 curb_map = {(obj["race_station_m"],obj["runtime_side"]):obj for obj in curbs}
-assert len(curb_map) == 420
+stations = (*range(1082,2772,12), *range(3626,4920,12),
+            *range(5546,7250,12), *range(7706,8520,12))
+assert set(curb_map) == {(s,side) for s in stations for side in (-1,1)}
+assert sum(s >= 5536 for s,side in curb_map) == 420
 for row in layout["instances"]:
     placed = curb_map[row["s"],row["side"]]
     want = source["matrix_for"](row["m"])

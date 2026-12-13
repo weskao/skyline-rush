@@ -38,8 +38,10 @@ paths:
   scene, affect stage timing, or dim the Skip control. Across a fold, keep the
   light inside the scene pane.
 - A natural finish keeps its last pane-safe camera and grade behind Results.
-  Changing the Results layout must not choose a different camera. Skip and
-  Comfort show Results immediately without keeping presentation ownership.
+  Changing the Results layout must not choose a different camera. The race must
+  report an actual route or final-lap finish to play this film; timer and survival
+  outcomes still use ordinary Results. Skip and Comfort show Results immediately
+  without keeping presentation ownership.
 - Use TDD for timeline boundaries, clocks, cancellation, cleanup and shot-to-normal-camera
   handoff. Capture actual WebGL frames or recordings at desktop, phone portrait and landscape,
   tablet and emulated folds in `artifacts/cinematics/`. Treat framerate, visual match,

@@ -60,9 +60,10 @@ for i in range(0, len(road.data.vertices), 2):
     centre.insert(point, i)
 centre.balance()
 signs = [obj for obj in parts if obj.get("source_file") == "aurora-runtime-chevrons.blend"]
-assert len(signs) == 9 and len({obj.data for obj in signs}) == 2
+assert len(signs) == 12 and len({obj.data for obj in signs}) == 2
 source = run_path(str(here / "build-runtime-chevrons.py"))["source"]()
 expected = {row["metres"]: row for row in source["placements"]}
+assert {obj["race_station_m"] for obj in signs} == set(expected)
 shapes = {row["turn"]: row for row in source["shapes"]}
 for obj in signs:
     p = expected[obj["race_station_m"]]
@@ -143,7 +144,8 @@ def verify_rails(label, builder, count, min_m, max_m):
 
 verify_rails("lake", "build-runtime-lake-rail.py", 69, 0, 1990)
 bend = verify_rails("bend", "build-runtime-bend-rail.py", 20, 1990, 4000)
-assert len(parts) == 430 + len(forest) + len(bend)
+# The 421 fixed placements exclude the individually verified signs, firs and bend rails.
+assert len(parts) == 421 + len(signs) + len(forest) + len(bend)
 assert len({obj.data for obj in parts}) == 98 + len({obj.data for obj in bend})
 assert not bpy.data.libraries
 print(f"{len(parts)} Aurora placements, linked firs, both rail groups, lake sightline and air deck verified")

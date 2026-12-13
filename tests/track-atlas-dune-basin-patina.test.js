@@ -5,7 +5,9 @@ import { createDuneTerrain } from '../src/courses/dune-tempest-terrain.ts';
 test('exposed Dune basin strata reuse one material and turn on only near the high/medium basin',()=>{
   const scene=createDuneTerrain();
   try{
-    const mesh=scene.group.children.find(o=>o.userData.basinOutcrop);
+    const tiles=scene.group.children.filter(o=>o.name==='Dune sand terrain');
+    assert.equal(tiles.length,205);
+    const mesh=tiles.find(o=>o.userData.basinOutcrop);
     assert.ok(mesh);
     const mat=mesh.material,geo=mesh.geometry,vertices=geo.attributes.position;
     const sample={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',
@@ -20,7 +22,9 @@ test('exposed Dune basin strata reuse one material and turn on only near the hig
     scene.update(0,0,'low',{edgeId:'stone-ring-outlet',localS:500}); assert.equal(rock.value,0);
     scene.update(0,0,'medium',{edgeId:'stone-ring-outlet',localS:500}); assert.ok(rock.value>.2&&rock.value<.7);
     scene.update(0,0,'high',{edgeId:'stone-ring-outlet',localS:500}); assert.ok(rock.value>=.7);
-    assert.ok(scene.group.children.every(x=>x.material===mat));
+    const currentTiles=scene.group.children.filter(o=>o.name==='Dune sand terrain');
+    assert.equal(currentTiles.length,tiles.length);
+    assert.ok(currentTiles.every((tile,i)=>tile===tiles[i]&&tile.material===mat));
     assert.equal(mat.map,null);
     assert.equal(mesh.geometry,geo);
     assert.equal(geo.attributes.position,vertices);

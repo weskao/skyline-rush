@@ -13,7 +13,7 @@ const section=RACE_TRACKS.cosmic.sections.find(s=>s.type==='boost-tunnel');
 const material=createCosmicHyperdriveMaterial(), sections=[];
 for(let s=Math.floor(section.from/n)*n;s<section.to;s+=n){
   const from=Math.max(s,section.from), to=Math.min(s+n,section.to);
-  const {geometry:g}=createCosmicHyperdriveShell(from,to,section.from,section.to,material);
+  const {geometry:g}=createCosmicHyperdriveShell(from,to,section.from,section.to,material,true,true);
   sections.push({from,to,positions:Array.from(g.attributes.position.array),
     colors:Array.from(g.attributes.color.array),panelUv:Array.from(g.attributes.uv.array),indices:Array.from(g.index.array)});
   g.dispose();

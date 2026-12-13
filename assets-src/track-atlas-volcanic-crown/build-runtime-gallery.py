@@ -51,7 +51,9 @@ def extract():
 
 
 names = {"1b1b20": "Shoulder stone", "242027": "Basalt ribs", "362b2b": "Weathered ribs and eaves",
-         "524849": "Iron ducts and supports", "72605a": "Flanges and vent mouths"}
+         "524849": "Iron ducts and supports", "72605a": "Flanges and vent mouths",
+         "211a1b": "Cold-bank deep basalt", "2d2221": "Cold-bank exposed rock",
+         "42302b": "Cold-bank weathered seam"}
 
 
 def paint(name, rgb=None):

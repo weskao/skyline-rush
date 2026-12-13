@@ -59,8 +59,8 @@ contour, mesh topology or standalone seawall material.
 
 ### Inland retaining face
 
-Two continuous inland cuts (4.920–5.160 and 6.240–6.600 km) add a
-sloped concrete face with dark expansion seams. The five editable bank
+Three continuous inland cuts (4.920–5.160, 5.520–5.760, and 6.240–6.600 km)
+add a sloped concrete face with dark expansion seams. The seven editable bank
 sections share the runtime geometry and colors, preserve the existing
 inland bank beneath, and do not change the offshore seawall or crest
 animation. The race uses only the existing finite Medium/High terrain draw.
@@ -81,4 +81,17 @@ bank draw with no textures. Low quality and Endless keep the old bank.
 
 ```sh
 blender -b --python-exit-code 1 -P assets-src/track-atlas-coastal/build-runtime-bay-scrub.py -- --posts
+```
+
+
+## 背風灣崖腳
+
+`coastal-runtime-bay-bluff.blend` 是從遊戲同一批岸坡三角面擷取的 33 段海側崖腳。每段以現有外側崖口為頂點，旁邊兩段共享岩腳座標；原海線、上層岸坡、沙徑與草地保留在各自來源。這份原檔不額外下載到遊戲，`coastal-route-layout.blend` 已把它收進可編輯全線。
+
+從專案根目錄重建並驗證：
+
+```sh
+blender -b --python-exit-code 1 -P assets-src/track-atlas-coastal/build-runtime-tidal-bluff.py -- --bay
+blender -b --python-exit-code 1 -P assets-src/track-atlas-coastal/build-coastal-layout.py
+blender -b --python-exit-code 1 -P assets-src/track-atlas-coastal/verify-coastal-layout.py
 ```

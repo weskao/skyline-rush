@@ -7,6 +7,13 @@ const entryStations: Readonly<Record<string, readonly number[]>> = {
   's-boulevard': [168, 446, 718],
 };
 
+/** Road UV x is 0 at the right kerb and 1 at the left. Pool only inside
+ * the road next to each actual pod, including a tail across either seam. */
+export function stormlineEntryWetLamps(edge:string,from:number,to:number) {
+  return (entryStations[edge]??[]).flatMap((station,i)=>
+    station+30>from&&station-30<to ? [[station,i%2?.82:.18] as const] : []);
+}
+
 export function stormlineEntryStreetside(edge: string, from: number, to: number, width: number, sample: RoadSampler) {
   const stations: number[] = [], parts: { matrix: Matrix4; color: number }[] = [];
   const up = new Vector3(0, 1, 0), right = new Vector3(), back = new Vector3();

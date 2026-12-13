@@ -1,4 +1,4 @@
-import { Color, type Mesh, type MeshStandardMaterial, type Object3D } from 'three';
+import { Color, type Mesh, type MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D } from 'three';
 
 const ignitionTint = new Color('#a6ebff');
 
@@ -52,6 +52,46 @@ export function createIgnitionPractical(hero: Object3D) {
           const old = values[i]!;
           lamp.emissiveIntensity = old.intensity;
           lamp.emissive.copy(old.tint);
+        }
+      }
+    },
+  };
+}
+
+/** Broaden the flight's sun reflection without changing the car's paint, wheel detail or the scene's lighting. */
+export function createFlightHighlightControl(hero: Object3D) {
+  let model: Object3D | undefined;
+  let finishes: Array<{ material: MeshPhysicalMaterial; paint: number; coat: number }> | undefined;
+  return {
+    clear() { finishes = undefined; },
+    draw<T>(progress: number, submit: () => T): T {
+      const t = Math.max(0, Math.min(1, progress / .18, (1 - progress) / .24));
+      if (!t) return submit();
+      const activeModel = hero.children.find(child => child.userData.garageModel);
+      if (!finishes || model !== activeModel) {
+        model = activeModel;
+        const coated = new Set<MeshPhysicalMaterial>();
+        hero.traverseVisible(node => {
+          const mesh = node as Mesh;
+          if (!mesh.isMesh || !mesh.layers.isEnabled(0)) return;
+          const values = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          for (const material of values as MeshPhysicalMaterial[])
+            if (material?.isMeshPhysicalMaterial && material.clearcoat > 0) coated.add(material);
+        });
+        finishes = [...coated].map(material => ({ material, paint: 0, coat: 0 }));
+      }
+      const gain = t * t * (3 - 2 * t);
+      for (const entry of finishes) {
+        const { material } = entry;
+        entry.paint = material.roughness;
+        entry.coat = material.clearcoatRoughness;
+        material.roughness += Math.max(0, .54 - entry.paint) * gain;
+        material.clearcoatRoughness += Math.max(0, .60 - entry.coat) * gain;
+      }
+      try { return submit(); } finally {
+        for (const { material, paint, coat } of finishes) {
+          material.roughness = paint;
+          material.clearcoatRoughness = coat;
         }
       }
     },
