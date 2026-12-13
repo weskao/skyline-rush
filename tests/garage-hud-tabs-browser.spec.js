@@ -8,12 +8,15 @@ const tabPaint = tab => tab.evaluate(el => {
     shape: getComputedStyle(el, '::before').clipPath,
     face: getComputedStyle(el).backgroundImage,
     glow: light ? getComputedStyle(light, '::after').opacity : null,
+    underline: getComputedStyle(light, '::after').backgroundImage,
+    rim: getComputedStyle(el, '::before').backgroundImage,
+    press: getComputedStyle(el, '::before').transform,
     sweep: light ? getComputedStyle(light, '::before').opacity : null,
     duration: light ? getComputedStyle(light, '::before').transitionDuration : null,
   };
 });
 
-test('Garage tabs sweep on hover, stay put on press, and keep an amber selected edge', async ({ page }) => {
+test('Garage tabs sweep on hover, stay put on press, and show the Project Hub cyan rim and warm underline', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference', forcedColors: 'none' });
   await gotoHome(page);
   await page.evaluate(() => {
@@ -25,13 +28,18 @@ test('Garage tabs sweep on hover, stay put on press, and keep an amber selected 
   const cars = nav.locator('[data-garage-section="cars"]');
   const paints = nav.locator('[data-garage-section="paints"]');
   await expect.poll(async () => (await tabPaint(cars)).glow).toBe('1');
-  expect((await tabPaint(cars)).accent).toBe('#ffb677');
+  const selected = await tabPaint(cars);
+  expect(selected.accent).toBe('#7ce8ff');
+  expect(selected.rim).toContain('rgb(25, 212, 248)');
+  expect(selected.underline).toContain('rgb(255, 196, 125)');
+  await expect(cars.locator('.garage-art-icon, .motorsport-art-icon, .collectible-icon').first()).toBeVisible();
   expect(await tabPaint(paints)).toMatchObject({ shape: /^polygon\(/, face: 'none', glow: '0' });
   const before = await paints.boundingBox();
   await paints.hover();
   await expect.poll(async () => (await tabPaint(paints)).sweep).toBe('1');
   expect((await tabPaint(paints)).duration).toMatch(/0\.24s/);
   await page.mouse.down();
+  await expect.poll(async () => (await tabPaint(paints)).press).toBe('matrix(0.96, 0, 0, 0.96, 0, 0)');
   expect(await paints.boundingBox()).toEqual(before);
   await page.mouse.up();
   await expect(paints).toHaveAttribute('aria-pressed', 'true');
@@ -54,7 +62,7 @@ for (const [width, height, hasTouch, locale] of [
       const rims = filters.locator('[data-rim-open-store]');
       await expect(buttons).toHaveCount(7);
       await expect(buttons.first()).toHaveAttribute('aria-pressed', 'true');
-      expect((await tabPaint(buttons.first())).accent).toBe('#6de6f4');
+      expect((await tabPaint(buttons.first())).accent).toBe('#7ce8ff');
       const sizes = await buttons.evaluateAll(elements => {
         elements[0].parentElement.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
         return elements.map(el => {

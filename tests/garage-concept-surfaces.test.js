@@ -70,8 +70,10 @@ test('Garage selection rails and shared HUD light remain visible', async () => {
   }
   assert.ok(uses >= 6, `found ${uses} selection rails`);
   const tabs = source('garage-hud-tab.css');
-  assert.match(tabs, /--tab-accent: #ffb677;/);
-  assert.match(tabs, /radial-gradient\(ellipse at 50% 100%, var\(--tab-halo\)/);
+  assert.match(tabs, /--tab-accent: #7ce8ff;/);
+  assert.match(tabs, /radial-gradient\(ellipse at 50% 108%, #27dcff55, transparent 65%\)/);
+  assert.match(tabs, /--tab-rim-lit: linear-gradient\(165deg, #f2ffff 0%, #19d4f8 30%, #007995 72%, #64f7ff 92%, #f2ffff 100%\);/);
+  assert.match(tabs, /--tab-underline: linear-gradient\(90deg, transparent, #ffc47d 30%, #fff0c2 51%, #ffc47d 72%, transparent\);/);
   assert.match(tabs, /:is\(\[aria-pressed="true"\], \[aria-current="true"\]\) > \.garage-hud-tab-light::after \{ opacity: 1; \}/);
 });
 

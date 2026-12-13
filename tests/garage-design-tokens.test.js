@@ -41,13 +41,12 @@ test('the Garage panel loads the shared token stylesheet', () => {
   assert.match(css('GaragePanel.vue'), /<style src="\.\/garage-design-tokens\.css"><\/style>/);
 });
 
-test('Trial Shop, Collection and rim filter chips share the same selected edge and face', () => {
+test('Garage tabs share Project Hub paint while rim product cards retain Garage selection tokens', () => {
   const shared = css('garage-hud-tab.css');
-  const selectors = '.demo-filters > .garage-hud-tab,\n.collection-filters > .garage-hud-tab,';
-  assert.ok(shared.includes(selectors));
-  const filterRule = shared.slice(shared.indexOf(selectors)).split('}')[0];
-  assert.match(filterRule, /--tab-accent: var\(--garage-select-edge\);/);
-  assert.match(filterRule, /--tab-selected-face: var\(--garage-select-face\);/);
+  assert.match(shared, /--tab-accent: #7ce8ff;/);
+  assert.match(shared, /--tab-face: var\(--tab-selected-face\);/);
+  assert.match(css('GaragePanel.vue'), /<GarageHudTab v-for="id in sections"/);
+  assert.match(css('Wave3DemoStore.vue'), /<GarageHudTab v-if="category\.kind === 'skins'"/);
   assert.match(css('Wave3DemoCollection.vue'), /<nav class="collection-filters"[^]*?<GarageHudTab v-for="state in filters"/);
   assert.match(css('GarageWheelRims.vue'), /\.rim-options button\[aria-pressed="true"\] \{[^}]*var\(--garage-select-edge\)[^}]*var\(--garage-select-face\)/);
 });

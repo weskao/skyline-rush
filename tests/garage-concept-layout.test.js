@@ -12,7 +12,7 @@ test('wide Trial Shop categories read as one divided list with a full cyan plate
   assert.match(wide, /\.demo-filters button \{[^}]*text-align: start;/);
   const shop = readFileSync(new URL('../src/Wave3DemoStore.vue', import.meta.url), 'utf8');
   assert.match(shop, /<nav class="demo-filters"[^]*?<GarageHudTab v-if="category\.kind === 'skins'"/);
-  assert.match(hudTab, /\.demo-filters > \.garage-hud-tab,\s*[^{}]*\{[^}]*--tab-accent: var\(--garage-select-edge\);[^}]*--tab-selected-face: var\(--garage-select-face\);/);
+  assert.match(hudTab, /--tab-edge: var\(--tab-accent\);[^}]*--tab-face: var\(--tab-selected-face\);/);
   assert.doesNotMatch(wide.slice(0, wide.indexOf('}\n@media')), /box-shadow: inset 3px 0 var\(--garage-select-edge\)/, 'no thin left rail only');
 });
 
@@ -78,7 +78,7 @@ test('Effects category tiles carry the shared category icon and light up the cat
   assert.match(style, /\.garage-vfx-index \{[^}]*display: grid;[^}]*grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, 92px\), 1fr\)\);/);
   assert.match(style, /\.garage-vfx-index > span \{ grid-column: 1 \/ -1; \}/);
   assert.match(nav, /<GarageHudTab\b/);
-  assert.match(hudTab, /\.garage-vfx-index > \.garage-hud-tab \{[^}]*--tab-accent: var\(--garage-select-edge\);[^}]*--tab-selected-face: var\(--garage-select-face\);/);
+  assert.match(hudTab, /--tab-rim: var\(--tab-rim-lit\);/);
   assert.match(hudTab, /\[aria-current="true"\]\) > \.garage-hud-tab-light::after \{ opacity: 1; \}/);
 });
 
