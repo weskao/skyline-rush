@@ -15,6 +15,32 @@ async function finishRace(page, { rivalsFirst = false, racing = 'RACING' } = {})
   }, rivalsFirst);
   await expect(page.locator('#race-overlay')).toBeVisible();
 }
+async function assertPodiumLayout(page, testInfo) {
+  await selectLocale(page, 'zh-TW');
+  await finishRace(page, { racing: '比賽中' });
+  const stats = page.locator('#result-stats');
+  await expect(stats).toContainText('完賽名次徽章（僅展示）');
+  await settled(page.locator('.overlay-content'));
+  await settled(stats.locator('.result-trophy-art'));
+  if (process.env.RESULT_STATS_SHOTS) {
+    await page.screenshot({ path: testInfo.outputPath(`${process.env.RESULT_STATS_SHOTS}.png`) });
+  }
+  const [rank, time, best, badge] = await stats.locator(':scope > div').evaluateAll(nodes => nodes.map(node => {
+    const { top, bottom, width } = node.getBoundingClientRect();
+    return { top, bottom, width, fits: node.scrollWidth <= node.clientWidth };
+  }));
+  expect(rank.top).toBe(time.top);
+  expect(rank.top).toBe(best.top);
+  expect(rank.width).toBeCloseTo(time.width, 0);
+  expect(rank.width).toBeCloseTo(best.width, 0);
+  expect(badge.top).toBeGreaterThanOrEqual(rank.bottom);
+  expect([rank, time, best, badge].every(stat => stat.fits)).toBe(true);
+  const trophy = await stats.locator('.result-trophy-art').boundingBox();
+  const medal = await stats.getByText('金牌', { exact: true }).boundingBox();
+  expect(medal.x).toBeGreaterThan(trophy.x + trophy.width);
+  await page.locator('#next-button').click({ trial: true });
+}
+
 const loseContext = page => page.evaluate(() => {
   window.lostContext = document.querySelector('#world').getContext('webgl2').getExtension('WEBGL_lose_context');
   window.lostContext.loseContext();
@@ -48,6 +74,9 @@ for (const [name, viewport, hasTouch] of [
     await again.click();
     await expect(page.locator('body')).toHaveAttribute('data-phase', /countdown|racing/);
   });
+
+  test('podium metrics align above the placement badge', async ({ gameplayPage: page }, testInfo) =>
+    assertPodiumLayout(page, testInfo));
 
   // WebGL context handling does not depend on the viewport: one phone run each.
   if (name === 'phone') test('a restored graphics context clears the warning so results stay usable', async ({ gameplayPage: page }) => {
@@ -181,4 +210,23 @@ test('a race still reaches its results when every frame is slow', async ({ gamep
     Object.assign(race.player, { distance: race.length - 10, speed: 60 });
   });
   await expect(page.locator('#race-overlay')).toBeVisible();
+});
+
+
+for (const { name, viewport, segments } of [
+  { name: 'book', viewport: { width: 900, height: 700 },
+    segments: [{ left: 0, top: 0, width: 438, height: 700 }, { left: 462, top: 0, width: 438, height: 700 }] },
+  { name: 'tabletop', viewport: { width: 620, height: 840 },
+    segments: [{ left: 0, top: 0, width: 620, height: 408 }, { left: 0, top: 432, width: 620, height: 408 }] },
+]) test.describe(`result actions fold ${name}`, () => {
+  test.use({ viewport, hasTouch: true });
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(panes => {
+      Object.defineProperty(window, 'viewport', { configurable: true, value: { segments: panes } });
+    }, segments);
+  });
+  test('podium metrics align above the placement badge', async ({ gameplayPage: page }, testInfo) => {
+    await expect(page.locator('body')).toHaveAttribute('data-fold-axis', name === 'book' ? 'vertical' : 'horizontal');
+    await assertPodiumLayout(page, testInfo);
+  });
 });

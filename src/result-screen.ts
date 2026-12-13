@@ -113,16 +113,20 @@ function standardView(race: FinishedRace, { best, record, medals, series, next }
   const displayedTime = series ? sprintTotal(series) : race.elapsed;
   const finishBadge = race.mode === 'classic' && !series && result.success === true
     ? presentationPlacementBadge(result.position, race.rivals.length + 1, getLocale()) : null;
+  const rank = race.rivals.length ? `${result.position}<small> / ${race.rivals.length + 1}</small>` : t('mode.solo');
   return {
     title: series ? t('mode.seriesComplete') : race.mode !== 'classic' ? t('mode.resultTitle') : t(result.position === 1 ? 'overlay.winTitle' : 'overlay.finishTitle'),
     copy: t(record ? 'overlay.recordCopy' : 'overlay.againCopy') + t('overlay.summary', { near: result.nearMisses, contacts: result.collisions })
       + (race.mode === 'gauntlet' ? ' ' + t('mode.hazardResult', { n: race.hazards.filter((h: { passed: boolean }) => h.passed).length, total: race.hazards.length }) : '')
       + (medals.length ? t('overlay.medal', { list: medals.map(id => t(`medal.${id}`)).join(t('list.separator')) }) : ''),
     ...(next ? { nextTrack: trackName(next, getLocale()) } : {}),
-    stats: `<div><span>${t('race.position')}</span><strong>${race.rivals.length ? `${result.position}<small> / ${race.rivals.length + 1}</small>` : t('mode.solo')}</strong></div>`
+    stats: `<div><span>${t('race.position')}</span><strong>${rank}</strong></div>`
       + row(t('result.yourTime'), timeString(displayedTime)) + row(t('result.best'), timeString(best))
-      + (finishBadge ? row(getLocale() === 'zh-TW' ? '完賽名次徽章（僅展示）' : 'Placement badge (display only)',
-        `<img class="result-trophy-art" src="${placementBadgeArtwork(finishBadge.tier, import.meta.env?.BASE_URL ?? '/').src}" width="96" height="96" alt="" aria-hidden="true" style="vertical-align:middle;object-fit:contain;margin-right:8px">${finishBadge.name}`) : ''),
+      + (finishBadge ? `<div class="result-placement">
+        <img class="result-trophy-art" src="${placementBadgeArtwork(finishBadge.tier, import.meta.env?.BASE_URL ?? '/').src}" width="96" height="96" alt="" aria-hidden="true">
+        ${row(getLocale() === 'zh-TW' ? '完賽名次徽章（僅展示）' : 'Placement badge (display only)', finishBadge.name)}
+      </div>` : '')
+      + (finishBadge && result.position === 1 ? `<span class="desktop-result-winning-emblem" aria-hidden="true"><strong>${rank}</strong></span>` : ''),
     style: {
       aria: t('result.starsAria', { n: result.stars }),
       html: `<div class="style-stars" aria-hidden="true">${Array.from({ length: 3 }, (_, i) => `<span class="${i < result.stars ? 'earned' : ''}">${icon('star')}</span>`).join('')}</div><strong>${t('result.style', { score: result.score })}</strong><small>${t('result.styleHelp')}<br>${t('result.styleStars', { two: race.length * 0.25, three: race.length * 0.5 })}</small>`,
