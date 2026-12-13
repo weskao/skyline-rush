@@ -180,6 +180,10 @@
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
+/* Ultrawide screens give the Trial Shop four or more product columns instead of a capped 16:9 panel. */
+#garage-screen[data-garage-layout="ultrawide"] .garage-layout[data-demo-store] {
+  grid-template-columns: minmax(0, 1fr) clamp(580px, 60vw, 1600px);
+}
 @media (min-width: 700px) and (max-width: 979px) and (min-height: 501px) {
   #garage-screen .garage-layout[data-demo-store] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 70%);
