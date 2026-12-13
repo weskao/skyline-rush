@@ -206,3 +206,26 @@ button:not(.store-action-button):disabled { cursor: not-allowed; opacity: .55; }
 :global(#garage-screen .garage-layout[data-demo-store]:has([data-rim-store]) .garage-showroom-brief) {
   display: none;
 }
+
+/* Concept board (portrait phone): categories in a left column, offers as rows beside them; the
+   selected offer's checkout stays above both, so its action is still the first thing on screen. */
+@media (max-width: 600px) and (orientation: portrait) {
+  @container (min-width: 280px) {
+    .demo-showroom { grid-template-columns: minmax(88px, 30%) minmax(0, 1fr); grid-template-areas: 'checkout checkout' 'filters catalog'; align-items: start; }
+    .demo-showroom[data-rim-store] { grid-template-columns: minmax(88px, 30%) minmax(0, 1fr); grid-template-areas: 'filters checkout'; }
+    .demo-filters, .demo-filters:has(> [data-rim-open-store]) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .demo-filters > button, .demo-filters:has(> [data-rim-open-store]) > button {
+      display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: center; gap: 5px;
+      min-height: 44px; padding: 4px 6px; text-align: start; font-size: 11px; line-height: 1.15; }
+    .demo-filters:has(> [data-rim-open-store]) > button:first-child { grid-column: auto; }
+    .demo-filters > button > .collectible-icon, .demo-filters:has(> [data-rim-open-store]) > button > .collectible-icon {
+      display: block; margin: 0; inline-size: 20px; block-size: 20px; }
+    .demo-catalog { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+    .demo-item-preview { display: grid; grid-template-columns: 64px minmax(0, 1fr);
+      grid-template-areas: 'art name' 'art state' 'art price'; column-gap: 10px; row-gap: 3px; align-items: center; }
+    .demo-item-preview :deep(.garage-vfx-art) { grid-area: art; width: 64px; height: 64px; padding: 0; }
+    .demo-item-preview :deep(.garage-skin-card-name) { grid-area: name; min-block-size: 0; }
+    .demo-item-preview > .garage-state-pill { grid-area: state; justify-self: start; }
+    .demo-item-preview small { grid-area: price; }
+  }
+}
