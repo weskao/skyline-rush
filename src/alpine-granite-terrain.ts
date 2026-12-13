@@ -153,7 +153,7 @@ export function styleAlpineTerrain(vertices: number[], triangles: number[],
   appendAlpineRackBed(vertices,triangles,colors,start,end,side,low);
   // Rails and overhead wire are laid before the two original structural tails.
   appendAlpineRackCatenary(vertices,triangles,colors,start,end,side,low);
-  appendAlpineRackGallery(vertices,triangles,colors,start,end,side,low);
+  appendAlpineRackGallery(vertices,triangles,colors,start,end,side,low,finite);
   appendAlpineRackPortals(vertices,triangles,colors,start,end,side,low);
   return new THREE.Float32BufferAttribute(colors,3);
 }
