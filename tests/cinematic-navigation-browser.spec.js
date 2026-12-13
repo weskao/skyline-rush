@@ -59,7 +59,7 @@ for (const [surface, width, height, launcher, panelId, closer, translate] of [
   });
 }
 
-test('Garage Inspect, Paint and Effects moves keep the live canvas and controls', async ({ page }) => {
+test('Garage Inspect retains its move while Paint and Effects tabs keep the live canvas and camera', async ({ page }) => {
   test.setTimeout(ciTimeout(120_000));
   await gotoHome(page);
   const canvas = page.locator('#world');
@@ -78,15 +78,20 @@ test('Garage Inspect, Paint and Effects moves keep the live canvas and controls'
   await expect(garage).toHaveAttribute('data-page', 'studio');
   const cuts = () => page.evaluate(() => window.customizationCuts.names);
   await expect.poll(cuts, { timeout: ciTimeout(25_000) }).toContain('inspect');
+  const preview = garage.locator('#garage-preview');
+  const yaw = await preview.getAttribute('data-camera-yaw');
   const paint = garage.locator('[data-garage-section=paints]');
   await paint.click();
   await expect(paint).toHaveAttribute('aria-pressed', 'true');
   await expect(garage.locator('.paint-options')).toBeVisible();
-  await expect.poll(cuts, { timeout: ciTimeout(25_000) }).toContain('paint');
+  await expect(canvas).not.toHaveAttribute('data-cinematic-navigation', /.+/);
+  await expect(preview).toHaveAttribute('data-camera-yaw', yaw);
   const effects = garage.locator('[data-garage-section=effects]');
   await effects.click();
   await expect(effects).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(cuts, { timeout: ciTimeout(25_000) }).toContain('effects');
+  await expect(canvas).not.toHaveAttribute('data-cinematic-navigation', /.+/);
+  await expect(preview).toHaveAttribute('data-camera-yaw', yaw);
+  expect(await cuts()).toEqual(['inspect']);
   expect(await page.evaluate(() => window.customizationCuts.canvas === document.querySelector('#world'))).toBe(true);
   await garage.locator('#garage-studio-back').click();
   await expect(garage.locator('#garage-studio-open')).toBeFocused();

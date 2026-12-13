@@ -1,10 +1,6 @@
 /* Garage redesign (overhaul 18-02): input feedback only. Opacity and paint move;
    no hit box, layout or live canvas does. Reduced motion, Comfort, VFX Off and
    forced colors keep every change immediate. */
-@keyframes garage-section-in {
-  from { opacity: .35; }
-  to { opacity: 1; }
-}
 /* A selection lands with a short cyan flare, then settles on the element's own rail and glow. */
 @keyframes garage-select-pop {
   from { box-shadow: 0 0 0 2px #6de6f4, 0 0 26px #6de6f4b3; filter: brightness(1.2); }
@@ -16,9 +12,6 @@
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   body:not(.vfx-comfort, [data-vfx-enabled="false"]) #garage-screen {
-    /* v-show restarts this each time a tab's section becomes displayed. */
-    & .garage-catalog-scroll > * { animation: garage-section-in var(--dur-base) var(--ease-out); }
-
     & .garage-section-nav button {
       transition-property: background-color, border-color, box-shadow, color, filter;
       transition-duration: var(--dur-fast);
@@ -37,9 +30,8 @@
     }
 
     /* Selection and equip: the newly matching state replays its flare once. */
-    & :is(button, [role="tab"], [role="option"])[aria-pressed="true"]:not(.garage-skin-preview-hitarea),
+    & :is(button, [role="tab"], [role="option"])[aria-pressed="true"]:not(.garage-skin-preview-hitarea, [data-car], [data-garage-section]),
     & .garage-skin-card[data-preview-active="true"] { animation: garage-select-pop var(--dur-slow) var(--ease-out); }
-    & .garage-car-options [data-car][aria-pressed="true"] .garage-car-badge,
     & [data-paint][data-state="equipped"] .garage-paint-badge,
     & .garage-skin-card[data-state="equipped"] .garage-skin-equipped,
     & .rim-card-state[data-state="equipped"],
@@ -53,6 +45,9 @@
     & details[open]::details-content { block-size: auto; }
   }
 }
+
+/* Catalog changes are direct, including the reset to the top of the scroll pane. */
+#garage-screen .garage-catalog-scroll { scroll-behavior: auto; }
 
 /* Hover (precise pointers only): one shared preview of selection. Touch never sees a stuck hover. */
 @media (hover: hover) and (pointer: fine) {

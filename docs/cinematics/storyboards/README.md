@@ -126,8 +126,8 @@ Chromium Low and Medium; held frames show composition, not timing or FPS.
 Browser-emulated portrait, landscape, and book/tabletop fold checks are
 separate from physical-device performance, which remains unverified.
 
-Garage Inspect, Paint, and Effects use short moves of the existing camera;
-scrolling ordinary catalog sections doesn't move it. These transitions
+Garage Inspect and explicit effect-focus changes use short moves of the existing camera;
+car selection and all catalog tab changes cut directly, without a camera move. These transitions
 respect the same motion preferences as other menu changes. Folded opening
 and finish actions follow the active scene pane, not the opposite pane. The pre-race film does not
 play a countdown tick on the warm-up render; each digit and tick begin
