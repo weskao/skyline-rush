@@ -8,7 +8,7 @@ import { VOLCANIC_OBSTACLES, volcanicObstaclePose } from './volcanic-crown-obsta
 import { createVolcanicCraterWall } from './volcanic-crater-look.ts';
 import { addVolcanicRoadSurface } from './volcanic-road-surface.ts';
 import { dressVolcanicBasaltRim, hasVolcanicBasaltRim } from './volcanic-basalt-rim.ts';
-import { styleVolcanicHeat,styleVolcanicParticle } from './volcanic-atmosphere-look.ts';
+import { createVolcanicHeatMaterial,styleVolcanicParticle } from './volcanic-atmosphere-look.ts';
 import { dressVolcanicDescentWall } from './volcanic-descent-wall.ts';
 import { dressVolcanicDescentKerbs, hasVolcanicDescentKerbs } from './volcanic-descent-kerbs.ts';
 import { dressVolcanicLavaBanks, hasVolcanicLavaBanks } from './volcanic-lava-banks.ts';
@@ -173,7 +173,7 @@ function addFlightGuide(group:THREE.Group,edgeId:string,from:number,to:number,
 }
 export function createVolcanicCrownChunk(
   edgeId:string,chunkIndex:number,quality:Quality='medium',reducedMotion=false,
-  sharedHeatPlane?:THREE.PlaneGeometry,
+  sharedHeatPlane?:THREE.PlaneGeometry,sharedHeatMaterial?:THREE.MeshBasicMaterial,
 ):Chunk {
   const edge=VOLCANIC_CROWN_EDGES.find(item=>item.id===edgeId);
   if(!edge)throw new Error('Unknown Volcanic Crown edge: '+edgeId);
@@ -265,12 +265,8 @@ export function createVolcanicCrownChunk(
   const steam = gallery && quality !== 'low' ? createVolcanicGallerySteam(edgeId, from, edge.width / 2) : null;
   if (steam) group.add(steam);
   const shimmer=quality==='low'||gallery?null:new THREE.Mesh(
-    sharedHeatPlane??new THREE.PlaneGeometry(14,8),new THREE.MeshBasicMaterial({
-      color:'#ee7c38',transparent:true,opacity:.08,depthWrite:false,side:THREE.DoubleSide,
-      forceSinglePass:true, // a plane never shows both faces at one pixel: the back-then-front passes would repeat each other
-    }));
+    sharedHeatPlane??new THREE.PlaneGeometry(14,8),sharedHeatMaterial??createVolcanicHeatMaterial());
   if(shimmer){
-    styleVolcanicHeat(shimmer.material);
     const f=sampleVolcanicRoute(edgeId,(from+to)/2);
     shimmer.position.copy(to3(f.point)).addScaledVector(to3(f.right),edge.width/2+25)
       .addScaledVector(to3(f.up),5);
@@ -361,10 +357,10 @@ export function createVolcanicCrownChunk(
     const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>();
     group.traverse(o=>{
       if(o instanceof THREE.Mesh||o instanceof THREE.Points){
-        // The race releases the shared heat plane after all chunks are retired.
+        // The race releases the shared heat template after all chunks are retired.
         if(o.geometry!==sharedHeatPlane)geometries.add(o.geometry);
         const list=Array.isArray(o.material)?o.material:[o.material];
-        list.forEach(m=>materials.add(m));
+        list.forEach(m=>{if(m!==sharedHeatMaterial)materials.add(m);});
       }
     });
     geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());group.clear();

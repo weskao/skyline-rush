@@ -4,6 +4,7 @@ import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { FROSTBITE_CANYON_GRAPH as graph, FROSTBITE_SEED } from './courses/frostbite-canyon.ts';
 import { FROSTBITE_SPAN, FROSTBITE_TRACK, frostbiteFrame, frostbiteLeg } from './courses/frostbite-race.ts';
 import { frostbiteBasinDrift } from './courses/frostbite-basin-drift.ts';
+import { createFrostbiteTileLattice } from './courses/frostbite-tile-lattice.ts';
 import { buildFrostbiteBasinHorizon } from './courses/frostbite-basin-horizon.ts';
 import { bakeFrostbiteBasinIce, buildFrostbiteBasinIce } from './courses/frostbite-basin-ice.ts';
 import { bakeFrostbiteShoulderAnchors, buildFrostbiteShoulderAnchors } from './courses/frostbite-shoulder-anchors.ts';
@@ -263,9 +264,10 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   const bankGround = (x:number,z:number,y:number)=>height(x,z,y)+frostbiteBasinDrift(x,z);
   const hairpinTile = Math.floor(870 / TILE)+','+Math.floor(-3090 / TILE);
   const slateTile = Math.floor(690 / TILE)+','+Math.floor(-1620 / TILE);
+  const terrainTile = createFrostbiteTileLattice(TILE, TILE / CELL);
   for (const [tile, fallbackY] of terrainTiles()) {
-    const [tx, tz] = tile.split(',').map(Number), x0 = tx * TILE, z0 = tz * TILE, n = TILE / CELL;
-    const plane = new THREE.PlaneGeometry(TILE, TILE, n, n).rotateX(-Math.PI / 2).translate(x0 + TILE / 2, 0, z0 + TILE / 2);
+    const [tx, tz] = tile.split(',').map(Number), x0 = tx * TILE, z0 = tz * TILE;
+    const plane = terrainTile(x0 + TILE / 2, z0 + TILE / 2);
     const position = plane.getAttribute('position');
     for (let i=0;i<position.count;i++) {
       const x=position.getX(i),z=position.getZ(i);
@@ -274,7 +276,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     plane.computeVertexNormals(); paintGlacier(plane);
     const detail = waterfall.get(tile), ice = basinIce.get(tile), cliffs = cliffTerraces.get(tile);
     const hairpin = tile === hairpinTile, slate = tile === slateTile;
-    if (cliffs) markFrostbiteSlopeStrata(plane);
+    if (cliffs) markFrostbiteSlopeStrata(plane.setAttribute('uv', plane.getAttribute('uv').clone()));
     const base = detail ? bakeFrostbiteWaterfall(plane, detail) : plane;
     const banks = ice ? bakeFrostbiteBasinIce(base,ice) : base;
     const terraces = cliffs ? bakeFrostbiteCliffTerraces(banks,cliffs) : banks;
@@ -332,7 +334,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   });
   const arch = iceArch(graph, ground, 'glacier-gate', 150, 42);
   const crystals = crystalField(graph, ground, seed, graph.groundRoute.map((edgeId, i) =>
-    ({ edgeId, from: 30, to: routeLength(graph, edgeId) - 30, side: i % 2 ? 1 : -1 })));
+    ({ edgeId, from: 30, to: routeLength(graph, edgeId) - 30, side: i % 2 ? 1 : -1 })),sentinelFacetFinish);
   group.add(arch, crystals, reflectors);
   // Rift chasm mist under the span, beside the lower road (sheet inner edge 17 m out, ROAD_HALF is 12).
   const { from, to } = FROSTBITE_SPAN, mist = chasmMist(Array.from({ length: 6 }, (_, i) => {

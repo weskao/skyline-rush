@@ -3,6 +3,9 @@ import type { MeshBasicMaterial } from 'three';
 /** Break up the existing transparent sheets. Their silhouette and maximum
  * opacity stay unchanged, and no particles cross the road or need CPU poses. */
 export function animateFrostbiteMist(material: MeshBasicMaterial) {
+  // Each sheet is one plane, so it cannot overlap its own back face. Keep
+  // independent transparent sorting while handing both sides to one draw.
+  material.forceSinglePass = true;
   const phase = {value:0}, flow = {value:0};
   material.customProgramCacheKey = () => 'frostbite-chasm-vapour-v1';
   material.onBeforeCompile = shader => {

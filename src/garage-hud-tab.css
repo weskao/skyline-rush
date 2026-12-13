@@ -29,20 +29,23 @@ button.garage-hud-tab {
   cursor: pointer;
 }
 .demo-filters > .garage-hud-tab,
-.collection-filters > .garage-hud-tab {
-  --tab-accent: #9ce0ed;
+.collection-filters > .garage-hud-tab,
+.garage-vfx-index > .garage-hud-tab {
+  --tab-accent: var(--garage-select-edge);
   --tab-halo: #58bade3b;
+  --tab-selected-face: var(--garage-select-face);
+  --tab-selected-ink: var(--garage-select-ink);
 }
 button.garage-hud-tab:disabled { opacity: .55; cursor: not-allowed; }
-button.garage-hud-tab[aria-pressed="true"] { color: #fff5e7; }
+button.garage-hud-tab:is([aria-pressed="true"], [aria-current="true"]) { color: var(--tab-selected-ink, #fff5e7); }
 button.garage-hud-tab:focus-visible { outline: 2px solid var(--tab-focus); outline-offset: -4px; }
 
 @media (forced-colors: none) {
-  button.garage-hud-tab:is([aria-pressed="true"], :focus-visible) {
+  button.garage-hud-tab:is([aria-pressed="true"], [aria-current="true"], :focus-visible) {
     --tab-rim: linear-gradient(163deg, #c4d0d5, #708799 42%, var(--tab-accent));
   }
-  button.garage-hud-tab[aria-pressed="true"] {
-    --tab-face: linear-gradient(163deg, #3b4148, #233846 47%, #162634);
+  button.garage-hud-tab:is([aria-pressed="true"], [aria-current="true"]) {
+    --tab-face: var(--tab-selected-face, linear-gradient(163deg, #3b4148, #233846 47%, #162634));
   }
   button.garage-hud-tab::before,
   button.garage-hud-tab::after,
@@ -67,7 +70,7 @@ button.garage-hud-tab:focus-visible { outline: 2px solid var(--tab-focus); outli
       radial-gradient(ellipse at 50% 100%, var(--tab-halo), transparent 69%);
     opacity: 0;
   }
-  [aria-pressed="true"] > .garage-hud-tab-light::after { opacity: 1; }
+  :is([aria-pressed="true"], [aria-current="true"]) > .garage-hud-tab-light::after { opacity: 1; }
   html:not([data-input="pointer"]) button.garage-hud-tab:focus-visible {
     outline: none;
     --tab-rim: var(--tab-focus);
@@ -95,7 +98,7 @@ button.garage-hud-tab:focus-visible { outline: 2px solid var(--tab-focus); outli
 }
 @media (forced-colors: active) {
   button.garage-hud-tab { border-color: ButtonText; background: ButtonFace; color: ButtonText; }
-  button.garage-hud-tab[aria-pressed="true"] { border-color: Highlight; background: Highlight; color: HighlightText; }
+  button.garage-hud-tab:is([aria-pressed="true"], [aria-current="true"]) { border-color: Highlight; background: Highlight; color: HighlightText; }
   button.garage-hud-tab:focus-visible { outline-color: CanvasText; }
-  button.garage-hud-tab[aria-pressed="true"]:focus-visible { outline-color: HighlightText; }
+  button.garage-hud-tab:is([aria-pressed="true"], [aria-current="true"]):focus-visible { outline-color: HighlightText; }
 }

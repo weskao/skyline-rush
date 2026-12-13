@@ -15,6 +15,11 @@ paths:
   - "src/prop-carry.ts"
   - "tests/tokyo-rail-bridge.test.js"
   - "tests/neon-underpass-physics.test.js"
+  - "src/vehicle-roof.ts"
+  - "src/vehicle-contact-size.js"
+  - "src/car-collisions.js"
+  - "src/tokyo-traffic-vehicles.ts"
+  - "tests/tokyo-bus-roof.test.js"
 ---
 
 # A structure over the road is drivable on top
@@ -102,3 +107,25 @@ roof, a bridge, a gantry wide enough to land on.
   knocked car flush on the leading face, never inside it, until the carry ends (`impact-clearance.md`). A car is drawn whenever any of it is on the drawn line, so the part is
   never solid unseen. Guard: `tests/tokyo-rail-bridge.test.js` (landing, face, underside, impact and reset at
   30/60/120 Hz).
+
+## A tall vehicle's roof is a moving drivable top
+
+Owner, 2026-12-13 (Tokyo Afterdark): the player and rivals can rest on a Japanese bus (`tokyo-bus`) with normal
+physics, never inside it. Every traffic body with a measured `height` (`VehicleBody.height`, from
+`TRAFFIC_VEHICLES` in `src/tokyo-traffic-vehicles.ts`; today the bus and the taxi) is landable; a body without one
+keeps the old 1.8 m contact band.
+
+- **One module:** `src/vehicle-roof.ts`. `supportRoof` (player, after `supportNeonRoof`) lands a descending car at
+  `altitude + height`, then carries it with the vehicle (its speed floors the player's `rideSpeed`, its lane change
+  moves the car's `x`); `onRoof` is "grounded" for steering, drift, airtime and the drawn shadow (`world.js`).
+  `stepRivalRoof` lands a rival's scripted hop on the roof and lets it fall off under gravity, never snapping to
+  the road. Lookups run only while the car is in the air, and allocate once per car.
+- **Height-aware contact:** `bodiesShareHeight` (`src/vehicle-contact-size.js`) is the only vertical overlap test
+  for car pairs, `bumpCars` included. A car below the roof meets the bus's back face, not its inside.
+- **The trap (RED, 2026-12-13):** contact used a flat `|Δaltitude| < 1.8` band and no vehicle roof could carry a
+  car, so a 3.3 m bus was passed through from above: the player was drawn 1.40–1.49 m inside it, a rival's hop
+  stopped at 3.2 m inside the roof and fell 3.30 m in one step.
+- **Guard:** `tests/tokyo-bus-roof.test.js` (30/60/120 Hz: landing and resting, riding with the bus and its lane
+  change, driving off the front under gravity, meeting the back face, rival landing and falling off).
+- Not covered yet: `src/rival-driver.ts` look-ahead still uses the flat 1.8 m band, and rival AI never aims for a
+  roof (it lands only when its hop comes down over one).

@@ -5,6 +5,7 @@ import { addSkyfallCloudOcean } from './skyfall-cloud-ocean.ts';
 import { addSkyfallTurfVines, createSkyfallFlightTurf, tintSkyfallTurf } from './skyfall-island-turf.ts';
 import { shadeSkyfallIslandStone } from './skyfall-island-lithology.ts';
 import { addSkyfallCascades } from './skyfall-cascades.ts';
+import { addSkyfallStaticLandmarks } from './skyfall-static-landmarks.ts';
 import { SKYFALL_COURSE, SKYFALL_GROUND_PATH, getSkyfallEdgeLength } from './skyfall-archipelago.ts';
 import { createRoadRunout } from '../road-runout.ts';
 import { addSkyfallCableBridge, createSkyfallBridgeMaterial } from './skyfall-bridge-dressing.ts';
@@ -139,60 +140,12 @@ function addFloatingIslands(group: THREE.Group, quality: Tier,
   group.add(rock,grass,trees,trunks,relics);
 }
 
-function addLandmarks(group: THREE.Group, detailed:boolean): THREE.ShaderMaterial {
-  const cascade = addSkyfallCascades(group,detailed);
-  const stone=new THREE.MeshStandardMaterial({color:0x9aadaf,roughness:1,flatShading:true});
-  const glow=new THREE.MeshBasicMaterial({color:0xa7ecff,transparent:true,opacity:.48,depthWrite:false});
-  for(const [id,ratio,radius] of [
-    ['midway-one',.62,105],['midway-two',.48,84],['descent',.26,69],
-  ] as const) {
-    const f=sampleSkyfallRoad(id,getSkyfallEdgeLength(id)*ratio);
-    const ring=new THREE.Group();ring.name='Skyfall giant stone sky ring';ring.userData.kitNode=`sky_ring_${radius}`;
-    ring.position.copy(framePoint(f,145,radius+20));
-    ring.position.y = Math.max(ring.position.y, nearbyRoadHeights(ring.position, radius + 9).max + radius + 24);
-    ring.rotation.y=Math.atan2(f.forward[0],-f.forward[2]);
-    ring.add(new THREE.Mesh(new THREE.TorusGeometry(radius,8,9,44),stone));
-    const rim=new THREE.Mesh(new THREE.TorusGeometry(radius+.7,1.1,4,44),glow);
-    rim.position.z=7;ring.add(rim);
-    group.add(ring);
-  }
-  const beamMat=new THREE.MeshBasicMaterial({color:0xe3f6ff,transparent:true,opacity:.10,
-    depthWrite:false,side:THREE.DoubleSide});
-  for (let i=0;i<6;i++) {
-    const f=sampleSkyfallRoad('midway-two',Math.min(getSkyfallEdgeLength('midway-two'),250+i*340));
-    const beam=new THREE.Mesh(new THREE.CylinderGeometry(11,78,460,9,1,true),beamMat);
-    beam.name='Skyfall volumetric sky beam';
-    beam.position.copy(framePoint(f,200+i%2*140,220));group.add(beam);
-  }
-  // Visual only: the shared CourseGraph engine will own signed gate crossing.
-  const checkpointMaterial = new THREE.MeshBasicMaterial({color:0x98f0ff});
-  const checkpointGeometry = new THREE.TorusGeometry(22, 1.8, 8, 32);
-  for (const nodeId of SKYFALL_COURSE.checkpoints) {
-    const finish = nodeId===SKYFALL_COURSE.finish;
-    // The gantry already marks the signed finish. Keep the old gold ring on Low only.
-    if(finish&&detailed)continue;
-    const arriving = SKYFALL_COURSE.edges.find(edge => edge.to === nodeId && edge.mode === 'ground')!;
-    const end = sampleSkyfallRoad(arriving.id, getSkyfallEdgeLength(arriving.id));
-    const marker = new THREE.Group();
-    marker.name = `Skyfall checkpoint marker ${nodeId}`;
-    marker.position.set(end.point.x, end.point.y + 39, end.point.z);
-    marker.rotation.y = Math.atan2(end.forward[0], -end.forward[2]);
-    const ring = new THREE.Mesh(checkpointGeometry,
-      finish ? new THREE.MeshBasicMaterial({color:0xffdb91}) : checkpointMaterial);
-    ring.name = `Skyfall checkpoint ring ${nodeId}`;
-    ring.userData.kitNode = nodeId === 'finish' ? 'finish_ring' : 'checkpoint_ring';
-    marker.add(ring);
-    group.add(marker);
-  }
-  return cascade;
-}
-
 import { COLORS, framePoint, sampleSkyfallRoad, makeRoad, nearbyRoadHeights, addRoadDetails, addLandingGuides, addTakeoffGuides, addRealObstacles } from './skyfall-world-roads.ts';
 import { addBridgeRibs } from './skyfall-world-landmarks.ts';
 import { dressSkyfallKit, isSkyfallKitMesh, type SkyfallKit } from './skyfall-kit.ts';
 
 /** Scene-only assembly. Never creates a renderer, starts a loop, or owns race physics. */
-const CHUNK_METERS = 420, RUNOUT = 'finish:runout';
+const CHUNK_METERS = 420, RESIDENT_MARGIN = 45, RUNOUT = 'finish:runout';
 type Focus = { edgeId: string; localS: number };
 
 /** `kit`: the Blender landmark kit, drawn in place of the procedural buildings on Medium and High (never on Low). */
@@ -219,7 +172,12 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium',
   for(const geometry of [islands.flightStrata,islands.flightTurf])if(geometry)sharedGeometry.add(geometry);
   const sharedMaterials = new Set<THREE.Material>([ground,air,islands.stone,islands.grass,bridge]);
   const chunks = new Map<string, THREE.Group>();
-  const cascade = addLandmarks(group,quality!=='low');
+  const edgeLengths = new Map(SKYFALL_COURSE.edges.map(edge => [edge.id, getSkyfallEdgeLength(edge.id)]));
+  const wanted = new Set<string>();
+  const focusEdges: string[] = [];
+  const focusRegions: number[] = [];
+  const cascade = addSkyfallCascades(group,paintedRoad);
+  addSkyfallStaticLandmarks(group,paintedRoad,nearbyRoadHeights);
   if (kit) dressSkyfallKit(group, kit);
   const clouds = addSkyfallCloudOcean(group, quality, framePoint);
   let disposed = false;
@@ -244,7 +202,30 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium',
   /** Pass camera and all rival positions; off-screen edges release their GPU data. */
   function setFocus(foci: readonly Focus[]): void {
     if (disposed) return;
-    const wanted = new Set<string>();
+    // Each edge/index/neighbor combination maps to the same ordered streaming set.
+    // Cache by vehicle order so newly loaded transparent groups retain their order.
+    let count = 0, changed = false;
+    for (const { edgeId, localS } of foci) {
+      const length = edgeLengths.get(edgeId);
+      if (length === undefined || !Number.isFinite(localS)) continue;
+      const s = Math.max(0, Math.min(length, localS));
+      const i = Math.min(Math.ceil(length / CHUNK_METERS) - 1, Math.floor(s / CHUNK_METERS));
+      // Neighbour windows and the resident grace band can change inside a chunk.
+      // Keep both inclusive grace thresholds aligned with the bounds used below.
+      const offset = s % CHUNK_METERS;
+      const region = i * 16 + (s < CHUNK_METERS ? 1 : 0) + (length - s < CHUNK_METERS ? 2 : 0)
+        + (i >= 2 && offset <= RESIDENT_MARGIN ? 4 : 0)
+        + ((i + 3) * CHUNK_METERS < length && offset >= CHUNK_METERS - RESIDENT_MARGIN ? 8 : 0);
+      if (focusEdges[count] !== edgeId || focusRegions[count] !== region) {
+        focusEdges[count] = edgeId;
+        focusRegions[count] = region;
+        changed = true;
+      }
+      count++;
+    }
+    if (!changed && count === focusEdges.length) return;
+    focusEdges.length = focusRegions.length = count;
+    wanted.clear();
     const include = (edgeId: string, index: number): void => {
       const count = Math.ceil(getSkyfallEdgeLength(edgeId) / CHUNK_METERS);
       if (index >= 0 && index < count) wanted.add(`${edgeId}:${index}`);
@@ -261,7 +242,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium',
       for (const key of chunks.keys()) {
         if (!key.startsWith(edge.id + ':')) continue;
         const k = Number(key.slice(edge.id.length + 1));
-        if (Number.isInteger(k) && localS >= k * CHUNK_METERS - 2 * CHUNK_METERS - 45 && localS <= (k + 2) * CHUNK_METERS + 45) wanted.add(key);
+        if (Number.isInteger(k) && localS >= k * CHUNK_METERS - 2 * CHUNK_METERS - RESIDENT_MARGIN && localS <= (k + 2) * CHUNK_METERS + RESIDENT_MARGIN) wanted.add(key);
       }
       // Common platforms remain present even with only the time-trial player.
       const twins=SKYFALL_COURSE.edges.filter(e=>e.id!==edge.id&&e.from===edge.from&&e.to===edge.to);
@@ -355,6 +336,8 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium',
       sharedGeometry.forEach(geometry => geometry.dispose());
       sharedMaterials.forEach(material => material.dispose());
       group.clear();
+      wanted.clear();
+      focusEdges.length = focusRegions.length = 0;
     },
   };
 }

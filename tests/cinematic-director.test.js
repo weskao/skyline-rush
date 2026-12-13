@@ -370,6 +370,44 @@ test('the Coast lift-off holds the storyboard rear quarter at bumper height as t
   }
 });
 
+test('wide Coast takeoff moves closer while preserving the original compact pose and flight join', () => {
+  const start = openingAt('09-rocket-flight'), end = openingAt('10-skyline-reveal');
+  const original = OPENING.map(shot => ({ ...shot, wideHero: undefined }));
+  const origin = new Vector3(0, 3, 0), forward = new Vector3(0, 0, -1);
+  const corners = [-1.1, 1.1].flatMap(x => [3, 4.4].flatMap(y =>
+    [-2.58, 2.47].map(z => new Vector3(x, y, z))));
+  const frame = (time, aspect, pane, shots = OPENING) => {
+    const camera = new PerspectiveCamera(52, aspect);
+    const director = createCinematicDirector();
+    director.start(shots, 0, () => {});
+    return director.draw(time, camera, origin, forward, () => {
+      camera.updateMatrixWorld();
+      return {
+        x: corners.map(point => (point.clone().project(camera).x + 1) / 2),
+        pose: [...camera.position.toArray(), ...camera.quaternion.toArray(), camera.fov],
+        projection: [...camera.projectionMatrix.elements],
+      };
+    }, pane);
+  };
+  const mid = (start + end) / 2;
+  const { x } = frame(mid, 1440 / 900);
+  assert.ok(Math.max(...x) - Math.min(...x) >= .4, 'feature the car over two fifths of the wide frame');
+  assert.ok((Math.min(...x) + Math.max(...x)) / 2 >= .6, 'lead into the right of frame');
+  assert.ok(x.every(value => value > .025 && value < .975), 'retain the full car');
+  assert.deepEqual(frame(start, 1.6), frame(start, 1.6, undefined, original));
+  const before = frame(end - .001, 1.6), after = frame(end, 1.6);
+  assert.ok(before.pose.every((value, i) => Math.abs(value - after.pose[i]) < 1e-6), 'no seam into the crane');
+  for (const [aspect, pane] of [
+    [390 / 844, undefined],
+    [320 / 568, undefined],
+    [900 / 700, { x: 462 / 900, y: 0, width: 438 / 900, height: 1 }],
+    [620 / 840, { x: 0, y: 0, width: 1, height: 408 / 840 }],
+  ]) for (const share of [.06, .3, .5, .7, .94]) {
+    const time = start + (end - start) * share;
+    assert.deepEqual(frame(time, aspect, pane), frame(time, aspect, pane, original));
+  }
+});
+
 test('portrait grid reframes toward the nose rather than pulling sideways off the road', () => {
   const camera = new PerspectiveCamera(46, 390 / 844);
   const director = createCinematicDirector();

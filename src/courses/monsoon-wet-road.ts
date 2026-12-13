@@ -18,7 +18,7 @@ export function setMonsoonRoadFilm(material:MeshStandardMaterial, active:boolean
   const original={onBeforeCompile:material.onBeforeCompile,customProgramCacheKey:material.customProgramCacheKey};
   originals.set(material,original);
   const key=material.customProgramCacheKey();
-  material.customProgramCacheKey=()=>key+'|monsoon-wet-road-v5';
+  material.customProgramCacheKey=()=>key+'|monsoon-wet-road-v6';
   material.onBeforeCompile=function(shader,renderer){
     original.onBeforeCompile.call(this,shader,renderer);
     shader.vertexShader='varying vec2 vMonsoonRoadUV;\n'+shader.vertexShader
@@ -37,7 +37,7 @@ export function setMonsoonRoadFilm(material:MeshStandardMaterial, active:boolean
         float monsoonAsphaltGrain = .50 + .28*sin(vMonsoonRoadUV.y*.94+vMonsoonRoadUV.x*49.)
           + .17*cos(vMonsoonRoadUV.y*2.7-vMonsoonRoadUV.x*113.);
         monsoonAsphaltGrain = mix(monsoonAsphaltGrain,.50,smoothstep(.35,1.4,monsoonGrainFootprint));
-        diffuseColor.rgb *= 1.0 - .18 * monsoonWetFilm - .09 * monsoonRunnels
+        diffuseColor.rgb *= 1.0 - .13 * monsoonWetFilm - .155 * monsoonRunnels
           + .055 * (monsoonAsphaltGrain-.5) * monsoonWetFilm;
         // The flooded reference reads as cool slate, not the old ochre mud.
         // Retain the broken runoff values and leave the edge-paint mix below.
@@ -59,7 +59,7 @@ export function setMonsoonRoadFilm(material:MeshStandardMaterial, active:boolean
       .replace('#include <emissivemap_fragment>',`
         #include <emissivemap_fragment>
         float monsoonGrazing = 1.0 - clamp(dot(normal, normalize(vViewPosition)),0.0,1.0);
-        totalEmissiveRadiance += vec3(.038,.067,.072) * monsoonWetFilm * (.58 + .42 * monsoonRunnels) * monsoonGrazing * monsoonGrazing;
+        totalEmissiveRadiance += vec3(.052,.076,.080) * monsoonWetFilm * (.28 + .72 * monsoonRunnels) * monsoonGrazing * monsoonGrazing;
       `);
   };
   material.needsUpdate=true;

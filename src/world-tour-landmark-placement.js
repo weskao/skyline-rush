@@ -1,3 +1,4 @@
+import { createAlpineAvalancheLandmark } from './alpine-avalanche-landmark.ts';
 import { COASTAL_LOW_LIGHTHOUSE_OFFSET, terrainHeight } from './world-tour-terrain-profile.js';
 import { makeLandmark } from './world-tour-landmarks.js';
 import { mergeStaticMeshes } from './world-tour-batching.ts';
@@ -24,13 +25,27 @@ export function placeWorldTourLandmarks(group,id,pose,origin,finiteDetails,lowCa
   }
 }
 
-/** Swap the offshore LOD visual without discarding other persistent landmarks. */
-export function syncCoastalSeaArch(group, natural, materials, theme){
-  const old=group.children.find(o=>o.userData.entry?.kind==='arch');
-  if(!old||(old.name==='World Tour landmark: coastal-sea-arch')===natural)return false;
-  const entry=old.userData.entry;
-  const body=makeLandmark(natural?'coastal-sea-arch':'arch',theme);
-  mergeStaticMeshes(body);
+function heroLook(id,kind,detailed) {
+  if(detailed&&id==='coastal'&&kind==='arch')return 'coastal-sea-arch';
+  if(detailed&&id==='alpine'&&kind==='mountain')return 'alpine-avalanche-ridge';
+  return kind;
+}
+
+export function makeWorldTourHero(id,entry,detailed,theme) {
+  const look=heroLook(id,entry.kind,detailed);
+  const hero=look==='alpine-avalanche-ridge'?createAlpineAvalancheLandmark():makeLandmark(look,theme);
+  if(look!=='alpine-avalanche-ridge')mergeStaticMeshes(hero);
+  hero.userData.entry=entry;
+  return hero;
+}
+
+/** Swap a detailed landmark without discarding other persistent landmarks. */
+export function syncWorldTourHeroLook(group,id,detailed,materials,theme){
+  const kind=id==='coastal'?'arch':id==='alpine'?'mountain':null;
+  if(!kind)return false;
+  const old=group.children.find(o=>o.userData.entry?.kind===kind);
+  if(!old||old.name===`World Tour landmark: ${heroLook(id,kind,detailed)}`)return false;
+  const body=makeWorldTourHero(id,old.userData.entry,detailed,theme);
   old.traverse(o=>{
     if(!o.isMesh)return;
     o.material.dispose();
@@ -39,7 +54,6 @@ export function syncCoastalSeaArch(group, natural, materials, theme){
     if(o.userData.ownGeometry)o.geometry.dispose();
   });
   old.removeFromParent();
-  body.userData.entry=entry;
   body.traverse(o=>{if(o.isMesh)materials.push(o.material);});
   group.add(body);
   return true;

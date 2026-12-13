@@ -5,10 +5,17 @@ export function duneDescentRockLook(metres:number,quality:VfxQuality) {
   if(quality==='low'||!Number.isFinite(metres))return 0;
   const approach=MathUtils.smoothstep(metres,2580,3100);
   const release=1-MathUtils.smoothstep(metres,5000,5500);
-  return approach*release*(quality==='high'?.92:.63);
+  const windcut=MathUtils.smoothstep(metres,270,520)*(1-MathUtils.smoothstep(metres,2740,3130));
+  return Math.max(approach*release,.74*windcut)*(quality==='high'?.92:.63);
 }
 
-/** Rock beds in the existing opaque descent: phase repeats at each 192 m
+/** Reuse one mask channel: loose sand stays on the shared zero buffer. */
+export function duneRockBeddingMask(sandstone:number,windcut:number):number {
+  const frontRock=windcut>.36?.67*MathUtils.smoothstep(windcut,.36,.82):0;
+  return Math.round(255*Math.max(frontRock,MathUtils.smoothstep(sandstone,.29,.80)));
+}
+
+/** Rock beds in the existing opaque escarpments: phase repeats at each 192 m
  * tile edge, but the uneven beds vary continuously with original relief. */
 export const DUNE_DESCENT_STRATA = `
 if (atlasDuneDescent > 0.) {

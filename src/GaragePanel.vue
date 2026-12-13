@@ -25,6 +25,7 @@ import GarageDoorToggle from './GarageDoorToggle.vue';
 import GarageEffectsToggle from './GarageEffectsToggle.vue';
 import GarageSkinCatalog from '#garage-skin-ui';
 import { GARAGE_RELEASE_MODE } from '#garage-release-config';
+import { useGarageLayout } from './garage-layout-observer.ts';
 const wave3DemoEnabled = wave3DemoExperience !== null;
 const locale = ref(getLocale());
 const storeCatalog = ref<{ openStore: () => void } | null>(null);
@@ -33,17 +34,10 @@ const sectionIcon = { cars: '▱', paints: '◈', effects: '✦', missions: '⚑
 const storeActive = computed(() => section.value === 'store');
 const catalog = ref<HTMLElement>();
 const claimable = ref(0);
-const navLocation = ref<'desktop' | 'portrait' | null>(null);
-const navTarget = computed(() => navLocation.value && garageStudioView.page === 'home'
-  ? `#garage-${navLocation.value}-nav` : null);
+const { tier: layoutTier, nav: navPlacement } = useGarageLayout();
+const NAV_HOSTS = { desktop: '#garage-desktop-nav', dock: '#garage-portrait-nav', catalog: null } as const;
+const navTarget = computed(() => garageStudioView.page === 'home' ? NAV_HOSTS[navPlacement.value] : null);
 const nav = ref<HTMLElement>();
-let desktopQuery: MediaQueryList | undefined;
-let portraitQuery: MediaQueryList | undefined;
-let foldObserver: MutationObserver | undefined;
-function syncNavigationPlacement() {
-  navLocation.value = document.body.hasAttribute('data-fold-axis') ? null
-    : desktopQuery?.matches ? 'desktop' : portraitQuery?.matches ? 'portrait' : null;
-}
 function selectSection(next: typeof section.value, force = false): void {
   if (section.value !== next) {
     section.value = next;
@@ -74,21 +68,6 @@ watch(navTarget, () => {
   if (active instanceof HTMLElement && nav.value?.contains(active)) {
     void nextTick(() => { if (nav.value?.contains(active)) active.focus({ preventScroll: true }); });
   }
-});
-onMounted(() => {
-  desktopQuery = matchMedia('(min-width: 1200px) and (min-height: 760px) and (orientation: landscape) and (pointer: fine)');
-  portraitQuery = matchMedia('(min-width: 390px) and (max-width: 550px) and (min-height: 780px) and (orientation: portrait) and (pointer: coarse)');
-  desktopQuery.addEventListener('change', syncNavigationPlacement);
-  portraitQuery.addEventListener('change', syncNavigationPlacement);
-  // The first segment stamp can arrive after Vue mounts but before the input dock emits a layout event.
-  foldObserver = new MutationObserver(syncNavigationPlacement);
-  foldObserver.observe(document.body, { attributes: true, attributeFilter: ['data-fold-axis'] });
-  syncNavigationPlacement();
-});
-onUnmounted(() => {
-  desktopQuery?.removeEventListener('change', syncNavigationPlacement);
-  portraitQuery?.removeEventListener('change', syncNavigationPlacement);
-  foldObserver?.disconnect();
 });
 let unsubscribe: (() => void) | undefined;
 onMounted(() => {
@@ -137,7 +116,8 @@ const isPreviewingPaint = (id: string): boolean =>
 </script>
 
 <template>
-  <dialog id="garage-screen" @close="resetGarage" class="history-screen garage-screen" :data-page="garageStudioView.page" aria-labelledby="garage-title">
+  <dialog id="garage-screen" @close="resetGarage" class="history-screen garage-screen" :data-page="garageStudioView.page"
+    :data-garage-layout="layoutTier" :data-garage-nav="navPlacement" aria-labelledby="garage-title">
     <header class="garage-heading">
       <h2 id="garage-title">{{ copy.title }}</h2>
       <!-- Inspect mode is a state of the one Garage, not a second page: both buttons sit in the same spot. -->
@@ -230,7 +210,7 @@ const isPreviewingPaint = (id: string): boolean =>
                 <span v-if="isPreviewingPaint(id)" class="garage-preview-badge" aria-hidden="true">{{ copy.previewing }}</span>
                 <span class="garage-paint-meta">
                   <span class="garage-paint-name" :data-i18n="`paint.${id}`">{{ t('paint.' + id, undefined, locale) }}</span>
-                  <span class="garage-paint-badge"><CollectibleIcon :name="paintState(id) === 'equipped' ? 'check' : paintState(id) === 'owned' ? 'unlocked' : 'locked'" />{{ copy[paintState(id)] }}</span>
+                  <span class="garage-paint-badge"><CollectibleIcon :name="paintState(id) === 'equipped' ? 'check' : paintState(id) === 'owned' ? 'unlocked' : 'locked'" /><span class="garage-paint-badge-label">{{ copy[paintState(id)] }}</span></span>
                 </span>
               </button>
             </div>
@@ -383,5 +363,8 @@ const isPreviewingPaint = (id: string): boolean =>
 
 <style src="./garage-section-layout.css"></style>
 <style src="./garage-preview-controls.css"></style>
+<style src="./garage-design-tokens.css"></style>
 <style src="./garage-portrait-navigation.css"></style>
+<style src="./garage-paint-swatches.css"></style>
+<style src="./garage-car-rows.css"></style>
 <style src="./garage-interaction-feedback.css"></style>

@@ -56,7 +56,7 @@ test.describe('desktop mouse feedback', () => {
     await openGarage(page);
     const garage = page.locator('#garage-screen');
     // The showroom navigation uses its bevel pseudo-element, not a rectangular border.
-    await checkHover(page, garage.locator('.garage-section-nav button[aria-pressed="false"]:visible').first(), { pseudo: '::before', change: 'filter' });
+    await checkHover(page, garage.locator('.garage-section-nav button[aria-pressed="false"]:visible').first(), { pseudo: '::before', change: 'background' });
     await garage.locator('#garage-studio-open').click();
     await checkHover(page, garage.locator('#garage-zoom-in'));
   });

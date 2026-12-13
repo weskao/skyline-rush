@@ -7,6 +7,7 @@ import { stormlineEntryStreetside, stormlineEntryWetLamps } from './stormline-en
 import { stormlineSubstationAnchors, stormlineSubstationParts, stormlineYardReplacesTower } from './stormline-substation.ts';
 import { stormlineRoadLength } from './stormline-course-graph.ts';
 import { addStormlineFacade } from './stormline-facade.ts';
+import { createStormlineMarkMaterial, type StormlineCachedMarkKind, type StormlineSceneLattice } from './stormline-scene-lattice.ts';
 import { createStormlineSignMaterial } from './stormline-sign-face.ts';
 import { addWetReflections } from './stormline-road-material.ts';
 
@@ -45,7 +46,7 @@ function releaseCityGeometry(shared: CityGeometry): void {
 
 export function createStormlineChunk(edgeId: string, startS: number, endS: number,
   sample: RoadSampler, quality: Quality, stormFlash?: { value: number },
-  facadeEnabled = { value: 1 }) {
+  facadeEnabled = { value: 1 }, lattice?: StormlineSceneLattice) {
   const edge = STORMLINE_MEGACITY.edges.find(item => item.id === edgeId);
   if (!edge) throw new Error(`Unknown Stormline edge ${edgeId}`);
   // Chunk boundaries use the SAME smooth arc-length metres as the canonical road sampler.
@@ -70,11 +71,17 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     floodExitGrates: edgeId === 'hairpin-west' && to > floodExitGrates[0] && from < floodExitGrates[1]
       ? floodExitGrates : undefined } : undefined;
   if (wetDetail) addWetReflections(roadMat, stormFlash, streetDrain, curve, facadeEnabled);
-  const railMat = new THREE.MeshBasicMaterial({ color: 0x39d6ed });
-  const ledMat = new THREE.MeshBasicMaterial({ color: 0xb45beb, transparent: true, opacity: 0.65 });
+  // Keep each opaque rail in its original material-ID order at coplanar seams.
+  const railMat = createStormlineMarkMaterial('rails');
   const structureMat = new THREE.MeshStandardMaterial({ color: 0x1b2541, metalness: 0.42, roughness: 0.57 });
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x1b244a, metalness: 0.58, roughness: 0.28 });
-  const ownedMaterials = [roadMat, railMat, ledMat, structureMat, glassMat];
+  const ownedMaterials: THREE.Material[] = [roadMat, railMat, structureMat, glassMat];
+  const markMaterial = (kind: StormlineCachedMarkKind) => {
+    if (lattice) return lattice.mark(kind);
+    const material = createStormlineMarkMaterial(kind);
+    ownedMaterials.push(material);
+    return material;
+  };
   // Even Low needs a tight chord limit at hairpins to keep rendered asphalt beneath wheels.
   const step = 8;
   const steps = Math.max(2, Math.ceil((to - from) / step));
@@ -99,18 +106,18 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
         const glow = p.clone().addScaledVector(v3(up), 0.07);
         glowLines[side].push(glow.x, glow.y, glow.z);
       }
-      if (i < steps) { const n = i * 2; indices.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); }
+      if (!lattice && i < steps) { const n = i * 2; indices.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); }
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     if (wetDetail) geometry.setAttribute('uv', new THREE.Float32BufferAttribute(wetUV, 2));
     if (curveStations) geometry.setAttribute('atlasStormCurveStation', new THREE.BufferAttribute(curveStations, 1));
-    geometry.setIndex(indices); geometry.computeVertexNormals();
+    geometry.setIndex(lattice ? lattice.road(steps) : indices); geometry.computeVertexNormals();
     const road = new THREE.Mesh(geometry, roadMat); road.name = `stormline:road:${edgeId}`;
     road.receiveShadow = true; group.add(road);
     // Pair the kerbs by material. Indexed segments preserve each side's
     // contour; a single line strip would draw an extra beam across the road.
-    for (const [lines, material, label] of [[railLines,railMat,'rails'],[glowLines,ledMat,'glow']] as const) {
+    for (const [lines, label] of [[railLines,'rails'],[glowLines,'glow']] as const) {
       const coordinates: number[] = [], chords: number[] = [];
       for (const line of lines) {
         const first = coordinates.length / 3;
@@ -120,7 +127,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(coordinates,3));
       geo.setIndex(chords);
-      const batch = new THREE.LineSegments(geo, material);
+      const batch = new THREE.LineSegments(geo, label==='rails'?railMat:markMaterial(label));
       batch.name = `stormline:kerb-${label}:${edgeId}`;
       if(label==='rails')oldRails=batch;
       group.add(batch);
@@ -157,9 +164,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(guides, 3));
       geometry.setIndex(faces); geometry.computeVertexNormals();
-      const material = new THREE.MeshBasicMaterial({ color: 0x9bcddb, side: THREE.DoubleSide });
-      ownedMaterials.push(material);
-      const laneGuides = new THREE.Mesh(geometry, material);
+      const laneGuides = new THREE.Mesh(geometry, markMaterial('lane'));
       laneGuides.name = `stormline:lane-guides:${edgeId}`;
       group.add(laneGuides);
     }
@@ -248,13 +253,14 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   if (towers.length + parts.length > 0) {
     const towerTint = glassMat.color.clone();
     if (parts.length) glassMat.color.set(0xffffff); // one batch: tint normal towers back to their exact original colour
-    const buildings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), glassMat, towers.length + parts.length);
+    const buildings = new THREE.InstancedMesh(lattice?.tower() ?? new THREE.BoxGeometry(1, 1, 1), glassMat, towers.length + parts.length);
     buildings.name = `stormline:buildings:${edgeId}`;
     const canopySoffit = Boolean(canopies?.parts.length);
     const facade = quality !== 'low' && (towers.length > 0 || canopySoffit) ? new Float32Array(buildings.count * 3) : undefined;
     if (facade) {
       buildings.geometry.setAttribute('atlasStormFacade', new THREE.InstancedBufferAttribute(facade, 3));
-      const streetFrontage = edgeId === 'night-start' || edgeId === 's-boulevard';
+      // Use the existing closer street podium finish around the downcity service decks too.
+      const streetFrontage = edgeId === 'night-start' || edgeId === 's-boulevard' || edgeId === 'downcity-s';
       addStormlineFacade(glassMat, facadeEnabled, canopySoffit, streetFrontage);
     }
     const dummy = new THREE.Object3D(), color = new THREE.Color();

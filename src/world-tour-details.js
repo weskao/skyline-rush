@@ -135,7 +135,8 @@ export function detailSetPlan(trackId, chunk, quality = 'high', blocks = null, e
     // Keep the east gate arch legible on approach without removing other street furniture.
     const taipeiGateFront=trackId==='taipei'&&side===1&&distance>=1950&&distance<2090;
     // Let the orbital stations and seawall infrastructure define their own silhouettes.
-    const clearFrontage=taipeiGateFront||trackId==='cosmic'||trackId==='coastal'&&distance>=4900&&distance<6450;
+    const openDune=trackId==='coastal'&&side<0&&distance>=9000&&distance<9330;
+    const clearFrontage=taipeiGateFront||trackId==='cosmic'||openDune||trackId==='coastal'&&distance>=4900&&distance<6450;
     if(finiteVisual&&clearFrontage&&kind==='billboard')continue;
     items.push({ distance, side, kind, size: .9 + hash(seed, 7) * .3,
       offset: wallWave??((kind === 'ship' ? 110 : kind === 'sea-spray' ? 51 : 48) + Math.round(hash(seed, 11) * 14)) });

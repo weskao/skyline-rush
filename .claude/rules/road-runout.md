@@ -16,6 +16,7 @@ paths:
   - "src/finished-rival.js"
   - "src/finish-coast.ts"
   - "src/presentation.ts"
+  - "src/world.js"
   - "src/race-rivals.js"
   - "src/track-paths.ts"
   - "tests/finish-line-rival-contact.test.js"

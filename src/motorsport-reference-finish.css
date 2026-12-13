@@ -28,10 +28,14 @@
     color: var(--motorsport-ink);
   }
   #track-chooser[open] .track-card-select[aria-pressed="true"],
-  #intro.lobby-compact #lobby-mode-options button[aria-pressed="true"],
-  #garage-screen .garage-car-options button[data-car-preview="true"] {
+  #intro.lobby-compact #lobby-mode-options button[aria-pressed="true"] {
     border-color: #ffb36d;
     box-shadow: inset 0 1px 0 #fff2ba9c, inset 0 0 0 2px #ff985354, 0 0 12px #ff781c64;
+  }
+  /* Warm edges are the race screens' selection; the Garage previews a car with its cyan edge. */
+  #garage-screen .garage-car-options button[data-car-preview="true"] {
+    border-color: var(--garage-select-edge);
+    box-shadow: inset 0 1px #b3ffff66, var(--garage-select-glow);
   }
   #garage-screen .garage-car-options button[data-car-preview="true"]:focus-visible,
   #track-chooser[open] .track-card-select[aria-pressed="true"]:focus-visible {
@@ -248,6 +252,11 @@
   }
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    &:has(> .result-placement) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-content: start;
+      & > div:not(.result-placement) strong { font-size: clamp(25px, 2.45vw, 36px); line-height: 1.06; }
+    }
     gap: 2px 4px;
     margin-block: 10px 16px;
     background: transparent;
@@ -258,18 +267,18 @@
     min-width: 0;
     padding-block: 4px;
   }
-  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats > div:nth-child(-n + 2) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats:not(:has(> .result-placement)) > div:nth-child(-n + 2) {
     grid-column: 1 / -1;
     align-items: center;
   }
-  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats > div:first-child strong {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats:not(:has(> .result-placement)) > div:first-child strong {
     font-size: clamp(74px, 8vw, 110px);
     line-height: .86;
     color: #ffc363;
     font-style: italic;
     text-shadow: 0 3px #713b16, 0 7px 24px #c66e3861;
   }
-  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats > div:nth-child(2) strong {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats:not(:has(> .result-placement)) > div:nth-child(2) strong {
     font-size: clamp(36px, 4vw, 58px);
     line-height: 1;
     font-style: italic;
@@ -351,17 +360,15 @@
   .garage-showroom-brief > h3 { margin: 0; font: 800 clamp(26px, 3vw, 44px)/1 var(--font-display); }
   .garage-showroom-brief > p { margin: 0; color: #ffd1a7; font-weight: 750; font-size: 14px; }
   .garage-showroom-brief > small { color: #c3d1de; font-size: 12px; }
-  #garage-showroom-switch[aria-pressed="true"] { border-color: #ffad73; color: #fff1dd; box-shadow: inset 0 1px #ffc38a59; }
+  #garage-showroom-switch[aria-pressed="true"] { border-color: var(--garage-select-edge); color: var(--garage-select-ink); box-shadow: var(--garage-select-rail), var(--garage-select-glow); }
 
   body:not([data-fold-axis]) #garage-screen[data-showroom="true"] :is(
     .garage-car-options > button[data-car-preview="true"],
     .garage-car-options:not(:has(> button[data-car-preview="true"])) > button[aria-pressed="true"]
   ) {
-    border-color: transparent; border-radius: 9px 3px 9px 3px;
-    background:
-      linear-gradient(155deg, #303138, #141b26 58%, #211a1a) padding-box,
-      var(--reference-amber-bevel) border-box;
-    box-shadow: inset 0 1px #ffe4b890, inset 0 -3px #7d2e18a6, 0 0 10px #ff84334f;
+    border-color: var(--garage-select-edge); border-radius: 9px 3px 9px 3px;
+    background: var(--garage-select-face);
+    box-shadow: inset 0 1px #b3ffff66, var(--garage-select-rail), var(--garage-select-glow);
   }
   body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-car-options:has(> button[data-car-preview="true"]) > button[aria-pressed="true"]:not([data-car-preview="true"]) {
     border-color: #466078; background: linear-gradient(155deg, #21313f, #111e2b 72%);

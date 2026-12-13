@@ -35,7 +35,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 | A vehicle reset, respawn or recovery seat | `.claude/rules/safe-respawn.md` (every reset lands clear of props, hazards and moving props) |
 | A collision, knock, carry or crash animation; anything that pushes a car (trains, other cars, scenery), player or AI | `.claude/rules/impact-clearance.md` (a pushed car is never drawn inside a train, a car or a solid prop) |
 | Race collection rings (including on curves, slopes, hairpins and shortcuts), shortcut or hidden-path rewards | `.claude/rules/ring-layout.md` (ring plane perpendicular to its own local road tangent; position and orientation use the same 3D route frame, never X-only slope on a 3D path) |
-| A bridge, deck, tunnel roof or other structure over the road; a train or other object standing on one | `.claude/rules/drivable-structures.md` (a car can fly onto it, drive it with the normal physics and crash into what stands on it; no height limit below the 12 m flight maximum) |
+| A bridge, deck, tunnel roof or other structure over the road; a train or other object standing on one; a car landing on a bus or other tall vehicle | `.claude/rules/drivable-structures.md` (a car can fly onto it, drive it with the normal physics and crash into what stands on it; no height limit below the 12 m flight maximum) |
 | A tunnel's interior: props or rail lines near its walls, its flight ceiling | `.claude/rules/tunnel-interior.md` (nothing crosses the walls; the ceiling is the drawn clearance, capped by the 12 m flight maximum) |
 | A shortcut, branch or hidden path; the race camera or its look-at point | `.claude/rules/shortcut-camera.md` (a shortcut keeps the view the player had on the road, on every map) |
 | A finish area, or any road that does not close into a loop | `.claude/rules/road-runout.md` (the drawn road runs on past the finish; it never ends in the air) |
@@ -62,6 +62,17 @@ exactly. Topics whose work often starts before a scoped file is open:
 Player copy (What's New, locales, store text, captions) names a track exactly as `TRACK_NAMES` in
 `src/i18n.ts` does, in en and zh-TW; never a paraphrase or a second table. Renaming a track changes that table.
 
+## Shared Garage and Store playtest access
+
+`make dev-unlocked`, `make test-unlocked`, `make phone-unlocked` and `make dev-feature`
+make every implemented Garage and Store item directly usable for local playtesting.
+This applies to current and future cars, paints, wheel rims, VFX and other equippable
+items from their shared catalogs. Expose preview and equip wherever the item appears,
+without purchases, currency, progression or ownership prerequisites. Equipped choices
+carry into the car's normal Garage, Home and race rendering. Keep them in page memory,
+with per-car selections where applicable. Normal dev and release builds use standard
+eligibility and saves. Follow `.claude/rules/unlock-separation.md` for build isolation.
+
 ## Shared Garage paint artwork (all cars and finishes)
 
 Garage and inspection / Studio mode must use one model-independent paint-card visual
@@ -76,7 +87,7 @@ family. This is a project-wide invariant for existing and future cars and paints
   entire image grayscale, substitute a different car or use a model-specific
   showroom render as the paint card.
 - For Matte Gray (`matte-gray`, 消光灰), use the approved shared Coral card as the
-  reference and the catalog color `#45484c`. The same rule applies to every future
+  reference and the catalog color `#52575f`. The same rule applies to every future
   color or finish; use the catalog as the source of truth, not a guessed swatch.
 - Store exactly one shared native 960 × 510 (320 × 170 logical, 3×) WebP per paint
   ID under `public/feature-assets/garage-public/paint-cards/<id>@3x.webp`.

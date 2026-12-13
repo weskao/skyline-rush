@@ -91,6 +91,9 @@ Chromium Low and Medium; held frames show composition, not timing or FPS.
 - **09–12:** Coast flight, shore reveal, and title keep the real coastline.
   The low takeoff view tracks the car from behind, keeping the short
   portrait camera on the road side of the guardrail until the car clears it.
+  On wide views only, the camera moves a little closer at the middle of the
+  takeoff to feature the rear quarter, then returns to the original shared
+  pose before the crane. Phone portrait and compact fold framing is unchanged.
   The flight rises into the wide shoreline view, then visibly descends and
   slows into the title without changing road station. An uncut camera path
   carries the near flight into the crane and returns to the title angle. The
@@ -123,8 +126,8 @@ Chromium Low and Medium; held frames show composition, not timing or FPS.
 Browser-emulated portrait, landscape, and book/tabletop fold checks are
 separate from physical-device performance, which remains unverified.
 
-Garage Inspect, Paint, and Effects use short moves of the existing camera;
-scrolling ordinary catalog sections doesn't move it. These transitions
+Garage Inspect and explicit effect-focus changes use short moves of the existing camera;
+car selection and all catalog tab changes cut directly, without a camera move. These transitions
 respect the same motion preferences as other menu changes. Folded opening
 and finish actions follow the active scene pane, not the opposite pane. The pre-race film does not
 play a countdown tick on the warm-up render; each digit and tick begin

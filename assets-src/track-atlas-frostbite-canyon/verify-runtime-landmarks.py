@@ -20,6 +20,17 @@ for row in data["input"]:
         x,y,z=xyz[i*3:i*3+3]
         assert (v.co-Vector((x,-z,y))).length<.001
     assert all(tuple(f.vertices)==tuple(faces[i*3:i*3+3]) for i,f in enumerate(mesh.polygons))
+    pigment=row["pigment"]
+    colors=mesh.color_attributes.get("AtlasCrystalPigment")
+    assert (pigment is None) == (colors is None), row["key"]
+    if colors is not None:
+        assert colors.domain=="POINT" and len(colors.data)==len(mesh.vertices)
+        for i,entry in enumerate(colors.data):
+            assert all(abs(a-b)<1e-6 for a,b in zip(entry.color,(*pigment[i*3:i*3+3],1)))
+        shader=mesh.materials[0].node_tree.nodes.get("Principled BSDF")
+        tint=shader.inputs["Base Color"].links[0].from_node
+        assert tint.blend_type=="MULTIPLY" and tint.inputs[0].default_value==1
+        assert tint.inputs[2].links[0].from_node.layer_name==colors.name
     for i,(obj,m) in enumerate(zip(objects,row["transforms"],strict=True)):
         assert obj.data==mesh and obj["runtime_instance"]==i
         assert max(abs(a-b) for r,s in zip(obj.matrix_world,tools["from_three"](m)) for a,b in zip(r,s))<.001

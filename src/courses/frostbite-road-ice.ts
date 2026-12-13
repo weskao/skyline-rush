@@ -4,7 +4,7 @@ import type { MeshStandardMaterial } from 'three';
  * as the ice texture coordinates so streamed seams and frames stay locked. */
 export function addFrostbiteRoadIce(material: MeshStandardMaterial) {
   const strength = { value: 1 };
-  material.customProgramCacheKey = () => 'frostbite-road-ice-v5';
+  material.customProgramCacheKey = () => 'frostbite-road-ice-v6';
   material.onBeforeCompile = shader => {
     shader.uniforms.atlasIceStrength = strength;
     shader.vertexShader = 'varying vec2 atlasIcePosition;\n' + shader.vertexShader.replace(
@@ -30,8 +30,8 @@ export function addFrostbiteRoadIce(material: MeshStandardMaterial) {
           powderBank = atlasIceStrength * (1.0 - smoothstep(-.64,.12,iceGrain))
             * mix(.33,1.0,(1.0 - smoothstep(.055,.24,stress))*fine);
           glaze = atlasIceStrength * smoothstep(-.40,.54,iceGrain) * (1.0 - powderBank);
-          diffuseColor.rgb = diffuseColor.rgb*(1.0 - .18*glaze)
-            + vec3(.026,.042,.055)*powderBank + vec3(.030,.055,.073)*seam;
+          diffuseColor.rgb = diffuseColor.rgb*(1.0 - .29*glaze)
+            + vec3(.056,.079,.102)*powderBank + vec3(.038,.068,.091)*seam;
         }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor,.73,powderBank*.82);

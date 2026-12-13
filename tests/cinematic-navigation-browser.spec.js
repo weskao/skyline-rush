@@ -59,7 +59,7 @@ for (const [surface, width, height, launcher, panelId, closer, translate] of [
   });
 }
 
-test('Garage Inspect, Paint and Effects moves keep the live canvas and controls', async ({ page }) => {
+test('Garage Inspect retains its move while Paint and Effects tabs keep the live canvas and camera', async ({ page }) => {
   test.setTimeout(ciTimeout(120_000));
   await gotoHome(page);
   const canvas = page.locator('#world');
@@ -78,16 +78,68 @@ test('Garage Inspect, Paint and Effects moves keep the live canvas and controls'
   await expect(garage).toHaveAttribute('data-page', 'studio');
   const cuts = () => page.evaluate(() => window.customizationCuts.names);
   await expect.poll(cuts, { timeout: ciTimeout(25_000) }).toContain('inspect');
+  const preview = garage.locator('#garage-preview');
+  const yaw = await preview.getAttribute('data-camera-yaw');
   const paint = garage.locator('[data-garage-section=paints]');
   await paint.click();
   await expect(paint).toHaveAttribute('aria-pressed', 'true');
   await expect(garage.locator('.paint-options')).toBeVisible();
-  await expect.poll(cuts, { timeout: ciTimeout(25_000) }).toContain('paint');
+  await expect(canvas).not.toHaveAttribute('data-cinematic-navigation', /.+/);
+  await expect(preview).toHaveAttribute('data-camera-yaw', yaw);
   const effects = garage.locator('[data-garage-section=effects]');
   await effects.click();
   await expect(effects).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(cuts, { timeout: ciTimeout(25_000) }).toContain('effects');
+  await expect(canvas).not.toHaveAttribute('data-cinematic-navigation', /.+/);
+  await expect(preview).toHaveAttribute('data-camera-yaw', yaw);
+  expect(await cuts()).toEqual(['inspect']);
   expect(await page.evaluate(() => window.customizationCuts.canvas === document.querySelector('#world'))).toBe(true);
   await garage.locator('#garage-studio-back').click();
   await expect(garage.locator('#garage-studio-open')).toBeFocused();
 });
+
+for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [844, 390, true]]) {
+  test.describe(`direct Garage selection ${width}x${height}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: 'no-preference' });
+    test('all available tabs and car choices keep the current inspect camera', async ({ page }, info) => {
+      test.setTimeout(ciTimeout(120_000));
+      await gotoHome(page);
+      const garage = page.locator('#garage-screen'), canvas = page.locator('#world');
+      await expect(canvas).not.toHaveAttribute('data-frame-loading', /.*/, { timeout: ciTimeout(45_000) });
+      await page.locator('#garage-button').click();
+      await garage.locator('#garage-studio-open').click();
+      await expect(garage).toHaveAttribute('data-page', 'studio');
+      await garage.locator('#garage-rotate-left').click();
+      const preview = garage.locator('#garage-preview');
+      await expect(canvas).not.toHaveAttribute('data-cinematic-navigation', /.+/, { timeout: ciTimeout(10_000) });
+      const yaw = await preview.getAttribute('data-camera-yaw');
+      const zoom = await preview.getAttribute('data-camera-zoom');
+      await canvas.evaluate(el => {
+        window.directGarage = { canvas: el, moves: [] };
+        new MutationObserver(records => {
+          for (const record of records) if (record.oldValue) window.directGarage.moves.push(record.oldValue);
+          if (el.dataset.cinematicNavigation) window.directGarage.moves.push(el.dataset.cinematicNavigation);
+        }).observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ['data-cinematic-navigation'] });
+      });
+      for (const id of ['paints', 'effects', 'missions', 'store', 'collection', 'cars']) {
+        const tab = garage.locator(`[data-garage-section="${id}"]`);
+        if (!await tab.isVisible()) continue;
+        if (touch) await tab.tap(); else await tab.click();
+        await expect(tab).toHaveAttribute('aria-pressed', 'true');
+        await expect(tab).toHaveCSS('animation-name', 'none');
+        await expect(preview).toHaveAttribute('data-camera-yaw', yaw);
+        await expect(preview).toHaveAttribute('data-camera-zoom', zoom);
+      }
+      for (const id of ['crimson-gt', 'riftfin-t2', 'cyan-widebody-gt', 'roadster']) {
+        const car = garage.locator(`[data-car="${id}"]`);
+        if (touch) await car.tap(); else await car.click();
+        await expect(car).toHaveCSS('animation-name', 'none');
+        await expect(car.locator('.garage-car-badge')).toHaveCSS('animation-name', 'none');
+        await expect(preview).toHaveAttribute('data-camera-yaw', yaw);
+        await expect(preview).toHaveAttribute('data-camera-zoom', zoom);
+      }
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      expect(await page.evaluate(() => ({ moves: window.directGarage.moves, sameCanvas: window.directGarage.canvas === document.querySelector('#world') }))).toEqual({ moves: [], sameCanvas: true });
+      if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath('direct-garage.png') });
+    });
+  });
+}

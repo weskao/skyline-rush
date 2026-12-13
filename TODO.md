@@ -1,3 +1,11 @@
+# UI overhaul develop integration (2026-12-14)
+
+- [x] Resolve ten conflicts from merging `develop` at `38717f25`. Retain the amber Garage navigation, cyan Trial Shop and Collection filters, immediate category switching and responsive offer layouts.
+- [x] Verify the shared tab paint and selection, 44px minimum targets, keyboard filter switching, keyboard rim access, and bilingual typography across desktop, tablet and phone viewports in local Chrome. Inspect the landscape Trial Shop row and portrait filters in `artifacts/develop-merge-garage-final/`.
+- [x] The first merge push was blocked by five pre-push unit checks tied to superseded Garage selectors. Updated those checks for the shared HUD paint, hover, touch targets and keyboard focus. All 46 focused Node checks, type checks, 43 Chrome tests and the trial production bundle check passed.
+- [x] Updated the older browser fixtures for the shared button, its high-contrast states and the responsive icon sizes. The 19 additional Chrome cases passed, including keyboard navigation, rotation and forced colors.
+- [ ] Verify the full local suite, the GitHub quality gate on the merge commit and physical-device coverage.
+
 # 中英文字型與跨裝置排版
 
 - [x] 英文介面使用 Inter、繁中使用 Noto Sans TC，保留 Barlow Condensed 的賽車標題與儀表數字。啟動畫面和遊戲共用字型，載入失敗時使用系統字型。
@@ -8,11 +16,39 @@
 - [x] 首次推送在 `tests/main-ui-contract.test.js` 重現主樣式雜湊不符。還原受保護區塊，將字型覆寫放在區塊之後；契約與模組大小共 5 項、TS/Vue/JS 型別檢查、正式建置及 Chrome 字型回歸 3 項通過。已檢視英文桌面與繁中橫向的遊戲畫面。
 - [ ] 跨引擎與完整 `make verify`、實機和此版本的 GitHub `quality-gate`。
 
+# Riftfin T2 車門與共用消光灰（2026-12-14）
+
+- [x] 兩側車門各有兩組前鉸鏈，固定支架留在車身，活動支架、門片、玻璃、門縫與把手一起轉動。門縫重接為連續輪廓，把手兩端收圓。門縫色取目前車漆的 78% 線性 RGB，母檔以消光灰計算同一色差。
+- [x] 新增 High／Low 回歸。舊模型門縫材質與車漆不一致，第一版鉸鏈露出車漆，兩項皆有 RED。回歸涵蓋關門時收於車漆內、開門時固定軸與活動支架、來回切換三種漆色，以及既有 20 步門片避讓車身與輪胎檢查。
+- [x] Blender 開啟最終母檔，確認消光灰與四件鉸鏈網格。High 43,920 三角形／169,872 B，Low 23,494 三角形／115,940 B，兩版皆為 29 draws，`check-glb` 均通過。
+- [x] 最終資產的車門、車模、塗裝與模組大小回歸共 75 項通過；Chrome 開關門及換色的截圖另存於 `.artifacts/riftfin-door-refit/final/`。
+- [x] 完整單元測試找出三個仍沿用舊門縫規格的 Riftfin T2 斷言。修正後九項門縫測試全過，High／Low 均驗證 78% 漆色，Pearl 案例也檢查材質的金屬度與粗糙度。
+- [ ] 完整 `make verify`、此提交的 GitHub `quality-gate`、全賽道與實體手機驗收。
+
+- [x] 採用原色 `#45484c` 與較亮試色 `#5e6572` 的 sRGB 中間值 `#52575f`。Blender 母檔、High／Low GLB 與共用塗裝一致。調色提交中，兩個 GLB 的 `riftfin_paint` 底色更新，幾何資料逐位元相同。
+- [x] Node RED：共用套漆仍得到較亮試色。GREEN：材質、車模、車門與模組大小共 58 項通過。正式版建置與 bundle lock 通過。
+- [x] Chrome Studio 同視角比對原色、中間色與較亮試色，三色比較圖存於 `.artifacts/riftfin-matte-gray/matte-gray-three-way.png`。
+- [x] Chrome WebGL 7 項通過。四台車在車庫預覽並裝備同一色；Riftfin T2 在 Home、Garage、Studio 與 Coastal Horizon 比賽畫面，於 1440×900、390×844、844×390 的 High／Low 均套用同一消光材質。截圖存於 `.artifacts/riftfin-matte-gray/midpoint/`。
+
+# Garage 車款與分類即時切換（2026-12-14）
+
+- [ ] 驗證車款直接替換，快速連續選取及鎖定車預覽不觸發環繞運鏡；分類切換無內容入場動畫，保留當前鏡頭。桌面與手機直向／橫向驗收。
+- [x] 隔離驗證實際前後版本 `chooseMove`／`sample` 邏輯（替代 pose storage，非完整 Node/Three.js 測試）：原版本 4 次選車觸發 vehicle，分類觸發 paint/effects；新版本 4 次選車與分類皆直接切換，僅顯式特效焦點仍觸發 effects，10 個連續取樣結果符合預期。
+- [x] 本機 pre-push 重現兩個單元測試仍期待已移除的選車與分類運鏡。更新測試後，車款與分類切換保留鏡頭，Inspect 與顯式特效焦點仍可運鏡。相關單元測試及模組大小檢查共 36 項通過。
+- [ ] 執行 cinematic-navigation、garage interaction、inspect/studio 與 live-switch 回歸、module-size、make verify、實際 WebGL 與 exact-HEAD CI。已加入 1440×900、390×844、844×390 真實點擊/觸控測試；此變更由 GitHub connector 提交，本機無法連線 clone；尚未執行完整測試。
+
 # CI：開場世界畫面取樣掛鉤（2026-12-13，develop）
 
 - [x] CI 49033875213 shards 7、10、15：渲染 draw 增加 showcaseId 參數，原本 world-beat probe 固定參數字串找不到掛鉤。與 film probe 共用唯一掛鉤辨識，保留實際 submit、火車與超車畫面量測及完整斷言。
 - [x] LOCAL-NODE RED：新增 world-beat probe 測試重現 Missing capture hook；GREEN：實際 submit 一次、取樣時間、矩陣及缺失/重複掛鉤拒絕均通過；聚焦 60/60，完整 5999 通過、4 既有跳過、0 失敗。TS/Vue/JS 型別檢查、正式建置與 bundle lock 通過。
 - [ ] Playwright 本機 Chrome 執行檔缺失；三個世界畫面案例、其他開場/結尾與 UI 案例及 exact-HEAD quality-gate 待遠端驗證。
+
+# Results → Next Track
+
+- [x] RED on the original code in desktop, touch portrait and touch landscape Chrome: Results closed with the loader hidden and no destination label. GREEN in all three viewports: Neon Downtown has an opaque cover before Results closes, zero outgoing scene submissions under the cover, and its own grid frame before the cover exits.
+- [x] RED in `tests/race-prelude.test.js`: the covered grid exposed Skip. GREEN: cover exit gates the opening film, Skip, and countdown. The browser regression sees the equipped launch flare animate while the film holds the race clock at three, then sees all three digits. It also exercises the Settings opt-out in touch landscape.
+- [x] Rebased local checks passed for module size, TS/Vue/JS, the production build and 28 browser cases covering Results, track loading, the opening film, Tokyo countdown and Cup recovery. The long Cup recovery case passed alone after a timeout in the parallel run. Reviewed the desktop, touch portrait and touch landscape WebGL captures. Both Coast Results views and the Neon Ultra racing frame were pixel-identical to the rebased baseline.
+- [ ] Complete the full local verification gate, check real touch hardware and verify the pushed commit's GitHub `quality-gate`.
 
 # 車庫蒼鋒 GT 選車縮圖
 
@@ -7975,3 +8011,11 @@ Original graphite/cyan GT concept: select an independent car in Garage, preserve
 - [x] LOCAL-NODE: 81 focused tests passed. TypeScript, Vue and JavaScript checks, the production build and the production bundle guard passed.
 - [x] LOCAL-CHROME: opening replay, saved pre-race skip, portrait and landscape energy meters, and Tokyo train audio passed on the refreshed merge preview. Reviewed the live portrait BOOST and landscape NITRO frames.
 - [ ] Full `make verify`, GitHub `quality-gate`, and physical-device checks.
+
+## 本機解鎖試玩的車庫與商城
+
+- [x] RED `node --test tests/access-build.test.js`。解鎖模式零金幣套用第一款輪框時回傳 `ineligible`，標準模式維持同一購買限制。
+- [x] GREEN 43 項聚焦 Node 測試通過，涵蓋五款輪框、分車設定、餘額與庫存隔離、正常購買、四台車的 High／Low 裝配與模組大小。TypeScript、Vue、JavaScript 型別檢查，以及 `coming-soon` 與公開試玩正式建置的產物檢查皆通過。
+- [x] 標準與解鎖 Vite 設定使用不同依賴快取。新增設定檢查，避免兩種伺服器互相使預先最佳化的依賴失效。
+- [x] Chrome 觸控橫向 844×390。車庫直接套用首款輪框、商城直接套用其餘四款，餘額與裝備存檔維持原狀。Coastal Horizon 比賽顯示最後選擇的輪框，重載後恢復原廠。商城和比賽截圖存於 `.artifacts/garage-unlocked-rims/`。
+- [ ] 完整 `make verify`、實體手機與推送提交的 GitHub `quality-gate`。

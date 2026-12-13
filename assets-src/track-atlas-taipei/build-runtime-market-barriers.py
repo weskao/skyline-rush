@@ -10,12 +10,13 @@ here = Path(__file__).resolve().parent
 code = """
 import {createTaipeiMarketBarrierGeometry} from './src/taipei-market-barriers.ts';
 import {createTaipeiGatePlantingGeometry, createTaipeiOfficePlantingGeometry} from './src/taipei-office-planting.ts';
+import {TAIPEI_OFFICE_PARK_FROM} from './src/taipei-daylight-ground.ts';
 const gate=process.argv[1]==='gate';
 const model=gate?createTaipeiGatePlantingGeometry():process.argv[1]==='plants'?createTaipeiOfficePlantingGeometry():createTaipeiMarketBarrierGeometry();
 const {geometry:g}=model, segments=model.segments??model.sections;
 const {position,color}=g.attributes, f=g.index.array;
 const parts=segments.map(({from,to,side,start,end})=>({
-  from,to,side:side??(gate?1:-1),p:[...position.array.slice(start*3,end*3)],c:[...color.array.slice(start*3,end*3)],
+  from,to,park:process.argv[1]==='plants'&&from===TAIPEI_OFFICE_PARK_FROM,side:side??(gate?1:-1),p:[...position.array.slice(start*3,end*3)],c:[...color.array.slice(start*3,end*3)],
   i:[...f].filter(v=>v>=start&&v<end).map(v=>v-start),
 }));
 g.dispose();console.log(JSON.stringify(parts));
@@ -45,7 +46,7 @@ def main():
         points = list(zip(p[::3],[-z for z in p[2::3]],p[1::3]))
         anchor = points[0]
         label = "L" if part["side"]<0 else "R"
-        prefix = "Gate plaza planter" if gate else "Office hedge" if planting else "Festival barricade"
+        prefix = "Office park parcel" if part["park"] else "Gate plaza planter" if gate else "Office hedge" if planting else "Festival barricade"
         name = f"{prefix} {label} · {part['from']:04d} m"
         mesh = bpy.data.meshes.new(name)
         mesh.from_pydata([tuple(v-j for v,j in zip(point,anchor)) for point in points],[],

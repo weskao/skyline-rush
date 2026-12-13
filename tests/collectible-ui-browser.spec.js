@@ -92,22 +92,21 @@ test('Garage and Store icons fit their controls and change with the selected tab
   const rims = garage.getByRole('button', { name: 'Wheel rims', exact: true });
   await expect(rims).toHaveCount(1);
   await expect(rims.locator('img')).toHaveJSProperty('naturalWidth', 72);
-  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 740 }, { width: 844, height: 390 }]) {
+  for (const [width, height, storeIconSize] of [[1440, 900, 24], [390, 844, 20], [320, 740, 16], [844, 390, 18]]) {
+    const viewport = { width, height };
     await page.setViewportSize(viewport);
     await expect(store).toBeInViewport();
     await expect(filter.locator('img')).toBeInViewport();
     const controls = await garage.locator('.garage-section-nav button:visible, .demo-filters button:visible')
-      .evaluateAll((buttons, compact) => buttons.map(button => {
+      .evaluateAll((buttons, { compact, storeIconSize }) => buttons.map(button => {
         const rect = button.getBoundingClientRect();
         const icon = button.querySelector('.collectible-icon')?.getBoundingClientRect();
-        // The existing Garage navigation uses 16px icons on the smallest phones.
-        // Store category icons remain full size, including the new Wheel rims control.
-        const size = compact && button.closest('.garage-section-nav') ? 16 : 24;
+        const size = button.closest('.garage-section-nav') ? (compact ? 16 : 24) : storeIconSize;
         return { label: button.textContent.trim(), expectedIcon: size,
           button: [rect.x, rect.y, rect.width, rect.height], icon: icon && [icon.x, icon.y, icon.width, icon.height],
           fits: !!icon && icon.width === size && icon.height === size && rect.height >= 44
             && icon.left >= rect.left && icon.right <= rect.right && icon.top >= rect.top && icon.bottom <= rect.bottom };
-      }), viewport.width <= 360);
+      }), { compact: width <= 360, storeIconSize });
     expect(controls.length).toBeGreaterThan(0);
     expect(controls.filter(item => !item.fits), `${viewport.width}×${viewport.height} icon geometry`).toEqual([]);
   }

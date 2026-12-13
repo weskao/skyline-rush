@@ -4,10 +4,10 @@ import { wheelRim, type WheelRimId, type WheelRimPick } from './wheel-rim-catalo
 export type WheelRimPreferences = Readonly<Partial<Record<CarId, WheelRimId>>>;
 
 /** Unknown/retired selections never invalidate the rest of a user's existing Demo wallet. */
-export function normalizeRimPreferences(raw: unknown, inventory: readonly string[]): WheelRimPreferences {
+export function normalizeRimPreferences(raw: unknown, canEquip: (id: string) => boolean): WheelRimPreferences {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return {};
   return Object.fromEntries(Object.entries(raw).filter(([car, item]) =>
-    isCar(car) && typeof item === 'string' && !!wheelRim(item) && inventory.includes(item)));
+    isCar(car) && typeof item === 'string' && !!wheelRim(item) && canEquip(item)));
 }
 
 let preview: { car: CarId; style: WheelRimPick } | null = null;

@@ -33,6 +33,12 @@ paths:
   if the draw clears readiness. Start the digit and its matching sound after the film
   hands off; restarting cannot bypass the same frame gate. Hide driving HUD and touch
   chrome during the film only; restore both when the real countdown takes over.
+- A submitted Next Track grid can still be behind the loading screen. Hold the film clock, Skip, countdown HUD and countdown cues through the cover's exit. Start the optional film from shot one after the cover hands off, then release the 3-2-1. Guards: `tests/race-prelude.test.js` (*a drawn grid under the track loader cannot release the film or the countdown*) and `tests/result-actions-browser.spec.js` (film enabled and opted out).
+- A film road shot owns every car near its path. A showcase rival the film does not stage keeps its Home
+  slot, a parked car, so a film route must stage it (`rivals` in `src/cinematic-locations.ts`, by grid index)
+  wherever the route passes that slot. Trap (2026-12-13): the Tokyo tower approach drove through rival 1
+  parked on the centre line at 3557 m. Guard: `tests/cinematic-opening-world.test.js` (*no rival drawn in a
+  film road shot ever stands inside the film car*).
 - Mark editorial light dips at authored camera beats, not at arbitrary DOM/UI
   changes. Sample them from the submitted live frame; they must not load another
   scene, affect stage timing, or dim the Skip control. Across a fold, keep the

@@ -7,6 +7,10 @@ paths:
   - "src/garage-car-actions.ts"
   - "src/garage-skin-runtime.ts"
   - "src/Wave3DemoStore.vue"
+  - "src/GarageWheelRims.vue"
+  - "src/wave3-browser-experience.ts"
+  - "src/wave3-local-demo.ts"
+  - "src/wheel-rim-preference.ts"
   - "scripts/assert-production-locked.mjs"
   - "scripts/*garage*.mjs"
   - "src/garage-release-*.ts"
@@ -33,11 +37,11 @@ Mechanism (keep every link intact):
 Forbidden replacements: runtime `if (dev)`, URL/query params, `import.meta.env` flags, console
 commands, any shipped toggle, exposing the unlocked config via a public preview build.
 
-Keep eligibility catalog-driven. New entries in `CARS`, `PAINTS` and `GARAGE_SKINS` must
-equip through the shared paths in the unlocked server, including at race start. The Store's
-playtest action uses the same equipment path and leaves balances, demo inventory and ownership
-alone. Test vehicle, paint and VFX picks live in memory. Never write test unlocks, fake
-achievements, scores or entitlement grants to saved progress.
+Enforce the shared Garage and Store playtest access rule in `CLAUDE.md` through the existing
+catalogs and equipment paths. The unlocked rim picker uses `WHEEL_RIMS` and the same Wave 3
+selection snapshot as the renderer. Keep its checkpoint in memory and validate catalog IDs.
+Verify direct application on both surfaces, zero wallet and inventory changes, and normal trial
+purchase rules. Keep test unlocks and equipment picks out of device and cloud saves.
 
 After changing unlocks, catalogs, aliases, build scripts or Vite config: verify standard and
 unlocked modes and inspect both the locked and public trial production bundles for leakage.

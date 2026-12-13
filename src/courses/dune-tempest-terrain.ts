@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { routeLength, sampleRoute } from '../course-route-frame.ts';
 import { PLAYABLE_COURSE_GRAPH as graph, DUNE_TEMPEST_RUNTIME_METADATA as metadata } from './dune-tempest-runtime-adapter.ts';
 import { applyDuneBasinPatina, duneBasinRockLook } from './dune-basin-patina.ts';
-import { duneDescentRockLook } from './dune-descent-strata.ts';
+import { duneDescentRockLook, duneRockBeddingMask } from './dune-descent-strata.ts';
 import { createDuneBasinTalus } from './dune-basin-talus.ts';
+import { createDuneTileVisibility } from './dune-tile-visibility.ts';
 import { duneCrestBank, duneCrestQuality, duneCrestSpan } from './dune-crest-shale.ts';
 import type { VfxQuality } from '../vfx-settings.ts';
 
@@ -286,6 +287,12 @@ export function createDuneTerrain() {
   const basinRock={value:0}, crestLook={value:0}, descentLook={value:0};
   applyDuneBasinPatina(material,basinRock,crestLook,descentLook);
   const segments = TILE / CELL;
+  // Every tile deforms the same lattice. Share static indices/UVs for this
+  // terrain's lifetime; positions/normals remain specific to each tile.
+  const grid = new THREE.PlaneGeometry(TILE, TILE, segments, segments).rotateX(-Math.PI / 2);
+  const gridIndex = grid.index!;
+  const gridPosition = grid.attributes.position;
+  const gridUV = grid.attributes.uv;
   // Both rock and sand use the same GPU material. Untinted tiles all share
   // one white palette buffer rather than allocating a duplicate per tile.
   const untinted = new THREE.Float32BufferAttribute(new Float32Array((segments+1)**2*3).fill(1),3);
@@ -298,7 +305,10 @@ export function createDuneTerrain() {
     for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
       nearby.push(...(roads.get(`${tx + dx},${tz + dz}`) ?? []));
     }
-    const geometry = new THREE.PlaneGeometry(TILE, TILE, segments, segments).rotateX(-Math.PI / 2);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setIndex(gridIndex);
+    geometry.setAttribute('position', gridPosition.clone());
+    geometry.setAttribute('uv', gridUV);
     const x = (tx + .5) * TILE, z = (tz + .5) * TILE;
     const position = geometry.getAttribute('position');
     let crestMask: Uint8Array | undefined, descentMask: Uint8Array | undefined;
@@ -312,7 +322,7 @@ export function createDuneTerrain() {
       if (profile.front>.01)dustFrontCut=true;
       if (profile.outcrop>.15)basinOutcrop=true;
       if (profile.sandstone>.16)descentScour=true;
-      const strata=Math.round(255*THREE.MathUtils.smoothstep(profile.sandstone,.29,.80));
+      const strata=duneRockBeddingMask(profile.sandstone,profile.front);
       if(strata>0)(descentMask??=new Uint8Array(position.count))[i]=strata;
       if (profile.mesa>4 || profile.sandstone>.01 || profile.front>.01 || profile.drift>0 || profile.crust>.01 || profile.outcrop>.15) {
         colors ??= new Float32Array(position.count * 3).fill(1);
@@ -338,6 +348,7 @@ export function createDuneTerrain() {
     group.add(mesh);
   }
   const meshes = group.children.slice() as THREE.Mesh[];
+  const updateVisibility=createDuneTileVisibility(meshes,TILE,VISIBLE_RANGE);
   let talus:ReturnType<typeof createDuneBasinTalus>|undefined;
   // Barycentric height of the exact indexed terrain grid, not a smooth proxy.
   const heightAt = (x:number,z:number) => {
@@ -373,13 +384,11 @@ export function createDuneTerrain() {
       if(talus)talus.mesh.visible=showTalus;
       descentLook.value = duneDescentRockLook(station,quality);
       // Exp2 fog already covers this distance. Limit software rasterization and GPU draw calls.
-      for (const mesh of meshes) {
-        const { x: tileX, z: tileZ } = mesh.position;
-        mesh.visible = Math.max(Math.abs(tileX - x), Math.abs(tileZ - z)) < VISIBLE_RANGE;
-      }
+      updateVisibility(x,z);
     },
     dispose() {
       talus?.dispose();
+      // No tile disposes its geometry individually while these attributes are live.
       meshes.forEach(mesh => mesh.geometry.dispose());
       material.dispose();
       group.removeFromParent();

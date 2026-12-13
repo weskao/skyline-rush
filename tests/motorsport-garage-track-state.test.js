@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
-import { effectScope, watch } from 'vue';
+import { effectScope } from 'vue';
 import { defaultGarageCamera, dragGarageCamera, garageSectionCamera } from '../src/garage-camera.ts';
 import { followGarageEffect } from '../src/garage-effect-camera.ts';
-import { garageSectionView } from '../src/garage-view-state.ts';
+import { garageEffectFocus, garageSectionView } from '../src/garage-view-state.ts';
 import { setAttributeIfChanged, setHiddenIfChanged } from '../src/hud-dom.ts';
 
 function source(path, start, end) {
@@ -44,12 +44,12 @@ test('Garage repeat navigation preserves the catalog scroll and ignores an old c
 
 for (const category of ['store', 'collection']) test('Garage reopens ' + category + ' after its nested demo menu', () => {
   const section = { value: category }, page = { value: category };
-  const catalog = { value: { scrollTop: 123 } }, collectionItem = { value: undefined };
+  const catalog = { value: { scrollTop: 123 } }, collectionItem = { value: undefined }, storeItem = { value: undefined };
   const screen = { value: { closest: () => catalog.value, focus() {} } };
   let cues = 0;
-  const navigate = new Function('page', 'collectionItem', 'emit', 'props', 'nextTick', 'screen', 'cue',
+  const navigate = new Function('page', 'collectionItem', 'storeItem', 'emit', 'props', 'nextTick', 'screen', 'cue',
     source('Wave3DemoEntry.vue', 'function navigate(', 'function openCollection') + '\nreturn navigate;')
-    (page, collectionItem, (_, next) => { if (next !== 'home') section.value = next; },
+    (page, collectionItem, storeItem, (_, next) => { if (next !== 'home') section.value = next; },
       { embedded: true }, cb => cb(), screen, () => cues++);
   const demo = { value: { navigate } };
   const select = new Function('section', 'catalog', 'demo', 'wave3DemoEnabled',
@@ -66,9 +66,10 @@ for (const category of ['store', 'collection']) test('Garage reopens ' + categor
   assert.deepEqual([page.value, catalog.value.scrollTop, cues], [category, 87, 2]);
 });
 
-test('Garage repeated category does not reset a manually adjusted Studio camera', () => {
+test('Garage category selection preserves the Studio camera until explicit effect focus', () => {
   const scope = effectScope();
   const section = garageSectionView, initialSection = section.value;
+  const initialEffect = garageEffectFocus.value;
   const catalog = { value: { scrollTop: 123 } };
   section.value = 'paints';
   const screen = { open: true }, studio = { page: 'studio' };
@@ -78,19 +79,22 @@ test('Garage repeated category does not reset a manually adjusted Studio camera'
     source('GaragePanel.vue', 'function selectSection(', 'function resetGarage') + '\nreturn selectSection;')
     (section, catalog, { value: null }, false);
   try {
-    const camera = scope.run(() => new Function('watch', 'garageSectionView', 'garageScreen', 'garageStudioView',
+    const camera = scope.run(() => new Function('garageSectionView', 'garageScreen', 'garageStudioView',
       'garageSectionCamera', 'followGarageEffect', 'initial', 'onApply',
       'let camera = initial; function setCamera(next) { camera = next; onApply(); }\n' +
       source('garage-ui.ts', '  function followSection(', '  function equipPaint') + '\nreturn () => camera;')
-      (watch, section, screen, studio, garageSectionCamera, followGarageEffect, adjusted, () => applied++));
+      (section, screen, studio, garageSectionCamera, followGarageEffect, adjusted, () => applied++));
     selectSection('paints');
     assert.equal(camera(), adjusted);
     assert.equal(applied, 0);
     assert.equal(catalog.value.scrollTop, 123);
     selectSection('effects');
-    assert.equal(applied, 1);
-    assert.deepEqual(camera(), garageSectionCamera('effects', adjusted).camera);
+    assert.equal(applied, 0);
+    assert.equal(camera(), adjusted);
     assert.equal(catalog.value.scrollTop, 0);
+    garageEffectFocus.value = 'drift-trail';
+    assert.equal(applied, 1);
+    assert.deepEqual(camera(), garageSectionCamera('effects', adjusted, 'drift-trail').camera);
     const effectsCamera = camera();
     selectSection('effects');
     assert.equal(applied, 1);
@@ -107,6 +111,7 @@ test('Garage repeated category does not reset a manually adjusted Studio camera'
   } finally {
     scope.stop();
     section.value = initialSection;
+    garageEffectFocus.value = initialEffect;
   }
 });
 

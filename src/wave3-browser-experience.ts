@@ -22,9 +22,11 @@ type Options = {
 
 /** Guest tabs use a shared browser lock. Authenticated preview writes are serialized by Firestore. */
 export function createWave3BrowserExperience(options: Options = {}) {
-  const cache = options.cache ?? createWave3DemoStorage({ now: options.now });
+  const cache = garagePlaytestStorage ? createWave3DemoStorage({ storage: null, now: options.now })
+    : options.cache ?? createWave3DemoStorage({ now: options.now });
   const locks = options.locks === undefined ? globalThis.navigator?.locks : options.locks;
-  const state = createWave3LocalDemo({ now: options.now, applyEquipment: options.applyEquipment });
+  const state = createWave3LocalDemo({ now: options.now, applyEquipment: options.applyEquipment,
+    playtestRims: !!garagePlaytestStorage });
   const listeners = new Set<(value: ExperienceSnapshot) => void>();
   // An IO failure leaves this profile in this tab's memory for the session.
   const volatile = new Map<string, Wave3DemoCheckpoint>();
@@ -33,7 +35,7 @@ export function createWave3BrowserExperience(options: Options = {}) {
   let savedAt: number | null = null;
   const now = options.now ?? Date.now;
   let equipped: string | null = null;
-  const { firestore } = options;
+  const firestore = garagePlaytestStorage ? undefined : options.firestore;
   let pendingFirestore: Promise<unknown> = Promise.resolve();
   let restoring: Promise<void> | null = null;
   // Accounts whose cloud data was deleted in this tab: queued and later writes become no-ops.
@@ -278,7 +280,6 @@ export function createWave3BrowserExperience(options: Options = {}) {
 }
 
 export const wave3DemoExperience = createWave3BrowserExperience({
-  cache: garagePlaytestStorage ? createWave3DemoStorage({ storage: null }) : undefined,
   firestore: typeof __WAVE3_FIRESTORE_PREVIEW__ !== 'undefined' && __WAVE3_FIRESTORE_PREVIEW__
     ? async (uid, update) => {
       const { transactWave3Preview } = await import('./cloud-save.ts');

@@ -1,0 +1,41 @@
+/* Garage design tokens. Values mirror src/garage-design-tokens.ts and are
+   checked by tests/garage-design-tokens.test.js. Orange is for primary
+   actions; cyan marks the one selected tab or toggle. */
+:root {
+  --garage-base: #08121c;
+  --garage-panel: #142431;
+  --garage-action: #ff8248;
+  --garage-selection: #6de6f4;
+  --garage-ink: #eaf4ff;
+  --garage-select-edge: var(--garage-selection);
+  --garage-select-face: linear-gradient(155deg, #244a58, #152c40);
+  --garage-select-ink: #e3faff;
+  --garage-select-rail: inset 0 -3px var(--garage-select-edge);
+  --garage-select-glow: 0 0 0 1px #6de6f466, 0 0 14px #6de6f44d;
+  --garage-state-neutral-ink: #c9dae8;
+  --garage-state-neutral-edge: #7e98ad;
+  --garage-state-neutral-face: #142431;
+  --garage-state-trial-ink: #efdfff;
+  --garage-state-trial-edge: #a88be0;
+  --garage-state-trial-face: #241f3d;
+  --garage-state-owned-ink: #9bffe9;
+  --garage-state-owned-edge: #3fd9b4;
+  --garage-state-owned-face: #0e3b37;
+  --garage-state-equipped-ink: #032a24;
+  --garage-state-equipped-edge: #7dffe6;
+  --garage-state-equipped-face: #1fcfae;
+  --garage-surface-panel: linear-gradient(160deg, #16293a 0%, #0d1c29 52%, #08121c 100%);
+  --garage-surface-card: linear-gradient(180deg, #132a3b 0%, #0c1a26 100%);
+  --garage-surface-edge: #2f5a70;
+  --garage-surface-glow: inset 0 1px #6de6f41f, 0 0 0 1px #6de6f40d;
+  --garage-surface-corner: #ff8248;
+  --garage-action-button-face: linear-gradient(180deg, #ffa274, #ff7a3c);
+  --garage-action-button-edge: #ff8248;
+  --garage-action-button-ink: #220d04;
+  --garage-action-button-glow: 0 0 14px #ff824866, inset 0 1px #ffd9c4;
+  --garage-hover-edge: #6de6f499;
+  --garage-hover-fill: #16314a;
+  --garage-hover-ink: #eaf4ff;
+  --garage-hover-glow: 0 0 0 1px #6de6f433, 0 0 12px #6de6f42e;
+  --garage-state-equipped-fill: linear-gradient(180deg, #5ff5d6, #1fcfae);
+}

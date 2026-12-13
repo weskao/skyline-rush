@@ -6,6 +6,7 @@ import { CANYON_GAP } from './track-profile-road.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
 const BAY = 75, CAPACITY = 40;
+const BEND_START = 5830, BEND_END = 6340;
 const FOOTPRINT = [[.54,-.34],[.48,.39],[.04,.57],[-.53,.26],[-.46,-.41],[.04,-.54]] as const;
 const STRATA = [
   [-.15,1.00,.00,'#89513d'],
@@ -40,7 +41,7 @@ export function createCanyonCliffGeometry() {
   return geometry;
 }
 
-export function canyonCliffAt(bay: number, side: -1 | 1) {
+export function canyonCliffAt(bay: number, side: -1 | 1, refine = true) {
   const metres = bay * BAY, acrossGap = metres > CANYON_GAP.from - 300 && metres < CANYON_GAP.to + 300;
   const texture = .5+.5*Math.sin(bay*1.97+side*.4);
   const lowOutside = side > 0 && metres >= 7550;
@@ -49,11 +50,14 @@ export function canyonCliffAt(bay: number, side: -1 | 1) {
   const vista = side > 0 ? THREE.MathUtils.smoothstep(metres,390,590) *
     (1-THREE.MathUtils.smoothstep(metres,2670,3010)) : 0;
   const height = lowOutside ? 12 + texture*11 : 33 + texture*27;
+  const bend = refine && side>0 ? THREE.MathUtils.smoothstep(metres,BEND_START,5990) *
+    (1-THREE.MathUtils.smoothstep(metres,6175,BEND_END)) : 0;
+  const lane = side * ((acrossGap ? 90 : lowOutside ? 75 : 62) + bay % 4 * 4) + vista*27;
   return {
-    metres, lane: side * ((acrossGap ? 90 : lowOutside ? 75 : 62) + bay % 4 * 4) + vista*27,
-    base: (acrossGap ? -26 : -14) - vista*9,
-    height: THREE.MathUtils.lerp(height,11+texture*16,vista),
-    width: 23 + texture*7 + vista*12, length: 31 + texture*13 + vista*7, yaw: .16*Math.sin(bay*1.19),
+    metres, lane: bend>0 ? Math.max(54,lane-11*bend) : lane,
+    base: (acrossGap ? -26 : -14) - vista*9 - 2.2*bend,
+    height: THREE.MathUtils.lerp(height,11+texture*16,vista) + 12*bend,
+    width: 23 + texture*7 + vista*12 + 2*bend, length: 31 + texture*13 + vista*7 + 8*bend, yaw: .16*Math.sin(bay*1.19),
   };
 }
 
@@ -61,7 +65,7 @@ export function canyonCliffAt(bay: number, side: -1 | 1) {
 export function createCanyonEscarpment(scene: THREE.Scene) {
   let mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
   const sandstone = { value: 0 };
-  let previous: ClassicRoad | undefined, previousBay = -1, previousCount = -1;
+  let previous: ClassicRoad | undefined, previousBay = -1, previousCount = -1, previousRefine = false;
   return {
     update(route: ClassicRoad, distance: number, quality: VfxQuality, surfaceQuality = quality): void {
       const elevation = route.elevation;
@@ -81,11 +85,14 @@ export function createCanyonEscarpment(scene: THREE.Scene) {
       const [x,z] = route.point(distance);
       mesh.position.set(-x,-elevation(distance),-z);
       mesh.visible = true;
-      if (route === previous && bay === previousBay && count === previousCount) return;
-      previous = route; previousBay = bay; previousCount = count;
+      // A shading-only tier change outside this streamed cut needs no matrix upload.
+      const lastBay = bay + count/2 - 1;
+      const refine = surfaceQuality !== 'low' && bay*BAY<BEND_END && lastBay*BAY>BEND_START;
+      if (route === previous && bay === previousBay && count === previousCount && refine === previousRefine) return;
+      previous = route; previousBay = bay; previousCount = count; previousRefine = refine;
       mesh.count = count;
       for (let i=0;i<count;i++) {
-        const rock = canyonCliffAt(bay+Math.floor(i/2),i%2 ? 1 : -1);
+        const rock = canyonCliffAt(bay+Math.floor(i/2),i%2 ? 1 : -1,refine);
         const [wx,wz] = route.point(rock.metres,rock.lane);
         putInstance(mesh,i,wx,elevation(rock.metres)+rock.base,wz,rock.width,rock.height,rock.length,
           -route.heading(rock.metres)+rock.yaw);

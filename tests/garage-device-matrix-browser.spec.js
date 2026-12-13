@@ -1,0 +1,96 @@
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { garageNavPlacement, resolveGarageLayoutTier } from '../src/garage-device-layout.ts';
+import { openGarageSection } from './helpers/garage-browser.js';
+import { GARAGE_DEVICES, GARAGE_TABS, deviceFold } from './helpers/garage-device-matrix.js';
+import { expect, gotoHome, openGarage, test } from './helpers/test.js';
+
+// 19 device setups × 6 tabs, including both hinge directions. Set GARAGE_QA_SCREENSHOTS=1 to
+// write one PNG per device and tab into the design folder's implementation-qa evidence.
+const QA_DIR = fileURLToPath(new URL('../docs/designs/motorsport-ui-overhaul/implementation-qa/', import.meta.url));
+
+/** True when a box straddles the gap between two display segments. */
+const crossesHinge = (box, device) => {
+  if (!device.segments) return false;
+  const [a, b] = device.segments;
+  return device.axis === 'vertical'
+    ? box.x < a.left + a.width - 1 && box.x + box.width > b.left + 1
+    : box.y < a.top + a.height - 1 && box.y + box.height > b.top + 1;
+};
+
+for (const device of GARAGE_DEVICES) {
+  test.describe(`Garage on ${device.id}`, () => {
+    test.use({ viewport: { width: device.width, height: device.height }, hasTouch: device.touch, reducedMotion: 'reduce' });
+
+    test('every tab keeps one active tab, reachable 44px targets, no overflow and a hinge-safe layout', async ({ page }) => {
+      if (device.segments) {
+        await page.addInitScript(segments => Object.defineProperty(window, 'viewport', { value: { segments } }), device.segments);
+      }
+      await gotoHome(page);
+      await openGarage(page);
+      const garage = page.locator('#garage-screen');
+      const layout = { width: device.width, height: device.height, coarse: device.touch, fold: deviceFold(device) };
+      await expect(garage).toHaveAttribute('data-garage-layout', resolveGarageLayoutTier(layout));
+      await expect(garage).toHaveAttribute('data-garage-nav', garageNavPlacement(layout));
+      if (device.axis) await expect(page.locator('body')).toHaveAttribute('data-fold-axis', device.axis);
+
+      for (const tab of GARAGE_TABS) {
+        await openGarageSection(page, tab);
+        const tabButton = page.locator(`[data-garage-section="${tab}"]`);
+        await expect(tabButton).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('nav.garage-section-nav [aria-pressed="true"]')).toHaveCount(1);
+
+        const compactStore = tab === 'store' && device.width < device.height && device.width <= 650;
+        if (compactStore || (device.axis && (tab === 'store' || tab === 'collection'))) {
+          const stage = garage.locator('.garage-visual');
+          const previewHeight = await stage.locator('#garage-preview').evaluate(el => el.clientHeight);
+          const controls = await stage.locator('button:visible').evaluateAll(buttons => buttons.map(el => {
+            const { x, y, width, height } = el.getBoundingClientRect();
+            return { label: el.getAttribute('aria-label') || el.textContent.trim(),
+              reachable: el.contains(document.elementFromPoint(x + width / 2, y + height / 2)) };
+          }));
+          expect.soft(previewHeight, `${tab}: visible car preview`).toBeGreaterThan(0);
+          for (const control of controls) expect.soft(control.reachable, `${tab}: ${control.label} reachable`).toBe(true);
+        }
+
+        const targets = await page.locator('nav.garage-section-nav button:visible').evaluateAll(buttons => buttons.map(el => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+          return { name: el.dataset.garageSection, x, y, width, height, reachable: el.contains(hit) };
+        }));
+        expect(targets.length, `${tab}: visible tabs`).toBe(GARAGE_TABS.length);
+        for (const target of targets) {
+          expect(target.width, `${tab}/${target.name} width`).toBeGreaterThanOrEqual(44);
+          expect(target.height, `${tab}/${target.name} height`).toBeGreaterThanOrEqual(44);
+          expect(target.x, `${tab}/${target.name} left`).toBeGreaterThanOrEqual(0);
+          expect(target.x + target.width, `${tab}/${target.name} right`).toBeLessThanOrEqual(device.width + 1);
+          expect(target.reachable, `${tab}/${target.name} covered`).toBe(true);
+          expect(crossesHinge(target, device), `${tab}/${target.name} crosses the hinge`).toBe(false);
+        }
+
+        // Wide screens use their width for products instead of leaving a two-card shelf.
+        const minimumColumns = { ultrawide: 4, desktop: 3 }[resolveGarageLayoutTier(layout)];
+        if (tab === 'store' && minimumColumns) {
+          const catalogColumns = await garage.locator('.demo-catalog > *').evaluateAll(cards =>
+            new Set(cards.map(card => Math.round(card.getBoundingClientRect().left))).size);
+          expect(catalogColumns, 'store catalog columns').toBeGreaterThanOrEqual(minimumColumns);
+        }
+
+        const overflow = await garage.evaluate(el => el.scrollWidth - el.clientWidth);
+        expect(overflow, `${tab}: horizontal overflow`).toBeLessThanOrEqual(1);
+
+        const controls = await garage.locator('button:visible').evaluateAll(buttons => buttons.map(el => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return { label: el.getAttribute('aria-label') || el.textContent.trim().slice(0, 40), x, y, width, height };
+        }).filter(box => box.width > 0 && box.height > 0));
+        for (const box of controls) expect(crossesHinge(box, device), `${tab}: "${box.label}" crosses the hinge`).toBe(false);
+
+        if (process.env.GARAGE_QA_SCREENSHOTS) {
+          const dir = `${QA_DIR}${device.id}/`;
+          mkdirSync(dir, { recursive: true });
+          await page.screenshot({ path: `${dir}${tab}.png`, scale: 'css', animations: 'disabled' });
+        }
+      }
+    });
+  });
+}

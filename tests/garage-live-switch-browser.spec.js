@@ -46,19 +46,20 @@ for (const view of ['road', 'studio']) {
     await page.evaluate(() => {
       const canvas = document.querySelector('#world'), { composer } = window.gameScene;
       const render = composer.render.bind(composer), scene = composer.passes[0].scene;
-      const s = window.switchProbe = { frames: 0, sceneChanges: 0, hidden: 0, canvas };
+      const s = window.switchProbe = { frames: 0, sceneChanges: 0, hidden: 0, vehicleMoves: 0, canvas };
       const observer = new MutationObserver(records => { s.hidden += records.filter(record => record.oldValue === null).length; });
       observer.observe(canvas, { attributes: true, attributeFilter: ['data-frame-loading'], attributeOldValue: true });
       composer.render = dt => {
         const r = render(dt);
         s.frames++;
+        if (canvas.dataset.cinematicNavigation === 'vehicle') s.vehicleMoves++;
         if (composer.passes[0].scene !== scene) s.sceneChanges++;
         return r;
       };
     });
     const stats = () => page.evaluate(() => {
-      const { frames, sceneChanges, hidden, canvas } = window.switchProbe;
-      return { frames, sceneChanges, hidden, sameCanvas: canvas === document.querySelector('#world') };
+      const { frames, sceneChanges, hidden, vehicleMoves, canvas } = window.switchProbe;
+      return { frames, sceneChanges, hidden, vehicleMoves, sameCanvas: canvas === document.querySelector('#world') };
     });
     try {
       await page.locator('#garage-screen [data-car="crimson-gt"]').click();
@@ -73,7 +74,7 @@ for (const view of ['road', 'studio']) {
       renderModels: await modelIds(),
       lifecycle: await world.getAttribute('data-garage-model'),
     }), { timeout: ciTimeout(25_000) }).toEqual({ renderModels: ['crimson-gt'], lifecycle: 'model' });
-    expect(await stats()).toMatchObject({ sceneChanges: 0, hidden: 0, sameCanvas: true });
+    expect(await stats()).toMatchObject({ sceneChanges: 0, hidden: 0, vehicleMoves: 0, sameCanvas: true });
     expect(await drawingRoad()).toBe(view === 'road');
     if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath(`${view}-complete.png`) });
   });

@@ -7,6 +7,12 @@ export function cosmicRunoutHorizonY(id:string,endless:boolean,distance:number){
   return -6-30*MathUtils.smoothstep(distance,9750,10000);
 }
 
+/** Keep the fallback behind the descending authored shell, not over its entrance. */
+export function cosmicHyperdriveFloorDrop(id:string,preset:string,endless:boolean,quality:string,distance:number){
+  if(id!=='cosmic'||preset!=='track'||endless||(quality!=='medium'&&quality!=='high')||!Number.isFinite(distance))return 0;
+  return 12*MathUtils.smoothstep(distance,4610,4775)*(1-MathUtils.smoothstep(distance,5200,5375));
+}
+
 export function cosmicFlightDustMix(id:string,preset:string,endless:boolean,quality:string,distance:number){
   if(id!=='cosmic'||preset!=='track'||endless||quality==='low'||!Number.isFinite(distance))return 0;
   return MathUtils.smoothstep(distance,3410,3570)*(1-MathUtils.smoothstep(distance,4830,5000));

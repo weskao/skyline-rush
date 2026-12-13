@@ -37,3 +37,29 @@ test('a standalone authored volcanic chunk still owns and releases its unshared 
   chunk.dispose();
   assert.equal(released,1);
 });
+
+test('all live volcanic heat cards also borrow one immutable material, released only by their race', () => {
+  const a=createVolcanicCrownRaceScene(new Scene()),b=createVolcanicCrownChunk('ground-4',1,'high');
+  try{
+    const heat=[];a.group.traverse(n=>{if(n.name==='heat-shimmer')heat.push(n);});
+    assert.ok(heat.length>60);
+    assert.equal(new Set(heat.map(n=>n.material)).size,1,'every heat card uses the same shader material');
+    const m=heat[0].material, standalone=b.group.getObjectByName('heat-shimmer').material;
+    assert.notEqual(m,standalone,'standalone chunk owns its material independently');
+    assert.equal(m.opacity,0.08);
+    assert.equal(m.depthWrite,false);
+    assert.equal(m.forceSinglePass,true);
+    assert.equal(m.customProgramCacheKey(),standalone.customProgramCacheKey());
+    let main=0,local=0;
+    m.addEventListener('dispose',()=>main++);standalone.addEventListener('dispose',()=>local++);
+    a.update(6100,1,false,'high');
+    a.update(6100,2,true,'medium');
+    a.update(11000,3,false,'low');
+    assert.equal(main,0);
+    b.dispose();b.dispose();
+    assert.equal(local,1);
+    assert.equal(main,0);
+    a.dispose();a.dispose();
+    assert.equal(main,1);
+  }finally{a.dispose();b.dispose();}
+});

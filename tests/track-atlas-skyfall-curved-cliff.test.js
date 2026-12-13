@@ -7,7 +7,7 @@ import {getSkyfallEdgeLength, sampleSkyfallRoad, SKYFALL_COURSE} from '../src/co
 test('tapered textured cliff strips are scenery-only and remain out of all three flying corridors',()=>{
   const high=createSkyfallWorld(new Scene(),'high'), low=createSkyfallWorld(new Scene(),'low');
   try {
-    for(const [edge,focus] of [['approach',245],['descent',1290]]){
+    for(const [edge,focus] of [['approach',245],['approach',1450],['descent',1290]]){
       for(const w of [high,low]){
         w.setFocus([{edgeId:edge,localS:focus}]);
         w.group.updateMatrixWorld(true);

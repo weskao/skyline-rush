@@ -73,3 +73,18 @@ test('the warm-up frame holds the countdown even if its draw clears scenery read
   assert.deepEqual(skipStates, [false, true, false, false]);
   assert.equal(race.countdown, 3);
 });
+
+test('a drawn grid under the track loader cannot release the film or the countdown', async () => {
+  const { createPresentation } = await import('../src/presentation.ts');
+  for (const racePrelude of [true, false]) {
+    const race = grid(), skipStates = [];
+    const presentation = createPresentation(undefined, { racePrelude: () => racePrelude, showPreludeSkip: visible => skipStates.push(visible) });
+    assert.equal(presentation.beforeCountdown(race, .1, false, true, true), true);
+    presentation.afterDraw();
+    assert.equal(presentation.beforeCountdown(race, 1, false, false, true), true, 'a ready grid must wait for the loader exit');
+    assert.ok(skipStates.every(visible => !visible), 'a covered grid must not expose the film controls');
+    assert.equal(presentation.beforeCountdown(race, .1, false, false, false), racePrelude);
+    assert.equal(presentation.update(race, 0).preRaceCameraMs, racePrelude ? 0 : null);
+    assert.equal(race.countdown, 3);
+  }
+});

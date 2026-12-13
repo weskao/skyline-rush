@@ -44,7 +44,7 @@ interface HudOptions extends ModePanelOptions {
   /** GO stays on screen until this time after the countdown ends. */
   getGoUntil(): number;
   waitingForScenery(): boolean;
-  isPreRaceFilm(): boolean;
+  countdownCovered(): boolean;
   setFly(on: boolean): void;
   updatePadHint(phase: string, elapsed: number): void;
   motionOptions(duration: string): { duration: number; easing: string };
@@ -236,9 +236,9 @@ export function createRaceHud(options: HudOptions) {
   }
   function updateCountdown(now: number, race: HudRace, calm: boolean): void {
     const countdown = race.phase === 'countdown';
-    const prelude = countdown && options.isPreRaceFilm();
-    const loading = countdown && (prelude || options.waitingForScenery());
-    setHudHidden(ui.countdown!, prelude || !(countdown || (race.phase === 'racing' && now < options.getGoUntil())));
+    const covered = countdown && options.countdownCovered();
+    const loading = countdown && (covered || options.waitingForScenery());
+    setHudHidden(ui.countdown!, covered || !(countdown || (race.phase === 'racing' && now < options.getGoUntil())));
     if (loading || ui.countdown!.hidden || calm) countdownMotion.cancel();
     const step = loading ? 'loading' : countdown ? String(Math.ceil(race.countdown)) : 'GO';
     if (ui.countdown!.dataset.step !== step) {

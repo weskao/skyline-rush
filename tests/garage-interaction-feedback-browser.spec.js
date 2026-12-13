@@ -2,7 +2,7 @@ import { test, expect, gotoHome, openGarage } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
 
 // Garage redesign (overhaul 18-02): hover and press paint inside the card face,
-// a tab change plays one short fade, effect categories sit in a compact chip row
+// a tab change is immediate, effect categories sit in a compact chip row
 // and folded details expand with the shared duration. Calm modes stay immediate.
 
 const rect = locator => locator.evaluate(el => {
@@ -38,14 +38,14 @@ test.describe('desktop fine pointer', () => {
     await expect.poll(() => card.evaluate(el => getComputedStyle(el).boxShadow)).toContain('inset');
   });
 
-  test('a tab change fades the new section in and animates the selected tab', async ({ page }) => {
+  test('a tab change displays the new section directly without a selection animation', async ({ page }) => {
     await gotoHome(page);
     await openGarage(page);
     await recordAnimations(page);
     const tab = page.locator('#garage-screen [data-garage-section="paints"]');
     await tab.click();
     await expect(tab).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => page.evaluate(() => window.__garageAnimations)).toContain('garage-section-in');
+    await expect(tab).toHaveCSS('animation-name', 'none');
     const timing = await tab.evaluate(el => {
       const style = getComputedStyle(el.querySelector('.garage-hud-tab-light'), '::after');
       return { property: style.transitionProperty, duration: parseFloat(style.transitionDuration) * 1000 };
@@ -54,9 +54,55 @@ test.describe('desktop fine pointer', () => {
     expect(timing.duration).toBeGreaterThanOrEqual(120);
     expect(timing.duration).toBeLessThanOrEqual(240);
     const section = page.locator('#garage-screen .garage-paints');
-    const duration = await section.evaluate(el => parseFloat(getComputedStyle(el).animationDuration) * 1000);
-    expect(duration).toBeGreaterThanOrEqual(120);
-    expect(duration).toBeLessThanOrEqual(240);
+    await expect(section).toBeVisible();
+    await expect(section).toHaveCSS('animation-name', 'none');
+    expect(await page.evaluate(() => window.__garageAnimations)).toEqual([]);
+  });
+
+  test('paint and effect equip feedback remains, while car selection is immediate', async ({ page }) => {
+    await gotoHome(page);
+    await openGarage(page);
+    await page.locator('#garage-screen').evaluate(garage => {
+      window.__garageEquipAnimations = [];
+      garage.addEventListener('animationstart', event => {
+        if (event.animationName !== 'garage-equip-in' || !event.target.matches('.garage-paint-badge, .garage-skin-equipped, .garage-car-badge')) return;
+        const { paint, skin, car } = event.target.closest('[data-paint], [data-skin], [data-car]').dataset;
+        window.__garageEquipAnimations.push(paint || skin || car);
+      });
+    });
+    const recorded = () => page.evaluate(() => window.__garageEquipAnimations);
+    const equip = page.locator('#garage-equip');
+    await openGarageSection(page, 'paints');
+    const crimson = page.locator('[data-paint="crimson"]');
+    await crimson.click();
+    await equip.click();
+    await expect(crimson).toHaveAttribute('data-state', 'equipped');
+    await expect.poll(recorded).toContain('crimson');
+
+    await openGarageSection(page, 'effects');
+    const ion = page.locator('[data-skin="thruster-ion"]');
+    await ion.locator('.garage-skin-action').click();
+    await expect(ion).toHaveAttribute('data-state', 'equipped');
+    await expect.poll(recorded).toContain('thruster-ion');
+
+    await openGarageSection(page, 'cars');
+    const cyan = page.locator('[data-car="cyan-widebody-gt"]');
+    await cyan.click();
+    await expect(cyan).toHaveAttribute('aria-pressed', 'true');
+    await expect(cyan).toHaveAttribute('data-car-preview', 'false');
+    await expect(cyan).toHaveCSS('animation-name', 'none');
+    await expect(cyan.locator('.garage-car-badge')).toHaveCSS('animation-name', 'none');
+    expect(await recorded()).not.toContain('cyan-widebody-gt');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(() => { window.__garageEquipAnimations.length = 0; });
+    await openGarageSection(page, 'paints');
+    const pearl = page.locator('[data-paint="pearl"]');
+    await pearl.click();
+    await equip.click();
+    await expect(pearl).toHaveAttribute('data-state', 'equipped');
+    await expect(pearl.locator('.garage-paint-badge')).toHaveCSS('animation-name', 'none');
+    expect(await recorded()).toEqual([]); // settled: equipped state and the motion preference are applied
   });
 
   test('effect categories form a compact chip row with full touch targets', async ({ page }) => {
@@ -150,9 +196,18 @@ for (const { name, viewport } of [
       await openGarage(page);
       await openGarageSection(page, 'effects');
       const chips = page.locator('#garage-screen .garage-vfx-index button');
+      await expect(chips).toHaveCount(5);
       await chips.first().scrollIntoViewIfNeeded();
-      const tops = await chips.evaluateAll(list => list.map(el => Math.round(el.getBoundingClientRect().top)));
-      expect(new Set(tops).size).toBeLessThanOrEqual(2);
+      const boxes = await chips.evaluateAll(list => list.map(el => {
+        const { width, height, top } = el.getBoundingClientRect();
+        return { width, height, top: Math.round(top), overflow: el.scrollWidth - el.clientWidth };
+      }));
+      expect(new Set(boxes.map(box => box.top)).size).toBeLessThanOrEqual(2);
+      for (const box of boxes) {
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.overflow).toBeLessThanOrEqual(1);
+      }
     });
   });
 }

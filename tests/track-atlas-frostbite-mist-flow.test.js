@@ -12,6 +12,10 @@ test('race chasm vapour moves inside existing off-road sheets, while Low and red
     const geometry=sheets[0].geometry,material=sheets[0].material;
     assert.ok(sheets.every(o=>o.geometry===geometry&&o.material===material));
     assert.ok(material.transparent&&material.depthTest&&!material.depthWrite);
+    assert.equal(material.side, THREE.DoubleSide);
+    assert.equal(material.forceSinglePass, true, "flat sheets need only one draw each without changing mesh sorting");
+    const p = geometry.getAttribute("position");
+    assert.ok(Array.from({ length:p.count }, (_,i) => Math.abs(p.getY(i))).every(y => y < 1e-5));
     assert.equal(material.map,null);
     const layout=sheets.map(o=>o.position.clone());
     const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',

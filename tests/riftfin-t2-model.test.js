@@ -10,6 +10,7 @@ import { MODEL_MANIFEST } from '../src/model-manifest.ts';
 import { LIFT_PORTS } from '../src/lift-ports.js';
 import { glbJson, parseGlb } from '../scripts/assets/check-glb.mjs';
 import { fitToRoadsterSize } from '../src/car-display-size.ts';
+import { PAINTS } from '../src/appearance.ts';
 
 const entry = MODEL_MANIFEST['riftfin-t2'];
 const WHEELS = { wheel_fl: [-1.05, 0.46, -1.35], wheel_fr: [1.05, 0.46, -1.35], wheel_rl: [-1.05, 0.46, 1.42], wheel_rr: [1.05, 0.46, 1.42] };
@@ -54,6 +55,17 @@ test('riftfin-t2 manifest entry: the contract nodes with two rear nozzles, rig-d
 });
 
 for (const lod of ['high', 'low']) {
+  test(`riftfin-t2 ${lod} GLB: baked paint matches the shared Matte Gray finish`, async () => {
+    const { scene } = await parseGlb(read(urls[lod]));
+    const { material } = scene.getObjectByName('body');
+    const finish = PAINTS['matte-gray'];
+    assert.equal(material.name, 'riftfin_paint');
+    assert.equal(material.color.getHexString(), finish.paint.slice(1));
+    assert.ok(Math.abs(material.metalness - finish.metalness) < 1e-6);
+    assert.ok(Math.abs(material.roughness - finish.roughness) < 1e-6);
+    assert.equal(material.clearcoat ?? 0, 0);
+  });
+
   test(`riftfin-t2 ${lod} GLB: wheel pivots, wing and lift ports on contract; hubs over the arches`, () => {
     const at = pivots(urls[lod]);
     for (const [name, position] of Object.entries(WHEELS)) {

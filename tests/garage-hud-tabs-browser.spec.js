@@ -4,6 +4,7 @@ import { openGarageSection } from './helpers/garage-browser.js';
 const tabPaint = tab => tab.evaluate(el => {
   const light = el.querySelector('.garage-hud-tab-light');
   return {
+    accent: getComputedStyle(el).getPropertyValue('--tab-accent').trim(),
     shape: getComputedStyle(el, '::before').clipPath,
     face: getComputedStyle(el).backgroundImage,
     glow: light ? getComputedStyle(light, '::after').opacity : null,
@@ -24,6 +25,7 @@ test('Garage tabs sweep on hover, stay put on press, and keep an amber selected 
   const cars = nav.locator('[data-garage-section="cars"]');
   const paints = nav.locator('[data-garage-section="paints"]');
   await expect.poll(async () => (await tabPaint(cars)).glow).toBe('1');
+  expect((await tabPaint(cars)).accent).toBe('#ffb677');
   expect(await tabPaint(paints)).toMatchObject({ shape: /^polygon\(/, face: 'none', glow: '0' });
   const before = await paints.boundingBox();
   await paints.hover();
@@ -52,6 +54,7 @@ for (const [width, height, hasTouch, locale] of [
       const rims = filters.locator('[data-rim-open-store]');
       await expect(buttons).toHaveCount(7);
       await expect(buttons.first()).toHaveAttribute('aria-pressed', 'true');
+      expect((await tabPaint(buttons.first())).accent).toBe('#6de6f4');
       const sizes = await buttons.evaluateAll(elements => {
         elements[0].parentElement.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
         return elements.map(el => {
@@ -61,6 +64,7 @@ for (const [width, height, hasTouch, locale] of [
           const text = range.getBoundingClientRect();
           const light = el.querySelector('.garage-hud-tab-light');
           return {
+            y,
             width,
             height,
             fits: text.x >= x + 1 && text.right <= x + width - 1 && text.y >= y && text.bottom <= y + height,
@@ -79,6 +83,7 @@ for (const [width, height, hasTouch, locale] of [
         expect(size).toMatchObject({ fits: true, reachable: true, shape: /^polygon\(/, face: 'none', duration: '0s' });
         if (size.isThruster && locale === 'en-US') expect(size.lines).toBe(1);
       }
+      if (width === 844) expect(new Set(sizes.map(size => size.y)).size).toBe(1);
       await rims.press('Space');
       await expect(rims).toHaveAttribute('aria-pressed', 'true');
       await expect(page.locator('[data-rim-panel="store"]')).toBeVisible();

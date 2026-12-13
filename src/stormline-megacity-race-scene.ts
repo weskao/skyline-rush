@@ -9,6 +9,8 @@ import { addStormlineShortcutSoffit } from './courses/stormline-shortcut-soffit.
 import { addStormlineRunoutRails } from './courses/stormline-runout-rails.ts';
 import { createStormlineTerminalSkyline } from './courses/stormline-terminal-skyline.ts';
 import { createStormlineChunk } from './courses/stormline-scenery.ts';
+import { createStormlineSceneLattice } from './courses/stormline-scene-lattice.ts';
+import { createStormlineLaneGuideBatch } from './courses/stormline-lane-guide-batch.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { DECK_DEPTH } from './road-falls.ts';
 import { createRoadRunout } from './road-runout.ts';
@@ -78,13 +80,14 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
   let floodFrom=Infinity;
   let terminalSkyline: ReturnType<typeof createStormlineTerminalSkyline> | undefined;
   let createTerminalSkyline: (() => ReturnType<typeof createStormlineTerminalSkyline>) | undefined;
+  const lattice=createStormlineSceneLattice();
   let offset = 0; // ground-route distance where this edge begins
   for (const edgeId of graph.groundRoute) {
     if(edgeId==='flood-street')floodFrom=offset;
     const length = edgeLength(edgeId);
     for (let from = 0; from < length; from += CHUNK) {
       const chunk = createStormlineChunk(edgeId, from, Math.min(length, from + CHUNK), sampleStormlineRoad, 'medium',
-        edgeId === 'final-interchange' || edgeId === 'skyline-finish' ? flash : undefined, facadeEnabled);
+        edgeId === 'final-interchange' || edgeId === 'skyline-finish' ? flash : undefined, facadeEnabled, lattice);
       // Authored hazards are not colliders in the shared 1D engine: hide them so no car drives through a barrier.
       chunk.group.traverse(object => { if (object.name.startsWith('stormline:hazard:')) object.visible = false; });
       const c = stormlineFrame(offset + Math.min(length, from + CHUNK / 2)).point;
@@ -105,6 +108,8 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
     }
     offset += length;
   }
+  const laneGuides = createStormlineLaneGuideBatch(chunks);
+  if (laneGuides) group.add(laneGuides.mesh);
   // The road runs on past FINISH for the whole view (drawing only; rules/road-runout.md).
   const end = stormlineFrame(offset), last = graph.edges.find(e => e.id === graph.groundRoute.at(-1))!;
   const runout = createRoadRunout({ ...end, point: [end.point.x, end.point.y, end.point.z] },
@@ -194,6 +199,7 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
         const dx = c.x - p.x, dz = c.z - p.z;
         c.group.visible = Math.hypot(dx, dz) < VIEW_RADIUS + c.radius && dx * f[0] + dz * f[2] > -BEHIND - c.radius;
       }
+      laneGuides?.refresh();
     },
     hide(): void { group.visible = false; setLightning(0); },
     dispose(): void {
@@ -203,6 +209,7 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
       bolt.geometry.dispose(); bolt.material.dispose();
       group.removeFromParent();
       disposers.forEach(dispose => dispose());
+      lattice.disposeMarks();
       const geometries = new Set<THREE.BufferGeometry>();
       group.traverse(object => { if (object instanceof THREE.Mesh) geometries.add(object.geometry); });
       terminalSkyline?.dispose();

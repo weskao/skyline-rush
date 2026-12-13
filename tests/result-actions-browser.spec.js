@@ -2,6 +2,8 @@ import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { settled } from './helpers/test.js';
+import { ciTimeout } from './helpers/ci.js';
+import { openGarageSection } from './helpers/garage-browser.js';
 
 // Teleports the running race over the line; rivalsFirst finishes every rival ahead (last place).
 async function finishRace(page, { rivalsFirst = false, racing = 'RACING' } = {}) {
@@ -15,6 +17,32 @@ async function finishRace(page, { rivalsFirst = false, racing = 'RACING' } = {})
   }, rivalsFirst);
   await expect(page.locator('#race-overlay')).toBeVisible();
 }
+async function assertPodiumLayout(page, testInfo) {
+  await selectLocale(page, 'zh-TW');
+  await finishRace(page, { racing: '比賽中' });
+  const stats = page.locator('#result-stats');
+  await expect(stats).toContainText('完賽名次徽章（僅展示）');
+  await settled(page.locator('.overlay-content'));
+  await settled(stats.locator('.result-trophy-art'));
+  if (process.env.RESULT_STATS_SHOTS) {
+    await page.screenshot({ path: testInfo.outputPath(`${process.env.RESULT_STATS_SHOTS}.png`) });
+  }
+  const [rank, time, best, badge] = await stats.locator(':scope > div').evaluateAll(nodes => nodes.map(node => {
+    const { top, bottom, width } = node.getBoundingClientRect();
+    return { top, bottom, width, fits: node.scrollWidth <= node.clientWidth };
+  }));
+  expect(rank.top).toBe(time.top);
+  expect(rank.top).toBe(best.top);
+  expect(rank.width).toBeCloseTo(time.width, 0);
+  expect(rank.width).toBeCloseTo(best.width, 0);
+  expect(badge.top).toBeGreaterThanOrEqual(rank.bottom);
+  expect([rank, time, best, badge].every(stat => stat.fits)).toBe(true);
+  const trophy = await stats.locator('.result-trophy-art').boundingBox();
+  const medal = await stats.getByText('金牌', { exact: true }).boundingBox();
+  expect(medal.x).toBeGreaterThan(trophy.x + trophy.width);
+  await page.locator('#next-button').click({ trial: true });
+}
+
 const loseContext = page => page.evaluate(() => {
   window.lostContext = document.querySelector('#world').getContext('webgl2').getExtension('WEBGL_lose_context');
   window.lostContext.loseContext();
@@ -47,6 +75,94 @@ for (const [name, viewport, hasTouch] of [
 
     await again.click();
     await expect(page.locator('body')).toHaveAttribute('data-phase', /countdown|racing/);
+  });
+
+  test('podium metrics align above the placement badge', async ({ gameplayPage: page }, testInfo) =>
+    assertPodiumLayout(page, testInfo));
+
+  test('NEXT covers Results before closing and waits for the new grid', async ({ gameplayPage: page }) => {
+    test.setTimeout(ciTimeout(85_000));
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const playFilm = name !== 'phone landscape';
+    if (!playFilm) {
+      await page.locator('#settings-button').click();
+      await page.locator('[data-settings-section="display"]').click();
+      await page.locator('#always-skip-race-prelude').check();
+      await page.locator('#settings-close').click();
+    }
+    const checkFlare = !hasTouch;
+    if (checkFlare) {
+      await page.locator('#garage-button').click();
+      await openGarageSection(page, 'effects');
+      const flare = page.locator('[data-skin="launch-flare-white"]');
+      await flare.locator('.garage-skin-preview-hitarea').click();
+      await flare.getByRole('button', { name: /try/i }).click();
+      await expect(flare).toHaveAttribute('data-state', 'equipped');
+      await page.locator('#garage-close').click();
+    }
+    await finishRace(page);
+    await page.evaluate(() => {
+      const cover = document.querySelector('#track-loading');
+      const results = document.querySelector('#race-overlay');
+      const countdown = document.querySelector('#countdown');
+      const samples = window.nextTrackSamples = { stages: [], flareAges: [], violations: [], oldDraws: 0, firstClose: null };
+      let armed = false;
+      document.querySelector('#next-button').addEventListener('click', () => { armed = true; }, { capture: true, once: true });
+      const { composer } = window.gameScene;
+      const render = composer.render;
+      composer.render = function (dt) {
+        if (armed && !cover.hidden && window.gameplay.race.trackId === 'coast') samples.oldDraws++;
+        return render.call(this, dt);
+      };
+      const append = value => { if (samples.stages.at(-1) !== value) samples.stages.push(value); };
+      const observe = () => {
+        if (!armed) return;
+        const { race } = window.gameplay;
+        if (!cover.hidden && cover.dataset.state === 'in' && !samples.stages.includes('loading')) append('loading');
+        if (results.hidden && samples.firstClose === null) {
+          samples.firstClose = { covered: !cover.hidden, opacity: getComputedStyle(cover).opacity, track: cover.querySelector('.track-loading-name').textContent };
+        }
+        const film = document.body.hasAttribute('data-race-prelude');
+        const digit = !countdown.hidden && /^[123]$/.test(countdown.dataset.step);
+        if (!cover.hidden && (film || digit || (race.trackId === 'neon' && race.countdown < 3))) {
+          samples.violations.push('pre-race advanced under the loading screen');
+        }
+        if (film) {
+          if (race.countdown !== 3 || digit) samples.violations.push('countdown advanced during the film');
+          append('film');
+          const flare = window.gameScene.player.getObjectByName('Launch flare burst');
+          const age = flare?.material.uniforms.age.value;
+          if (flare?.visible && !samples.flareAges.includes(age)) samples.flareAges.push(age);
+        }
+        if (digit) append(countdown.dataset.step);
+      };
+      document.querySelector('#world').addEventListener('skyline:race-grid-frame', event => {
+        if (armed && event.detail === 'neon') append('grid');
+      });
+      const observer = new MutationObserver(observe);
+      for (const node of [cover, results, countdown, document.body]) {
+        observer.observe(node, { attributes: true, attributeFilter: ['hidden', 'data-state', 'data-step', 'data-race-prelude'] });
+      }
+      const frame = () => {
+        observe();
+        if (armed && window.gameplay.race.trackId === 'neon' && window.gameplay.race.phase === 'racing') {
+          observer.disconnect();
+          composer.render = render;
+        } else requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+    const next = page.locator('#next-button');
+    await next[hasTouch ? 'tap' : 'click']();
+    await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(25_000) });
+    const samples = await page.evaluate(() => window.nextTrackSamples);
+    expect(samples.firstClose).toEqual({ covered: true, opacity: '1', track: 'Neon Downtown' });
+    expect(samples.oldDraws).toBe(0);
+    expect(samples.violations).toEqual([]);
+    expect(samples.stages).toEqual(['loading', 'grid', ...(playFilm ? ['film'] : []), '3', '2', '1']);
+    if (checkFlare) expect(samples.flareAges.length).toBeGreaterThan(1);
+    expect(errors).toEqual([]);
   });
 
   // WebGL context handling does not depend on the viewport: one phone run each.
@@ -181,4 +297,23 @@ test('a race still reaches its results when every frame is slow', async ({ gamep
     Object.assign(race.player, { distance: race.length - 10, speed: 60 });
   });
   await expect(page.locator('#race-overlay')).toBeVisible();
+});
+
+
+for (const { name, viewport, segments } of [
+  { name: 'book', viewport: { width: 900, height: 700 },
+    segments: [{ left: 0, top: 0, width: 438, height: 700 }, { left: 462, top: 0, width: 438, height: 700 }] },
+  { name: 'tabletop', viewport: { width: 620, height: 840 },
+    segments: [{ left: 0, top: 0, width: 620, height: 408 }, { left: 0, top: 432, width: 620, height: 408 }] },
+]) test.describe(`result actions fold ${name}`, () => {
+  test.use({ viewport, hasTouch: true });
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(panes => {
+      Object.defineProperty(window, 'viewport', { configurable: true, value: { segments: panes } });
+    }, segments);
+  });
+  test('podium metrics align above the placement badge', async ({ gameplayPage: page }, testInfo) => {
+    await expect(page.locator('body')).toHaveAttribute('data-fold-axis', name === 'book' ? 'vertical' : 'horizontal');
+    await assertPodiumLayout(page, testInfo);
+  });
 });

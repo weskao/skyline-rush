@@ -1,3 +1,5 @@
+import { appendWindwardCoastalParapet } from './coastal-windward-parapet.ts';
+import { warmCoastalRetainingFace } from './coastal-retaining-look.ts';
 import { packTourTerrainBanks } from './tour-terrain-bank-pack.ts';
 import { buildPooledCoastalSeaWall } from './coastal-seawall.ts';
 import { prepareCoastalTerrainBank, stylePackedCoastalTerrain } from './coastal-cliff-relief.ts';
@@ -26,6 +28,7 @@ import { styleCosmicSolar } from './cosmic-solar-material.ts';
 export { terrainHeight, TERRAIN_VISTAS, ROAD_CHARACTER } from './world-tour-terrain-profile.js';
 import { isTokyoLandmarkDistrict, isTokyoStationDistrict } from './tokyo-layout.ts';
 import { createTokyoStreets } from './tokyo-streets.ts';
+import { coastalVergeProps } from './coastal-verge-props.js';
 export { DETAIL_KINDS, detailSetPlan } from './world-tour-details.js';
 export { blocksTokyoBranch, tokyoPropsApart, tokyoPropSlabs, tokyoRunOnShifts, tokyoSpanSlabs } from './tokyo-prop-slabs.js';
 // Absolute distance anchors: reusing a chunk never restarts an animation or
@@ -264,17 +267,7 @@ export function createSceneryKit() {
       if(!coastalSeaWall){coastalSeaWall=new THREE.Group();buildPooledCoastalSeaWall(coastalSeaWall,B);}
       for(const part of coastalSeaWall.children)g.add(part.clone());
     },
-    pier(g){for(const x of [-8,0,8])for(const z of [-8,8])R(g,'#877860',x,4,z,.6,8);
-      B(g,'#a49779',0,8,0,23,1.2,23);
-      for(const z of [-12,12])B(g,'#88745c',0,10,z,23,3,.45);
-      B(g,'#c2b397',0,12,0,13,1,8);
-    },
-    'dune-grass'(g){for(let i=-4;i<=4;i++){const m=R(g,'#687b5a',i*.7,1.5,Math.sin(i)*1.5,.14,3);
-      m.rotation.z=i*.09;}S(g,'#ac9c80',1,0,0,3);
-    },
-    buoy(g){R(g,'#8c5e54',0,2,0,.35,4);S(g,'#c37e61',0,5,0,2);B(g,'#d0bc9e',0,5.7,0,3,.7,3);
-      B(g,'#655f54',0,.5,0,5,1,5);
-    },
+    ...coastalVergeProps(B,R,S,()=>material('#fff',false,true)),
     satellite(g){B(g,'#7a849f',0,5,0,5,6,5);for(const x of [-9,9]){
       B(g,'#45577e',x,5,0,10,.35,6);
       for(const z of [-1.4,1.4])B(g,'#7088a3',x,5.22,z,9,.15,.25);
@@ -387,7 +380,12 @@ export function createSceneryKit() {
     }
     const terrain=packed&&trackId!=='tokyo'?packTourTerrainBanks(root,()=>material('#ffffff',false,true,true)):root;
     if(packed&&trackId==='alpine'&&!low&&finiteDetails)return styleAlpineGraniteBatch(terrain,materials);
-    return packed&&trackId==='coastal'&&!low?stylePackedCoastalTerrain(terrain,materials,start,end,strips+1,finiteDetails,coastalBreeze):terrain;
+    if(packed&&trackId==='coastal'&&!low){
+      stylePackedCoastalTerrain(terrain,materials,start,end,strips+1,finiteDetails,coastalBreeze);
+      if(finiteDetails)appendWindwardCoastalParapet(terrain,start,end);
+    }
+    return terrain;
   }
-  return { build,place,terrain,material,coastalBreeze,dispose(){taipeiProps.dispose();dispose();} };
+  return { build,place,terrain,material,coastalBreeze,
+    warmCoastalRetaining:earth=>warmCoastalRetainingFace(earth,material('#ffffff',false,true,true),materials),dispose(){taipeiProps.dispose();dispose();} };
 }

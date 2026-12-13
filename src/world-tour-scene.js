@@ -1,6 +1,7 @@
-import { placeWorldTourLandmarks, syncCoastalSeaArch } from './world-tour-landmark-placement.js';
+import { appendCoastalScrubToBank } from './coastal-verge-props.js';
+import { makeWorldTourHero, placeWorldTourLandmarks, syncWorldTourHeroLook } from './world-tour-landmark-placement.js';
 import { filterTourDetailPlan, useAuthoredStaticProp } from './world-tour-detail-plan.js';
-import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRaceRoadside } from './taipei-race-roadside.ts';
+import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRaceRoadside } from './taipei-race-roadside.ts'; import { createTaipeiMarketGlaze } from './taipei-market-glaze.ts';
 import * as THREE from 'three';
 import { RACE_TRACKS } from './game.js';
 import { trackPoint, trackFrame } from './track-paths.ts';
@@ -14,11 +15,11 @@ import { isTokyoLandmarkDistrict } from './tokyo-layout.ts'; import { tokyoSolid
 import { createTokyoCrosswalk, createTokyoPavingTile } from './tokyo-street.ts';
 import { createTokyoLanePaint } from './tokyo-lane-paint.ts';
 import { appendWorldTourDetailMarks, placeWorldTourLaneMarks, placeWorldTourRoadEdges, WORLD_TOUR_DETAIL_MARK_SLOTS } from './world-tour-details.js'; import { setAtlasRoadSurface } from './track-atlas-surface.ts';
-import { makeLandmark, updateWorldTourHeroVisibility } from './world-tour-landmarks.js';
+import { updateWorldTourHeroVisibility } from './world-tour-landmarks.js';
 import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, clearOfRoad, DETAIL_KINDS, detailSetPlan, tokyoPropsApart } from './world-tour-scenery.js';
 import { solidParts } from './world-tour-solid-parts.js';
 import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldTourMotion } from './world-tour-motion.js';
-import { batchStaticChunk, poolStaticChunks, releaseStaticPool, taipeiOpeningPoolBucket, mergeStaticMeshes } from './world-tour-batching.ts';
+import { batchStaticChunk, poolStaticChunks, releaseStaticPool, taipeiOpeningPoolBucket, releaseStaticChunk as releaseChunk } from './world-tour-batching.ts';
 import { buildShaderRack } from './world-tour-shader-rack.ts'; import { tokyoRoadDecalMesh } from './tokyo-road-decals.ts';
 import { createTokyoRoadMarkingMaterial, tokyoRoadMarkingMesh } from './tokyo-road-markings.ts';
 import { createEndlessObstacleWindow } from './endless-world-tour-window.js'; import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
@@ -88,7 +89,7 @@ export function createWorldTourScene(scene,vehicles){
   const roadEnvironment = scene.environment;
   const geometry=roadRibbon(ROWS);
   const [positions,normals,indices]=[geometry.attributes.position.array,geometry.attributes.normal.array,geometry.index.array];
-  const roadMat=new THREE.MeshStandardMaterial({color:'#253446',metalness:.035,roughness:.93,side:THREE.DoubleSide});
+  const roadMat=new THREE.MeshStandardMaterial({color:'#253446',metalness:.035,roughness:.93,side:THREE.DoubleSide}), marketGlaze=createTaipeiMarketGlaze(roadMat);
   const road=new THREE.Mesh(geometry,roadMat);road.frustumCulled=false;group.add(road);
   const glowMat=new THREE.MeshBasicMaterial({color:'#899a9d',toneMapped:true});
   const architectureMat=new THREE.MeshStandardMaterial({color:'#546582',roughness:.65,metalness:.25});
@@ -131,15 +132,6 @@ export function createWorldTourScene(scene,vehicles){
   }
   const kit=createSceneryKit(),tunnelKit=createTunnelKit(kit),chunks=new Map(),motion=createWorldTourMotion(kit,group,sceneryLayer,vehicles);
   let sceneryTrack=null,sceneryDetail=null,rack=null,pooled=null,detailBlocks=null; // detailBlocks: one per chunk set, it keeps the neighbourhood plans
-  function releaseChunk(node){
-    node.traverse(object=>{
-      if(object.userData?.ownGeometry)object.geometry.dispose();
-      // InstancedMesh owns its GPU instance attributes, not source materials
-      // or authored shared geometry. Release those buffers on chunk eviction.
-      if(object.isInstancedMesh && object.userData?.batchCount)object.dispose();
-    });
-    node.removeFromParent();
-  }
   function clearChunks(){releaseStaticPool(pooled);pooled=detailBlocks=null;for(const node of chunks.values())releaseChunk(node);chunks.clear();}
   function streamScenery(id,distance,quality,sections){
     let changed=false;
@@ -158,6 +150,7 @@ export function createWorldTourScene(scene,vehicles){
       if(chunks.has(index))continue;
       changed=true;
       const chunk=new THREE.Group();chunk.name='world-tour-'+id+'-chunk-'+index;chunk.userData.chunkIndex=index;
+      const rooted=[];
       for(const item of [...detailPlan(id,index,level,true,!endlessActive),...detailSetPlan(id,index,level,detailBlocks??=id==='tokyo'?tokyoDetailBlocker(landmarkBlocker(id)):landmarkBlocker(id),true,!endlessActive)]){
         const solid = id === 'tokyo' && solidParts(id, item).length > 0;
         if (tokyo?.active && !solid && (['train', 'rail-viaduct', 'night-shop', 'sign-stack'].includes(item.kind) || tokyoKitBlocks(item, level === 'high'))) continue;
@@ -167,10 +160,10 @@ export function createWorldTourScene(scene,vehicles){
           : tokyoStreamedProp(kit, tokyo?.active ? tokyo : undefined, id, item, level, !endlessActive);
         kit.place(prop,id,item.distance,item.side*item.offset,
           terrainHeight(id,item.distance,item.side,item.offset,level==='low'&&!endlessActive),!endlessActive);
-        chunk.add(prop);
+        if(item.kind==='coastal-scrub')rooted.push(prop);else chunk.add(prop);
       }
       const earth=kit.terrain(id,index,level==='low',true,tokyo?.active ? (level==='medium'?'medium':'high')+(tokyo.roadsideKitted&&!endlessActive?'-kit':'') : null,true,!endlessActive,level);
-      if(earth)chunk.add(earth);
+      if(earth){if(rooted.length)appendCoastalScrubToBank(earth,rooted);chunk.add(earth);}
       const from = index * SCENERY_CHUNK_METRES, to = from + SCENERY_CHUNK_METRES;
       const flat = marks && tokyo?.active && level !== 'low' && tokyoRoadDecalMesh(marks, from, to);
       const paint = id === 'tokyo' && !endlessActive && paintAtlas && tokyoRoadMarkingMesh(paintAtlas, from, to, !!tokyo?.active);
@@ -185,7 +178,7 @@ export function createWorldTourScene(scene,vehicles){
     }
     if(changed)pooled=poolStaticChunks(sceneryLayer,chunks.values(),pooled,
       id==='taipei'&&level==='high'&&!endlessActive ? taipeiOpeningPoolBucket : 2,
-      id==='taipei' ? 60 : Infinity,id==='taipei');
+      id==='taipei' ? 60 : Infinity,id==='taipei'||(id==='alpine'&&level!=='low'&&!endlessActive));
   }
   const boostGroup=new THREE.Group();boostGroup.name='Playable speed tunnel';group.add(boostGroup);
   const portalGeo=new THREE.TorusGeometry(13,0.36,8,48);
@@ -241,7 +234,7 @@ export function createWorldTourScene(scene,vehicles){
     for(const hero of heroGroup.children)hero.traverse(o=>{if(o.userData.ownGeometry)o.geometry.dispose();}); // merged landmark buffers
     while(heroGroup.children.length)heroGroup.remove(heroGroup.children[0]);
   };
-  function configure(id, natural=false){
+  function configure(id, detailedHero=false){
     if(id===active)return;
     clearHeroes();clearChunks();sceneryTrack=null;active=id;
     if (id === 'tokyo') paintAtlas ??= createTokyoRoadMarkingMaterial();
@@ -272,8 +265,8 @@ export function createWorldTourScene(scene,vehicles){
     crosswalk.visible=tokyoPaint.mesh.visible=id==='tokyo';
     roadEdges.visible=laneMarks.visible=!crosswalk.visible;
     for(const item of theme.landmarks){
-      const hero=makeLandmark(natural&&item.kind==='arch'?'coastal-sea-arch':item.kind,theme);mergeStaticMeshes(hero); // one draw per landmark material
-      hero.userData.entry=item;
+      const hero=makeWorldTourHero(id,item,detailedHero,theme);
+      // Independent landmark LODs own their geometry and retain the canonical entry.
       heroGroup.add(hero);
       hero.traverse(object=>{if(object.isMesh)heroMaterials.push(object.material);});
     }
@@ -300,12 +293,12 @@ export function createWorldTourScene(scene,vehicles){
         road.material = material ?? roadMat; branchRoad?.pave(road.material);
       },
     },
-    update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false,seed=0,liveRace=false,hasReferencePlanet=false,preview=false){
+    update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false,seed=0,liveRace=false,hasReferencePlanet=false,preview=false,preset='track'){
       if (!Object.hasOwn(WORLD_THEMES, id)) { group.visible = false; return; }
       if(endlessActive!==endless){cachedOrigin=null;homeOrigin=null;clearChunks();}
-      const natural=id==='coastal'&&quality!=='low'&&!endless;
-      endlessActive=endless; configure(id,natural);
-      if(id==='coastal'&&syncCoastalSeaArch(heroGroup,natural,heroMaterials,WORLD_THEMES.coastal))cachedOrigin=null;
+      const detailedHero=!endless&&((id==='coastal'&&quality!=='low')||(id==='alpine'&&(quality==='medium'||quality==='high')));
+      endlessActive=endless; configure(id,detailedHero);
+      if((id==='coastal'||id==='alpine')&&syncWorldTourHeroLook(heroGroup,id,detailedHero,heroMaterials,WORLD_THEMES[id]))cachedOrigin=null;
       group.visible=true;
       const theme=WORLD_THEMES[id],low=quality==='low',landscape=theme.prop;
       // The world is authored in camera-relative coordinates. Moving the
@@ -314,7 +307,7 @@ export function createWorldTourScene(scene,vehicles){
       // Before: >1000 CPU transforms + GPU instance-buffer uploads per frame.
       // Now: only when travelling into the next 12 m road sector.
       const origin=Math.floor(Math.max(0,distance)/STEP)*STEP, start=Math.max(0,origin-160);
-      setAtlasRoadSurface(roadMat,endless?'':id,quality,-1,NaN,start);
+      setAtlasRoadSurface(roadMat,endless?'':id,quality,-1,NaN,start); marketGlaze(id,preset,quality,endless||preview,start);
       const home=trackPoint(id,origin,endlessActive),current=trackPoint(id,distance,endlessActive);
       group.position.set(home.x-current.x,home.y-current.y,home.z-current.z);
       sceneryLayer.position.set(-home.x,-home.y,-home.z);

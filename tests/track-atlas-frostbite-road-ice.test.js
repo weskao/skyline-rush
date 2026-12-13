@@ -57,3 +57,19 @@ test('Frostbite glaze keeps a roughness floor so the sun does not blow out the c
   assert.ok(glazeRoughness>=.27&&glazeRoughness<=.34,'keep soft highlights with recognizable ice contrast');
   material.dispose();
 });
+
+test('frost ribbons and deep blue glaze stay separable with the existing stable shader fields', () => {
+  const material = new THREE.MeshStandardMaterial();
+  try {
+    addFrostbiteRoadIce(material);
+    const shader = { uniforms:{}, vertexShader:THREE.ShaderLib.standard.vertexShader, fragmentShader:THREE.ShaderLib.standard.fragmentShader };
+    material.onBeforeCompile(shader);
+    const match = shader.fragmentShader.match(/diffuseColor\.rgb = diffuseColor\.rgb\*\(1\.0 - ([.\d]+)\*glaze\)\s*\+ vec3\(([.\d]+),([.\d]+),([.\d]+)\)\*powderBank \+ vec3\(([.\d]+),([.\d]+),([.\d]+)\)\*seam/);
+    assert.ok(match, 'reuse the same filtered glaze, frost bank and seam fields');
+    const [, dark, red, green, blue, , , seamBlue] = match.map(Number);
+    assert.ok(dark >= .23 && dark <= .34, 'glaze must read as deep ice rather than flat grey');
+    assert.ok(red >= .045 && green > red && blue > green, 'the frost bank must read as a cool pale ribbon');
+    assert.ok(seamBlue <= .14, 'thin seams must not become white glare');
+    assert.deepEqual(Object.keys(shader.uniforms), ['atlasIceStrength']);
+  } finally { material.dispose(); }
+});

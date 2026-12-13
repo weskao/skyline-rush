@@ -18,8 +18,8 @@
   ],
   "reviewStatus": "owner-visual-review-pending",
   "summary": {
-    "REUSE_EXISTING": 115,
-    "REUSE_ALIAS": 35,
+    "REUSE_EXISTING": 118,
+    "REUSE_ALIAS": 32,
     "MISSING": 0,
     "NOT_APPLICABLE": 21
   },
@@ -1806,7 +1806,7 @@
     {
       "consumer": "src/Wave3DemoStore.vue",
       "semanticId": "all",
-      "sourcePath": "public/feature-assets/collectible-ui/collection@3x.webp",
+      "sourcePath": "public/feature-assets/motorsport-icons/store@3x.webp",
       "displayCssPx": [
         24,
         24
@@ -1816,7 +1816,8 @@
         72
       ],
       "classification": "REUSE_ALIAS",
-      "reviewStatus": "source-decode-verified"
+      "reviewStatus": "source-decode-verified",
+      "note": "Shared with the matching Garage tab icon through src/garage-icon-map.ts."
     },
     {
       "consumer": "src/Wave3DemoStore.vue",
@@ -1896,7 +1897,7 @@
     {
       "consumer": "src/Wave3DemoStore.vue",
       "semanticId": "wheel-rims",
-      "sourcePath": "public/feature-assets/collectible-ui/car@3x.webp",
+      "sourcePath": "public/feature-assets/motorsport-icons/wheel@3x.webp",
       "displayCssPx": [
         24,
         24
@@ -1906,7 +1907,8 @@
         72
       ],
       "classification": "REUSE_ALIAS",
-      "reviewStatus": "source-decode-verified"
+      "reviewStatus": "source-decode-verified",
+      "note": "OEM wheel-rim icon via src/garage-icon-map.ts; replaces the car icon alias."
     },
     {
       "consumer": "src/Wave3DemoStore.vue",
@@ -1926,7 +1928,7 @@
     {
       "consumer": "src/Wave3DemoStore.vue",
       "semanticId": "collection",
-      "sourcePath": "public/feature-assets/collectible-ui/collection@3x.webp",
+      "sourcePath": "public/feature-assets/motorsport-icons/collection@3x.webp",
       "displayCssPx": [
         24,
         24
@@ -1935,8 +1937,9 @@
         72,
         72
       ],
-      "classification": "REUSE_ALIAS",
-      "reviewStatus": "source-decode-verified"
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Shared with the matching Garage tab icon through src/garage-icon-map.ts."
     },
     {
       "consumer": "src/Wave3DemoStore.vue",
@@ -1956,7 +1959,7 @@
     {
       "consumer": "src/Wave3DemoEntry.vue",
       "semanticId": "cart",
-      "sourcePath": "public/feature-assets/collectible-ui/cart@3x.webp",
+      "sourcePath": "public/feature-assets/motorsport-icons/store@3x.webp",
       "displayCssPx": [
         24,
         24
@@ -1966,12 +1969,13 @@
         72
       ],
       "classification": "REUSE_ALIAS",
-      "reviewStatus": "source-decode-verified"
+      "reviewStatus": "source-decode-verified",
+      "note": "Shared with the matching Garage tab icon through src/garage-icon-map.ts."
     },
     {
       "consumer": "src/Wave3DemoEntry.vue",
       "semanticId": "collection",
-      "sourcePath": "public/feature-assets/collectible-ui/collection@3x.webp",
+      "sourcePath": "public/feature-assets/motorsport-icons/collection@3x.webp",
       "displayCssPx": [
         24,
         24
@@ -1980,8 +1984,9 @@
         72,
         72
       ],
-      "classification": "REUSE_ALIAS",
-      "reviewStatus": "source-decode-verified"
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Shared with the matching Garage tab icon through src/garage-icon-map.ts."
     },
     {
       "consumer": "src/Wave3DemoEntry.vue",
@@ -2226,7 +2231,7 @@
     {
       "consumer": "src/Wave3DemoCollection.vue",
       "semanticId": "store",
-      "sourcePath": "public/feature-assets/collectible-ui/cart@3x.webp",
+      "sourcePath": "public/feature-assets/motorsport-icons/store@3x.webp",
       "displayCssPx": [
         24,
         24
@@ -2235,8 +2240,9 @@
         72,
         72
       ],
-      "classification": "REUSE_ALIAS",
-      "reviewStatus": "source-decode-verified"
+      "classification": "REUSE_EXISTING",
+      "reviewStatus": "source-decode-verified",
+      "note": "Shared with the matching Garage tab icon through src/garage-icon-map.ts."
     },
     {
       "consumer": "src/Wave3DemoCollection.vue",
@@ -2533,5 +2539,17 @@
       "reviewStatus": "no-new-raster-required",
       "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
     }
-  ]
+  ],
+  "artCorrectionPass1": {
+    "checkedHead": "6fdf6c3ff40f3c2416ec7cbb8f9db59ff7953490",
+    "revalidatedAgainst": "4f0085ff714987beb7bf64b3ef7567e624514612",
+    "existing": 115,
+    "aliases": 35,
+    "notApplicable": 21,
+    "newConfirmedGaps": 0,
+    "decodedUniqueAssets": 128,
+    "conceptOnlyLiteralWheelReference": "public/feature-assets/wheel-rims/arc-3.webp",
+    "runtimeThrusterCategory": "public/feature-assets/collectible-ui/equipment@3x.webp",
+    "notes": "Canonical approved runtime mappings unchanged. The sole changed source blob across these trees is the updated Cyan GT picker thumbnail; use develop orientation. Do not assign a rim glyph to a thruster or use a nozzle as points."
+  }
 }
