@@ -4,6 +4,8 @@ import { trackConfirmView, trackPackStateLabel } from './track-confirm-state.ts'
 import { ensureStartupTrackPack, type StartupTrackReport } from './startup-track-pack.ts';
 import { trackAssetPack } from './track-asset-packs.ts';
 import { createTrackPackStore, type PackProgress, type PackStatus, type TrackAssetPack } from './track-pack-store.ts';
+import { createTrackPackWorker } from './track-pack-worker.ts';
+import { createTrackPreviewWork } from './track-preview-work.ts';
 import { downloadTrackPackBatch, MAX_CONCURRENT_TRACK_DOWNLOADS, type BatchProgress } from './track-pack-batch.ts';
 
 type Graphics = { quality: 'low' | 'medium' | 'high'; ultra: boolean };
@@ -15,18 +17,24 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   const cards = [...document.querySelectorAll<HTMLButtonElement>('#lobby-track-options [data-track], #lobby-track-options [data-upcoming-track]')];
   const allButton = document.querySelector<HTMLButtonElement>('#track-choose-download-all')!;
   const summary = document.querySelector<HTMLElement>('#track-choose-pack-summary')!;
+  const chooser = summary.closest('dialog')!;
   const version = document.querySelector<HTMLElement>('#track-choose-pack-version')!;
   const confirm = document.querySelector<HTMLButtonElement>('#track-choose-confirm')!;
   const actionLabel = confirm.querySelector<HTMLElement>('span')!;
   let selectedSize: { signature: string; bytes: number; unknown: number } | null = null;
-  let sizeGeneration = 0;
+  const sizeWork = createTrackPreviewWork();
+  const cancelSelectedSize = sizeWork.cancel;
   const store = createTrackPackStore();
   const cached = new Map<string, { signature: string; status: UiStatus }>();
   const busy = new Map<string, { signature: string; progress: PackProgress }>();
   const singleDownloads = new Map<string, Promise<boolean>>();
-  let selectedId: string | null = null, supported = false, checking = true, generation = 0;
+  let selectedId: string | null = null, generation = 0;
   let batch: AbortController | null = null, batchProgress: BatchProgress | null = null;
   const baseUrl = new URL(import.meta.env.BASE_URL, location.href).href;
+  const worker = createTrackPackWorker(baseUrl, state => {
+    if (state === 'ready') void refresh();
+    else { generation++; paintAll(); }
+  });
   const chinese = (): boolean => getLocale() === 'zh-TW';
   const idOf = (card: HTMLButtonElement): string => card.dataset.track ?? card.dataset.upcomingTrack ?? '';
   const packsById = new Map<string, TrackAssetPack>();
@@ -44,9 +52,10 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   };
   const labelOf = (card: HTMLButtonElement): string => card.querySelector('strong')?.textContent ?? idOf(card);
   const stateFor = (pack: TrackAssetPack): UiStatus => {
+    if (worker.state !== 'ready') return worker.state === 'checking' ? 'checking' : 'unavailable';
     if (busy.get(pack.trackId)?.signature === pack.signature) return 'downloading';
     const saved = cached.get(pack.trackId);
-    return saved?.signature === pack.signature ? saved.status : checking || supported ? 'checking' : 'unavailable';
+    return saved?.signature === pack.signature ? saved.status : 'checking';
   };
   function ring(node: HTMLElement, percent: number): void {
     const circle = node.querySelector<SVGCircleElement>('.track-pack-ring-fill');
@@ -63,9 +72,11 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     if (control.dataset.packState !== state) control.dataset.packState = state;
     const percent = String(Math.round(100 * fraction));
     if (control.dataset.packProgress !== percent) control.dataset.packProgress = percent;
-    const hidden = state === 'checking' || state === 'unavailable' || state === 'ready';
+    // Only a verified-current pack hides its icon. While checking, or online-only, a dimmed standby icon stays so the row never reads as empty.
+    const hidden = state === 'ready';
     setHiddenIfChanged(control, hidden);
-    const disabled = !!batch || hidden || state === 'downloading';
+    const standby = state === 'checking' || state === 'unavailable';
+    const disabled = !!batch || hidden || standby || state === 'downloading';
     if (control.disabled !== disabled) control.disabled = disabled;
     ring(control, fraction);
     const stateLabel = trackPackStateLabel(state, chinese());
@@ -88,6 +99,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     else if (confirm.hasAttribute('aria-busy')) confirm.removeAttribute('aria-busy');
     if (actionLabel.hasAttribute('data-i18n')) actionLabel.removeAttribute('data-i18n');
     setTextIfChanged(actionLabel, t(view.key, { percent }));
+    if (chooser.hasAttribute('data-selection-downloading')) setTextIfChanged(summary, t('track.selectTransferWait'));
     const size = selected && selectedSize?.signature === selected.signature ? selectedSize : null;
     const showSize = selected && ['missing', 'update', 'error'].includes(status) && view.state !== 'preview';
     const amount = size && formatNumber(size.bytes / 1000000, { style: 'unit', unit: 'megabyte', unitDisplay: 'short', minimumFractionDigits: 1, maximumFractionDigits: 2 });
@@ -95,18 +107,23 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
       : size.unknown ? t('track.sizeAtLeast', { amount }) : t('track.sizeApprox', { amount });
     setTextIfChanged(version, selected ? ['v' + selected.version, t('vfx.quality.' + selected.tier).toUpperCase(), detail].filter(Boolean).join(' · ') : '');
   }
-  async function refreshSelectedSize(): Promise<void> {
-    const current = ++sizeGeneration;
+  function refreshSelectedSize(): void {
     const selected = packFor(selectedId);
     selectedSize = null;
-    if (!selected || !supported || !['missing', 'update', 'error'].includes(stateFor(selected))) return;
-    try {
-      const staticBytes = typeof __TRACK_PACK_FILE_BYTES__ === 'undefined' ? {} : __TRACK_PACK_FILE_BYTES__;
-      const size = await store.remainingSize(selected, staticBytes);
-      if (current === sizeGeneration) { selectedSize = { signature: selected.signature, ...size }; paintSelection(); }
-    } catch { /* Missing storage or unknown size is labelled explicitly, never invented. */ }
+    if (!selected || worker.state !== 'ready' || !['missing', 'update', 'error'].includes(stateFor(selected))) return cancelSelectedSize();
+    sizeWork.schedule(async signal => {
+      try {
+        const staticBytes = typeof __TRACK_PACK_FILE_BYTES__ === 'undefined' ? {} : __TRACK_PACK_FILE_BYTES__;
+        const size = await store.remainingSize(selected, staticBytes, signal);
+        if (!signal.aborted && packFor(selectedId)?.signature === selected.signature) {
+          selectedSize = { signature: selected.signature, ...size };
+          paintSelection();
+        }
+      } catch { /* Superseded, missing storage, and unknown size never delay the action. */ }
+    });
   }
   function paintSummary(): void {
+    if (chooser.hasAttribute('data-selection-downloading')) return;
     const packs = cards.map(card => packFor(idOf(card))).filter((pack): pack is TrackAssetPack => !!pack);
     const ready = packs.filter(pack => stateFor(pack) === 'ready').length;
     const fraction = batchProgress && batchProgress.total
@@ -116,7 +133,19 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     const label = active ? chinese() ? '取消下載' : 'Cancel downloads'
       : ready === packs.length ? chinese() ? '全部已下載' : 'All downloaded'
       : chinese() ? '下載全部' : 'Download all';
-    allButton.hidden = !supported || checking || !packs.length || (!active && ready === packs.length);
+    if (worker.state !== 'ready' || packs.length > 0 && packs.every(pack => stateFor(pack) === 'unavailable')) {
+      const retry = worker.state === 'error';
+      const waiting = worker.state === 'checking';
+      const label = t(retry ? 'track.setupRetry' : waiting ? 'track.setupChecking' : 'track.setupUnavailable');
+      allButton.hidden = !retry;
+      allButton.disabled = !retry;
+      allButton.dataset.packState = retry ? 'error' : 'checking';
+      allButton.querySelector<HTMLElement>('.track-download-label')!.textContent = label;
+      setAttributeIfChanged(allButton, 'aria-label', label);
+      summary.textContent = t(retry ? 'track.setupFailed' : waiting ? 'track.setupChecking' : 'track.setupUnavailable');
+      return;
+    }
+    allButton.hidden = !packs.length || (!active && ready === packs.length);
     allButton.disabled = !active && (ready === packs.length || singleDownloads.size > 0 || busy.size > 0);
     allButton.dataset.packState = !active && ready === packs.length ? 'ready' : active ? 'downloading' : 'missing';
     allButton.querySelector<HTMLElement>('.track-download-label')!.textContent = label;
@@ -134,7 +163,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   }
   async function refresh(): Promise<void> {
     const current = ++generation;
-    if (!supported) { paintAll(); return; }
+    if (worker.state !== 'ready') { paintAll(); return; }
     const result = await Promise.all(cards.map(async card => {
       const pack = packFor(idOf(card));
       if (!pack) return null;
@@ -150,56 +179,14 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
       cached.set(entry.pack.trackId, { signature: entry.pack.signature, status: entry.status });
     }
     paintAll();
-    void refreshSelectedSize();
+    refreshSelectedSize();
   }
-  const usable = 'caches' in globalThis && 'serviceWorker' in navigator && globalThis.isSecureContext;
-  async function initializeWorker(): Promise<void> {
-    if (!usable) { checking = false; return; }
-    checking = true;
-    let timeout: ReturnType<typeof setTimeout> | undefined;
-    const abort = new AbortController();
-    try {
-      await Promise.race([
-        (async () => {
-          await navigator.serviceWorker.register(new URL('track-asset-sw.js', baseUrl).href, { scope: baseUrl });
-          if (abort.signal.aborted) return;
-          await navigator.serviceWorker.ready;
-          if (!navigator.serviceWorker.controller && !abort.signal.aborted) await new Promise<void>(resolve => {
-            const done = () => {
-              abort.signal.removeEventListener('abort', done);
-              navigator.serviceWorker.removeEventListener('controllerchange', done);
-              resolve();
-            };
-            abort.signal.addEventListener('abort', done, { once: true });
-            navigator.serviceWorker.addEventListener('controllerchange', done, { once: true, signal: abort.signal });
-            if (navigator.serviceWorker.controller) done();
-          });
-        })(),
-        new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(Error('Track worker setup timed out')), 10000); }),
-      ]);
-      supported = !!navigator.serviceWorker.controller;
-    } catch (error) {
-      console.warn('Track asset downloads unavailable:', error);
-    } finally {
-      clearTimeout(timeout);
-      abort.abort();
-      checking = false;
-      void refresh();
-    }
-  }
-  let workerReady: Promise<void> | undefined;
-  function ensureWorkerReady(): Promise<void> {
-    if (supported || !usable) { checking = false; return Promise.resolve(); }
-    return workerReady ??= initializeWorker().finally(() => { workerReady = undefined; });
-  }
-  void ensureWorkerReady();
-
   async function prepareStartupTrack(id: string, report: StartupTrackReport): Promise<'ready' | 'unavailable'> {
     report('checking', 0);
-    await ensureWorkerReady();
+    await worker.ensure();
     const pack = packFor(id);
-    if (!pack || !usable) return 'unavailable';
-    if (!supported) throw Error('Track asset worker is not controlling this page');
+    if (!pack || worker.state === 'unavailable') return 'unavailable';
+    if (!worker.controller()) throw Error('Track asset worker is not controlling this page');
     let installed = false;
     const result = await ensureStartupTrackPack({
       status: () => store.status(pack),
@@ -213,7 +200,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   }
 
   async function publishCached(pack: TrackAssetPack): Promise<void> {
-    const controller = navigator.serviceWorker.controller;
+    const controller = worker.controller();
     if (!controller) return;
     await new Promise<void>((resolve, reject) => {
       const channel = new MessageChannel();
@@ -265,12 +252,12 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     } finally {
       busy.delete(pack.trackId);
       paintAll();
-      if (selectedId === pack.trackId) void refreshSelectedSize();
+      if (selectedId === pack.trackId) refreshSelectedSize();
     }
   }
   function downloadSelected(id: string): Promise<boolean> | null {
     const pack = packFor(id);
-    if (!supported || !pack || stateFor(pack) === 'ready' || stateFor(pack) === 'unavailable') return null;
+    if (worker.state !== 'ready' || !pack || stateFor(pack) === 'ready' || stateFor(pack) === 'unavailable') return null;
     if (stateFor(pack) === 'checking') return Promise.resolve(false);
     const existing = singleDownloads.get(id);
     if (existing) return existing;
@@ -289,7 +276,11 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   }
   allButton.addEventListener('click', async () => {
     if (batch) { batch.abort(); return; }
-    if (!supported || busy.size || singleDownloads.size) return;
+    if (worker.state === 'error') {
+      await worker.ensure();
+      return; // Retry setup never starts all 16 downloads implicitly.
+    }
+    if (worker.state !== 'ready' || busy.size || singleDownloads.size) return;
     await refresh();
     if (batch || busy.size || singleDownloads.size) return;
     const packs = cards.map(card => packFor(idOf(card))).filter((pack): pack is TrackAssetPack => !!pack);
@@ -327,13 +318,20 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
         if (!dialog) {
           dialog = document.createElement('dialog');
           dialog.id = 'track-required-update';
+          dialog.setAttribute('data-scroll-cue', '');
           dialog.setAttribute('aria-labelledby', 'track-update-title');
-          dialog.innerHTML = '<h2 id="track-update-title"></h2><p id="track-update-message"></p>' +
+          dialog.setAttribute('aria-describedby', 'track-update-message');
+          dialog.innerHTML = '<header><img class="track-update-warning" width="32" height="32" alt="" decoding="async">' +
+            '<h2 id="track-update-title"></h2></header><p id="track-update-message"></p>' +
             '<p id="track-update-progress" role="status" aria-live="polite"></p>' +
             '<div class="track-update-actions"><button id="track-update-cancel" type="button"></button>' +
             '<button id="track-update-now" type="button"></button></div>';
+          const warning = dialog.querySelector('img')!;
+          warning.src = `${import.meta.env.BASE_URL}feature-assets/motorsport-icons/warning@3x.webp`;
+          warning.addEventListener('error', () => { warning.hidden = true; }, { once: true });
           document.body.append(dialog);
         }
+        dialog.dataset.updateState = 'ready';
         const title = dialog.querySelector<HTMLElement>('#track-update-title')!;
         const info = dialog.querySelector<HTMLElement>('#track-update-message')!;
         const progress = dialog.querySelector<HTMLElement>('#track-update-progress')!;
@@ -362,6 +360,8 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
         dialog.oncancel = event => { event.preventDefault(); finish(false); };
         dialog.onclose = () => { if (!dialog.open) finish(false); };
         update.onclick = async () => {
+          dialog.dataset.updateState = 'downloading';
+          progress.textContent = t('track.updateStarting');
           update.disabled = true;
           try {
             await install(pack, state => {
@@ -374,9 +374,12 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
             finish(true);
           } catch (error) {
             if (controller.signal.aborted) return;
-            progress.textContent = chinese() ? '更新失敗，請確認網路後重試。' : 'Update failed. Check your connection and retry.';
+            dialog.dataset.updateState = 'error';
+            progress.textContent = t('track.updateFailed');
+            update.textContent = t('track.confirmRetry');
             console.warn('Track version update failed:', error);
             update.disabled = false;
+            if (document.activeElement === document.body || document.activeElement === dialog) update.focus();
           }
         };
         update.disabled = false;
@@ -387,10 +390,11 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     });
   }
   onLocaleChange(() => paintAll());
-  paintAll();
+  if (worker.state === 'ready') void refresh();
+  else { paintAll(); void worker.ensure(); }
   return {
-    stage(id: string | null): void { if (selectedId === id) return; const opening = selectedId === null; selectedId = id; selectedSize = null; sizeGeneration++; paintSelection(); if (id) { if (opening) void refresh(); else void refreshSelectedSize(); } },
-    paintSelection,
+    stage(id: string | null): void { if (selectedId === id) return; const opening = selectedId === null; selectedId = id; selectedSize = null; cancelSelectedSize(); paintSelection(); if (id) { if (opening) void refresh(); else refreshSelectedSize(); } },
+    paintSelection() { paintSelection(); paintSummary(); },
     refresh, requireUpdated, downloadSelected, prepareStartupTrack,
   };
 }

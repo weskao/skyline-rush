@@ -21,6 +21,16 @@ the project**: an asset shown at 10 × 20 px is generated at 30 × 60 px. Work o
 size first, ask the generator for exactly 3x that size, and keep the 3x original as the
 source file. Never upscale a smaller output to reach 3x.
 
+## WebP conversion with Polytool
+
+For requested `polytool towebp` conversions, work in a disposable directory containing
+copies with unique output stems. Keep native masters in the source library. Run
+`polytool towebp -c` with the quality appropriate to the artwork; confirm `cwebp` is
+available first. [Polytool v6.1.0's converter](https://github.com/weskao/polytool/blob/4fdd4d9e6a2bd2bea987a00b5acc0c91dfa78727/src/polytool/towebp.py)
+removes successfully encoded PNG/JPEG inputs and may exit zero after individual failures.
+Before moving outputs into runtime assets, verify the expected file count, decode every
+WebP, and check dimensions and alpha bounds when transparency is required.
+
 ## Mandatory raster icon completeness / anti-clipping gate
 
 When adding or updating Garage, HUD, Store, Rewards or any other transparent icon artwork:
@@ -61,6 +71,10 @@ When adding or updating Garage, HUD, Store, Rewards or any other transparent ico
 ## Garage art in production builds
 
 Keep shared car-picker and paint-card WebPs under `public/feature-assets/garage-public/`.
+Render every car-picker thumbnail from the right-front three-quarter angle with the nose
+pointing toward the right edge. Review the new or revised card beside the other cars in the
+Garage at display size to confirm the direction and framing match.
+
 The locked build removes the entire `garage-vfx-skins/` tree. Both mission boards use
 the existing WebPs in `garage-rewards-and-missions/raster/`. Check the actual `dist`
 image URLs and decode dimensions with `tests/garage-public-artwork-browser.spec.js`

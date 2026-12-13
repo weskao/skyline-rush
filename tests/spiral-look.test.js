@@ -207,7 +207,7 @@ test('the helix ribbon carries road UVs: u across the deck, one repeat per ROAD_
 
 test('world.js hands the Sky Spiral course to the asset host without growing', () => {
   const world = readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
-  assert.match(world, /createWorldCoastAssets\(renderer, \{ scene, [^}]+, spiral: skyScene\.parts \}, canvas\.dataset\)/);
+  assert.match(world, /createWorldCoastAssets\(renderer, \{ scene, [^}]+, spiral: skyScene\.parts, tour: worldTourScene \}, canvas\.dataset\)/);
   const host = readFileSync(new URL('../src/coast-assets.ts', import.meta.url), 'utf8');
   assert.match(host, /createSpiralLook\(\{ parts: targets\.spiral, dome: sky\.dome, home: targets\.sky, scene: targets\.scene, clock: targets\.sea\.material\.uniforms\.time! \}\)/);
 });

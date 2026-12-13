@@ -26,7 +26,7 @@ export function setupHistoryDialog({ getTrackId, showHistory, clearControls, cal
     if (!historyScreen.open || revision !== selectionRevision) return;
     $('.history-content').scrollTop = 0;
     const selectedTab = $(`#history-tab-${section}`);
-    const cloudAction = ['#cloud-login', '#cloud-logout', '#cloud-switch'].map(id => $<HTMLButtonElement>(id))
+    const cloudAction = ['#cloud-login', '#cloud-switch', '#cloud-sync-now', '#cloud-logout'].map(id => $<HTMLButtonElement>(id))
       .find(button => !button.hidden && !button.disabled);
     (focus === 'entry' && section === 'cloud' ? cloudAction ?? selectedTab : selectedTab).focus({ preventScroll: true });
   }

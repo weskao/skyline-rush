@@ -64,11 +64,11 @@
   min-width: var(--select-min-width, 152px);
   max-width: var(--select-width, 350px);
 }
-.custom-select > [popover]:popover-open.is-two-column {
+.custom-select > [popover]:popover-open.is-option-grid {
   display: grid;
   width: var(--select-width);
   grid-auto-flow: column;
-  grid-template: repeat(var(--select-rows), auto) / repeat(2, minmax(0, 1fr));
+  grid-template: repeat(var(--select-rows), auto) / repeat(var(--select-columns), minmax(0, 1fr));
   column-gap: 4px;
 }
 :root .custom-select [role="option"] { min-height: 44px; gap: 8px; white-space: normal; overflow-wrap: anywhere; }

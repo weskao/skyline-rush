@@ -1,6 +1,7 @@
 import { test, expect, gotoHome, openGarage } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
 import { PAINTS } from '../src/appearance.ts';
+import { CARS } from '../src/car-catalog.ts';
 
 const paintCount = Object.keys(PAINTS).length;
 
@@ -59,6 +60,53 @@ for (const viewport of viewports) {
   test.describe(`public Garage artwork at ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport, hasTouch: viewport.width < 1000, isMobile: viewport.width < 1000 });
 
+    test('Cyan Widebody GT picker art shows the front facing right', async ({ page }, testInfo) => {
+      await openArtworkGarage(page);
+      const picker = page.locator('.garage-car-options');
+      const card = picker.locator('[data-car="cyan-widebody-gt"]');
+      const image = card.locator('.garage-car-art img');
+      await expect(image).toBeVisible();
+      await expect(image).toHaveJSProperty('naturalWidth', 432);
+      await expect(image).toHaveJSProperty('naturalHeight', 198);
+      const art = await image.evaluate(img => {
+        const width = img.naturalWidth;
+        const height = img.naturalHeight;
+        const canvas = Object.assign(document.createElement('canvas'), { width, height });
+        const context = canvas.getContext('2d');
+        context.drawImage(img, 0, 0);
+        const { data } = context.getImageData(0, 0, width, height);
+        let leftTop = height;
+        let rightTop = height;
+        let tailLampPixels = 0;
+        let clipped = 0;
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            const offset = 4 * (y * width + x);
+            if (data[offset + 3] <= 16) continue;
+            if (x < width / 8) leftTop = Math.min(leftTop, y);
+            if (x >= width * 7 / 8) rightTop = Math.min(rightTop, y);
+            if (data[offset] > 140 && data[offset] > 1.6 * Math.max(data[offset + 1], data[offset + 2])) tailLampPixels++;
+            if (x < 4 || y < 4 || x >= width - 4 || y >= height - 4) clipped++;
+          }
+        }
+        const { left, top, right, bottom, width: displayedWidth } = img.getBoundingClientRect();
+        const frame = img.closest('.garage-car-art').getBoundingClientRect();
+        const caption = img.closest('[data-car]').querySelector('.garage-car-name').getBoundingClientRect();
+        return { leftTop, rightTop, tailLampPixels, clipped, displayedWidth,
+          fitsFrame: left >= frame.left && top >= frame.top && right <= frame.right && bottom <= frame.bottom,
+          clearsCaption: right <= caption.left || bottom <= caption.top };
+      });
+      await card.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: testInfo.outputPath('car-picker.png'), scale: 'css' });
+      expect(art.leftTop, 'rear wing should sit to the left of the lower nose').toBeLessThan(art.rightTop);
+      expect(art.tailLampPixels, 'the front view should only show glints of red at the rear').toBeLessThan(250);
+      expect(art.clipped).toBe(0);
+      expect(art.displayedWidth).toBeGreaterThan(0);
+      expect(art.displayedWidth).toBeLessThanOrEqual(144);
+      expect(art.fitsFrame).toBe(true);
+      expect(art.clearsCaption).toBe(true);
+    });
+
     test('dist artwork decodes and the demo store follows the build mode', async ({ page, baseURL }) => {
       await openArtworkGarage(page);
       const board = page.locator('.garage-mission-board');
@@ -67,7 +115,12 @@ for (const viewport of viewports) {
       if (trial) await expect(demoStore).toBeEnabled();
       else await expect(demoStore).toHaveCount(0);
 
-      await expectDecoded(page.locator('.garage-car-options [data-car] .garage-car-art img'), 2, 432, 198, baseURL);
+      const carIds = Object.keys(CARS);
+      await expectDecoded(page.locator('.garage-car-options [data-car] .garage-car-art img'), carIds.length, 432, 198, baseURL);
+      for (const id of carIds) {
+        const image = page.locator(`.garage-car-options [data-car="${id}"] .garage-car-art img`);
+        await expect(image).toHaveAttribute('src', new URL(`feature-assets/garage-public/car-picker/${id}@3x.webp`, baseURL).pathname);
+      }
       await openGarageSection(page, 'paints');
       await expectDecoded(page.locator('.paint-options [data-paint] .garage-paint-preview img'), paintCount, 960, 510, baseURL);
       await openGarageSection(page, 'missions');

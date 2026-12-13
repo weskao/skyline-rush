@@ -1,0 +1,109 @@
+{
+ "licence": "CC0-1.0",
+ "site": "https://polyhaven.com",
+ "sets": [
+  {
+   "id": "large_sandstone_blocks",
+   "use": "stone of the sky rings, checkpoint frames, undercroft ribs and relic pillars (tinted)",
+   "title": "Large Sandstone Blocks",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "metres": 3.0,
+   "url": "https://polyhaven.com/a/large_sandstone_blocks",
+   "licence": "CC0-1.0",
+   "files": [
+    {
+     "map": "Diffuse",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/large_sandstone_blocks/large_sandstone_blocks_diff_1k.jpg",
+     "path": "large_sandstone_blocks/large_sandstone_blocks_diff_1k.jpg",
+     "bytes": 750937,
+     "sha256": "2ad242551c841b0c3227bdaec693acc4a4fff3fee6a9576aa501310af2595ee9"
+    },
+    {
+     "map": "nor_gl",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/large_sandstone_blocks/large_sandstone_blocks_nor_gl_1k.jpg",
+     "path": "large_sandstone_blocks/large_sandstone_blocks_nor_gl_1k.jpg",
+     "bytes": 714290,
+     "sha256": "7b258af6729615a78aff76ceaa153b23011bd1df39b370b7a7e06ad6193b5d82"
+    },
+    {
+     "map": "arm",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/large_sandstone_blocks/large_sandstone_blocks_arm_1k.jpg",
+     "path": "large_sandstone_blocks/large_sandstone_blocks_arm_1k.jpg",
+     "bytes": 690450,
+     "sha256": "dddb167a8616b8a280a104014ab7a8bc761b3af3b18d88df315944405389f1cf"
+    }
+   ]
+  },
+  {
+   "id": "blue_metal_plate",
+   "use": "painted steel of the bridge girders, braces and cable sheaths (hue removed, tinted)",
+   "title": "Blue Metal Plate",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "metres": 2.5,
+   "url": "https://polyhaven.com/a/blue_metal_plate",
+   "licence": "CC0-1.0",
+   "files": [
+    {
+     "map": "Diffuse",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_diff_1k.jpg",
+     "path": "blue_metal_plate/blue_metal_plate_diff_1k.jpg",
+     "bytes": 395923,
+     "sha256": "a0162bffce47d4a35613a12af22571b28c18412dc5805cbb69eac343554ef750"
+    },
+    {
+     "map": "nor_gl",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_nor_gl_1k.jpg",
+     "path": "blue_metal_plate/blue_metal_plate_nor_gl_1k.jpg",
+     "bytes": 238025,
+     "sha256": "970f0273c9e2e3b4fc8338bfd58a28c413b70ac4d1734d9dc8a136724bde56e6"
+    },
+    {
+     "map": "arm",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_arm_1k.jpg",
+     "path": "blue_metal_plate/blue_metal_plate_arm_1k.jpg",
+     "bytes": 419910,
+     "sha256": "9321b539fe9cf0136ea04c3405b95ae82383f31c258b9c0e37ff8a1e577b637f"
+    }
+   ]
+  },
+  {
+   "id": "concrete_wall_008",
+   "use": "concrete of the bridge pylons (tinted)",
+   "title": "Concrete Wall 008",
+   "authors": [
+    "Charlotte Baglioni",
+    "Dario Barresi"
+   ],
+   "metres": 2.71,
+   "url": "https://polyhaven.com/a/concrete_wall_008",
+   "licence": "CC0-1.0",
+   "files": [
+    {
+     "map": "Diffuse",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_008/concrete_wall_008_diff_1k.jpg",
+     "path": "concrete_wall_008/concrete_wall_008_diff_1k.jpg",
+     "bytes": 623051,
+     "sha256": "a203166d280d3cfc6a91bbc9ffdae406eb9555b4a4f658cd92619063eb17c147"
+    },
+    {
+     "map": "nor_gl",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_008/concrete_wall_008_nor_gl_1k.jpg",
+     "path": "concrete_wall_008/concrete_wall_008_nor_gl_1k.jpg",
+     "bytes": 511519,
+     "sha256": "83cd3fa2c7cbf4c81402386065daf8fa6f72e1f1f77e02ccb1eedb28496909ae"
+    },
+    {
+     "map": "arm",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_008/concrete_wall_008_arm_1k.jpg",
+     "path": "concrete_wall_008/concrete_wall_008_arm_1k.jpg",
+     "bytes": 667023,
+     "sha256": "12b8b88bd0a9b303150f45cf0080371d78b7f04744d4ab14030b8958ec7dc2e3"
+    }
+   ]
+  }
+ ]
+}

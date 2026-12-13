@@ -43,7 +43,7 @@ function zoomHero() {
 }
 </script>
 <template>
-  <dialog id="whats-new-screen" class="history-screen release-screen" aria-labelledby="release-title" aria-describedby="release-intro">
+  <dialog id="whats-new-screen" class="history-screen release-screen" data-scroll-cue aria-labelledby="release-title" aria-describedby="release-intro">
     <header class="release-header">
       <div>
         <small data-i18n="release.eyebrow">SKYLINE RUSH / RELEASE NOTES</small>
@@ -52,7 +52,7 @@ function zoomHero() {
       </div>
       <CloseButton id="release-close" label="Close what's new" data-i18n-aria-label="release.close" />
     </header>
-    <div id="release-versions" class="release-versions" role="tablist" aria-label="Versions" data-i18n-aria-label="release.versions">
+    <div id="release-versions" class="release-versions" data-scroll-cue role="tablist" aria-label="Versions" data-i18n-aria-label="release.versions">
       <button v-for="tab in releaseView.tabs" :key="tab.version" type="button" :id="tab.id" class="release-tab" :tabindex="tab.selected ? 0 : -1" :data-version="tab.version" role="tab" aria-controls="release-panel" :aria-selected="tab.selected">
         <span class="release-tab-version">{{ tab.label }}</span>
         <span :class="tab.latest ? 'release-tab-note release-tab-latest' : 'release-tab-note'">{{ tab.note }}</span>

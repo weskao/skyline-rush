@@ -28,6 +28,13 @@ export function setupVfxUI({ getWorld, onAirflowShown, reducedMotion, deviceSele
     if (calm()) document.getAnimations().forEach(animation => animation.cancel());
   }
   function showAeroMode(): void { $('#aero-mode').textContent = t(visual.aeroMode === 'downforce' ? 'hud.highDownforce' : 'hud.lowDrag'); }
+  const world = $('#world'), cameraName = $('#showcase-camera-name');
+  function showCameraName(): void {
+    const view = visual.view === 'drive' && world.dataset.homeHero === 'true' ? 'hero' : visual.view;
+    const label = t('vfx.view.' + view);
+    if (cameraName.textContent !== label) cameraName.textContent = label;
+  }
+  world.addEventListener('home-hero-change', showCameraName);
   function showVFX(): void {
     getWorld()?.configureVFX(visual);
     for (const control of vfxControls) {
@@ -38,7 +45,7 @@ export function setupVfxUI({ getWorld, onAirflowShown, reducedMotion, deviceSele
     }
     const dock = $('#showcase-camera-dock');
     const viewIndex = SHOWCASE_VIEWS.indexOf(visual.view);
-    $('#showcase-camera-name').textContent = t('vfx.view.' + visual.view);
+    showCameraName();
     dock.setAttribute('data-view', visual.view);
     $('#showcase-camera-dots').replaceChildren(...SHOWCASE_VIEWS.map((_view, i) => {
       const dot = document.createElement('i');
@@ -89,7 +96,7 @@ export function setupVfxUI({ getWorld, onAirflowShown, reducedMotion, deviceSele
     else applyControl(control);
   });
   function stepShowcaseView(delta: number): void {
-    visual = vfxSettings({ ...visual, view: stepView(visual.view, delta) });
+    visual = vfxSettings({ ...visual, view: stepView(visual.view, delta), homeHero: false });
     showVFX();
   }
   $('#showcase-camera-prev').addEventListener('click', () => stepShowcaseView(-1));
@@ -106,7 +113,7 @@ export function setupVfxUI({ getWorld, onAirflowShown, reducedMotion, deviceSele
     /** One-off language switch: the camera name and aero mode label. */
     relabel(): void {
       showAeroMode();
-      $('#showcase-camera-name').textContent = t('vfx.view.' + visual.view);
+      showCameraName();
     },
   };
 }

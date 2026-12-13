@@ -160,7 +160,7 @@ gameplayTest('earned ring rewards fill the nitro HUD, announce PERFECT LINE and 
     const observer = new MutationObserver(() => {
       if (meter.getAttribute('aria-valuenow') !== '0.5') return;
       const bar = meter.querySelector('.nitro-segment i');
-      window.halfCharge = { transform: bar.style.transform, refilling: meter.dataset.refilling, color: getComputedStyle(bar).backgroundColor };
+      window.halfCharge = { transform: bar.style.transform, refilling: meter.dataset.refilling, color: getComputedStyle(bar).backgroundImage };
       observer.disconnect();
     });
     observer.observe(meter, { attributes: true, attributeFilter: ['aria-valuenow'] });
@@ -200,12 +200,22 @@ gameplayTest('earned ring rewards fill the nitro HUD, announce PERFECT LINE and 
     return player.perfectLines;
   }, [RING_RADIUS, RING_NITRO.nitro, PERFECT_LINE_NITRO]);
   expect(perfectLines, 'The visible first ring group must produce a real PERFECT LINE').toBe(1);
-  expect(await page.evaluate(() => window.halfCharge)).toEqual({ transform: 'scaleX(0.5)', refilling: 'true', color: 'rgb(255, 124, 118)' });
+  const expectedGold = await page.evaluate(() => {
+    // Use the browser's gradient serialization, but independent of the meter's live token values.
+    const swatch = document.createElement('span');
+    swatch.hidden = true;
+    swatch.style.backgroundImage = 'linear-gradient(180deg, color-mix(in srgb, #ffe6a8, white 30%), #ffd166 55%, color-mix(in srgb, #ffd166, #ffe6a8 20%))';
+    document.body.append(swatch);
+    try { return getComputedStyle(swatch).backgroundImage; }
+    finally { swatch.remove(); }
+  });
+  expect(expectedGold).not.toBe('none');
+  expect(await page.evaluate(() => window.halfCharge)).toEqual({ transform: 'scaleX(0.5)', refilling: 'true', color: expectedGold });
   await expect(page.locator('#maneuver-report')).toBeVisible();
   await expect(page.locator('#nitro-status')).toHaveText('NITRO READY');
   await expect(page.locator('#nitro-meter')).toHaveAttribute('data-nitro-state', 'ready');
   await expect(page.locator('.nitro-segment.is-full')).toHaveCount(3);
-  await expect(page.locator('#nitro-meter')).toHaveCSS('animation-name', 'nitro-max');
+  await expect(page.locator('#nitro-meter')).toHaveCSS('animation-name', 'none');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('#nitro-meter')).toHaveCSS('animation-name', 'none');
   await page.emulateMedia({ reducedMotion: 'no-preference' });

@@ -1,0 +1,25 @@
+{
+  "reference": "Keel R-01",
+  "status": "modeling reference only, not a runtime model or production clearance sign-off",
+  "units": "m",
+  "axis": "Three.js/glTF: +Y up, -Z front; Blender position is [three.x, -three.z, three.y]",
+  "coordinates": {
+    "wheel_fl": [-1.05, 0.46, -1.35],
+    "wheel_fr": [1.05, 0.46, -1.35],
+    "wheel_rl": [-1.05, 0.46, 1.42],
+    "wheel_rr": [1.05, 0.46, 1.42],
+    "nozzle_rear_01": [-0.62, 0.64, 2.39],
+    "nozzle_rear_02": [-0.22, 0.64, 2.39],
+    "nozzle_rear_03": [0.22, 0.64, 2.39],
+    "nozzle_rear_04": [0.62, 0.64, 2.39],
+    "door_l_reference_pivot": [-1.098, 0.57, -0.894],
+    "door_r_reference_pivot": [1.098, 0.57, -0.894]
+  },
+  "lift_port_xz_in_runtime_order": [[-0.79, -1.30], [-0.79, 1.45], [0.79, -1.30], [0.79, 1.45]],
+  "rear_nozzle_direction": [0, 0, 1],
+  "lift_direction": [0, -1, 0],
+  "reference_doors": {"closed_deg": 0, "pictured_open_deg": 61, "moving": ["outer skin", "inner door card", "frameless side glass", "handles", "mirror"]},
+  "tires": {"unladen_radius": 0.44, "front_width": 0.282, "rear_width": 0.346},
+  "orthographic": {"horizontal_frame_m": 5.65, "image_width_px": 1376, "files": ["03-profile", "04-front", "05-rear", "06-top", "07-undertray"]},
+  "target_runtime_sources": ["src/aero-vfx.js", "src/lift-ports.js", "src/garage-model-rig.ts", "assets-src/cars/roadster2/door-fit.json"]
+}

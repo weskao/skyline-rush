@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRaceHud } from '../src/race-hud.ts';
 import { createModePanels } from '../src/race-hud-modes.ts';
 
+const nitroMeter = readFileSync(new URL('../src/race-nitro-meter.ts', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 const hud = readFileSync(new URL('../src/race-hud.ts', import.meta.url), 'utf8') + readFileSync(new URL('../src/race-hud-modes.ts', import.meta.url), 'utf8');
 
@@ -19,5 +20,5 @@ test('HUD updates never query the DOM or touch Vue reactivity per tick', () => {
   assert.doesNotMatch(hud, /from 'vue'/);
   assert.doesNotMatch(update.slice(0, update.indexOf('\n  return {')), /querySelector|getElementById|\$\(/);
   // The NITRO charge is observed for change: a per-frame rewrite of the same value reads as a new charge.
-  assert.match(hud, /if \(nitroMeter\.getAttribute\('aria-valuenow'\) !== charge\) nitroMeter\.setAttribute\('aria-valuenow', charge\)/);
+  assert.match(nitroMeter, /if \(nitroMeter\.getAttribute\('aria-valuenow'\) !== charge\) nitroMeter\.setAttribute\('aria-valuenow', charge\)/);
 });

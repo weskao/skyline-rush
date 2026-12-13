@@ -1,6 +1,7 @@
 import { test,expect } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 import { openWorldTour,homePreview,previewLandmark,airflowAngles,landmarkAt } from './helpers/showcase-world-tour.js';
+import { TOKYO_TOWER } from '../src/tokyo-layout.ts';
 
 // CI: one page boot per family of maps (about 11 s each on software WebGL) instead of one per map; every map keeps its own
 // test.step with the assertions it had as a test of its own. Values read by the old fresh-boot tests match the folded ones to
@@ -58,6 +59,11 @@ for(const [layout,viewport] of [['landscape',{width:640,height:360}],['portrait'
       } else {
         expect(landmark.minX, `${id} portrait left edge in frame`).toBeGreaterThan(-.98);
         expect(landmark.maxX, `${id} portrait right edge in frame`).toBeLessThan(.98);
+        if (id === 'tokyo') {
+          // The portrait mode card starts near NDC x=.07. The tower tapers around its centre.
+          expect((landmark.minX + landmark.maxX) / 2, 'Tokyo Tower spire left of the portrait mode preview').toBeLessThan(.06);
+          expect(landmark.maxY, 'Tokyo Tower spire below the portrait resource strip').toBeLessThan(.70);
+        }
       }
       expect(landmark.unobstructed,`${id} ${layout}: roadside props must not hide the landmark`).toBeGreaterThan(.6);
       await page.screenshot({path:info.outputPath(`world-tour-${id}-${layout}-landmark-showcase.png`)});
@@ -88,7 +94,8 @@ for (const id of MAPS) {
 // In-race approach: the chase camera keeps the signature landmark in view and
 // clear of roadside props on its kerb (the plaza), not just on the home screen.
 // Two pages: five maps in one outran the folded-test budget (about 150 CI seconds).
-const APPROACHES=[['taipei','office',[940,1060,1240]],['tokyo','tower',[6500,6570,6710]],
+const APPROACHES=[['taipei','office',[940,1060,1240]],
+  ['tokyo','tower',[TOKYO_TOWER.at-460,TOKYO_TOWER.at-380,TOKYO_TOWER.at-300]],
   ['alpine','mountain',[5575,5750]],['coastal','lighthouse',[1260,1380]],['cosmic','cosmic-gate',[3820,3920]]];
 for(const group of [APPROACHES.slice(0,2),APPROACHES.slice(2)]) {
   test(`racing toward the landmark keeps it in view and unobstructed: ${group.map(([id])=>id).join(', ')}`,async({page})=>{
@@ -106,12 +113,13 @@ for(const group of [APPROACHES.slice(0,2),APPROACHES.slice(2)]) {
   });
 }
 
-// The road ends at the arch, so rivals past it must leave instead of parking there.
-test('rivals that crossed the finish do not stay parked at the arch',async({page})=>{
+// Finished rivals park on the visible run-out and remain collision bodies.
+test('rivals that crossed the finish remain visible on the run-out',async({page})=>{
   await openWorldTour(page);
   for(const id of ['taipei','tokyo','alpine','coastal','cosmic','spiral']){
     const actors=await page.evaluate(id=>window.worldTourFinishProbe(id),id);
     expect(actors[0].visible,`${id} player`).toBe(true);
-    expect(actors.slice(1).filter(a=>a.visible).map(a=>a.name),`${id} rivals past the finish`).toEqual([]);
+    expect(actors.slice(1),`${id} rival fleet`).toHaveLength(7);
+    expect(actors.slice(1).every(a=>a.visible),`${id} rivals past the finish remain visible`).toBe(true);
   }
 });

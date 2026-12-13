@@ -1,3 +1,5 @@
+import { createWheelRimRenderer } from '#wheel-rim-renderer';
+import { addPlayerCarTrim } from './player-car-appearance.ts';
 // Player car GLBs dress the equipped car across the showroom and races. The pipeline probe is Garage-only.
 import type { Camera, Material, Mesh, MeshStandardMaterial, Object3D, Scene, Texture, WebGLRenderer } from 'three';
 import type { ModelCache, ModelHandle } from './asset-model-loader.ts';
@@ -5,7 +7,7 @@ import type { ModelQuality } from './model-manifest.ts';
 import { bindGarageRig, type GarageRig } from './garage-model-rig.ts';
 import { applyCarReflections } from './car-reflections.ts';
 import { CARS, equippedCarModel, garagePreviewModel } from './car-catalog.ts';
-import { REAR_PORTS } from './aero-vfx.js';
+import { REAR_PORTS, pivotOf } from './rear-ports.ts';
 import { fitToRoadsterSize } from './car-display-size.ts';
 
 const EQUIPPED_MODELS = new Set(Object.values(CARS).map(car => car.model));
@@ -40,13 +42,14 @@ export interface GarageModelDeps {
   compile(object: Object3D, scene: Scene): Promise<unknown>;
   /** QA state target, e.g. the canvas dataset: garageModel, garageModelInstances, garageModelWarmups. */
   dataset: Record<string, string | undefined>;
+  rims?: Pick<ReturnType<typeof createWheelRimRenderer>, 'frame' | 'clear' | 'prepare'>;
 }
 
 interface Dressing { instance: Object3D; rig: GarageRig; masks: Map<Object3D, number> }
 
-export function createGarageModel({ id, cache, compile, dataset }: GarageModelDeps) {
+export function createGarageModel({ id, cache, compile, dataset, rims }: GarageModelDeps) {
   let open = false, quality: ModelQuality | null = null, handle: ModelHandle | null = null;
-  let controller: AbortController | null = null, warmups = 0, status = 'off', held = false;
+  let controller: AbortController | null = null, warmups = 0, status = 'off', held = false, rimsHeld = false;
   const dressed = new Map<GarageModelHost, Dressing>();
   const pending = new Map<GarageModelHost, ModelHandle>();
   const failed = new WeakMap<GarageModelHost, ModelHandle>();
@@ -63,16 +66,18 @@ export function createGarageModel({ id, cache, compile, dataset }: GarageModelDe
     const rear = host.keep.getObjectByName('Rear ports');
     if (!rear) return;
     rear.position.set(0, 0, 0);
-    let node = instance?.getObjectByName('nozzle_rear_01');
+    const node = instance?.getObjectByName('nozzle_rear_01');
     if (!node) return;
-    for (; node && node !== instance; node = node.parent ?? undefined) rear.position.add(node.position); // unrotated, unscaled pivots
+    rear.position.fromArray(pivotOf(node, instance!)); // unrotated, unscaled pivots
     rear.position.multiply(instance!.scale); // the instance's display scale (car-display-size.ts) carries the nozzles outward
-    rear.position.x -= REAR_PORTS[0].position[0]; rear.position.y -= REAR_PORTS[0].position[1]; rear.position.z -= REAR_PORTS[0].position[2];
+    const [x, y, z] = REAR_PORTS[0]!.position as [number, number, number];
+    rear.position.x -= x; rear.position.y -= y; rear.position.z -= z;
   }
 
   function undress(host: GarageModelHost): void {
     const dressing = dressed.get(host);
     if (!dressing) return;
+    rims?.clear(host);
     moveRearPorts(host);
     delete host.car.userData.displayScale;
     host.fitAirflow?.();
@@ -86,7 +91,8 @@ export function createGarageModel({ id, cache, compile, dataset }: GarageModelDe
     pending.set(host, from);
     const instance = from.instance();
     instance.userData.garageModel = id;
-    if (dressesRaceCar(id)) fitToRoadsterSize(instance); // before the airflow fit and the rig, which measure the shown size
+    if (dressesRaceCar(id)) fitToRoadsterSize(instance); // use only the authored shell, not the decorative ribbons
+    addPlayerCarTrim(instance, id);
     const carMap = carMapOf(host.car); // without it the GLB mirrors the full scene HDRI: washed white in Coast rain
     const outdoor = host.name === 'home'; // the same car drives the Home showcase and every race
     const rig = bindGarageRig(host.car, instance, outdoor && !!carMap); // clone before adjusting the finish; pose only after compiling
@@ -109,6 +115,7 @@ export function createGarageModel({ id, cache, compile, dataset }: GarageModelDe
     if (handle !== from || !open || held || !wanted.has(host)) { rig.dispose(); return; } // closed, swapped, released or GO while compiling
     const old = dressed.get(host);
     const masks = old?.masks ?? new Map<Object3D, number>();
+    if (old) rims?.clear(host);
     old?.instance.removeFromParent();
     old?.rig.dispose();
     if (!masks.size) {
@@ -183,23 +190,31 @@ export function createGarageModel({ id, cache, compile, dataset }: GarageModelDe
 
   return {
     /** Per frame: cheap when nothing changed. `host` is the car currently shown (Home or Studio), or null. */
-    sync(nextOpen: boolean, nextQuality: ModelQuality, host: GarageModelHost | null, mode: DressMode = 'garage'): boolean {
+    sync(nextOpen: boolean, nextQuality: ModelQuality, host: GarageModelHost | null, mode: DressMode = 'garage', holdRims = mode === 'race'): boolean {
       if (!nextOpen) { if (open || status !== 'off') close(); return false; }
       if (!open) { open = true; status = 'loading'; report(); }
       held = mode === 'race';
+      rimsHeld = holdRims;
       if (nextQuality !== quality && !held) { quality = nextQuality; void request(nextQuality); } // a tier change waits for the race to stop
       if (host && mode !== 'garage' && wanted.size > (wanted.has(host) ? 1 : 0)) for (const other of wanted) if (other !== host) release(other);
-      if (host) wanted.add(host);
+      if (host && !wanted.has(host)) {
+        wanted.add(host);
+        if (!holdRims && mode !== 'garage' && host.name === 'home')
+          rims?.prepare(host, id, () => open && !rimsHeld && wanted.has(host));
+      }
       if (!host) return false;
       if (handle && !held && !controller && !dressed.has(host) && pending.get(host) !== handle && failed.get(host) !== handle) void dress(host, handle);
       // shortcut: world.js calls sync before posing the car, so the GLB trails the pose by one frame; add a post-pose hook if it shows.
-      dressed.get(host)?.rig.update();
+      const dressing = dressed.get(host);
+      dressing?.rig.update();
+      if (dressing) rims?.frame(host, dressing.instance, id, mode === 'garage', holdRims);
       return !held && (controller !== null || (handle !== null && pending.get(host) === handle));
     },
     /** After webglcontextrestored: rebuild the programs of every shown instance; nothing is re-fetched. */
     warmAgain(): Promise<unknown> {
       return Promise.all([...dressed].map(async ([host, { instance }]) => { await compile(instance, host.scene); warmups++; report(); }));
     },
+    instanceKey: (host: GarageModelHost): string | undefined => dressed.get(host)?.instance.uuid,
     release,
     dispose: close,
   };
@@ -226,12 +241,15 @@ export function createKtx2Provider(renderer: object, baseUrl: string, load: () =
 /** World wiring. Load the equipped car on demand. The explicit pipeline probe can take the Roadster's place in Garage QA. */
 export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick<WebGLRenderer, 'compileAsync'>, camera: Camera,
   search = location.search, baseUrl = import.meta.env.BASE_URL, carModel: () => string | null = equippedCarModel,
-  proceduralRoadster = !!import.meta.env?.DEV && import.meta.env.VITE_PROCEDURAL_ROADSTER === '1') {
+  proceduralRoadster = !!import.meta.env?.DEV && import.meta.env.VITE_PROCEDURAL_ROADSTER === '1',
+  injectedCache?: Pick<ModelCache, 'load'>) {
   const probe = garageModelId(search);
+  const compile: GarageModelDeps['compile'] = (object, scene) => renderer.compileAsync(object, camera, scene);
+  const rims = createWheelRimRenderer(baseUrl, compile, canvas.dataset);
   const loadKtx2 = createKtx2Provider(renderer, baseUrl);
   let cache: Promise<ModelCache> | undefined;
   let id: string | null = null, model: ReturnType<typeof createGarageModel> | null = null;
-  const modelCache: Pick<ModelCache, 'load'> = {
+  const modelCache: Pick<ModelCache, 'load'> = injectedCache ?? {
     async load(key, options) {
       cache ??= import('./asset-model-loader.ts').then(({ createModelCache }) =>
         createModelCache({ baseUrl, loadKtx2, retainReleasedModels: dressesRaceCar }));
@@ -239,12 +257,12 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
     },
   };
   function use(next: string | null): void {
+    rims.prime(next);
     model?.dispose(); // the cars are procedural again before another model dresses them
     id = next;
     model = next === null ? null : createGarageModel({
       id: next, dataset: canvas.dataset,
-      cache: modelCache,
-      compile: (object, scene) => renderer.compileAsync(object, camera, scene),
+      cache: modelCache, compile, rims,
     });
   }
   const restored = (): void => { void model?.warmAgain(); };
@@ -252,20 +270,28 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
   return {
     /** Per frame, before posing: dresses the car on screen. `studio` only while the Preview Studio camera is on;
      *  `showcase` only while the Coming Soon stage renders the Home preview; `home` is the Home/race player car. */
-    frame(quality: ModelQuality, phase: string, garageOpen: boolean, studio: GarageModelHost | null, showcase: GarageModelHost | null, home: GarageModelHost, startingFreeDrive = false): boolean {
-      const equipped = (garageOpen ? garagePreviewModel() : undefined) ?? carModel();
-      const wanted = equipped === CARS.roadster.model ? (proceduralRoadster ? null : probe ?? equipped) : equipped;
-      if (wanted !== id && (phase !== 'racing' || startingFreeDrive)) use(wanted); // never rebuild mid-race
+    frame(quality: ModelQuality, phase: string, garageOpen: boolean, studio: GarageModelHost | null, showcase: GarageModelHost | null, home: GarageModelHost, startingRace = false, opening = false): boolean {
+      const inGarage = garageOpen && phase === 'ready';
+      const held = phase === 'racing' && !startingRace;
+      const equipped = (inGarage && !opening ? garagePreviewModel() : undefined) ?? carModel();
+      const wanted = equipped === CARS.roadster.model ? (proceduralRoadster ? null : phase === 'ready' && probe ? probe : equipped) : equipped;
+      if (wanted !== id && !held) use(wanted); // never rebuild after a race frame has started
       if (!model || id === null) return false;
-      if (studio) return model.sync(true, quality, studio);
       const everywhere = dressesRaceCar(id);
-      const shown = showcase ?? (garageOpen || everywhere ? home : null);
-      return model.sync(garageOpen || everywhere, quality, shown, garageOpen ? 'garage' : phase === 'racing' ? 'race' : 'drive');
+      // Get the road player dressed while the real Studio shot runs. A Coming Soon Home
+      // keeps its fitted original host until the film returns; no temporary procedural swap.
+      if (opening && studio && showcase && everywhere) model.sync(true, quality, home, 'garage');
+      if (inGarage && studio) return model.sync(true, quality, studio);
+      const shown = (phase === 'ready' ? showcase : null) ?? (inGarage || everywhere ? home : null);
+      return model.sync(inGarage || everywhere, quality, shown, inGarage || opening ? 'garage' : held ? 'race' : 'drive',
+        held || phase === 'paused' || phase === 'finished');
     },
-    release: (host: GarageModelHost): void => model?.release(host),
+    instanceKey: (host: GarageModelHost): string | undefined => model?.instanceKey(host),
+    release(host: GarageModelHost): void { model?.release(host); rims.release(host); },
     dispose() {
       canvas.removeEventListener('webglcontextrestored', restored);
       model?.dispose();
+      rims.dispose();
       if (cache) void cache.then(loaded => loaded.dispose());
     },
   };

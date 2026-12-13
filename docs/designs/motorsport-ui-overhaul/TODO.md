@@ -2,6 +2,8 @@
 
 Base: develop `d0341e1d1035e2668dd8d638bb7c75105bf6850a` (2026-12-02). Implementation branch: `feature/ui-ux-motorsport-overhaul`.
 
+> Current storyboard repair checkpoint (2026-12-03): reviewed the local [high-fidelity deck](docs/designs/motorsport-ui-overhaul/visual-overhaul-preview.html) independently of the earlier provisional counts. Wide gallery production-browser runs confirmed 10 new native portrait WebPs, desktop/phone 3× density, hinge behavior and the original JPG fallback. Tall phone Mode maintains the native Start dock and a 44px Back control. The gallery now waits for its own Back entry to pop before reopening; the deterministic prior-build regression reproduced the stale history entry and the corrected browser run passed, including the full zh-TW desktop language-switch flow. Start's painted face darkens without changing its hit area. These are local checkpoints, not full visual or physical-device acceptance; exact revision CI and A/B evidence remain required.
+
 ## Source and provenance
 
 - Owner reference: https://chatgpt.com/share/6b0ef622-7b64-83ee-aac6-cecf21b14abd — direct retrieval failed. Exact contents, images and share-ID association remain unverified.
@@ -153,7 +155,7 @@ The earlier 00–07 checklist measures the incremental UX/performance work; it i
 - [x] **PROVISIONAL — RELEASE RECHECK (15-04).** Review all five primary surfaces plus pause/settings/history/Photo for consistency; capture navigation sequence and run focused regression and lifecycle soak. Capture sequence now covers Home, modes, tracks, Garage, Studio, racing, pause and results; existing settings/history/Photo tests retained. Human secondary-surface review and soak deferred.
 
 ### 16 — Visual proof, performance and release gate (P0)
-- [x] **PROVISIONAL — RELEASE RECHECK (16-01).** Capture exact before (5d2b1c3) and candidate after actual-game screenshots for five primary surfaces, desktop 1440x900, portrait 390x844 and landscape 844x390, both locales where text changes; add small/tablet/fold evidence. Record SHA, device, track, car, tier, DPR, state and camera; historical captures only context. Exact 5d2b1c3 vs candidate workflow records 48 surface snapshots per revision across three sizes and two locales plus camera/simulation/tier/DPR metadata. Actual workflow results and small/tablet/fold/physical evidence deferred.
+- [x] **PROVISIONAL — RELEASE RECHECK (16-01).** Capture exact before (5d2b1c3) and candidate after actual-game screenshots for five primary surfaces, desktop 1440x900, portrait 390x844 and landscape 844x390, both locales where text changes; add small/tablet/fold evidence. Record SHA, device, track, car, tier, DPR, state and camera; historical captures only context. The capture matrix targets 144 real screenshots per revision: six viewport sizes, both locales, and 12 surfaces including countdown, flight, ordinary finish and Settings. It uses exact 5d2b1c3 as the original comparison and af2f1808 as the pre-optimization revision. See [macOS reproduction](visual-evidence-reproduction.md). The expanded matrix, foldable hardware and visual acceptance remain unverified.
 - [x] **PROVISIONAL — RELEASE RECHECK (16-02).** Require at least two structural changes per primary surface (layout grouping/anchor, relative size, information order or action hierarchy), evidenced by screenshot plus geometry checks. Color/gradient-only change fails; owner reviews design and actual before/after before integration. Normalized comparator reports meaningful changed component geometry, flags fewer than two changed desktop boxes per primary surface, rejects unmatched scene metadata; owner must review structure and screenshots. Actual evidence and approval deferred.
 - [ ] **16-03.** Run full TDD/regression (module size, unit, typecheck, build, real Playwright incl. World Tour/cloud, exact HEAD full CI); three alternating matched A/B runs, 20-visit soak, no added draws for DOM-only redesign, no fidelity downgrade; record unavailable GPU/physical power as open.
 - [x] **PROVISIONAL — RELEASE RECHECK (16-04).** Complete physical iOS/Android and desktop review (thermal/power, browser chrome, rotation, touch), reconcile existing Stage 07 and release recheck register, and obtain explicit owner approval before merging or release. Physical-device, thermal/power, browser chrome/rotation and explicit owner approval remain release-only gates per owner request; no integration or release authorized.
@@ -184,6 +186,23 @@ Read the [Stage 00–17 completion and performance report](stage-17-performance.
 For each Stage 09–14 surface, compare the running game side by side with the corresponding concept (same orientation, state, viewport). Record visual differences in layout anchors, relative proportions, hierarchy, typography, color, component geometry, action placement and road/car clearance. Stage 08 establishes the design tokens; Stage 15 validates motion and UI consistency; Stage 16 records actual captures, remaining mismatches and owner sign-off. Any material deviation must have a documented reason (real existing gameplay, accessibility, safe areas, performance or supported device constraints); do not silently substitute a local recolor. Preserve real track names, current vehicles, existing supported modes, control semantics, live scores, real reward/access states and actual assets. Generated car/driver imagery, extra currency, gear indicators, fictional tracks and any unsupported upgrade/shop/season or reward UI are illustrative and must not introduce nonexistent functionality or misrepresent real data. Do not render full concept screens as clickable images or introduce extra 3D draw calls; implement actual components and keep TDD, exact-HEAD CI, physical-device and release gates. No existing checklist item is closed by importing artwork.
 
 ## Execution notes
+
+### 2026-12-03 — Exact-branch regression review
+
+- At `eebb834`, [full CI](https://github.com/weskao/skyline-rush/actions/runs/47036488999) had seven failing Playwright shards; unit, cloud save and both World Tour jobs passed. These results apply only to that commit.
+- Historical [visual evidence](https://github.com/weskao/skyline-rush/actions/runs/47036488882) passed the smaller three-viewport matrix. Reviewing its comparison sheets shows the testable layout changes and remaining differences from the concept (especially the portrait Start placement and landscape cockpit hierarchy). This does not validate the expanded matrix or establish a similarity score.
+- Historical [20-visit soak](https://github.com/weskao/skyline-rush/actions/runs/47036488930) passed at `eebb834` on software WebGL: one canvas, stable 500 geometries / 39 textures / 122 programs, no errors or idle pause submits, post-GC heap 36,988,908 → 37,068,208 bytes (+0.21%). It does not measure hardware GPU time or device energy.
+- Historical [Stage 17 A/B](https://github.com/weskao/skyline-rush/actions/runs/47036488937) failed before a matched comparison because the returning-player fixture left What's New unread. The fixture now uses the same read-through state on both revisions, then still clicks the real chooser. No performance improvement is claimed without three complete matched rounds.
+- `e1f8b64` completed the [visual A/B](https://github.com/weskao/skyline-rush/actions/runs/47096964926), [20-visit lifecycle soak](https://github.com/weskao/skyline-rush/actions/runs/47096964936), and [three-round A/B](https://github.com/weskao/skyline-rush/actions/runs/47096964859). The latter is software Chromium/SwiftShader evidence, not physical GPU data. Thirteen of 18 scene comparisons and four of six replays matched the terminal workload; timing for unmatched pairs is excluded. Each browser run had 62→49 startup requests and 7→0 paint-thumbnail requests. Median chooser settle was slower (1,915.7→3,366.4 ms), with all three rounds slower; isolate first-present/UI readiness versus animation/asset cost before claiming improvement. CPU submission results were mixed, GPU timer queries were unavailable, and no final-candidate gain is asserted.
+- The same commit's full CI finished with 13/16 browser shards green, unit, Cloud Save and both World Tour jobs green, and the quality gate red. Shards 1 and 13 failed portrait manual GAS geometry, and shard 11 timed out before the High-tier Neon traffic draw-count assertions. The portrait fixture explicitly disables automatic throttle for manual-control geometry; the High-tier traffic check uses the same software CI budget as the wet-road sibling with draw-count assertions intact. The portrait, narrow portrait, landscape and High Neon reruns passed locally. Fresh exact-candidate CI is still required.
+- Re-staging the same track no longer repeats ARIA selection writes. The two-card deterministic fixture observed four redundant mutation calls before the fix and zero afterwards; changing the staged/current card still writes the four actual state transitions. This is a DOM write count, not a measured frame-time improvement.
+- [First repair batch](https://github.com/weskao/skyline-rush/commit/e1f8b644137d66d9e0dcfc6a4706f070f659edc5) builds and type-checks locally. The five focused Garage regressions and desktop presentation passed. [Full CI](https://github.com/weskao/skyline-rush/actions/runs/47096965281) and [Stage 17 A/B](https://github.com/weskao/skyline-rush/actions/runs/47096964859) are separate gates, not implied by local evidence.
+- Garage portrait changed from 305.75 to 379.39 CSS px of live Studio preview at 390×844 in Chromium software WebGL, with one canvas and both complete real car cards visible. This is a geometry measurement, not a hardware 3D or battery measurement.
+- Mobile outcome coverage exercises actual Pause/Continue, victory, Retry and ordinary finish on Coast. Victory and ordinary completion use distinct timing-strip accents and truthful existing data; the race can still be retried and a prior unlock is not revoked.
+- Local unit suite completed with 4,242 passes, four skips and no failures during the layout pass. The focused real Chromium tests passed for 390×844 Home mode disclosure and visual/keyboard order, desktop briefing controls, 390×844 and 844×390 cockpit placement, AUTO NITRO visual overflow, and the localized staged-track brief. All 12 real surfaces were captured at 390×844 EN, 320×568 EN, 844×390 zh-TW and 820×1180 zh-TW in reduced-DPR software smoke tests, each with verified first-place victory and eighth-place retry. The FFmpeg assembly produced all 12 smoke-test sheets. Smoke captures and green local units do not close 16-03 or 17-14; use exact-candidate workflows and the release register.
+- The CI fixes were pushed independently as [`d1a861d`](https://github.com/weskao/skyline-rush/commit/d1a861d3ac2d87bf444bd1e50cd678d0dbe62137). Its [full CI](https://github.com/weskao/skyline-rush/actions/runs/47113678082) passed 16/16 browser jobs and the aggregate gate; the targeted High Neon case passed on the first attempt. A separate 390×844 Home mode preview check passed on retry. The rest of the UI work was not included in that commit and requires its own exact-SHA run.
+- [Gallery comparison review](gallery-comparison-review.md) records all nine concept-to-game comparisons and differences. The mode-card regression observed the old 44px inline UI before the redesign. Real-game screenshots now distinguish the GO cue from the unobstructed race HUD.
+
 
 Local Chromium acceptance follow-up (2026-12-02): RED 0/4 on the mounted chooser and Studio browser cases before the fixes. Forced colors now paint an opaque system Canvas behind the chooser, verified at 1440×900, 390×844 and 844×390. Studio reads the previous category before Vue updates the pressed button. Reselecting Paints preserves its manual angle and switching to Effects selects the rear preset. The charge-color test now waits for the existing color transitions while preserving its animation assertions. Focused GREEN 5/5. At 320×568 the mounted compact cards clipped titles and let status text intersect independent actions. After waiting for the actual chooser animation, the geometry test remained RED. Intrinsic row sizing now lets both text rows grow above the controls. GREEN 7/7 in the focused Chromium run, including both locales at five viewport sizes and the existing 44px action geometry. Physical-device and full-regression CI acceptance remain open.
 
@@ -249,3 +268,344 @@ Design target: generated mobile/desktop boards, rather than a new color-only ski
 ### 2026-12-03 — Final structural dock and release evidence plumbing
 
 Desktop fixed horizontal action dock, scrollable independent briefing, existing mobile car clearance cap restored, Garage retains its distinct static highlight, removed version sheen on all surfaces. Local Chromium representative fixture (not full game) RED 9/15 -> GREEN 15/15 at 1280x900, 1440x900, 1920x975; real tests now require independent fixed dock and same-row controls. Updated stale animation expectations intentionally: preserve NEW/readability, action clickability and reduced motion, do not require infinite decoration. Geometry comparator contract isolated V8 comparison against naive empty-diff adapter 3/6 -> 6/6. Added exact-revision screenshot workflow using existing dev test fixture; captures real scenes, metadata and normalized boxes, no runtime QA hook or dependency; comparator does not certify 100% art fidelity or matched camera/power. Workflow has not yet run. CPU-software screenshots use same tier and DPR on both revisions. Lifecycle/A-B workflows now trigger on the shared stylesheet changes. Four legacy Stage 07 automated/measurement gates and 16-03 remain genuinely open; 14 checklist entries are provisionally checked only as owner-authorized deferred acceptance, not passed. Ruling: desktop dock uses left anchor and fixed width to preserve existing camera and same-row navigation; portrait dock retains prior safe-area cap instead of extending over car. No changes to physics, rendering quality or gameplay rules. Full local pnpm unavailable; latest prior CI run cancelled, no observed failing job. Real screenshot fidelity, full TDD audit, exact-head CI, resource/draw-call timing and physical devices remain unverified. No merge/release.
+
+
+## Stage 18 — Color artwork and icon replacement
+
+Owner follow-up 2026-12-05: [main visual gallery — all 17 boards and 101 icons embedded](visual-overhaul-preview.html#color-followup), [standalone gallery](color-followup-artwork.html), [118-entry source manifest](color-followup-manifest.json), [implementation evidence and scope](color-followup-implementation.md), [existing raster control art](motorsport-raster-controls.html). At source checkpoint `b7bf49ffb416af54cfe1bd92733a4d0717a1fe80`, every manifest path and Git blob SHA matched the tree (17 boards + 101 independent WebP icons); 35 same-directory runtime WebP files also exist, not necessarily derived from these candidate files. Document-only inventory check, not real-game acceptance. No prior checklist state or release gate changed.
+
+### Artwork and reference targets (all committed, not a completion claim)
+
+- [車庫、分類與車輛檢視](concept-art/color-followup/garage-overhaul.webp) — 1448×1086; [main preview](visual-overhaul-preview.html#color-board-garage-overhaul).
+- [遊戲設定與各分頁](concept-art/color-followup/settings-overhaul.webp) — 1448×1086; [main preview](visual-overhaul-preview.html#color-board-settings-overhaul).
+- [進度、詳情及通用 Dialog](concept-art/color-followup/dialog-progress-overhaul.webp) — 1448×1086; [main preview](visual-overhaul-preview.html#color-board-dialog-progress-overhaul).
+- [結算與獎勵詳情](concept-art/color-followup/results-overhaul.webp) — 1448×1086; [main preview](visual-overhaul-preview.html#color-board-results-overhaul).
+- [賽道與玩法 · Desktop／Mobile](concept-art/color-followup/track-mode-overhaul.webp) — 1448×1086; [main preview](visual-overhaul-preview.html#color-board-track-mode-overhaul).
+- [比賽 HUD · Desktop](concept-art/color-followup/race-hud-desktop.webp) — 1672×941; [main preview](visual-overhaul-preview.html#color-board-race-hud-desktop).
+- [比賽 HUD · Mobile Portrait](concept-art/color-followup/race-hud-portrait.webp) — 941×1672; [main preview](visual-overhaul-preview.html#color-board-race-hud-portrait).
+- [比賽 HUD · Mobile Landscape](concept-art/color-followup/race-hud-landscape.webp) — 1844×853; [main preview](visual-overhaul-preview.html#color-board-race-hud-landscape).
+- [比賽 HUD · 整體構圖](concept-art/color-followup/race-hud-overhaul.webp) — 1448×1086; [main preview](visual-overhaul-preview.html#color-board-race-hud-overhaul).
+- [全 App 統一風格 · A](concept-art/color-followup/all-surfaces-color.webp) — 1672×941; [main preview](visual-overhaul-preview.html#color-board-all-surfaces-color).
+- [全 App 統一風格 · B](concept-art/color-followup/all-surfaces-color-02.webp) — 1672×941; [main preview](visual-overhaul-preview.html#color-board-all-surfaces-color-02).
+- [原始彩色圖示設計](concept-art/color-followup/icon-system-original.webp) — 1448×1086; [main preview](visual-overhaul-preview.html#color-board-icon-system-original).
+- [彩色圖示總覽](concept-art/color-followup/atlas-main.webp) — 1536×1024; [main preview](visual-overhaul-preview.html#color-board-atlas-main).
+- [玻璃金屬圖示系統](concept-art/color-followup/atlas-glass.webp) — 1536×1024; [main preview](visual-overhaul-preview.html#color-board-atlas-glass).
+- [HUD／操作圖示總覽](concept-art/color-followup/atlas-controls.webp) — 1672×941; [main preview](visual-overhaul-preview.html#color-board-atlas-controls).
+- [車輛及通用操作圖示](concept-art/color-followup/atlas-vehicle.webp) — 1774×887; [main preview](visual-overhaul-preview.html#color-board-atlas-vehicle).
+- [高彩度圖示總覽](concept-art/color-followup/atlas-vivid.webp) — 1536×1024; [main preview](visual-overhaul-preview.html#color-board-atlas-vivid).
+
+### Screen implementation and acceptance
+
+- [ ] **18-01 — Visual reference review and consistent style.** Compare all 17 boards and actual source in Desktop / portrait / landscape. Use the dark blue metal, cyan glass, orange/gold primary and semantic secondary colors; no monochrome SVG as newly designed icon. Preserve existing approved assets; explicitly reject misleading concept elements.
+- [x] **18-02 — Garage all six tabs, details and studio.** Cars, Paints, Effects (all actual categories), Missions, Store, Collection; selected/equipped/locked/trial/coming-soon, expand/collapse art and details, preview/equip/claim/redeem/retry/empty. Inspect camera/pose/wing/lighting/zoom; preserve demo-only commerce, real unlock and ledger. Verify on both cars and all orientations. Evidence: [garage-redesign.md](garage-redesign.md) (before/after per tab and viewport, discrepancy table), guard `tests/garage-interaction-feedback-browser.spec.js`.
+- [ ] **18-02a — Garage landscape follow-up.** At 844×390 the Effects trial notice and intro push the category chips below the fold (needs owner copy sign-off to collapse), and the board's vertical landscape tab rail is not adopted. See rows 10–11 of the discrepancy table in [garage-redesign.md](garage-redesign.md).
+- [ ] **18-03 — Settings and shared dialogs.** Driving (touch, keyboard, tilt, remap, edit/reset), Display/HUD and all existing fine-tuning, Audio, Language; immediate application; settings gear and category icons. Progress all four tabs incl expanded records, daily, medals, cloud; guide/update/confirm/error/pending/success/acquisition; native focus, Escape, safe cancel and no duplicate transaction. Review all real controls.
+- [ ] **18-04 — Results and details.** Actual race outcomes and mode-specific metrics, retry, next where supported, track/mode navigation, trial reward receipt/details expand and collapse, mission progress if present, signed-out/in cloud; portrait sticky action area, landscape independent scroll; no fake medals/rewards.
+- [x] **18-05 — Race HUD, spacing and controls.** Desktop and touch portrait/landscape, rank/timer/map, speed, altitude, shared energy, Nitro, BOOST/FLY, protection/feedback, editor/custom controls, Hybrid/Competitive, all actual phases. Keep road/car clearance, no new per-frame DOM calculation/renderer, existing controls and pointer capture. Evidence: `board-parity-18-05.md` (11 discrepancies: 3 fixed with guards in `tests/race-hud-board-parity-browser.spec.js` and `tests/race-feedback-placement.test.js`, 8 intentional or deferred with reasons); `pnpm test` 4903/4907 pass, module-size, typecheck, build, 62 HUD Playwright tests green (LOCAL-CHROME software WebGL). Physical-phone and iOS WebKit not run.
+- [ ] **18-06 — Full-screen track and game-mode workspace: design, then implement.** Use full app-viewport screen (not browser Fullscreen API or forced orientation) for substantial browsing/configuration where it improves the current flow. Reference GT7 World Circuits, Forza Free Play, F1 25 event setup and Asphalt Legends Unite; compare existing dialog/inline layout vs full screen on 1440×900, 390×844, 844×390, short/fold. Desktop/landscape two-pane preview and selection, portrait list and sticky confirmation. Keep existing draft/applied state, disabled/access/download/required-update, true map and route metadata, exact 12 supported mode icons/rules, Back/Escape/browser history/focus return, open from Home and results, no background input, no scene/resource duplication. Use compact dialogs only for secondary blocking confirmations/errors. Draw full-screen reference boards before runtime change, add failing actual browser tests, then implement without changing gameplay. Preserve approved desktop posters/mobile panoramas. Do not mark complete until matched actual screenshot review.
+- [ ] **18-07 — Icon replacement implementation.** Audit all 101 candidate rows below and existing runtime 35 files and every existing SVG/text icon consumer (including settings button, src/icons.ts, MotorsportArtIcon, HUD, Garage, cloud, mode, history, confirm, Photo and fallback). Map aliases play/resume/start, reset/restart, done/check, wheel/driving only when action semantics match; no invented action or currency. Existing 59 archive art and existing 32+ runtime artwork preserve original source; promote reviewed raster only, with BASE_URL, explicit dimensions, 3× derivative provenance, transparent edges, no baked text, 44px target, localized label, text fallback for forced colors/load failure, no new SVG icon design. Keep existing functional map/gauge paths and native controls.
+- [ ] **18-08 — Validation and release.** Run exact source TDD, module-size, typecheck, build, make verify and exact-HEAD CI; desktop/mobile touch/keyboard, zh-TW/en, 320×568, 390×844, 844×390, short landscape, tablet/fold, safe areas, reduced motion/forced colors, asset decode and missing-image recovery; actual UI comparison, matched performance/lifecycle and physical acceptance. No claim of runtime completion based on documentation.
+
+### Complete 101-icon replacement inventory
+
+Checked entries here record a final asset disposition (applied derivative, retained
+approved artwork, or not applicable), not 101 replacements. The rationale, exact
+consumer and source bytes are in the [runtime audit](icon-runtime-audit.md).
+An unchecked candidate still needs an actual UI trial or an explicit retain decision.
+
+### 導覽、賽道與模式
+
+Source owners / review entry points: App.vue / TrackChooser.vue / HomeModePreview.vue / RaceModeGlyph.vue. All entries are review and replacement decisions, not evidence of completed runtime integration. A matching runtime filename means a candidate comparison exists; preserve approved art until review.
+
+- [x] **home** — [GPT WebP](color-icon-art/home@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留／不套用。
+- [x] **garage** — [GPT WebP](color-icon-art/garage@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **race** — [GPT WebP](color-icon-art/race@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **track** — [GPT WebP](color-icon-art/track@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留既有：賽道入口已有路線、照片與方向提示；不再加一層通用圖。
+- [x] **mode** — [GPT WebP](color-icon-art/mode@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖：每種模式使用自己的圖，不加可能誤認為選中模式的通用頭盔。
+- [x] **classic** — [GPT WebP](color-icon-art/classic@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **challenge** — [GPT WebP](color-icon-art/challenge@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **free-drive** — [GPT WebP](color-icon-art/free-drive@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **time-trial** — [GPT WebP](color-icon-art/time-trial@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **practice** — [GPT WebP](color-icon-art/practice@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **event** — [GPT WebP](color-icon-art/event@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **location** — [GPT WebP](color-icon-art/location@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **weather** — [GPT WebP](color-icon-art/weather@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **filter** — [GPT WebP](color-icon-art/filter@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用：目前直接以清楚的有字環境按鈕選取，不是漏斗選單。
+- [x] **sort** — [GPT WebP](color-icon-art/sort@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **download** — [GPT WebP](color-icon-art/download@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/download@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **start** — [GPT WebP](color-icon-art/start@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+
+### 車庫、外觀與攝影棚
+
+Source owners / review entry points: GaragePanel.vue / GarageCarPicker.vue / GarageSkinCatalog.vue / GaragePaintPreview.vue / GarageMissionBoard.vue / Wave3DemoStore.vue / Wave3DemoCollection.vue / PhotoStudio.vue. All entries are review and replacement decisions, not evidence of completed runtime integration. A matching runtime filename means a candidate comparison exists; preserve approved art until review.
+
+- [x] **cars** — [GPT WebP](color-icon-art/cars@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/cars@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **paints** — [GPT WebP](color-icon-art/paints@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/paints@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **effects** — [GPT WebP](color-icon-art/effects@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/effects@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **missions** — [GPT WebP](color-icon-art/missions@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/missions@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **store** — [GPT WebP](color-icon-art/store@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/store@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **collection** — [GPT WebP](color-icon-art/collection@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/collection@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **inspect** — [GPT WebP](color-icon-art/inspect@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/inspect@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **ground** — [GPT WebP](color-icon-art/ground@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **wing** — [GPT WebP](color-icon-art/wing@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **lighting** — [GPT WebP](color-icon-art/lighting@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **orbit** — [GPT WebP](color-icon-art/orbit@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **zoom-in** — [GPT WebP](color-icon-art/zoom-in@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **zoom-out** — [GPT WebP](color-icon-art/zoom-out@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **vehicle** — [GPT WebP](color-icon-art/vehicle@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **parts** — [GPT WebP](color-icon-art/parts@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+
+### 設定與輸入
+
+Source owners / review entry points: SettingsPanel.vue / ControlsPanel.vue / HudSettings.vue / App.vue. All entries are review and replacement decisions, not evidence of completed runtime integration. A matching runtime filename means a candidate comparison exists; preserve approved art until review.
+
+- [x] **settings** — [GPT WebP](color-icon-art/settings@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/settings@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 已套用衍生。
+- [x] **driving** — [GPT WebP](color-icon-art/driving@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/driving@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 已套用衍生。
+- [x] **display** — [GPT WebP](color-icon-art/display@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/display@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 已套用衍生。
+- [x] **audio** — [GPT WebP](color-icon-art/audio@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/audio@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 已套用衍生。
+- [x] **language** — [GPT WebP](color-icon-art/language@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/language@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 已套用衍生。
+- [x] **controls-guide** — [GPT WebP](color-icon-art/controls-guide@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **guide** — [GPT WebP](color-icon-art/guide@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用：原稿左右裁切且已有底板，保留原有帶文字入口。
+- [x] **touch-layout** — [GPT WebP](color-icon-art/touch-layout@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 已套用原生 3× 衍生圖：桌面及手機實測，失敗／強制色彩保留文字。
+- [x] **touch** — [GPT WebP](color-icon-art/touch@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **slider** — [GPT WebP](color-icon-art/slider@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **toggle** — [GPT WebP](color-icon-art/toggle@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **edit** — [GPT WebP](color-icon-art/edit@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+
+### 比賽 HUD 與快捷操作
+
+Source owners / review entry points: App.vue / RaceSpeedometer.vue / RaceOverlay.vue / icons.ts. All entries are review and replacement decisions, not evidence of completed runtime integration. A matching runtime filename means a candidate comparison exists; preserve approved art until review.
+
+- [x] **airflow** — [GPT WebP](color-icon-art/airflow@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/airflow@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 已套用衍生。
+- [x] **airflow-off** — [GPT WebP](color-icon-art/airflow-off@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **boost-state** — [GPT WebP](color-icon-art/boost-state@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **boost** — [GPT WebP](color-icon-art/boost@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/boost@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **brake** — [GPT WebP](color-icon-art/brake@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留功能圖。
+- [x] **camera** — [GPT WebP](color-icon-art/camera@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/camera@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **clock** — [GPT WebP](color-icon-art/clock@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **energy** — [GPT WebP](color-icon-art/energy@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **fly-state** — [GPT WebP](color-icon-art/fly-state@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **fly** — [GPT WebP](color-icon-art/fly@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/fly@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **lap** — [GPT WebP](color-icon-art/lap@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **minimap** — [GPT WebP](color-icon-art/minimap@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留功能圖。
+- [x] **network** — [GPT WebP](color-icon-art/network@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **nitro-charge** — [GPT WebP](color-icon-art/nitro-charge@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **nitro** — [GPT WebP](color-icon-art/nitro@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/nitro@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **pause** — [GPT WebP](color-icon-art/pause@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/pause@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **rank** — [GPT WebP](color-icon-art/rank@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **restart** — [GPT WebP](color-icon-art/restart@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留別名。
+- [x] **resume** — [GPT WebP](color-icon-art/resume@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留別名。
+- [x] **shield** — [GPT WebP](color-icon-art/shield@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/shield@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **speed** — [GPT WebP](color-icon-art/speed@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+
+### 結算、進度與獎勵
+
+Source owners / review entry points: RaceOverlay.vue / HistoryPanel.vue / AcquisitionReveal.vue / GarageMissionBoard.vue. All entries are review and replacement decisions, not evidence of completed runtime integration. A matching runtime filename means a candidate comparison exists; preserve approved art until review.
+
+- [x] **bronze-trophy** — [GPT WebP](color-icon-art/bronze-trophy@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **silver-trophy** — [GPT WebP](color-icon-art/silver-trophy@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **gold-trophy** — [GPT WebP](color-icon-art/gold-trophy@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **trophy** — [GPT WebP](color-icon-art/trophy@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/trophy@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **medal** — [GPT WebP](color-icon-art/medal@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/medal@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **stars** — [GPT WebP](color-icon-art/stars@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **score** — [GPT WebP](color-icon-art/score@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **result** — [GPT WebP](color-icon-art/result@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **retry** — [GPT WebP](color-icon-art/retry@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/retry@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **details** — [GPT WebP](color-icon-art/details@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留既有：收合資訊沿用有文字的標籤和箭頭，不用另一輔助圖重複提示。
+- [x] **history** — [GPT WebP](color-icon-art/history@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/history@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **daily** — [GPT WebP](color-icon-art/daily@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/daily@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **leaderboard** — [GPT WebP](color-icon-art/leaderboard@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **progress** — [GPT WebP](color-icon-art/progress@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **demo-reward** — [GPT WebP](color-icon-art/demo-reward@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **coin** — [GPT WebP](color-icon-art/coin@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **diamond** — [GPT WebP](color-icon-art/diamond@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+- [x] **gift** — [GPT WebP](color-icon-art/gift@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留專用圖。
+
+### 帳號、雲端與通用 Dialog
+
+Source owners / review entry points: CloudSavePanel.vue / ConfirmDialog.vue / shared dialog components / MotorsportArtIcon.vue. All entries are review and replacement decisions, not evidence of completed runtime integration. A matching runtime filename means a candidate comparison exists; preserve approved art until review.
+
+- [x] **account** — [GPT WebP](color-icon-art/account@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **cloud** — [GPT WebP](color-icon-art/cloud@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/cloud@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **sync** — [GPT WebP](color-icon-art/sync@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 已套用原生 3× 衍生圖：同步與重試實測，失敗／強制色彩保留文字。
+- [x] **upload** — [GPT WebP](color-icon-art/upload@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/upload@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 已套用衍生。
+- [x] **delete** — [GPT WebP](color-icon-art/delete@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留既有：原稿的冷青色外環和危險操作暖色語意相衝，保留警示與兩步確認。
+- [x] **back** — [GPT WebP](color-icon-art/back@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/back@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **cancel** — [GPT WebP](color-icon-art/cancel@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **check** — [GPT WebP](color-icon-art/check@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留別名。
+- [x] **chevron-down** — [GPT WebP](color-icon-art/chevron-down@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留功能圖。
+- [x] **close** — [GPT WebP](color-icon-art/close@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/close@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 保留既有。
+- [x] **error** — [GPT WebP](color-icon-art/error@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **exit** — [GPT WebP](color-icon-art/exit@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **info** — [GPT WebP](color-icon-art/info@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/info@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 已套用衍生。
+- [x] **lock** — [GPT WebP](color-icon-art/lock@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留功能圖。
+- [x] **new** — [GPT WebP](color-icon-art/new@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 不套用。
+- [x] **next** — [GPT WebP](color-icon-art/next@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留功能圖。
+- [x] **previous** — [GPT WebP](color-icon-art/previous@3x.webp). Audit exact existing consumer; if supported, use the candidate or approved derivative, otherwise document not applicable. **已稽核：** 保留功能圖。
+- [x] **warning** — [GPT WebP](color-icon-art/warning@3x.webp). Compare [existing same-name runtime WebP](../../../public/feature-assets/motorsport-icons/warning@3x.webp); verify visual match, source lineage and all consumers before retaining or replacing. **已稽核：** 已套用衍生。
+
+### Existing runtime raster inventory (do not replace blindly)
+
+- [airflow](../../../public/feature-assets/motorsport-icons/airflow@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [audio](../../../public/feature-assets/motorsport-icons/audio@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [back](../../../public/feature-assets/motorsport-icons/back@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [boost](../../../public/feature-assets/motorsport-icons/boost@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [camera](../../../public/feature-assets/motorsport-icons/camera@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [cars](../../../public/feature-assets/motorsport-icons/cars@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [close](../../../public/feature-assets/motorsport-icons/close@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [cloud](../../../public/feature-assets/motorsport-icons/cloud@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [collection](../../../public/feature-assets/motorsport-icons/collection@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [daily](../../../public/feature-assets/motorsport-icons/daily@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [display](../../../public/feature-assets/motorsport-icons/display@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [done](../../../public/feature-assets/motorsport-icons/done@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [download](../../../public/feature-assets/motorsport-icons/download@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [driving](../../../public/feature-assets/motorsport-icons/driving@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [effects](../../../public/feature-assets/motorsport-icons/effects@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [fly](../../../public/feature-assets/motorsport-icons/fly@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [history](../../../public/feature-assets/motorsport-icons/history@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [info](../../../public/feature-assets/motorsport-icons/info@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [inspect](../../../public/feature-assets/motorsport-icons/inspect@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [language](../../../public/feature-assets/motorsport-icons/language@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [medal](../../../public/feature-assets/motorsport-icons/medal@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [missions](../../../public/feature-assets/motorsport-icons/missions@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [nitro](../../../public/feature-assets/motorsport-icons/nitro@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [paints](../../../public/feature-assets/motorsport-icons/paints@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [pause](../../../public/feature-assets/motorsport-icons/pause@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [play](../../../public/feature-assets/motorsport-icons/play@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [reset](../../../public/feature-assets/motorsport-icons/reset@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [retry](../../../public/feature-assets/motorsport-icons/retry@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [settings](../../../public/feature-assets/motorsport-icons/settings@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [shield](../../../public/feature-assets/motorsport-icons/shield@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [store](../../../public/feature-assets/motorsport-icons/store@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [trophy](../../../public/feature-assets/motorsport-icons/trophy@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [upload](../../../public/feature-assets/motorsport-icons/upload@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [warning](../../../public/feature-assets/motorsport-icons/warning@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+- [wheel](../../../public/feature-assets/motorsport-icons/wheel@3x.webp) — existing runtime file; audit current mounting, size and fallback before replacement.
+
+### Design sources for fullscreen decision
+
+- [Gran Turismo 7: World Circuits](https://www.gran-turismo.com/us/gt7/manual/worldcircuit/01): location → circuit → event screens with track and activity details; [Event Directory](https://www.gran-turismo.com/us/gt7/manual/worldcircuit/10) also supports event-first navigation.
+- [Forza Motorsport Quick Start Guide](https://support.forza.net/hc/en-us/articles/21424324412051-Forza-Motorsport-Quick-Start-Guide): Free Play configures mode, track, race length and rules in one race setup flow.
+- [EA SPORTS F1 25 setup guide](https://help.ea.com/en/articles/f1/f1-25/car-setups-guide/): mode → event → pre-race setup; expose only supported settings.
+- [Gameloft Asphalt Legends Unite launch](https://www.gameloft.com/newsroom/asphalt-legends-unite-launch): track and mode parameters in private lobby; cross-platform navigation/accessibility improvements. These sources support workflow hierarchy, not a claim that every game uses identical full-screen geometry.
+
+### Speedometer · one face across sprint states (2026-12-05)
+
+- [x] Compare the two owner-supplied gameplay crops. Keep the taller finished housing, centered italic reading and stacked KM/H instead of switching profiles on charge.
+- [x] Reproduce the jump in a live Classic race: BOOST shrank the desktop gauge from 254.16px to 240px, moved the digits/unit and hid the reference rim.
+- [x] Keep the shared responsive face and live marks active across BOOST, NITRO and combined. Only the existing sprint palette and caption change; no new draw calls, runtime work or assets.
+- [ ] Complete exact-revision CI and device acceptance. The new browser regression exercises the actual sprint ladder with desktop, phone portrait/landscape, tablet and an emulated hinge.
+
+### 2026-12-06 — Scoped visual acceptance
+
+- [x] Review and record only the owner-approved structural bounds. [Scope, screenshots and independent replay](reviewed-visual-preservation.md). No change to concept art, original comparator, or tolerance.
+- [x] Confirm hosted visual and standard CI on the scoped refresh revision `f5f7555`: [144 candidate screenshots, no missing scenes, zero structural flags in both comparisons, and 43 compact/fold/interaction checks](https://github.com/weskao/skyline-rush/actions/runs/47671665786); [standard CI](https://github.com/weskao/skyline-rush/actions/runs/47671665766). This is acceptance of this branch UI/UX batch, not physical-device or release approval.
+
+### 2026-12-06 — Selected track panorama
+
+- [x] Give an explicitly selected desktop Atlas card a bounded horizontal reveal and keep the preview centered where the scrollbar allows. Use a pull-back on compact touch layouts. Keep preview separate from confirmation and the existing selection sound; no sweep or extra audio.
+- [x] Add a replayable artwork mockup to [the visual storyboard](visual-overhaul-preview.html) and reference the design rationale in [track-panorama-motion.md](track-panorama-motion.md).
+
+### 2026-12-10 — 車庫徽章與已裝備辨識
+
+- [x] 用 GPT ImageGen 重畫 11 款徽章／稀有度，保留 3× 透明 PNG 原稿，透過 Polytool 轉成 216 × 216 WebP 並沿用既有圖庫配置。
+- [x] 圖庫進入時播放一次微幅粒子動效，遵循特效、舒適模式、低畫質、減少動態與強制色彩設定。
+- [x] 將特效卡片的已裝備樣式改成有勾選符號的非互動狀態；免費試用保留按鈕外觀。
+- [ ] GitHub 完整驗收與實機測試。
+
+### 2026-12-06 — Garage badge and rarity redraw
+
+- [x] Redraw all 11 named status and rarity icons as native 216×216 transparent WebP, preserving the original labels, display-only purpose and color roles. Include the artwork in [the storyboard](visual-overhaul-preview.html#garage-badge-redraw).
+- [x] 依左圖重繪 11 款原造型，保留右圖的圓滑亮面質感；透明 3× WebP 已套用至車庫與設計預覽，維持無逐格底板。
+- [x] Apply an individual, one-shot in-view motion tune to each icon, retaining image fallback and suppressing motion in reduced-motion, Comfort, low/off graphics and forced colors.
+
+### 2026-12-06 — Atlas selection and navigation follow-up
+
+- [x] Center the selected check in a corner shoulder that joins the rim; keep it decorative and contrast-safe.
+- [x] Give explicit selections a short settings-aware rim response, synchronize lateral expansion and centering, and keep keyboard focus distinct from selection.
+- [x] Fade non-wrapping browse arrows at the actual endpoints, preserving focus and direct scrolling; document the common rule in [CLAUDE.md](../../../CLAUDE.md#scroll-continuation).
+
+### 2026-12-06 — Home control materials
+
+- [x] Remove the extra luminous layer from the tall phone's Mode card without changing the original flag artwork or action.
+- [x] Add small, symmetric label insets in the shared camera stepper, retaining the 44px arrows.
+- [x] Harmonize Home selector, shortcut and Daily control materials across layouts; retain orange Start as the only dominant CTA and preserve existing focus semantics.
+
+### 2026-12-06 — In-game Settings dialog sizing
+
+- [x] Size the dialog to the usable pane, with safe-area insets, an independently scrolling content region and persistently accessible close and done controls. Verify narrow portrait, short and notched landscape, desktop, tablet, and both simulated fold directions.
+
+### 2026-12-06 — Shared live speedometer face
+
+- [x] Use the existing shared speedometer element for the common cyan-to-amber face, dark housing and centered italic readout across racing and tutorial variants. Keep the viewport-specific dock and separate HUD controls.
+- [x] Keep real speed, 24 active segments, one driven needle and the actual BOOST/NITRO/effects logic. Verify the common face and touch clearance across desktop and mobile, including a simulated fold.
+
+
+## 18-02b — Garage / Trial Shop 品牌保留及素材前置 gate（2026-12-13）
+
+Owner requirement: preserve the original Skyline Rush game name, approved logo color and existing illustrated icons; layout may change substantially for usability. The [visual contract](visual-overhaul-preview.html#garage-brand-asset-contract) takes precedence over generated concept artwork. This follow-up does not change any previous completion count or release gate.
+
+- [x] Document the source-of-truth brand: [wordmark preview](brand-wordmark-preview.html), `src/BrandWordmark.vue`, `src/brand-art.ts`, existing `public/feature-assets/brand/skyline-rush-{wide,stacked}.svg`; silver SKYLINE, warm orange RUSH, unchanged emblem/proportions. Preserve existing orange/cyan identity. Existing official SVG wordmark may be reused unchanged; no new SVG illustrations/icons.
+- [x] Document initial verified asset paths and show existing raster examples in the HTML: `public/feature-assets/collectible-ui/`, `src/collectible-icons.ts`, `public/feature-assets/wave3-demo/raster/` via `src/wave3-demo-art.ts`, existing badge/rarity WebPs in `public/feature-assets/garage-vfx-skins/redrawn-badges/`, and the candidate archive `color-icon-art/`.
+- [ ] **BLOCKING — full icon inventory before UI implementation.** Map every actual tab, category, camera, state, mission, purchase/preview/claim, filter and collection consumer against existing runtime assets and approved art. Record semantic ID, path, 1× size, reuse/alias/missing/N/A, ownership and review. Check source assets and the existing 101-candidate audit (18-07); prefer exact original artwork. Do not assume new assets are needed merely because a concept image shows different artwork.
+- [ ] **BLOCKING — one coordinated generation batch for all confirmed gaps.** Use GPT ImageGen (requested GPT Image 2.6; record actual version if exposed), with the existing game icon art as visual reference. Match original vivid color, silhouette, 3D material, perspective, lighting and complete glow; no SVG, emoji, generic icon packs or hand-coded image replacements. Produce separate native 3× transparent PNG masters and separate WebP files. No upscaling, baked labels or cropped alpha. If inventory finds zero missing icons, record evidence and mark N/A rather than generating duplicates.
+- [ ] **BLOCKING — asset review/manifest.** Retain native originals in `docs/designs/3x-asset-library/`, optimized runtime derivatives in the established public asset path; record provenance, dimensions, alpha margins and mapping. Inspect a contact sheet alongside approved original icons at 1× and 3× on light/dark backgrounds. Apply `.claude/rules/raster-artwork.md` (including 20px safety margin for 216px store icons). No runtime integration before all confirmed gaps pass review.
+- [ ] Update/review each independent concept PNG for brand fidelity before treating it as implementation guidance; retain layout ideas only when generated words, logo, vehicle geometry, prices or functionality differ from source. Use existing wordmark and icons in the HTML/actual UI. Store independent raster images with relative links and manifest; no external game artwork copied into runtime. Previous conversation-generated files are not verified as committed in this branch.
+- [ ] Implement shared responsive layout for all six actual tabs after asset gate: 320/360/390/430 portrait, 667×375/844×390/932×430 landscape, 768×1024/820×1180/1024×768/1180×820 tablet, 1280×720/1440×900/1920×1080/2560×1080 desktop; folded cover, unfolded continuous and segmented foldable panes (vertical/horizontal hinges). Preserve selections, focus, scroll and preview during resize/rotation/fold. No clipping or overlap with safe-area/hinge; touch controls ≥44 CSS px; real catalog, demo-only currency, unlock/ledger and cosmetic-only behavior unchanged.
+- [ ] TDD: extend existing garage browser and framing guards; verify actual artwork decode, natural dimensions, alpha and frame bounds, visible labels, keyboard/touch, reduced-motion/forced-colors, fallback, both locales, all selectable vehicles and all six tabs. Capture actual before/after screenshots, distinguish simulated foldable viewport from physical-device evidence, and obtain exact-HEAD CI and owner visual acceptance before release.
+
+
+### 18-02b 交接補充 — per-tab UX and evidence
+
+Reference: [Garage implementation handoff](visual-overhaul-preview.html#garage-implementation-handoff). These are additional acceptance criteria, not a claim that implementation or art production is complete.
+
+- [x] Document per-tab UX priorities, source precedence, responsive layout strategy and independent raster concept-file delivery in the HTML.
+- [ ] **Design delivery:** commit each original overview and individual tab/device concept raster as a separate file with stable relative HTML links, readable captions, full-size viewing and a manifest (dimensions, provenance, model version if verified, review status). Check that all referenced files exist and decode; label older or brand-inaccurate images as non-authoritative, and do not crop a composite board to pretend it is a standalone generation.
+- [ ] **UX acceptance:** validate every actual tab across the existing device matrix, including short landscape and folded/unfolded panes; no hover-only actions, obscured focus, inaccessible confirmation or unintended purchase on selection. Keep preview distinct from ownership/equip and preserve real balances, cancellation, insufficient funds, existing per-car rim semantics and the demo-only ledger.
+- [ ] **Source fidelity:** compare actual car models, logos, approved icons and catalog data against the implementation; reject invented stats, payment/renewal features, mission categories and other unsupported concept content. Review actual before/after captures using the same car, view and state, and record test evidence per tab/device, distinguishing physical tests from simulation. Preserve prior checks and release gates.
+
+
+### 18-02b — Image delivery paths and post-generation review
+
+Target branch: `feature/garage-brand-consistent-overhaul` (base: develop). See [HTML delivery path contract](visual-overhaul-preview.html#garage-art-delivery-paths). These are planned output locations, not evidence of existing files.
+
+Repository-relative root: `docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/`.
+
+| Relative to artwork root | Required output | Baseline count |
+| --- | --- | ---: |
+| `overview/` | `garage-overview.webp`, `responsive-overview.webp`, `component-system.webp`, `brand-color-system.webp`, `product-card-states.webp`, `navigation-preview-controls.webp` | 6 |
+| `desktop/` | 桌機 16:9; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `ultrawide/` | 桌機 21:9; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `mobile-portrait/` | 手機直向; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `mobile-landscape/` | 手機橫向; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `tablet-portrait/` | 平板直向; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `tablet-landscape/` | 平板橫向; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `foldable-folded/` | 摺疊外屏; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `foldable-unfolded/` | 摺疊展開; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `foldable-segmented/` | 半摺疊雙窗格; `{cars,paints,effects,missions,store,collection}.webp` | 6 |
+| `shop-categories/` | `all.webp`, `thrusters.webp`, `airflow.webp`, `nitro-trails.webp`, `launch-flares.webp`, `drift-trails.webp`, `wheel-rims.webp` | 7 |
+| `interaction-states/` | Additional state images, when needed | Additional |
+| `icon-review/contact-sheet.webp` | Existing/new icon comparison, if new icons required | Additional |
+| `manifest.json` | Actual paths, format, dimensions, CSS size, provenance, model version if verified, reference assets, alpha bounds if applicable, SHA-256, review state | — |
+| `icon-inventory.json` | Complete existing/reused/alias/missing/N/A consumer mapping | — |
+
+Baseline: **67 independently generated WebP concept images**, plus confirmed missing icons and necessary additional state/fold-direction images. All nine device folders contain the same six tab filenames; the segmented fold baseline identifies hinge direction and additional direction images are separate. Filenames are delivery conventions, not new runtime category IDs. Save native 3× icon PNG masters in the relevant `docs/designs/3x-asset-library/` source subdirectory and approved transparent WebP icons in the relevant existing `public/feature-assets/` runtime subdirectory; record exact paths in manifest. No newly created SVG; preserve the existing official logo unchanged.
+
+- [x] Document exact output folders, baseline filenames, relative HTML path convention and post-generation review in both documents.
+- [ ] Generate and commit all baseline WebP files to this feature branch; preserve separate images, not crops of an overview or renamed PNGs.
+- [ ] Complete icon inventory and generate only confirmed gaps; commit masters, WebP derivatives and contact sheet where applicable.
+- [ ] Write populated manifests with actual verified paths and file metadata, not placeholder success entries.
+- [ ] Update HTML gallery using `concept-art/garage-brand-consistent-overhaul/<folder>/<name>.webp` relative paths, captions, alt text, full-size links and per-image design guidance after files exist.
+- [ ] **Owner-triggered review after generation:** inspect actual branch head, reconcile expected vs. delivered filenames/counts, verify WebP magic/decoding, dimensions, alpha, SHA-256, relative links, independent content, original logo/orange-cyan identity, approved icon reuse, tab/device/category coverage and data/UX fidelity. Report missing or rejected assets, corrections and verified progress before approving art gate. Separate from later real-game browser and physical-device QA.
+
+
+<!-- garage-concept-checkpoint:begin -->
+### 車庫概念圖交付紀錄（獨立審查未完成）
+
+- 已封裝 1 / 67；[66 個待補或待重做項目](concept-art/garage-brand-consistent-overhaul/manifest.json)。
+- 已封裝 WebP 通過識別、解碼、尺寸、原圖唯一性與連結驗證。原始 PNG 未裁切、未放大，保留在設計素材庫。
+- [圖示盤點](concept-art/garage-brand-consistent-overhaul/icon-inventory.json)：128 個既有素材已解碼，0 個確認缺項。
+- 所有概念圖仍待獨立審查：車款、商品、字詞、裝置比例及未被虛構的功能；遊戲 UI 實作未開始。
+- desktop/：1 張。
+
+<!-- garage-concept-checkpoint:end -->

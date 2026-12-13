@@ -3,6 +3,10 @@
 @property --face-top { syntax: '<color>'; inherits: true; initial-value: #384558; }
 @property --face-bottom { syntax: '<color>'; inherits: true; initial-value: #1c2836; }
 
+/* Loaded artwork explicitly reveals itself. Honor the cluster's hidden state
+   without removing button boxes (iOS still needs to deliver a pending release). */
+#touch-controls[hidden] .motorsport-art-icon > img { visibility: hidden; }
+
 /* Right-thumb cluster: NITRO, GAS, BOOST and FLY share one chamfered bezel. */
 #touch-controls :is(.touch-actions, .touch-pedals) > :is(.touch-nitro, .touch-boost, .touch-fly, .touch-gas) {
   --cut: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
@@ -86,11 +90,11 @@
   background: linear-gradient(to top, color-mix(in srgb, var(--nitro) 40%, transparent) var(--level), var(--nitro) var(--level), var(--nitro) calc(var(--level) + 1.5px), transparent 0),
     linear-gradient(180deg, var(--face-top), var(--face-bottom) 85%);
 }
-#touch-controls .touch-nitro[data-nitro-state="charging"] > svg { filter: grayscale(.7); opacity: .7; }
+#touch-controls .touch-nitro[data-nitro-state="charging"] > :is(svg, .motorsport-art-icon) { filter: grayscale(.7); opacity: .7; }
 #touch-controls .touch-nitro[data-nitro-state="ready"] { --rim: color-mix(in srgb, var(--nitro), white 25%); --face-top: color-mix(in srgb, var(--nitro), black 58%); }
 #touch-controls .touch-nitro[data-nitro-state="active"] { --rim: color-mix(in srgb, var(--nitro), white 70%); --face-top: color-mix(in srgb, var(--nitro), black 45%); --face-bottom: color-mix(in srgb, var(--nitro), black 78%); }
 #touch-controls .touch-nitro[data-nitro-state="disabled"] { --rim: #8794a8; --face-top: #384558; --face-bottom: #1c2836; }
-#touch-controls .touch-nitro[data-nitro-state="disabled"] > svg { filter: grayscale(1); }
+#touch-controls .touch-nitro[data-nitro-state="disabled"] > :is(svg, .motorsport-art-icon) { filter: grayscale(1); }
 
 #touch-controls .touch-boost {
   --rim: var(--boost);
@@ -124,7 +128,7 @@
   --face-bottom: color-mix(in srgb, var(--boost-deep), black 70%);
   color: color-mix(in srgb, var(--boost-text), #8794a8 45%);
 }
-#touch-controls .touch-boost[data-boost-state="charging"] > svg { filter: grayscale(.8); opacity: .55; }
+#touch-controls .touch-boost[data-boost-state="charging"] > :is(svg, .motorsport-art-icon) { filter: grayscale(.8); opacity: .55; }
 
 /* Not pressed (charging or ready): each button burns its own idle size (--flame-idle above); pressed burns full. */
 #touch-controls :is([data-nitro-state="charging"], [data-nitro-state="ready"], [data-boost-state="charging"], [data-boost-state="ready"]):not(.is-held) {
@@ -148,7 +152,7 @@ body[data-sprint-tier] #touch-controls :is([data-nitro-state="active"], [data-bo
 
 /* Pressed: the face sinks a pixel and the icon follows. The bezel and the hit area stay put. */
 #touch-controls :is(.touch-nitro, .touch-boost).is-held::after { inset: 2px; }
-#touch-controls :is(.touch-nitro, .touch-boost).is-held > svg { translate: 0 1px; }
+#touch-controls :is(.touch-nitro, .touch-boost).is-held > :is(svg, .motorsport-art-icon) { translate: 0 1px; }
 
 #touch-controls .touch-fly {
   --rim: var(--fly);
@@ -246,8 +250,11 @@ body:not(.layout-editing):has(#assist-button[aria-pressed="true"]) #touch-contro
 body:not(.layout-editing):has(#assist-button[aria-pressed="true"]) #touch-controls .touch-actions > .touch-nitro:not(.is-positioned) > .sprint-ready-effect {
   /* One button's padding box: 1px borders sit outside the box the flame is sized on, and buttons steering caps a button at --compact-key-width. */
   --cell: calc(min(var(--touch-cell) * var(--touch-scale, 1), var(--compact-key-width, 999px)) - 2px);
-  /* No sideways reach: this NITRO ends at the cluster's right edge and the centred flame fits inside it. */
+  /* The wide AUTO key meets the outside grid edge on either hand. Its animated readiness shock and flank bursts
+     may extend vertically, but their horizontal overflow must not enlarge the driving grid. Keep the button's hit area. */
   inset: calc(var(--flame-top) * -100%) 0 calc(var(--flame-bottom) * -100%);
+  overflow-x: clip;
+  overflow-y: visible;
 }
 body:not(.layout-editing):has(#assist-button[aria-pressed="true"]) #touch-controls .touch-actions > .touch-nitro:not(.is-positioned) > .sprint-ready-effect::before {
   inset: 0 auto 0 auto;

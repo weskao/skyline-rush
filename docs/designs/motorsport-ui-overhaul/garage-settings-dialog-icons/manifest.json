@@ -1,0 +1,428 @@
+{
+  "status": "proposed-doc-only",
+  "format": "transparent SVG",
+  "viewBox": "0 0 96 96",
+  "nativeExistingSettings": "public/feature-assets/race-lobby/toolbar-settings@3x.webp",
+  "icons": [
+    {
+      "id": "settings",
+      "label": "設定",
+      "group": "SYSTEM",
+      "path": "settings.svg"
+    },
+    {
+      "id": "driving",
+      "label": "駕駛",
+      "group": "SETTINGS",
+      "path": "driving.svg"
+    },
+    {
+      "id": "display",
+      "label": "顯示",
+      "group": "SETTINGS",
+      "path": "display.svg"
+    },
+    {
+      "id": "audio",
+      "label": "音效",
+      "group": "SETTINGS",
+      "path": "audio.svg"
+    },
+    {
+      "id": "language",
+      "label": "語言",
+      "group": "SETTINGS",
+      "path": "language.svg"
+    },
+    {
+      "id": "cars",
+      "label": "車款",
+      "group": "GARAGE",
+      "path": "cars.svg"
+    },
+    {
+      "id": "paints",
+      "label": "車漆",
+      "group": "GARAGE",
+      "path": "paints.svg"
+    },
+    {
+      "id": "effects",
+      "label": "特效",
+      "group": "GARAGE",
+      "path": "effects.svg"
+    },
+    {
+      "id": "missions",
+      "label": "任務",
+      "group": "GARAGE",
+      "path": "missions.svg"
+    },
+    {
+      "id": "store",
+      "label": "商店",
+      "group": "GARAGE",
+      "path": "store.svg"
+    },
+    {
+      "id": "collection",
+      "label": "收藏",
+      "group": "GARAGE",
+      "path": "collection.svg"
+    },
+    {
+      "id": "inspect",
+      "label": "檢視",
+      "group": "STUDIO",
+      "path": "inspect.svg"
+    },
+    {
+      "id": "camera",
+      "label": "相機",
+      "group": "STUDIO",
+      "path": "camera.svg"
+    },
+    {
+      "id": "ground",
+      "label": "平地",
+      "group": "STUDIO",
+      "path": "ground.svg"
+    },
+    {
+      "id": "flight",
+      "label": "飛行",
+      "group": "STUDIO",
+      "path": "flight.svg"
+    },
+    {
+      "id": "wing",
+      "label": "尾翼",
+      "group": "STUDIO",
+      "path": "wing.svg"
+    },
+    {
+      "id": "lighting",
+      "label": "燈光",
+      "group": "STUDIO",
+      "path": "lighting.svg"
+    },
+    {
+      "id": "dark",
+      "label": "暗色燈光",
+      "group": "STUDIO",
+      "path": "dark.svg"
+    },
+    {
+      "id": "orbit",
+      "label": "環繞",
+      "group": "STUDIO",
+      "path": "orbit.svg"
+    },
+    {
+      "id": "zoom-in",
+      "label": "放大",
+      "group": "STUDIO",
+      "path": "zoom-in.svg"
+    },
+    {
+      "id": "zoom-out",
+      "label": "縮小",
+      "group": "STUDIO",
+      "path": "zoom-out.svg"
+    },
+    {
+      "id": "rotate-left",
+      "label": "左旋轉",
+      "group": "STUDIO",
+      "path": "rotate-left.svg"
+    },
+    {
+      "id": "rotate-right",
+      "label": "右旋轉",
+      "group": "STUDIO",
+      "path": "rotate-right.svg"
+    },
+    {
+      "id": "reset",
+      "label": "重設／恢復",
+      "group": "SYSTEM",
+      "path": "reset.svg"
+    },
+    {
+      "id": "drift",
+      "label": "甩尾",
+      "group": "VFX",
+      "path": "drift.svg"
+    },
+    {
+      "id": "thruster",
+      "label": "推進器",
+      "group": "VFX",
+      "path": "thruster.svg"
+    },
+    {
+      "id": "airflow",
+      "label": "氣流",
+      "group": "VFX",
+      "path": "airflow.svg"
+    },
+    {
+      "id": "nitro",
+      "label": "氮氣",
+      "group": "VFX",
+      "path": "nitro.svg"
+    },
+    {
+      "id": "flare",
+      "label": "起跑閃焰",
+      "group": "VFX",
+      "path": "flare.svg"
+    },
+    {
+      "id": "vfx-off",
+      "label": "關閉特效",
+      "group": "VFX",
+      "path": "vfx-off.svg"
+    },
+    {
+      "id": "lock",
+      "label": "未解鎖",
+      "group": "STATE",
+      "path": "lock.svg"
+    },
+    {
+      "id": "unlock",
+      "label": "已解鎖",
+      "group": "STATE",
+      "path": "unlock.svg"
+    },
+    {
+      "id": "check",
+      "label": "已完成／裝備",
+      "group": "STATE",
+      "path": "check.svg"
+    },
+    {
+      "id": "trial",
+      "label": "試用／等待",
+      "group": "STATE",
+      "path": "trial.svg"
+    },
+    {
+      "id": "warning",
+      "label": "警告",
+      "group": "STATE",
+      "path": "warning.svg"
+    },
+    {
+      "id": "error",
+      "label": "錯誤",
+      "group": "STATE",
+      "path": "error.svg"
+    },
+    {
+      "id": "info",
+      "label": "資訊／詳情",
+      "group": "STATE",
+      "path": "info.svg"
+    },
+    {
+      "id": "close",
+      "label": "關閉",
+      "group": "SYSTEM",
+      "path": "close.svg"
+    },
+    {
+      "id": "back",
+      "label": "返回",
+      "group": "SYSTEM",
+      "path": "back.svg"
+    },
+    {
+      "id": "next",
+      "label": "下一步",
+      "group": "SYSTEM",
+      "path": "next.svg"
+    },
+    {
+      "id": "chevron-down",
+      "label": "展開",
+      "group": "SYSTEM",
+      "path": "chevron-down.svg"
+    },
+    {
+      "id": "chevron-up",
+      "label": "收合",
+      "group": "SYSTEM",
+      "path": "chevron-up.svg"
+    },
+    {
+      "id": "filter",
+      "label": "篩選",
+      "group": "SYSTEM",
+      "path": "filter.svg"
+    },
+    {
+      "id": "keyboard",
+      "label": "鍵盤",
+      "group": "SETTINGS",
+      "path": "keyboard.svg"
+    },
+    {
+      "id": "touch",
+      "label": "觸控",
+      "group": "SETTINGS",
+      "path": "touch.svg"
+    },
+    {
+      "id": "tilt",
+      "label": "傾斜",
+      "group": "SETTINGS",
+      "path": "tilt.svg"
+    },
+    {
+      "id": "slider",
+      "label": "微調",
+      "group": "SETTINGS",
+      "path": "slider.svg"
+    },
+    {
+      "id": "hud",
+      "label": "HUD",
+      "group": "SETTINGS",
+      "path": "hud.svg"
+    },
+    {
+      "id": "map",
+      "label": "地圖／路線",
+      "group": "SYSTEM",
+      "path": "map.svg"
+    },
+    {
+      "id": "mute",
+      "label": "靜音",
+      "group": "SETTINGS",
+      "path": "mute.svg"
+    },
+    {
+      "id": "history",
+      "label": "賽事紀錄",
+      "group": "PROGRESS",
+      "path": "history.svg"
+    },
+    {
+      "id": "daily",
+      "label": "每日挑戰",
+      "group": "PROGRESS",
+      "path": "daily.svg"
+    },
+    {
+      "id": "medal",
+      "label": "獎牌／名次",
+      "group": "PROGRESS",
+      "path": "medal.svg"
+    },
+    {
+      "id": "trophy",
+      "label": "獎盃",
+      "group": "RESULT",
+      "path": "trophy.svg"
+    },
+    {
+      "id": "cloud",
+      "label": "雲端",
+      "group": "PROGRESS",
+      "path": "cloud.svg"
+    },
+    {
+      "id": "sync",
+      "label": "同步",
+      "group": "SYSTEM",
+      "path": "sync.svg"
+    },
+    {
+      "id": "download",
+      "label": "下載／匯出",
+      "group": "SYSTEM",
+      "path": "download.svg"
+    },
+    {
+      "id": "upload",
+      "label": "匯入",
+      "group": "SYSTEM",
+      "path": "upload.svg"
+    },
+    {
+      "id": "delete",
+      "label": "刪除",
+      "group": "SYSTEM",
+      "path": "delete.svg"
+    },
+    {
+      "id": "play",
+      "label": "繼續／開始",
+      "group": "RESULT",
+      "path": "play.svg"
+    },
+    {
+      "id": "pause",
+      "label": "暫停",
+      "group": "RESULT",
+      "path": "pause.svg"
+    },
+    {
+      "id": "retry",
+      "label": "再跑一次／重試",
+      "group": "RESULT",
+      "path": "retry.svg"
+    },
+    {
+      "id": "flag",
+      "label": "下一賽事／賽道",
+      "group": "RESULT",
+      "path": "flag.svg"
+    },
+    {
+      "id": "star",
+      "label": "星等",
+      "group": "RESULT",
+      "path": "star.svg"
+    },
+    {
+      "id": "gift",
+      "label": "領取／獲得",
+      "group": "RESULT",
+      "path": "gift.svg"
+    },
+    {
+      "id": "clock",
+      "label": "時間",
+      "group": "RESULT",
+      "path": "clock.svg"
+    },
+    {
+      "id": "score",
+      "label": "分數／統計",
+      "group": "RESULT",
+      "path": "score.svg"
+    },
+    {
+      "id": "leaderboard",
+      "label": "排行榜",
+      "group": "RESULT",
+      "path": "leaderboard.svg"
+    },
+    {
+      "id": "guide",
+      "label": "指南",
+      "group": "SYSTEM",
+      "path": "guide.svg"
+    },
+    {
+      "id": "photo",
+      "label": "照片",
+      "group": "SYSTEM",
+      "path": "photo.svg"
+    }
+  ]
+}

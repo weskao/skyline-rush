@@ -22,7 +22,7 @@ test('local-only build exposes every track and paint without writing storage', (
     assert.equal(allLocal.length, 16, 'all six approved previews are available only in local-unlocked');
     assert.deepEqual(devPaints(), Object.keys(PAINTS));
     assert.deepEqual(prodTracks(), ['coast']);
-    assert.deepEqual(prodPaints(0), ['pearl', 'crimson']);
+    assert.deepEqual(prodPaints(0), ['pearl', 'crimson', 'matte-gray']);
     assert.deepEqual(prodPaints(24), Object.keys(PAINTS));
   } finally {
     if (original) Object.defineProperty(globalThis, 'localStorage', original);
@@ -68,7 +68,7 @@ for (const unlocked of [false, true]) {
         assert.equal(cars.equipCar(id, storage, 0), canEquip, `equip ${id} at zero stars`);
         if (canEquip) assert.equal(cars.validateEquippedCar(0, storage), id, `race selection for ${id}`);
       }
-      assert.equal(cars.savedCar(storage), unlocked ? undefined : 'roadster');
+      assert.equal(cars.savedCar(storage), unlocked ? undefined : 'cyan-widebody-gt');
 
       const { default: store } = await server.ssrLoadModule('/src/Wave3DemoStore.vue');
       const html = await renderToString(createSSRApp(store, { port: createWave3LocalDemo() }));

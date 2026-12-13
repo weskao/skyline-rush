@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { observeRaceFeedbackLayout } from '../src/race-feedback-placement.ts';
 
 test('race feedback only observes layout during non-Home phases and reuses its observers', t => {
-  const body = { dataset: { phase: 'ready' } }, touch = {}, countdown = {}, blocks = [{}, {}], controls = [{}, {}, {}];
+  const body = { dataset: { phase: 'ready' } }, touch = {}, countdown = {}, airflow = {}, blocks = [{}, {}], controls = [{}, {}, {}];
   const listeners = new Map(), mutations = [], resizes = [];
   const observer = list => class {
     constructor(callback) { this.callback = callback; this.targets = new Set(); list.push(this); }
@@ -11,7 +11,7 @@ test('race feedback only observes layout during non-Home phases and reuses its o
     disconnect() { this.targets.clear(); }
   };
   const globals = {
-    document: { body, getElementById: id => id === 'touch-controls' ? touch : countdown },
+    document: { body, getElementById: id => ({ 'touch-controls': touch, countdown, 'airflow-hud': airflow })[id] },
     window: {
       addEventListener: (name, fn) => { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name).add(fn); },
       removeEventListener: (name, fn) => listeners.get(name)?.delete(fn),
@@ -37,7 +37,8 @@ test('race feedback only observes layout during non-Home phases and reuses its o
   for (let i = 0; i < 20; i++) {
     change('countdown');
     assert.equal(live(), 2);
-    assert.equal(count(mutations), 7);
+    assert.equal(count(mutations), 8);
+    assert.ok(mutations.some(observer => observer.targets.has(airflow)), 'the Airflow state triggers a new obstacle measurement');
     assert.equal(count(resizes), 2);
     change('racing'); change('paused'); change('finished');
     assert.equal(live(), 2);

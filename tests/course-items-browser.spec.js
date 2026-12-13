@@ -25,13 +25,13 @@ for (const [device, viewport, hasTouch] of [
       await page.waitForTimeout(ciTimeout(300));
       const seen = await page.evaluate(async () => {
         const { drawnMarkers } = await import('/src/marker-pool.js');
-        const { courseItemPoint } = await import('/src/course-items.ts');
+        const { courseItemVisualPoint } = await import('/src/course-items.ts');
         const { graphOrigin } = await import('/src/course-render-pose.ts');
         const { trackLocalPosition } = await import('/src/track-paths.ts');
         const race = window.gameplay.race, { scene } = window.gameScene, d = race.player.distance;
         const rings = drawnMarkers(scene.getObjectByName('Race rings')), pickups = drawnMarkers(scene.getObjectByName('Nitro pickups'));
         const ahead = race.rings.filter(r => r.distance > d && r.distance <= d + 900);
-        const at = r => race.course ? courseItemPoint(race.course, r, r.x, r.altitude, graphOrigin(race.course))
+        const at = r => race.course ? courseItemVisualPoint(race.course, r, r.x, r.altitude, graphOrigin(race.course))
           : trackLocalPosition(race.trackId, r.distance, r.x, r.altitude, d);
         const off = Math.max(...ahead.map(r => { const [x, y, z] = at(r);
           return Math.min(...rings.map(m => Math.hypot(m.position.x - x, m.position.y - y, m.position.z - z))); }));

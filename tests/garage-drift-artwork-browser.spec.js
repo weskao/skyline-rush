@@ -16,6 +16,7 @@ for (const viewport of viewports) {
       const image = card.locator('.garage-vfx-art img');
       await image.scrollIntoViewIfNeeded();
       await expect(image).toHaveAttribute('src', new RegExp(`drift-trail-${variant}@3x\\.webp$`));
+      await expect(image).toHaveJSProperty('naturalWidth', 288);
       const layout = await image.evaluate(async img => {
         await img.decode();
         const { naturalWidth: width, naturalHeight: height } = img;

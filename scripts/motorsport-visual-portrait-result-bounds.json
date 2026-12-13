@@ -1,0 +1,443 @@
+{
+  "sha": "3af4f95c11d2f1678a3fb436ba1993422fd30f28",
+  "preservationSha": "4e907434cdab9ff80515df560c9756b443c3d544",
+  "description": "Reviewed software Chromium DPR 1 capture. Only the two portrait Results surfaces use these boxes; desktop, landscape, and Pause use the original preserved layout.",
+  "cases": [
+    {
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "locale": "en",
+      "records": [
+        {
+          "surface": "results",
+          "locale": "en",
+          "quality": "low",
+          "track": "coast",
+          "mode": "classic",
+          "phase": "finished",
+          "carModel": "roadster2",
+          "viewport": {
+            "width": 320,
+            "height": 568,
+            "dpr": 1
+          },
+          "boxes": {
+            ".overlay-content": {
+              "x": 0.04375,
+              "y": 0.19014084507042253,
+              "width": 0.9125,
+              "height": 0.7816901408450704
+            },
+            ".overlay-summary": {
+              "x": 0.05,
+              "y": 0.1936619718309859,
+              "width": 0.9,
+              "height": 0.5136993838028169
+            },
+            ".overlay-actions": null,
+            "#overlay-title": {
+              "x": 0.05,
+              "y": 0.20422535211267606,
+              "width": 0.9,
+              "height": 0.05985915492957746
+            },
+            "#result-stats": {
+              "x": 0.05,
+              "y": 0.3886993838028169,
+              "width": 0.9,
+              "height": 0.1954225352112676
+            },
+            "#again-button": {
+              "x": 0.071875,
+              "y": 0.8785211267605634,
+              "width": 0.272900390625,
+              "height": 0.07746478873239436
+            },
+            "#choose-track": {
+              "x": 0.363525390625,
+              "y": 0.8785211267605634,
+              "width": 0.272900390625,
+              "height": 0.07746478873239436
+            }
+          }
+        },
+        {
+          "surface": "results-ordinary",
+          "locale": "en",
+          "quality": "low",
+          "track": "coast",
+          "mode": "classic",
+          "phase": "finished",
+          "carModel": "roadster2",
+          "viewport": {
+            "width": 320,
+            "height": 568,
+            "dpr": 1
+          },
+          "boxes": {
+            ".overlay-content": {
+              "x": 0.04375,
+              "y": 0.19014084507042253,
+              "width": 0.9125,
+              "height": 0.7816901408450704
+            },
+            ".overlay-summary": {
+              "x": 0.05,
+              "y": 0.1936619718309859,
+              "width": 0.9,
+              "height": 0.35172755281690143
+            },
+            ".overlay-actions": null,
+            "#overlay-title": {
+              "x": 0.05,
+              "y": 0.20422535211267606,
+              "width": 0.9,
+              "height": 0.05985915492957746
+            },
+            "#result-stats": {
+              "x": 0.05,
+              "y": 0.34292473591549294,
+              "width": 0.9,
+              "height": 0.07922535211267606
+            },
+            "#again-button": {
+              "x": 0.071875,
+              "y": 0.8785211267605634,
+              "width": 0.272900390625,
+              "height": 0.07746478873239436
+            }
+          }
+        }
+      ]
+    },
+    {
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "locale": "zh-TW",
+      "records": [
+        {
+          "surface": "results",
+          "locale": "zh-TW",
+          "quality": "low",
+          "track": "coast",
+          "mode": "classic",
+          "phase": "finished",
+          "carModel": "roadster2",
+          "viewport": {
+            "width": 320,
+            "height": 568,
+            "dpr": 1
+          },
+          "boxes": {
+            ".overlay-content": {
+              "x": 0.04375,
+              "y": 0.19014084507042253,
+              "width": 0.9125,
+              "height": 0.7816901408450704
+            },
+            ".overlay-summary": {
+              "x": 0.05,
+              "y": 0.1936619718309859,
+              "width": 0.9,
+              "height": 0.5207416373239436
+            },
+            ".overlay-actions": null,
+            "#overlay-title": {
+              "x": 0.05,
+              "y": 0.20422535211267606,
+              "width": 0.9,
+              "height": 0.05985915492957746
+            },
+            "#result-stats": {
+              "x": 0.05,
+              "y": 0.3957416373239437,
+              "width": 0.9,
+              "height": 0.1954225352112676
+            },
+            "#again-button": {
+              "x": 0.071875,
+              "y": 0.8785211267605634,
+              "width": 0.272900390625,
+              "height": 0.07746478873239436
+            },
+            "#choose-track": {
+              "x": 0.363525390625,
+              "y": 0.8785211267605634,
+              "width": 0.272900390625,
+              "height": 0.07746478873239436
+            }
+          }
+        },
+        {
+          "surface": "results-ordinary",
+          "locale": "zh-TW",
+          "quality": "low",
+          "track": "coast",
+          "mode": "classic",
+          "phase": "finished",
+          "carModel": "roadster2",
+          "viewport": {
+            "width": 320,
+            "height": 568,
+            "dpr": 1
+          },
+          "boxes": {
+            ".overlay-content": {
+              "x": 0.04375,
+              "y": 0.19014084507042253,
+              "width": 0.9125,
+              "height": 0.7816901408450704
+            },
+            ".overlay-summary": {
+              "x": 0.05,
+              "y": 0.1936619718309859,
+              "width": 0.9,
+              "height": 0.3246313820422535
+            },
+            ".overlay-actions": null,
+            "#overlay-title": {
+              "x": 0.05,
+              "y": 0.20422535211267606,
+              "width": 0.9,
+              "height": 0.05985915492957746
+            },
+            "#result-stats": {
+              "x": 0.05,
+              "y": 0.31582856514084506,
+              "width": 0.9,
+              "height": 0.07922535211267606
+            },
+            "#again-button": {
+              "x": 0.071875,
+              "y": 0.8785211267605634,
+              "width": 0.272900390625,
+              "height": 0.07746478873239436
+            }
+          }
+        }
+      ]
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "locale": "zh-TW",
+      "records": [
+        {
+          "surface": "results",
+          "locale": "zh-TW",
+          "quality": "low",
+          "track": "coast",
+          "mode": "classic",
+          "phase": "finished",
+          "carModel": "roadster2",
+          "viewport": {
+            "width": 390,
+            "height": 844,
+            "dpr": 1
+          },
+          "boxes": {
+            ".overlay-content": {
+              "x": 0.035897435897435895,
+              "y": 0.12796208530805686,
+              "width": 0.9282051282051282,
+              "height": 0.8530805687203792
+            },
+            ".overlay-summary": {
+              "x": 0.041025641025641026,
+              "y": 0.13033175355450238,
+              "width": 0.9179487179487179,
+              "height": 0.45945645734597157
+            },
+            ".overlay-actions": null,
+            "#overlay-title": {
+              "x": 0.041025641025641026,
+              "y": 0.15876777251184834,
+              "width": 0.9179487179487179,
+              "height": 0.0462085308056872
+            },
+            "#result-stats": {
+              "x": 0.041025641025641026,
+              "y": 0.301873518957346,
+              "width": 0.9179487179487179,
+              "height": 0.19075829383886256
+            },
+            "#again-button": {
+              "x": 0.05897435897435897,
+              "y": 0.9182464454976303,
+              "width": 0.28373397435897435,
+              "height": 0.052132701421800945
+            },
+            "#choose-track": {
+              "x": 0.3580929487179487,
+              "y": 0.9182464454976303,
+              "width": 0.2837740384615385,
+              "height": 0.052132701421800945
+            }
+          }
+        },
+        {
+          "surface": "results-ordinary",
+          "locale": "zh-TW",
+          "quality": "low",
+          "track": "coast",
+          "mode": "classic",
+          "phase": "finished",
+          "carModel": "roadster2",
+          "viewport": {
+            "width": 390,
+            "height": 844,
+            "dpr": 1
+          },
+          "boxes": {
+            ".overlay-content": {
+              "x": 0.035897435897435895,
+              "y": 0.12796208530805686,
+              "width": 0.9282051282051282,
+              "height": 0.8530805687203792
+            },
+            ".overlay-summary": {
+              "x": 0.041025641025641026,
+              "y": 0.15415802725118483,
+              "width": 0.9179487179487179,
+              "height": 0.2670505035545024
+            },
+            ".overlay-actions": null,
+            "#overlay-title": {
+              "x": 0.041025641025641026,
+              "y": 0.1825940462085308,
+              "width": 0.9179487179487179,
+              "height": 0.0462085308056872
+            },
+            "#result-stats": {
+              "x": 0.041025641025641026,
+              "y": 0.26954976303317535,
+              "width": 0.9179487179487179,
+              "height": 0.054502369668246446
+            },
+            "#again-button": {
+              "x": 0.05897435897435897,
+              "y": 0.9182464454976303,
+              "width": 0.28373397435897435,
+              "height": 0.052132701421800945
+            }
+          }
+        }
+      ]
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "locale": "en",
+      "records": [
+        {
+          "surface": "results",
+          "locale": "en",
+          "quality": "low",
+          "track": "coast",
+          "mode": "classic",
+          "phase": "finished",
+          "carModel": "roadster2",
+          "viewport": {
+            "width": 390,
+            "height": 844,
+            "dpr": 1
+          },
+          "boxes": {
+            ".overlay-content": {
+              "x": 0.035897435897435895,
+              "y": 0.12796208530805686,
+              "width": 0.9282051282051282,
+              "height": 0.8530805687203792
+            },
+            ".overlay-summary": {
+              "x": 0.041025641025641026,
+              "y": 0.13033175355450238,
+              "width": 0.9179487179487179,
+              "height": 0.4547171208530806
+            },
+            ".overlay-actions": null,
+            "#overlay-title": {
+              "x": 0.041025641025641026,
+              "y": 0.15876777251184834,
+              "width": 0.9179487179487179,
+              "height": 0.0462085308056872
+            },
+            "#result-stats": {
+              "x": 0.041025641025641026,
+              "y": 0.297134182464455,
+              "width": 0.9179487179487179,
+              "height": 0.19075829383886256
+            },
+            "#again-button": {
+              "x": 0.05897435897435897,
+              "y": 0.9182464454976303,
+              "width": 0.28373397435897435,
+              "height": 0.052132701421800945
+            },
+            "#choose-track": {
+              "x": 0.3580929487179487,
+              "y": 0.9182464454976303,
+              "width": 0.2837740384615385,
+              "height": 0.052132701421800945
+            }
+          }
+        },
+        {
+          "surface": "results-ordinary",
+          "locale": "en",
+          "quality": "low",
+          "track": "coast",
+          "mode": "classic",
+          "phase": "finished",
+          "carModel": "roadster2",
+          "viewport": {
+            "width": 390,
+            "height": 844,
+            "dpr": 1
+          },
+          "boxes": {
+            ".overlay-content": {
+              "x": 0.035897435897435895,
+              "y": 0.12796208530805686,
+              "width": 0.9282051282051282,
+              "height": 0.8530805687203792
+            },
+            ".overlay-summary": {
+              "x": 0.041025641025641026,
+              "y": 0.15475044431279622,
+              "width": 0.9179487179487179,
+              "height": 0.2670505035545024
+            },
+            ".overlay-actions": null,
+            "#overlay-title": {
+              "x": 0.041025641025641026,
+              "y": 0.18318646327014218,
+              "width": 0.9179487179487179,
+              "height": 0.0462085308056872
+            },
+            "#result-stats": {
+              "x": 0.041025641025641026,
+              "y": 0.27014218009478674,
+              "width": 0.9179487179487179,
+              "height": 0.054502369668246446
+            },
+            "#again-button": {
+              "x": 0.05897435897435897,
+              "y": 0.9182464454976303,
+              "width": 0.28373397435897435,
+              "height": 0.052132701421800945
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

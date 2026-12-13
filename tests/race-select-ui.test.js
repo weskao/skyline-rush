@@ -15,13 +15,15 @@ test('the track picker renders in small steps instead of one long function', () 
   for (const step of ['renderModeRules', 'renderTrackButtons', 'renderRouteInfo', 'showGhost']) assert.match(source, new RegExp(`function ${step}\\(`));
 });
 
-test('13B the mode picker markup lives in App.vue, one button per playable mode; scripts only wire it', async () => {
+test('13B the mode gallery markup is separate from Home; scripts only wire its one true choice per mode', async () => {
   const { MODES } = await import('../src/race-config.ts');
   const { readdirSync } = await import('node:fs');
   const src = new URL('../src/', import.meta.url), read = name => readFileSync(new URL(name, src), 'utf8');
   const app = read('App.vue');
+  const gallery = read('ModeGallery.vue');
+  assert.match(app, /<\/main>\s*<ModeGallery \/>/);
   for (const mode of MODES)
-    assert.equal(app.split(`data-race-mode="${mode}"`).length - 1, 1, `App.vue renders exactly one ${mode} button`);
+    assert.equal(gallery.split(`data-race-mode="${mode}"`).length - 1, 1, `ModeGallery.vue renders exactly one ${mode} button`);
   // Scripts never build or bind mode buttons outside the race-select controller: main.js stays screen flow.
   const scripts = readdirSync(src).filter(name => /\.(js|ts)$/.test(name));
   for (const name of scripts) {

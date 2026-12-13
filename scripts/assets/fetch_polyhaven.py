@@ -28,6 +28,7 @@ SOURCES = {
     'asphalt_02': ('texture', '4k', ['Diffuse', 'nor_gl', 'Rough', 'AO']),
     'asphalt_track': ('texture', '4k', ['Diffuse', 'nor_gl', 'Rough', 'AO']),
     'concrete_pavement': ('texture', '4k', ['Diffuse', 'nor_gl', 'Rough', 'AO']),   # Neon pavement (neon-pavement)
+    'concrete_wall_008': ('texture', '4k', ['Diffuse', 'nor_gl', 'Rough', 'AO']),   # Tokyo tunnel lining and rail deck (tokyo-concrete)
     'palm_bark': ('texture', '2k', ['Diffuse', 'nor_gl', 'Rough']),
     'metal_plate_02': ('texture', '2k', ['nor_gl', 'Rough']),
     # Sky-only HDRIs: 1k = per-time-of-day environment maps (Medium+; Low keeps RoomEnvironment);

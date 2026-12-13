@@ -258,6 +258,7 @@ export function createWave3BrowserExperience(options: Options = {}) {
       mutate(target => target.claimMission(...args)),
     redeemPreview: (...args: Parameters<Wave3ExperiencePort['redeemPreview']>) =>
       mutate(target => target.redeemPreview(...args)),
+    equipWheelRim: (...args: Parameters<DemoState['equipWheelRim']>) => mutate(target => target.equipWheelRim(...args)),
     equipPreview: (itemId: string, scope?: ReturnType<typeof state.getOperationScope>) => mutate(target => {
       const result = target.equipPreview(itemId, scope);
       if (target === state && (result.status === 'completed' || result.status === 'duplicate')) equipped = itemId;

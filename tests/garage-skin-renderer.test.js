@@ -226,7 +226,7 @@ test('void, plasma and prism use continuous lighting envelopes', () => {
   car.userData.body = new Mesh(new BoxGeometry(2, 1, 4));
   const aero = createAeroVFX(scene, car);
   const beams = car.getObjectByName('Void pulse beams').material.fragmentShader;
-  assert.match(beams, /time\*2\.4/, 'the helix still travels');
+  assert.match(beams, /fract\(axial\*4\.5-time\+/, 'the helix still travels (on a phase the speed accumulates)');
   assert.doesNotMatch(beams, /sin\(time|float flash/);
   const jets = car.getObjectByName('Cold gas nozzle 1').material.fragmentShader;
   assert.match(jets, /skinPattern>1\.5\) shape=\.58\+/);

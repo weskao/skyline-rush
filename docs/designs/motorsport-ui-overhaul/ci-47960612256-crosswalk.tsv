@@ -1,0 +1,57 @@
+original_shard	original_assertion	newer_evidence	status
+browser-tests (3)	tests/i18n-browser.spec.js › i18n flow en desktop › walk start, tracks, panels, race HUD, callouts, pause, results, history and a live switch	CI 48086241615 browser-tests (3) / 147552228636	pass
+browser-tests (3)	tests/lobby-polish-browser.spec.js › phone › track chooser keeps every action in the available screen area	CI 48086241615 browser-tests (14) / 147552228816	pass
+browser-tests (3)	tests/mode-first-setup-browser.spec.js › landscape notch › landscape notch: mode tabs, rules row and Start stay inside the safe area and work by touch	CI 48086241615 browser-tests (6) / 147552228564	pass
+browser-tests (3)	tests/presentation-browser.spec.js › presentation landscape › track previews, countdown, pause and restart have interruptible motion	CI 48086241615 browser-tests (3) / 147552228636	pass
+browser-tests (10)	tests/garage-paint-collection-browser.spec.js › Garage paint collection has large true-color car previews at low	CI 48086241615 browser-tests (8) / 147552228887	pass
+browser-tests (7)	tests/lobby-polish-browser.spec.js › track selection is staged until confirmed and Escape keeps the current route	CI 48086241615 browser-tests (15) / 147552228846	pass
+browser-tests (15)	tests/world-tour-browser.spec.js › classic track cards render native 3× teasers at gallery and compact sizes	CI 48086241615 browser-tests (2) / 147552228534	pass
+browser-tests (12)	tests/motorsport-garage-poster-composition-browser.spec.js › desktop Garage poster 1440 › both cars keep painted bounds and genuine controls with the desktop poster framing	CI 48086241615 browser-tests (11) / 147552228718	pass
+browser-tests (12)	tests/photo-studio-browser.spec.js › Photo Studio landscape › coast: clean preview restores paused UI and driving	CI 48086241615 browser-tests (12) / 147552228701	pass
+browser-tests (12)	tests/wave3-demo-results-layout-browser.spec.js › Wave 3 earned results layout 390x844 › reward stays with the result summary and clear of action targets	CI 48086241615 browser-tests (8) / 147552228887	pass
+browser-tests (16)	tests/lobby-polish-browser.spec.js › portrait › expanding race setup keeps the centre scene and Start clear	CI 48086241615 browser-tests (4) / 147552228683	pass
+browser-tests (16)	tests/mode-coverage-browser.spec.js › mode HUD touch 844x390 › stunt: racing HUD blocks stay apart and on screen at 390x844, 320x740 and 844x390	CI 48086241615 browser-tests (16) / 147552228953	pass
+browser-tests (16)	tests/garage-paint-collection-browser.spec.js › Garage paint collection has large true-color car previews at medium	CI 48086241615 browser-tests (15) / 147552228846	pass
+browser-tests (9)	tests/motorsport-home-floor-reflections-browser.spec.js › the desktop showroom projects warm window light onto the metal floor	CI 48086241615 browser-tests (3) / 147552228636	pass
+browser-tests (9)	tests/motorsport-structural-layout-browser.spec.js › tall portrait lobby uses a compact briefing and a separate icon navigation dock	CI 48086241615 browser-tests (1) / 147552228589	pass
+browser-tests (9)	tests/motorsport-mode-gallery-browser.spec.js › amber selection and keyboard focus remain distinct at 1440	CI 48086241615 browser-tests (3) / 147552228636	pass
+browser-tests (11)	tests/classic-corners-browser.spec.js › phone landscape › classic bends keep the live route, road ribbon and car aligned	CI 48086241615 browser-tests (11) / 147552228718	pass
+browser-tests (11)	tests/main-ui-parity-browser.spec.js › Vue migration preserves the recorded element order, roles and CSS hooks	CI 48086241615 browser-tests (7) / 147552228797	pass
+browser-tests (11)	tests/responsive-browser.spec.js › race HUD touch phones and tablets A › racing HUD blocks stay apart › 658x320	CI 48086241615 browser-tests (11) / 147552228718, eight-size A test including 658x320	pass
+browser-tests (4)	tests/garage-dense-layout-browser.spec.js › Garage category and paint controls stay available while the catalog scrolls at 1440x900	CI 48086241615 browser-tests (7) / 147552228797	pass
+browser-tests (4)	tests/motorsport-compact-mode-touch-browser.spec.js › compact portrait zh-TW: Mode is discoverable and the gallery works with touch	CI 48086241615 browser-tests (7) / 147552228797	pass
+browser-tests (4)	tests/motorsport-forced-colors-browser.spec.js › system high contrast preserves independent mode, track and Garage selection indicators	CI 48086241615 browser-tests (7) / 147552228797	pass
+browser-tests (4)	tests/startup-browser.spec.js › What's new chip keeps one spot and look from loading to Home at horizontal fold	CI 48086241615 browser-tests (12) / 147552228701	pass
+browser-tests (4)	tests/ui-click-audio-browser.spec.js › phone taps › plays each menu action once and keeps the existing mode selection sound	CI 48086241615 browser-tests (12) / 147552228701	pass
+browser-tests (1)	tests/interactive-tutorial-browser.spec.js › granted tilt and rotation › orientation input advances steering and survives a viewport rotation	CI 48086241615 browser-tests (11) / 147552228718	pass
+browser-tests (1)	tests/motorsport-mobile-track-artboard-browser.spec.js › portrait to landscape on the phone › keeps the native brief and 44 px controls pinned through rotation and scrolling	CI 48086241615 browser-tests (12) / 147552228701	pass
+browser-tests (1)	tests/presentation-browser.spec.js › presentation desktop › track previews, countdown, pause and restart have interruptible motion	CI 48086241615 browser-tests (1) / 147552228589	pass
+browser-tests (1)	tests/presentation-browser.spec.js › presentation portrait › track previews, countdown, pause and restart have interruptible motion	CI 48086241615 browser-tests (1) / 147552228589	pass
+browser-tests (1)	tests/i18n-browser.spec.js › i18n flow zh-TW desktop › walk start, tracks, panels, race HUD, callouts, pause, results, history and a live switch	CI 48086241615 browser-tests (1) / 147552228589	pass
+browser-tests (1)	tests/motorsport-portrait-mode-card-browser.spec.js › the portrait Home mode card paints the racing motif without changing its control	local Chromium /tmp/sr-home-gallery-verify.log (6/6)	pass
+browser-tests (8)	tests/lobby-polish-browser.spec.js › landscape phone › track chooser keeps every action in the available screen area	CI 48086241615 browser-tests (16) / 147552228953	pass
+browser-tests (8)	tests/motorsport-home-hero-browser.spec.js › Coast opens with a larger live hero, keeps explicit angles, and leaves the race lens untouched	CI 48086241615 browser-tests (16) / 147552228953	pass
+browser-tests (8)	tests/home-shortcuts-browser.spec.js › the medal chip shows the tally and opens History at the medals	CI 48086241615 browser-tests (9) / 147552228747	pass
+browser-tests (8)	tests/motorsport-mode-gallery-browser.spec.js › amber selection and keyboard focus remain distinct at 1920	CI 48086241615 browser-tests (16) / 147552228953	pass
+browser-tests (8)	tests/presentation-browser.spec.js › presentation narrow › track previews, countdown, pause and restart have interruptible motion	CI 48086241615 browser-tests (1) / 147552228589	pass
+browser-tests (8)	tests/responsive-browser.spec.js › motorsport phone cockpit landscape competitive › live instruments stay clear of countdown and controls	CI 48086241615 browser-tests (16) / 147552228953	pass
+browser-tests (8)	tests/track-pack-browser.spec.js › per-track icon stays bottom-right without covering distance on desktop and phones	CI 48086241615 browser-tests (14) / 147552228816	pass
+browser-tests (5)	tests/crimson-gt-browser.spec.js › phone portrait › the car picker is reachable by touch, in Traditional Chinese, and equips the GT	CI 48086241615 browser-tests (5) / 147552228671	pass
+browser-tests (5)	tests/i18n-browser.spec.js › i18n flow en phone › walk start, tracks, panels, race HUD, callouts, pause, results, history and a live switch	CI 48086241615 browser-tests (5) / 147552228671	pass
+browser-tests (5)	tests/motorsport-upcoming-desktop-posters-browser.spec.js › upcoming track desktop posters › only the gallery uses tall artwork, with original images and preview actions intact	CI 48086241615 browser-tests (9) / 147552228747	pass
+browser-tests (5)	tests/toggle-feedback-browser.spec.js › race toast desktop en › stays clear of the HUD readouts, driving message and event callout	CI 48086241615 browser-tests (7) / 147552228797	pass
+browser-tests (5)	tests/track-swipe-browser.spec.js › desktop: neighboring 3D previews touch edge-to-edge while dragging, with no exposed background	CI 48086241615 browser-tests (5) / 147552228671	pass
+browser-tests (5)	tests/ui-click-audio-browser.spec.js › desktop keyboard and pointer › plays each menu action once and keeps the existing mode selection sound	CI 48086241615 browser-tests (7) / 147552228797	pass
+browser-tests (6)	tests/motorsport-structural-layout-browser.spec.js › desktop race uses the original live gauge and outcome with a distinct result dock	CI 48086241615 browser-tests (4) / 147552228683	pass
+browser-tests (6)	tests/garage-paint-collection-browser.spec.js › Garage paint collection has large true-color car previews at high	CI 48086241615 browser-tests (6) / 147552228564	pass
+browser-tests (6)	tests/motorsport-desktop-track-gallery-browser.spec.js › desktop track gallery presents large art above a fixed bottom briefing	CI 48086241615 browser-tests (8) / 147552228887	pass
+browser-tests (14)	tests/hud-3x-artwork-browser.spec.js › touch sprint artwork › the thumb cluster shares one bezel and sprint flames burn beyond NITRO and BOOST	CI 48086241615 browser-tests (1) / 147552228589	pass
+browser-tests (14)	tests/motorsport-compact-mode-touch-browser.spec.js › compact portrait en: Mode is discoverable and the gallery works with touch	CI 48086241615 browser-tests (1) / 147552228589	pass
+browser-tests (14)	tests/toggle-feedback-browser.spec.js › race toast desktop zh-TW › stays clear of the HUD readouts, driving message and event callout	CI 48086241615 browser-tests (10) / 147552228691	pass
+browser-tests (14)	tests/ui-click-audio-browser.spec.js › muted landscape › plays each menu action once and keeps the existing mode selection sound	CI 48086241615 browser-tests (10) / 147552228691	pass
+browser-tests (2)	tests/motorsport-desktop-hover-browser.spec.js › desktop mouse feedback › keeps Home feedback and fills hover gaps in Progress, Settings and Garage	CI 48086241615 browser-tests (5) / 147552228671	pass
+browser-tests (2)	tests/responsive-browser.spec.js › motorsport phone cockpit landscape hybrid › live instruments stay clear of countdown and controls	CI 48086241615 browser-tests (5) / 147552228671	pass
+browser-tests (2)	tests/track-chooser-states-browser.spec.js › race availability colors stay distinct from pending selection and the confirmation action	CI 48086241615 browser-tests (4) / 147552228683	pass
+browser-tests (2)	tests/tutorial-reference-hud-browser.spec.js › tutorial HUD 320×568 › the same gauge face keeps the live tutorial prompt and original hit targets clear	CI 48086241615 browser-tests (4) / 147552228683	pass
+browser-tests (13)	tests/garage-inspect-mode-browser.spec.js › Garage keeps one title and names the full-screen view as an inspect mode in both locales	CI 48086241615 browser-tests (10) / 147552228691	pass
+browser-tests (13)	tests/mode-coverage-browser.spec.js › mode HUD touch 844x390 › endless: racing HUD blocks stay apart and on screen at 390x844, 320x740 and 844x390	CI 48086241615 browser-tests (13) / 147552229036	pass

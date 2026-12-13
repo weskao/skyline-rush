@@ -54,8 +54,9 @@ onUnmounted(() => stopListening?.());
         <GarageArtworkImage v-if="category === 'garage-store-readiness'"
           :src="collectibleIconUrl('collection-panel')"
           :size="72" image-id="store-collection-summary"
+          :loading="props.active ? 'eager' : 'lazy'"
           :alt="locale === 'zh-TW' ? '商店收藏概念圖示' : 'Store collection concept artwork'"
-          :fallback-text="locale === 'zh-TW' ? '收藏圖示' : 'Collection art'" :loading="active ? 'eager' : 'lazy'" />
+          :fallback-text="locale === 'zh-TW' ? '收藏圖示' : 'Collection art'" />
         <GarageArtworkImage v-else :src="collectibleIconUrl('mission-panel')"
           :size="40" :alt="''" :fallback-text="copy(config.heading)" />
       </span>
@@ -199,9 +200,8 @@ onUnmounted(() => stopListening?.());
   align-items: center; justify-content: space-between; gap: 10px; }
 .garage-store-detail-footer span { color: #e6c4f7; font-size: 12px; }
 @media (hover: hover) and (pointer: fine) {
-  .garage-source-choice:hover { transform: translateY(-3px); box-shadow: 0 0 17px #3ec0f355; }
+  .garage-source-choice:hover { border-color: #7adcf7; box-shadow: inset 0 0 0 1px #7adcf770; }
   .garage-source-filters button:hover { border-color: #7adcf7; }
 }
-@media (prefers-reduced-motion: reduce) { .garage-source-choice { transition: none; }
-  .garage-source-choice:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .garage-source-choice { transition: none; } }
 </style>

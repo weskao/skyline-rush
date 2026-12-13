@@ -2,23 +2,28 @@ import * as THREE from 'three';
 import { makeCar, CAR_STYLES } from './car-model.js';
 import { applyCarReflections } from './car-reflections.ts';
 import { createAeroVFX } from './aero-vfx.js';
+import { createSkidMarks } from './skid-marks.js';
+import { createHomeArrivalEffects, HOME_ARRIVAL_SKINS, type HomeArrivalCue } from './cinematic-home-arrival.ts';
+import type { createRace } from './game.js';
 import { SHOWROOM } from './sprint-plume.ts';
-import { previewPlayer, showcaseCameraPose, type CameraPose } from './track-preview.ts';
+import { HERO_RIVALS, previewPlayer, showcaseCameraPose, type CameraPose } from './track-preview.ts';
 import { vfxSettings, type VfxSettings } from './vfx-settings.ts';
-import type { PaintPreset } from './appearance.ts';
+import { applyPaintFinish, type PaintPreset } from './appearance.ts';
 import type { PreviewTrackId } from './upcoming-tracks.ts';
 import type { SkinCategory, SkinId } from './garage-skin-catalog.ts';
 import type { GarageModelHost } from './garage-model.ts';
 
 export type UpcomingEnvironment = {
   group: THREE.Group;
-  /** `grounded`: AIRFLOW rests the car on the road, so an airborne shot must re-anchor on a real surface. */
-  update(timeSeconds: number, quality: 'low' | 'medium' | 'high', reducedMotion: boolean, grounded?: boolean): void;
+  /** Grounded shots re-anchor on a real surface; an optional Home hero pose can frame scene-specific art. */
+  update(timeSeconds: number, quality: 'low' | 'medium' | 'high', reducedMotion: boolean, grounded?: boolean, hero?: CameraPose | null): void;
   dispose(): void;
   /** Optional authored drive-view pose (e.g. an airborne shot); FOV stays 50°, other views unchanged. */
   readonly cameraPose?: CameraPose | null;
   /** Optional drive-view pose for portrait phones (aspect < .78): above the home panel, or below the AIRFLOW telemetry card when grounded. */
   readonly portraitCameraPose?: CameraPose | null;
+  /** Explicit scene-review link, not the ordinary Home card. */
+  readonly authoredShot?: boolean;
 };
 export type UpcomingEnvironmentFactory = (scene: THREE.Scene) => UpcomingEnvironment;
 type Stage = {
@@ -47,7 +52,10 @@ export function createUpcomingShowcase(
   let airflowSkin: SkinId | undefined;
   let garageSkins: Partial<Record<SkinCategory, SkinId>> | null = null;
   let effectsVisible = true;
+  let arrivalActive = false, arrivalMarks: ReturnType<typeof createSkidMarks> | undefined;
+  const arrivalEffects = createHomeArrivalEffects(ids => stage?.aero.setSkins(ids));
   function syncEffects(aero: Stage['aero']): void {
+    if (arrivalActive && stage?.aero === aero) return;
     aero.setSkins(garageSkins ?? { airflow: airflowSkin });
     aero.setVisible(effectsVisible);
   }
@@ -83,15 +91,13 @@ export function createUpcomingShowcase(
     paint = next;
     if (!stage) return;
     const car = stage.cars[0]!;
-    const body = car.userData.body.material as THREE.MeshStandardMaterial;
-    body.color.set(next.paint);
-    body.metalness = next.metalness;
-    body.roughness = next.roughness;
+    applyPaintFinish(car.userData.body.material as THREE.MeshStandardMaterial, next);
     car.userData.lightColor.fromArray(next.light);
   }
 
   function setTrack(id: PreviewTrackId | null): boolean {
     if (stage?.id === id) return true;
+    stopArrival();
     stage = null;
     previousTime = NaN;
     const factory = id && factories[id];
@@ -137,12 +143,13 @@ export function createUpcomingShowcase(
   }
 
   function update(camera: THREE.PerspectiveCamera, time: number,
-    options: Partial<VfxSettings>, reducedMotion: boolean): void {
+    options: Partial<VfxSettings>, reducedMotion: boolean, hero: CameraPose | null = null, fov = 50, cinematicArrival = false): void {
     if (!stage) return;
+    if (!cinematicArrival) stopArrival();
     const settings = vfxSettings(options);
     const calm = reducedMotion || settings.comfortable;
-    const grounded = settings.enabled && settings.airflow;
-    stage.environment.update(time, settings.quality, calm, grounded);
+    const grounded = settings.enabled && settings.airflow || !!hero; // the hero rests on its road, as on Coast
+    stage.environment.update(time, settings.quality, calm, grounded, hero);
     const player = stage.cars[0]!;
     // Reuse the same shared Roadster ground/hover behavior as classic home tracks.
     const vehiclePose = previewPlayer(stage.id, driver, time, calm, grounded);
@@ -158,15 +165,17 @@ export function createUpcomingShowcase(
       const rival = stage.cars[i]!;
       // Keep all three rivals readable in the shared 50° hero frame, including narrow phones.
       // The old 26–46 m line hid the back cars, especially against bright sand/clouds.
-      const x = portrait ? (i === 1 ? -4.5 : -2) : (i - 2) * 4.5;
-      rival.position.set(x, i === 1 ? 4.5 : .06, -6 - i * 8);
+      const x = portrait ? (i === 1 ? -4.5 : -2) : (i - 2) * 4.5, behind = hero && HERO_RIVALS[i - 1];
+      // The hero looks back along the road (+z): its rivals follow the player, as on the live tracks.
+      if (behind) rival.position.set(behind.x, i === 1 ? 4.5 : .06, behind.back);
+      else rival.position.set(x, i === 1 ? 4.5 : .06, -6 - i * 8);
       rival.userData.jets.visible = i === 1 && !calm;
     }
     // The Garage has no home panel beside the car: centre it, as the classic Home path does (world.js).
     const centred = portrait || !!garageSkins;
     const authored = centred ? stage.environment.portraitCameraPose : stage.environment.cameraPose;
-    const pose = settings.view === 'drive' && authored || showcaseCameraPose(stage.id, settings.view, calm ? 0 : time, centred);
-    camera.fov = 50;
+    const pose = hero ?? (settings.view === 'drive' && authored || showcaseCameraPose(stage.id, settings.view, calm ? 0 : time, centred));
+    camera.fov = fov;
     camera.position.set(pose.cameraSide, player.position.y + pose.cameraHeight, pose.cameraBack);
     camera.lookAt(pose.lookSide, pose.lookHeight, -pose.lookAhead);
     camera.updateProjectionMatrix();
@@ -174,14 +183,40 @@ export function createUpcomingShowcase(
     driver.altitude = vehiclePose.altitude;
     const dt = Number.isFinite(previousTime) ? Math.max(0, Math.min(.05, time - previousTime)) : 1 / 60;
     previousTime = time;
-    stage.aero.update(previewRace, dt, origin, { ...settings, airflow: true }, calm, null, true);
+    if (!cinematicArrival) stage.aero.update(previewRace, dt, origin, { ...settings, airflow: true }, calm, null, true);
+  }
+
+  function stopArrival(): void {
+    if (!arrivalActive) return;
+    arrivalActive = false;
+    arrivalEffects.stop();
+    if (stage) { stage.aero.reset(); syncEffects(stage.aero); }
+    arrivalMarks?.dispose();
+    arrivalMarks = undefined;
+  }
+
+  /** Called by the director with the stage car already in its current arrival pose. */
+  function drawArrival(race: ReturnType<typeof createRace>, cue: HomeArrivalCue, dt: number,
+    options: Partial<VfxSettings>, reducedMotion: boolean): void {
+    const settings = vfxSettings(options);
+    if (!stage || reducedMotion || settings.comfortable || !settings.enabled || !effectsVisible) { stopArrival(); return; }
+    if (!arrivalActive) { stage.aero.reset(); arrivalActive = true; }
+    const runner = arrivalEffects.begin(race, cue);
+    stage.aero.update(runner, dt, origin, settings, false, null, false, false, true);
+    const drift = stage.host.car.position.y < .25 ? runner.player.drift : null;
+    if (drift && !arrivalMarks) {
+      arrivalMarks = createSkidMarks(stage.scene, stage.host.car);
+      arrivalMarks.setSkin(HOME_ARRIVAL_SKINS['drift-trail']);
+    }
+    arrivalMarks?.update(drift, origin, dt, false, settings.ultra ? 'ultra' : settings.quality);
   }
 
   return {
     get scene(): THREE.Scene | null { return stage?.scene ?? null; },
     get activeTrack(): PreviewTrackId | null { return stage?.id ?? null; },
+    get authoredShot(): boolean { return stage?.environment.authoredShot === true; },
     get modelHost(): GarageModelHost | null { return stage?.host ?? null; },
-    setTrack, setPaint, update,
+    setTrack, setPaint, update, drawArrival,
     inspectCosmetics() { return stage?.aero.inspectCosmetics(); },
     setGaragePreview(ids: typeof garageSkins, visible = true): void {
       garageSkins = ids;
@@ -193,6 +228,6 @@ export function createUpcomingShowcase(
       airflowSkin = id;
       if (!garageSkins) for (const item of cachedStages.values()) syncEffects(item.aero);
     },
-    dispose(): void { for (const item of cachedStages.values()) disposeStage(item); cachedStages.clear(); },
+    dispose(): void { stopArrival(); for (const item of cachedStages.values()) disposeStage(item); cachedStages.clear(); },
   };
 }

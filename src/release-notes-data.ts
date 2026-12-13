@@ -21,12 +21,23 @@ const clip = (slug: string, variant: 'desktop' | 'mobile'): ReleaseClip => ({
 const video = (slug: string) => ({ desktop: clip(slug, 'desktop'), mobile: clip(slug, 'mobile') });
 
 export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
+  // Upcoming after v0.34.0 (draft, not a release date): the Riftfin T2 car and Matte Gray paint.
+  {
+    version: UPCOMING, date: '2026-12-11', image: null,
+    highlights: [
+      {
+        id: 'riftfin-t2', kind: 'new', image: null,
+        title: { en: 'New car: Riftfin T2', 'zh-TW': '新車登場：裂鰭 T2' },
+        description: { en: 'A third car with twin rear jets joins the Garage. Earn 24 Career stars or try it free for a day. Its new Matte Gray paint fits every car.', 'zh-TW': '配備雙後噴口的第三台車加入車庫。集滿 24 顆生涯星星解鎖，或免費試駕一天。新塗裝「消光灰」所有車輛皆可使用。' }
+      },
+    ],
+  },
   // Upcoming announcement baseline (2026-12-02; draft, not a release date):
   // Previous release: v0.33.0 (97d1771a8450ee166d077b3a5a99891c12111e0f).
   // Source range: v0.33.0..d0341e1d1035e2668dd8d638bb7c75105bf6850a (develop, 534 commits).
-  // Keep the entry upcoming until the release version is assigned and the notes are approved.
+  // Released as v0.34.0 (tag date 2026-12-03); stamped when the next notes began.
   {
-    version: UPCOMING, date: '2026-12-03', image: null,
+    version: '0.34.0', date: '2026-12-03', image: null,
     video: video('tokyo-hyperdrive'),
     highlights: [
       {

@@ -26,6 +26,10 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
   `race.player.distance` just before the target, *then* assert. Never assume the car is still
   where it was a few awaits ago (bonus-gates: the car passed every pad before the locale
   switch, 2026-11-04).
+- **Pause before stepping to the Circuit finish seam.** A live race seeded 60 m before the finish
+  can finish between the HUD poll and the Escape key. In `tests/circuit-browser.spec.js`, pause
+  with Escape before stepping the fixture to the seam in one browser task. Then resume with Escape
+  and let the real finish update the result and History.
 - **Pause freezes the race clock.** Timed labels such as COLLECTED (1.2 s) stay up while paused.
   Judge whichever label the frozen state legitimately shows, not one fixed string.
 - **Pause does not freeze the camera.** The chase camera keeps easing to its rig (about 1.6 s at
@@ -34,16 +38,8 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
   Vite cache); a rival's wheel rim crossed the frustum edge between the baseline and the reading.
   Wait for the camera to come to rest first: `pausedRace()` in `tests/helpers/traffic-browser.js`
   asserts it.
-  If the test only measures draw counts, the High Neon check uses a paused production snapshot at
-  the snapped chase pose for each count. This preserves the real mirror pass without waiting for
-  camera interpolation on slow runners. Keep live camera checks on the normal pause path.
-- **Check the icon actually painted.** Track pack update/retry controls use the WebP atlas
-  outside the progress ring. Seed a stale receipt and exercise an actual failed download; never
-  overwrite the asynchronously managed `data-pack-state` to assert a hidden SVG glyph.
-- **Store entry art loads when its tab is selected.** Keep inactive Garage art lazy, but promote
-  the entry and summary to eager when Store opens; the nested scroll area can otherwise defer them
-  indefinitely before the player sees the art or its localized fallback.
-
+- After changing a settled paused scene through the test fixture, request a render and wait for the renderer's frame counter to advance. Browser animation callbacks can still run while WebGL reuses the previous frame.
+- Scope instanced traffic draw counts to the traffic meshes and camera passes when switching weather. Unrelated scene submissions can change between the empty baseline and the staged traffic frame.
 
 - **A timed HUD element is measured in one browser task.** Callouts expire after ~1.2 s of race time, so rects and
   opacities read through separate Playwright calls can mix a live element with a stale one. Trap (2026-11-26, CI
@@ -67,6 +63,13 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
 - **Measure one-shot sound cues on the audio rendering thread.** A stalled WebGL frame can
   make a `ScriptProcessorNode` miss an entire cue (CI 44250995528). Arm an `AudioWorkletNode`
   before the action and retain its measured peak for the browser assertion.
+
+- **Hold the countdown clock before START for matched visual captures.** A cold software WebGL
+  frame can consume the whole first numeral (the 820×1180 EN evidence first saw 2 and then GO).
+  Hold only countdown time through a fixture, wait for the real scenery-ready numeral 3, assert
+  its recorded state, then release the clock. Do not freeze DOM or replace the production HUD.
+
+- **Model polls must survive navigation before the scene mounts.** After reload, `dressedAs(page)` returns undefined until the capture hook creates the scene (different from null for a procedural car). Poll for the actual expected GLB id; do not swallow unrelated errors. Guard: `tests/gameplay-browser-helper.test.js` (develop CI 48973259503).
 
 ## Assert only what a player can see
 
@@ -99,6 +102,17 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
   goes to the address bar, so the dialog stays open and the test reads like a product close bug (Event Lab at 320x740,
   red on attempt 1 and green on retry, develop CI 44892040873). The walk ends by focusing a control inside the dialog.
   Enforced by `tests/browser-timeouts.test.js` (*a Tab-trap walk ends with focus back inside the dialog*).
+
+- **Hold and observe the real steering key before seeding a hard rail impact.** With flat-road AUTO restored,
+  an intervening neutral frame may align the car or unwind steering below .9, latching a scrape rather than a
+  collision. Press the key, poll the live steering ramp, then seed an unshielded terminal impact (reset shield,
+  scrape cooldown and fly buffer); assert the fifth collision, barrier impact kind and finished result. CI
+  46169737868 and 46250035789 exposed this on Endless desktop/phone. Guards: `tests/browser-timeouts.test.js`
+  (steering-lock seed order) and `tests/endless-highway.test.js` (real input and ramp before terminal seed).
+
+- **An attached instancing pool is not a placed scene.** Coast's initial cliff count is allocated capacity
+  (16 close scans); the first placement pass reduces it to the actual 8 on High. Wait for the independent
+  rail placement count (80, not capacity 160) before measuring the existing geometry and draw-call caps.
 
 ## Catalog drift and deterministic physics
 
@@ -161,6 +175,16 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   (*gameScene.rivals, not scene order*).
 - A merge that changes a shared HUD, road or asset rule runs the browser specs that assert it before it lands
   (`git grep` the selector or asset name in `tests/*browser.spec.js`); do not rely on develop's CI to finish.
+- Classic phone flight telemetry uses a radial backing and an inner divider without an outer shadow.
+  Guard all three in `tests/motorsport-phone-hud-hierarchy-browser.spec.js` through countdown, racing and flight.
+- At 743 × 340, the Settings rail shows labels and fallback glyphs together. Only containers at least
+  400 px wide and under 250 px tall clip inactive labels. Guard the visible labels and glyphs in
+  `tests/dialog-art-fallback-browser.spec.js`.
+- Give the tall portrait Home mode label enough line height for both Latin and CJK text inside its
+  ellipsis box. `tests/i18n-browser.spec.js` checks clipping before and after changing languages.
+- Check the desktop dial's left edge against rank and time. The map and flight telemetry share the
+  right edge. On notched portrait phones, verify the progress readout both below rank and above
+  the road clearance limit at 360 × 800 in both locales.
 
 
 - **A relay-only Home spec that blocks service workers uses the shared test fixture.** In CI
@@ -386,12 +410,17 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   2.8 m, then 3.1 m on CI's software WebGL and hit the 180 s timeout with each new course (develop runs 44925139371 and
   44946255115). Declare one test per track; do not raise the timeout. Guard: "a showcase camera spec loops over the
   tracks outside its tests".
+- Give each viewport its own test when it runs the full settings click sequence. Reusing one boot for desktop and
+  laptop exhausted the shared 270 s budget at the laptop's second HUD reset on both attempts (develop run 47639928573).
+  Keep the same real clicks and geometry assertions in each viewport.
 - Read the setting toast on the line after the action that raises it. The pill unmounts 1.8 s after it shows;
   `toggle-feedback-browser.spec.js` asserted the settled switch state first and, on a starved CI page, those checks
   outlived it (main run 44953782730, red on both attempts). Assert settled state after `expectToast`. Guard: "a spec
   reads the setting toast straight after the action that raises it".
 
 - Upcoming is the first release tab and can have no media; historical clip and picture-viewer specs must select the release that owns the media before testing it. A read tab clears its own dot immediately; compare styling on a still-unread tab and clear every unread version before asserting the aggregate Home dot is gone (CI 45403054733).
+- For a lazy responsive picture, scroll it into view and wait for a loaded `currentSrc` before using it as the expected viewer URL. Reading the fallback `src` immediately after scrolling can capture desktop artwork while the browser loads the portrait variant.
+- For lazy Garage card and HUD gallery art, scroll the image itself into view and wait for it to load before calling `decode()` or sampling pixels. Scrolling to the separate Garage live preview can leave the card image unloaded on phones.
 - Arm a page-side frame recorder before Start for launch-flare assertions: countdown waves are transient, animated, and end before GO, not a static pool followed by a GO glow. Keep the GLB attachment, visibility and GPU program-count checks (CI 45403054733).
 
 - Measured-route tracks (Stormline, Frostbite, Monsoon, Volcanic) do not have a CourseGraph runtime. For their rendered player position, use the authored road frame and the rendered/interpolated lateral pose rather than `race.course.cars` or an arbitrary distance from the centreline; keep the strict horizontal error assertion in the measured-race pose helper.

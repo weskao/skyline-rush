@@ -8,7 +8,8 @@ import { dialogNavigation } from './dialog-navigation.ts';
 import { ACQUISITION_SOUNDS } from './feedback-sounds.ts';
 import AcquisitionCarStage from './AcquisitionCarStage.vue';
 import type { CarRevealShot } from './acquisition-car-camera.ts';
-import { carArtwork, isCar } from './car-catalog.ts';
+import { carArtwork, equippedCar, isCar } from './car-catalog.ts';
+import { revealLoadout } from './acquisition-stage-loadout.ts';
 import './acquisition-reveal.css';
 import './acquisition-motion.css';
 
@@ -61,6 +62,7 @@ const actionLabel = computed(() => {
   return copy.value[key][applied.value ? 1 : 0];
 });
 const car = computed(() => item.value?.kind === 'car' && isCar(item.value.id) ? item.value.id : undefined);
+const loadout = computed(() => item.value && revealLoadout(item.value, equippedCar));
 const artwork = computed(() => item.value?.artwork ?? (car.value && { src: carArtwork(car.value), style: 'cutout' }));
 const art = computed(() => artwork.value && new URL(artwork.value.src, new URL(import.meta.env.BASE_URL, location.href)).href);
 const quantity = computed(() => item.value?.quantity === undefined ? '' : '+' + item.value.quantity.toLocaleString(locale.value));
@@ -141,9 +143,10 @@ function selectReward(index: number): void {
 }
 
 function showShot(angle: CarRevealShot | ''): void {
-  if (!presenting.value || !firstLook.value || !car.value) return;
+  if (!presenting.value || !firstLook.value || !loadout.value) return;
   shot.value = angle;
-  if (!angle || heardShots.has(angle)) return;
+  // Shot cues score the car premiere; a paint premiere keeps its single reveal cue.
+  if (!angle || !car.value || heardShots.has(angle)) return;
   heardShots.add(angle);
   cue('acquisition-car-' + angle);
 }
@@ -172,33 +175,33 @@ function continueGame(): void {
 
 <template>
   <Teleport to="body">
-    <dialog id="acquisition-reveal" ref="dialog" class="acquisition-reveal" :aria-label="copy.title"
+    <dialog id="acquisition-reveal" ref="dialog" class="acquisition-reveal" data-scroll-cue :aria-label="copy.title"
       aria-describedby="acquisition-name" @cancel.prevent="continueGame">
       <template v-if="item && active">
         <section :key="active.id + ':' + selected" class="acquisition-hero" :data-kind="item.kind"
-          :data-art-style="artwork?.style" :data-car-showcase="car || undefined" :data-reveal-shot="shot || undefined"
+          :data-art-style="artwork?.style" :data-car-showcase="loadout?.car" :data-reveal-shot="shot || undefined"
           :data-revisit="firstLook ? undefined : 'true'">
           <div class="acquisition-stage" aria-hidden="true">
             <div class="acquisition-grid"></div>
             <div class="acquisition-orbit"></div>
             <div class="acquisition-beam"></div>
-            <AcquisitionCarStage v-if="car && presenting && firstLook" :car="car" @shot="showShot" />
-            <div v-if="car && shot" :key="shot" class="acquisition-cut"></div>
-            <div v-if="!car" class="acquisition-accents"></div>
+            <AcquisitionCarStage v-if="loadout && presenting && firstLook" :loadout="loadout" @shot="showShot" />
+            <div v-if="loadout && shot" :key="shot" class="acquisition-cut"></div>
+            <div v-if="!loadout" class="acquisition-accents"></div>
             <img v-if="art && failedArt !== art" :src="art" class="acquisition-art" alt="" @error="failedArt = art ?? ''" />
             <div v-else class="acquisition-emblem">
               <CollectibleIcon :name="acquisitionItemIcon(item)" />
             </div>
             <div class="acquisition-scan"></div>
           </div>
-          <div class="acquisition-copy">
+          <div class="acquisition-copy" data-scroll-cue>
             <p class="acquisition-status"><i></i>{{ copy[item.status] }}<span>{{ copy[item.kind] }}</span></p>
             <h2 id="acquisition-name" aria-live="polite"><b v-if="quantity">{{ quantity + ' ' }}</b>{{ item.name[locale] }}</h2>
             <p v-if="item.description" class="acquisition-detail">{{ item.description[locale] }}</p>
             <p v-if="item.scope === 'demo'" class="acquisition-scope">{{ copy.demo }}</p>
           </div>
         </section>
-        <footer class="acquisition-footer">
+        <footer class="acquisition-footer" data-scroll-cue>
           <div v-if="active.items.length > 1" class="acquisition-rewards" role="group" :aria-label="copy.rewards">
             <button v-for="(reward, index) in active.items" :key="reward.kind + ':' + reward.id" type="button"
               :aria-pressed="index === selected" :aria-label="reward.name[locale]"

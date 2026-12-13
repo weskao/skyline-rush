@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import type { CarId } from './car-catalog.ts';
 import type { CarRevealShot } from './acquisition-car-camera.ts';
+import type { RevealLoadout } from './acquisition-stage-loadout.ts';
 
-const props = defineProps<{ car: CarId }>();
+const props = defineProps<{ loadout: RevealLoadout }>();
 const emit = defineEmits<{ shot: [angle: CarRevealShot | ''] }>();
 const canvas = ref<HTMLCanvasElement>();
 const graphics = ref('');
@@ -41,7 +41,7 @@ watch([canvas, graphics], ([target, quality], _, onCleanup) => {
   void import('./acquisition-car-stage.ts')
     .then(({ playCarReveal }) => {
       if (controller.signal.aborted) return;
-      return playCarReveal(target, props.car, quality === 'high' || quality === 'ultra', controller.signal,
+      return playCarReveal(target, props.loadout.car, quality, controller.signal,
         (nextState, angle) => {
           if (controller.signal.aborted) return;
           state.value = nextState;
@@ -49,7 +49,7 @@ watch([canvas, graphics], ([target, quality], _, onCleanup) => {
             shot.value = angle;
             emit('shot', angle);
           }
-        });
+        }, props.loadout.paint);
     })
     .catch(() => { if (!controller.signal.aborted) state.value = 'static'; });
 }, { flush: 'post' });

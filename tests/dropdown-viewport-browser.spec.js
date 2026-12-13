@@ -1,6 +1,7 @@
-import { expect, gotoHome, test } from './helpers/test.js';
+import { expect, gotoHome, test, waitForHome } from './helpers/test.js';
 import { clickLobbyOption } from './helpers/home-lobby.js';
 import { openSettingsSection } from './helpers/settings-browser.js';
+import { ciTimeout } from './helpers/ci.js';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('skyline-rush-music', 'off'));
@@ -37,22 +38,44 @@ for (const [name, width, height, segments] of layouts) {
       await page.addInitScript(segments => {
         if (segments) Object.defineProperty(window, 'viewport', { configurable: true, value: { segments } });
       }, segments);
-      await gotoHome(page);
-      await clickLobbyOption(page, 'button[data-race-mode="custom"]', touch ? 'tap' : 'click');
-      await page.locator('#race-mode-rules > summary')[touch ? 'tap' : 'click']();
+      // Reproduce the slow showroom request that previously resized Start
+      // from 52px to 63px while the Weather list was already open.
+      const delayShowroom = name === 'portrait';
+      let release;
+      const imageGate = new Promise(resolve => { release = resolve; });
+      const canvas = page.locator('#world');
+      if (delayShowroom) await page.route('**/home-showroom@3x.webp', async route => {
+        await imageGate;
+        await route.continue();
+      });
       const weather = page.locator('#race-visual-preset + .custom-select');
       const trigger = weather.getByRole('combobox');
-      await trigger.scrollIntoViewIfNeeded();
-      const readScroll = () => page.locator('#intro').evaluate(el => el.scrollTop);
-      const before = await readScroll();
-      const startBefore = await page.locator('#start-button').boundingBox();
-      await trigger[touch ? 'tap' : 'click']();
       const list = weather.getByRole('listbox');
-      await expect(list.getByRole('option')).toHaveText(['Track atmosphere', 'Daylight', 'Dusk', 'Night', 'Rain', 'Fog']);
-      if (process.env.UI_OVERHAUL_SHOTS) await page.screenshot({ path: info.outputPath('weather.png') });
-      await expectAllOptionsReachable(list, segments);
-      expect(await readScroll()).toBe(before);
-      expect(await page.locator('#start-button').boundingBox()).toEqual(startBefore);
+      try {
+        if (delayShowroom) {
+          await page.goto('/', { waitUntil: 'domcontentloaded' });
+          await waitForHome(page);
+        } else await gotoHome(page);
+        await clickLobbyOption(page, 'button[data-race-mode="custom"]', touch ? 'tap' : 'click');
+        await page.locator('#race-mode-rules > summary')[touch ? 'tap' : 'click']();
+        await trigger.scrollIntoViewIfNeeded();
+        const readScroll = () => page.locator('#intro').evaluate(el => el.scrollTop);
+        const before = await readScroll();
+        const startBefore = await page.locator('#start-button').boundingBox();
+        if (delayShowroom) await expect(canvas).not.toHaveAttribute('data-home-showroom');
+        await trigger[touch ? 'tap' : 'click']();
+        await expect(list.getByRole('option')).toHaveText(['Track atmosphere', 'Daylight', 'Dusk', 'Night', 'Rain', 'Fog']);
+        if (delayShowroom) {
+          release();
+          await expect(canvas).toHaveAttribute('data-home-showroom', 'active', { timeout: ciTimeout(15_000) });
+        }
+        if (process.env.UI_OVERHAUL_SHOTS) await page.screenshot({ path: info.outputPath('weather.png') });
+        await expectAllOptionsReachable(list, segments);
+        expect(await readScroll()).toBe(before);
+        expect(await page.locator('#start-button').boundingBox()).toEqual(startBefore);
+      } finally {
+        release();
+      }
       await list.getByRole('option', { name: 'Fog', exact: true })[touch ? 'tap' : 'click']();
       await expect(page.locator('#race-visual-preset')).toHaveValue('fog');
       await expect(trigger).toHaveAttribute('aria-expanded', 'false');
@@ -67,12 +90,20 @@ for (const [name, width, height, segments] of layouts) {
       const tabs = page.locator('.settings-sections');
       const display = tabs.getByRole('button', { name: 'Display & HUD' });
       if (process.env.UI_OVERHAUL_SHOTS) await page.screenshot({ path: info.outputPath('settings.png') });
-      await expect(tabs.locator('button svg[aria-hidden="true"]')).toHaveCount(4);
-      await expect(tabs).toHaveCSS('row-gap', /^(8|10)px$/);
+      const artwork = tabs.locator('button > [data-art-icon][aria-hidden="true"] > img[data-loaded="true"]');
+      await expect(artwork).toHaveCount(4);
       await expect(display).toHaveAttribute('aria-pressed', 'true');
+      const tabBoxes = [];
       for (const tab of await tabs.getByRole('button').all()) {
         await expect(tab).toBeInViewport({ ratio: 1 });
-        expect((await tab.boundingBox()).height).toBeGreaterThanOrEqual(44);
+        const box = await tab.boundingBox();
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        for (const earlier of tabBoxes) {
+          const horizontalGap = Math.max(earlier.x - box.x - box.width, box.x - earlier.x - earlier.width);
+          const verticalGap = Math.max(earlier.y - box.y - box.height, box.y - earlier.y - earlier.height);
+          expect(Math.max(horizontalGap, verticalGap)).toBeGreaterThanOrEqual(4);
+        }
+        tabBoxes.push(box);
       }
       const camera = page.locator('[data-vfx="view"] + .custom-select');
       const trigger = camera.getByRole('combobox');

@@ -2009,8 +2009,8 @@ html[lang="zh-TW"] #nitro-status { font-size: max(10px, 1em); }
 /* Live lesson cue (tutorial-cues.ts): what to press or release now; kbd chips show the bound desktop key. */
 .tutorial-cue { position: fixed; z-index: 13; top: 30%; left: 50%; box-sizing: border-box; width: max-content; max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 10px; padding: 10px 18px; border: 2px solid #96e3ff; border-radius: 14px; background: rgb(20 35 52 / .92); color: #f4f0e9; font-size: 18px; text-align: center; pointer-events: none; transform: translate(-50%, -50%); box-shadow: 0 0 0 6px rgb(150 227 255 / .14), 0 10px 32px rgb(0 9 22 / .45); animation: cue-in .35s var(--ease-spring) both, cue-pulse 1.2s ease-in-out .35s infinite; }
 .tutorial-cue[data-cue*="Release"], .tutorial-cue[data-cue*="driftMax"] { border-color: #ffd27a; --cue-glow: rgb(255 210 122 / .22); box-shadow: 0 0 0 6px var(--cue-glow), 0 10px 32px rgb(0 9 22 / .45); }
-.tutorial-cue-keys { display: flex; gap: 4px; }
-.tutorial-cue kbd { min-width: 28px; padding: 3px 8px; border: 1px solid #96e3ff; border-bottom-width: 3px; border-radius: 6px; background: #0d1a28; color: #96e3ff; font-family: inherit; font-size: 14px; font-weight: 700; }
+.tutorial-cue-keys { display: flex; flex-shrink: 0; gap: 4px; }
+.tutorial-cue kbd { min-width: 28px; padding: 3px 8px; border: 1px solid #96e3ff; border-bottom-width: 3px; border-radius: 6px; background: #0d1a28; color: #96e3ff; font-family: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; }
 .tutorial-cue-count { min-width: 3.2em; color: #ffd27a; font-size: 22px; font-variant-numeric: tabular-nums; }
 @keyframes cue-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.85); } }
 @keyframes cue-pulse { 50% { box-shadow: 0 0 0 11px var(--cue-glow, rgb(150 227 255 / .14)), 0 10px 32px rgb(0 9 22 / .45); } }
@@ -2141,7 +2141,7 @@ body:not([data-phase="ready"]) .mode-indicator[data-peripheral][data-compact="tr
   transform: none; right: auto; margin: 0; gap: 7px; padding: 5px 10px; border-radius: 15px;
   background: rgb(42 25 32 / .82); box-shadow: none;
 }
-.impact-report[data-peripheral] .impact-icon svg { width: 16px; height: 16px; }
+.impact-report[data-peripheral] .impact-icon :is(svg, .motorsport-art-icon) { width: 16px; height: 16px; }
 .impact-report[data-peripheral] > div { gap: 2px; }
 .impact-report[data-peripheral] strong { font-size: 15px; }
 .impact-report[data-peripheral] div > span { font-size: 8px; letter-spacing: .3px; }
@@ -2185,6 +2185,7 @@ body:not([data-phase="ready"]) .mode-indicator[data-peripheral][data-compact="tr
   body:not([data-tutorial]) .result-stats { gap: 6px 22px; margin: 8px 0; }
   body:not([data-tutorial]) .result-stats > div { gap: 4px; }
   body:not([data-tutorial]) .result-stats strong { font-size: 24px; }
+  body:not([data-tutorial]) .result-stats > div:has(.result-trophy-art) > span { max-width: 15em; margin-inline: auto; } /* the long badge label wraps instead of pushing the trophy to a second row */
   body:not([data-tutorial]) .result-trophy-art { max-width: 48px; max-height: 48px; }
   body:not([data-tutorial]) .result-style { grid-template-columns: auto auto; justify-content: center; align-items: center; margin: 4px 0 0; gap: 2px 12px; }
   body:not([data-tutorial]) .result-style small { grid-column: 1 / -1; line-height: 1.4; }
@@ -2206,6 +2207,7 @@ body:not([data-phase="ready"]) .mode-indicator[data-peripheral][data-compact="tr
   body[data-fold-axis="vertical"]:not([data-tutorial]) .overlay-actions { padding-inline: 12px max(16px, var(--safe-right)); }
   body[data-fold-axis="vertical"]:not([data-tutorial]) .result-stats { column-gap: 12px; } /* one stats row in a ~410px pane */
   body[data-fold-axis="vertical"]:not([data-tutorial]) .result-stats strong { font-size: 22px; }
+  body[data-fold-axis="vertical"]:not([data-tutorial]) .result-stats > div:has(.result-trophy-art) > span { max-width: 9em; }
 }
 /* Results cloud line + sign-in (src/cloud-ui.ts). The overlay also serves pause, so the block shows on finished only.
    Phone landscape keeps it in the actions column; guard: tests/overlay-landscape-fit-browser.spec.js. */
@@ -2231,7 +2233,7 @@ body:not([data-phase="finished"]) .result-cloud { display: none; }
   body[data-phase="finished"]:not([data-tutorial]) .overlay-actions { min-width: 0; }
   body[data-phase="finished"]:not([data-tutorial]) #next-button { min-width: 0; width: 100%; }
   /* Match portrait dock spacing: 8px margin + 8px padding + 1px border. */
-  body[data-phase="finished"]:not([data-tutorial]) .result-rewards:has(> .wave3-demo-results:not([hidden])) + .overlay-buttons > #next-button { margin-top: 17px; }
+  body[data-phase="finished"]:not([data-tutorial]) .result-rewards:has(> .wave3-demo-results:not([hidden])) + .overlay-buttons > [data-primary-action] { margin-top: 17px; }
 }
 /* Compact the non-interactive podium summary only on very short landscape screens.
    Keep the header/tool clearance and every 44px action target unchanged.
@@ -2292,7 +2294,7 @@ body:not([data-phase="finished"]) .result-cloud { display: none; }
   .intro .race-rules-row { flex: none; }
   /* Garage, History and Practice: one pinned row at the panel's bottom edge (Start moves to the rail); the panel's 52px
      bottom padding lets its last row scroll clear of it. */
-  .intro .intro-actions { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: nowrap; gap: 8px; margin-top: auto; padding-top: 8px; background: linear-gradient(rgb(5 18 31 / 0), rgb(5 18 31 / .92) 8px); }
+  .intro .intro-actions { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: nowrap; gap: 8px; margin-top: auto; padding-top: 8px; }
   body:not(.airflow-active) .intro .intro-actions { position: fixed; left: calc(var(--panel-left) + 6px); bottom: var(--edge-bottom); width: calc(var(--panel-width) - 12px); }
   .intro .intro-primary { display: contents; }
   .intro .intro-actions > .text-button { margin: 0; }
@@ -2779,10 +2781,20 @@ body[data-tutorial] .tutorial-slot { position: fixed; z-index: 12; top: var(--co
 body[data-tutorial] .tutorial-slot > .tutorial-coach { position: relative; inset: auto; width: 100%; box-sizing: border-box; transform: none; }
 body[data-tutorial] .tutorial-slot > :is(.tutorial-cue, .tutorial-pass) { position: relative; inset: auto; transform: none; flex: none; }
 /* On the shortest portrait phones the lifted flight gauges reach the live cue.
-   Use their normal telemetry baseline and a tighter slot gap; keep the instruments visible. */
+   Use their normal telemetry baseline and compact the toast to clear the instruments. */
 @media (max-width: 340px) and (max-height: 600px) and (orientation: portrait) {
+  body[data-tutorial] { --coach-top: max(calc(var(--safe-top) + 194px), 28dvh); }
+  /* Keep the small style readout alongside the clock, above the teaching card. */
+  body[data-tutorial] #race-info .position-stat {
+    display: grid; grid-template-columns: max-content max-content; align-items: center; column-gap: 6px;
+    & > .stat-label { grid-area: 1 / 1 / 2 / -1; }
+    & > .race-place { grid-area: 2 / 1 / 3 / -1; }
+    & > #race-clock { grid-area: 3 / 1; }
+    & > #style-score { grid-area: 3 / 2; margin-block-start: 0; white-space: nowrap; }
+  }
   body[data-tutorial] .telemetry .flight-telemetry { transform: none; }
   body[data-tutorial] .tutorial-slot { gap: 6px; }
+  body[data-tutorial] .tutorial-slot > :is(.tutorial-cue, .tutorial-pass) { padding-block: 2px; }
 }
 /* Keep narrow portrait countdown compact, between the progress strip and flight instruments. */
 @media (max-width: 340px) and (orientation: portrait) {
@@ -2867,12 +2879,11 @@ body:not([data-hud-map-visible="false"]) #race-route-map[data-streaming] > .prog
   .race-route-map .route-gap-caps { stroke-width: 2.3px !important; }
   .race-route-map .progress-labels { font-size: 10px; font-weight: 700; line-height: 1.1; column-gap: 2px; }
   .race-route-map .progress-labels > span:last-child { font-size: clamp(8px, calc(var(--live-map-w) / 7.5), 10px); }
-  /* Preserve the individual theme; the cut must always match the darker map background. */
+  /* Preserve the individual mobile map theme. The gap mask reveals this surface. */
   @supports (color: color-mix(in srgb, white, black)) {
     .race-route-map[data-theme] { --live-map-bg: color-mix(in srgb, var(--map-bg) 78%, #061223); }
     body:not([data-hud-map-visible="false"], [data-race-mode="endless"]) #race-route-map[data-theme],
     body:not([data-hud-map-visible="false"]) #race-route-map[data-theme][data-streaming] { background: var(--live-map-bg); }
-    .race-route-map .route-gap-cut { stroke: var(--live-map-bg, var(--map-bg, #051025)) !important; }
     .race-route-map[data-theme] .route-overview-line { stroke: color-mix(in srgb, var(--map-line) 70%, white); }
   }
 }
@@ -2916,6 +2927,18 @@ body:not([data-hud-map-visible="false"]) #race-route-map[data-streaming] > .prog
   }
   body:not([data-phase="ready"], [data-fold-axis], [data-hud-map-visible="false"]) .fuel-heading { gap: 6px; }
 }
+
+:is(.track-route-map,.race-route-map,#route-map-preview)[data-theme="tokyo"] {
+  --map-line:#ebe4d3; --map-bg:#161a2b;
+  --tokyo-charge:#50e5eb; --tokyo-shortcut:#ffca63; --tokyo-tower:#ff705a;
+}
+.route-tokyo-features { pointer-events:none; }
+.route-tokyo-works { stroke:#db705f; stroke-width:1.35px; }
+.route-tokyo-charge { stroke:var(--tokyo-charge); stroke-width:2.3px; }
+.route-tokyo-shortcut { stroke:var(--tokyo-shortcut); stroke-width:1.5px; stroke-dasharray:2 1.5; }
+.route-tokyo-tower { stroke:var(--tokyo-tower); stroke-width:1.25px; stroke-linecap:round; }
+.route-tokyo-label { fill:#ffe3a0; stroke:#171a29; stroke-width:1.2; paint-order:stroke; font:bold 5px sans-serif; }
+.track-card-select .route-tokyo-label { display:none; }
 
 /* Motorsport result labels: preserve the protected legacy CSS prefix and the 44px action targets. */
 .result-stats span { font-size: 10px; font-weight: 600; line-height: 1.2; letter-spacing: .03em; color: #bac6cf; }

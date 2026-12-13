@@ -4,7 +4,7 @@ Part of [../../../superpowers/plans/3d-visual-fidelity-pipeline-plan-v2.md](../.
 
 **Starts after:** Phase 2d (Roadster close-out, default-on). May run in parallel with Task 5 on its own branch.
 **Look target:** the studio 2×2 panels of
-[track-profiles/skyline-rush-3d-target-concept-board.jpeg](../track-profiles/skyline-rush-3d-target-concept-board.jpeg):
+[track-profiles/coast/skyline-rush-3d-target-concept-board.jpeg](../track-profiles/coast/skyline-rush-3d-target-concept-board.jpeg):
 - front 3/4 view: light blade
 - side view: low wedge, cab-forward canopy
 - rear 3/4 view: swan-neck wing deployed
@@ -49,6 +49,14 @@ equipment as the Roadster, and the procedural Roadster stays its load fallback.
     record shows the terms permit commercial use and redistribution.
   - **Still open:** the owner writes the generator name and terms into the README (not recorded yet).
 
+## New-car Garage door checklist
+
+- [ ] Author a car-specific sports-car hinge style, visible shut lines and exterior handles.
+- [ ] Register both moving door panels with the shared Garage action on every shipped LOD.
+- [ ] Run the catalog-wide door guard and verify closed and open WebGL views on desktop and in
+  phone portrait and landscape. Check panel fit, fender and wheel clearance, and cockpit backing.
+
+
 ## By project (committed once)
 - [x] RED tests first (2026-11-13), part 1: `tests/crimson-gt-model.test.js`, `tests/car-catalog.test.js` and
   `tests/crimson-gt-browser.spec.js`, each RED before its implementation.
@@ -73,10 +81,10 @@ equipment as the Roadster, and the procedural Roadster stays its load fallback.
 - [ ] Publish the Firestore rules with the website and verify test-drive restoration with a real Google account.
 - [x] Blockout from the four studio panels (image-to-3D allowed only as a blockout). Then author the car in Blender
   around the shared collision envelope and ports. Do **not** move the ports to match the image.
-  - 2026-11-12: `assets-src/crimson-gt/` (`build.py`, `bake.py`, `crimson-gt.blend`), authored in bpy, no
+  - 2026-11-12: `assets-src/cars/crimson-gt/` (`build.py`, `bake.py`, `crimson-gt.blend`), authored in bpy, no
     image-to-3D mesh. Ports and pivots are the Roadster's. Silhouette IoU against the panels is 0.745 to 0.833,
     below the 0.90 forms target; the measured deviations and the inferred list are in
-    `assets-src/crimson-gt/asset-brief.md`. Parity review and sign-off stay open under "By device".
+    `assets-src/cars/crimson-gt/asset-brief.md`. Parity review and sign-off stay open under "By device".
   - 2026-11-13: rebuilt from the panel silhouettes instead of the Roadster's shape (`build/gt_body.py`,
     `build/gt_parts.py`). Wheel, wing and lift-port pivots stay on contract; the owner approved a smaller tyre
     (radius .337) and a shorter tail with the rear nozzles ahead of the contract rear ports. Silhouette IoU:
@@ -86,7 +94,7 @@ equipment as the Roadster, and the procedural Roadster stays its load fallback.
     unchanged and a static `wing_stow` node carries the offset), so the three panels without a wing are measured
     in the rest pose and the rear three-quarter panel with the wing raised. Rest: side 0.952, front 3/4 0.878,
     rear 3/4 0.877, rear 0.882. Wing raised: 0.936 / 0.865 / 0.871 / 0.837. **0.90 is met in the side view only**;
-    the measured ceilings and their reasons per view are in `assets-src/crimson-gt/asset-brief.md`. The mattes were
+    the measured ceilings and their reasons per view are in `assets-src/cars/crimson-gt/asset-brief.md`. The mattes were
     not tuned.
   - 2026-11-14, owner: the three views below 0.90 (front 3/4 0.878, rear 3/4 0.877, rear 0.882) are an accepted
     deviation; the measurements stand and the GLBs are unchanged.

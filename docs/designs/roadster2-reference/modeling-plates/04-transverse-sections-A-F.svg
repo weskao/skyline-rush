@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1120" width="1600" height="1120" role="img"><title>TIANHANG R2 / EXTERIOR SURFACE SECTIONS</title><desc>A–F read nose to tail; viewed from the front. Surface envelopes only. No structural or OEM dimensions.</desc><defs><pattern id="g" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M 24 0 H 0 V 24" fill="none" stroke="#e8edf0" stroke-width="1"/></pattern></defs><rect width="1600" height="1120" fill="#fcfdfe"/><rect x="28" y="105" width="1544" height="974" rx="8" fill="url(#g)" stroke="#cfdae3"/>
+<text x="55" y="53" fill="#283d50" font-family="DejaVu Sans, sans-serif" font-size="33" font-weight="700" text-anchor="start">TIANHANG R2 / EXTERIOR SURFACE SECTIONS</text>
+<text x="56" y="83" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">A–F read nose to tail; viewed from the front. Surface envelopes only. No structural or OEM dimensions.</text>
+<text x="72" y="151" fill="#283d50" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="700" text-anchor="start">A   NOSE / SPLITTER</text>
+<text x="72" y="177" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="start">u = -0.235 wheelbases   /   INFERRED</text>
+<path d="M60.00 497.00 L516.00 497.00" stroke="#607487" stroke-width="1.0" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M288.00 215.00 L288.00 518.00" stroke="#007c91" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 7"/>
+<path d="M148.11 459.63 L137.62 438.42 Q129.09 435.14 132.97 410.64 Q165.52 406.61 165.52 397.01 Q288.00 390.44 410.48 397.01 Q410.48 406.61 443.03 410.64 Q446.91 435.14 438.38 438.42 L427.88 459.63" stroke="#283d50" stroke-width="3.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M148.11 459.63 Q288.00 467.71 427.88 459.63" stroke="#007c91" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 6"/>
+<path d="M132.97 472.00 L443.03 472.00" stroke="#007c91" stroke-width="1.1" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4"/>
+<text x="288" y="525" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="middle">Nominal width  0.614  /  est. height  0.203</text>
+<text x="582" y="151" fill="#283d50" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="700" text-anchor="start">B   FRONT AXLE</text>
+<text x="582" y="177" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="start">u = +0.000 wheelbases   /   INFERRED</text>
+<path d="M570.00 497.00 L1026.00 497.00" stroke="#607487" stroke-width="1.0" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M798.00 215.00 L798.00 518.00" stroke="#007c91" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 7"/>
+<path d="M636.90 454.07 L624.10 432.87 Q614.24 405.85 618.73 357.62 Q656.37 353.58 656.37 371.76 Q798.00 365.19 939.63 371.76 Q939.63 353.58 977.27 357.62 Q981.76 405.85 971.90 432.87 L959.10 454.07" stroke="#283d50" stroke-width="3.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M636.90 454.07 Q798.00 462.15 959.10 454.07" stroke="#007c91" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 6"/>
+<path d="M618.73 472.00 L977.27 472.00" stroke="#007c91" stroke-width="1.1" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4"/>
+<text x="798" y="525" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="middle">Nominal width  0.710  /  est. height  0.253</text>
+<text x="1092" y="151" fill="#283d50" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="700" text-anchor="start">C   COWL</text>
+<text x="1092" y="177" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="start">u = +0.235 wheelbases   /   INFERRED</text>
+<path d="M1080.00 497.00 L1536.00 497.00" stroke="#607487" stroke-width="1.0" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1308.00 215.00 L1308.00 518.00" stroke="#007c91" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 7"/>
+<path d="M1172.66 352.06 Q1225.40 348.02 1236.80 346.00 Q1308.00 342.98 1379.20 346.00 Q1390.60 348.02 1443.34 352.06 Z" stroke="none" stroke-width="0" fill="#a9c3cf" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1155.49 454.07 L1130.18 432.87 Q1120.10 406.61 1124.68 359.13 L1172.66 352.06 Q1225.40 348.02 1236.80 346.00 Q1308.00 342.98 1379.20 346.00 Q1390.60 348.02 1443.34 352.06 L1491.32 359.13 Q1495.90 406.61 1485.82 432.87 L1460.51 454.07" stroke="#283d50" stroke-width="3.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1155.49 454.07 Q1308.00 462.15 1460.51 454.07" stroke="#007c91" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 6"/>
+<path d="M1124.68 472.00 L1491.32 472.00" stroke="#007c91" stroke-width="1.1" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4"/>
+<text x="1308" y="525" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="middle">Nominal width  0.726  /  est. height  0.302</text>
+<text x="72" y="630" fill="#283d50" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="700" text-anchor="start">D   CANOPY / DOOR</text>
+<text x="72" y="656" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="start">u = +0.520 wheelbases   /   INFERRED</text>
+<path d="M60.00 976.00 L516.00 976.00" stroke="#607487" stroke-width="1.0" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M288.00 694.00 L288.00 997.00" stroke="#007c91" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 7"/>
+<path d="M151.65 826.52 Q167.91 781.07 184.48 779.05 Q288.00 776.02 391.52 779.05 Q408.09 781.07 424.35 826.52 Z" stroke="none" stroke-width="0" fill="#a9c3cf" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M141.05 929.54 L117.04 908.33 Q107.35 881.57 111.76 833.59 L151.65 826.52 Q167.91 781.07 184.48 779.05 Q288.00 776.02 391.52 779.05 Q408.09 781.07 424.35 826.52 L464.25 833.59 Q468.65 881.57 458.96 908.33 L434.95 929.54" stroke="#283d50" stroke-width="3.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M141.05 929.54 Q288.00 937.62 434.95 929.54" stroke="#007c91" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 6"/>
+<path d="M111.76 951.00 L464.25 951.00" stroke="#007c91" stroke-width="1.1" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4"/>
+<text x="288" y="1004" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="middle">Nominal width  0.698  /  est. height  0.393</text>
+<text x="582" y="630" fill="#283d50" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="700" text-anchor="start">E   REAR AXLE</text>
+<text x="582" y="656" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="start">u = +1.000 wheelbases   /   INFERRED</text>
+<path d="M570.00 976.00 L1026.00 976.00" stroke="#607487" stroke-width="1.0" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M798.00 694.00 L798.00 997.00" stroke="#007c91" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 7"/>
+<path d="M686.39 812.38 Q714.23 811.88 725.78 809.86 Q798.00 806.83 870.22 809.86 Q881.77 811.88 909.61 812.38 Z" stroke="none" stroke-width="0" fill="#a9c3cf" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M637.41 931.56 L616.76 910.35 Q606.48 875.50 611.15 819.45 L686.39 812.38 Q714.23 811.88 725.78 809.86 Q798.00 806.83 870.22 809.86 Q881.77 811.88 909.61 812.38 L984.85 819.45 Q989.52 875.50 979.24 910.35 L958.59 931.56" stroke="#283d50" stroke-width="3.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M637.41 931.56 Q798.00 939.64 958.59 931.56" stroke="#007c91" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 6"/>
+<path d="M611.15 951.00 L984.85 951.00" stroke="#007c91" stroke-width="1.1" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4"/>
+<text x="798" y="1004" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="middle">Nominal width  0.740  /  est. height  0.332</text>
+<text x="1092" y="630" fill="#283d50" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="700" text-anchor="start">F   REAR LIP / DIFFUSER</text>
+<text x="1092" y="656" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="start">u = +1.200 wheelbases   /   INFERRED</text>
+<path d="M1080.00 976.00 L1536.00 976.00" stroke="#607487" stroke-width="1.0" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1308.00 694.00 L1308.00 997.00" stroke="#007c91" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 7"/>
+<path d="M1165.59 944.69 L1144.88 923.48 Q1135.63 887.62 1139.84 830.56 Q1175.15 826.52 1175.15 830.56 Q1308.00 824.00 1440.85 830.56 Q1440.85 826.52 1476.16 830.56 Q1480.37 887.62 1471.12 923.48 L1450.41 944.69" stroke="#283d50" stroke-width="3.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1165.59 944.69 Q1308.00 952.77 1450.41 944.69" stroke="#007c91" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 6"/>
+<path d="M1139.84 951.00 L1476.16 951.00" stroke="#007c91" stroke-width="1.1" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4"/>
+<text x="1308" y="1004" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="middle">Nominal width  0.666  /  est. height  0.293</text>
+<path d="M55.00 544.00 L1545.00 544.00" stroke="#607487" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="56" y="1057" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Solid line = inferred visible envelope   /   Pale blue = glazing transition guide   /   Dashed blue = inferred underside or datum</text>
+</svg>

@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRearLight } from './rear-light.ts';
+import { canopySurface } from './roadster-canopy-profile.js';
 import { addReferenceFront, addReferenceRear } from './roadster-reference-fascias.js';
 import { addRoadsterRearNozzles } from './roadster-rear-nozzles.js';
+import wheelProfile from '../assets-src/cars/roadster2/wheel-photo-profile.json' with { type: 'json' };
 
 // Visual-only Roadster 2 interpretation: negative Z is the nose, positive Z the tail.
 // Keep dimensions inside the shared arcade collision envelope; no physics data changes.
@@ -74,47 +76,34 @@ export function roadsterBody() {
 // [z, base half-width, base y, roof half-width, roof y]: one low glasshouse (photo 14) whose
 // windscreen starts at the hood cowl between the fender towers, then a long fastback.
 const CANOPY_STATIONS = [
-  [-1.32, .68, .745, .62, .75],
-  [-.55, 1.00, 1.035, .62, 1.29],
-  [.15, 1.00, 1.04, .66, 1.335],
-  [.75, .99, 1.045, .66, 1.31],
-  [1.30, .98, 1.075, .68, 1.22],
-  [1.84, .83, 1.07, .72, 1.10],
-  [2.02, .70, .995, .62, 1.015],
+  [-1.32, .68, .745, .60, .75, 0],
+  [-.55, 1.00, 1.035, .63, 1.24, .012],
+  [-.25, 1.00, 1.04, .64, 1.299, .016],
+  [.15, 1.00, 1.04, .66, 1.321, .019],
+  [.75, .99, 1.050, .66, 1.290, .017],
+  [1.30, .98, 1.075, .68, 1.203, .013],
+  [2.02, .70, .995, .62, 1.015, 0],
 ];
 
 export function roadsterCanopy() {
-  const rings = CANOPY_STATIONS.map(([z, base, baseY, roof, roofY]) => [
-    -base, baseY, z, -roof, roofY, z, roof, roofY, z, base, baseY, z,
-  ]);
-  return loft(rings, false);
+  return canopySurface(CANOPY_STATIONS, 5);
 }
 
 const graphite = new THREE.MeshStandardMaterial({ color: '#0a1116', metalness: .35, roughness: .3 });
 const satinCarbon = new THREE.MeshStandardMaterial({ color: '#222b31', metalness: .2, roughness: .37 });
-const bronze = new THREE.MeshStandardMaterial({ color: '#8d8578', metalness: .92, roughness: .24 });
-// Photos 02/03/15: five swept dark blades, wide at the hub and pointed at the rim.
-const wheelSpokeShape = (() => {
-  const verts = [], indices = [];
-  for (let i = 0; i < 5; i++) {
-    const a = Math.PI * 2 * i / 5 + .15;
-    const point = (radius, offset) => {
-      const angle = a + offset;
-      return [radius * Math.cos(angle), radius * Math.sin(angle)];
-    };
-    const corners = [point(.07,-.42),point(.19,-.20),point(.318,.06),point(.07,.30)];
-    const index = verts.length / 3;
-    corners.forEach(([y,z]) => verts.push(0,y,z));
-    indices.push(index,index+1,index+2,index,index+2,index+3);
-  }
+// One photographed finish, reused by all four spin nodes and both authored Blender LODs.
+const wheelShape = ([vertices, faces, swatches]) => {
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
-  geo.setIndex(indices);
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices.flat(), 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(swatches.flatMap(hex => new THREE.Color(hex).toArray()), 3));
+  geo.setIndex(faces.flat());
   geo.computeVertexNormals();
   return geo;
-})();
-const wheelInset = new THREE.CylinderGeometry(.327, .327, .017, 40);
-const wheelHub = new THREE.CylinderGeometry(.075, .075, .027, 24);
+};
+export const roadsterTireGeometry = wheelShape(wheelProfile.fallback.tire);
+const wheelInset = wheelShape(wheelProfile.fallback.inset);
+const wheelSpokeShape = wheelShape(wheelProfile.blades);
+const wheelHub = wheelShape(wheelProfile.fallback.hub);
 const pathGeometry = new Map();
 const rockerGeometry = new Map();
 
@@ -153,8 +142,8 @@ function rocker(side) {
   return mesh;
 }
 
-const paleDisc = new THREE.MeshStandardMaterial({ color: '#d6dadb', metalness: .7, roughness: .28 });
-const darkBlade = new THREE.MeshStandardMaterial({ color: '#15191c', metalness: .55, roughness: .3, side: THREE.DoubleSide });
+const paleDisc = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .62, roughness: .32 });
+const darkBlade = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .48, roughness: .36 });
 
 // Plan outline (x, -z) extruded into a thin painted panel.
 function wingPanel(outline) {
@@ -252,27 +241,21 @@ export function addRoadsterWheelDetail(wheel, side) {
   const spin = new THREE.Group();
   spin.name = 'Roadster wheel spin';
   const inset = new THREE.Mesh(wheelInset, paleDisc);
-  inset.rotation.z = Math.PI / 2;
-  inset.position.x = side * .151;
+  inset.scale.x = side;
   inset.name = 'Roadster aero inset';
   const spokes = new THREE.Mesh(wheelSpokeShape, darkBlade);
-  spokes.position.x = side * .172;
+  spokes.scale.x = side;
   spokes.name = 'Roadster aero spoke assembly';
-  const hub = new THREE.Mesh(wheelHub,bronze);
-  hub.rotation.z = Math.PI/2;
-  hub.position.x=side*.18;
+  const hub = new THREE.Mesh(wheelHub,darkBlade);
+  hub.scale.x = side;
+  hub.name = 'Roadster recessed wheel cap';
   spin.add(inset, spokes, hub);
   wheel.add(spin);
 }
 
 export function addRoadsterTrim(group, m) {
   addReferenceFront(group,m,line);
-  for (const side of [-1,1]) {
-    group.add(rocker(side));
-    // Dark A-pillar and roof edge, traced along the canopy's own roof line.
-    line(group, CANOPY_STATIONS.map(([z,,, roof, roofY]) => [side*roof, roofY+.004, z]),
-      .017, graphite, 'Roadster glass surround');
-  }
+  for (const side of [-1,1]) group.add(rocker(side));
 
   const rearLight = createRearLight();
   group.add(rearLight.group);

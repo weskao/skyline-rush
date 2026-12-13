@@ -72,7 +72,7 @@ interface SummaryConfig {
   cupTracks?: readonly string[]; themes?: boolean; laps?: number;
 }
 /** One readable line of the rules a race will use, for every mode. */
-export function modeRulesSummary(config: SummaryConfig, t: Translate): string {
+export function modeRulesParts(config: SummaryConfig, t: Translate): string[] {
   const field = (key: string, value: string) => t(key, { value: t('mode.' + value) });
   const field3 = [t('mode.setupAI', { n: config.rivals }), field('mode.setupTraffic', config.traffic),
     t(config.items ? 'mode.setupSuppliesOn' : 'mode.setupSuppliesOff')];
@@ -92,5 +92,9 @@ export function modeRulesSummary(config: SummaryConfig, t: Translate): string {
     circuit: () => [t('mode.setupAI', { n: config.rivals }), `${t('circuit.laps')} ${config.laps ?? 3}`],
   };
   const themed = config.themes ? [t('mode.themes')] : []; // 11B opt-in themed hazards (Custom, Free Drive, Gauntlet)
-  return [...(parts[config.mode] ?? parts.classic)(), ...themed].join(' · ');
+  return [...(parts[config.mode] ?? parts.classic)(), ...themed];
+}
+
+export function modeRulesSummary(config: SummaryConfig, t: Translate): string {
+  return modeRulesParts(config, t).join(' · ');
 }

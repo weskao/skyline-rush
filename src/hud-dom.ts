@@ -1,3 +1,5 @@
+import { speedDialAngle } from './speed-dial-geometry.ts';
+
 // The hot HUD runs every animation frame. Avoid redundant DOM setters without
 // introducing Vue reactivity or changing the rendered value.
 export function setTextIfChanged(node: Pick<Node, 'textContent'>, value: string): void {
@@ -50,6 +52,14 @@ export function setTransformIfChanged(node: Pick<HTMLElement | SVGElement, 'styl
   transforms.set(node, { requested: value, serialized: node.style.transform });
 }
 
+/** The same speed sample drives the physical needle and the live digits. */
+export function createSpeedReadoutUpdater(readout: HTMLElement, needle: SVGElement, maxSpeed: number) {
+  return (speed: number): void => {
+    setTextIfChanged(readout, String(Math.round(speed * 3.6)));
+    setTransformIfChanged(needle, `rotate(${speedDialAngle(speed / maxSpeed)}deg)`);
+  };
+}
+
 /** The lit ticks form a prefix. Only touch the range that changed, with the original threshold. */
 export function createSpeedTickUpdater(ticks: readonly HTMLElement[]) {
   let previous: number | undefined;
@@ -65,6 +75,12 @@ export function createSpeedTickUpdater(ticks: readonly HTMLElement[]) {
   };
 }
 
+export function setDriftPreview(rail: HTMLElement, reserve: number, pending: number): void {
+  const target = pending > 0 && reserve + pending > 0 && reserve < 1 ? Math.min(1, reserve + pending) : 0;
+  const width = target ? `${target * 100}%` : '';
+  if (rail.style.getPropertyValue('--drift-target') !== width) rail.style.setProperty('--drift-target', width);
+}
+
 /** Each charge segment owns its refill cue; no overlapping or post-pause animations. */
 export function createNitroSegmentUpdater(segment: HTMLElement) {
   const motion = createAnimationGate(segment);
@@ -72,6 +88,6 @@ export function createNitroSegmentUpdater(segment: HTMLElement) {
     setTransformIfChanged(segment.firstElementChild as HTMLElement, `scaleX(${fill})`);
     segment.classList.toggle('is-full', fill === 1);
     if (!moving) motion.cancel();
-    else if (pulse) motion.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 450 });
+    else if (pulse) motion.animate([{ opacity: .78 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
   };
 }

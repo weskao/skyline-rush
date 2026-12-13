@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-export const PICKUP_SIZES = Object.freeze({ cell: 1.23, can: 1.41, tank: 1.51, overcharge: 1.74 });
+export const PICKUP_SIZES = Object.freeze({ cell: .92, can: .96, tank: .99, overcharge: 1 });
 // Render-only clearance: preserve the simulation's authored altitude and collision volume.
 export const PICKUP_GROUND_LIFT = Object.freeze({ cell: .65, can: .70, tank: 1.37, overcharge: 2.30 });
 export const PICKUP_ACCENTS = Object.freeze({ cell: 0x2bc9ff, can: 0xff9d35, tank: 0xffcf48, overcharge: 0xe180ff });

@@ -15,15 +15,15 @@ for (const mode of ['ack', 'timeout', 'post-error']) test('track worker notifica
     return value;
   };
   const channel = class { port1 = port(); port2 = port(); };
-  const navigator = { serviceWorker: { controller: {
+  const worker = { controller: () => ({
     postMessage(payload, transfer) {
       message = payload;
       assert.equal(transfer[0], ports[1]);
       if (mode === 'post-error') throw Error('worker unavailable');
     },
-  } } };
-  const publish = new Function('navigator', 'MessageChannel', 'setTimeout', 'clearTimeout', 'baseUrl',
-    body + '\nreturn publishCached;')(navigator, channel, fn => { timers.set(++seq, fn); return seq; },
+  }) };
+  const publish = new Function('worker', 'MessageChannel', 'setTimeout', 'clearTimeout', 'baseUrl',
+    body + '\nreturn publishCached;')(worker, channel, fn => { timers.set(++seq, fn); return seq; },
     id => timers.delete(id), 'https://example.test/');
   const pending = publish({ assets: [{ url: 'track.bin' }] });
   assert.deepEqual(message.urls, ['https://example.test/track.bin']);

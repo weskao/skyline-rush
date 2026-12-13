@@ -4,6 +4,7 @@ import { updateCloudView, updateCloudProfile } from './cloud-view-state.ts';
 import { claimCloudOwner, saveLocalProgress, clearLocalProgress, cloudFailureStatus, switchCloudAccount, readCloudSyncStatus,
   writeCloudSyncStatus, readLocalModeBests, saveLocalModeBests, mergeProgress, mergeModeBests, parseProgressExport } from './cloud-progress.ts';
 import { loadChallengeMedals, mergeChallengeMedals, type ChallengeMedalState } from './history-challenge-medals.ts';
+import { NO_TRIALS } from './car-catalog.ts';
 import type { MergedProgress } from './cloud-progress-merge.ts';
 import { resultCloudStatus, signInOutcome, type SignInOutcome } from './result-cloud-status.ts';
 
@@ -34,6 +35,7 @@ interface CloudOptions {
 
 const CLOUD_STATE: Readonly<Record<string, string>> = Object.freeze({
   'cloud.local': 'signed-out',
+  'cloud.panelSigningInMessage': 'signing-in',
   'cloud.signedOut': 'signed-out',
   'cloud.syncing': 'syncing',
   'cloud.saved': 'synced',
@@ -49,6 +51,12 @@ const CLOUD_STATE: Readonly<Record<string, string>> = Object.freeze({
   'cloud.importFailed': 'error',
 });
 export const cloudStatusState = (key: string): string => CLOUD_STATE[key] ?? 'error';
+const CLOUD_STATUS_TITLES: Readonly<Record<string, string>> = Object.freeze({
+  'signed-out': 'cloud.panelNotBackedUp', 'signing-in': 'cloud.panelSigningIn', syncing: 'cloud.panelSyncing',
+  synced: 'cloud.panelBackedUp', offline: 'cloud.panelPending', error: 'cloud.panelFailed',
+  'local-error': 'cloud.panelStorageFailed', 'other-account': 'cloud.panelOtherAccount',
+  deleting: 'cloud.panelDeletionPending', imported: 'cloud.panelImported',
+});
 export const safeAvatarUrl = (url: unknown): string => typeof url === 'string' && /^https:\/\//.test(url) ? url : '';
 
 const CLOUD_OWNER_KEY = 'skyline-rush-cloud-owner';
@@ -77,7 +85,13 @@ export function setupCloudUI({ services, getProgress, applyProgress, getLocalCha
   function announceCloud(key: string): void {
     cloudStatusKey = key;
     const state = cloudStatusState(key);
-    updateCloudView({ statusText: t(key), statusState: state, statusBusy: state === 'syncing' });
+    const waiting = state === 'syncing';
+    const retry = cloudPending && (state === 'offline' || state === 'error' || state === 'local-error');
+    const title = key === 'cloud.importFailed' ? 'cloud.panelImportFailed' : CLOUD_STATUS_TITLES[state] ?? 'cloud.panelFailed';
+    const message = cloudUser && retry && key === 'cloud.failed' ? 'cloud.panelSyncFailedMessage' : key;
+    updateCloudView({ statusText: t(message), statusTitle: t(title), statusState: state,
+      statusBusy: waiting || state === 'signing-in',
+      syncActionText: t(waiting ? 'cloud.panelSyncAction' : retry ? 'cloud.panelRetry' : 'cloud.syncNow') });
     showResultCloud();
   }
   function showResultCloud(): void {
@@ -99,7 +113,7 @@ export function setupCloudUI({ services, getProgress, applyProgress, getLocalCha
       avatarUrl: safeAvatarUrl(user?.photoURL),
     });
     updateCloudView({
-      syncDisabled: !user || cloudDeleting || cloudOwner !== user.uid,
+      syncDisabled: !user || cloudDeleting || cloudOwner !== user.uid || isCloudDeleting(user.uid) || cloudStatusKey === 'cloud.syncing',
       lastSyncText: lastCloudSync
         ? t('cloud.lastSync', { time: formatDate(lastCloudSync, { dateStyle: 'medium', timeStyle: 'short' }) })
         : t('cloud.neverSynced'),
@@ -189,7 +203,9 @@ export function setupCloudUI({ services, getProgress, applyProgress, getLocalCha
   $('#cloud-sync-now').addEventListener('click', () => { if (cloudUser && cloudOwner === cloudUser.uid) saveCloudProgress(); });
   $('#cloud-login').addEventListener('click', async () => {
     updateCloudView({ loginDisabled: true });
-    if (await signIn() !== 'done') announceCloud('cloud.failed');
+    announceCloud('cloud.panelSigningInMessage');
+    const outcome = await signIn();
+    if (!cloudUser && outcome !== 'done') announceCloud(outcome === 'cancelled' ? 'cloud.local' : 'cloud.failed');
     updateCloudView({ loginDisabled: false });
   });
   $('#result-cloud-login').addEventListener('click', async () => {
@@ -256,7 +272,7 @@ export function setupCloudUI({ services, getProgress, applyProgress, getLocalCha
       const permanent = mergeModeBests(previousPermanent, imported.permanent);
       if (!saveLocalProgress({ ...merged, localChallengeMedals })) throw new Error('Could not import into device storage');
       if (!saveLocalModeBests(permanent)) {
-        saveLocalProgress({ gtTrialStartedAt: undefined, ...previousProgress, localChallengeMedals: previousMedals });
+        saveLocalProgress({ ...NO_TRIALS, ...previousProgress, localChallengeMedals: previousMedals });
         throw new Error('Could not import permanent results');
       }
       applyProgress(merged, localChallengeMedals);
@@ -270,7 +286,7 @@ export function setupCloudUI({ services, getProgress, applyProgress, getLocalCha
   $('#cloud-delete').addEventListener('click', async () => {
     if (!cloudUser) return;
     const uid = cloudUser.uid;
-    if (!await confirmDialog({ title: t('cloud.delete'), body: t('cloud.deleteConfirm'), confirm: t('cloud.delete'), cancel: t('confirm.cancel') })) return;
+    if (!await confirmDialog({ tone: 'danger', title: t('cloud.delete'), body: t('cloud.deleteConfirm'), confirm: t('cloud.delete'), cancel: t('confirm.cancel') })) return;
     if (cloudUser?.uid !== uid || cloudDeleting) return;
     updateCloudView({ deleteDisabled: true });
     cloudDeleting = true;

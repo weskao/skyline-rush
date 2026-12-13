@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import GarageArtworkImage from './GarageArtworkImage.vue';
 type Tone = 'cyan' | 'magenta' | 'gold' | 'slate' | 'azure' | 'amber' | 'red';
-const props = withDefaults(defineProps<{ id: string; label: string; src: string; tone?: Tone; restored?: boolean; size?: number; imageHeight?: number; fallbackSrc?: string }>(),
+const props = withDefaults(defineProps<{ id: string; label: string; src: string; tone?: Tone; restored?: boolean; size?: number; imageHeight?: number; fallbackSrc?: string; badgeReveal?: boolean }>(),
   { tone: 'cyan', restored: false, size: 72 });
 const hues: Record<Tone, number> = {
   cyan: 189, magenta: 312, gold: 42, slate: 214, azure: 207, amber: 32, red: 354,
@@ -10,7 +10,7 @@ const hues: Record<Tone, number> = {
 // Real part motion (lid, bow, cards) needs a GIF; a pure specular sweep is drawn in CSS below.
 const animatedSrc = computed(() => /^store-(box|bundle|collection)$/.test(props.id)
   ? `${import.meta.env.BASE_URL}feature-assets/garage-animated/${props.id}@3x.gif` : '');
-const sweep = computed(() => /^(badge-|rarity-)|^store-(cart|star|tag)$/.test(props.id));
+const sweep = computed(() => !props.badgeReveal && /^(badge-|rarity-)|^store-(cart|star|tag)$/.test(props.id));
 const colors = computed(() => ({
   '--sweep-mask': sweep.value ? `url("${props.src}")` : 'none',
   '--badge-hue': String(hues[props.tone]),

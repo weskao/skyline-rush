@@ -3,6 +3,7 @@ import { RACE_TRACKS } from './game.js';
 import { UPCOMING_TRACKS, isUpcomingTrack, upcomingTrackName } from './upcoming-tracks.ts';
 import { ENDLESS_COPY } from './locales/endless.ts';
 import { UI } from './locales/ui.ts';
+import { CLOUD_PANEL_COPY } from './locales/cloud-panel.ts';
 import { UI_OVERHAUL_COPY } from './locales/ui-overhaul.ts';
 import { DRIVING_CONTROLS_COPY } from './locales/driving-controls-copy.ts';
 import { GAME } from './locales/game.ts';
@@ -28,7 +29,7 @@ export const trackName = (trackId: string, locale: string = 'en'): string =>
   ?? (isUpcomingTrack(trackId) ? upcomingTrackName(trackId, locale) : undefined)
   ?? TRACK_NAMES.en[trackId] ?? raceTracks[trackId]?.name ?? String(trackId);
 export const CATALOGS = Object.freeze(Object.fromEntries(
-  SUPPORTED_LOCALES.map(l => [l, Object.freeze({ ...UI[l], ...UI_OVERHAUL_COPY[l], ...DRIVING_CONTROLS_COPY[l], ...GAME[l], ...EVENT_LAB[l], ...ENDLESS_COPY[l], ...CIRCUIT_COPY[l], ...CHALLENGE_MEDAL_COPY[l], ...RACE_CLOCK_COPY[l] })]),
+  SUPPORTED_LOCALES.map(l => [l, Object.freeze({ ...UI[l], ...CLOUD_PANEL_COPY[l], ...UI_OVERHAUL_COPY[l], ...DRIVING_CONTROLS_COPY[l], ...GAME[l], ...EVENT_LAB[l], ...ENDLESS_COPY[l], ...CIRCUIT_COPY[l], ...CHALLENGE_MEDAL_COPY[l], ...RACE_CLOCK_COPY[l] })]),
 )) as unknown as Readonly<Record<Locale, Record<string, string>>>;
 
 let current: Locale = 'en';

@@ -116,4 +116,36 @@ export const MATERIAL_MANIFEST: Record<string, MaterialManifestEntry> = {
       gpuBytes: { medium: 4_500_000, high: 17_500_000, ultra: 17_500_000 },
     },
   },
+  // Tokyo Afterdark tunnel lining and rail deck: formwork concrete, 2 m x 2 m panels with joints and tie holes, baked in
+  // Blender (assets-src/tokyo-concrete/README.md). Same maps and packing as neon-pavement; packed.b is a damp-streak mask.
+  'tokyo-concrete': {
+    id: 'tokyo-concrete',
+    tileMetres: 4,
+    packing: { r: 'ambient occlusion', g: 'dry roughness', b: 'damp streak mask' },
+    license: { id: 'CC0-1.0', creator: 'Charlotte Baglioni', sourceUrl: 'https://polyhaven.com/a/concrete_wall_008' },
+    source: {
+      master: 'assets-src/tokyo-concrete/tokyo-concrete.blend',
+      script: 'assets-src/tokyo-concrete/bake.py',
+      masterSha256: 'f1e8e3445c9d8d3c1da72a64b8d7af1b2721e51c74d8d878cd202f487ccdbfda',
+      scriptSha256: 'b8e8ddf3a94c74426fa62b220aa5366dde0cc89e76618419aebdfd6ae4d55735',
+      inputSha256: {
+        'concrete_wall_008_diff_4k.jpg': '9452c58ce2256afe9e96f04952712a1c22c012b61dc048ad10a18e62f6c26c63',
+        'concrete_wall_008_nor_gl_4k.png': '8e11ba4e68cdaf4817f5ae2ba25de9bc47276be74c016588b9809c8088faafff',
+        'concrete_wall_008_rough_4k.jpg': 'a680afcc21e0cb3009cce032f17a3e851cb3b0c03601b2b8ab7924887d7ad376',
+        'concrete_wall_008_ao_4k.jpg': '55b87c360507342f4422d3d32e6de54cacb659fa5b47b850e5a01cde4c0dc9d5',
+      },
+    },
+    files: [
+      { map: 'baseColor', resolution: 1024, url: 'materials/tokyo-concrete/concrete_basecolor_1k.ktx2', bytes: 411_633, sha256: '3d6a8cc600c9c5be7755a0a98d7513d1251632f78d157c9229f6e39554aa1efe', colorSpace: 'srgb' },
+      { map: 'normal', resolution: 1024, url: 'materials/tokyo-concrete/concrete_normal_1k.ktx2', bytes: 222_575, sha256: '8436dd3950caac45da9ff652a22c5b50c0f3d320d2104b66f879b516d42cd3d4', colorSpace: 'linear' },
+      { map: 'packed', resolution: 1024, url: 'materials/tokyo-concrete/concrete_packed_1k.ktx2', bytes: 606_504, sha256: '8a936b02b27a9a6a121a6eabed01abad5f2cb85f7d22602adf76814d3fb4d8ae', colorSpace: 'linear' },
+      { map: 'baseColor', resolution: 2048, url: 'materials/tokyo-concrete/concrete_basecolor_2k.ktx2', bytes: 1_579_448, sha256: '1c2a792d5a3e2259586bd622520df52a0ef4ab58b866201f61f83194bd9a9635', colorSpace: 'srgb' },
+      { map: 'normal', resolution: 2048, url: 'materials/tokyo-concrete/concrete_normal_2k.ktx2', bytes: 767_819, sha256: '9ec390b52df506d53bda475f0669f21489eeba28688d739a6c87104c349501e3', colorSpace: 'linear' },
+      { map: 'packed', resolution: 2048, url: 'materials/tokyo-concrete/concrete_packed_2k.ktx2', bytes: 2_205_895, sha256: 'c966513372768a2273641baf208f7aa72500b26a3c0dcd35eeb4094ea4f34607', colorSpace: 'linear' },
+    ],
+    budgets: {
+      downloadBytes: { 1024: 3_300_000, 2048: 13_000_000 },
+      gpuBytes: { medium: 4_500_000, high: 17_500_000, ultra: 17_500_000 },
+    },
+  },
 };

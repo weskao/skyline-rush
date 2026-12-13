@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { RACE_TRACKS } from '../src/game.js';
 import { createWorldTourScene,WORLD_THEMES,detailPlan } from '../src/world-tour-scene.js';
-import { createSceneryKit,SCENERY_KINDS } from '../src/world-tour-scenery.js';
+import { createSceneryKit,SCENERY_CHUNK_METRES,SCENERY_KINDS } from '../src/world-tour-scenery.js';
+import { solidParts } from '../src/world-tour-solid-parts.js';
 import { trackPoint } from '../src/track-paths.ts';
 
 const ids=['taipei','tokyo','alpine','coastal','cosmic'];
@@ -46,7 +47,8 @@ test('persistent roadside props do not teleport or recreate on 12-m road rebuild
     root.updateMatrixWorld(true);
     const after=new THREE.Vector3();first.getWorldPosition(after);
     assert.ok(before.distanceTo(after)<.6,id+' scenery should shift smoothly with car');
-    assert.ok(layer.children.length<=16,id+' may not leak accumulated chunks');
+    const streamedChunks=layer.children.filter(child=>Number.isInteger(child.userData.chunkIndex));
+    assert.ok(streamedChunks.length<=16,id+' may not leak accumulated chunks');
   }
   renderer.dispose();
 });
@@ -55,10 +57,13 @@ test('alpine cliff geometry joins exactly at 120 metre chunk edges',()=>{
   const left=kit.terrain('alpine',10),right=kit.terrain('alpine',11);
   assert.ok(left&&right);
   for(let side=0;side<2;side++){
-    const a=left.children[side].geometry.attributes.position;
-    const b=right.children[side].geometry.attributes.position;
+    const previous=left.children[side].geometry,next=right.children[side].geometry;
+    const a=previous.attributes.position,b=next.attributes.position;
+    assert.equal(previous.userData.baseTerrainVertices,next.userData.baseTerrainVertices);
+    assert.ok(previous.userData.baseTerrainVertices>=4 && previous.userData.baseTerrainVertices<=a.count);
     for(let k=0;k<4;k++){
-      const i=a.count-4+k;
+      // Roadside masonry is appended after the continuous sculpted terrain.
+      const i=previous.userData.baseTerrainVertices-4+k;
       for(const component of ['X','Y','Z']){
         assert.ok(Math.abs(a['get'+component](i)-b['get'+component](k))<.001,
           'terrain '+side+' '+component+' must meet seamlessly');
@@ -137,9 +142,13 @@ test('Coastal water plane stays on a fixed sea level when the graded road moves'
   } finally {visual.dispose();}
 });
 
-test('Medium World Tour detail has its own draw-call budget without removing road obstacles',()=>{
+test('Medium World Tour detail has its own roadside prop budget',()=>{
+  const anchor=({distance,side,offset,size,slot})=>[distance,side,offset,size,slot].join('|');
+  const byAnchor=items=>new Map(items.map(item=>[anchor(item),item]));
   for(const id of ids)for(const chunk of [3,8,13]){
-    const high=detailPlan(id,chunk),medium=detailPlan(id,chunk,'medium'),low=detailPlan(id,chunk,true);
+    const high=detailPlan(id,chunk,'high',false,false);
+    const medium=detailPlan(id,chunk,'medium',false,false);
+    const low=detailPlan(id,chunk,'low',false,false);
     const keys=items=>new Set(items.map(item=>item.distance+'|'+item.side+'|'+item.kind));
     const full=keys(high),mid=keys(medium),small=keys(low);
     assert.ok(low.length<medium.length&&medium.length<high.length,
@@ -148,5 +157,34 @@ test('Medium World Tour detail has its own draw-call budget without removing roa
     assert.ok([...mid].every(k=>full.has(k)),id+' Medium must be a subset of the full authored scenery');
     assert.ok(medium.every(item=>item.slot<3||low.some(i=>i.distance===item.distance&&i.side===item.side)),
       id+' never removes any collision-important prop kept by Low');
+    const obstacles=items=>items.flatMap(item=>solidParts(id,item));
+    for(const quality of ['low','medium','high']){
+      assert.deepEqual(obstacles(detailPlan(id,chunk,quality,false,true)),obstacles(high),
+        id+' finite scenery preserves collision bounds on '+quality);
+    }
+    // Finite World Tour visuals (the default): Medium keeps every Low anchor and the High look of its props.
+    const finite=detailPlan(id,chunk),finiteMedium=detailPlan(id,chunk,'medium'),finiteLow=detailPlan(id,chunk,'low');
+    const finiteFull=byAnchor(finite),finiteMid=byAnchor(finiteMedium);
+    assert.ok(finiteLow.length<finiteMedium.length&&finiteMedium.length<finite.length,
+      id+' chunk '+chunk+' must stream finite low < medium < high roadside models');
+    for(const item of finiteLow){
+      const replacement=finiteMid.get(anchor(item));
+      assert.ok(replacement,id+' keeps the Low world anchor in Medium');
+      if(item.kind!==replacement.kind)
+        assert.ok(!solidParts(id,item).length&&!solidParts(id,replacement).length,
+          id+' only substitutes visual geometry at shared Low and Medium anchors');
+    }
+    for(const item of finiteMedium)
+      assert.equal(finiteFull.get(anchor(item))?.kind,item.kind,id+' Medium props keep their High appearance and anchor');
+  }
+});
+
+test('every World Tour chunk keeps the same collision boxes across quality tiers',()=>{
+  const boxes=(id,chunk,quality)=>detailPlan(id,chunk,quality)
+    .flatMap(item=>solidParts(id,item)).map(box=>JSON.stringify(box)).sort();
+  for(const id of ids)for(let chunk=0;chunk*SCENERY_CHUNK_METRES<=RACE_TRACKS[id].length;chunk++){
+    const low=boxes(id,chunk,'low');
+    assert.deepEqual(boxes(id,chunk,'medium'),low,id+' Medium collision boxes in chunk '+chunk);
+    assert.deepEqual(boxes(id,chunk,'high'),low,id+' High collision boxes in chunk '+chunk);
   }
 });

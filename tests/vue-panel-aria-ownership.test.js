@@ -10,9 +10,11 @@ test('Vue owns settings state and section accessibility while the native dialog 
   assert.match(panel, /id="settings-button"[^>]*:aria-expanded="panelsView\.settingsOpen"[^>]*aria-controls="settings-panel"/);
   assert.match(panel, /<dialog id="settings-panel" aria-labelledby="settings-title"/);
   assert.match(panel, /:aria-pressed="panelsView\.section === id"/);
-  for (const id of ['driving', 'display', 'audio', 'language']) {
-    assert.ok(panel.includes(`id="settings-${id}" :hidden="panelsView.section !== '${id}'"`));
-  }
+  // The generated section IDs must stay in lockstep with the navigation controls.
+  for (const id of ['driving', 'display', 'audio', 'language']) assert.ok(panel.includes(`['${id}',`));
+  assert.ok(panel.includes(`:aria-controls="'settings-' + id"`));
+  assert.match(panel, /<section v-for="\[id, label\] in sections" :id="'settings-' \+ id"[^>]+:aria-labelledby="'settings-label-' \+ id" :hidden="panelsView.section !== id"/);
+  assert.ok(panel.includes(`:id="'settings-label-' + id"`));
   assert.match(controller, /updatePanelsView\(\{ settingsOpen: true \}\)[\s\S]*dialog\.showModal\(\)/);
   assert.match(controller, /addEventListener\('close',[\s\S]*updatePanelsView\(\{ settingsOpen: false \}\)/);
 });

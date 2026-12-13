@@ -148,18 +148,21 @@ export function mountWave3DemoResults({ container, settlement, locale, raceMode,
     gains.append(credit, coinCredit);
     details.append(status, make(doc, 'p', 'wave3-demo-results__distinction'),
       make(doc, 'p', 'wave3-demo-results__disclaimer'), make(doc, 'div', 'wave3-demo-results__missions'));
-    // Only shown in short landscape, where the card collapses to a strip.
+    // A native button controls the receipt details in compact layouts.
     const toggle = make(doc, 'button', 'wave3-demo-results__toggle');
     toggle.setAttribute('type', 'button');
     toggle.setAttribute('aria-controls', details.id);
-    // The whole strip (and the open panel) is the tap target; the button keeps keyboard/AT access.
-    region.addEventListener('click', () => {
-      if (doc.defaultView?.getComputedStyle(toggle).display === 'none') return;
+    // Keep the original short-landscape strip tap. In portrait only the
+    // disclosure button toggles it, so tapping or scrolling text won't close it.
+    region.addEventListener('click', (event) => {
+      const appearance = doc.defaultView?.getComputedStyle(toggle);
+      if (appearance?.display === 'none') return;
+      if (appearance?.getPropertyValue('--receipt-toggle-explicit').trim() === '1' && !event.composedPath().includes(toggle)) return;
       const open = toggle.getAttribute('aria-expanded') !== 'true';
       toggle.setAttribute('aria-expanded', String(open));
       if (open) region!.dataset.open = ''; else delete region!.dataset.open;
     });
-    region.append(header, gains, compactStatus, details, toggle);
+    region.append(header, gains, compactStatus, toggle, details);
     container.append(region);
   }
   region.className = `wave3-demo-results wave3-demo-results--${view.state}`;

@@ -44,19 +44,21 @@ test('projected pickup and halo never shrink as a fixed camera approaches', () =
   }
 });
 
-test('short landscape viewports get a higher compensation cap; taller viewports share the raised base cap', () => {
+test('short landscape viewports get more compensation within bounded model and halo caps', () => {
   const desktop = pickupVisibilityCaps(900), portrait = pickupVisibilityCaps(852), tablet = pickupVisibilityCaps(1180);
   const landscape = pickupVisibilityCaps(393);
   assert.deepEqual(portrait, desktop);
   assert.deepEqual(tablet, desktop);
-  assert.ok(desktop.model > 1.65 && desktop.halo > 2.5, 'every device reaches further than before');
+  assert.ok(desktop.model > 1 && desktop.model <= 1.5 && desktop.halo > 2.5);
   assert.ok(landscape.model > desktop.model && landscape.halo > desktop.halo);
-  assert.ok(landscape.model <= 3 && landscape.halo <= 4.2, 'bounded so a far item never towers over the road');
+  assert.ok(landscape.model <= 2.175 && landscape.halo <= 4.2, 'bounded so a far item never towers over the road');
   assert.deepEqual(pickupVisibilityCaps(0), desktop);
   assert.deepEqual(pickupVisibilityCaps(NaN), desktop);
-  // A cell on a 393 px landscape phone (57° FOV) at 150 m: was about 8 CSS px under the 1.65 cap.
+  // The 2 m reference silhouette still spans at least 10 CSS px at 150 m on a 393 px phone with a 57° FOV.
   const ppm = 393 / (2 * Math.tan(57 * Math.PI / 360)), size = 2;
-  assert.ok(ppm * size * pickupVisibilityScale(150, ppm, size, 28, landscape.model) / 150 >= 12);
+  const projected = cap => ppm * size * pickupVisibilityScale(150, ppm, size, 28, cap) / 150;
+  assert.ok(projected(landscape.model) >= 10);
+  assert.ok(projected(landscape.model) > projected(desktop.model));
 });
 
 test('large pickups ease back mid-range on portrait only, at full size by collection depth', () => {
