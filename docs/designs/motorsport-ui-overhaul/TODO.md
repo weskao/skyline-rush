@@ -657,14 +657,23 @@ Branch `feature/garage-brand-consistent-overhaul`; integrated develop `4f0085ff7
 | Trial Shop and Collection states | Runtime already renders real catalog, balances, prices, confirmation, shortfall, owned/equipped and rims; category model unified. A Collection item that is not unlocked now links back to its own Trial Shop card and category, and a timed trial shows its end time (the unlimited development trial shows none). Browser specs added, not run here | 80 | `tests/wave3-demo-*.test.js`, `tests/wave3-demo-store-links.test.js` |
 | Accessibility | 44 px targets, focus rings, reduced motion, en/zh-TW labels guarded | 70 | `tests/garage-accessibility-contract.test.js` |
 | Per-tab cards and density | Every mission card now shows its exact demo reward; car thumbnails, paint finishes and effect previews already render real runtime assets. On ultrawide the Trial Shop column widens to `clamp(580px, 60vw, 1600px)` so the catalog fits at least four cards instead of three. Tablet and phone density is unchanged until it can be measured in Chrome | 35 | `tests/garage-mission-board-catalog.test.js`, `tests/garage-density.test.js` |
+| Concept visual match (owner request: match the boards as closely as usable) | Trial Shop, Collection and Missions moved from the old purple blues to the brand navy panel and card surfaces (`--garage-surface-*`) with a cyan-tinted edge, orange corner accents on the shop panel and the orange title slash. Buy, redeem and claim use the solid orange primary button; state tags use the angled tag shape; every selected tab, chip, rim option and previewed effect card gets the cyan glow (`--garage-select-glow`). Not yet: parallelogram tab plates, the large effect category tiles, the Cars bay composition and the phone side category column; no browser screenshot comparison yet | 45 | `tests/garage-concept-surfaces.test.js` |
+| Press and selection motion, sound | Owner request 2026-12-13; not started | 0 | — |
 | Browser QA, 54 device/tab combinations + horizontal hinge, screenshots | Spec written: 19 devices (17 sizes, vertical and horizontal hinge) × 6 tabs check tier/nav, one pressed tab, 44 px tabs, no hinge crossing, no horizontal overflow and catalog columns, and save screenshots to `implementation-qa/<device>/<tab>.png` with `GARAGE_QA_SCREENSHOTS=1`. Not run | 0 | `tests/garage-device-matrix-browser.spec.js`, `make garage-qa`; no Chrome here |
 | Performance evidence | Static guards only: no concept board ships (byte comparison against `public/`), card art and icons load lazily, no Garage or Trial Shop component creates its own WebGL renderer. Frame time and memory not measured | 10 | `tests/garage-runtime-budget.test.js`; profiling needs Chrome (`make perf`) |
 
-After these changes `pnpm test` runs 6055 tests: 6050 pass, 4 skipped, and the same single LFS failure.
+After these changes `pnpm test` runs 6072 tests: 6067 pass, 4 skipped, and the same single LFS failure.
+
+Where the concept boards and usability disagree, usability wins (owner request 2026-12-13):
+- Primary buttons use dark text on the orange face. The boards put white text on orange, which is about 2.4:1 and fails WCAG; dark text is about 7:1.
+- Keyboard focus keeps the cyan outline. The card-state board marks focus in orange, but orange is reserved for primary actions, so an orange focus ring would read as a buy button.
+- Equipped keeps the filled cyan-green tag. On the card-state board, selected and equipped use almost the same dark tag, which makes the item in use hard to spot.
+- Inactive tabs have no orange underline. On the boards it competes with the selected tab and with the orange primary action.
+- Narrow phones keep the two-row category grid instead of the board's left category column, which would leave about 170 px for cards on a 390 px screen (see the regression note below).
 
 Narrow phone category controls stay a compact two-row grid of 44 px buttons rather than a horizontal scroller: the existing regression test `narrow portrait category controls fit at touch size` requires every category to be visible without scrolling, and no category sidebar is used below 730 px.
 
-Overall verified completion, weighted by scope (browser/device QA carries the most weight): **53%**. Not complete: browser/device QA, screenshots and performance are unverified, and density changes wait for Chrome measurements.
+Overall verified completion, weighted by scope (browser/device QA carries the most weight): **55%**. Not complete: browser/device QA, screenshots and performance are unverified, density changes wait for Chrome measurements, the concept layout match is partial, and press/selection motion and sound are not started.
 
 Commands: `make garage-art` (concept bytes and inventory), `make garage-qa` (Garage units, build, Garage Chrome specs), `make verify` (full gate).
 
