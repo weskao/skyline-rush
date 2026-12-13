@@ -636,20 +636,62 @@ Baseline: **67 independently generated WebP concept images**, plus confirmed mis
 | P1 | 原始尺寸與可重用素材 | 68 張均可作為方向參考；圖像 displayCssPx 是文件展示尺寸，不是 3× 全裝置截圖。66 筆尺寸不恰等於 3×（向下取整可接受，仍須檢查實際展示密度）；實際裝置比例與 target 需分開測試。只使用既有真實 3D 車模與 raster icon，不能用整張概念圖作為 runtime UI。 |
 
 - [x] Reconcile branch tree, manifest entries, existing PNG master paths, icon inventory paths, gallery image and full-size links; view all 68 concept WebP images.
-- [x] Recompute bytes/hashes, decode dimensions, alpha and inspect actual icon assets after merging develop (`make garage-art`; see 18-04). Native master provenance and model version remain unexposed.
+- [x] Recompute bytes/hashes, decode dimensions, alpha and inspect actual icon assets after merging develop (`make garage-art`; see 18-09). Native master provenance and model version remain unexposed.
 - [ ] Resolve P0/P1 design findings; update individual raster concepts or provide corrected explicit implementation reference, without generating new SVG or duplicating existing icons. Keep art gate pending until re-reviewed and approved.
-- [x] Merge latest origin/develop into feature/garage-brand-consistent-overhaul; resolve conflicts while preserving design assets and current behavior. Do not merge back into develop/main. (develop 4f0085ff714987beb7bf64b3ef7567e624514612, clean merge, see 18-04)
+- [x] Merge latest origin/develop into feature/garage-brand-consistent-overhaul; resolve conflicts while preserving design assets and current behavior. Do not merge back into develop/main. (develop 4f0085ff714987beb7bf64b3ef7567e624514612, clean merge, see 18-09)
 - [ ] Implement shared design tokens/navigation/controls and six tabs, all nine device layouts and horizontal/vertical fold cases with TDD; retain live 3D stage and existing catalog/economy/preview/equip behavior.
 - [ ] Run actual browser/device viewport QA, accessibility, interaction, visual regression, performance and project tests; record evidence, remaining blockers and actual progress. Do not mark runtime complete based on raster previews.
 
-## 18-04 — Runtime implementation progress (2026-12-13)
+
+## 18-04 — Artwork correction batch 1 (2026-12-13)
+
+- [x] Independently recompute SHA-256 and decode the exact reviewed 68 WebPs and 68 native PNG masters; 68 unique images in each set, with the opacity declared by the original manifest. Replayed the actual gallery in nine layouts (612 readings, minimum display density 3.0×). Art display dimensions are not represented in-game viewport dimensions.
+- [x] Revalidate 150 supported icon mappings across 128 distinct source files (115 existing, 35 aliases); 21 not applicable and zero confirmed missing runtime icons. The original category/brand code and SVG assets are unchanged.
+- [x] Add five approved-art icon comparison sheets, two four-car references, three actual rim catalog/preview/equipped references, and five independently generated Trial Wallet concept components. WebP and PNG pairs checked and matched at native 3× display; wallet original ImageGen plates kept separately without resampling. Fresh guest wallet shown from the actual reset snapshot: 20 points, 0 gold and 0 diamonds.
+- [ ] Replace baseline concepts only as corrections pass visual review; this batch retains all 68 original concepts. P0/P1 category semantics, responsive shop, horizontal-hinge tabs and other supported states remain open until their final evidence is present.
+- [ ] Final owner art decision and runtime implementation/physical-device tests are separate; do not infer them from these reference sheets.
+
+[Gallery](visual-overhaul-preview.html#garage-correction-reference-batch-1) · [Exact paths and SHA-256](concept-art/garage-brand-consistent-overhaul/manifest.json)
+
+## 18-05 — Artwork correction batch 2 (2026-12-13)
+
+- [x] Correct nine Cars concepts with the four real runtime thumbnails and the exact Cyan GT render. Preserve per-device reading order and cyan current tab, use original logo and original icons, retain all previous bits in Git history.
+- [x] Correct the Wheel Rim category by using real OEM plus five paid rims, exact pricing, correct trial wallet and a clearly unavailable purchase when the guest lacks enough coins. Preview is separate from equipped.
+- [x] Add all six independent horizontal-hinge art references and retain the earlier supplemental Effects image. Approved label/icon assets and unscaled PNG provenance retained. Actual hinge guidance is not physical device certification.
+- [ ] Correct remaining baseline concepts and finish the supported interaction state supplements. Owner acceptance and runtime implementation remain separate.
+
+
+## 18-06 — Artwork correction batch 3 (2026-12-13)
+
+- [x] Add 24 independent supported navigation, button, focus, store, collection, paint, effect and mission references; archive original native artwork and actual verified assets. Pay no real currency, model an insufficient trial wallet honestly, and distinguish preview, owned and equipped.
+- [x] Align mission claimable/claimed/reward references to the actual daily Race reward (+10 Trial Points, +40 Trial Coins). Mission empty reference is NOT_APPLICABLE because the current Mission Board always displays mission tiles and daily/weekly rows.
+- [ ] Complete baseline illustrations still marked for specific visual corrections; proceed with owner art review and actual runtime/design acceptance separately.
+
+
+## 18-07 — Artwork correction batch 4 (2026-12-13)
+
+- [x] Correct storefront for all nine device layouts with actual Trial wallet values and semantics, one active tab/category, official source art and revised responsive controls. Cover the full exact Rim reference separately. Retain standalone comparison art and do not add runtime merchandise.
+- [x] Correct all 36 device × Paints/Effects/Missions/Collection concepts; use exact material and effect origins, legitimate local missions and reward state, real type-specific product thumbnails, and separate fitted-device concepts. The source raster backdrop and all native versions are available.
+- [x] Correct the product-card and component-system overview plates with exact icon/currency semantics and supported disabled, preview, acquired, and equipped states. Other overview boards remain design-direction references only.
+- [x] Correct all six remaining Shop category plates using the exact 23 paid effect offers, real separate currency icons and verified prices. All shows a clearly labeled first eight item excerpt; the actual Wheel Rim category is separate.
+- [ ] Owner final approval and real device interaction testing remain separate.
+
+
+## 18-08 — Artwork correction delivery (2026-12-13)
+
+- [x] Correct Garage and Responsive overview art: use actual Cyan GT and exact approved source wordmark, one active tab, neutral category references and literal propulsion/rim semantics. Preserve palette and preview-control sheets as historical direction only.
+- [x] Account for all 67 baseline concepts: 65 corrected, two retained; retain the original foldable supplemental plate and deliver 45 new supplemental references.
+- [x] Keep true WebP and native PNG source/derivatives, SHA-256, exact paths, original identity, and separate verified catalog, wallet and model data. 150 existing mappings reused; zero confirmed missing runtime assets, and no runtime illustration introduced.
+- [ ] Independent owner approval, ongoing CI/develop synchronization, and real implementation/device acceptance are separate.
+
+## 18-09 — Runtime implementation progress (2026-12-13)
 
 Branch `feature/garage-brand-consistent-overhaul`; integrated develop `4f0085ff714987beb7bf64b3ef7567e624514612` (clean merge, verified ancestor). Baseline before changes: `pnpm test` 6011 tests, 6006 pass, 4 skipped, 1 environmental failure (`tests/model-manifest.test.js`: `assets-src/cars/riftfin-t2/riftfin-t2.blend` is an unfetched Git LFS pointer). Percentages count only work verified by tests in this environment; browser and device evidence is 0% until Chrome runs.
 
 | Area | Done | Verified % | Evidence |
 | --- | --- | --- | --- |
 | Integrate develop, baseline tests | Merge commit, ancestry check, full unit run | 100 | `git merge-base --is-ancestor origin/develop HEAD` |
-| Concept package and icon inventory | 68 WebP + 68 PNG masters: SHA-256, header size, full decode, preview links, icon paths; inventory records runtime Trial Shop icons | 100 | `make garage-art`, `tests/garage-concept-art.test.js` |
+| Concept package and icon inventory | 113 WebP + 113 PNG masters (67 baseline, 46 supplements after correction batches 1–4): SHA-256, header size, full decode, preview links, icon paths; inventory records runtime Trial Shop icons | 100 | `make garage-art`, `tests/garage-concept-art.test.js` |
 | Semantic icons (P0) | One icon map for tabs, categories and shortcuts; wheel rims use the OEM wheel icon, thrusters the equipment icon; no new SVG or generated art | 100 | `src/garage-icon-map.ts`, `tests/garage-shop-categories.test.js` |
 | Shared tokens and single selection (P0) | Brand palette and cyan selection tokens with WCAG checks; all selected tabs, filter chips, rim options and the showroom switch use them; orange only for primary actions. One `GarageStatePill` (existing collectible icon + contrast-checked neutral, trial, owned and filled equipped tones) replaces the separate Trial Shop and Collection status pills, cards and detail panels alike. Cars, paints, effects and wheel rims use the same filled equipped treatment for the item in use, distinct from owned, and the selected car and paint frames use the cyan edge with a lighter glow | 95 | `src/garage-design-tokens.*`, `src/GarageStatePill.vue`, `tests/garage-design-tokens.test.js`, `tests/garage-state-pill.test.js` |
 | Navigation placement (P0) | Layout tiers from size, aspect, pointer and segments; one bottom dock for coarse-pointer portrait phones 320–550 px wide; folded/segmented and landscape phones keep tabs in the catalog rail | 80 | `src/garage-device-layout.ts`, `tests/garage-device-layout.test.js` |

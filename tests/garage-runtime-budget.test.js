@@ -21,7 +21,7 @@ test('runtime code and public assets never ship the full-screen concept boards',
   // Compare bytes, not names: a board copied into public/ under any name would still ship.
   const boards = walk('docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul')
     .filter(path => path.endsWith('.webp'));
-  assert.equal(boards.length, 68);
+  assert.equal(boards.length, 113);
   const digest = path => createHash('sha256').update(readFileSync(join(root, path))).digest('hex');
   const boardSizes = new Map(boards.map(path => [statSync(join(root, path)).size, path]));
   const boardHashes = new Set(boards.map(digest));

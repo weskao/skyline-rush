@@ -4,17 +4,19 @@ import { imageHeader, verifyGarageConceptArt } from '../scripts/verify-garage-co
 
 const report = verifyGarageConceptArt();
 
-test('the Garage concept package has the 67 baseline images plus the horizontal-hinge supplement', () => {
-  assert.equal(report.entries, 68);
+// Artwork correction batches 1–4 (TODO.md 18-04 to 18-08) kept the 67 baseline boards and the horizontal-hinge
+// Effects supplement, and added 45 supplemental references: 113 entries, every one hashed and decoded below.
+test('the Garage concept package has the 67 baseline images plus 46 supplements, horizontal-hinge references included', () => {
+  assert.equal(report.entries, 113);
   assert.equal(report.baseline, 67);
-  assert.equal(report.supplement, 1);
+  assert.equal(report.supplement, 46);
   assert.equal(report.supplementHinge, 'horizontal');
 });
 
 test('every concept WebP and PNG master exists, parses and matches its recorded hash and size', () => {
   assert.deepEqual(report.problems, []);
-  assert.equal(report.webpVerified, 68);
-  assert.equal(report.mastersVerified, 68);
+  assert.equal(report.webpVerified, 113);
+  assert.equal(report.mastersVerified, 113);
 });
 
 test('every packaged WebP is linked from the visual preview and the manifest lists no stray files', () => {
