@@ -61,7 +61,7 @@ NOZZLE_X, NOZZLE_Y, NOZZLE_Z = .48, .56, 2.40                 # rear nozzle mout
 
 # name: (base colour rgb linear, metallic, roughness, extra). Matte gray is the factory paint (src/appearance.ts).
 MATERIALS = {
-    "riftfin_paint": ((0.060, 0.065, 0.072), 0.08, 0.82, {}),      # matte-gray #45484c, linear; the Garage tints it
+    "riftfin_paint": ((0.084376, 0.095307, 0.114435), 0.08, 0.82, {}),  # matte-gray #52575f, linear
     "riftfin_trim": ((0.012, 0.013, 0.015), 0.0, 0.55, {}),         # satin black: intakes, lamp slots, arches
     "riftfin_nozzle": ((0.30, 0.30, 0.32), 0.90, 0.26, {}),
     "riftfin_throat": ((0.012, 0.013, 0.015), 0.30, 0.45, {}),

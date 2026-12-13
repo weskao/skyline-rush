@@ -5,6 +5,7 @@ import { expect } from '@playwright/test';
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { PAINTS } from '../src/appearance.ts';
+import { CARS } from '../src/car-catalog.ts';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 
 // Riftfin T2 is the third player car: 24 Career stars or a one-day trial. Its GLB dresses the Garage, Home and the
@@ -89,6 +90,28 @@ test('every shared paint previews on the Riftfin T2', async ({ gameplayPage: pag
     await page.locator(`[data-paint="${id}"]`).click();
     await expect.poll(() => paintHex(page), { message: id }).toBe(paint.paint.slice(1));
   }
+});
+
+test('every player model previews and equips the same Matte Gray', async ({ gameplayPage: page, gameplayURL }) => {
+  test.setTimeout(ciTimeout(120000));
+  const { errors } = await prepare(page, gameplayURL, { storage: OWNED });
+  await page.locator('#garage-button').click();
+  await useGarageRoadView(page);
+  for (const [id, { model }] of Object.entries(CARS)) {
+    await openGarageSection(page, 'cars');
+    await carButton(page, id).click();
+    await expect.poll(() => dressed(page)).toBe(model);
+    await openGarageSection(page, 'paints');
+    const matte = page.locator('[data-paint="matte-gray"]');
+    await matte.click();
+    await expect.poll(() => paintHex(page)).toBe(MATTE_GRAY);
+    await page.locator('#garage-equip').click();
+    await expect(matte).toHaveAttribute('data-state', 'equipped');
+    await attach(page, `matte-gray-${id}`);
+    await page.locator('[data-paint="pearl"]').click();
+    await page.locator('#garage-equip').click(); // Carry Pearl into the next car so Matte Gray starts unequipped.
+  }
+  expect(errors).toEqual([]);
 });
 
 test('race: the equipped Riftfin T2 races with its two rear nozzles and compiles nothing mid-race', async ({ gameplayPage: page, gameplayURL }) => {

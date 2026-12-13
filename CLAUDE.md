@@ -76,7 +76,7 @@ family. This is a project-wide invariant for existing and future cars and paints
   entire image grayscale, substitute a different car or use a model-specific
   showroom render as the paint card.
 - For Matte Gray (`matte-gray`, 消光灰), use the approved shared Coral card as the
-  reference and the catalog color `#45484c`. The same rule applies to every future
+  reference and the catalog color `#52575f`. The same rule applies to every future
   color or finish; use the catalog as the source of truth, not a guessed swatch.
 - Store exactly one shared native 960 × 510 (320 × 170 logical, 3×) WebP per paint
   ID under `public/feature-assets/garage-public/paint-cards/<id>@3x.webp`.

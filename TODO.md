@@ -1,3 +1,11 @@
+# Riftfin T2 與共用消光灰（2026-12-14）
+
+- [x] 採用原色 `#45484c` 與較亮試色 `#5e6572` 的 sRGB 中間值 `#52575f`。Blender 母檔、High／Low GLB 與共用塗裝一致。兩個 GLB 都只有 `riftfin_paint` 的底色有變動，幾何資料逐位元相同。
+- [x] Node RED：共用套漆仍得到較亮試色。GREEN：材質、車模、車門與模組大小共 58 項通過。正式版建置與 bundle lock 通過。
+- [x] Chrome Studio 同視角比對原色、中間色與較亮試色，三色比較圖存於 `.artifacts/riftfin-matte-gray/matte-gray-three-way.png`。
+- [x] Chrome WebGL 7 項通過。四台車在車庫預覽並裝備同一色；Riftfin T2 在 Home、Garage、Studio 與 Coastal Horizon 比賽畫面，於 1440×900、390×844、844×390 的 High／Low 均套用同一消光材質。截圖存於 `.artifacts/riftfin-matte-gray/midpoint/`。
+- [ ] 完整 `make verify`、此提交的 GitHub `quality-gate` 與實體手機驗收。
+
 # Garage 車款與分類即時切換（2026-12-14）
 
 - [ ] 驗證車款直接替換，快速連續選取及鎖定車預覽不觸發環繞運鏡；分類切換無內容入場動畫，保留當前鏡頭。桌面與手機直向／橫向驗收。

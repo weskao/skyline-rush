@@ -39,7 +39,7 @@ function model() {
 test('paintCarModel paints every <x>_paint material of a bare model and leaves glass and trim alone', () => {
   const { root, paint, trim } = model();
   paintCarModel(root, PAINTS['matte-gray']);
-  assert.deepEqual([hex(paint), paint.metalness, paint.roughness, paint.clearcoat, paint.userData.matte], ['45484c', 0.08, 0.82, 0, true]);
+  assert.deepEqual([hex(paint), paint.metalness, paint.roughness, paint.clearcoat, paint.userData.matte], ['52575f', 0.08, 0.82, 0, true]);
   assert.deepEqual([hex(trim), trim.roughness], ['123456', 0.55]);
   paintCarModel(root, PAINTS.crimson);
   assert.deepEqual([hex(paint), paint.metalness, paint.roughness, paint.clearcoat], ['9a1424', 0.74, 0.17, 1], 'glossy restores its clearcoat');
