@@ -2,6 +2,8 @@ import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { settled } from './helpers/test.js';
+import { ciTimeout } from './helpers/ci.js';
+import { openGarageSection } from './helpers/garage-browser.js';
 
 // Teleports the running race over the line; rivalsFirst finishes every rival ahead (last place).
 async function finishRace(page, { rivalsFirst = false, racing = 'RACING' } = {}) {
@@ -77,6 +79,91 @@ for (const [name, viewport, hasTouch] of [
 
   test('podium metrics align above the placement badge', async ({ gameplayPage: page }, testInfo) =>
     assertPodiumLayout(page, testInfo));
+
+  test('NEXT covers Results before closing and waits for the new grid', async ({ gameplayPage: page }) => {
+    test.setTimeout(ciTimeout(85_000));
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const playFilm = name !== 'phone landscape';
+    if (!playFilm) {
+      await page.locator('#settings-button').click();
+      await page.locator('[data-settings-section="display"]').click();
+      await page.locator('#always-skip-race-prelude').check();
+      await page.locator('#settings-close').click();
+    }
+    const checkFlare = !hasTouch;
+    if (checkFlare) {
+      await page.locator('#garage-button').click();
+      await openGarageSection(page, 'effects');
+      const flare = page.locator('[data-skin="launch-flare-white"]');
+      await flare.locator('.garage-skin-preview-hitarea').click();
+      await flare.getByRole('button', { name: /try/i }).click();
+      await expect(flare).toHaveAttribute('data-state', 'equipped');
+      await page.locator('#garage-close').click();
+    }
+    await finishRace(page);
+    await page.evaluate(() => {
+      const cover = document.querySelector('#track-loading');
+      const results = document.querySelector('#race-overlay');
+      const countdown = document.querySelector('#countdown');
+      const samples = window.nextTrackSamples = { stages: [], flareAges: [], violations: [], oldDraws: 0, firstClose: null };
+      let armed = false;
+      document.querySelector('#next-button').addEventListener('click', () => { armed = true; }, { capture: true, once: true });
+      const { composer } = window.gameScene;
+      const render = composer.render;
+      composer.render = function (dt) {
+        if (armed && !cover.hidden && window.gameplay.race.trackId === 'coast') samples.oldDraws++;
+        return render.call(this, dt);
+      };
+      const append = value => { if (samples.stages.at(-1) !== value) samples.stages.push(value); };
+      const observe = () => {
+        if (!armed) return;
+        const { race } = window.gameplay;
+        if (!cover.hidden && cover.dataset.state === 'in' && !samples.stages.includes('loading')) append('loading');
+        if (results.hidden && samples.firstClose === null) {
+          samples.firstClose = { covered: !cover.hidden, opacity: getComputedStyle(cover).opacity, track: cover.querySelector('.track-loading-name').textContent };
+        }
+        const film = document.body.hasAttribute('data-race-prelude');
+        const digit = !countdown.hidden && /^[123]$/.test(countdown.dataset.step);
+        if (!cover.hidden && (film || digit || (race.trackId === 'neon' && race.countdown < 3))) {
+          samples.violations.push('pre-race advanced under the loading screen');
+        }
+        if (film) {
+          if (race.countdown !== 3 || digit) samples.violations.push('countdown advanced during the film');
+          append('film');
+          const flare = window.gameScene.player.getObjectByName('Launch flare burst');
+          const age = flare?.material.uniforms.age.value;
+          if (flare?.visible && !samples.flareAges.includes(age)) samples.flareAges.push(age);
+        }
+        if (digit) append(countdown.dataset.step);
+      };
+      document.querySelector('#world').addEventListener('skyline:race-grid-frame', event => {
+        if (armed && event.detail === 'neon') append('grid');
+      });
+      const observer = new MutationObserver(observe);
+      for (const node of [cover, results, countdown, document.body]) {
+        observer.observe(node, { attributes: true, attributeFilter: ['hidden', 'data-state', 'data-step', 'data-race-prelude'] });
+      }
+      const frame = () => {
+        observe();
+        if (armed && window.gameplay.race.trackId === 'neon' && window.gameplay.race.phase === 'racing') {
+          observer.disconnect();
+          composer.render = render;
+        } else requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+    const next = page.locator('#next-button');
+    await next[hasTouch ? 'tap' : 'click']();
+    await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(25_000) });
+    const samples = await page.evaluate(() => window.nextTrackSamples);
+    expect(samples.firstClose).toEqual({ covered: true, opacity: '1', track: 'Neon Downtown' });
+    expect(samples.oldDraws).toBe(0);
+    expect(samples.violations).toEqual([]);
+    expect(samples.stages).toEqual(['loading', 'grid', ...(playFilm ? ['film'] : []), '3', '2', '1']);
+    if (checkFlare) expect(samples.flareAges.length).toBeGreaterThan(1);
+    expect(errors).toEqual([]);
+  });
 
   // WebGL context handling does not depend on the viewport: one phone run each.
   if (name === 'phone') test('a restored graphics context clears the warning so results stay usable', async ({ gameplayPage: page }) => {
