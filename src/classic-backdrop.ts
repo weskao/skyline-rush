@@ -29,6 +29,13 @@ export function useAlpineDistantValley(id: string, preset: string, endless: bool
   return id==='alpine' && preset==='track' && !endless && (quality==='medium'||quality==='high');
 }
 
+/** Keep the shared fallback below the real downhill bank seen through the chute. */
+function alpineChuteFloorDrop(id: string, preset: string, endless: boolean, quality: string, distance: number) {
+  if (!Number.isFinite(distance) || distance <= 6500 || distance >= 6940 ||
+    !useAlpineDistantValley(id,preset,endless,quality)) return 0;
+  return 13 * THREE.MathUtils.smoothstep(distance,6500,6615) * (1-THREE.MathUtils.smoothstep(distance,6850,6940));
+}
+
 /** Distant, visual-only peaks around the bend, not a second terrain or collision layer. */
 export function alpineDistantPeaks() {
   return Array.from({length:30},(_,index)=>{
@@ -332,7 +339,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     sky.material.uniforms.skyfallBridgeBlue.value=skyStyle===1 && Number.isFinite(distance)
       ? THREE.MathUtils.smoothstep(distance,5050,5650)*(1-THREE.MathUtils.smoothstep(distance,6600,7150)) : 0;
     sky.material.uniforms.cosmicFlightDust.value=cosmicFlightDustMix(id,preset,endless,quality,distance);
-    sea.position.y=cosmicRunoutHorizonY(id,endless,distance);
+    sea.position.y=cosmicRunoutHorizonY(id,endless,distance)-alpineChuteFloorDrop(id,preset,endless,quality,distance);
     const curtains=auroraCurtainDetail(id,preset,endless,quality);
     sky.material.uniforms.auroraCurtains.value=curtains;
     auroraLakeSnowmass.value=auroraLakeSnowmassStrength(curtains,distance);
