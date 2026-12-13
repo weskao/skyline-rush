@@ -3,7 +3,7 @@
   "packagedBaseline": 67,
   "packagedSupplement": 1,
   "independentOwnerVisualReview": "independent concept inspection completed; changes required; final owner approval pending",
-  "runtimeImplementation": "not-started",
+  "runtimeImplementation": "in-progress; see TODO.md 18-04",
   "assessment": {
     "webpMagicAndDecode": "passed for packaged files",
     "nativeUncroppedMasters": "retained without upscaling",

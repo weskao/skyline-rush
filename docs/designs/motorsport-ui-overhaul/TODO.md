@@ -636,8 +636,37 @@ Baseline: **67 independently generated WebP concept images**, plus confirmed mis
 | P1 | 原始尺寸與可重用素材 | 68 張均可作為方向參考；圖像 displayCssPx 是文件展示尺寸，不是 3× 全裝置截圖。66 筆尺寸不恰等於 3×（向下取整可接受，仍須檢查實際展示密度）；實際裝置比例與 target 需分開測試。只使用既有真實 3D 車模與 raster icon，不能用整張概念圖作為 runtime UI。 |
 
 - [x] Reconcile branch tree, manifest entries, existing PNG master paths, icon inventory paths, gallery image and full-size links; view all 68 concept WebP images.
-- [ ] Recompute bytes/hashes, decode dimensions, alpha and inspect actual icon assets and native master provenance after merging develop.
+- [x] Recompute bytes/hashes, decode dimensions, alpha and inspect actual icon assets after merging develop (`make garage-art`; see 18-04). Native master provenance and model version remain unexposed.
 - [ ] Resolve P0/P1 design findings; update individual raster concepts or provide corrected explicit implementation reference, without generating new SVG or duplicating existing icons. Keep art gate pending until re-reviewed and approved.
-- [ ] Merge latest origin/develop into feature/garage-brand-consistent-overhaul; resolve conflicts while preserving design assets and current behavior. Do not merge back into develop/main.
+- [x] Merge latest origin/develop into feature/garage-brand-consistent-overhaul; resolve conflicts while preserving design assets and current behavior. Do not merge back into develop/main. (develop 4f0085ff714987beb7bf64b3ef7567e624514612, clean merge, see 18-04)
 - [ ] Implement shared design tokens/navigation/controls and six tabs, all nine device layouts and horizontal/vertical fold cases with TDD; retain live 3D stage and existing catalog/economy/preview/equip behavior.
 - [ ] Run actual browser/device viewport QA, accessibility, interaction, visual regression, performance and project tests; record evidence, remaining blockers and actual progress. Do not mark runtime complete based on raster previews.
+
+## 18-04 — Runtime implementation progress (2026-12-13)
+
+Branch `feature/garage-brand-consistent-overhaul`; integrated develop `4f0085ff714987beb7bf64b3ef7567e624514612` (clean merge, verified ancestor). Baseline before changes: `pnpm test` 6011 tests, 6006 pass, 4 skipped, 1 environmental failure (`tests/model-manifest.test.js`: `assets-src/cars/riftfin-t2/riftfin-t2.blend` is an unfetched Git LFS pointer). Percentages count only work verified by tests in this environment; browser and device evidence is 0% until Chrome runs.
+
+| Area | Done | Verified % | Evidence |
+| --- | --- | --- | --- |
+| Integrate develop, baseline tests | Merge commit, ancestry check, full unit run | 100 | `git merge-base --is-ancestor origin/develop HEAD` |
+| Concept package and icon inventory | 68 WebP + 68 PNG masters: SHA-256, header size, full decode, preview links, icon paths; inventory records runtime Trial Shop icons | 100 | `make garage-art`, `tests/garage-concept-art.test.js` |
+| Semantic icons (P0) | One icon map for tabs, categories and shortcuts; wheel rims use the OEM wheel icon, thrusters the equipment icon; no new SVG or generated art | 100 | `src/garage-icon-map.ts`, `tests/garage-shop-categories.test.js` |
+| Shared tokens and single selection (P0) | Brand palette and cyan selection tokens with WCAG checks; all selected tabs, filter chips, rim options and the showroom switch use them; orange only for primary actions | 90 | `src/garage-design-tokens.*`, `tests/garage-design-tokens.test.js` |
+| Navigation placement (P0) | Layout tiers from size, aspect, pointer and segments; one bottom dock for coarse-pointer portrait phones 320–550 px wide; folded/segmented and landscape phones keep tabs in the catalog rail | 80 | `src/garage-device-layout.ts`, `tests/garage-device-layout.test.js` |
+| Hinge layouts (vertical and horizontal) | Existing fold CSS splits Cars/Paints/Effects/Missions across panes and keeps Trial Shop/Collection in one pane | 50 | CSS present; browser fold specs not run here |
+| Trial Shop catalog and states | Runtime already renders real catalog, balances, prices, confirmation, shortfall, owned/equipped and rims; category model unified | 70 | `tests/wave3-demo-*.test.js` |
+| Accessibility | 44 px targets, focus rings, reduced motion, en/zh-TW labels guarded | 70 | `tests/garage-accessibility-contract.test.js` |
+| Per-tab density (ultrawide, tablet, phone) and car/paint/effect/mission card fixes | Not started | 0 | — |
+| Browser QA, 54 device/tab combinations + horizontal hinge, screenshots | Blocked | 0 | No Chrome in this environment (see blockers) |
+| Performance evidence | Not measured | 0 | Needs Chrome (`make perf`) |
+
+Overall verified completion, weighted by scope (browser/device QA carries the most weight): **45%**. Not complete: browser/device QA, screenshots and performance are unverified, and the per-tab density work has not started.
+
+Commands: `make garage-art` (concept bytes and inventory), `make garage-qa` (Garage units, build, Garage Chrome specs), `make verify` (full gate).
+
+Blockers:
+- [ ] Browser QA: Playwright Chrome is not installed here and its download hosts are blocked, so no `*browser.spec.js`, screenshot or device run is claimed. Run `make garage-qa` on a machine with Chrome.
+- [ ] Push: the session's GitHub access is read-only; commits are local until write access is granted to this branch.
+- [ ] Git LFS: `riftfin-t2.blend` cannot be fetched, so the model-manifest hash test fails here only.
+- [ ] Image generation: no GPT image tool is available in this session. The inventory shows 0 MISSING, so no new art is required for the current scope; the concept-art gate stays pending owner approval.
+
