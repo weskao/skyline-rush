@@ -14,6 +14,7 @@ test('concept surfaces and the primary action button are shared tokens', () => {
 
 test('primary action ink and edge read clearly on the dark orange face and the panel', () => {
   for (const stop of GARAGE_ACTION_BUTTON.faceStops) assert.ok(contrastRatio(GARAGE_ACTION_BUTTON.ink, stop) >= 7, stop);
+  assert.ok(contrastRatio(GARAGE_ACTION_BUTTON.ink, '#f06a2c') >= 4.5, 'pressed face');
   assert.equal(GARAGE_ACTION_BUTTON.edge, GARAGE_BRAND.action);
   assert.ok(contrastRatio(GARAGE_ACTION_BUTTON.edge, GARAGE_BRAND.panel) >= 3);
   assert.ok(contrastRatio(GARAGE_SURFACE.edge, GARAGE_BRAND.base) >= 1.8, 'panel edge stays visible on the base');
@@ -46,4 +47,14 @@ test('section titles carry the orange slash from the concept boards', () => {
 
 test('state pills are the angled tag shape from the card-state board', () => {
   assert.match(source('GarageStatePill.vue'), /\.garage-state-pill\s*\{[^}]*clip-path:\s*polygon\(/);
+});
+
+test('the Missions board uses the concept surfaces, a cyan progress fill and the orange claim button', () => {
+  const board = source('GarageMissionBoard.vue');
+  assert.doesNotMatch(board, /#142742|#0a1525|#12223a|#14253d|#405c85|#385375|#155574/i);
+  for (const token of ['surface-panel', 'surface-card', 'surface-edge']) assert.match(board, new RegExp(`var\\(--garage-${token}\\)`));
+  assert.match(board, /\.garage-mission-claim\s*\{[^}]*background:\s*var\(--garage-action-button-face\)[^}]*color:\s*var\(--garage-action-button-ink\)/);
+  assert.match(board, /progress[^{]*\{[^}]*accent-color:\s*var\(--garage-selection\)/);
+  assert.match(board, /\.garage-mission-heading h3::before\s*\{[^}]*background:\s*var\(--garage-action\)/);
+  assert.match(board, /<style src="\.\/garage-design-tokens\.css"><\/style>/);
 });

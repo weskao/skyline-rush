@@ -49,9 +49,9 @@ defineExpose({ focus: (options?: FocusOptions) => button.value?.focus(options) }
 }
 .store-action-button:focus-visible { outline: 3px solid #ffd0b4; outline-offset: 2px; }
 @media (hover: hover) {
-  .store-action-button:enabled:hover { border-color: #ffb08a; box-shadow: 0 0 16px #ff82488c, inset 0 0 12px #ff82483d; }
+  .store-action-button:enabled:hover { border-color: #ffc2a2; box-shadow: 0 0 20px #ff82489e, inset 0 1px #ffe6d8; }
 }
-.store-action-button:enabled:active { background: linear-gradient(180deg, #5a2b12, #33190b); }
+.store-action-button:enabled:active { background: linear-gradient(180deg, #ff8f5c, #f06a2c); }
 .store-action-button:disabled {
   border-color: #4a6273;
   background: #13212d;

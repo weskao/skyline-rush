@@ -32,13 +32,16 @@ export const GARAGE_SURFACE = {
   corner: '#ff8248',
 } as const;
 
-/** Primary buy / redeem: dark orange face, orange edge and glow, as on the concept boards. */
+/**
+ * Primary buy / redeem / claim: solid orange face with dark ink and an orange glow, as on the mobile
+ * and mission concept boards. The concept's white-on-orange text fails WCAG, so the ink is dark.
+ */
 export const GARAGE_ACTION_BUTTON = {
-  face: 'linear-gradient(180deg, #47220f, #241309)',
-  faceStops: ['#47220f', '#241309'],
+  face: 'linear-gradient(180deg, #ffa274, #ff7a3c)',
+  faceStops: ['#ffa274', '#ff7a3c'],
   edge: '#ff8248',
-  ink: '#fff1e6',
-  glow: '0 0 12px #ff824859, inset 0 0 10px #ff824829',
+  ink: '#220d04',
+  glow: '0 0 14px #ff824866, inset 0 1px #ffd9c4',
 } as const;
 
 export type GarageStateTone = keyof typeof GARAGE_STATE_COLORS;

@@ -28,9 +28,9 @@
   --garage-surface-edge: #2f5a70;
   --garage-surface-glow: inset 0 1px #6de6f41f, 0 0 0 1px #6de6f40d;
   --garage-surface-corner: #ff8248;
-  --garage-action-button-face: linear-gradient(180deg, #47220f, #241309);
+  --garage-action-button-face: linear-gradient(180deg, #ffa274, #ff7a3c);
   --garage-action-button-edge: #ff8248;
-  --garage-action-button-ink: #fff1e6;
-  --garage-action-button-glow: 0 0 12px #ff824859, inset 0 0 10px #ff824829;
+  --garage-action-button-ink: #220d04;
+  --garage-action-button-glow: 0 0 14px #ff824866, inset 0 1px #ffd9c4;
   --garage-state-equipped-fill: linear-gradient(180deg, #5ff5d6, #1fcfae);
 }
