@@ -24,7 +24,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   (event: 'preview', itemId: SkinId): void;
   (event: 'equipped-preview', itemId: SkinId): void;
-  (event: 'open-store'): void;
+  (event: 'open-store', itemId?: SkinId): void;
   (event: 'return-to-race'): void;
 }>();
 
@@ -166,6 +166,8 @@ function closePreview(): void {
         <button type="button" @click="emit('preview', selected.id)"><CollectibleIcon name="inspect" />{{ tr('Inspect preview', '檢視預覽') }}</button>
         <button type="button" :disabled="!canEquipDemoPreview(selected.id, snapshot) || equipped === selected.id"
           @click="equipSelected"><CollectibleIcon :name="equipped === selected.id ? 'check' : 'tools'" />{{ equipped === selected.id ? tr('Demo equipped', '試玩已裝備') : tr('Equip demo preview', '裝備試玩外觀') }}</button>
+        <button v-if="statusFor(selected.id) !== 'demo-unlocked'" type="button" data-collection-open-in-store
+          @click="emit('open-store', selected.id)"><GarageSemanticIcon :icon="GARAGE_ICONS['collection:open-store']" />{{ tr('View in Trial Shop', '在試玩商城查看') }}</button>
         <button type="button" @click="closePreview"><CollectibleIcon name="close" />{{ tr('Close preview', '關閉預覽') }}</button>
       </div>
       <p class="collection-message" role="status" aria-live="polite">{{ message }}</p>

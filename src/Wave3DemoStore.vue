@@ -25,6 +25,7 @@ import {
 import type { DemoTrialAccess, DemoRedeemState, Wave3DemoItem } from './wave3-demo-catalog.ts';
 import { demoBalance } from './wave3-demo-settlement.ts';
 import { demoCurrencyLabel, demoPersistenceLabel } from './wave3-currency-view.ts';
+import { demoShortfall, secondaryWalletRows, storeEntryFor } from './wave3-demo-store-view.ts';
 import { garageStudioView } from './garage-view-state.ts';
 
 import { presentAcquisition } from './acquisition-reveal.ts';
@@ -38,6 +39,7 @@ const props = withDefaults(defineProps<{
   skinRevision?: number;
   active?: boolean;
   embedded?: boolean;
+  initialItemId?: SkinId;
 }>(), { locale: 'en', active: true });
 const emit = defineEmits<{
   (event: 'preview', itemId: SkinId): void;
@@ -94,6 +96,10 @@ watch(() => props.port, (port, _, onCleanup) => {
 watch(() => props.active, active => {
   if (!active) { previewingDrift.value = false; showRims.value = false; }
 });
+watch(() => props.initialItemId, id => {
+  const entry = storeEntryFor(id);
+  if (entry) { showRims.value = false; filter.value = entry.category; selectItem(entry.id); void nextTick(() => focusOffer(entry.id)); }
+}, { immediate: true });
 
 const items = computed(() => WAVE3_DEMO_ITEMS.filter(item => filter.value === 'all' || item.category === filter.value));
 const selected = computed(() => WAVE3_DEMO_ITEMS.find(item => item.id === selectedId.value));
@@ -101,10 +107,7 @@ const redeemStates = computed(() => new Map(WAVE3_DEMO_ITEMS.map(({ id }) => [id
 const redemptionState = (id: SkinId) => redeemStates.value.get(id) ?? 'invalid';
 const redeemState = computed(() => selected.value ? redemptionState(selected.value.id) : 'invalid');
 const hasActionReason = (state: DemoRedeemState) => state === 'unavailable' || state.startsWith('insufficient-demo-');
-const secondaryWallet = computed(() => (['coins', 'diamonds'] as const).map(currency => ({
-  currency, value: demoBalance(snapshot.value, currency), label: currencyLabel(currency),
-  art: currency === 'coins' ? 'wallet-coin' as const : 'wallet-diamond' as const,
-})));
+const secondaryWallet = computed(() => secondaryWalletRows(snapshot.value, props.locale));
 const selectedBalance = computed(() => selected.value?.currency ? demoBalance(snapshot.value, selected.value.currency) : null);
 const statusFor = (id: SkinId) => {
   void props.skinRevision; // Re-render when the integration owner's trial session changes.
@@ -128,10 +131,7 @@ function selectItem(id: SkinId): void {
   }
   cancelRedemption();
 }
-function shortfall(item: Wave3DemoItem): number {
-  return item.currency && item.demoPrice !== null
-    ? Math.max(0, item.demoPrice - demoBalance(snapshot.value, item.currency)) : 0;
-}
+const shortfall = (item: Wave3DemoItem) => demoShortfall(item, snapshot.value);
 function inspectPreview(item: Wave3DemoItem): void {
   emit('preview', item.id);
   previewingDrift.value = item.category === 'drift-trail';

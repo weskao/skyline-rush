@@ -34,6 +34,7 @@ port.redeemPreview = (...args) => {
 const cues = [];
 const page = ref('store');
 const collectionItem = ref();
+const storeItem = ref();
 const locale = ref('en');
 const skinRevision = ref(0);
 const trialUntil = ref(0);
@@ -47,11 +48,12 @@ const App = {
       h(AcquisitionReveal),
       page.value === 'store'
         ? h(Wave3DemoStore, { port, locale: locale.value, trialAccess, skinRevision: skinRevision.value,
+            initialItemId: storeItem.value,
             onOpenCollection: id => { collectionItem.value = id; page.value = 'collection'; } })
         : page.value === 'collection'
           ? h(Wave3DemoCollection, { port, locale: locale.value, trialAccess, skinRevision: skinRevision.value,
               initialItemId: collectionItem.value,
-              onOpenStore: () => { page.value = 'store'; },
+              onOpenStore: id => { storeItem.value = id; page.value = 'store'; },
               onEquippedPreview: id => { lastEquipped.value = id; },
               onReturnToRace: () => { page.value = 'race'; } })
           : h('p', { 'data-race-handoff': '' }, 'Race handoff fixture'),

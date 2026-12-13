@@ -239,6 +239,20 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     await expect(collection.locator('[data-demo-id="nitro-trail-cyan"]')).toContainText('Demo equipped');
   });
 
+  test('a locked collection item links back to its own Trial Shop card and category', async ({ page }) => {
+    await page.goto(url);
+    const store = page.locator('[data-wave3-demo-store]');
+    await store.getByRole('button', { name: 'Demo Collection' }).click();
+    const collection = page.locator('[data-wave3-demo-collection]');
+    await collection.locator('[data-demo-id="nitro-trail-cyan"]').click();
+    await expect(collection.locator('.collection-detail [data-garage-state="locked"]')).toHaveText('Locked');
+    await collection.getByRole('button', { name: 'View in Trial Shop' }).click();
+    await expect(store.locator('[data-shop-category="nitro-trail"]')).toHaveAttribute('aria-pressed', 'true');
+    const card = store.locator('[data-demo-offer="nitro-trail-cyan"]');
+    await expect(card.locator('.demo-item-preview')).toHaveAttribute('aria-pressed', 'true');
+    await expect(card.locator('.demo-item-preview')).toBeFocused();
+  });
+
   test('redemption audio distinguishes review, cancel, failure, and actual unlock', async ({ page }) => {
     await page.goto(url);
     const store = page.locator('[data-wave3-demo-store]');

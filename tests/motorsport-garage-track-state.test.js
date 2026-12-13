@@ -44,12 +44,12 @@ test('Garage repeat navigation preserves the catalog scroll and ignores an old c
 
 for (const category of ['store', 'collection']) test('Garage reopens ' + category + ' after its nested demo menu', () => {
   const section = { value: category }, page = { value: category };
-  const catalog = { value: { scrollTop: 123 } }, collectionItem = { value: undefined };
+  const catalog = { value: { scrollTop: 123 } }, collectionItem = { value: undefined }, storeItem = { value: undefined };
   const screen = { value: { closest: () => catalog.value, focus() {} } };
   let cues = 0;
-  const navigate = new Function('page', 'collectionItem', 'emit', 'props', 'nextTick', 'screen', 'cue',
+  const navigate = new Function('page', 'collectionItem', 'storeItem', 'emit', 'props', 'nextTick', 'screen', 'cue',
     source('Wave3DemoEntry.vue', 'function navigate(', 'function openCollection') + '\nreturn navigate;')
-    (page, collectionItem, (_, next) => { if (next !== 'home') section.value = next; },
+    (page, collectionItem, storeItem, (_, next) => { if (next !== 'home') section.value = next; },
       { embedded: true }, cb => cb(), screen, () => cues++);
   const demo = { value: { navigate } };
   const select = new Function('section', 'catalog', 'demo', 'wave3DemoEnabled',
