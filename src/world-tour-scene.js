@@ -1,4 +1,4 @@
-import { placeWorldTourLandmarks, syncCoastalSeaArch } from './world-tour-landmark-placement.js';
+import { makeWorldTourHero, placeWorldTourLandmarks, syncWorldTourHeroLook } from './world-tour-landmark-placement.js';
 import { filterTourDetailPlan, useAuthoredStaticProp } from './world-tour-detail-plan.js';
 import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRaceRoadside } from './taipei-race-roadside.ts';
 import * as THREE from 'three';
@@ -14,11 +14,11 @@ import { isTokyoLandmarkDistrict } from './tokyo-layout.ts'; import { tokyoSolid
 import { createTokyoCrosswalk, createTokyoPavingTile } from './tokyo-street.ts';
 import { createTokyoLanePaint } from './tokyo-lane-paint.ts';
 import { appendWorldTourDetailMarks, placeWorldTourLaneMarks, placeWorldTourRoadEdges, WORLD_TOUR_DETAIL_MARK_SLOTS } from './world-tour-details.js'; import { setAtlasRoadSurface } from './track-atlas-surface.ts';
-import { makeLandmark, updateWorldTourHeroVisibility } from './world-tour-landmarks.js';
+import { updateWorldTourHeroVisibility } from './world-tour-landmarks.js';
 import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, clearOfRoad, DETAIL_KINDS, detailSetPlan, tokyoPropsApart } from './world-tour-scenery.js';
 import { solidParts } from './world-tour-solid-parts.js';
 import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldTourMotion } from './world-tour-motion.js';
-import { batchStaticChunk, poolStaticChunks, releaseStaticPool, taipeiOpeningPoolBucket, mergeStaticMeshes } from './world-tour-batching.ts';
+import { batchStaticChunk, poolStaticChunks, releaseStaticPool, taipeiOpeningPoolBucket } from './world-tour-batching.ts';
 import { buildShaderRack } from './world-tour-shader-rack.ts'; import { tokyoRoadDecalMesh } from './tokyo-road-decals.ts';
 import { createTokyoRoadMarkingMaterial, tokyoRoadMarkingMesh } from './tokyo-road-markings.ts';
 import { createEndlessObstacleWindow } from './endless-world-tour-window.js'; import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
@@ -241,7 +241,7 @@ export function createWorldTourScene(scene,vehicles){
     for(const hero of heroGroup.children)hero.traverse(o=>{if(o.userData.ownGeometry)o.geometry.dispose();}); // merged landmark buffers
     while(heroGroup.children.length)heroGroup.remove(heroGroup.children[0]);
   };
-  function configure(id, natural=false){
+  function configure(id, detailedHero=false){
     if(id===active)return;
     clearHeroes();clearChunks();sceneryTrack=null;active=id;
     if (id === 'tokyo') paintAtlas ??= createTokyoRoadMarkingMaterial();
@@ -272,8 +272,8 @@ export function createWorldTourScene(scene,vehicles){
     crosswalk.visible=tokyoPaint.mesh.visible=id==='tokyo';
     roadEdges.visible=laneMarks.visible=!crosswalk.visible;
     for(const item of theme.landmarks){
-      const hero=makeLandmark(natural&&item.kind==='arch'?'coastal-sea-arch':item.kind,theme);mergeStaticMeshes(hero); // one draw per landmark material
-      hero.userData.entry=item;
+      const hero=makeWorldTourHero(id,item,detailedHero,theme);
+      // Independent landmark LODs own their geometry and retain the canonical entry.
       heroGroup.add(hero);
       hero.traverse(object=>{if(object.isMesh)heroMaterials.push(object.material);});
     }
@@ -303,9 +303,9 @@ export function createWorldTourScene(scene,vehicles){
     update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false,seed=0,liveRace=false,hasReferencePlanet=false,preview=false){
       if (!Object.hasOwn(WORLD_THEMES, id)) { group.visible = false; return; }
       if(endlessActive!==endless){cachedOrigin=null;homeOrigin=null;clearChunks();}
-      const natural=id==='coastal'&&quality!=='low'&&!endless;
-      endlessActive=endless; configure(id,natural);
-      if(id==='coastal'&&syncCoastalSeaArch(heroGroup,natural,heroMaterials,WORLD_THEMES.coastal))cachedOrigin=null;
+      const detailedHero=!endless&&((id==='coastal'&&quality!=='low')||(id==='alpine'&&(quality==='medium'||quality==='high')));
+      endlessActive=endless; configure(id,detailedHero);
+      if((id==='coastal'||id==='alpine')&&syncWorldTourHeroLook(heroGroup,id,detailedHero,heroMaterials,WORLD_THEMES[id]))cachedOrigin=null;
       group.visible=true;
       const theme=WORLD_THEMES[id],low=quality==='low',landscape=theme.prop;
       // The world is authored in camera-relative coordinates. Moving the

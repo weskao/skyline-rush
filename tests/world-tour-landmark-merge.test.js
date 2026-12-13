@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { WORLD_THEMES, createWorldTourScene } from '../src/world-tour-scene.js';
 import { makeLandmark } from '../src/world-tour-landmarks.js';
+import { createAlpineAvalancheLandmark } from '../src/alpine-avalanche-landmark.ts';
 import { RACE_TRACKS } from '../src/game.js';
 
 const ids = ['taipei', 'tokyo', 'alpine', 'coastal', 'cosmic'];
@@ -44,10 +45,21 @@ test('World Tour landmarks draw one static mesh per material with identical worl
         hero.traverse(o => { if (o.isMesh) meshes.push(o); });
         assert.equal(new Set(meshes.map(key)).size, meshes.length, `${id} ${item.kind}: repeated material draws`);
         const expectedKind=id==='coastal'&&item.kind==='arch'?'coastal-sea-arch':item.kind;
-        const source = makeLandmark(expectedKind, WORLD_THEMES[id]);
+        const sculpted=id==='alpine'&&item.kind==='mountain';
+        const source = sculpted?createAlpineAvalancheLandmark():makeLandmark(expectedKind,WORLD_THEMES[id]);
         hero.updateMatrixWorld(true);
         source.matrix.copy(hero.matrixWorld); source.matrixAutoUpdate = false;
         assertSameSoup(soup(hero), soup(source), `${id} ${item.kind}: geometry or material changed`);
+        if(sculpted){
+          assert.deepEqual(meshes[0].geometry.attributes.color.array,source.children[0].geometry.attributes.color.array);
+          source.children[0].geometry.dispose();source.children[0].material.dispose();
+          tour.update(id,item.at,'low',RACE_TRACKS[id].sections);
+          const low=tour.landmarks().find(h=>h.userData.entry===item);
+          const cones=makeLandmark('mountain',WORLD_THEMES[id]);
+          low.updateMatrixWorld(true);
+          cones.matrix.copy(low.matrixWorld);cones.matrixAutoUpdate=false;
+          assertSameSoup(soup(low),soup(cones),'Alpine Low retains the same original cones and caps');
+        }
       }
     }
   } finally { tour.dispose(); }
