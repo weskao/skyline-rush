@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import CollectibleIcon from './CollectibleIcon.vue';
 import GarageArtworkImage from './GarageArtworkImage.vue';
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue';
 import Wave3DemoArt from './Wave3DemoArt.vue';
 import { formatDate, getLocale, onLocaleChange } from './i18n.ts';
 import { WAVE3_PREVIEW_CATALOG, filterWave3PreviewItems } from './garage-wave3-preview-catalog.ts';
@@ -19,6 +19,7 @@ import { sameDemoScope } from './wave3-experience-contract.ts';
 const props = defineProps<{ experience?: Wave3ExperiencePort | null }>();
 const locale = ref(getLocale());
 const emit = defineEmits<{ claimable: [count: number] }>();
+const cue = inject<(name: string) => void>('game-audio-cue', () => {});
 const snapshot = ref<ExperienceSnapshot | null>(null);
 const now = ref(Date.now());
 const feedback = ref('');
@@ -81,6 +82,7 @@ async function claim(id: string): Promise<void> {
   const result = await port.claimMission(id, missionPeriodId(id, snapshot.value!.updatedAt), scope);
   if (port !== props.experience || !sameDemoScope(scope, port.getOperationScope())) return;
   snapshot.value = result.snapshot;
+  if (result.status !== 'completed') cue('action-unavailable');
   if (result.status === 'completed' && result.operationId) {
     const trophy = missionTrophy(id, result.snapshot);
     presentAcquisition({ id: demoAcquisitionId('mission', scope, result.operationId),

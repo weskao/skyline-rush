@@ -5,6 +5,14 @@
   from { opacity: .35; }
   to { opacity: 1; }
 }
+/* A selection lands with a short cyan flare, then settles on the element's own rail and glow. */
+@keyframes garage-select-pop {
+  from { box-shadow: 0 0 0 2px #6de6f4, 0 0 26px #6de6f4b3; filter: brightness(1.2); }
+}
+/* Equipped is confirmed with a warm flash on the existing state pill. */
+@keyframes garage-equip-in {
+  from { opacity: .4; box-shadow: 0 0 0 2px #ff8248, 0 0 18px #ff8248b3; filter: brightness(1.35); }
+}
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   body:not(.vfx-comfort, [data-vfx-enabled="false"]) #garage-screen {
@@ -16,6 +24,22 @@
       transition-duration: var(--dur-fast);
       transition-timing-function: var(--ease-out);
     }
+
+    /* Press: every enabled control dims while held and eases back on release. */
+    & button:not(:disabled, .garage-skin-preview-hitarea) {
+      transition-property: background-color, border-color, box-shadow, color, filter;
+      transition-duration: var(--dur-fast);
+      transition-timing-function: var(--ease-out);
+    }
+    & button:not(:disabled, .garage-skin-preview-hitarea):active { filter: brightness(.86); transition-duration: 40ms; }
+    & :is(.store-action-button:enabled, .garage-mission-claim):active {
+      box-shadow: 0 0 0 3px #ff824859, inset 0 2px 5px #220d0466;
+    }
+
+    /* Selection and equip: the newly matching state replays its flare once. */
+    & :is(button, [role="tab"], [role="option"])[aria-pressed="true"],
+    & .garage-skin-card[data-preview-active="true"] { animation: garage-select-pop var(--dur-slow) var(--ease-out); }
+    & .garage-state-pill[data-garage-tone="equipped"] { animation: garage-equip-in var(--dur-slow) var(--ease-out); }
 
     & details { interpolate-size: allow-keywords; }
     & details::details-content {
