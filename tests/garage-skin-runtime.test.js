@@ -35,21 +35,25 @@ test('account switch clears trial and selected preview; disabling flag revokes e
   assert.equal(currentGarageSkins()['nitro-trail'], 'nitro-trail-basic');
 });
 
-test('short-lived trial expires automatically and notifies subscribers without another click', async () => {
-  setGarageSkinAccount('timer_driver');
-  assert.equal(equipGarageSkin('thruster-ion'), true);
-  // Arm the short window only after equipping: a loaded CPU (full suite in pre-push) can spend
-  // 50 ms between arming and equipping, and an expired trial correctly refuses the equip.
-  setGarageSkinTrial(true, Date.now() + 50);
-  assert.equal(currentGarageSkins().thruster, 'thruster-ion');
-  let revoked = false;
-  const unsubscribe = subscribeGarageSkins(() => {
-    if (currentGarageSkins().thruster === 'thruster-basic') revoked = true;
-  });
-  await new Promise(resolve => setTimeout(resolve, 150));
-  assert.equal(currentGarageSkins().thruster, 'thruster-basic');
-  assert.equal(revoked, true);
-  unsubscribe();
+test('short-lived trial expires automatically and notifies subscribers without another click', async ({ mock }) => {
+  mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1_700_000_000_000 });
+  // The runtime captures Date.now when it creates the session.
+  const runtime = await import('../src/garage-skin-runtime.ts?trial-expiry');
+  runtime.setGarageSkinAccount('timer_driver');
+  assert.equal(runtime.equipGarageSkin('thruster-ion'), true);
+  runtime.setGarageSkinTrial(true, Date.now() + 50);
+  const notified = [];
+  const unsubscribe = runtime.subscribeGarageSkins(() => notified.push(runtime.currentGarageSkins().thruster));
+  try {
+    mock.timers.tick(49);
+    assert.equal(runtime.currentGarageSkins().thruster, 'thruster-ion');
+    assert.deepEqual(notified, []);
+    mock.timers.tick(1);
+    assert.deepEqual(notified, ['thruster-basic']);
+    assert.equal(runtime.currentGarageSkins().thruster, 'thruster-basic');
+  } finally {
+    unsubscribe();
+  }
 });
 
 test('trial expiry beyond the JS timer limit stays scheduled and does not revoke early', () => {
