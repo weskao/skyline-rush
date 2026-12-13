@@ -2,7 +2,7 @@
    so all eight fit in the short collection pane while the stage above shows the chosen finish large.
    The swatch is the existing runtime finish art (no new artwork); the state word moves into the button's
    accessible name and the tile keeps the state icon. Selection, state colours and hover stay with the
-   shared paint rules. Wider screens and landscape phones keep the card grid. */
+   shared paint rules. Landscape phones and portrait tablets keep the card grid. */
 @media (max-width: 650px) and (orientation: portrait) {
   #garage-screen .garage-paints .paint-options { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   #garage-screen .garage-paints .paint-options > button[data-paint] {
@@ -29,4 +29,24 @@
 }
 @media (max-width: 359.98px) and (orientation: portrait) {
   #garage-screen .garage-paints .paint-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Concept board (desktop Paints): the side rail lists the finishes as one column of rows, the swatch on the
+   left and the name, over its state, beside it, so all eight read at a glance next to the stage. */
+@media (min-width: 980px) and (orientation: landscape) {
+  #garage-screen .garage-paints .paint-options { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  #garage-screen .garage-paints .paint-options > button[data-paint] {
+    display: grid; grid-template-columns: minmax(96px, 42%) minmax(0, 1fr); align-items: center;
+    column-gap: 14px; min-height: 64px; padding: 5px 12px 5px 5px; border-radius: 4px 12px 4px 12px; text-align: start;
+  }
+  #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-preview {
+    grid-column: 1; grid-row: 1; width: 100%; min-height: 0; border-radius: 3px 9px 3px 9px;
+  }
+  #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-meta {
+    grid-column: 2; grid-row: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; flex-wrap: nowrap;
+    align-items: flex-start; justify-content: center; gap: 6px; padding: 0; border-top: 0; background: none;
+  }
+  #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-name { font-size: 15px; }
+  #garage-screen .garage-paints .paint-options > button[data-paint] .garage-preview-badge {
+    top: 8px; left: 6px; right: auto; font-size: 10px;
+  }
 }

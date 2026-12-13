@@ -162,3 +162,18 @@ test('portrait phones list cars as the concept plates: one car per row, slashed 
   // Selection, equipped and hover stay with the shared car rules: only the layout changes here.
   assert.doesNotMatch(css, /aria-pressed|data-car-preview|:hover|background:(?!\s*none)|box-shadow|border-color/);
 });
+
+test('desktop side rail lists paints as the concept one-column rows: swatch on the left, name beside it', () => {
+  const css = readFileSync(new URL('../src/garage-paint-swatches.css', import.meta.url), 'utf8');
+  const marker = '@media (min-width: 980px) and (orientation: landscape) {';
+  const wide = css.slice(css.indexOf(marker), css.indexOf('\n}\n', css.indexOf(marker)));
+  assert.ok(wide.length > 40, 'desktop block exists');
+  const row = '#garage-screen .garage-paints .paint-options > button[data-paint]';
+  const rule = sel => wide.slice(wide.indexOf(sel + ' {'), wide.indexOf('}', wide.indexOf(sel + ' {')));
+  assert.match(rule('#garage-screen .garage-paints .paint-options'), /grid-template-columns: minmax\(0, 1fr\);/);
+  assert.match(rule(row), /display: grid;[^}]*grid-template-columns: minmax\(96px, 42%\) minmax\(0, 1fr\);[^}]*min-height: 64px;[^}]*text-align: start;/);
+  assert.match(rule(`${row} .garage-paint-preview`), /grid-column: 1;[^}]*min-height: 0;/);
+  assert.match(rule(`${row} .garage-paint-meta`), /grid-column: 2;[^}]*flex-direction: column;[^}]*align-items: flex-start;/);
+  // The previewing tag sits on the swatch so it never covers a long paint name.
+  assert.match(rule(`${row} .garage-preview-badge`), /left: 6px;[^}]*right: auto;/);
+});
