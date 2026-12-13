@@ -9,6 +9,7 @@ import { addStormlineShortcutSoffit } from './courses/stormline-shortcut-soffit.
 import { addStormlineRunoutRails } from './courses/stormline-runout-rails.ts';
 import { createStormlineTerminalSkyline } from './courses/stormline-terminal-skyline.ts';
 import { createStormlineChunk } from './courses/stormline-scenery.ts';
+import { createStormlineSceneLattice } from './courses/stormline-scene-lattice.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { DECK_DEPTH } from './road-falls.ts';
 import { createRoadRunout } from './road-runout.ts';
@@ -78,13 +79,14 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
   let floodFrom=Infinity;
   let terminalSkyline: ReturnType<typeof createStormlineTerminalSkyline> | undefined;
   let createTerminalSkyline: (() => ReturnType<typeof createStormlineTerminalSkyline>) | undefined;
+  const lattice=createStormlineSceneLattice();
   let offset = 0; // ground-route distance where this edge begins
   for (const edgeId of graph.groundRoute) {
     if(edgeId==='flood-street')floodFrom=offset;
     const length = edgeLength(edgeId);
     for (let from = 0; from < length; from += CHUNK) {
       const chunk = createStormlineChunk(edgeId, from, Math.min(length, from + CHUNK), sampleStormlineRoad, 'medium',
-        edgeId === 'final-interchange' || edgeId === 'skyline-finish' ? flash : undefined, facadeEnabled);
+        edgeId === 'final-interchange' || edgeId === 'skyline-finish' ? flash : undefined, facadeEnabled, lattice);
       // Authored hazards are not colliders in the shared 1D engine: hide them so no car drives through a barrier.
       chunk.group.traverse(object => { if (object.name.startsWith('stormline:hazard:')) object.visible = false; });
       const c = stormlineFrame(offset + Math.min(length, from + CHUNK / 2)).point;

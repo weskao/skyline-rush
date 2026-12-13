@@ -7,6 +7,7 @@ import { stormlineEntryStreetside, stormlineEntryWetLamps } from './stormline-en
 import { stormlineSubstationAnchors, stormlineSubstationParts, stormlineYardReplacesTower } from './stormline-substation.ts';
 import { stormlineRoadLength } from './stormline-course-graph.ts';
 import { addStormlineFacade } from './stormline-facade.ts';
+import type { StormlineSceneLattice } from './stormline-scene-lattice.ts';
 import { createStormlineSignMaterial } from './stormline-sign-face.ts';
 import { addWetReflections } from './stormline-road-material.ts';
 
@@ -45,7 +46,7 @@ function releaseCityGeometry(shared: CityGeometry): void {
 
 export function createStormlineChunk(edgeId: string, startS: number, endS: number,
   sample: RoadSampler, quality: Quality, stormFlash?: { value: number },
-  facadeEnabled = { value: 1 }) {
+  facadeEnabled = { value: 1 }, lattice?: StormlineSceneLattice) {
   const edge = STORMLINE_MEGACITY.edges.find(item => item.id === edgeId);
   if (!edge) throw new Error(`Unknown Stormline edge ${edgeId}`);
   // Chunk boundaries use the SAME smooth arc-length metres as the canonical road sampler.
@@ -99,13 +100,13 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
         const glow = p.clone().addScaledVector(v3(up), 0.07);
         glowLines[side].push(glow.x, glow.y, glow.z);
       }
-      if (i < steps) { const n = i * 2; indices.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); }
+      if (!lattice && i < steps) { const n = i * 2; indices.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); }
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     if (wetDetail) geometry.setAttribute('uv', new THREE.Float32BufferAttribute(wetUV, 2));
     if (curveStations) geometry.setAttribute('atlasStormCurveStation', new THREE.BufferAttribute(curveStations, 1));
-    geometry.setIndex(indices); geometry.computeVertexNormals();
+    geometry.setIndex(lattice ? lattice.road(steps) : indices); geometry.computeVertexNormals();
     const road = new THREE.Mesh(geometry, roadMat); road.name = `stormline:road:${edgeId}`;
     road.receiveShadow = true; group.add(road);
     // Pair the kerbs by material. Indexed segments preserve each side's
@@ -248,7 +249,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   if (towers.length + parts.length > 0) {
     const towerTint = glassMat.color.clone();
     if (parts.length) glassMat.color.set(0xffffff); // one batch: tint normal towers back to their exact original colour
-    const buildings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), glassMat, towers.length + parts.length);
+    const buildings = new THREE.InstancedMesh(lattice?.tower() ?? new THREE.BoxGeometry(1, 1, 1), glassMat, towers.length + parts.length);
     buildings.name = `stormline:buildings:${edgeId}`;
     const canopySoffit = Boolean(canopies?.parts.length);
     const facade = quality !== 'low' && (towers.length > 0 || canopySoffit) ? new Float32Array(buildings.count * 3) : undefined;
