@@ -291,7 +291,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
   };
   return {
     groups,
-    update(trackId: string, route: ClassicRoad, distance: number, quality: VfxQuality, finite = true): void {
+    update(trackId: string, route: ClassicRoad, distance: number, quality: VfxQuality, finite = true, preset = 'track'): void {
       for (const id of CLASSIC_SCENIC_TRACKS) groups[id].visible = id === trackId;
       if(trackId!=='aurora'||!Number.isFinite(distance))lakeRail.dispose();
       if (trackId !== 'canyon' || !Number.isFinite(distance)) { canyonBridge.hide(); runoff.hide(); finishShelf.hide(); }
@@ -342,7 +342,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       if (id === 'canyon') {
         sandstone.value = canyonRockDetail(quality);
         canyonBridge.update(route,distance,kit.group.position,finite ? quality : 'low');
-        finishShelf.update(route,distance,kit.group.position);
+        finishShelf.update(route,distance,kit.group.position,finite&&quality!=='low'&&preset==='track');
         if(quality!=='low'&&finite)chevrons.update(route,distance,kit.group.position);
         if(quality==='low')runoff.hide();else runoff.update(route,distance,kit.group.position);
       }

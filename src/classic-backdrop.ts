@@ -1,3 +1,4 @@
+import { canyonFinishFloorDrop } from './canyon-finish-shelf.ts';
 import { alpineDeepValleyFloorDrop } from './alpine-descent-valley.ts';
 import { auroraLakeSnowmassStrength, createAuroraFarRidge } from './aurora-far-ridge.ts';
 import { COASTAL_LOW_CLOUD_GLSL, coastalMarineCloudDetail } from './coastal-marine-clouds.ts';
@@ -358,7 +359,8 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
       ? THREE.MathUtils.smoothstep(distance,5050,5650)*(1-THREE.MathUtils.smoothstep(distance,6600,7150)) : 0;
     sky.material.uniforms.cosmicFlightDust.value=cosmicFlightDustMix(id,preset,endless,quality,distance);
     sea.position.y=cosmicRunoutHorizonY(id,endless,distance)-alpineChuteFloorDrop(id,preset,endless,quality,distance)
-      -cosmicHyperdriveFloorDrop(id,preset,endless,quality,distance);
+      -cosmicHyperdriveFloorDrop(id,preset,endless,quality,distance)
+      -canyonFinishFloorDrop(id,preset,endless,quality,distance);
     const curtains=auroraCurtainDetail(id,preset,endless,quality);
     sky.material.uniforms.auroraCurtains.value=curtains;
     auroraLakeSnowmass.value=auroraLakeSnowmassStrength(curtains,distance);
