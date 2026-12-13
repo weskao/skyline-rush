@@ -44,3 +44,21 @@ test('portrait phones follow the concept: category column on the left, offers as
   assert.match(portrait, /\.demo-item-preview \{[^}]*grid-template-areas: 'art name' 'art state' 'art price';/);
   assert.match(portrait, /:deep\(\.garage-vfx-art\) \{ grid-area: art; width: 64px; height: 64px;/);
 });
+
+test('Trial Collection follows the concept: one chip row of filters and items as rows with art on the left', () => {
+  const vue = readFileSync(new URL('../src/Wave3DemoCollection.vue', import.meta.url), 'utf8');
+  const style = vue.slice(vue.indexOf('<style scoped>'));
+  const rule = selector => style.match(new RegExp(`\\n${selector.replace(/[[\]().*"]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? '';
+  assert.match(rule('.collection-filters'), /display: grid;[^]*grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, 96px\), 1fr\)\);/);
+  assert.match(rule('.collection-grid'), /grid-template-columns: repeat\(auto-fill, minmax\(min\(100%, 300px\), 1fr\)\);/);
+  const row = rule('.collection-item');
+  assert.match(row, /display: grid;/);
+  assert.match(row, /grid-template-columns: 72px auto minmax\(0, 1fr\);/);
+  assert.match(row, /grid-template-areas: 'art name name' 'art state equipped';/);
+  assert.match(row, /text-align: start;/);
+  assert.match(style, /\.collection-item :deep\(\.garage-vfx-art\) \{ grid-area: art; width: 72px; height: 72px;/);
+  assert.match(style, /\.collection-item :deep\(\.garage-skin-card-name\) \{ grid-area: name;/);
+  assert.match(style, /\.collection-item > \.collection-state \{ grid-area: state;/);
+  assert.match(style, /\.collection-item > \.collection-equipped \{ grid-area: equipped;/);
+  assert.doesNotMatch(style, /\.collection-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/, 'no two-card grid on narrow phones');
+});
