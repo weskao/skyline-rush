@@ -254,7 +254,8 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     const facade = quality !== 'low' && (towers.length > 0 || canopySoffit) ? new Float32Array(buildings.count * 3) : undefined;
     if (facade) {
       buildings.geometry.setAttribute('atlasStormFacade', new THREE.InstancedBufferAttribute(facade, 3));
-      const streetFrontage = edgeId === 'night-start' || edgeId === 's-boulevard';
+      // Use the existing closer street podium finish around the downcity service decks too.
+      const streetFrontage = edgeId === 'night-start' || edgeId === 's-boulevard' || edgeId === 'downcity-s';
       addStormlineFacade(glassMat, facadeEnabled, canopySoffit, streetFrontage);
     }
     const dummy = new THREE.Object3D(), color = new THREE.Color();
