@@ -252,7 +252,7 @@ details.performance-notice {
   display: block; margin: 0 0 3px; font-size: clamp(20px, 3.3vw, 40px); line-height: 1.05;
 }
 .lobby-compact .lobby-race-heading .lobby-race-distance { margin: 0; }
-.lobby-race-distance { margin: 0 0 8px; color: #d7edf8; font: 700 13px/1.25 system-ui, sans-serif; }
+.lobby-race-distance { margin: 0 0 8px; color: #d7edf8; font: 700 13px/1.25 var(--font-ui); }
 .intro .race-mode-tabs button:not(.panel-nav-button) > svg { width: 18px; height: 18px; flex: none; }
 .intro .race-mode-tabs button:not(.panel-nav-button) { display: inline-flex; align-items: center; gap: 5px; }
 /* The selected mode reads as a motorsport instrument, not a second Start CTA. */
@@ -497,7 +497,7 @@ body[data-phase="ready"] .toolbar :is(#camera-button, #pause-button) { display: 
   display: flex; align-items: center; justify-content: center; gap: 6px;
   position: relative; isolation: isolate; width: max-content; min-height: 44px;
   padding: 0 12px; border: 0; background: transparent; pointer-events: auto; white-space: nowrap;
-  color: rgb(214 232 244 / .78); font: 500 12px/1 'Avenir Next', 'Segoe UI', var(--cjk-fonts), sans-serif; letter-spacing: .02em;
+  color: rgb(214 232 244 / .78); font: 500 12px/1 var(--font-ui); letter-spacing: .02em;
   transition: color .2s ease-out;
 }
 .build-version::before, .build-version.has-update::after {
@@ -517,6 +517,10 @@ body[data-phase="ready"] .toolbar :is(#camera-button, #pause-button) { display: 
   .build-version:hover::before { border-color: rgb(150 227 255 / .45); background: rgb(14 34 52 / .82); }
 }
 .build-version .release-tab-unread { top: 6px; right: 0; pointer-events: none; }
+@media (max-height: 500px) and (orientation: landscape) {
+  /* Leave clearance between the centered label and the setup panel at either font width. */
+  :is(#startup, body[data-phase="ready"]) .build-version { padding-inline: 8px; }
+}
 /* One light band crosses the pill every 7 s, only while unread. A ~170x32 px repaint for ~1 s; Home hides it under
    full-screen dialogs (full-screen-dialogs rule) and the startup chip leaves with the startup screen. */
 @media (prefers-reduced-motion: no-preference) {

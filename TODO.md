@@ -1,3 +1,12 @@
+# 中英文字型與跨裝置排版
+
+- [x] 英文介面使用 Inter、繁中使用 Noto Sans TC，保留 Barlow Condensed 的賽車標題與儀表數字。啟動畫面和遊戲共用字型，載入失敗時使用系統字型。
+- [x] 字型隨遊戲提供，含 OFL 授權。Inter 4.1 保留拉丁字元和介面標點，Noto Sans TC 取自 Google Fonts `97b86ff6`，依 `src/` 和 `index.html` 的遊戲用字裁成繁中字集。兩檔合計 518,420 bytes，新文字可由系統字型補齊。
+- [x] 首次 Chrome RED 兩個語系皆缺少指定字型。套用後兩個語系和中斷 WOFF2 下載的備援案例通過。Typography 為 DOM 樣式，沿用各畫質共用的介面與既有音效。
+- [x] Chrome 正式建置的最終聚焦回歸 13 項通過，涵蓋雙語、七種畫面尺寸、短橫向間距和競速 HUD。較早的廣域回歸也通過摺疊版型案例。已檢視 WebGL 遊戲畫面，截圖位於 `.artifacts/typography/`。
+- [x] 型別檢查及 `node --test tests/module-size.test.js` 通過。
+- [ ] 跨引擎與完整 `make verify`、實機和此版本的 GitHub `quality-gate`。
+
 # CI：開場世界畫面取樣掛鉤（2026-12-13，develop）
 
 - [x] CI 49033875213 shards 7、10、15：渲染 draw 增加 showcaseId 參數，原本 world-beat probe 固定參數字串找不到掛鉤。與 film probe 共用唯一掛鉤辨識，保留實際 submit、火車與超車畫面量測及完整斷言。
