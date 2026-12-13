@@ -1,3 +1,4 @@
+import { appendCoastalScrubToBank } from './coastal-verge-props.js';
 import { makeWorldTourHero, placeWorldTourLandmarks, syncWorldTourHeroLook } from './world-tour-landmark-placement.js';
 import { filterTourDetailPlan, useAuthoredStaticProp } from './world-tour-detail-plan.js';
 import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRaceRoadside } from './taipei-race-roadside.ts'; import { createTaipeiMarketGlaze } from './taipei-market-glaze.ts';
@@ -18,7 +19,7 @@ import { updateWorldTourHeroVisibility } from './world-tour-landmarks.js';
 import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, clearOfRoad, DETAIL_KINDS, detailSetPlan, tokyoPropsApart } from './world-tour-scenery.js';
 import { solidParts } from './world-tour-solid-parts.js';
 import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldTourMotion } from './world-tour-motion.js';
-import { batchStaticChunk, poolStaticChunks, releaseStaticPool, taipeiOpeningPoolBucket } from './world-tour-batching.ts';
+import { batchStaticChunk, poolStaticChunks, releaseStaticPool, taipeiOpeningPoolBucket, releaseStaticChunk as releaseChunk } from './world-tour-batching.ts';
 import { buildShaderRack } from './world-tour-shader-rack.ts'; import { tokyoRoadDecalMesh } from './tokyo-road-decals.ts';
 import { createTokyoRoadMarkingMaterial, tokyoRoadMarkingMesh } from './tokyo-road-markings.ts';
 import { createEndlessObstacleWindow } from './endless-world-tour-window.js'; import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
@@ -131,15 +132,6 @@ export function createWorldTourScene(scene,vehicles){
   }
   const kit=createSceneryKit(),tunnelKit=createTunnelKit(kit),chunks=new Map(),motion=createWorldTourMotion(kit,group,sceneryLayer,vehicles);
   let sceneryTrack=null,sceneryDetail=null,rack=null,pooled=null,detailBlocks=null; // detailBlocks: one per chunk set, it keeps the neighbourhood plans
-  function releaseChunk(node){
-    node.traverse(object=>{
-      if(object.userData?.ownGeometry)object.geometry.dispose();
-      // InstancedMesh owns its GPU instance attributes, not source materials
-      // or authored shared geometry. Release those buffers on chunk eviction.
-      if(object.isInstancedMesh && object.userData?.batchCount)object.dispose();
-    });
-    node.removeFromParent();
-  }
   function clearChunks(){releaseStaticPool(pooled);pooled=detailBlocks=null;for(const node of chunks.values())releaseChunk(node);chunks.clear();}
   function streamScenery(id,distance,quality,sections){
     let changed=false;
@@ -158,6 +150,7 @@ export function createWorldTourScene(scene,vehicles){
       if(chunks.has(index))continue;
       changed=true;
       const chunk=new THREE.Group();chunk.name='world-tour-'+id+'-chunk-'+index;chunk.userData.chunkIndex=index;
+      const rooted=[];
       for(const item of [...detailPlan(id,index,level,true,!endlessActive),...detailSetPlan(id,index,level,detailBlocks??=id==='tokyo'?tokyoDetailBlocker(landmarkBlocker(id)):landmarkBlocker(id),true,!endlessActive)]){
         const solid = id === 'tokyo' && solidParts(id, item).length > 0;
         if (tokyo?.active && !solid && (['train', 'rail-viaduct', 'night-shop', 'sign-stack'].includes(item.kind) || tokyoKitBlocks(item, level === 'high'))) continue;
@@ -167,10 +160,10 @@ export function createWorldTourScene(scene,vehicles){
           : tokyoStreamedProp(kit, tokyo?.active ? tokyo : undefined, id, item, level, !endlessActive);
         kit.place(prop,id,item.distance,item.side*item.offset,
           terrainHeight(id,item.distance,item.side,item.offset,level==='low'&&!endlessActive),!endlessActive);
-        chunk.add(prop);
+        if(item.kind==='coastal-scrub')rooted.push(prop);else chunk.add(prop);
       }
       const earth=kit.terrain(id,index,level==='low',true,tokyo?.active ? level==='medium'?'medium':'high' : null,true,!endlessActive);
-      if(earth)chunk.add(earth);
+      if(earth){if(rooted.length)appendCoastalScrubToBank(earth,rooted);chunk.add(earth);}
       const from = index * SCENERY_CHUNK_METRES, to = from + SCENERY_CHUNK_METRES;
       const flat = marks && tokyo?.active && level !== 'low' && tokyoRoadDecalMesh(marks, from, to);
       const paint = id === 'tokyo' && !endlessActive && paintAtlas && tokyoRoadMarkingMesh(paintAtlas, from, to, !!tokyo?.active);
