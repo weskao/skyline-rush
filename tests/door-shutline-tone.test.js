@@ -1,5 +1,4 @@
-// Door shut lines on the GLB cars follow the body paint, like the Roadster's (天航 R2) light cuts on Pearl:
-// a darker tone of the same colour, never a near-black stripe or a contrasting colour on any paint.
+// GLB shut lines use a darker tone of the same paint. Riftfin T2 uses its own shallow matte cut.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -26,6 +25,7 @@ const hue = c => c.getHSL({ h: 0, s: 0, l: 0 }).h;
 
 for (const id of CARS) for (const suffix of ['', '-low']) {
   test(`${id}${suffix}: door shut lines take a darker tone of every paint`, async () => {
+    const riftfin = id === 'riftfin-t2';
     const scene = await load(id, suffix);
     addPlayerCarTrim(scene, id);
     const meshes = lines(scene);
@@ -36,25 +36,30 @@ for (const id of CARS) for (const suffix of ['', '-low']) {
       for (const mesh of meshes) {
         const line = drawn(mesh);
         const ratio = luma(line) / luma(body);
-        assert.ok(ratio > .25 && ratio < .6, `${name}: line is ${ratio.toFixed(2)} of the paint's luminance`);
+        const expectedTone = riftfin ? Math.abs(ratio - .78) < 1e-5 : ratio > .25 && ratio < .6;
+        assert.ok(expectedTone, `${name}: line is ${ratio.toFixed(2)} of the paint's luminance`);
         if (body.getHSL({ h: 0, s: 0, l: 0 }).s > .2) assert.ok(Math.abs(hue(line) - hue(body)) < .01, `${name}: same hue as the paint`);
       }
     }
   });
 }
 
-test('on Pearl the GLB cars draw the Roadster\'s light gray cut, not black trim', async () => {
+test('on Pearl each GLB car keeps its shut-line colour and finish', async () => {
   const roadsterCut = new THREE.Color('#8a8e8d'); // mid tone of roadster-side-details.ts front/rear edges
+  const riftfinCut = new THREE.Color(PAINTS.pearl.paint).multiplyScalar(.78);
   for (const id of CARS) {
+    const riftfin = id === 'riftfin-t2';
+    const expectedCut = riftfin ? riftfinCut : roadsterCut;
     const scene = await load(id, '');
     addPlayerCarTrim(scene, id);
     paintCarModel(scene, PAINTS.pearl);
     for (const mesh of lines(scene)) {
-      const line = drawn(mesh), srgb = line.getRGB({}, THREE.SRGBColorSpace), ref = roadsterCut.getRGB({}, THREE.SRGBColorSpace);
+      const line = drawn(mesh), srgb = line.getRGB({}, THREE.SRGBColorSpace);
+      const ref = expectedCut.getRGB({}, THREE.SRGBColorSpace);
       assert.ok(Math.abs(srgb.r - ref.r) < .06 && Math.abs(srgb.g - ref.g) < .06 && Math.abs(srgb.b - ref.b) < .06,
-        `${id}: #${line.getHexString()} vs Roadster #${roadsterCut.getHexString()}`);
-      assert.equal(mesh.material.metalness, .16);
-      assert.equal(mesh.material.roughness, .6);
+        `${id}: #${line.getHexString()} vs #${expectedCut.getHexString()}`);
+      assert.equal(mesh.material.metalness, riftfin ? .08 : .16);
+      assert.equal(mesh.material.roughness, riftfin ? .82 : .6);
     }
   }
 });
