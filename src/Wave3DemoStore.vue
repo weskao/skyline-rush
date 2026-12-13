@@ -7,7 +7,9 @@ import GarageWheelRims from './GarageWheelRims.vue';
 import GarageDriftPreview from './GarageDriftPreview.vue';
 import GarageSkinCardFace from './GarageSkinCardFace.vue';
 import Wave3DemoArt from './Wave3DemoArt.vue';
-import { currencyIcon, skinCategoryIcon } from './collectible-icons.ts';
+import GarageSemanticIcon from './GarageSemanticIcon.vue';
+import { GARAGE_SHOP_CATEGORIES, shopCategoryIcon, shopCategoryLabel } from './garage-shop-categories.ts';
+import { GARAGE_ICONS } from './garage-icon-map.ts';
 import Wave3CurrencyAmount from './Wave3CurrencyAmount.vue';
 import Wave3DemoShortfall from './Wave3DemoShortfall.vue';
 import StoreActionButton from './StoreActionButton.vue';
@@ -111,11 +113,6 @@ const driftPoster = computed(() => selected.value && previewingDrift.value
   ? skinArtwork(selected.value.id, import.meta.env.BASE_URL)?.src ?? '' : '');
 const storeArt = (id: string) =>
   `${import.meta.env.BASE_URL}feature-assets/garage-store-readiness/raster/${id}@3x.webp`;
-const categoryLabel = (value: StoreCategory): string => ({
-  all: tr('All', '全部'), thruster: tr('Thrusters', '推進器'),
-  airflow: tr('Airflow', '氣流'), 'nitro-trail': tr('NITRO trails', '氮氣尾跡'),
-  'launch-flare': tr('Launch flares', '起跑閃焰'), 'drift-trail': tr('Drift trails', '甩尾痕跡'),
-})[value];
 
 function selectCategory(category: StoreCategory): void {
   filter.value = category;
@@ -282,12 +279,17 @@ async function confirmRedemption(): Promise<void> {
 
     <div class="demo-showroom" :data-rim-store="showRims || undefined">
       <nav class="demo-filters" :aria-label="tr('Filter cosmetic categories', '篩選外觀類別')">
-        <button v-for="category in categories" :key="category" type="button"
-          :aria-pressed="!showRims && filter === category" :disabled="submitting" @click="showRims = false; selectCategory(category)">
-          <CollectibleIcon :name="skinCategoryIcon[category]" /><span>{{ categoryLabel(category) }}</span>
-        </button>
-        <button type="button" data-rim-open-store :aria-pressed="showRims" :disabled="submitting || !!confirmationId"
-          @click="showRims = true"><CollectibleIcon name="car" /><span>{{ tr('Wheel rims', '輪框') }}</span></button>
+        <template v-for="category in GARAGE_SHOP_CATEGORIES" :key="category.id">
+          <button v-if="category.kind === 'skins'" type="button" :data-shop-category="category.id"
+            :aria-pressed="!showRims && filter === category.id" :disabled="submitting"
+            @click="showRims = false; selectCategory(category.id as StoreCategory)">
+            <GarageSemanticIcon :icon="shopCategoryIcon(category.id)" /><span>{{ shopCategoryLabel(category.id, locale) }}</span>
+          </button>
+          <button v-else type="button" data-rim-open-store :data-shop-category="category.id" :aria-pressed="showRims"
+            :disabled="submitting || !!confirmationId" @click="showRims = true">
+            <GarageSemanticIcon :icon="shopCategoryIcon(category.id)" /><span>{{ shopCategoryLabel(category.id, locale) }}</span>
+          </button>
+        </template>
       </nav>
       <GarageWheelRims v-if="showRims" class="demo-checkout" :port="port" :locale="locale" :active="active" store />
       <div v-else class="demo-checkout">
@@ -319,7 +321,7 @@ async function confirmRedemption(): Promise<void> {
               :aria-describedby="hasActionReason(redeemState) ? actionId + '-detail' : undefined"
               @click="requestRedemption(selected, $event)">{{ tr('Demo redeem', '兌換') }}</StoreActionButton>
             <button type="button" :disabled="submitting" @click="inspectPreview(selected)"><CollectibleIcon name="inspect" />{{ tr('Inspect preview', '檢視預覽') }}</button>
-            <button type="button" :disabled="submitting" @click="emit('open-collection')"><CollectibleIcon name="collection" />{{ tr('Demo Collection', '試玩收藏') }}</button>
+            <button type="button" :disabled="submitting" @click="emit('open-collection')"><GarageSemanticIcon :icon="GARAGE_ICONS['shop:open-collection']" />{{ tr('Demo Collection', '試玩收藏') }}</button>
           </div>
           <GarageDriftPreview v-if="active && driftPoster" :key="garageStudioView.car" :skin="selected.id"
             :locale="locale" :label="selected.name[locale === 'zh-TW' ? 'zh-TW' : 'en']" :poster="driftPoster" />
@@ -373,7 +375,7 @@ async function confirmRedemption(): Promise<void> {
           </template>
           <button v-else-if="snapshot.demoInventory.includes(item.id)" type="button"
             class="demo-item-collection" :disabled="submitting" @click="emit('open-collection', item.id)">
-            <CollectibleIcon name="collection" />{{ tr('View in collection', '前往收藏') }}
+            <GarageSemanticIcon :icon="GARAGE_ICONS['shop:open-collection']" />{{ tr('View in collection', '前往收藏') }}
           </button>
         </div>
       </div>

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import CollectibleIcon from './CollectibleIcon.vue';
+import GarageSemanticIcon from './GarageSemanticIcon.vue';
+import { GARAGE_ICONS } from './garage-icon-map.ts';
 import { computed, nextTick, ref, watch } from 'vue';
 import GarageArtworkImage from './GarageArtworkImage.vue';
 import GarageSkinCardFace from './GarageSkinCardFace.vue';
@@ -129,7 +131,7 @@ function closePreview(): void {
       </span>
       <span>{{ tr('Your Demo Collection is empty. Browse cosmetics and earn demo points in races to try an unlock.',
         '目前沒有試玩收藏。可瀏覽外觀，並透過比賽取得試玩點數後兌換。') }}</span>
-      <button type="button" @click="emit('open-store')"><CollectibleIcon name="cart" />{{ tr('Open Demo Store', '開啟試玩商城') }}</button>
+      <button type="button" @click="emit('open-store')"><GarageSemanticIcon :icon="GARAGE_ICONS['collection:open-store']" />{{ tr('Open Demo Store', '開啟試玩商城') }}</button>
     </p>
 
     <nav class="collection-filters" :aria-label="tr('Filter collection statuses', '篩選收藏狀態')">
@@ -169,7 +171,7 @@ function closePreview(): void {
     </section>
 
     <div class="collection-actions collection-footer">
-      <button type="button" @click="emit('open-store')"><CollectibleIcon name="cart" />{{ tr('Browse Demo Store', '瀏覽試玩商城') }}</button>
+      <button type="button" @click="emit('open-store')"><GarageSemanticIcon :icon="GARAGE_ICONS['collection:open-store']" />{{ tr('Browse Demo Store', '瀏覽試玩商城') }}</button>
       <button type="button" @click="emit('return-to-race')"><CollectibleIcon name="track" />{{ tr('Return to racing', '返回比賽') }}</button>
     </div>
     <p class="collection-disclaimer">{{ tr('Only this device · No payment · No Cloud Save grants · Guest-friendly',
