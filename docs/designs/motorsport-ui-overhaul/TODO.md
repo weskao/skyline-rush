@@ -652,3 +652,10 @@ Baseline: **67 independently generated WebP concept images**, plus confirmed mis
 - [ ] Final owner art decision and runtime implementation/physical-device tests are separate; do not infer them from these reference sheets.
 
 [Gallery](visual-overhaul-preview.html#garage-correction-reference-batch-1) · [Exact paths and SHA-256](concept-art/garage-brand-consistent-overhaul/manifest.json)
+
+## 18-05 — Artwork correction batch 2 (2026-12-13)
+
+- [x] Correct nine Cars concepts with the four real runtime thumbnails and the exact Cyan GT render. Preserve per-device reading order and cyan current tab, use original logo and original icons, retain all previous bits in Git history.
+- [x] Correct the Wheel Rim category by using real OEM plus five paid rims, exact pricing, correct trial wallet and a clearly unavailable purchase when the guest lacks enough coins. Preview is separate from equipped.
+- [x] Add all six independent horizontal-hinge art references and retain the earlier supplemental Effects image. Approved label/icon assets and unscaled PNG provenance retained. Actual hinge guidance is not physical device certification.
+- [ ] Correct remaining baseline concepts and finish the supported interaction state supplements. Owner acceptance and runtime implementation remain separate.

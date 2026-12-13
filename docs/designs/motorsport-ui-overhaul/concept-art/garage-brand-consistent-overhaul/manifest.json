@@ -1,7 +1,7 @@
 {
   "expectedBaseline": 67,
   "packagedBaseline": 67,
-  "packagedSupplement": 16,
+  "packagedSupplement": 22,
   "independentOwnerVisualReview": "independent concept inspection completed; changes required; final owner approval pending",
   "runtimeImplementation": "not-started",
   "assessment": {
@@ -271,12 +271,12 @@
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/cars.webp",
       "format": "WebP",
       "dimensionsPx": [
-        1671,
-        941
+        1800,
+        1011
       ],
       "displayCssPx": [
-        557,
-        313
+        600,
+        337
       ],
       "representedViewportCssPx": [
         1440,
@@ -289,26 +289,65 @@
       "supplement": false,
       "orientation": "landscape",
       "hingeDirection": null,
-      "source": "OpenAI ImageGen, independent original raster with existing wordmark composited",
+      "source": "ImageGen original environment plate independently generated for this device; original correct vehicle geometry, product thumbnails, icon/wordmark composited uncropped. Runtime not changed. Exact 3× native concept composition, not a runtime-screen screenshot. No raster upscaling.",
       "modelVersion": null,
       "referenceArtwork": [
         "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/brand/skyline-rush-stacked.svg",
+        "public/feature-assets/collectible-ui/car@3x.webp",
+        "public/feature-assets/collectible-ui/paint@3x.webp",
+        "public/feature-assets/collectible-ui/effects@3x.webp",
+        "public/feature-assets/collectible-ui/mission@3x.webp",
+        "public/feature-assets/collectible-ui/cart@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp",
+        "public/feature-assets/collectible-ui/locked@3x.webp",
+        "public/feature-assets/collectible-ui/check@3x.webp",
+        "public/feature-assets/collectible-ui/inspect@3x.webp",
+        "public/feature-assets/collectible-ui/ground@3x.webp",
+        "public/feature-assets/collectible-ui/flight@3x.webp",
+        "public/feature-assets/motorsport-icons/back@3x.webp",
+        "src/assets/garage/doors/door-closed.png",
+        "public/feature-assets/garage-public/car-picker/roadster@3x.webp",
+        "public/feature-assets/garage-public/car-picker/crimson-gt@3x.webp",
+        "public/feature-assets/garage-public/car-picker/riftfin-t2@3x.webp",
         "public/feature-assets/garage-public/car-picker/cyan-widebody-gt@3x.webp",
-        "public/feature-assets/collectible-ui/",
-        "public/feature-assets/wheel-rims/"
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb",
+        "src/car-catalog.ts",
+        "src/locales/garage-cars.ts",
+        "src/GaragePanel.vue",
+        "src/GarageCarPicker.vue",
+        "src/GarageDoorToggle.vue"
       ],
       "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/desktop/cars.png",
-      "masterSha256": "273af22b8894e5229186877688a23f1a309f5702d8e348faa383aca0b512e30f",
+      "masterSha256": "e32a10f34489c740971a0b81af93b9f797379e51d1006be0910627807d51d559",
       "requiresTransparency": false,
       "alphaBoundsPx": null,
-      "sha256": "eee241b639ed86fecc7f20a923e6bd9d47f9d797456b4e8c0ec574f840c6a63e",
-      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
+      "sha256": "093ffcae5c762c7367edeeb7371e2681f78e5a534b8ad29937ff857fe57d6d95",
+      "reviewStatus": "asset provenance/dimensions/colors/layout reviewed; independent owner acceptance pending",
       "knownDiscrepancies": [
-        "Native 16:9 replacement uses the correct four names, visible shared tabs, and identified 蒼鋒 GT as selected. Test real motion, original icon placements and car/picker asset fidelity in the independent review.",
-        "Exact logo width constrained inside the available top-left lane to avoid covering the first navigation tab."
+        "Concept reference, not a runtime or physical device screenshot."
       ],
       "layout": "horizontal desktop fullscreen, broad left showroom with right context and a two-row slim catalog",
-      "interaction": "show four actual cars from the reference: 天航 R2, 夜鋒 GT, 裂鰭 T2, 蒼鋒 GT. Two states only in the visual example: in-use and available. Show camera and door controls only as supported. No fake specs."
+      "interaction": "實際車款縮圖、車門／相機可用狀態、單一青色選取；先以遊戲內實際功能為準。",
+      "replacesWebpSha256": "eee241b639ed86fecc7f20a923e6bd9d47f9d797456b4e8c0ec574f840c6a63e",
+      "replacesMasterSha256": "273af22b8894e5229186877688a23f1a309f5702d8e348faa383aca0b512e30f",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/cars-studio-plates/desktop.png",
+      "rawImageGenMasterSha256": "5b895613a65ad2539dd428ec1dd061ff31584734e31665f278aa38a12e73547b",
+      "rawImageGenDimensionsPx": [
+        1672,
+        941
+      ],
+      "correctedReviewIssues": [
+        "Replace invented hero car with actual Cyan Widebody GT high-detail GLB",
+        "Replace empty/generic tiles with all four exact approved picker thumbnails",
+        "Use original approved icon assets and logo with no black patch",
+        "Single cyan current tab, exact vehicle names and states; no generic product silhouettes",
+        "Explicit 1× text/illustration fitting and 44 CSSpx control target checks"
+      ],
+      "plannedTargetMinimumCssPx": [
+        47.666666666666664,
+        44.666666666666664
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/paints.webp",
@@ -525,12 +564,12 @@
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/ultrawide/cars.webp",
       "format": "WebP",
       "dimensionsPx": [
-        1915,
-        821
+        2016,
+        864
       ],
       "displayCssPx": [
-        638,
-        273
+        672,
+        288
       ],
       "representedViewportCssPx": [
         2100,
@@ -543,25 +582,65 @@
       "supplement": false,
       "orientation": "landscape",
       "hingeDirection": null,
-      "source": "OpenAI ImageGen, independent original raster with existing wordmark composited",
+      "source": "ImageGen original environment plate independently generated for this device; original correct vehicle geometry, product thumbnails, icon/wordmark composited uncropped. Runtime not changed. Exact 3× native concept composition, not a runtime-screen screenshot. No raster upscaling.",
       "modelVersion": null,
       "referenceArtwork": [
         "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/brand/skyline-rush-stacked.svg",
+        "public/feature-assets/collectible-ui/car@3x.webp",
+        "public/feature-assets/collectible-ui/paint@3x.webp",
+        "public/feature-assets/collectible-ui/effects@3x.webp",
+        "public/feature-assets/collectible-ui/mission@3x.webp",
+        "public/feature-assets/collectible-ui/cart@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp",
+        "public/feature-assets/collectible-ui/locked@3x.webp",
+        "public/feature-assets/collectible-ui/check@3x.webp",
+        "public/feature-assets/collectible-ui/inspect@3x.webp",
+        "public/feature-assets/collectible-ui/ground@3x.webp",
+        "public/feature-assets/collectible-ui/flight@3x.webp",
+        "public/feature-assets/motorsport-icons/back@3x.webp",
+        "src/assets/garage/doors/door-closed.png",
+        "public/feature-assets/garage-public/car-picker/roadster@3x.webp",
+        "public/feature-assets/garage-public/car-picker/crimson-gt@3x.webp",
+        "public/feature-assets/garage-public/car-picker/riftfin-t2@3x.webp",
         "public/feature-assets/garage-public/car-picker/cyan-widebody-gt@3x.webp",
-        "public/feature-assets/collectible-ui/",
-        "public/feature-assets/wheel-rims/"
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb",
+        "src/car-catalog.ts",
+        "src/locales/garage-cars.ts",
+        "src/GaragePanel.vue",
+        "src/GarageCarPicker.vue",
+        "src/GarageDoorToggle.vue"
       ],
       "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/ultrawide/cars.png",
-      "masterSha256": "37cee38682c859f29d58fcb402ab93551e2cd07e3bfc83cdfdd9cd3d8584de65",
+      "masterSha256": "106d96487de911c37f0bf16cec12fe8f48521a1101633fea79543a82a4c26bc1",
       "requiresTransparency": false,
       "alphaBoundsPx": null,
-      "sha256": "f2016372ea5b2d747a5bc198a1ca36744adfaf4247340a689af333f41800203b",
-      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
+      "sha256": "51580fe41b6381d899243db028ed82771f7126a28432c62f15a0b7b5f9891698",
+      "reviewStatus": "asset provenance/dimensions/colors/layout reviewed; independent owner acceptance pending",
       "knownDiscrepancies": [
-        "Four real car names with the correct 蒼鋒 GT hero, 21:9 and six visible tabs. Existing camera and door controls are shown."
+        "Concept reference, not a runtime or physical device screenshot."
       ],
       "layout": "21:9 studio crops, use horizontal breathing room through shelf, do not stretch art or text",
-      "interaction": "show four actual cars from the reference: 天航 R2, 夜鋒 GT, 裂鰭 T2, 蒼鋒 GT. Two states only in the visual example: in-use and available. Show camera and door controls only as supported. No fake specs."
+      "interaction": "實際車款縮圖、車門／相機可用狀態、單一青色選取；先以遊戲內實際功能為準。",
+      "replacesWebpSha256": "f2016372ea5b2d747a5bc198a1ca36744adfaf4247340a689af333f41800203b",
+      "replacesMasterSha256": "37cee38682c859f29d58fcb402ab93551e2cd07e3bfc83cdfdd9cd3d8584de65",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/cars-studio-plates/ultrawide.png",
+      "rawImageGenMasterSha256": "b77de208d055d3ede474e4f0f02ab8e19ab4e2d38f374b7b67de531b1bb6ac3a",
+      "rawImageGenDimensionsPx": [
+        1817,
+        866
+      ],
+      "correctedReviewIssues": [
+        "Replace invented hero car with actual Cyan Widebody GT high-detail GLB",
+        "Replace empty/generic tiles with all four exact approved picker thumbnails",
+        "Use original approved icon assets and logo with no black patch",
+        "Single cyan current tab, exact vehicle names and states; no generic product silhouettes",
+        "Explicit 1× text/illustration fitting and 44 CSSpx control target checks"
+      ],
+      "plannedTargetMinimumCssPx": [
+        47.666666666666664,
+        44.666666666666664
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/ultrawide/paints.webp",
@@ -777,12 +856,12 @@
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-portrait/cars.webp",
       "format": "WebP",
       "dimensionsPx": [
-        852,
-        1846
+        1170,
+        2382
       ],
       "displayCssPx": [
-        284,
-        615
+        390,
+        794
       ],
       "representedViewportCssPx": [
         390,
@@ -795,25 +874,65 @@
       "supplement": false,
       "orientation": "portrait",
       "hingeDirection": null,
-      "source": "OpenAI ImageGen, independent original raster with existing wordmark composited",
+      "source": "ImageGen original environment plate independently generated for this device; original correct vehicle geometry, product thumbnails, icon/wordmark composited uncropped. Runtime not changed. Exact 3× native concept composition, not a runtime-screen screenshot. No raster upscaling.",
       "modelVersion": null,
       "referenceArtwork": [
         "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/brand/skyline-rush-stacked.svg",
+        "public/feature-assets/collectible-ui/car@3x.webp",
+        "public/feature-assets/collectible-ui/paint@3x.webp",
+        "public/feature-assets/collectible-ui/effects@3x.webp",
+        "public/feature-assets/collectible-ui/mission@3x.webp",
+        "public/feature-assets/collectible-ui/cart@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp",
+        "public/feature-assets/collectible-ui/locked@3x.webp",
+        "public/feature-assets/collectible-ui/check@3x.webp",
+        "public/feature-assets/collectible-ui/inspect@3x.webp",
+        "public/feature-assets/collectible-ui/ground@3x.webp",
+        "public/feature-assets/collectible-ui/flight@3x.webp",
+        "public/feature-assets/motorsport-icons/back@3x.webp",
+        "src/assets/garage/doors/door-closed.png",
+        "public/feature-assets/garage-public/car-picker/roadster@3x.webp",
+        "public/feature-assets/garage-public/car-picker/crimson-gt@3x.webp",
+        "public/feature-assets/garage-public/car-picker/riftfin-t2@3x.webp",
         "public/feature-assets/garage-public/car-picker/cyan-widebody-gt@3x.webp",
-        "public/feature-assets/collectible-ui/",
-        "public/feature-assets/wheel-rims/"
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb",
+        "src/car-catalog.ts",
+        "src/locales/garage-cars.ts",
+        "src/GaragePanel.vue",
+        "src/GarageCarPicker.vue",
+        "src/GarageDoorToggle.vue"
       ],
       "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/mobile-portrait/cars.png",
-      "masterSha256": "21e758e3950aba96eb5880980cc94b13ddb699b8e421366c5e1d61d0818ae90a",
+      "masterSha256": "525207b2095400e2583cf2d8de6c5462c51e494ff21e6167d8d066ddfa816a28",
       "requiresTransparency": false,
       "alphaBoundsPx": null,
-      "sha256": "0db74fca3f4793b5f7b00c8f5bd4bac9010bcea378bedf45fd629d15b0cd95c2",
-      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
+      "sha256": "b2ced5fce0df5fe0042e7ec7bed4c8362bb9112712264a4f85772fe2dc55f2ab",
+      "reviewStatus": "asset provenance/dimensions/colors/layout reviewed; independent owner acceptance pending",
       "knownDiscrepancies": [
-        "Single bottom six-tab nav and actual Cyan chosen in four named car list. Retain official art in a future implementation."
+        "Concept reference, not a runtime or physical device screenshot."
       ],
       "layout": "tall phone viewport, car in upper third, one-handed bottom 6-label tab strip and clear thumb action, vertically scrollable catalog",
-      "interaction": "show four actual cars from the reference: 天航 R2, 夜鋒 GT, 裂鰭 T2, 蒼鋒 GT. Two states only in the visual example: in-use and available. Show camera and door controls only as supported. No fake specs."
+      "interaction": "實際車款縮圖、車門／相機可用狀態、單一青色選取；先以遊戲內實際功能為準。",
+      "replacesWebpSha256": "0db74fca3f4793b5f7b00c8f5bd4bac9010bcea378bedf45fd629d15b0cd95c2",
+      "replacesMasterSha256": "21e758e3950aba96eb5880980cc94b13ddb699b8e421366c5e1d61d0818ae90a",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/cars-studio-plates/mobile-portrait.png",
+      "rawImageGenMasterSha256": "af291cca5c8082114cd131c5d4470a68fec03f1ccd99fef04b5533179208f2ed",
+      "rawImageGenDimensionsPx": [
+        863,
+        1823
+      ],
+      "correctedReviewIssues": [
+        "Replace invented hero car with actual Cyan Widebody GT high-detail GLB",
+        "Replace empty/generic tiles with all four exact approved picker thumbnails",
+        "Use original approved icon assets and logo with no black patch",
+        "Single cyan current tab, exact vehicle names and states; no generic product silhouettes",
+        "Explicit 1× text/illustration fitting and 44 CSSpx control target checks"
+      ],
+      "plannedTargetMinimumCssPx": [
+        45.333333333333336,
+        44.666666666666664
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-portrait/paints.webp",
@@ -1029,12 +1148,12 @@
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-landscape/cars.webp",
       "format": "WebP",
       "dimensionsPx": [
-        1844,
-        853
+        1848,
+        855
       ],
       "displayCssPx": [
-        614,
-        284
+        616,
+        285
       ],
       "representedViewportCssPx": [
         844,
@@ -1047,25 +1166,65 @@
       "supplement": false,
       "orientation": "landscape",
       "hingeDirection": null,
-      "source": "OpenAI ImageGen, independent original raster with existing wordmark composited",
+      "source": "ImageGen original environment plate independently generated for this device; original correct vehicle geometry, product thumbnails, icon/wordmark composited uncropped. Runtime not changed. Exact 3× native concept composition, not a runtime-screen screenshot. No raster upscaling.",
       "modelVersion": null,
       "referenceArtwork": [
         "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/brand/skyline-rush-stacked.svg",
+        "public/feature-assets/collectible-ui/car@3x.webp",
+        "public/feature-assets/collectible-ui/paint@3x.webp",
+        "public/feature-assets/collectible-ui/effects@3x.webp",
+        "public/feature-assets/collectible-ui/mission@3x.webp",
+        "public/feature-assets/collectible-ui/cart@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp",
+        "public/feature-assets/collectible-ui/locked@3x.webp",
+        "public/feature-assets/collectible-ui/check@3x.webp",
+        "public/feature-assets/collectible-ui/inspect@3x.webp",
+        "public/feature-assets/collectible-ui/ground@3x.webp",
+        "public/feature-assets/collectible-ui/flight@3x.webp",
+        "public/feature-assets/motorsport-icons/back@3x.webp",
+        "src/assets/garage/doors/door-closed.png",
+        "public/feature-assets/garage-public/car-picker/roadster@3x.webp",
+        "public/feature-assets/garage-public/car-picker/crimson-gt@3x.webp",
+        "public/feature-assets/garage-public/car-picker/riftfin-t2@3x.webp",
         "public/feature-assets/garage-public/car-picker/cyan-widebody-gt@3x.webp",
-        "public/feature-assets/collectible-ui/",
-        "public/feature-assets/wheel-rims/"
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb",
+        "src/car-catalog.ts",
+        "src/locales/garage-cars.ts",
+        "src/GaragePanel.vue",
+        "src/GarageCarPicker.vue",
+        "src/GarageDoorToggle.vue"
       ],
       "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/mobile-landscape/cars.png",
-      "masterSha256": "cc6cac9729c18940573cddd203e7146f1a9249ddd2b9604799bc5177384e7d73",
+      "masterSha256": "115cd5125928ebc9e72a4fedd6f9c0c85501cb3957e323666e55af0391085d4a",
       "requiresTransparency": false,
       "alphaBoundsPx": null,
-      "sha256": "b08990095ca61a9d7b3af8c71af4f711de1cee4fd8718eeb3e1e04f0986895a7",
-      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
+      "sha256": "3cf7d4986d1ca4df492418d30a50b10cc936706b5406f7e7b48d5b0e06ec723e",
+      "reviewStatus": "asset provenance/dimensions/colors/layout reviewed; independent owner acceptance pending",
       "knownDiscrepancies": [
-        "Actual four car names and Cyan identity, eye-level vehicle preview, short wide layout with six whole tabs. Source vehicle thumbnails and icons for a future UI still independently reviewed."
+        "Concept reference, not a runtime or physical device screenshot."
       ],
       "layout": "very short wide phone viewport with compact rail and dense but touchable right-side controls and no overlaid header on car",
-      "interaction": "show four actual cars from the reference: 天航 R2, 夜鋒 GT, 裂鰭 T2, 蒼鋒 GT. Two states only in the visual example: in-use and available. Show camera and door controls only as supported. No fake specs."
+      "interaction": "實際車款縮圖、車門／相機可用狀態、單一青色選取；先以遊戲內實際功能為準。",
+      "replacesWebpSha256": "b08990095ca61a9d7b3af8c71af4f711de1cee4fd8718eeb3e1e04f0986895a7",
+      "replacesMasterSha256": "cc6cac9729c18940573cddd203e7146f1a9249ddd2b9604799bc5177384e7d73",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/cars-studio-plates/mobile-landscape.png",
+      "rawImageGenMasterSha256": "923815134fe0a46e53c5a4bc671b5374e67fd7a14e2265d664e660d430abd6ca",
+      "rawImageGenDimensionsPx": [
+        1817,
+        866
+      ],
+      "correctedReviewIssues": [
+        "Replace invented hero car with actual Cyan Widebody GT high-detail GLB",
+        "Replace empty/generic tiles with all four exact approved picker thumbnails",
+        "Use original approved icon assets and logo with no black patch",
+        "Single cyan current tab, exact vehicle names and states; no generic product silhouettes",
+        "Explicit 1× text/illustration fitting and 44 CSSpx control target checks"
+      ],
+      "plannedTargetMinimumCssPx": [
+        47.666666666666664,
+        44.666666666666664
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-landscape/paints.webp",
@@ -1281,12 +1440,12 @@
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-portrait/cars.webp",
       "format": "WebP",
       "dimensionsPx": [
-        1045,
-        1505
+        1440,
+        2076
       ],
       "displayCssPx": [
-        348,
-        501
+        480,
+        692
       ],
       "representedViewportCssPx": [
         820,
@@ -1299,25 +1458,65 @@
       "supplement": false,
       "orientation": "portrait",
       "hingeDirection": null,
-      "source": "OpenAI ImageGen, independent original raster with existing wordmark composited",
+      "source": "ImageGen original environment plate independently generated for this device; original correct vehicle geometry, product thumbnails, icon/wordmark composited uncropped. Runtime not changed. Exact 3× native concept composition, not a runtime-screen screenshot. No raster upscaling.",
       "modelVersion": null,
       "referenceArtwork": [
         "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/brand/skyline-rush-stacked.svg",
+        "public/feature-assets/collectible-ui/car@3x.webp",
+        "public/feature-assets/collectible-ui/paint@3x.webp",
+        "public/feature-assets/collectible-ui/effects@3x.webp",
+        "public/feature-assets/collectible-ui/mission@3x.webp",
+        "public/feature-assets/collectible-ui/cart@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp",
+        "public/feature-assets/collectible-ui/locked@3x.webp",
+        "public/feature-assets/collectible-ui/check@3x.webp",
+        "public/feature-assets/collectible-ui/inspect@3x.webp",
+        "public/feature-assets/collectible-ui/ground@3x.webp",
+        "public/feature-assets/collectible-ui/flight@3x.webp",
+        "public/feature-assets/motorsport-icons/back@3x.webp",
+        "src/assets/garage/doors/door-closed.png",
+        "public/feature-assets/garage-public/car-picker/roadster@3x.webp",
+        "public/feature-assets/garage-public/car-picker/crimson-gt@3x.webp",
+        "public/feature-assets/garage-public/car-picker/riftfin-t2@3x.webp",
         "public/feature-assets/garage-public/car-picker/cyan-widebody-gt@3x.webp",
-        "public/feature-assets/collectible-ui/",
-        "public/feature-assets/wheel-rims/"
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb",
+        "src/car-catalog.ts",
+        "src/locales/garage-cars.ts",
+        "src/GaragePanel.vue",
+        "src/GarageCarPicker.vue",
+        "src/GarageDoorToggle.vue"
       ],
       "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/tablet-portrait/cars.png",
-      "masterSha256": "3ca4446bbaef32e7d346480eabb4a6943e61a691bbb3d3f27635b516c0f22289",
+      "masterSha256": "b039b862aa24bafbb6ed4e9813d62e92fb9c652b6764e3620961e960f910b99a",
       "requiresTransparency": false,
       "alphaBoundsPx": null,
-      "sha256": "f23ccb04626088162eee6f758c4ec354c3313cc3801b97610990c2038e838cb9",
-      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
+      "sha256": "d16ee9c919fcac70dea3fecb2d7be998d8cd9ee122534a15d1d24255141a434b",
+      "reviewStatus": "asset provenance/dimensions/colors/layout reviewed; independent owner acceptance pending",
       "knownDiscrepancies": [
-        "Native tablet frame, six tabs and four genuine car names; only the exact Cyan is shown as selected and pictured. Neutral empty swatches avoid invented thumbnails."
+        "Concept reference, not a runtime or physical device screenshot."
       ],
       "layout": "portrait tablet, stacked stage and two-column cards, touch sized",
-      "interaction": "show four actual cars from the reference: 天航 R2, 夜鋒 GT, 裂鰭 T2, 蒼鋒 GT. Two states only in the visual example: in-use and available. Show camera and door controls only as supported. No fake specs."
+      "interaction": "實際車款縮圖、車門／相機可用狀態、單一青色選取；先以遊戲內實際功能為準。",
+      "replacesWebpSha256": "f23ccb04626088162eee6f758c4ec354c3313cc3801b97610990c2038e838cb9",
+      "replacesMasterSha256": "3ca4446bbaef32e7d346480eabb4a6943e61a691bbb3d3f27635b516c0f22289",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/cars-studio-plates/tablet-portrait.png",
+      "rawImageGenMasterSha256": "3315ab10ec8322e5b4149353a58da57664cb62b1ba75e45b03dd2efe21cd1084",
+      "rawImageGenDimensionsPx": [
+        1024,
+        1536
+      ],
+      "correctedReviewIssues": [
+        "Replace invented hero car with actual Cyan Widebody GT high-detail GLB",
+        "Replace empty/generic tiles with all four exact approved picker thumbnails",
+        "Use original approved icon assets and logo with no black patch",
+        "Single cyan current tab, exact vehicle names and states; no generic product silhouettes",
+        "Explicit 1× text/illustration fitting and 44 CSSpx control target checks"
+      ],
+      "plannedTargetMinimumCssPx": [
+        45.333333333333336,
+        44.666666666666664
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-portrait/paints.webp",
@@ -1533,12 +1732,12 @@
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-landscape/cars.webp",
       "format": "WebP",
       "dimensionsPx": [
-        1504,
-        1046
+        1680,
+        1170
       ],
       "displayCssPx": [
-        501,
-        348
+        560,
+        390
       ],
       "representedViewportCssPx": [
         1180,
@@ -1551,25 +1750,65 @@
       "supplement": false,
       "orientation": "landscape",
       "hingeDirection": null,
-      "source": "OpenAI ImageGen, independent original raster with existing wordmark composited",
+      "source": "ImageGen original environment plate independently generated for this device; original correct vehicle geometry, product thumbnails, icon/wordmark composited uncropped. Runtime not changed. Exact 3× native concept composition, not a runtime-screen screenshot. No raster upscaling.",
       "modelVersion": null,
       "referenceArtwork": [
         "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/brand/skyline-rush-stacked.svg",
+        "public/feature-assets/collectible-ui/car@3x.webp",
+        "public/feature-assets/collectible-ui/paint@3x.webp",
+        "public/feature-assets/collectible-ui/effects@3x.webp",
+        "public/feature-assets/collectible-ui/mission@3x.webp",
+        "public/feature-assets/collectible-ui/cart@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp",
+        "public/feature-assets/collectible-ui/locked@3x.webp",
+        "public/feature-assets/collectible-ui/check@3x.webp",
+        "public/feature-assets/collectible-ui/inspect@3x.webp",
+        "public/feature-assets/collectible-ui/ground@3x.webp",
+        "public/feature-assets/collectible-ui/flight@3x.webp",
+        "public/feature-assets/motorsport-icons/back@3x.webp",
+        "src/assets/garage/doors/door-closed.png",
+        "public/feature-assets/garage-public/car-picker/roadster@3x.webp",
+        "public/feature-assets/garage-public/car-picker/crimson-gt@3x.webp",
+        "public/feature-assets/garage-public/car-picker/riftfin-t2@3x.webp",
         "public/feature-assets/garage-public/car-picker/cyan-widebody-gt@3x.webp",
-        "public/feature-assets/collectible-ui/",
-        "public/feature-assets/wheel-rims/"
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb",
+        "src/car-catalog.ts",
+        "src/locales/garage-cars.ts",
+        "src/GaragePanel.vue",
+        "src/GarageCarPicker.vue",
+        "src/GarageDoorToggle.vue"
       ],
       "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/tablet-landscape/cars.png",
-      "masterSha256": "dff0956e6e90a6fa0b350ea641b11097db7a7a897097c539765bc4a0a6635f1d",
+      "masterSha256": "1c5262baa8c1fa4d527246be2b910218d131d1870dece04fd514a6281aea6f06",
       "requiresTransparency": false,
       "alphaBoundsPx": null,
-      "sha256": "1408c899c2533fcd021d5668dcc29368882231f6d95490182443ca067d5ca2a0",
-      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
+      "sha256": "71eb5805b2985bb09aa272c7568967ab7e50f9b88704ea8511961814d6b2c702",
+      "reviewStatus": "asset provenance/dimensions/colors/layout reviewed; independent owner acceptance pending",
       "knownDiscrepancies": [
-        "Accurate chosen Cyan hero; four exact current car names and real camera/door controls in a tablet layout."
+        "Concept reference, not a runtime or physical device screenshot."
       ],
       "layout": "landscape tablet, large split car area and context/card browser",
-      "interaction": "show four actual cars from the reference: 天航 R2, 夜鋒 GT, 裂鰭 T2, 蒼鋒 GT. Two states only in the visual example: in-use and available. Show camera and door controls only as supported. No fake specs."
+      "interaction": "實際車款縮圖、車門／相機可用狀態、單一青色選取；先以遊戲內實際功能為準。",
+      "replacesWebpSha256": "1408c899c2533fcd021d5668dcc29368882231f6d95490182443ca067d5ca2a0",
+      "replacesMasterSha256": "dff0956e6e90a6fa0b350ea641b11097db7a7a897097c539765bc4a0a6635f1d",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/cars-studio-plates/tablet-landscape.png",
+      "rawImageGenMasterSha256": "75a7482ac4a7b18ef751b11a882e6e402f00637fa8dea0e964ce047e381e556a",
+      "rawImageGenDimensionsPx": [
+        1536,
+        1024
+      ],
+      "correctedReviewIssues": [
+        "Replace invented hero car with actual Cyan Widebody GT high-detail GLB",
+        "Replace empty/generic tiles with all four exact approved picker thumbnails",
+        "Use original approved icon assets and logo with no black patch",
+        "Single cyan current tab, exact vehicle names and states; no generic product silhouettes",
+        "Explicit 1× text/illustration fitting and 44 CSSpx control target checks"
+      ],
+      "plannedTargetMinimumCssPx": [
+        47.666666666666664,
+        44.666666666666664
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-landscape/paints.webp",
@@ -1785,12 +2024,12 @@
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-folded/cars.webp",
       "format": "WebP",
       "dimensionsPx": [
-        841,
-        1870
+        1080,
+        2400
       ],
       "displayCssPx": [
-        280,
-        623
+        360,
+        800
       ],
       "representedViewportCssPx": [
         360,
@@ -1803,25 +2042,65 @@
       "supplement": false,
       "orientation": "portrait",
       "hingeDirection": null,
-      "source": "OpenAI ImageGen, independent original raster with existing wordmark composited",
+      "source": "ImageGen original environment plate independently generated for this device; original correct vehicle geometry, product thumbnails, icon/wordmark composited uncropped. Runtime not changed. Exact 3× native concept composition, not a runtime-screen screenshot. No raster upscaling.",
       "modelVersion": null,
       "referenceArtwork": [
         "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/brand/skyline-rush-stacked.svg",
+        "public/feature-assets/collectible-ui/car@3x.webp",
+        "public/feature-assets/collectible-ui/paint@3x.webp",
+        "public/feature-assets/collectible-ui/effects@3x.webp",
+        "public/feature-assets/collectible-ui/mission@3x.webp",
+        "public/feature-assets/collectible-ui/cart@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp",
+        "public/feature-assets/collectible-ui/locked@3x.webp",
+        "public/feature-assets/collectible-ui/check@3x.webp",
+        "public/feature-assets/collectible-ui/inspect@3x.webp",
+        "public/feature-assets/collectible-ui/ground@3x.webp",
+        "public/feature-assets/collectible-ui/flight@3x.webp",
+        "public/feature-assets/motorsport-icons/back@3x.webp",
+        "src/assets/garage/doors/door-closed.png",
+        "public/feature-assets/garage-public/car-picker/roadster@3x.webp",
+        "public/feature-assets/garage-public/car-picker/crimson-gt@3x.webp",
+        "public/feature-assets/garage-public/car-picker/riftfin-t2@3x.webp",
         "public/feature-assets/garage-public/car-picker/cyan-widebody-gt@3x.webp",
-        "public/feature-assets/collectible-ui/",
-        "public/feature-assets/wheel-rims/"
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb",
+        "src/car-catalog.ts",
+        "src/locales/garage-cars.ts",
+        "src/GaragePanel.vue",
+        "src/GarageCarPicker.vue",
+        "src/GarageDoorToggle.vue"
       ],
       "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/foldable-folded/cars.png",
-      "masterSha256": "dcf480f82249572afafb551fff5148f5c4b826b189653cf9dde4a885c3506a48",
+      "masterSha256": "e7357d03681ddfb3695be165d1b6b4c1d32f8e5426825083f910b05b3b9db93d",
       "requiresTransparency": false,
       "alphaBoundsPx": null,
-      "sha256": "9f386c6f88eff4190f6dca0183e047466295ed28010e200199764c1ae101744e",
-      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
+      "sha256": "ee2d07480ead8b19467030e13e53e2a16220ff5e7afdab64ca0acf140728bd21",
+      "reviewStatus": "asset provenance/dimensions/colors/layout reviewed; independent owner acceptance pending",
       "knownDiscrepancies": [
-        "Cover-size device with one bottom nav row, accurate model names and only the actual Cyan hero in preview."
+        "Concept reference, not a runtime or physical device screenshot."
       ],
       "layout": "narrow portrait cover, single column stack, use expandable action tray, all functions reachable",
-      "interaction": "show four actual cars from the reference: 天航 R2, 夜鋒 GT, 裂鰭 T2, 蒼鋒 GT. Two states only in the visual example: in-use and available. Show camera and door controls only as supported. No fake specs."
+      "interaction": "實際車款縮圖、車門／相機可用狀態、單一青色選取；先以遊戲內實際功能為準。",
+      "replacesWebpSha256": "9f386c6f88eff4190f6dca0183e047466295ed28010e200199764c1ae101744e",
+      "replacesMasterSha256": "dcf480f82249572afafb551fff5148f5c4b826b189653cf9dde4a885c3506a48",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/cars-studio-plates/foldable-folded.png",
+      "rawImageGenMasterSha256": "764ac23c963f1a5b58307f16e621cb4f9b10fe1d55ba9c8d25e73cba5f3f09f7",
+      "rawImageGenDimensionsPx": [
+        911,
+        1727
+      ],
+      "correctedReviewIssues": [
+        "Replace invented hero car with actual Cyan Widebody GT high-detail GLB",
+        "Replace empty/generic tiles with all four exact approved picker thumbnails",
+        "Use original approved icon assets and logo with no black patch",
+        "Single cyan current tab, exact vehicle names and states; no generic product silhouettes",
+        "Explicit 1× text/illustration fitting and 44 CSSpx control target checks"
+      ],
+      "plannedTargetMinimumCssPx": [
+        45.333333333333336,
+        44.666666666666664
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-folded/paints.webp",
@@ -2037,12 +2316,12 @@
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-unfolded/cars.webp",
       "format": "WebP",
       "dimensionsPx": [
-        1335,
-        1178
+        1680,
+        1482
       ],
       "displayCssPx": [
-        445,
-        392
+        560,
+        494
       ],
       "representedViewportCssPx": [
         884,
@@ -2055,25 +2334,65 @@
       "supplement": false,
       "orientation": "landscape",
       "hingeDirection": null,
-      "source": "OpenAI ImageGen, independent original raster with existing wordmark composited",
+      "source": "ImageGen original environment plate independently generated for this device; original correct vehicle geometry, product thumbnails, icon/wordmark composited uncropped. Runtime not changed. Exact 3× native concept composition, not a runtime-screen screenshot. No raster upscaling.",
       "modelVersion": null,
       "referenceArtwork": [
         "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/brand/skyline-rush-stacked.svg",
+        "public/feature-assets/collectible-ui/car@3x.webp",
+        "public/feature-assets/collectible-ui/paint@3x.webp",
+        "public/feature-assets/collectible-ui/effects@3x.webp",
+        "public/feature-assets/collectible-ui/mission@3x.webp",
+        "public/feature-assets/collectible-ui/cart@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp",
+        "public/feature-assets/collectible-ui/locked@3x.webp",
+        "public/feature-assets/collectible-ui/check@3x.webp",
+        "public/feature-assets/collectible-ui/inspect@3x.webp",
+        "public/feature-assets/collectible-ui/ground@3x.webp",
+        "public/feature-assets/collectible-ui/flight@3x.webp",
+        "public/feature-assets/motorsport-icons/back@3x.webp",
+        "src/assets/garage/doors/door-closed.png",
+        "public/feature-assets/garage-public/car-picker/roadster@3x.webp",
+        "public/feature-assets/garage-public/car-picker/crimson-gt@3x.webp",
+        "public/feature-assets/garage-public/car-picker/riftfin-t2@3x.webp",
         "public/feature-assets/garage-public/car-picker/cyan-widebody-gt@3x.webp",
-        "public/feature-assets/collectible-ui/",
-        "public/feature-assets/wheel-rims/"
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb",
+        "src/car-catalog.ts",
+        "src/locales/garage-cars.ts",
+        "src/GaragePanel.vue",
+        "src/GarageCarPicker.vue",
+        "src/GarageDoorToggle.vue"
       ],
       "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/foldable-unfolded/cars.png",
-      "masterSha256": "c8d618928bbef5fe62ff1b355eb6d0c2762663d21d3eaa1f62035f4eaae6299d",
+      "masterSha256": "8bf8c726e2f2c24f7314f4b5028a347265fea3118bad32b07ed95e5570a87909",
       "requiresTransparency": false,
       "alphaBoundsPx": null,
-      "sha256": "3bffe2e282a827a71615f62399ef897418260f15281e29f5b2e89ab41937f034",
-      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
+      "sha256": "b417247216ce5eb474e68738bf2f867a2463226db16f021fbe99b7bb8a90e622",
+      "reviewStatus": "asset provenance/dimensions/colors/layout reviewed; independent owner acceptance pending",
       "knownDiscrepancies": [
-        "Eight compact control areas with four actual model names; abstract neutral vehicle glyphs are category proxies, not invented car thumbnails."
+        "Concept reference, not a runtime or physical device screenshot."
       ],
       "layout": "near square foldable unfolded, no backdrop outside UI, flexible stage and 2 columns",
-      "interaction": "show four actual cars from the reference: 天航 R2, 夜鋒 GT, 裂鰭 T2, 蒼鋒 GT. Two states only in the visual example: in-use and available. Show camera and door controls only as supported. No fake specs."
+      "interaction": "實際車款縮圖、車門／相機可用狀態、單一青色選取；先以遊戲內實際功能為準。",
+      "replacesWebpSha256": "3bffe2e282a827a71615f62399ef897418260f15281e29f5b2e89ab41937f034",
+      "replacesMasterSha256": "c8d618928bbef5fe62ff1b355eb6d0c2762663d21d3eaa1f62035f4eaae6299d",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/cars-studio-plates/foldable-unfolded.png",
+      "rawImageGenMasterSha256": "4fbcab66fea6698f4312c850d8e2001f257246fbe2055095c6b96c3ab7586c51",
+      "rawImageGenDimensionsPx": [
+        1254,
+        1254
+      ],
+      "correctedReviewIssues": [
+        "Replace invented hero car with actual Cyan Widebody GT high-detail GLB",
+        "Replace empty/generic tiles with all four exact approved picker thumbnails",
+        "Use original approved icon assets and logo with no black patch",
+        "Single cyan current tab, exact vehicle names and states; no generic product silhouettes",
+        "Explicit 1× text/illustration fitting and 44 CSSpx control target checks"
+      ],
+      "plannedTargetMinimumCssPx": [
+        47.666666666666664,
+        44.666666666666664
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-unfolded/paints.webp",
@@ -2289,12 +2608,12 @@
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/cars.webp",
       "format": "WebP",
       "dimensionsPx": [
-        1390,
-        1132
+        1680,
+        1368
       ],
       "displayCssPx": [
-        463,
-        377
+        560,
+        456
       ],
       "representedViewportCssPx": [
         884,
@@ -2307,25 +2626,65 @@
       "supplement": false,
       "orientation": "landscape",
       "hingeDirection": "vertical",
-      "source": "OpenAI ImageGen, independent original raster with existing wordmark composited",
+      "source": "ImageGen original environment plate independently generated for this device; original correct vehicle geometry, product thumbnails, icon/wordmark composited uncropped. Runtime not changed. Exact 3× native concept composition, not a runtime-screen screenshot. No raster upscaling.",
       "modelVersion": null,
       "referenceArtwork": [
         "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/brand/skyline-rush-stacked.svg",
+        "public/feature-assets/collectible-ui/car@3x.webp",
+        "public/feature-assets/collectible-ui/paint@3x.webp",
+        "public/feature-assets/collectible-ui/effects@3x.webp",
+        "public/feature-assets/collectible-ui/mission@3x.webp",
+        "public/feature-assets/collectible-ui/cart@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp",
+        "public/feature-assets/collectible-ui/locked@3x.webp",
+        "public/feature-assets/collectible-ui/check@3x.webp",
+        "public/feature-assets/collectible-ui/inspect@3x.webp",
+        "public/feature-assets/collectible-ui/ground@3x.webp",
+        "public/feature-assets/collectible-ui/flight@3x.webp",
+        "public/feature-assets/motorsport-icons/back@3x.webp",
+        "src/assets/garage/doors/door-closed.png",
+        "public/feature-assets/garage-public/car-picker/roadster@3x.webp",
+        "public/feature-assets/garage-public/car-picker/crimson-gt@3x.webp",
+        "public/feature-assets/garage-public/car-picker/riftfin-t2@3x.webp",
         "public/feature-assets/garage-public/car-picker/cyan-widebody-gt@3x.webp",
-        "public/feature-assets/collectible-ui/",
-        "public/feature-assets/wheel-rims/"
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb",
+        "src/car-catalog.ts",
+        "src/locales/garage-cars.ts",
+        "src/GaragePanel.vue",
+        "src/GarageCarPicker.vue",
+        "src/GarageDoorToggle.vue"
       ],
       "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/foldable-segmented/cars.png",
-      "masterSha256": "790402b627b410ee8a401d289a175c0211b46560dc114058225674a50c606dc1",
+      "masterSha256": "6041e0cfe9c41a1729f2f73d62356cfe7df3525a2214a52af367a70794b3c69c",
       "requiresTransparency": false,
       "alphaBoundsPx": null,
-      "sha256": "9fd694f946b0bf2e1d161d972955b8e7d089f7ca0be05ea7a4a2ca813b2e50c5",
-      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
+      "sha256": "8909ec7dd4960166dccd509319d2017473a714d7c4c24229b426c2b99dcb0b99",
+      "reviewStatus": "asset provenance/dimensions/colors/layout reviewed; independent owner acceptance pending",
       "knownDiscrepancies": [
-        "Native near 884:720 image. Left and right nav tab groups are separate and no control crosses the vertical hinge. Four correct car names and the actual reference hero identity."
+        "Concept reference, not a runtime or physical device screenshot."
       ],
       "layout": "vertical segmented large inner screen, 24 CSS px dead center hinge. Hard break dark stripe at x=50%, left pane showroom, right pane browse; no content crossing hinge.",
-      "interaction": "show four actual cars from the reference: 天航 R2, 夜鋒 GT, 裂鰭 T2, 蒼鋒 GT. Two states only in the visual example: in-use and available. Show camera and door controls only as supported. No fake specs."
+      "interaction": "實際車款縮圖、車門／相機可用狀態、單一青色選取；先以遊戲內實際功能為準。",
+      "replacesWebpSha256": "9fd694f946b0bf2e1d161d972955b8e7d089f7ca0be05ea7a4a2ca813b2e50c5",
+      "replacesMasterSha256": "790402b627b410ee8a401d289a175c0211b46560dc114058225674a50c606dc1",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/cars-studio-plates/foldable-segmented.png",
+      "rawImageGenMasterSha256": "65f9711d16a46ec8ee1cc85f1c3332cf46753ee986529af08745422a73c56a02",
+      "rawImageGenDimensionsPx": [
+        1774,
+        887
+      ],
+      "correctedReviewIssues": [
+        "Replace invented hero car with actual Cyan Widebody GT high-detail GLB",
+        "Replace empty/generic tiles with all four exact approved picker thumbnails",
+        "Use original approved icon assets and logo with no black patch",
+        "Single cyan current tab, exact vehicle names and states; no generic product silhouettes",
+        "Explicit 1× text/illustration fitting and 44 CSSpx control target checks"
+      ],
+      "plannedTargetMinimumCssPx": [
+        46.666666666666664,
+        44.333333333333336
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/paints.webp",
@@ -2799,16 +3158,16 @@
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/wheel-rims.webp",
       "format": "WebP",
       "dimensionsPx": [
-        1672,
-        941
+        1674,
+        942
       ],
       "displayCssPx": [
-        557,
-        313
+        558,
+        314
       ],
       "representedViewportCssPx": [
         1440,
-        900
+        810
       ],
       "title": "輪框",
       "tab": null,
@@ -2817,27 +3176,65 @@
       "supplement": false,
       "orientation": "landscape",
       "hingeDirection": null,
-      "source": "OpenAI ImageGen, independent original raster with existing wordmark composited",
+      "source": "Independent OpenAI ImageGen native blank UI raster plate (exact model not exposed), with approved original raster, wordmark and verified catalog labels composited without rescaling the plate",
       "modelVersion": null,
       "referenceArtwork": [
         "public/feature-assets/brand/skyline-rush-wide.svg",
-        "public/feature-assets/garage-public/car-picker/cyan-widebody-gt@3x.webp",
-        "public/feature-assets/collectible-ui/",
-        "public/feature-assets/wheel-rims/"
+        "public/feature-assets/collectible-ui/airflow@3x.webp",
+        "public/feature-assets/collectible-ui/drift@3x.webp",
+        "public/feature-assets/collectible-ui/equipment@3x.webp",
+        "public/feature-assets/collectible-ui/inspect@3x.webp",
+        "public/feature-assets/collectible-ui/item@3x.webp",
+        "public/feature-assets/collectible-ui/launch@3x.webp",
+        "public/feature-assets/collectible-ui/nitro@3x.webp",
+        "public/feature-assets/motorsport-icons/cars@3x.webp",
+        "public/feature-assets/motorsport-icons/collection@3x.webp",
+        "public/feature-assets/motorsport-icons/effects@3x.webp",
+        "public/feature-assets/motorsport-icons/missions@3x.webp",
+        "public/feature-assets/motorsport-icons/paints@3x.webp",
+        "public/feature-assets/motorsport-icons/store@3x.webp",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-coin@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-diamond@3x.webp",
+        "public/feature-assets/wheel-rims/arc-3.webp",
+        "public/feature-assets/wheel-rims/bridge-5.webp",
+        "public/feature-assets/wheel-rims/fork-6.webp",
+        "public/feature-assets/wheel-rims/lattice.webp",
+        "public/feature-assets/wheel-rims/slot-8.webp",
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb",
+        "src/GarageWheelRims.vue",
+        "src/wave3-demo-settlement.ts",
+        "src/wave3-local-demo.ts"
       ],
       "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/shop-categories/wheel-rims.png",
-      "masterSha256": "3c3add683857b4922a7dffab14291c4df6e3dcf87e44235af2ce50d8f7ad461a",
+      "masterSha256": "09da31bca725c5533bcfa937c045b91998d60ab8d16f697791ed239d4e70eacd",
       "requiresTransparency": false,
       "alphaBoundsPx": null,
-      "sha256": "2fd5a27ac8a821397cd2ebde91e50325fa312ad997d3e80202acba9819be036e",
-      "reviewStatus": "independent visual inspection complete; shared design corrections and final approval pending",
+      "sha256": "d14830b7a7b42061cb16b8a28a8537c063777666355952e62bf4028ce7db2d71",
+      "reviewStatus": "已完成修正草案檢視；正式設計驗收待確認",
       "knownDiscrepancies": [
-        "All five actual rim names and trial coin prices are right. Not a game screenshot; selected state, real wheel tile imagery, wide chosen category versus persistent filters and purchase confirmation should be checked by owner.",
-        "Exact logo width constrained inside the available top-left lane to avoid covering the first navigation tab.",
-        "Generated output 1672×941; represented CSS viewport 1440×900. Unstretched, original proportions kept; verify device fit separately."
+        "車庫舞臺是概念圖，原廠輪框視圖擷取自實際車模，非遊戲商城畫面。"
       ],
       "layout": "desktop 16:9 real Trial Shop, focused merchandise, generous selected item stage and seven-category rail",
-      "interaction": "exact actual rim thumbnails in reference order, 裂月三孔 160、六組分叉輻 260、五橋式肋 340、雙層網格 460、八窗厚盤 580; purchase uses trial coins, no performance gains"
+      "interaction": "原廠已裝備、裂月三孔目前選取。檢視預覽可用；試玩金幣不足，購買輪框停用。",
+      "rawImageGenDimensionsPx": [
+        1672,
+        941
+      ],
+      "rawImageGenMasterSha256": "da293edcc3d038d965d64322fa5e53e4cc60fd03cdd23bad3edaa4134427a610",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/shop-categories/wheel-rims.png",
+      "replacesWebpSha256": "2fd5a27ac8a821397cd2ebde91e50325fa312ad997d3e80202acba9819be036e",
+      "replacesMasterSha256": "3c3add683857b4922a7dffab14291c4df6e3dcf87e44235af2ce50d8f7ad461a",
+      "mattePaddingPx": [
+        2,
+        1
+      ],
+      "correctedReviewIssues": [
+        "使用已核對試玩錢包三幣別",
+        "獨立推進器與輪框圖示",
+        "原廠＋五款實際輪框與正確價格",
+        "未擁有且餘額不足，不顯示套用成功"
+      ]
     },
     {
       "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/foldable-horizontal-hinge.webp",
@@ -3628,6 +4025,383 @@
           "note": "本機試玩 · 可重設"
         }
       ]
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-horizontal-hinge/cars.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1448,
+        1086
+      ],
+      "displayCssPx": [
+        480,
+        360
+      ],
+      "representedViewportCssPx": [
+        840,
+        630
+      ],
+      "title": "橫向摺痕／車款",
+      "tab": "cars",
+      "category": null,
+      "device": "foldable-horizontal-hinge",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": "horizontal",
+      "source": "OpenAI built-in ImageGen independent native raster; original approved wordmark and actual reused icons/asset inserts composited without resizing canvas; genuine ImageMagick/libwebp conversion.",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/collectible-ui/car@3x.webp",
+        "public/feature-assets/collectible-ui/paint@3x.webp",
+        "public/feature-assets/collectible-ui/effects@3x.webp",
+        "public/feature-assets/collectible-ui/mission@3x.webp",
+        "public/feature-assets/collectible-ui/cart@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp",
+        "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/foldable-horizontal-hinge.webp",
+        "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/cars.webp",
+        "public/feature-assets/garage-public/car-picker/roadster@3x.webp",
+        "public/feature-assets/garage-public/car-picker/crimson-gt@3x.webp",
+        "public/feature-assets/garage-public/car-picker/riftfin-t2@3x.webp",
+        "public/feature-assets/garage-public/car-picker/cyan-widebody-gt@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/foldable-horizontal-hinge/cars.png",
+      "sha256": "bf922cd327e652b80950f6224016eee94c8164b0695c7affb8804c4dda95335b",
+      "masterSha256": "6658692465cf7c7517bbc0e012cf1632bfca0e848039efac4bc191f03b55a91f",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "reviewStatus": "delivery validation complete; final owner visual review and runtime acceptance pending",
+      "knownDiscrepancies": [
+        "four visually distinct approved native vehicle-picker assets; Cyan selected only; no invented specifications.",
+        "The 3D preview composition is concept art; it is not a runtime screenshot. Actual hit-area size and component behavior are runtime QA. None of the board pixels are scaled up."
+      ],
+      "layout": "上半部預覽，下半部控制；兩個窗格之間保留完整水平摺痕。",
+      "interaction": "青色僅代表目前分頁、分類或選取；橙色僅供主要操作。",
+      "deliveryQA": {
+        "hingeDarkBandInclusiveY": [
+          520,
+          563
+        ],
+        "generatedNativeImageSha256": "b9e164cc5448aabc55f773ac786e872361a7bce84ed4cf5c11fba52ad4d9e381",
+        "minimumGalleryPixelsPerCssPixel": 3.016667
+      },
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/foldable-horizontal-hinge/cars.png",
+      "rawImageGenMasterSha256": "b9e164cc5448aabc55f773ac786e872361a7bce84ed4cf5c11fba52ad4d9e381"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-horizontal-hinge/paints.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1448,
+        1086
+      ],
+      "displayCssPx": [
+        480,
+        360
+      ],
+      "representedViewportCssPx": [
+        840,
+        630
+      ],
+      "title": "橫向摺痕／車漆",
+      "tab": "paints",
+      "category": null,
+      "device": "foldable-horizontal-hinge",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": "horizontal",
+      "source": "OpenAI built-in ImageGen independent native raster; original approved wordmark and actual reused icons/asset inserts composited without resizing canvas; genuine ImageMagick/libwebp conversion.",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/collectible-ui/car@3x.webp",
+        "public/feature-assets/collectible-ui/paint@3x.webp",
+        "public/feature-assets/collectible-ui/effects@3x.webp",
+        "public/feature-assets/collectible-ui/mission@3x.webp",
+        "public/feature-assets/collectible-ui/cart@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp",
+        "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/foldable-horizontal-hinge.webp",
+        "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/paints.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/foldable-horizontal-hinge/paints.png",
+      "sha256": "1e763ea14b1b18c8b61cc612f62bcc8a90d6df5f1f2cacbd03c5bbe5cda0410a",
+      "masterSha256": "524906e3e2ec3a57066ad398861cccd7df9aac27b8e2a8293cef095555fa5ce0",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "reviewStatus": "delivery validation complete; final owner visual review and runtime acceptance pending",
+      "knownDiscrepancies": [
+        "eight consistently shaped paint swatches; only 珍珠白 named and selected, no invented finishes. Chip finish lighting is conceptual, not actual shader validation.",
+        "The 3D preview composition is concept art; it is not a runtime screenshot. Actual hit-area size and component behavior are runtime QA. None of the board pixels are scaled up."
+      ],
+      "layout": "上半部預覽，下半部控制；兩個窗格之間保留完整水平摺痕。",
+      "interaction": "青色僅代表目前分頁、分類或選取；橙色僅供主要操作。",
+      "deliveryQA": {
+        "hingeDarkBandInclusiveY": [
+          538,
+          584
+        ],
+        "generatedNativeImageSha256": "3d03a47b87dc54f0cf35abd94f31cbff912af3951065ea62a124d6aa830a6c85",
+        "minimumGalleryPixelsPerCssPixel": 3.016667
+      },
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/foldable-horizontal-hinge/paints.png",
+      "rawImageGenMasterSha256": "3d03a47b87dc54f0cf35abd94f31cbff912af3951065ea62a124d6aa830a6c85"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-horizontal-hinge/effects.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1448,
+        1086
+      ],
+      "displayCssPx": [
+        480,
+        360
+      ],
+      "representedViewportCssPx": [
+        840,
+        630
+      ],
+      "title": "橫向摺痕／特效",
+      "tab": "effects",
+      "category": null,
+      "device": "foldable-horizontal-hinge",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": "horizontal",
+      "source": "OpenAI built-in ImageGen independent native raster; original approved wordmark and actual reused icons/asset inserts composited without resizing canvas; genuine ImageMagick/libwebp conversion.",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/collectible-ui/car@3x.webp",
+        "public/feature-assets/collectible-ui/paint@3x.webp",
+        "public/feature-assets/collectible-ui/effects@3x.webp",
+        "public/feature-assets/collectible-ui/mission@3x.webp",
+        "public/feature-assets/collectible-ui/cart@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp",
+        "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/foldable-horizontal-hinge.webp",
+        "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/effects.webp",
+        "public/feature-assets/collectible-ui/equipment@3x.webp",
+        "public/feature-assets/collectible-ui/airflow@3x.webp",
+        "public/feature-assets/collectible-ui/nitro@3x.webp",
+        "public/feature-assets/collectible-ui/launch@3x.webp",
+        "public/feature-assets/collectible-ui/drift@3x.webp",
+        "docs/designs/garage-animated-gifs/qa-contact-sheets/airflow-basic.png"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/foldable-horizontal-hinge/effects.png",
+      "sha256": "d67c57616845833ed865ef24a5ce59228d3b16f9937a882521def822c5b64687",
+      "masterSha256": "5a1e0c21dfc018e394aa43185ae9cc8cb04aeecf177357a9cdd3cdac56c6344f",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "reviewStatus": "delivery validation complete; final owner visual review and runtime acceptance pending",
+      "knownDiscrepancies": [
+        "one cyan Airflow preview with modeled streamlines around roof and body instead of five differently coloured thruster flames; does not claim an actual gameplay effect capture.",
+        "The 3D preview composition is concept art; it is not a runtime screenshot. Actual hit-area size and component behavior are runtime QA. None of the board pixels are scaled up."
+      ],
+      "layout": "上半部預覽，下半部控制；兩個窗格之間保留完整水平摺痕。",
+      "interaction": "青色僅代表目前分頁、分類或選取；橙色僅供主要操作。",
+      "deliveryQA": {
+        "hingeDarkBandInclusiveY": [
+          520,
+          561
+        ],
+        "generatedNativeImageSha256": "722044ce92847ce23427474a73697ab5965d3a1207dc54f2c515b492212ba35a",
+        "minimumGalleryPixelsPerCssPixel": 3.016667
+      },
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/foldable-horizontal-hinge/effects.png",
+      "rawImageGenMasterSha256": "722044ce92847ce23427474a73697ab5965d3a1207dc54f2c515b492212ba35a"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-horizontal-hinge/missions.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1448,
+        1086
+      ],
+      "displayCssPx": [
+        480,
+        360
+      ],
+      "representedViewportCssPx": [
+        840,
+        630
+      ],
+      "title": "橫向摺痕／任務",
+      "tab": "missions",
+      "category": null,
+      "device": "foldable-horizontal-hinge",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": "horizontal",
+      "source": "OpenAI built-in ImageGen independent native raster; original approved wordmark and actual reused icons/asset inserts composited without resizing canvas; genuine ImageMagick/libwebp conversion.",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/collectible-ui/car@3x.webp",
+        "public/feature-assets/collectible-ui/paint@3x.webp",
+        "public/feature-assets/collectible-ui/effects@3x.webp",
+        "public/feature-assets/collectible-ui/mission@3x.webp",
+        "public/feature-assets/collectible-ui/cart@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp",
+        "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/foldable-horizontal-hinge.webp",
+        "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/missions.webp",
+        "src/wave3-demo-missions.ts",
+        "src/wave3-demo-settlement.ts",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/foldable-horizontal-hinge/missions.png",
+      "sha256": "6b140eec1ffa0dc57bff8c6523e9e702052257f1910f1efcaac0d10b383b7814",
+      "masterSha256": "7e4b2eacadb2c3a3c1282f5ae4abd8a57b8886605e30ad94c5af59b961f61fca",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "reviewStatus": "delivery validation complete; final owner visual review and runtime acceptance pending",
+      "knownDiscrepancies": [
+        "all four verified daily goals in the fresh guest state; reward +10 actual trial points, no unearned claims.",
+        "The 3D preview composition is concept art; it is not a runtime screenshot. Actual hit-area size and component behavior are runtime QA. None of the board pixels are scaled up."
+      ],
+      "layout": "上半部預覽，下半部控制；兩個窗格之間保留完整水平摺痕。",
+      "interaction": "青色僅代表目前分頁、分類或選取；橙色僅供主要操作。",
+      "deliveryQA": {
+        "hingeDarkBandInclusiveY": [
+          526,
+          560
+        ],
+        "generatedNativeImageSha256": "54414eda5b50f98f49ea63e887d79d4b91f3c261a70af4ae5d0a61e0d6564d70",
+        "minimumGalleryPixelsPerCssPixel": 3.016667
+      },
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/foldable-horizontal-hinge/missions.png",
+      "rawImageGenMasterSha256": "54414eda5b50f98f49ea63e887d79d4b91f3c261a70af4ae5d0a61e0d6564d70"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-horizontal-hinge/store.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1448,
+        1086
+      ],
+      "displayCssPx": [
+        480,
+        360
+      ],
+      "representedViewportCssPx": [
+        840,
+        630
+      ],
+      "title": "橫向摺痕／試玩商城",
+      "tab": "store",
+      "category": null,
+      "device": "foldable-horizontal-hinge",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": "horizontal",
+      "source": "OpenAI built-in ImageGen independent native raster; original approved wordmark and actual reused icons/asset inserts composited without resizing canvas; genuine ImageMagick/libwebp conversion.",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/collectible-ui/car@3x.webp",
+        "public/feature-assets/collectible-ui/paint@3x.webp",
+        "public/feature-assets/collectible-ui/effects@3x.webp",
+        "public/feature-assets/collectible-ui/mission@3x.webp",
+        "public/feature-assets/collectible-ui/cart@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp",
+        "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/foldable-horizontal-hinge.webp",
+        "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/store.webp",
+        "src/wave3-local-demo.ts",
+        "src/wave3-demo-settlement.ts",
+        "src/wheel-rim-catalog.ts",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-coin@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-diamond@3x.webp",
+        "public/feature-assets/collectible-ui/equipment@3x.webp",
+        "public/feature-assets/collectible-ui/airflow@3x.webp",
+        "public/feature-assets/collectible-ui/nitro@3x.webp",
+        "public/feature-assets/collectible-ui/launch@3x.webp",
+        "public/feature-assets/collectible-ui/drift@3x.webp",
+        "public/feature-assets/motorsport-icons/wheel@3x.webp",
+        "public/feature-assets/wheel-rims/arc-3.webp",
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/foldable-horizontal-hinge/store.png",
+      "sha256": "8245691d72869220973ececfe91a7513c7dd4bea99c4c46e3919038801122c89",
+      "masterSha256": "cd863c44e5acbb8635012972a0945cf77827c5e5174f5f5c75c4b211d6d1d630",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "reviewStatus": "delivery validation complete; final owner visual review and runtime acceptance pending",
+      "knownDiscrepancies": [
+        "fresh guest wallet 20 trial points / 0 coins / 0 diamonds; OEM equipped and exact Crescent Arc at 160 trial coins, preview allowed and insufficient-funds action visibly inactive. Catalog excerpt only; full catalog covered separately.",
+        "The 3D preview composition is concept art; it is not a runtime screenshot. Actual hit-area size and component behavior are runtime QA. None of the board pixels are scaled up."
+      ],
+      "layout": "上半部預覽，下半部控制；兩個窗格之間保留完整水平摺痕。",
+      "interaction": "青色僅代表目前分頁、分類或選取；橙色僅供主要操作。",
+      "deliveryQA": {
+        "hingeDarkBandInclusiveY": [
+          526,
+          558
+        ],
+        "generatedNativeImageSha256": "10a5b496e2dad18e7e18bb7efb5520b994eee1fb63958347cf021ff8d08c65c8",
+        "minimumGalleryPixelsPerCssPixel": 3.016667
+      },
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/foldable-horizontal-hinge/store.png",
+      "rawImageGenMasterSha256": "10a5b496e2dad18e7e18bb7efb5520b994eee1fb63958347cf021ff8d08c65c8"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-horizontal-hinge/collection.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1448,
+        1086
+      ],
+      "displayCssPx": [
+        480,
+        360
+      ],
+      "representedViewportCssPx": [
+        840,
+        630
+      ],
+      "title": "橫向摺痕／試玩收藏",
+      "tab": "collection",
+      "category": null,
+      "device": "foldable-horizontal-hinge",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": "horizontal",
+      "source": "OpenAI built-in ImageGen independent native raster; original approved wordmark and actual reused icons/asset inserts composited without resizing canvas; genuine ImageMagick/libwebp conversion.",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/collectible-ui/car@3x.webp",
+        "public/feature-assets/collectible-ui/paint@3x.webp",
+        "public/feature-assets/collectible-ui/effects@3x.webp",
+        "public/feature-assets/collectible-ui/mission@3x.webp",
+        "public/feature-assets/collectible-ui/cart@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp",
+        "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/foldable-horizontal-hinge.webp",
+        "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/collection.webp",
+        "src/Wave3DemoCollection.vue",
+        "public/feature-assets/wave3-demo/raster/demo-collection-empty@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/foldable-horizontal-hinge/collection.png",
+      "sha256": "e58bf4f4645a17a0f7f49a5c00121979f8b2de60c5e7cdff9152ca95631105b8",
+      "masterSha256": "18808b7e40adb3989122bb41ce5ae7cc6b5b49f6ba58075af1c3159e56bd6691",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "reviewStatus": "delivery validation complete; final owner visual review and runtime acceptance pending",
+      "knownDiscrepancies": [
+        "fresh guest empty state with original approved case art and the actual 開啟試玩商城 action. Condensed empty-state message is concept copy, not a new localization key.",
+        "The 3D preview composition is concept art; it is not a runtime screenshot. Actual hit-area size and component behavior are runtime QA. None of the board pixels are scaled up."
+      ],
+      "layout": "上半部預覽，下半部控制；兩個窗格之間保留完整水平摺痕。",
+      "interaction": "青色僅代表目前分頁、分類或選取；橙色僅供主要操作。",
+      "deliveryQA": {
+        "hingeDarkBandInclusiveY": [
+          521,
+          560
+        ],
+        "generatedNativeImageSha256": "298a84b932c37a57cba8636b31372bed37479d9875cbabe1f78d2706a8a693cb",
+        "minimumGalleryPixelsPerCssPixel": 3.016667
+      },
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/foldable-horizontal-hinge/collection.png",
+      "rawImageGenMasterSha256": "298a84b932c37a57cba8636b31372bed37479d9875cbabe1f78d2706a8a693cb"
     }
   ],
   "missingOrRejected": [],
@@ -3703,5 +4477,13 @@
       "Add per-state and horizontal-hinge references that have not yet been validated.",
       "Owner final approval and live device UI acceptance remain pending."
     ]
+  },
+  "artCorrectionPass2": {
+    "previousPass": "67ae04591154e9fa8f63519023cde2179acd31d1",
+    "baselineCorrected": 10,
+    "newHorizontalHingeReferences": 6,
+    "existingHistoricalHorizontalHingeReferenceRetained": true,
+    "runtimeAssetsChanged": 0,
+    "notes": "Nine Cars device references and Wheel Rim category corrected with true existing asset inserts. Horizontal hinge art is independent, new and separate from historical reference. Gallery density is not physical device acceptance."
   }
 }
