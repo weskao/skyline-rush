@@ -39,6 +39,10 @@
     /* Selection and equip: the newly matching state replays its flare once. */
     & :is(button, [role="tab"], [role="option"])[aria-pressed="true"]:not(.garage-skin-preview-hitarea),
     & .garage-skin-card[data-preview-active="true"] { animation: garage-select-pop var(--dur-slow) var(--ease-out); }
+    & .garage-car-options [data-car][aria-pressed="true"] .garage-car-badge,
+    & [data-paint][data-state="equipped"] .garage-paint-badge,
+    & .garage-skin-card[data-state="equipped"] .garage-skin-equipped,
+    & .rim-card-state[data-state="equipped"],
     & .garage-state-pill[data-garage-tone="equipped"] { animation: garage-equip-in var(--dur-slow) var(--ease-out); }
 
     & details { interpolate-size: allow-keywords; }

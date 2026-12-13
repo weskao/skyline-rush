@@ -17,6 +17,7 @@ test('Garage press, selection and equip motion only plays behind the reduced-mot
     /:is\(\.store-action-button:enabled, \.garage-mission-claim\):active \{[^}]*box-shadow: [^}]*#ff8248/,
     /\[aria-pressed="true"\][^{]*\{[^}]*animation: garage-select-pop var\(--dur-slow\) var\(--ease-out\)/,
     /\.garage-skin-card\[data-preview-active="true"\][^{]*\{[^}]*animation: garage-select-pop/,
+    /\.rim-card-state\[data-state="equipped"\][^{]*\{[^}]*animation: garage-equip-in var\(--dur-slow\)/,
     /\.garage-state-pill\[data-garage-tone="equipped"\] \{[^}]*animation: garage-equip-in var\(--dur-slow\)/,
   ]) {
     assert.match(gated, rule);
