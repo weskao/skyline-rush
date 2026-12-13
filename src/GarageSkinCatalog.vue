@@ -185,7 +185,7 @@ const statusText = (id: SkinId, locale: string) => {
   outline: 2px solid var(--motorsport-focus, #a4e6ff); outline-offset: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .garage-vfx-index button:hover { border-color: #e2a46d; }
+  .garage-vfx-index button:hover { border-color: var(--garage-hover-edge); }
 }
 .garage-vfx-live-loadout {
   padding: 8px; border: 1px solid #314d62; border-radius: 12px;
@@ -313,9 +313,9 @@ const statusText = (id: SkinId, locale: string) => {
   background: linear-gradient(128deg, hsl(var(--card-hue) 70% 34%), hsl(var(--card-hue) 48% 21%));
 }
 @media (hover: hover) and (pointer: fine) {
-  .garage-vfx-category li.garage-skin-card:hover {
-    border-color: hsl(var(--card-hue) 92% 72%);
-    box-shadow: inset 0 0 0 1px hsl(var(--card-hue) 92% 72% / .45), inset 0 1px hsl(var(--card-hue) 69% 69% / .33);
+  .garage-vfx-category li.garage-skin-card:not([data-preview-active="true"]):hover {
+    border-color: var(--garage-hover-edge);
+    box-shadow: var(--garage-hover-glow);
   }
   .garage-vfx-actions .garage-skin-action:enabled:hover { filter: brightness(1.11); }
 }

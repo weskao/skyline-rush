@@ -33,5 +33,9 @@
   --garage-action-button-edge: #ff8248;
   --garage-action-button-ink: #220d04;
   --garage-action-button-glow: 0 0 14px #ff824866, inset 0 1px #ffd9c4;
+  --garage-hover-edge: #6de6f499;
+  --garage-hover-fill: #16314a;
+  --garage-hover-ink: #eaf4ff;
+  --garage-hover-glow: 0 0 0 1px #6de6f433, 0 0 12px #6de6f42e;
   --garage-state-equipped-fill: linear-gradient(180deg, #5ff5d6, #1fcfae);
 }

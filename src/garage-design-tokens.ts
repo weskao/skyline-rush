@@ -44,6 +44,14 @@ export const GARAGE_ACTION_BUTTON = {
   glow: '0 0 14px #ff824866, inset 0 1px #ffd9c4',
 } as const;
 
+/** Hover previews selection: a translucent cyan edge and a lighter navy face, never the solid selected rail. */
+export const GARAGE_HOVER = {
+  edge: '#6de6f499',
+  fill: '#16314a',
+  ink: '#eaf4ff',
+  glow: '0 0 0 1px #6de6f433, 0 0 12px #6de6f42e',
+} as const;
+
 export type GarageStateTone = keyof typeof GARAGE_STATE_COLORS;
 
 const channel = (value: number): number => {

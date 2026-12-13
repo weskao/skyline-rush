@@ -49,3 +49,26 @@
     & details[open]::details-content { block-size: auto; }
   }
 }
+
+/* Hover (precise pointers only): one shared preview of selection. Touch never sees a stuck hover. */
+@media (hover: hover) and (pointer: fine) {
+  #garage-screen {
+    & button:not(:disabled) { cursor: pointer; }
+    & button:disabled:hover { cursor: not-allowed; }
+    & :is(button, [role="tab"]):not(:disabled, [aria-pressed="true"], [aria-selected="true"], .store-action-button, .garage-mission-claim, .garage-skin-preview-hitarea):hover {
+      border-color: var(--garage-hover-edge);
+      background-color: var(--garage-hover-fill);
+      color: var(--garage-hover-ink);
+      box-shadow: var(--garage-hover-glow);
+    }
+    & :is(button, [role="tab"])[aria-pressed="true"]:not(:disabled):hover { filter: brightness(1.1); }
+    & :is(.demo-item-preview, .collection-item):not(:disabled, [aria-pressed="true"]):hover {
+      border-color: var(--garage-hover-edge);
+      box-shadow: var(--garage-hover-glow);
+    }
+    & .garage-skin-card:not([data-preview-active="true"]):has(> .garage-skin-preview-hitarea:hover) {
+      border-color: var(--garage-hover-edge);
+      box-shadow: var(--garage-hover-glow);
+    }
+  }
+}
