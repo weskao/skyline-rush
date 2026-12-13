@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { CONTROLS_KEY, controlSettings } from '../src/control-settings.ts';
 import * as hudSettings from '../src/control-settings.ts';
 
-const defaults = { mode: 'slide', hand: 'left', fullLock: 60, brakePull: 'balanced', size: 'M', opacity: 0.9, flyMode: 'hold', sensitivity: 1, ghost: false, railAssist: false, layout: {}, version: 1 };
+const defaults = { mode: 'slide', hand: 'left', fullLock: 60, brakePull: 'balanced', size: 'M', opacity: 0.9, flyMode: 'hold', sensitivity: 1, ghost: false, layout: {}, version: 1 };
 
 test('non-objects and outdated versions fall back to defaults', () => {
   assert.equal(CONTROLS_KEY, 'skyline-rush-controls');
@@ -13,8 +13,10 @@ test('non-objects and outdated versions fall back to defaults', () => {
 });
 
 test('valid values round-trip and unknown keys are dropped', () => {
-  const valid = { mode: 'buttons', hand: 'right', fullLock: 80, brakePull: 'firm', size: 'L', opacity: 0.5, flyMode: 'toggle', sensitivity: 1, ghost: false, railAssist: true, layout: {}, version: 1 };
+  const valid = { mode: 'buttons', hand: 'right', fullLock: 80, brakePull: 'firm', size: 'L', opacity: 0.5, flyMode: 'toggle', sensitivity: 1, ghost: false, layout: {}, version: 1 };
   assert.deepEqual(controlSettings({ ...valid, extra: true }), valid);
+  // Rail assist was removed (no effect under the v0.33.0 handling): an old saved value is dropped.
+  assert.equal('railAssist' in controlSettings({ ...valid, railAssist: true }), false);
 });
 
 test('tilt steering survives validated preference storage without changing older defaults', () => {

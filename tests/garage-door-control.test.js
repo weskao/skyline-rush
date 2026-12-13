@@ -62,16 +62,25 @@ test('both cars share exactly two compact transparent PNG door state images', as
  assert.ok(!images[0].equals(images[1]),'open has its own silhouette');
 });
 
-test('a car without doors never opens them, even on the ground', async () => {
+test('every car opens its doors on the ground and never in the air', async () => {
   const { hasDoors } = await import('../src/car-catalog.ts');
-  assert.deepEqual(['roadster', 'crimson-gt', 'riftfin-t2'].map(hasDoors), [true, true, false]);
+  assert.deepEqual(['roadster', 'crimson-gt', 'riftfin-t2', 'cyan-widebody-gt', 'unregistered-car'].map(hasDoors), [true, true, true, true, false]);
   const control = createGarageDoorControl(() => {}, () => 0, () => {});
-  control.sync('riftfin-t2', true);
-  assert.equal(control.toggle(false), false);
+  for (const id of ['unregistered-car', 'constructor', '__proto__']) {
+    assert.equal(hasDoors(id), false);
+    control.sync(id, true);
+    assert.equal(control.toggle(false), false, 'unsupported car has no working action');
+  }
+  control.sync('riftfin-t2', false);
+  assert.equal(control.toggle(false), false, 'no doors while flying');
   assert.equal(control.open, false);
+  control.sync('riftfin-t2', true);
+  assert.equal(control.toggle(false), true);
+  assert.equal(control.open, true);
   control.sync('crimson-gt', true);
   assert.equal(control.toggle(false), true);
   assert.equal(control.open, true);
   const panel = readFileSync(new URL('../src/GaragePanel.vue', import.meta.url), 'utf8');
-  assert.match(panel, /<GarageDoorToggle v-if="hasDoors\(shownCar\)"/);
+  assert.match(panel, /const canPreviewDoors = computed\(\(\) => hasDoors\(shownCar.value\)\)/);
+  assert.match(panel, /<GarageDoorToggle v-if="canPreviewDoors"/);
 });

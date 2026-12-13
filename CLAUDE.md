@@ -62,6 +62,40 @@ exactly. Topics whose work often starts before a scoped file is open:
 Player copy (What's New, locales, store text, captions) names a track exactly as `TRACK_NAMES` in
 `src/i18n.ts` does, in en and zh-TW; never a paraphrase or a second table. Renaming a track changes that table.
 
+## Shared Garage paint artwork (all cars and finishes)
+
+Garage and inspection / Studio mode must use one model-independent paint-card visual
+family. This is a project-wide invariant for existing and future cars and paints.
+
+- When adding or replacing a paint-card image, use an existing approved paint card
+  as the image-edit reference. Change only the body paint color and its finish
+  (gloss, satin or matte) to match the corresponding `PAINTS` preset in
+  `src/appearance.ts`. Preserve the reference car silhouette, close-up crop, camera,
+  perspective, composition, background, lighting direction, headlights, glass,
+  wheels and trim. Keep matte reflections soft and restrained; do not turn the
+  entire image grayscale, substitute a different car or use a model-specific
+  showroom render as the paint card.
+- For Matte Gray (`matte-gray`, 消光灰), use the approved shared Coral card as the
+  reference and the catalog color `#45484c`. The same rule applies to every future
+  color or finish; use the catalog as the source of truth, not a guessed swatch.
+- Store exactly one shared native 960 × 510 (320 × 170 logical, 3×) WebP per paint
+  ID under `public/feature-assets/garage-public/paint-cards/<id>@3x.webp`.
+  Reuse `GaragePaintPreview.vue` and the shared catalog in Garage and Studio;
+  artwork URLs must depend on paint ID, not car ID. Car-picker artwork is separate
+  and may show the actual model. Do not duplicate a paint card per vehicle.
+- Keep the actual 3D paint application shared across every selectable car, including
+  future models. Preserve catalog color, material roughness, metalness and matte
+  clearcoat behavior; switching cars must preserve the equipped finish and active
+  preview. Do not change unlock or ownership rules to fix artwork.
+- Follow the native 3× source, WebP conversion and verification requirements in
+  `.claude/rules/raster-artwork.md` and the shared equipment requirements in
+  `.claude/rules/garage-equipment.md`. Compare the revised card beside the existing
+  collection at logical 1×; verify decoded dimensions, intact non-paint details,
+  matching art direction, and preview/equip behavior on every selectable car in
+  Garage and Studio on desktop, tablet, phone portrait and landscape. Keep actual
+  browser screenshots and regression evidence; do not mark the artwork accepted
+  until visual review and the required checks pass.
+
 ## 3D tools
 
 Project-scope MCP servers (`.mcp.json`, `.codex/config.toml`). Pick by the job, and say so when

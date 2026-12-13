@@ -18,15 +18,13 @@ export interface ControlPreferences {
   flyMode: FlyMode;
   sensitivity: number;
   ghost: boolean;
-  /** Opt-in: straightens a nose that would reach the rail (src/nose-steer.ts); never takes a bend. */
-  railAssist: boolean;
   layout: Partial<Record<TouchAction, TouchPoint>>;
   version: 1;
 }
 
 export const CONTROL_DEFAULTS: ControlPreferences = {
   mode: 'slide', hand: 'left', fullLock: 60, brakePull: 'balanced', size: 'M', opacity: 0.9,
-  flyMode: 'hold', sensitivity: 1, ghost: false, railAssist: false, layout: {}, version: 1,
+  flyMode: 'hold', sensitivity: 1, ghost: false, layout: {}, version: 1,
 };
 const ACTIONS: readonly TouchAction[] = ['left', 'right', 'brake', 'fly', 'boost', 'nitro', 'throttle'];
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -59,7 +57,6 @@ export function controlSettings(values: unknown = {}): ControlPreferences {
     flyMode: isOneOf(values.flyMode, ['hold', 'toggle'] as const) ? values.flyMode : d.flyMode,
     sensitivity: bounded(values.sensitivity, d.sensitivity),
     ghost: typeof values.ghost === 'boolean' ? values.ghost : d.ghost,
-    railAssist: typeof values.railAssist === 'boolean' ? values.railAssist : d.railAssist,
     layout,
     version: d.version,
   };

@@ -13,7 +13,10 @@ test('Alpine adds cold snow in recessed left chute folds without painting the sh
     const g=kit.terrain('alpine',chunk,low,!finite);all.push(g);return g.children.map(m=>m.geometry);
   };
   try{
-    const [now,r]=get(53),[plain,r0]=get(53,false,false),[low]=get(53,true),[low0]=get(53,true,false);
+    // The restored 6.24 km vista lowers the first part of the chute. Sample the
+    // still-raised windward folds, not the intentionally bare low approach.
+    const center=54;
+    const [now,r]=get(center),[plain,r0]=get(center,false,false),[low]=get(center,true),[low0]=get(center,true,false);
     assert.deepEqual(now.attributes.position.array,plain.attributes.position.array);
     assert.deepEqual(now.index.array,plain.index.array);
     assert.deepEqual(r.attributes.color.array,r0.attributes.color.array);
@@ -25,7 +28,10 @@ test('Alpine adds cold snow in recessed left chute folds without painting the sh
       if(col(now,i,2)[2]>col(plain,i,2)[2]+.25)visibleFolds++;
     }
     assert.ok(visibleFolds>=5,'the central windward folds should get new visible snow');
-    assert.deepEqual(col(now,10,2),col(get(54)[0],0,2),'snow color must continue through the chunk edge');
+    assert.deepEqual(col(get(53)[0],10,2),col(now,0,2),'snow must remain continuous where the lowered view rejoins the slope');
+    assert.deepEqual(col(now,10,2),col(get(center+1)[0],0,2),'snow color must continue through the chunk edge');
+    const [lowered]=get(52),[loweredPlain]=get(52,false,false);
+    for(let i=0;i<11;i++)assert.deepEqual(col(lowered,i,2),col(loweredPlain,i,2),'do not repaint the lowered approach');
     for(const chunk of [49,61]) {
       assert.deepEqual(get(chunk)[0].attributes.color.array,get(chunk,false,false)[0].attributes.color.array);
     }

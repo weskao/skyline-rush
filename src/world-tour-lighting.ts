@@ -1,4 +1,4 @@
-import { Color, type PointLight } from 'three';
+import { Color, PointLight, type DirectionalLight, type HemisphereLight, type Scene } from 'three';
 import { COAST_ENV_VARIANTS } from './coast-lighting.ts';
 import { TOKYO_RAIL } from './tokyo-layout.ts';
 import { clearDay } from './track-look.ts';
@@ -11,6 +11,35 @@ const TOKYO_NIGHT = Object.freeze({ fill: .8, sun: .49 }), TOKYO_DAY = Object.fr
 /** Sky fill and key light world.js writes every frame (before the Alpine bore fade); constant rows, nothing allocated. */
 export const tourLight = (trackId: string, sunny: boolean): { readonly fill: number; readonly sun: number } =>
   trackId === 'tokyo' ? sunny ? TOKYO_DAY : TOKYO_NIGHT : trackId === 'cosmic' ? COSMIC_LIGHT : TOUR_LIGHT;
+
+interface BoreSection { type: string; from: number; to: number }
+type LampPlacement = (id: string, d: number, x: number, y: number, origin: number) => readonly [number, number, number];
+
+/** Smooth mountain bore lighting over 38 m for readability; light count is constant across Alpine. */
+export function createTourBoreLighting(scene: Scene, ambient: HemisphereLight, sunlight: DirectionalLight,
+  tourIds: ReadonlySet<string>, place: LampPlacement) {
+  const tunnelLights = [-1, 1].map(() => new PointLight('#b5a27b', 0, 35, 2));
+  for (const light of tunnelLights) { light.visible = false; scene.add(light); }
+  return (track: string, sections: readonly BoreSection[], distance: number, sunny: boolean): void => {
+    if (!tourIds.has(track)) {
+      for (const light of tunnelLights) light.visible = false;
+      return;
+    }
+    const alpine = track === 'alpine';
+    const bore = alpine ? sections.find(s =>
+      (s.type === 'tunnel' || s.type === 'boost-tunnel') && distance >= s.from && distance <= s.to) : undefined;
+    const fade = bore ? Math.min(1, (distance - bore.from) / 38, (bore.to - distance) / 38) : 0;
+    const key = tourLight(track, sunny);
+    ambient.intensity = key.fill * (1 - .67 * fade);
+    sunlight.intensity = key.sun * (1 - .88 * fade);
+    tunnelLights.forEach((light, i) => {
+      light.visible = alpine; // Changing the visible-light count mid-race recompiles every lit shader.
+      light.intensity = .65 * fade;
+      light.color.set(i === 0 ? '#ba9c74' : '#9c9989');
+      light.position.fromArray(place(track, distance + 21, (i === 0 ? -1 : 1) * 11.7, 8, distance));
+    });
+  };
+}
 
 /** Share of a kit lamp's night glow left in daylight; the tower's baked floodlight is its paint and stays. */
 export const tokyoLampGain = (name: string, sunny: boolean): number => !sunny || name === 'Tower wash' ? 1 : .12;
@@ -73,7 +102,7 @@ function tokyoStreetLight(station: number, side: number) {
 
 /** Keep the light count fixed when a World Tour car crosses between lighting districts. */
 export function updateWorldTourLamps(lamps: readonly PointLight[], trackId: string, distance: number, reducedMotion: boolean,
-  place: (id: string, d: number, x: number, y: number, origin: number) => readonly [number, number, number], sunny = false): void {
+  place: LampPlacement, sunny = false, openingTokyo = false): void {
   const lit = !reducedMotion && ['taipei', 'tokyo', 'coastal'].includes(trackId);
   lamps.forEach((lamp, index) => {
     lamp.visible = lit;
@@ -81,7 +110,8 @@ export function updateWorldTourLamps(lamps: readonly PointLight[], trackId: stri
     const side = index === 0 ? -1 : 1;
     const street = trackId === 'tokyo' ? tokyoStreetLight(distance, side) : null;
     lamp.intensity = sunny ? 0 : street?.intensity ?? (trackId === 'taipei' ? .22 : .17); // still visible: the light count is a shader key
-    lamp.color.set(street?.color ?? (trackId === 'coastal' ? '#c4c9b7' : '#cfbf9f'));
+    const openingTint = openingTokyo && street && !sunny ? (side < 0 ? TOKYO_LIGHTS.cyan : TOKYO_LIGHTS.rose).color : undefined;
+    lamp.color.set(openingTint ?? street?.color ?? (trackId === 'coastal' ? '#c4c9b7' : '#cfbf9f'));
     lamp.position.fromArray(place(trackId, distance + 26, side * (street?.offset ?? 17), street?.height ?? 10.5, distance));
   });
 }

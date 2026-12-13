@@ -36,9 +36,10 @@ test('the live draw owns the normal rig again before the first racing frame', as
   const draw = createWorldCinematicFrames({ canvas: {}, camera, player, allowRaceMotion: () => motion });
   const frame = Object.freeze({ phase: 'countdown', countdown: 1.7, mode: 'classic' });
   const eye = () => camera.position.clone();
-  assert.ok(draw(frame, eye).distanceTo(before) > .2);
+  assert.ok(draw(frame, eye, undefined, null, 1300).distanceTo(before) > .2);
   assert.ok(camera.position.equals(before));
   assert.ok(camera.quaternion.equals(quaternion));
+  assert.ok(draw(frame, eye).equals(before), 'after the prelude the countdown uses the normal rig');
   assert.ok(draw({ ...frame, phase: 'racing', countdown: 0 }, eye).equals(before));
   motion = false;
   assert.ok(draw(frame, eye).equals(before));
@@ -59,4 +60,36 @@ test('ordinary green-flag frames skip the cinematic wrapper without skipping pha
   runtime(done, () => {});
   assert.equal(runtime.needsFrame(done, null), false);
   assert.equal(runtime.needsFrame({ phase: 'ready', trackId: 'coast' }), true);
+});
+
+test('world camera moves follow semantic Garage state without reading the canvas parent or markup', async () => {
+  const { PerspectiveCamera, Object3D } = await import('three');
+  const { createWorldCinematicFrames } = await import('../src/world-cinematic-frames.ts');
+  const canvas = { closest() { throw Error('renderer inspected UI markup'); } };
+  const camera = new PerspectiveCamera(57, 1.6);
+  const baseline = camera.position.clone(), moves = [];
+  let view = null, enabled = true;
+  const draw = createWorldCinematicFrames({
+    canvas, camera, player: new Object3D(), allowRaceMotion: () => enabled,
+    getGarageView: () => view, reportNavigation: move => moves.push(move),
+  });
+  const race = Object.freeze({ phase: 'ready', trackId: 'coast' });
+  const submit = () => camera.position.clone();
+  assert.ok(draw(race, submit).equals(baseline));
+  view = { page: 'home', section: 'cars', vehicle: 'roadster' };
+  assert.ok(!draw(race, submit).equals(baseline));
+  view = { ...view, page: 'studio' };
+  draw(race, submit);
+  view = { ...view, section: 'paints' };
+  draw(race, submit);
+  view = { ...view, section: 'effects' };
+  draw(race, submit);
+  view = { ...view, vehicle: 'crimson-gt' };
+  draw(race, submit);
+  view = null;
+  draw(race, submit);
+  enabled = false;
+  assert.ok(draw(race, submit).equals(baseline));
+  assert.ok(camera.position.equals(baseline));
+  assert.deepEqual(moves, ['garage', 'inspect', 'paint', 'effects', 'vehicle', 'home', null]);
 });

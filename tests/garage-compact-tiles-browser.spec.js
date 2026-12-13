@@ -41,15 +41,18 @@ for (const locale of ['en', 'zh-TW']) for (const [width, height] of COMPACT_VIEW
       const cards = section.locator(tiles[key]);
       await expect(cards.first()).toBeVisible();
       for (const card of await cards.all()) {
-        await card.scrollIntoViewIfNeeded();
+        await card.evaluate(el => el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }));
         const art = card.locator('img');
         await expect.poll(() => art.evaluate(img => img.complete && img.naturalWidth > 0),
           { message: `${key} tile art decoded` }).toBe(true);
       }
-      await section.evaluate(el => el.scrollIntoView({ block: 'start' }));
-      m[key] = await measureCards(section.locator(tiles[key]));
+      await section.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+      await expect(section).toBeInViewport();
+      m[key] = await measureCards(cards);
       const shot = test.info().outputPath(`${key}-${width}x${height}-${locale}.png`);
-      await section.screenshot({ path: shot });
+      // Record what the player can see. A locator screenshot scrolls and waits for
+      // the full section again, even though the Garage clips it in its own scroller.
+      await page.screenshot({ path: shot });
       await test.info().attach(`${key}-${width}x${height}-${locale}.png`, { path: shot, contentType: 'image/png' });
     }
     const { loadout, badge, trophy } = m;

@@ -3,6 +3,15 @@ import { openGarageSection } from './helpers/garage-browser.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 
+function uncenteredEquippedRows(rows) {
+  return rows.filter(status => {
+    const row = status.getBoundingClientRect();
+    const [mark, label] = Array.from(status.children, child => child.getBoundingClientRect());
+    const contentCenter = (Math.min(mark.left, label.left) + Math.max(mark.right, label.right)) / 2;
+    return !mark.width || !label.width || Math.abs(contentCenter - (row.left + row.right) / 2) > 1;
+  }).map(status => status.id);
+}
+
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
   test(`Garage VFX catalog is bilingual and preserves PAINTS on ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
@@ -37,6 +46,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
         ? [] : [card.dataset.skin + ': missing separate Equip/Try action'];
     }));
     expect(invalidCards).toEqual([]);
+    expect(await cards.locator('.garage-skin-equipped').evaluateAll(uncenteredEquippedRows)).toEqual([]);
     await expect(page.locator('[data-paint="pearl"]')).toHaveAttribute('data-state', 'equipped');
     await expect(page.locator('#garage-preview #world')).toBeVisible();
     const screenshot = await page.screenshot();
@@ -130,6 +140,13 @@ test('skins catalog copies switch between English and Traditional Chinese', asyn
   await expect(page.locator('[data-skin="thruster-basic"] .garage-skin-equipped')).toContainText('已裝備');
   await expect(page.locator('[data-skin="thruster-basic"]').getByRole('button', { name: /^預覽/ }))
     .toHaveAccessibleDescription(/已裝備/);
+  const stardust = page.locator('[data-skin="drift-trail-stardust"]');
+  await expect(stardust).toContainText('星雲微塵');
+  await stardust.locator('button.garage-skin-action').click();
+  const equipped = stardust.locator('.garage-skin-equipped');
+  await expect(equipped).toContainText('已裝備');
+  await expect(equipped.locator('.garage-skin-equipped-mark')).toHaveText('✓');
+  expect(await equipped.evaluateAll(uncenteredEquippedRows)).toEqual([]);
   await page.locator('#garage-close').click();
   await selectLocale(page, 'en');
   await page.locator('#garage-button').click();

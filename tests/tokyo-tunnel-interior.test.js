@@ -11,23 +11,29 @@ import { createTunnelKit } from '../src/world-tour-tunnels.js';
 // and the car could not fly higher than 2.8 m under a roof drawn at about 15 m. `.claude/rules/tunnel-interior.md`.
 const tunnels = RACE_TRACKS.tokyo.sections.filter(s => s.type === 'tunnel');
 const [bore, underpass] = tunnels; // 850–1350 m bore; 4880–5300 m rail-deck underpass keeps its 4 m ceiling
+// Owner, 2026-12-11: the 5450–6090 m Hyperdrive bore still had rail bridges and a viaduct stub crossing it (a Tokyo
+// road tunnel has no railway inside). Boost tunnels draw the same wall shell, so the same rule holds there.
+const bores = RACE_TRACKS.tokyo.sections.filter(s => s.type === 'tunnel' || s.type === 'boost-tunnel');
 const inside = (distance, s) => distance > s.from - 8 && distance < s.to + 8;
 const RAIL = new Set(['train', 'rail-viaduct']);
 const nearEdge = item => Math.min(...propParts(item.kind).map(b =>
   item.side > 0 ? item.offset + b.min.x * item.size : item.offset - b.max.x * item.size));
 
-test('no Tokyo rail line reaches inside a plain tunnel’s walls', () => {
+test('no Tokyo rail line reaches inside any tunnel’s walls, Hyperdrive bores included', () => {
   const crossing = [];
+  assert.equal(bores.length, 4);
   // endless=true is the plan the scene draws (it streams past the finish); false is the one the race collides with.
-  for (const s of tunnels) for (const drawn of [false, true]) {
+  for (const s of bores) for (const drawn of [false, true]) {
     for (let chunk = Math.floor((s.from - 8) / SCENERY_CHUNK_METRES); chunk * SCENERY_CHUNK_METRES < s.to + 8; chunk++)
       for (const item of landmarkSafePlan('tokyo', chunk, false, drawn))
         if (RAIL.has(item.kind) && inside(item.distance, s) && nearEdge(item) < TOKYO_TUNNEL_SHELL - 1e-6)
           crossing.push(`${item.kind} at ${item.distance.toFixed(0)} m, ${nearEdge(item).toFixed(1)} m out`);
   }
   assert.deepEqual(crossing, [], 'rail props cut through the tunnel wall');
-  const solid = roadObstacles('tokyo').filter(p => /train|rail/.test(p.kind ?? '') && p.to > bore.from - 8 && p.from < bore.to + 8);
-  assert.deepEqual(solid.map(p => `${p.kind} ${p.from.toFixed(0)}–${p.to.toFixed(0)} m`), [], 'no rail obstacle in the bore');
+  // The 4880–5300 m underpass carries the drivable rail deck and its train on top; no other bore has a rail obstacle.
+  const solid = roadObstacles('tokyo').filter(p => /train|rail/.test(p.kind ?? '') &&
+    bores.some(s => s !== underpass && p.to > s.from - 8 && p.from < s.to + 8));
+  assert.deepEqual(solid.map(p => `${p.kind} ${p.from.toFixed(0)}–${p.to.toFixed(0)} m`), [], 'no rail obstacle in a bore');
 });
 
 test('the 850–1350 m tunnel’s ceiling is its drawn clearance, under every overhead part on every tier', () => {

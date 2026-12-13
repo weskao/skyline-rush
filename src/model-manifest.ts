@@ -2,10 +2,13 @@
 import { TOKYO_SHOPS_MODEL } from './tokyo-shops-manifest.ts';
 import { NEON_MODELS } from './model-manifest-neon.ts';
 import { SPIRAL_MODELS } from './model-manifest-spiral.ts';
+import { SKYFALL_MODELS } from './model-manifest-skyfall.ts';
 import { TOKYO_MODEL, TOKYO_TAXI_MODEL } from './model-manifest-tokyo.ts';
 import { TOKYO_BUS_MODEL } from './model-manifest-tokyo-traffic.ts';
 import { RIFTFIN_T2_MODEL } from './model-manifest-riftfin.ts';
+import { CYAN_GT_MODEL } from './model-manifest-cyan-gt.ts';
 import { TOKYO_HOMES_MODEL } from './tokyo-homes-manifest.ts';
+import { TOKYO_ROADSIDE_MODEL } from './tokyo-roadside-manifest.ts';
 import { TOKYO_INFRA_MODEL } from './tokyo-street-infra-manifest.ts';
 import { TOKYO_YATAI_MODEL } from './tokyo-yatai-manifest.ts';
 import { TRACK_ATLAS_MODELS } from './model-manifest-track-atlas.ts';
@@ -69,6 +72,7 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
   [TOKYO_BUS_MODEL.id]: TOKYO_BUS_MODEL,
   [TOKYO_HOMES_MODEL.id]: TOKYO_HOMES_MODEL,
   [TOKYO_SHOPS_MODEL.id]: TOKYO_SHOPS_MODEL,
+  [TOKYO_ROADSIDE_MODEL.id]: TOKYO_ROADSIDE_MODEL,
   [TOKYO_INFRA_MODEL.id]: TOKYO_INFRA_MODEL,
   [TOKYO_YATAI_MODEL.id]: TOKYO_YATAI_MODEL,
   'pipeline-probe': {
@@ -110,7 +114,7 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
       masterSha256: '6c98b01abd4c40e7eff660114c7bc6e6245548e10779750a50092e2b3dc1d5f3',
       scriptSha256: '62ee838bd3bfa9028601c816585fe6b52c178d01db1ebb895ca118baac7f985e',
     },
-    glb: { sha256: '82646eb4f506d60c7ddb423d10ba610251afd20192cc073094b4b2f1c9889974', bytes: 1_498_400 },
+    glb: { sha256: 'bc0458ad7de2a98561cfbf905275ee87953479f77d06a10b7e06d5269933546a', bytes: 1_499_780 },
     license: { id: 'owned', creator: 'Skyline Rush project' },
     provenance: {
       blender: '5.2.3',
@@ -143,10 +147,10 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
     source: {
       master: 'assets-src/cars/crimson-gt/crimson-gt.blend',
       script: 'assets-src/cars/crimson-gt/build.py',
-      masterSha256: '10c08c760b5bd8339f515283b50f6ebf9a8afb8ac5823f61c590ad6fffd0c4c5',
-      scriptSha256: '2388210b1850e723b844d6d9c0fc2c0f928e4c0002884848e0a3056d566ef78b',
+      masterSha256: 'ec12f41eafc29358a4c500ee3fd981fbc67b3950288b819587a3e8cd7b5715f6',
+      scriptSha256: '9a64294a342613065ad672ba24128f5cdaad986e5d252e9c2aa3b6ed1e082bd0',
     },
-    glb: { sha256: 'b890db4afec6ddc3aaeaa60548ba4483a10dbd8b5d6cfab0255be6d06d19c918', bytes: 1_226_212 },
+    glb: { sha256: '9bbf3dfb3461d5dce4e21515e75af259ba7de758bea0212e1e315d5c0bf891a0', bytes: 1_235_788 },
     license: { id: 'owned', creator: 'Skyline Rush project' },
     provenance: {
       blender: '5.2.3',
@@ -158,6 +162,8 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
         'node scripts/assets/export-glb.mjs crimson-gt',
         'node scripts/assets/optimize-glb.mjs crimson-gt',
         'node scripts/assets/check-glb.mjs crimson-gt --promote',
+        'node scripts/assets/optimize-glb.mjs crimson-gt --lod low',
+        'node scripts/assets/check-glb.mjs crimson-gt --lod low --promote',
       ],
     },
     nodes: [
@@ -173,6 +179,7 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
     budgets: { triangles: 60_000, bytes: 1_500_000, textureMaxPx: 1024 },
   },
   [RIFTFIN_T2_MODEL.id]: RIFTFIN_T2_MODEL,
+  [CYAN_GT_MODEL.id]: CYAN_GT_MODEL,
   // Task 5 Coast close scenery (Medium+; Low keeps the procedural scenery). Poly Haven CC0 scans decimated with baked
   // normals, plus modelled palms, W-beam rail and street light. Each node is a top-level piece at the origin, pivot at
   // ground contact; `cliff_*_far` are the 2.5k-triangle copies the far headlands draw (coast-scenery-glb.ts).
@@ -304,6 +311,7 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
   }),
   ...NEON_MODELS, // Task 5b city kit and landmarks
   ...SPIRAL_MODELS, // Task 8c landmark kit
+  ...SKYFALL_MODELS, // Skyfall landmark kit (Medium/High)
   ...TRACK_ATLAS_MODELS,
 };
 

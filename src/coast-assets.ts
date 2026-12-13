@@ -26,6 +26,7 @@ import { createTokyoHomesLayer } from './tokyo-homes-layer.ts';
 import { TOKYO_HOMES_ID } from './tokyo-homes-manifest.ts';
 import { TOKYO_SHOPS_MODEL_ID } from './tokyo-shops-manifest.ts';
 import { TOKYO_INFRA_MODEL_ID } from './tokyo-street-infra-manifest.ts';
+import { TOKYO_ROADSIDE_ID } from './tokyo-roadside-manifest.ts';
 import { loadTokyoRoadDecals, type TokyoRoadDecals } from './tokyo-road-decals.ts';
 import { createDayTint, createTokyoDaylight, tokyoSunny, type DaylightTargets } from './world-tour-lighting.ts';
 
@@ -96,6 +97,8 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
   const procedural = road?.mesh.material;
   const roads = new Map<string, CoastRoad | 'loading' | 'failed'>(); // by road set and tier
   let roadKey = ''; // the set and tier the road wants now
+  let filmRoadLease: ReturnType<typeof setTimeout> | undefined;
+  const filmRoadKeys = new Set(['neon-asphalt:medium:tour', 'tokyo-concrete:medium:lining']);
   let mirrored = false, wasRacing = false, retag = false; // the mirror re-tags light sources on turn-on and race start
   let bare = false, dressed = false; // a scan coast or the Neon kits are drawn: no cones, city or towers; kits: no box roadside
   // world.js writes .visible on these every frame, so they are hidden through their own materials.
@@ -129,7 +132,8 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
   const shops = tour && lateModel(TOKYO_SHOPS_MODEL_ID, 'shops', 'tokyoShops', tour.detailedLook.attachKit, () => {});
   const infra = tour?.detailedLook.infra, infraKit = infra && lateModel(TOKYO_INFRA_MODEL_ID, 'infra', 'tokyoInfra', infra.attach, infra.detach);
   const yataiKit = tour && lateModel(TOKYO_YATAI_ID, 'props', 'tokyoYatai', source => tour.detailedLook.attachKit(source, 'props'), () => undefined); // detached with the Tokyo layer
-  const requiredScenery = [scan, boats, cityKit, landmarks, spiralKit, tourKit, homesKit, shops, infraKit, yataiKit];
+  const roadsideKit = tour && lateModel(TOKYO_ROADSIDE_ID, 'roadside', 'tokyoRoadside', source => tour.detailedLook.attachKit(source), () => undefined); // detached with the Tokyo layer
+  const requiredScenery = [scan, boats, cityKit, landmarks, spiralKit, tourKit, homesKit, shops, infraKit, yataiKit, roadsideKit];
 
   function loadRoad(id: string, tier: MaterialTier, key: string, { load, anisotropy }: Road): void {
     roads.set(key, 'loading');
@@ -162,7 +166,7 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
 
   /** Frees the sets and tiers left behind: neither wanted by the road or a surface now, nor still worn by one. */
   function sweep(): void {
-    for (const [key, entry] of roads) if (key !== roadKey && typeof entry === 'object' && entry.material !== road!.mesh.material && surfaces.every(part => key !== part.key && entry !== part.laid)) { entry.dispose(); roads.delete(key); }
+    for (const [key, entry] of roads) if (!(filmRoadLease && filmRoadKeys.has(key)) && key !== roadKey && typeof entry === 'object' && entry.material !== road!.mesh.material && surfaces.every(part => key !== part.key && entry !== part.laid)) { entry.dispose(); roads.delete(key); }
   }
 
   function updateRoad(look: TrackLook | undefined, quality: VfxQuality, racing: boolean, preset: string, ultra: boolean): boolean {
@@ -223,6 +227,9 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
    *  `update` is true when the set just joined the scene and needs the warmup. A failed load draws no decals. */
   const decals = (() => {
     let set: TokyoRoadDecals | 'loading' | 'failed' | undefined, laid: TokyoRoadDecals | null = null;
+    function evictUnused(): void {
+      if (!laid && typeof set === 'object') { set.dispose(); set = undefined; }
+    }
     const wanted = (look: TrackLook | undefined, tier: MaterialTier | null) => !!tour && !!road && !!tier && !!look?.decals;
     return {
       pending: (look: TrackLook | undefined, tier: MaterialTier | null): boolean => wanted(look, tier) && set !== 'failed' && (typeof set !== 'object' || set !== laid),
@@ -237,18 +244,27 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
         }
         const want = id && typeof set === 'object' ? set : null;
         if (want !== laid && racing) return false;
-        if (want === laid) { if (!id && typeof set === 'object') { set.dispose(); set = undefined; } return false; }
-        const old = laid;
+        if (want === laid) { if (!id && !filmRoadLease) evictUnused(); return false; }
         tour.detailedLook.marks((laid = want)?.material ?? null);
-        old?.dispose();
-        if (!id && typeof set === 'object') set = undefined;
+        if (!id && !filmRoadLease) evictUnused();
         const state = want ? 'on' : set === 'failed' ? 'fallback' : 'procedural';
         if (dataset.tokyoDecals !== state) dataset.tokyoDecals = state;
         return !!want;
       },
+      evictUnused,
       dispose(): void { if (laid) tour?.detailedLook.marks(null); laid?.dispose(); if (typeof set === 'object' && set !== laid) set.dispose(); laid = null; set = undefined; },
     };
   })();
+
+  /** Keep at most the three Medium sets around for a quick opening replay, never in the visible scene. */
+  function retainFilmRoads(): void {
+    if (filmRoadLease || !road || !tour) return;
+    filmRoadLease = setTimeout(() => {
+      filmRoadLease = undefined;
+      sweep();
+      decals.evictUnused();
+    }, 60_000);
+  }
 
   /** Mirror only while the KTX2 asphalt that samples it is on the road; never while a swap waits for the race end. */
   function updateMirror(onRoad: boolean, quality: VfxQuality, preset: string, racing: boolean, wetness?: TrackLook['wetness'], gain = 1): void {
@@ -285,7 +301,8 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
         || surfaces.some(part => part.pending(look, tier)) || decals.pending(look, tier);
     },
     /** Per frame; true when new materials joined the scene and the caller must run its shader warmup. */
-    update(trackId: string, quality: VfxQuality, racing: boolean, preset = 'track', ultra = false, route?: ClassicRoad, distance = 0, seed?: number, time = NaN, reducedMotion = false): boolean {
+    update(trackId: string, quality: VfxQuality, racing: boolean, preset = 'track', ultra = false, route?: ClassicRoad, distance = 0, seed?: number, time = NaN, reducedMotion = false, filmTokyo = false): boolean {
+      if (filmTokyo && trackId === 'tokyo' && quality === 'medium') retainFilmRoads();
       const look = detailedTrackLook(trackId, quality);
       const joined = scan.update(look, racing), sailing = boats?.update(look, racing) ?? false;
       const built = cityKit?.update(look, racing) ?? false, marked = landmarks?.update(look, racing) ?? false;
@@ -309,7 +326,7 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
       const tourJoined = tourKit?.update(look, racing) ?? false, infraJoined = infraKit?.update(look, racing) ?? false;
       const shopsJoined = tourKit?.attached && shops?.update(look, racing);
       const kitStreet = !!tourKit?.attached && tourKit.wanted(look);
-      const propsJoined = yataiKit?.update(look, racing) ?? false;
+      const propsJoined = yataiKit?.update(look, racing) ?? false, roadsideJoined = roadsideKit?.update(look, racing) ?? false;
       tour?.detailedLook.show(kitStreet, sunny);
       const boxed = trackId === 'tokyo' && !(kitStreet && yataiKit?.attached) && !tourKit?.pending(look) && !yataiKit?.pending(look);
       const stalled = vendors?.update(boxed, distance, seed !== undefined, quality, racing, sunny, time, reducedMotion) ?? false;
@@ -319,11 +336,11 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
       const tourLined = tourLining.update(look, quality, racing, preset, ultra);
       if (tour) tintRoad(tour.road.material as unknown as { color: Color }, sunny); // after the set joins: every tier's road
       const marksLaid = decals.update(look, look ? coastRoadTier(quality, ultra) : null, racing);
-      return updateRoad(look, quality, racing, preset, ultra) || laid || decked || raised || joined || sailing || built || marked || tourJoined || !!shopsJoined || infraJoined || propsJoined || stalled || tourPaved || tourLined || marksLaid || housed;
+      return updateRoad(look, quality, racing, preset, ultra) || laid || decked || raised || joined || sailing || built || marked || tourJoined || !!shopsJoined || infraJoined || propsJoined || stalled || tourPaved || tourLined || marksLaid || housed || roadsideJoined;
     },
     dispose(): void {
-      controller.abort();
-      boats?.dispose(); scan.dispose(); landmarks?.dispose(); cityKit?.dispose(); neon?.dispose(); spiralKit?.dispose(); tourKit?.dispose(); shops?.dispose(); yataiKit?.dispose(); infraKit?.dispose(); homesKit?.dispose(); homes?.dispose();
+      controller.abort(); clearTimeout(filmRoadLease); filmRoadLease = undefined;
+      boats?.dispose(); scan.dispose(); landmarks?.dispose(); cityKit?.dispose(); neon?.dispose(); spiralKit?.dispose(); tourKit?.dispose(); shops?.dispose(); yataiKit?.dispose(); roadsideKit?.dispose(); infraKit?.dispose(); homesKit?.dispose(); homes?.dispose();
       if (mountains) mountains.material.visible = true;
       if (poles) poles.material.visible = true;
       if (bare) { city && (city.visible = true); show(towers, true); }

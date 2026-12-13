@@ -79,13 +79,17 @@ async function previewSkins(page, category) {
 }
 
 test('Garage Home: every paint on the GLB car, without new programs or geometry', async ({ gameplayPage: page, gameplayURL }) => {
-  const { errors, home } = await openGarageHome(page, gameplayURL);
+  const { errors } = await openGarageHome(page, gameplayURL);
+  await openGarageSection(page, 'paints');
+  // Opening another section can render its own state. Sample once the palette is on-screen, before switching any paint.
+  await page.locator('[data-paint="pearl"]').waitFor({ state: 'visible' });
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const beforePaint = await gpu(page);
   for (const [id, paint] of Object.entries(PAINTS)) {
-    await openGarageSection(page, 'paints');
     await page.locator(`[data-paint="${id}"]`).click();
     await expect.poll(async () => { const a = await audit(page); return [a.paint, a.proc]; }).toEqual([paint.paint.slice(1), paint.paint.slice(1)]);
+    expect(await gpu(page), id).toEqual(beforePaint);
   }
-  expect(await gpu(page)).toEqual(home); // settled: last paint polled above
   expect(errors).toEqual([]);
 });
 

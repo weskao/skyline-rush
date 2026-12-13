@@ -1,5 +1,5 @@
 import type { Group, Object3D } from 'three';
-import { terrainHeight, TERRAIN_VISTAS } from './world-tour-terrain-profile.js';
+import { terrainHeight, ALPINE_CHUTE_SCENERY_SWITCH } from './world-tour-terrain-profile.js';
 import { ALPINE_RACK_FROM, ALPINE_RACK_TO } from './alpine-rack-bed.ts';
 
 // These structural core boxes are authored at ground level. Visual placement
@@ -114,7 +114,7 @@ export function useAlpineRockFrontages<T extends Slot>(items:T[],solid:(item:T)=
 
 /** Fit the chute fences around the view to the peak, using two terrain rings. */
 export function alpineChuteScenery<T extends Slot>(item: T, chunk: number, step: number, solid: (item:T)=>boolean) {
-  const side = chunk * step < TERRAIN_VISTAS.alpine[0]!.to ? 1 : -1;
+  const side = chunk * step < ALPINE_CHUTE_SCENERY_SWITCH ? 1 : -1;
   if(item.distance<5800||item.distance>7880||item.slot!==0||item.side!==side||solid(item))return;
   return {...item,kind:'snowbreak',offset:chunk%3===1?39:23};
 }

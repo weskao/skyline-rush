@@ -37,7 +37,11 @@ test('Skyfall paints the approach pavement and guides with the shared opaque roa
       assert.equal(uv.count,pos.count);
       assert.equal(base.getAttribute('uv'),undefined);
       for(let k=0;k<uv.count;k+=6) {
-        assert.deepEqual(Array.from({length:6},(_,j)=>uv.getX(k+j)),[0,1,0,1,1,0]);
+        const left=uv.getX(k), right=uv.getX(k+1);
+        assert.ok(left>=0 && right<=1 && right>left);
+        assert.deepEqual(Array.from({length:6},(_,j)=>uv.getX(k+j)),[left,right,left,right,right,left]);
+        if (left>0) assert.equal(left,uv.getX(k-5), 'adjacent strips meet');
+        if (right<1) assert.equal(right,uv.getX(k+6), 'adjacent strips meet');
         assert.equal(uv.getY(k),uv.getY(k+1));
         assert.ok(uv.getY(k+2)>uv.getY(k));
       }

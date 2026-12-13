@@ -7,6 +7,14 @@ import { stepRivalAttacks } from './item-attacks.ts';
 import { raceCompletion } from './race-objectives.ts';
 import { courseFinished, PLAYER_ID } from './course-race-step.ts';
 
+// Key the live cue by the current result, not by the reusable race or its serialized state.
+const routeFinishResults = new WeakSet();
+
+/** @param {object | null} [result] */
+export function crossedFinishLine(result) {
+  return !!result && routeFinishResults.has(result);
+}
+
 function routeFinishTime(race, previousDistance, dt) {
   const elapsed = race.elapsed;
   if (race.course) {
@@ -39,6 +47,8 @@ export function finishRace(race, previousDistance, dt) {
         !(race.mode === 'time' && race.config.clean && car.collisions > 0),
       ...(race.circuit ? { lapTimes: race.circuit.player.lapTimes } : {}),
       ...(race.mode === 'stunt' ? { endReason: completion.reason } : {}) };
+    // The finish-line film belongs to a crossing, not to time or survival outcomes.
+    if (completion.reason === 'route') routeFinishResults.add(race.result);
     race.phase = 'finished';
     car.thrusting = false;
     car.boosting = false;

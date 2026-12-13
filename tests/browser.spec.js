@@ -885,9 +885,9 @@ const visibleBounds = page => page.locator('#touch-controls button, .touch-pad, 
   }));
 
 // Drag 30px right inside the pad, let the bank settle, return |--flight-bank|, then lift the finger (race already running).
-const dragBank = async (page, send) => {
+const dragBank = async (page, send, lock) => {
   await slideFrom(send, await centerOf(page.locator('.touch-pad'), 0.3), 30, 0);
-  await page.waitForTimeout(500);
+  await expect.poll(async () => Math.abs(await bank(page))).toBeCloseTo(30 * 5 / lock, 1);
   const value = Math.abs(await bank(page));
   await send('touchEnd');
   return value;
@@ -1049,7 +1049,7 @@ for (const sizes of [[[390, 844], [320, 740]], [[844, 390]]]) {
         expect(await savedControls(page)).toMatchObject({ fullLock: lock });
         await page.getByRole('button', { name: 'Start race' }).tap();
         await expect(page.locator('#race-status')).toHaveText('RACING');
-        await eachSize(page, async (width, height, size) => { (measured[size] ??= {})[lock] = await dragBank(page, send); });
+        await eachSize(page, async (width, height, size) => { (measured[size] ??= {})[lock] = await dragBank(page, send, lock); });
       }
       for (const [size, bySize] of Object.entries(measured)) {
         expect(bySize[80], `${size} Low still steers`).toBeGreaterThan(0.5);
@@ -1212,12 +1212,14 @@ for (const sizes of [[[390, 844], [320, 740]], [[844, 390]]]) {
       test(`${mode} mode: every visible control stays onscreen with a 44px touch target`, async ({ page }) => {
         test.setTimeout(90000 * slow);
         await autoOff(page);
+        // Isolate driving layout from the opt-in film; its handoff has its own tests.
+        await page.addInitScript(() => localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1'));
         for (const touchSize of ['M', 'L']) {
           await atBootSize(page);
           await useControls(page, { mode, size: touchSize });
           await page.goto('/');
           await page.getByRole('button', { name: 'Start race' }).tap();
-          await expect(page.locator('#touch-controls')).toBeVisible();
+          await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(20000) });
           await eachSize(page, async (width, height, size) => {
             const bounds = await visibleBounds(page);
             // Toolbar buttons (7f1eddc0 put Reset vehicle beside Pause once racing) keep the onscreen/44px checks below.

@@ -342,7 +342,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     u.warmth.value=palette.warmth;
     u.aurora.value=aurora ? 1 : 0;
     u.cloudOpacity.value=id==='cosmic'?0:id==='tokyo'?.96:id==='alpine'?.45:id==='coastal'?.32:id==='taipei'?.36:1;
-    u.cloudTint.value.set(id==='alpine'?'#647575':id==='coastal'?'#82989a':id==='taipei'?'#77898b':id==='tokyo'?'#192b4a':'#4d3d60');
+    u.cloudTint.value.set(id==='alpine'?'#647575':id==='coastal'?'#82989a':id==='taipei'?'#77898b':id==='tokyo'?'#192b4a':id==='skyfall-archipelago'?'#b2d8e9':'#4d3d60');
     u.cloudSun.value=id==='tokyo'?.12:1;
     sky.visible=id!=='spiral'; // Sky Spiral draws its own dome.
   }

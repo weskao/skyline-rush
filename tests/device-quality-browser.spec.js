@@ -53,7 +53,22 @@ test('first visit chooses Low for constrained device, explains it in either lang
 const panels = {
   audio: { open: page => page.locator('#settings-button').click(), control: page => page.getByRole('switch', { name: 'Sound effects' }) },
   controls: { open: page => openSettingsSection(page, 'driving'), control: page => page.locator('#controls-panel button:visible').first() },
-  vfx: { open: page => toggleSettingsSection(page, 'display'), control: page => page.locator('.vfx-settings .custom-select button').first() },
+  vfx: {
+    open: page => toggleSettingsSection(page, 'display'),
+    control: page => page.getByRole('combobox', { name: 'Visual style' }),
+    async verify(page, control) {
+      const url = page.url();
+      const list = page.getByRole('listbox', { name: 'Visual style' });
+      await expect(control).toHaveAttribute('aria-expanded', 'false');
+      await expect(list).toBeHidden();
+      // This click opens an in-page popover, not a document navigation. Keep real pointer hit-testing
+      // and wait for the visible outcome instead of Playwright's post-click navigation wait.
+      await control.click({ noWaitAfter: true, timeout: ciTimeout(5000) });
+      await expect(control).toHaveAttribute('aria-expanded', 'true');
+      await expect(list).toBeVisible();
+      await expect(page).toHaveURL(url);
+    },
+  },
 };
 for (const [name, panel] of Object.entries(panels)) {
   test(`opening the ${name} panel puts the downgrade notice away so its controls stay clickable`, async ({ page }) => {
@@ -62,7 +77,9 @@ for (const [name, panel] of Object.entries(panels)) {
     await expect(page.locator('#performance-notice')).toBeVisible();
     await panel.open(page);
     await expect(page.locator('#performance-notice')).toBeHidden();
-    await panel.control(page).click({ timeout: ciTimeout(5000) });
+    const control = panel.control(page);
+    if (panel.verify) await panel.verify(page, control);
+    else await control.click({ timeout: ciTimeout(5000) });
   });
 }
 test('starting a race puts the downgrade notice away so it never covers the race view', async ({ page }) => {

@@ -10,13 +10,16 @@ export const mapInsets = height => (height < 380 ? { left: 62, right: 62, top: 0
 const OTHERS = ['.position-stat', '.leaderboard', '.race-progress', '.mode-indicator', '.speedometer', '.flight-telemetry', '.aero-tools',
   '#controls-button', '#pause-button', ...['left', 'right', 'brake', 'fly', 'boost', 'nitro', 'throttle'].map(action => `[data-control="${action}"]`)];
 
-// Reload with the combo stored, press START and stop in the countdown, which already lays out the race HUD (telemetry only turns
-// visible); skipping its 3s keeps the layouts quick.
+// Reload with the combo stored and skip only the film. The ordinary countdown already lays out the HUD;
+// wait for the map itself before checking collision geometry, not a phase also used before the film ends.
 export async function startControlCombo(page, combo) {
-  await page.evaluate(value => localStorage.setItem('skyline-rush-controls', value), JSON.stringify(combo));
+  await page.evaluate(value => {
+    localStorage.setItem('skyline-rush-controls', value);
+    localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1');
+  }, JSON.stringify(combo));
   await page.reload();
   await page.locator('#start-button').click();
-  await expect(page.locator('body')).toHaveAttribute('data-phase', 'countdown');
+  await expect(page.locator('.race-route-map')).toBeVisible();
 }
 
 export const readMapLayout = page => page.evaluate(selectors => {

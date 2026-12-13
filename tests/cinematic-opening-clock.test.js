@@ -19,3 +19,23 @@ test('a single long GPU stall cannot skip the whole Tokyo sequence', () => {
   assert.equal(clock.at(12399), paused);
   assert.equal(clock.at(NaN), paused);
 });
+
+test('the opening watchdog leaves a slow but advancing renderer time for the last shot', async () => {
+  const { createOpeningWatchdog } = await import('../src/cinematic-opening-clock.ts');
+  const watchdog = createOpeningWatchdog(0);
+  for (let wall = 1000; wall <= 31_000; wall += 1000) {
+    watchdog.advance(wall, '07-drift', wall / 32_000);
+    assert.ok(watchdog.remaining(wall) > 0);
+  }
+  assert.ok(watchdog.remaining(35_000) > 0);
+  assert.equal(watchdog.remaining(39_000), 0, 'an 8-second presentation stall releases control');
+});
+
+test('the opening watchdog releases control when the renderer never starts or keeps crawling', async () => {
+  const { createOpeningWatchdog } = await import('../src/cinematic-opening-clock.ts');
+  const neverStarted = createOpeningWatchdog(400);
+  assert.equal(neverStarted.remaining(8400), 0);
+  const crawling = createOpeningWatchdog(0);
+  crawling.advance(40_000, '08-nitro', .1);
+  assert.equal(crawling.remaining(42_000), 0, 'slow progress cannot indefinitely block the menu');
+});

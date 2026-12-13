@@ -146,19 +146,36 @@ test('Medium World Tour detail has its own roadside prop budget',()=>{
   const anchor=({distance,side,offset,size,slot})=>[distance,side,offset,size,slot].join('|');
   const byAnchor=items=>new Map(items.map(item=>[anchor(item),item]));
   for(const id of ids)for(const chunk of [3,8,13]){
-    const high=detailPlan(id,chunk),medium=detailPlan(id,chunk,'medium'),low=detailPlan(id,chunk,'low');
-    const full=byAnchor(high),mid=byAnchor(medium);
+    const high=detailPlan(id,chunk,'high',false,false);
+    const medium=detailPlan(id,chunk,'medium',false,false);
+    const low=detailPlan(id,chunk,'low',false,false);
+    const keys=items=>new Set(items.map(item=>item.distance+'|'+item.side+'|'+item.kind));
+    const full=keys(high),mid=keys(medium),small=keys(low);
     assert.ok(low.length<medium.length&&medium.length<high.length,
       id+' chunk '+chunk+' must stream low < medium < high roadside models');
-    for(const item of low){
-      const replacement=mid.get(anchor(item));
+    assert.ok([...small].every(k=>mid.has(k)),id+' low-detail obstacles must remain in Medium');
+    assert.ok([...mid].every(k=>full.has(k)),id+' Medium must be a subset of the full authored scenery');
+    assert.ok(medium.every(item=>item.slot<3||low.some(i=>i.distance===item.distance&&i.side===item.side)),
+      id+' never removes any collision-important prop kept by Low');
+    const obstacles=items=>items.flatMap(item=>solidParts(id,item));
+    for(const quality of ['low','medium','high']){
+      assert.deepEqual(obstacles(detailPlan(id,chunk,quality,false,true)),obstacles(high),
+        id+' finite scenery preserves collision bounds on '+quality);
+    }
+    // Finite World Tour visuals (the default): Medium keeps every Low anchor and the High look of its props.
+    const finite=detailPlan(id,chunk),finiteMedium=detailPlan(id,chunk,'medium'),finiteLow=detailPlan(id,chunk,'low');
+    const finiteFull=byAnchor(finite),finiteMid=byAnchor(finiteMedium);
+    assert.ok(finiteLow.length<finiteMedium.length&&finiteMedium.length<finite.length,
+      id+' chunk '+chunk+' must stream finite low < medium < high roadside models');
+    for(const item of finiteLow){
+      const replacement=finiteMid.get(anchor(item));
       assert.ok(replacement,id+' keeps the Low world anchor in Medium');
       if(item.kind!==replacement.kind)
         assert.ok(!solidParts(id,item).length&&!solidParts(id,replacement).length,
           id+' only substitutes visual geometry at shared Low and Medium anchors');
     }
-    for(const item of medium)
-      assert.equal(full.get(anchor(item))?.kind,item.kind,id+' Medium props keep their High appearance and anchor');
+    for(const item of finiteMedium)
+      assert.equal(finiteFull.get(anchor(item))?.kind,item.kind,id+' Medium props keep their High appearance and anchor');
   }
 });
 

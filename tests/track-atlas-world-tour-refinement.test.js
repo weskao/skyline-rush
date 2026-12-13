@@ -35,7 +35,8 @@ test('the four corridors preserve road-contact data, distant scenery, terrain an
     coastal:'b5e053163e219eb53a915fe55bd953c853079b1ca37c9c9dc23cbc52d7f1f182',
     cosmic:'c1535f5f3916787c76ea5b3e74da7ec8f3b83c0df4e6c37badfcd1445217c51b',
     // Tokyo's tunnel clearance from the reference branch was already present before the atlas merge.
-    tokyo:'8a2f5f62d6cb1e63c60012118175a214f73d88a3ca82f9bb594591fd85dd9f04',
+    // 2026-12-11: rail props in the two Hyperdrive bores also stand behind the wall (tunnel-interior.md).
+    tokyo:'3207bd0c76957fd5fb54860be46cc3114655ea590a5cbcb1793404ead05f519b',
   };
   const kit = createSceneryKit();
   try {
@@ -85,7 +86,11 @@ test('the coastal lighthouse approach has a continuous low left-side vista', () 
     assert.ok(terrainHeight('coastal', distance, -1, 48, true) < 2);
     assert.ok(terrainHeight('coastal', distance, -1, 92, true) < 2);
   }
-  assert.ok(Math.abs(terrainHeight('coastal', 1630, -1, 92, true) - 15) < .01, 'the keeper wing stays seated beyond the low approach');
+  // The Low cape is deliberately lower for the Home sightline; the keeper compound still needs a level bed.
+  for (const lateral of [48, 68, 92]) {
+    const bed = terrainHeight('coastal', 1630, -1, lateral, true);
+    assert.ok(Math.abs(bed - 2) < .01, `the lowered keeper bed stays level at lateral ${lateral}: ${bed}`);
+  }
   assert.ok(terrainHeight('coastal', 2000, -1, 92, true) > 10);
   assert.ok(Math.abs(terrainHeight('coastal', 1200, -1, 48, true) -
     terrainHeight('coastal', 1201, -1, 48, true)) < 1);

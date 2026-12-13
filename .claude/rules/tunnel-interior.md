@@ -13,8 +13,10 @@ Owner, 2026-12-09 (Tokyo Afterdark, 850–1350 m tunnel): rail beds and trains c
 and the car could not fly above 2.8 m under a roof drawn at about 15 m. Applies to every tunnel on every map,
 existing and new.
 
-- **Nothing streamed crosses a tunnel's walls.** A rail prop planned inside a plain tunnel stands behind the
-  wall's outer face: `clearOfRoad` with `TOKYO_TUNNEL_SHELL` (15.7 m) in `rawSceneryPlan`. That moves it and never
+- **Nothing streamed crosses a tunnel's walls.** A rail prop planned inside any tunnel bore, plain or Hyperdrive
+  (`boost-tunnel`, the same wall shell), stands behind the wall's outer face: `clearOfRoad` with
+  `TOKYO_TUNNEL_SHELL` (15.7 m) in `rawSceneryPlan`, keyed by `inTokyoBore`. Owner, 2026-12-11: a Tokyo road tunnel
+  has no railway inside, so the 5450–6090 m bore's rail bridges at 9–10 m went behind its walls too. That moves it and never
   deletes it, so the per-chunk prop count is unchanged. The race plan and the drawn plan (`endless=true`, which
   streams past the finish) both come from that function. A filter on only one of them leaves the drawing wrong:
   the first attempt dropped the props behind `!endless`, and they were still drawn. Never draw a line that starts or ends in a wall. If a line must run on through the bore, draw it the whole way,
@@ -29,12 +31,10 @@ existing and new.
   same commit. If you add a tunnel to a map, the same commit sets its `ceiling` from the drawing, or explains why
   4 m is the drawn clearance.
 - **Guard:** `tests/tokyo-tunnel-interior.test.js` covers three cases, each RED on the old code:
-  - no rail line reaches inside the shell, and no rail obstacle stands in the bore;
+  - no rail line reaches inside the shell of any bore (Hyperdrive included), and no rail obstacle stands in one
+    except the underpass's own deck train;
   - the ceiling is under every overhead part, both flat and lined;
   - the car climbs above 10 m in the bore, and the underpass still stops it at `TUNNEL_CEILING`.
 
-  `tests/tokyo-rail-bridge.test.js` holds the line count (38, all in the open).
-- **Not covered yet:**
-  - Tokyo's boost tunnels (5450–6090 and 8220–8900 m) still have 12 rail lines crossing their walls. Most of them
-    are drivable bridge decks at 9–10 m (`tokyoRailBridges`), so removing or extending them is its own change.
-  - Plain tunnels on other maps keep the 4 m ceiling until their drawn clearance is measured.
+  `tests/tokyo-rail-bridge.test.js` holds the line count (31, all in the open; 38 before the Hyperdrive bores).
+- **Not covered yet:** plain tunnels on other maps keep the 4 m ceiling until their drawn clearance is measured.

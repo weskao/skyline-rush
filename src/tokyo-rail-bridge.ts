@@ -8,7 +8,7 @@ import { tokyoRunOn } from './tokyo-clearance.ts';
 import type { Roof } from './neon-roof.ts';
 // Called at runtime only (world-tour-scene.js reaches this module through its own imports).
 import { landmarkSafePlan } from './world-tour-scene.js';
-import { isSolidProp, PROP_REACH, SCENERY_CHUNK_METRES } from './world-tour-scenery.js';
+import { inTokyoBore, isSolidProp, PROP_REACH, SCENERY_CHUNK_METRES } from './world-tour-scenery.js';
 
 type Streamed = { distance: number; side: number; offset: number; kind: string; size: number };
 // Size-1 measures of the two line models, the same on the kit and the fallback (tokyo-rail-line.js draws both from
@@ -34,7 +34,7 @@ export type TokyoRailBridge = {
   /** Whether the line runs on past the far kerb (else the bridge ends on its own abutment there). */ across: boolean;
 };
 
-const inTunnel = (item: Streamed) => RACE_TRACKS.tokyo.sections.some(s => s.type === 'tunnel' && item.distance > s.from - 8 && item.distance < s.to + 8);
+const inTunnel = (item: Streamed) => inTokyoBore(item.distance);
 let rows: TokyoRailBridge[] | undefined;
 /** The bridged lines of the authored course, by distance: every solid `train` / `rail-viaduct` outside a tunnel. */
 export function tokyoRailBridges(): readonly TokyoRailBridge[] {

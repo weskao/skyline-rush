@@ -13,8 +13,8 @@ const memoryStorage = (initial = {}) => {
 const careerSave = { 'skyline-rush-stars': '{"coast":3,"neon":3,"canyon":3,"aurora":3,"spiral":3,"taipei":3}' };
 const OWNED = ['pearl', 'crimson', 'aurora', 'cobalt'];
 
-test('three cars: the Roadster and Crimson GT GLBs from the manifest, then the Riftfin T2', () => {
-  assert.deepEqual(Object.keys(CARS), ['roadster', 'crimson-gt', 'riftfin-t2']);
+test('four cars: existing cars and Cyan Widebody GT', () => {
+  assert.deepEqual(Object.keys(CARS), ['roadster', 'crimson-gt', 'riftfin-t2', 'cyan-widebody-gt']);
   assert.deepEqual(CARS['riftfin-t2'], { model: 'riftfin-t2', defaultPaint: 'matte-gray', stars: 24 });
   assert.equal(CARS.roadster.model, 'roadster2');
   assert.ok(MODEL_MANIFEST[CARS.roadster.model]);
@@ -228,4 +228,15 @@ test('the simulation does not know the car: the same drive collides and ends ide
   assert.ok(roadster.player.collisions > 0, 'the drive includes collisions, so the collision box is exercised');
   assert.deepEqual(JSON.parse(JSON.stringify(gt.player)), JSON.parse(JSON.stringify(roadster.player)));
   assert.deepEqual(JSON.parse(JSON.stringify(gt.rivals)), JSON.parse(JSON.stringify(roadster.rivals)));
+});
+
+test('Cyan Widebody GT is independently selectable, matte-gray and uses its own race model', () => {
+  const storage = memoryStorage();
+  assert.equal(defaultPaint('cyan-widebody-gt'), 'matte-gray');
+  assert.equal(equipCar('cyan-widebody-gt', storage, 0), true);
+  assert.equal(equippedCarModel(), 'cyan-widebody-gt');
+  assert.equal(loadCar(storage, 0), 'cyan-widebody-gt');
+  assert.ok(MODEL_MANIFEST['cyan-widebody-gt']);
+  assert.ok(dressesRaceCar('cyan-widebody-gt'));
+  assert.equal(equipCar('roadster', storage, 0), true);
 });

@@ -75,10 +75,11 @@ const litTriangle = (a: Point,b: Point,c: Point) => {
 
 /** Lay quarried granite into the existing uphill mesh, not over the road. */
 export function styleAlpineTerrain(vertices: number[], triangles: number[],
-  start: number, end: number, side: number, low: boolean, finite = true) {
+  start: number, end: number, side: number, low: boolean, finite: boolean, medium: boolean) {
   const colors = fillMountainColors(start,end,side,vertices,finite&&!low);
   if(finite)appendAlpineDescentValley(vertices,triangles,colors,start,end,side);
-  const grid = low ? 4 : 3;
+  // Medium keeps the silhouette and three courses; wider blocks reduce only cladding geometry.
+  const grid = low ? 4 : medium ? 6 : 3;
   const courses = low ? 2 : 3;
   const frames = new Map<number, ReturnType<typeof trackFrame>>();
   const row = (s: number, lead: number, tail: number, rise: number, lateral: number) => {
@@ -108,7 +109,7 @@ export function styleAlpineTerrain(vertices: number[], triangles: number[],
     const from=Math.max(start,lead), to=Math.min(end,tail);
     // Follow the same world-distance rows at each streamed seam. The inlet
     // and outlet taper into the hillside, not into the playable shoulder.
-    const drainStep = low ? 24 : 12;
+    const drainStep = low || medium ? 24 : 12;
     for(let s=from;s<to;){
       const t=Math.min(to,(Math.floor(s/drainStep)+1)*drainStep);
       for(let i=1;i<DRAIN.length;i++){

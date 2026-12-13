@@ -8,7 +8,7 @@ import { createRace } from '../src/race-factory.ts';
 import { TOKYO_MODEL } from '../src/model-manifest-tokyo.ts';
 import { createTokyoScenery } from '../src/tokyo-scenery.ts';
 import { createWorldTourScene, roadObstacles, landmarkSafePlan } from '../src/world-tour-scene.js';
-import { PROP_REACH, createSceneryKit, isSolidProp, propParts } from '../src/world-tour-scenery.js';
+import { PROP_REACH, createSceneryKit, inTokyoBore, isSolidProp, propParts } from '../src/world-tour-scenery.js';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 import { PROP_HIT_RESET } from '../src/prop-carry.ts';
 import { TRAIN_AUDIO_RANGE, tokyoTrainLoudness } from '../src/tokyo-train-audio.ts';
@@ -25,7 +25,7 @@ const lines = [];
 for (let chunk = 0; chunk * 120 <= RACE_TRACKS.tokyo.length; chunk++)
   for (const item of landmarkSafePlan('tokyo', chunk))
     if ((item.kind === 'train' || item.kind === 'rail-viaduct') && isSolidProp(item)) lines.push(item);
-const inTunnel = item => RACE_TRACKS.tokyo.sections.some(s => s.type === 'tunnel' && item.distance > s.from - 8 && item.distance < s.to + 8);
+const inTunnel = item => inTokyoBore(item.distance);
 const bridges = tokyoRailBridges(), drivable = bridges.filter(b => b.solid);
 const name = b => `${b.kind} ${b.at.toFixed(1)} m`;
 
@@ -46,8 +46,9 @@ const emptyAt = (bridge, from = 0) => { for (let t = from; ; t += .25) if (Numbe
 
 test('every solid Tokyo rail line outside a tunnel is a bridge: most lines kept, counts stated', () => {
   const open = lines.filter(item => !inTunnel(item));
-  assert.equal(lines.length, 38, 'solid rail lines planned');
-  assert.equal(open.length, 38, 'all in the open: lines in the 850–1350 m tunnel stand behind its walls (tunnel-interior.md)');
+  // 38 until 2026-12-11; the 7 lines in the two Hyperdrive bores now stand behind their walls too.
+  assert.equal(lines.length, 31, 'solid rail lines planned');
+  assert.equal(open.length, 31, 'all in the open: lines in every tunnel bore stand behind its walls (tunnel-interior.md)');
   assert.deepEqual(bridges.map(b => b.at), open.map(item => item.distance).sort((a, b) => a - b));
   for (const item of open) assert.equal(tokyoRailBridge(item)?.at, item.distance);
   for (const item of lines.filter(inTunnel)) assert.equal(tokyoRailBridge(item), undefined);
@@ -56,7 +57,7 @@ test('every solid Tokyo rail line outside a tunnel is a bridge: most lines kept,
     assert.ok(b.lo <= -PROP_REACH && b.hi >= PROP_REACH, `${name(b)}: line ${b.lo.toFixed(1)}..${b.hi.toFixed(1)} m spans the road`);
     assert.equal(b.solid, b.height < 12, 'a deck under the 12 m flight maximum is drivable');
   }
-  assert.ok(drivable.length >= 30, `${drivable.length} drivable decks`);
+  assert.equal(drivable.length, 27, 'drivable decks (34 until the Hyperdrive-bore lines moved behind their walls)');
 });
 
 async function kitLayer() {

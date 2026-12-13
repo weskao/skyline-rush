@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { sampleSkyfallRoad } from './skyfall-archipelago.ts';
+import type { SkyfallKitNode, SkyfallKitPiece } from './skyfall-kit.ts';
 
 const EDGE = 'midway-one', SIDE = 16.45;
 const LENGTH = 310;
@@ -12,7 +13,7 @@ export const createSkyfallBridgeMaterial = () => new THREE.MeshStandardMaterial(
 // Both straight crossings fit into individual streamed chunks. The same
 // scenery kit follows the existing road frame, with no deck or physics mesh.
 export function addSkyfallCableBridge(group: THREE.Group, edgeId: string,
-  start: number, end: number, material: THREE.MeshStandardMaterial): void {
+  start: number, end: number, material: THREE.MeshStandardMaterial, withKit = false): void {
   if (edgeId !== EDGE) return;
   const from = SPAN_STARTS.find(s => start <= s && s+LENGTH <= end);
   if (from === undefined) return;
@@ -25,16 +26,17 @@ export function addSkyfallCableBridge(group: THREE.Group, edgeId: string,
   };
   const box = new THREE.BoxGeometry(1, 1, 1);
   const corners = box.getAttribute('position'), indices = box.index!;
-  const position: number[] = [], colors: number[] = [], triangles: number[] = [];
+  const position: number[] = [], colors: number[] = [], triangles: number[] = [], pieces: SkyfallKitPiece[] = [];
   const unitY = new THREE.Vector3(0, 1, 0), corner = new THREE.Vector3();
   const beam = new THREE.Object3D();
   const steel = new THREE.Color(0x687d88), cable = new THREE.Color(0x354a54);
   const pylon = new THREE.Color(0xa1aca9), socket = new THREE.Color(0xc6b181);
-  const add = (a: THREE.Vector3, b: THREE.Vector3, width: number, depth: number, color: THREE.Color) => {
+  const add = (a: THREE.Vector3, b: THREE.Vector3, width: number, depth: number, color: THREE.Color, node: SkyfallKitNode = 'bridge_beam') => {
     beam.position.addVectors(a, b).multiplyScalar(.5);
     beam.scale.set(width, a.distanceTo(b), depth);
     beam.quaternion.setFromUnitVectors(unitY, b.clone().sub(a).normalize());
     beam.updateMatrix();
+    pieces.push({ node, matrix: beam.matrix.clone() }); // the Medium/High kit draws its node here (skyfall-kit.ts)
     const start = position.length / 3;
     for (let i = 0; i < corners.count; i++) {
       corner.fromBufferAttribute(corners, i).applyMatrix4(beam.matrix);
@@ -62,6 +64,14 @@ export function addSkyfallCableBridge(group: THREE.Group, edgeId: string,
     }
   }
 
+  if (withKit) {
+    const fittings = new THREE.BufferGeometry();
+    fittings.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+    fittings.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    fittings.setIndex(triangles); fittings.computeVertexNormals();
+    group.add(new THREE.Mesh(fittings, material));
+  }
+  pieces.length = 0;
   for (const side of [-SIDE, SIDE]) {
     // Follow curvature in short joined lengths; these girders sit below the deck.
     for (let s = from; s < to; s += 20) {
@@ -69,12 +79,12 @@ export function addSkyfallCableBridge(group: THREE.Group, edgeId: string,
     }
     for (const station of [85, 225]) {
       const p = from+station;
-      add(at(p, side, -2.15), at(p, side, 25), 2.12, 2.06, pylon);
+      add(at(p, side, -2.15), at(p, side, 25), 2.12, 2.06, pylon, 'bridge_pylon');
       add(at(p, side, -2.25), at(p, side, -.34), 2.5, 2.4, steel);
       for (const offset of [-64, -36, 36, 64]) {
         const anchor = p + offset, crown = Math.abs(offset) === 64 ? 23 : 20;
-        add(at(anchor, side, -1.15), at(anchor, side, .77), 1.26, 1.42, socket);
-        add(at(p, side, crown), at(anchor, side, .62), .26, .26, cable);
+        add(at(anchor, side, -1.15), at(anchor, side, .77), 1.26, 1.42, socket, 'bridge_socket');
+        add(at(p, side, crown), at(anchor, side, .62), .26, .26, cable, 'bridge_cable');
       }
     }
   }
@@ -91,5 +101,6 @@ export function addSkyfallCableBridge(group: THREE.Group, edgeId: string,
   geometry.computeVertexNormals();
   const kit = new THREE.Mesh(geometry, material);
   kit.name = 'Skyfall cable-stayed deck structure';
+  kit.userData.kitPieces = pieces;
   group.add(kit);
 }

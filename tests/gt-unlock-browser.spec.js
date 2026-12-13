@@ -66,7 +66,7 @@ test('18 Career stars allow the earned GT after the trial has expired', async ({
   await expect(gtTrial(page)).toHaveCount(0);
 });
 
-test('the 18th Career star reveals the GT in the shared dialog and opens the Garage', async ({ page, gameplayURL }) => {
+async function earnGtAndReachResults(page, gameplayURL) {
   await enter(page, gameplayURL, { career: { ...stars, coast: 2, taipei: 3 }, garage: false });
   await page.locator('#start-button').click();
   await expect(page.locator('#race-status')).toHaveText(/^(COUNTDOWN|RACING)$/);
@@ -83,8 +83,41 @@ test('the 18th Career star reveals the GT in the shared dialog and opens the Gar
   await reveal.getByRole('button', { name: 'Continue' }).click();
   await expect(reveal).toBeHidden();
   await expect(page.locator('#race-overlay')).toBeVisible();
+}
+
+test('the 18th Career star reveals the GT in the shared dialog and opens the Garage', async ({ page, gameplayURL }) => {
+  await earnGtAndReachResults(page, gameplayURL);
   await page.getByRole('button', { name: 'Go to Garage' }).click();
   await expect(page.locator('#garage-screen')).toBeVisible();
   await openGarageSection(page, 'cars');
   await expect(gt(page)).toHaveAttribute('data-car-access', 'owned');
+});
+
+test.describe('reward Garage entrance with motion', () => {
+  test.use({ reducedMotion: 'no-preference', lowGraphics: false });
+  test('Go to Garage from Results uses the Garage camera move', async ({ page, gameplayURL }) => {
+    test.setTimeout(ciTimeout(115_000));
+    await page.addInitScript(() => {
+      localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'medium', enabled: true, comfortable: false }));
+      localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1');
+    });
+    await earnGtAndReachResults(page, gameplayURL);
+    await page.evaluate(() => {
+      window.rewardGarageCut = null;
+      const canvas = document.querySelector('#world');
+      const observer = new MutationObserver(() => {
+        const cut = canvas.dataset.cinematicNavigation;
+        if (!cut) return;
+        window.rewardGarageCut = cut;
+        observer.disconnect();
+      });
+      observer.observe(canvas, { attributes: true, attributeFilter: ['data-cinematic-navigation'] });
+    });
+    await page.locator('#result-car-garage').click();
+    await expect(page.locator('#garage-screen')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.rewardGarageCut), { timeout: ciTimeout(15_000) }).not.toBeNull();
+    expect(await page.evaluate(() => window.rewardGarageCut)).toBe('garage');
+    await openGarageSection(page, 'cars');
+    await expect(gt(page)).toHaveAttribute('data-car-access', 'owned');
+  });
 });

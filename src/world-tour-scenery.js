@@ -20,6 +20,7 @@ import { fitCoastalFoundations } from './coastal-foundations.ts';
 import { COASTAL_OUTER_BANK, anchorCoastalWaterDetail } from './coastal-waterline.ts';
 import { alpineHutRoof } from './alpine-hut-roof.ts';
 import { buildAlpinePine } from './alpine-pine.ts';
+import { buildAlpineRockCut } from './alpine-rock-cut.ts';
 import { ALPINE_SIGNAL_BASE, ALPINE_SIGNAL_MAST, alpineChuteScenery, alpineRackScenery, fitAlpineHillside } from './alpine-hillside-structures.ts';
 import { createCosmicDockingRail } from './cosmic-docking-rail.ts';
 import { styleCosmicHabitat } from './cosmic-habitat-material.ts';
@@ -115,8 +116,10 @@ export const isSolidProp = item => propParts(item.kind).some(b =>
 // Tokyo's plain tunnel wall stands 14.8 m out and is 1.8 m thick (world-tour-tunnels.js). A rail line there came out of
 // the wall (owner, 2026-12-09), so it stands behind the wall's outer face instead (tunnel-interior.md).
 export const TOKYO_TUNNEL_SHELL = 15.7;
-const inTokyoTunnel = (trackId, kind, distance) => trackId === 'tokyo' && (kind === 'train' || kind === 'rail-viaduct') &&
-  RACE_TRACKS.tokyo.sections.some(s => s.type === 'tunnel' && distance > s.from - 8 && distance < s.to + 8);
+/** Whether a Tokyo road distance lies in a tunnel bore, plain or Hyperdrive (the same wall shell), portals included. */
+export const inTokyoBore = distance => RACE_TRACKS.tokyo.sections.some(s =>
+  (s.type === 'tunnel' || s.type === 'boost-tunnel') && distance > s.from - 8 && distance < s.to + 8);
+const inTokyoTunnel = (trackId, kind, distance) => trackId === 'tokyo' && (kind === 'train' || kind === 'rail-viaduct') && inTokyoBore(distance);
 // Wide props (a 38 m Tokyo train) may reach into the road as obstacles, but never
 // nearer the centre line than this, so at least two lanes always stay open.
 export const ROAD_CLEARANCE = 4.5;
@@ -125,12 +128,12 @@ export function clearOfRoad(item, clearance=ROAD_CLEARANCE) {
   const reach = item.side === 1 ? -Math.min(...parts.map(b => b.min.x)) : Math.max(...parts.map(b => b.max.x));
   return { ...item, offset: Math.max(item.offset, clearance + reach * item.size) };
 }
-
 const GEO = {
   box:new THREE.BoxGeometry(1,1,1),
   rod:new THREE.CylinderGeometry(1,1,1,8),
   rock:new THREE.IcosahedronGeometry(1,1),
-  orb:new THREE.SphereGeometry(1,10,8),
+  alpineRock:new THREE.IcosahedronGeometry(1),
+  orb:new THREE.SphereGeometry(1,10,8), alpineOrb:new THREE.SphereGeometry(1,10,4), // same poles/equator
   roof:new THREE.ConeGeometry(1,1,5),
   alpineGable:alpineHutRoof,
   torus:new THREE.TorusGeometry(1,.13,5,24),
@@ -146,7 +149,7 @@ export function createSceneryKit() {
   /** @type {THREE.Group | undefined} */
   let coastalSeaWall;
   const R=(g,c,x,y,z,r,h)=>add(g,'rod',c,x,y,z,r,h,r);
-  const S=(g,c,x,y,z,r)=>add(g,'orb',c,x,y,z,r,r,r);
+  const S=(g,c,x,y,z,r,geo='orb')=>add(g,geo,c,x,y,z,r,r,r);
   const P=(g,c,x,y,z,r,h)=>add(g,'roof',c,x,y,z,r,h,r);
   const STONE='#66695f', CREAM='#c6c0ad', DARK='#303a41', WOOD='#806a52', LIGHT='#b8b0a1';
   const roof=(g,c,w,h,z=0)=>{B(g,c,0,h,z,w,1.6,w*.56);P(g,c,0,h+2,z,w*.58,4);};
@@ -217,23 +220,13 @@ export function createSceneryKit() {
       B(g,'#af6154',0,2,3.6,38,.7,.3);
     },
     pine:buildAlpinePine(R,P),
-    'rock-cut'(g,facets=false,size=1){
-      for(const [i,[x,r,h]] of [[-6,8,18],[0,10,24],[6,7,14]].entries()){
-        if(!facets) S(g,'#6d7168',x,h*.5,0,r);
-        else {
-          const cut=add(g,'rock','#6d7168',x,h*.5,0,r*.95,r*.99,r*.91);
-          cut.name='Alpine granite facet';
-          cut.rotation.set(.18+i*.26,(size*.618+i*.193)*Math.PI*2,(i-1)*.22);
-        }
-      }
-      B(g,'#51574e',0,1,4,23,2,4);
-    },
+    'rock-cut':buildAlpineRockCut(add,S,B),
     'rail-track'(g){for(const x of [-3,3])B(g,'#767a76',x,.6,0,.28,.3,38);
       for(let z=-16;z<=16;z+=4)B(g,'#62574b',0,.3,z,8,.5,1.5);
-      R(g,'#666967',-7,3,-11,.4,6);S(g,'#b5a17e',-7,6,-11,.8);
+      R(g,'#666967',-7,3,-11,.4,6);S(g,'#b5a17e',-7,6,-11,.8,'alpineOrb');
     },
     signal(g){R(g,'#4d5150',0,5,0,.45,10).name=ALPINE_SIGNAL_MAST;B(g,'#393f3c',0,10,0,2,4,1.5);
-      S(g,'#ad554b',0,10.9,1,.6);S(g,'#6e996d',0,9,1,.6);
+      S(g,'#ad554b',0,10.9,1,.6,'alpineOrb');S(g,'#6e996d',0,9,1,.6,'alpineOrb');
       B(g,'#85857b',0,.6,0,2.2,1.2,2).name=ALPINE_SIGNAL_BASE;
     },
     'maintenance-hut'(g,pierFooting=false){B(g,'#8b8374',0,4,0,13,8,10);
@@ -338,7 +331,7 @@ export function createSceneryKit() {
   }
   // Absolute distance noise keeps sculpted terrain continuous across chunks.
   /** @param {import('./tokyo-streets.ts').TokyoStreetQuality | null} [streets] */
-  function terrain(trackId,chunk,low=false,endless=false,streets=null,packed=false,finiteDetails=!endless){
+  function terrain(trackId,chunk,low=false,endless=false,streets=null,packed=false,finiteDetails=!endless,level='high'){
     if(trackId==='cosmic')return createCosmicDockingRail(chunk*SCENERY_CHUNK_METRES,
       endless?(chunk+1)*SCENERY_CHUNK_METRES:Math.min((chunk+1)*SCENERY_CHUNK_METRES,RACE_TRACKS.cosmic.length),low,material('#fafbff'),finiteDetails);
     if(!['alpine','coastal','tokyo'].includes(trackId))return null;
@@ -371,7 +364,7 @@ export function createSceneryKit() {
       }
       const geometry=new THREE.BufferGeometry();
       geometry.userData.baseTerrainVertices=vertices.length/3;
-      if(trackId==='alpine')geometry.setAttribute('color',styleAlpineTerrain(vertices,index,start,end,side,low,finiteDetails));
+      if(trackId==='alpine')geometry.setAttribute('color',styleAlpineTerrain(vertices,index,start,end,side,low,finiteDetails,level==='medium'));
       if(trackId==='coastal')geometry.setAttribute('color',prepareCoastalTerrainBank(vertices,index,start,end,side,strips+1,packed&&!low&&finiteDetails));
       geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
       geometry.setIndex(index);

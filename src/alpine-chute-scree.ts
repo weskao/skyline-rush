@@ -1,9 +1,9 @@
 import { trackFrame } from './track-paths.ts';
-import { terrainHeight, TERRAIN_VISTAS } from './world-tour-terrain-profile.js';
+import { terrainHeight, ALPINE_CHUTE_SCENERY_SWITCH } from './world-tour-terrain-profile.js';
 
 export const ALPINE_SCREE_RANGE=[5800,7880] as const;
 const STEP=24;
-const FOOTHILL=TERRAIN_VISTAS.alpine[0]!.to;
+const BURIED_SKIRT=2.5;
 const ROWS=[
   [20.4,0,.99],[32.5,6,1.24],[47.5,11,1.10],[21.8,15,.60],
 ] as const;
@@ -19,7 +19,7 @@ export function appendAlpineChuteScree(positions:number[],indices:number[],color
     for(const [i,[ring,lead,size]] of ROWS.entries()){
       if(low&&i%2!==0)continue;
       const station=row*STEP+lead+1+phase*3;
-      if(station<from||station>=to||side!==(station<FOOTHILL?1:-1))continue;
+      if(station<from||station>=to||side!==(station<ALPINE_CHUTE_SCENERY_SWITCH?1:-1))continue;
       const lane=ring+Math.sin(row*1.73+i)*.47;
       const scale=size*(.76+.43*phase),yaw=row*1.53+i*.79;
       const sine=Math.sin(yaw),cosine=Math.cos(yaw),begin=positions.length/3;
@@ -29,7 +29,7 @@ export function appendAlpineChuteScree(positions:number[],indices:number[],color
         const s=station+(z*cosine-x*sine)*scale;
         const lateral=lane+(x*cosine+z*sine)*scale, f=trackFrame('alpine',s,true);
         // Sink the base below the coarser rendered bank, not just its analytic surface.
-        const up=(terrainHeight('alpine',s,side,lateral)??0)+y*scale-(v<4?1.12:0);
+        const up=(terrainHeight('alpine',s,side,lateral)??0)+y*scale-(v<4?BURIED_SKIRT:0);
         positions.push(f.point.x+f.right[0]*lateral*side+f.up[0]*up,
           f.point.y+f.right[1]*lateral*side+f.up[1]*up,
           f.point.z+f.right[2]*lateral*side+f.up[2]*up);

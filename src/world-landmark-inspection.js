@@ -22,13 +22,13 @@ export function inspectLandmarks(scene, camera, landmarks) {
       }
     });
     const zs=[ahead?0:1];
-    // Unobstructed share: of the on-screen 9x9 grid rays that land on the
-    // landmark's own geometry (not ring holes or sky beside a tower), the
-    // share whose first scene hit is the landmark rather than a blocker.
+    // Sample the visible intersection, not the full projected box. A large
+    // mostly-offscreen landmark can otherwise have no sample rays in view.
+    // Count only rays that hit the landmark's own geometry, not empty sky.
+    const left=Math.max(-1,minX),right=Math.min(1,maxX),bottom=Math.max(-1,minY),top=Math.min(1,maxY);
     let samples=0,hits=0;
-    if(hero.visible&&zs.every(z=>z<1))for(let i=0;i<9;i++)for(let j=0;j<9;j++){
-      const x=THREE.MathUtils.lerp(minX,maxX,(i+.5)/9),y=THREE.MathUtils.lerp(minY,maxY,(j+.5)/9);
-      if(Math.abs(x)>1||Math.abs(y)>1)continue;
+    if(hero.visible&&zs.every(z=>z<1)&&left<right&&bottom<top)for(let i=0;i<9;i++)for(let j=0;j<9;j++){
+      const x=THREE.MathUtils.lerp(left,right,(i+.5)/9),y=THREE.MathUtils.lerp(bottom,top,(j+.5)/9);
       raycaster.setFromCamera(new THREE.Vector2(x,y),camera);
       if(!raycaster.intersectObject(hero,true).some(h=>h.object.isMesh))continue;
       const hit=raycaster.intersectObjects(scene.children,true).find(h=>h.object.isMesh&&shown(h.object));

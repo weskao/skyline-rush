@@ -260,4 +260,83 @@
 <p>時速表採用既有的共用 HUD 元件。深色弧面、青色刻度、偏白的轉折與橘色紅線跟隨同一套比例；畫面讀取遊戲中的實際速度，沒有固定展示速度或額外儀表。電磁干擾與相關模式回饋仍獨立提供。</p>
 <p>設定視窗依實際可用窗格排列。短橫向版把分類放到側邊，480 × 270 這類極短視窗改為 2 × 2 的分類區，保留中間的可捲動內容，以及固定可達的關閉和完成操作；手機直向、平板和摺疊窗格各依空間調整。</p>
 <p>設定內部：駕駛輔助與轉向移到觸控配置和教學前；畫面依特效、效能、鏡頭與氣流、舒適及回饋分組。音量開關、數值與滑桿成組；下拉選單和進階微調在內容區內展開，保留固定的關閉和完成按鈕。</p></section>
-</main></body></html>
+
+<section class="followup" id="garage-brand-asset-contract" aria-labelledby="garage-brand-heading">
+<h2 id="garage-brand-heading">車庫與試玩商城 · 原始品牌及素材一致性（2026-12-13）</h2>
+<p><strong>必要規範，優先於概念圖。</strong> 可以大幅調整 UI/UX 版面以提升操作效率，但不重新設計遊戲品牌、不以生成圖內的字標或圖示取代現有正式素材。所有裝置與六個 Tab 共享同一品牌、配色、圖示及狀態語言。</p>
+<div class="followup-grid">
+<div class="followup-tile"><h3>原始遊戲名稱與 Logo</h3><p>正式名稱 Skyline Rush，沿用已核准的斜切流線字形：銀色 SKYLINE、暖橙色 RUSH。不得改成全白、藍白或紫色 RUSH，也不得加上未核准中文副標、重新描字、拉伸、改色、加光暈或自創標誌。沿用原始 monogram、字標比例、留白和版位規則。</p><p>桌面與寬窗格優先橫列，適合的直向或展示版位使用疊字；由共用 <code>src/BrandWordmark.vue</code> 及 <code>src/brand-art.ts</code> 負責。<a href="brand-wordmark-preview.html">檢視原始字標（橫列、疊字）</a>。現有品牌 SVG 是既有官方資產，可原樣沿用；不得新繪 SVG 取代品牌或新圖示。新生成的概念圖與圖示必須是 raster。</p></div>
+<div class="followup-tile"><h3>保留原始主色</h3><p>維持原專案橙／青雙主色與深海藍、石墨金屬面板。橙色用於主要確認／購買行動，青色用於選取、焦點與預覽；紫色和金色僅限原素材或有明確語意的效果、稀有度、獎勵。以現行 design tokens 和實際畫面為準，不將概念圖中任意金色 CTA 當成新品牌色。</p><div class="followup-row"><span class="followup-state" style="color:var(--orange)">橙 #ff8248</span><span class="followup-state" style="color:var(--cyan)">青 #6de6f4</span><span class="followup-state">深色 #08121c</span><span class="followup-state">面板 #142431</span></div><p>色值為本預覽頁既有參考值，正式 CSS 以執行時共用 token 為準。</p></div>
+</div>
+<h3>既有素材優先 · 車庫分頁與操作圖示</h3>
+<p>以下直接引用 develop 既有 WebP，不是新生成的候選圖。以 <code>CollectibleIcon</code>、<code>collectibleIconUrl()</code> 與既有 catalog mapping 作為 runtime 入口，不複製、不平面化、不為每個裝置重畫。完整清查同時包含商品、徽章、稀有度、其他共用 icon 及 <code>color-icon-art/</code> 候選庫；候選庫存在不等於已批准上線。</p>
+<div class="color-icons"><figure><img src="../../../public/feature-assets/collectible-ui/car@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>車款<br><small>car</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/collectible-ui/paint@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>車漆<br><small>paint</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/collectible-ui/effects@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>特效<br><small>effects</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/collectible-ui/mission@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>任務<br><small>mission</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/collectible-ui/cart@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>試玩商城<br><small>cart</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/collectible-ui/collection@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>試玩收藏<br><small>collection</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/collectible-ui/inspect@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>檢視<br><small>inspect</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/collectible-ui/ground@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>平地<br><small>ground</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/collectible-ui/flight@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>飛行<br><small>flight</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/collectible-ui/wing@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>尾翼<br><small>wing</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/collectible-ui/equipment@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>推進器<br><small>equipment</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/collectible-ui/airflow@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>氣流<br><small>airflow</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/collectible-ui/nitro@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>氮氣尾跡<br><small>nitro</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/collectible-ui/launch@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>起跑<br><small>launch</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/collectible-ui/drift@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>甩尾<br><small>drift</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/collectible-ui/check@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>確認<br><small>check</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/collectible-ui/locked@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>未解鎖<br><small>locked</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/collectible-ui/reset@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>重設<br><small>reset</small></figcaption></figure></div>
+<h3>試玩貨幣：既有核准圖示</h3>
+<p>使用 <code>wave3CurrencyArtUrl()</code> 的原始 A-03 Wave 3 素材，不把試玩金幣誤畫成現金、付費貨幣或永久權益。</p>
+<div class="color-icons"><figure><img src="../../../public/feature-assets/wave3-demo/raster/demo-points@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>試玩點數<br><small>demo-points</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/wave3-demo/raster/wallet-coin@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>試玩金幣<br><small>wallet-coin</small></figcaption></figure>
+<figure><img src="../../../public/feature-assets/wave3-demo/raster/wallet-diamond@3x.webp" alt="" width="72" height="72" loading="lazy"><figcaption>試玩鑽石<br><small>wallet-diamond</small></figcaption></figure></div>
+<p>徽章與稀有度沿用 <a href="#garage-badge-redraw">既有重繪組</a>；車款、車漆、輪框及動態特效應依真實 3D 模型、材質與已核准的商品素材，不以概念稿中虛構的商品或規格覆蓋資料。</p>
+<h3>缺少的 Icon：先完整批次產出，再實作（阻擋條件）</h3>
+<ol><li>列出六分頁、商城所有類別、商品狀態、檢視與購買流程所需的每一個 icon；檢查實際 consumer、語意、路徑、現有 runtime 與來源庫。每個項目標為「沿用」「共用 alias」「確實缺少」「不適用」。不要僅以檔名判斷缺圖。</li><li>只有確實缺少的圖示才列入同一批 GPT ImageGen 生成清單（使用者指定 GPT Image 2.6；若工具不顯示模型版本，須如實記錄，不能聲稱已驗證）。使用原始遊戲圖示參考板固定輪廓語言、立體琺瑯／金屬材質、色彩飽和度、光源方向、陰影與完整安全邊界。不得以 SVG、emoji、外部 icon pack 或程式繪圖替代。</li><li>在 UI 實作前一次完成整批缺圖與接觸表比對。每個 icon 為獨立透明 native 3× PNG master 和獨立 WebP runtime 檔；依實際 CSS 尺寸決定像素（例如 72 → 216 px）。保留完整輪廓及透明邊界，禁止放大低解析度、裁切發光或把文字烘焙到圖內。保存檔名、來源、尺寸、alpha bounds、語意、consumer、審核結果及相對路徑。</li><li>實作必須等待清單確認、所有缺圖完成和原始風格比對通過。沿用專案 <a href="../../../.claude/rules/raster-artwork.md">raster artwork 規範</a>；先測試所有尺寸、fallback、BASE_URL、鍵盤與觸控，再接入 shared component。</li></ol>
+<h3>跨裝置及概念圖使用規則</h3>
+<p>桌面、超寬、平板直／橫、手機直／橫、摺疊外屏／內屏與半摺疊雙窗格採同一素材。依 CSS viewport、可用高度、hinge、safe-area 和輸入方式重排，而非縮小整張設計圖。預覽與主要操作可見，觸控目標至少 44 CSS px，直向可採上方車輛與下方內容、短橫向可採精簡雙欄。保留六個正式 Tab、所有操作、雙語、試玩限定語意和實際資料；不採用概念圖中可能生成的永久解鎖、倒數續時、性能加成、假價格或額外分頁。生成圖僅為視覺參考，最終採真實遊戲截圖驗收。</p>
+<p>執行清單：<a href="TODO.md">TODO.md — 18-02b 品牌與素材前置 gate</a>。本節完成的是文件規範與既有路徑盤點，尚未完成缺圖逐項稽核、批次產出或 UI 實作。</p>
+</section>
+
+<section class="followup" id="garage-implementation-handoff" aria-labelledby="garage-handoff-heading">
+<h2 id="garage-handoff-heading">車庫 UI/UX · 實作交接與驗收準則</h2>
+<p>本節補充 <a href="#garage-brand-asset-contract">品牌及素材前置規範</a>。設計圖用來傳達構圖、資訊層級、光影與操作方式，不是功能規格或可直接裁切的 UI 素材。發生衝突時，以使用者明確要求、現有核准品牌與圖庫、實際 catalog／遊戲行為及既有測試為準；概念圖只供視覺取捨。可重排元件，但不得因圖片中的虛構資訊新增功能。</p>
+<div class="followup-grid">
+<div class="followup-tile"><h3>車款</h3><p>完整車身為主視覺；車款列表、目前選取及實際解鎖狀態清楚可辨。規格只顯示已有的真實資料，不新增示意數值或付費入口。</p></div>
+<div class="followup-tile"><h3>車漆</h3><p>材質與色彩圖保持原有辨識度，選取時即時更新真實 3D 車身。試看、已擁有、已套用及取消試看分開呈現；避免將概念圖中的新材質分類視為已支援。</p></div>
+<div class="followup-tile"><h3>特效</h3><p>優先使用已核准的靜態與動態預覽素材，依實際效果選擇適合鏡頭，保留平地／飛行、尾翼等既有控制。尊重舒適模式、低畫質及減少動態設定。</p></div>
+<div class="followup-tile"><h3>任務</h3><p>任務名稱、進度、獎勵與可領取狀態優先；任務資料不存在的分類、重設時間與里程碑不得硬編。小窗格可優先顯示清單，不強制保留大型裝飾車輛背景。</p></div>
+<div class="followup-tile"><h3>試玩商城</h3><p>先選分類，再選商品、即時試看、明確確認，最後顯示實際餘額與結果。選取不得等於購買；餘額不足、取消、已擁有及已套用均有清楚文字。輪框沿用既有每車套用規則與本機試玩機制。</p></div>
+<div class="followup-tile"><h3>試玩收藏</h3><p>展示真實已取得的項目及實際適用狀態，提供現有裝備操作和空狀態。不存在的續時、永久購買或性能加成不得從概念圖移植。</p></div>
+</div>
+<h3>跨裝置操作優先順序</h3>
+<p>桌面與寬平板以完整車輛預覽搭配商品區；直向以預覽及垂直內容流為主；短橫向優先保留分類、商品與主要操作，避免重複標題耗用高度；摺疊裝置依可用窗格與轉軸位置決定單欄或雙欄。所有 Tab 使用同一個導覽模型、圖示與狀態文字；避免 hover-only 功能、重複捲動陷阱、遮住商品或焦點的固定操作列。無法容納時優先重排或收合次要資訊，而非縮小文字及觸控區。</p>
+<h3>概念圖片交付及審查</h3>
+<p>總覽與各分頁／裝置設計稿分別存成獨立 raster 檔；建議在本設計目錄的 concept-art 下以清楚的 tab、device、orientation、revision 命名，使用相對連結嵌入 HTML，提供可開啟原圖的連結、alt、中文說明及具體實作取捨。每張圖的 manifest 記錄實際檔名、尺寸、來源、模型版本（若可確認）、參考素材與審核狀態。不得將未提交的圖列為已完成；不得從合成總覽裁切冒充獨立生成稿。舊圖可保留作歷史比較，但若 Logo 或 Icon 與正式資產不一致，須標明差異；正式實作只用核准資產。外部賽車遊戲僅作 UX 參考，不直接搬用其圖示、Logo、商品圖或整體版面。</p>
+<p><strong>驗收證據：</strong>先確認所有新增相對路徑存在、所有圖可解碼且沒有裁切；再以真實遊戲進行同視角、同車款、同資料的前後比較。逐項記錄各 Tab × 裝置／方向、觸控與鍵盤、語言、購買／取消及重排後狀態。以 <a href="garage-redesign.md">既有 Garage 改版證據</a> 作為基線；未執行測試、模擬摺疊與實機測試須分開標記。</p>
+</section>
+
+<section class="followup" id="garage-art-delivery-paths" aria-labelledby="garage-art-paths-title">
+<h2 id="garage-art-paths-title">圖片生成交付路徑與待驗收清單</h2>
+<p>Target branch: <code>feature/garage-brand-consistent-overhaul</code> (base: develop). 以下為生成工作的目標路徑，不是既有檔案或完成證據；待產圖者提交後依實際 commit 驗收。不直接修改 main 或 develop。</p>
+<h3>固定輸出根目錄（repository-relative）</h3>
+<p style="overflow-wrap:anywhere"><code>docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/</code></p>
+<p>新概念圖使用相對路徑 <code style="overflow-wrap:anywhere">concept-art/garage-brand-consistent-overhaul/&lt;folder&gt;/&lt;name&gt;.webp</code>；只在檔案實際存在且可解碼後嵌入 HTML，提供原圖連結，不插入破圖或佔位。</p>
+<div class="followup-grid">
+<div class="followup-tile" style="overflow-wrap:anywhere"><h3>overview/ — 6 張</h3><p><code>garage-overview.webp</code></p><p><code>responsive-overview.webp</code></p><p><code>component-system.webp</code></p><p><code>brand-color-system.webp</code></p><p><code>product-card-states.webp</code></p><p><code>navigation-preview-controls.webp</code></p></div>
+<div class="followup-tile" style="overflow-wrap:anywhere"><h3>九種裝置目錄 — 每個 6 張</h3><p><code>desktop/</code> · 桌機 16:9</p><p><code>ultrawide/</code> · 桌機 21:9</p><p><code>mobile-portrait/</code> · 手機直向</p><p><code>mobile-landscape/</code> · 手機橫向</p><p><code>tablet-portrait/</code> · 平板直向</p><p><code>tablet-landscape/</code> · 平板橫向</p><p><code>foldable-folded/</code> · 摺疊外屏</p><p><code>foldable-unfolded/</code> · 摺疊展開</p><p><code>foldable-segmented/</code> · 半摺疊雙窗格</p><p>各目錄均使用 <code>cars.webp</code>、<code>paints.webp</code>、<code>effects.webp</code>、<code>missions.webp</code>、<code>store.webp</code>、<code>collection.webp</code>。例如 <code>mobile-portrait/store.webp</code>。半摺疊基準圖須標明轉軸方向；另一方向如有補充稿，獨立加檔並記錄。</p></div>
+<div class="followup-tile" style="overflow-wrap:anywhere"><h3>shop-categories/ — 7 張</h3><p><code>all.webp</code></p><p><code>thrusters.webp</code></p><p><code>airflow.webp</code></p><p><code>nitro-trails.webp</code></p><p><code>launch-flares.webp</code></p><p><code>drift-trails.webp</code></p><p><code>wheel-rims.webp</code></p><p>以上是交付檔名；實際分類 ID 與名稱以 catalog 為準。</p></div>
+<div class="followup-tile" style="overflow-wrap:anywhere"><h3>額外素材與記錄</h3><p><code>interaction-states/</code>：額外操作狀態稿（需要時）。</p><p><code>icon-review/contact-sheet.webp</code>：新舊圖示比較（有新圖示時）。</p><p><code>manifest.json</code>：全部新產出圖片及 QA 資料。</p><p><code>icon-inventory.json</code>：實際 consumer、既有路徑、REUSE_EXISTING / REUSE_ALIAS / MISSING / NOT_APPLICABLE、尺寸及審核結果。</p><p>圖示 native 3× PNG 原稿保存在 <code>docs/designs/3x-asset-library/</code> 內適當來源子目錄；核准 runtime 圖示為透明 WebP，置於既有對應 <code>public/feature-assets/</code> 子目錄，逐筆於 manifest 記錄實際完整路徑。不要為已有圖示建立重複副本。</p></div>
+</div>
+<p><strong>基準交付：</strong>6 張總覽／元件稿 + 54 張（六 Tab × 九裝置）+ 7 張商城分類稿 = 67 張獨立 WebP；另加確實缺少的 Icon、必要補充狀態或摺疊方向稿、適用的比對圖。總覽不可裁切充作獨立設計稿。所有新交付圖必須是可解碼的真正 WebP（原稿 PNG 依既有規範保留），不新增 SVG。既有官方 Logo 原樣沿用。</p>
+<p>Manifest 每筆包含 repo-relative 路徑、實際格式、像素與預定 CSS 尺寸、Tab／裝置／方向、生成來源、可查證的模型版本、參考素材、alpha bounds（適用時）、SHA-256、審核狀態。新增圖片必須使用正式 Logo、原始橙青配色與現有車輛／圖示風格；不得以未確認的模型版本或生成圖內虛構資料作為正式規格。</p>
+<p><strong>交付後檢查：</strong>使用者通知產圖完成後，以指定分支最新提交逐張核對清單、檔案、manifest、HTML 相對路徑、WebP 解碼／尺寸／透明邊界、品牌與 Icon 一致性、六 Tab／九裝置覆蓋、實際資料及可操作性。報告缺圖、重複、錯誤、待重繪項及實際進度；未檢查前一律待驗收。<a href="TODO.md">TODO.md 交付路徑與驗收清單</a>。</p>
+</section>
+</main><!-- garage-concept-gallery:begin -->
+<style>#garage-concept-gallery .garage-art-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1rem}#garage-concept-gallery figure{min-width:0;margin:0;padding:1rem;border:1px solid #37515c;background:#142431;overflow-wrap:anywhere}#garage-concept-gallery img{display:block;max-width:100%;height:auto;margin:0 auto}</style>
+<section id="garage-concept-gallery" class="followup" aria-label="車庫與試玩商城獨立設計圖"><h2>車庫與試玩商城｜獨立概念圖</h2><p>已封裝 1 / 67。概念圖不代表功能已上線、不是遊戲截圖，尚未獲獨立審查。</p><p><a href="concept-art/garage-brand-consistent-overhaul/manifest.json">圖像清單</a> · <a href="concept-art/garage-brand-consistent-overhaul/icon-inventory.json">圖示盤點</a></p><h3>desktop</h3><div class="garage-art-grid"><figure><a href="concept-art/garage-brand-consistent-overhaul/desktop/effects.webp" aria-label="特效原尺寸"><img src="concept-art/garage-brand-consistent-overhaul/desktop/effects.webp" width="528" height="330" loading="lazy" decoding="async" alt="特效：desktop landscape 的 Skyline Rush 車庫與試玩商城獨立概念稿"></a><figcaption><strong>特效</strong> · desktop · landscape<br>目標視窗 1440×900 CSS px。horizontal desktop fullscreen, broad left showroom with right context and a two-row slim catalog<br><small>實作建議：show 推進器, 氣流, 氮氣尾跡, 起跑閃焰 and 甩尾尾跡, with controlled glow in small preview panels only, stage has no active effect. Show effect display toggle.</small><br><a href="concept-art/garage-brand-consistent-overhaul/desktop/effects.webp">原尺寸</a> · 概念稿，未通過獨立審查。Existing category labels, showroom and Effects toggle are represented; generated category thumbnails are concept-only and must not replace the runtime art or effects.</figcaption></figure></div></section>
+<!-- garage-concept-gallery:end -->
+</body></html>

@@ -13,10 +13,10 @@ function extract(start, end) {
 
 test('countdown motion is owned, visible-only and cancelled by calm mode, GO expiry or scenery wait', () => {
   const ui = { countdown: { hidden: true, dataset: {} } };
-  let starts = 0, cancels = 0, loading = false;
+  let starts = 0, cancels = 0, loading = false, film = false;
   const number = { animate() { starts++; return { cancel() { cancels++; } }; } };
   const label = {};
-  const options = { waitingForScenery: () => loading, getGoUntil: () => 2, isAutoThrottle: () => false };
+  const options = { waitingForScenery: () => loading, isPreRaceFilm: () => film, getGoUntil: () => 2, isAutoThrottle: () => false };
   const update = new Function('ui', 'countdownNumber', 'countdownLabel', 'options', 'setHudHidden', 'setHudText',
     'L', 'motionOptions', 'countdownMotion', extract('  function updateCountdown(', '  function updateStatus(') + '\nreturn updateCountdown;')(
     ui, number, label, options, setHiddenIfChanged, setTextIfChanged, { 'hud.go': 'GO' }, () => ({}), createAnimationGate(number));
@@ -37,6 +37,12 @@ test('countdown motion is owned, visible-only and cancelled by calm mode, GO exp
   loading = true;
   update(.1, { phase: 'countdown', countdown: 3 }, false);
   assert.deepEqual([starts, cancels, number.textContent, ui.countdown.hidden], [4, 4, '', false]);
+  loading = false; film = true;
+  update(.2, { phase: 'countdown', countdown: 3 }, false);
+  assert.deepEqual([starts, number.textContent, ui.countdown.hidden], [4, '', true]);
+  film = false;
+  update(.3, { phase: 'countdown', countdown: 3 }, false);
+  assert.deepEqual([starts, number.textContent, ui.countdown.hidden], [5, '3', false]);
 });
 
 test('BOOST state matches its charge caption and paused tunnel thrust is no longer active', () => {

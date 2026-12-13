@@ -37,7 +37,30 @@ export function createTunnelKit(sceneryKit) {
     return shellMaterials.get(color);
   }
   // Tokyo's concrete set while it is loaded (Medium and above); null keeps the flat kit colours.
-  let lining=null, cosmicShellMaterial=null, taipeiWall=null, coastalWall=null;
+  let lining=null, liningBinding=null, cosmicShellMaterial=null, taipeiWall=null, coastalWall=null;
+  function releaseLining() {
+    const prior=liningBinding;
+    if (!prior) return;
+    liningBinding=lining=null;
+    if (prior.owned) prior.source.removeEventListener('dispose', releaseLining);
+    prior.materials.dispose();
+  }
+  function line(source) {
+    if (!source) {
+      // The asset host can keep the set during a quick Tokyo replay. Detach from visible geometry,
+      // but let the texture owner's disposal release the compiled materials when that cache evicts it.
+      if (liningBinding?.owned) lining=null;
+      else releaseLining();
+      return;
+    }
+    if (liningBinding?.source!==source) {
+      releaseLining();
+      const owned=typeof source.addEventListener==='function' && typeof source.removeEventListener==='function';
+      liningBinding={source,owned,materials:createTokyoConcrete(source)};
+      if (owned) source.addEventListener('dispose', releaseLining);
+    }
+    lining=liningBinding.materials;
+  }
   function civicWall(){
     if(!taipeiWall){
       taipeiWall=sceneryKit.material('#b7ab9a').clone();
@@ -177,11 +200,11 @@ export function createTunnelKit(sceneryKit) {
     buildChunk,
     get lining(){return lining;},
     /** The loaded tokyo-concrete maps, or null when the set leaves; chunks built afterwards follow. */
-    line(maps){lining?.dispose();lining=maps?createTokyoConcrete(maps):null;},
+    line,
     /** One un-batched mesh per program variant buildChunk can leave plain. */
     plainSamples:id=>id==='taipei'?[new THREE.Mesh(cube,sceneryKit.material('#b7ab9a')),new THREE.Mesh(cube,civicWall())]
       : id==='coastal'?[new THREE.Mesh(cube,sceneryKit.material('#8a8e84')),new THREE.Mesh(cube,pergolaWall())]
       : id==='tokyo'&&lining?[new THREE.Mesh(cube,lining.material('#444b5f'))]:[],
-    dispose(){taipeiWall?.dispose();taipeiWall=null;coastalWall?.dispose();coastalWall=null;cosmicShellMaterial?.dispose();cosmicShellMaterial=null;lining?.dispose();lining=null;for(const m of shellMaterials.values())m.dispose();shellMaterials.clear();},
+    dispose(){taipeiWall?.dispose();taipeiWall=null;coastalWall?.dispose();coastalWall=null;cosmicShellMaterial?.dispose();cosmicShellMaterial=null;releaseLining();for(const m of shellMaterials.values())m.dispose();shellMaterials.clear();},
   };
 }

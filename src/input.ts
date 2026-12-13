@@ -124,7 +124,6 @@ export function createControls(target: ControlTarget = window, onAction: (action
       }
       return {
         ...(nitroTap ? { nitroTap } : {}),
-        ...(settings?.railAssist === true && { railAssist: true }),
         throttle: held.has('throttle'), brake, steer,
         fly: flyEnabled && (held.has('fly') || flyLatched), boost: held.has('boost'), nitro: held.has('nitro'),
       };

@@ -288,12 +288,15 @@ test('each track pack keeps WebP artwork and overlays only the outer progress ri
   await page.locator('#startup-enter').click();
   await waitForHome(page);
   await page.locator('#lobby-tracks-toggle').click();
-  await expect(page.locator('#lobby-track-options [data-pack-for="neon"]')).toBeVisible({ timeout: ciTimeout(12000) });
-  await settled(page.locator('#track-chooser'));
+  const trackList = page.locator('#lobby-track-options');
+  await expect(trackList.locator('[data-pack-for="neon"]')).toBeVisible({ timeout: ciTimeout(12000) });
 
   for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1280, 720]]) {
     await page.setViewportSize({ width, height });
-    const icons = await page.locator('#lobby-track-options .track-pack-action:not([hidden])').evaluateAll(nodes =>
+    // The list translates independently of the chooser, and its entry offset changes at compact breakpoints.
+    // Wait for the list after resizing so its moving DOMRects cannot round a true 44px target down.
+    await settled(trackList);
+    const icons = await trackList.locator('.track-pack-action:not([hidden])').evaluateAll(nodes =>
       nodes.flatMap(node => {
         const original = node.dataset.packState;
         const originalDisabled = node.disabled;
@@ -304,6 +307,7 @@ test('each track pack keeps WebP artwork and overlays only the outer progress ri
           const button = getComputedStyle(node);
           const legacySvg = getComputedStyle(node.querySelector('svg'));
           return {
+            track: node.dataset.packFor,
             state,
             image: art.backgroundImage,
             artVisible: art.display !== 'none',
@@ -364,8 +368,9 @@ test('each track pack keeps WebP artwork and overlays only the outer progress ri
       expect(icon.padding).toBe(0);
       expect(icon.surface).toBe('rgba(0, 0, 0, 0)');
       expect(icon.shadow).toBe('none');
-      expect(icon.targetWidth).toBeGreaterThanOrEqual(44);
-      expect(icon.targetHeight).toBeGreaterThanOrEqual(44);
+      const target = `${width}x${height} ${icon.track} ${icon.state} hit target`;
+      expect(icon.targetWidth, `${target} width`).toBeGreaterThanOrEqual(44);
+      expect(icon.targetHeight, `${target} height`).toBeGreaterThanOrEqual(44);
     }
   }
 });

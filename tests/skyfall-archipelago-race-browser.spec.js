@@ -46,6 +46,7 @@ test.use({ unlockedAccess: true });
 for (const [device, viewport, touch] of [
   ['desktop', { width: 1440, height: 900 }, false],
   ['phone', { width: 390, height: 844 }, true],
+  ['phone-landscape', { width: 844, height: 390 }, true],
 ]) for (const [route, branches] of [
   ['ground', ['a-ground', 'b-ground', 'c-ground']],
   ['flight', ['a-air', 'b-air', 'c-air']],
@@ -60,6 +61,7 @@ for (const [device, viewport, touch] of [
     await page.locator('#start-button').click();
     await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(16_000) });
     const visited = new Set();
+    await capture(page, `${device}-skyfall-${route}-start`);
     for (const checkpoint of [1, 2, 3]) {
       const progress = await driveToCheckpoint(page, checkpoint, branches);
       progress.visited.forEach(edge => visited.add(edge));

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as roadside from '../src/tokyo-roadside.ts';
 import { TOKYO_ROADSIDE, tokyoRoadsideBlocks, tokyoRoadsideQuads } from '../src/tokyo-roadside.ts';
 import { drawRoadsideFacade } from '../src/tokyo-roadside-facade.ts';
 import { createTokyoStreets } from '../src/tokyo-streets.ts';
@@ -99,4 +100,79 @@ test('the streets mesh carries the blocks without a draw call per block', () => 
   assert.deepEqual(names(tunnel), ['', '']);
   const triangles = root => root.children[0].geometry.index.count / 3;
   assert.ok(triangles(open) > triangles(tunnel));
+});
+
+// 2026-12-11 owner: no roadside building that is only a plain box (street-details/shopping-street.png,
+// neighborhood-street-life.png).
+const heights = parts => parts.flatMap(part => part.corners.map(([, , height]) => height));
+const laterals = part => part.corners.map(([, lateral]) => lateral);
+const wallTop = parts => Math.max(...heights(parts.filter(part => part.part === 'body')));
+
+test('every block is more than one box volume: a closed rooftop volume set back from the street face', () => {
+  for (const block of all) {
+    const parts = partsOf(block), setback = parts.filter(part => part.part === 'setback');
+    assert.ok(setback.length >= 4, `${setback.length} setback faces at ${block.at}/${block.side}`);
+    assert.ok(setback.every(part => Math.min(...laterals(part)) >= block.near + 1.5), `setback on the street face at ${block.at}`);
+    assert.ok(Math.max(...heights(setback)) > wallTop(parts) + 1, `setback no taller than the street wall at ${block.at}`);
+    // The volume shows a front, both ends and a lid.
+    const facing = new Set(setback.map(({ corners: [a, b, c] }) => a[0] === b[0] ? 'end' : a[2] === c[2] ? 'lid' : 'front'));
+    assert.deepEqual([...facing].sort(), ['end', 'front', 'lid'], `open setback at ${block.at}`);
+  }
+});
+
+test('every roof carries rooftop units behind its parapet or eaves', () => {
+  for (const block of all) {
+    const parts = partsOf(block), units = parts.filter(part => part.part === 'rooftop'), wall = wallTop(parts);
+    assert.ok(units.length >= 4, `no rooftop unit at ${block.at}/${block.side}`);
+    assert.ok(units.every(part => Math.min(...heights([part])) >= wall - .05 && Math.min(...laterals(part)) >= block.near + .5),
+      `a rooftop unit hangs over the street at ${block.at}`);
+    assert.ok(parts.some(part => part.part === (block.facade === 0 ? 'roof' : 'cap')), `no crown at ${block.at}`);
+  }
+});
+
+test('upper windows sit in a recessed bay closed by reveals on every floor', () => {
+  for (const block of all) {
+    const parts = partsOf(block), windows = parts.filter(part => part.part === 'window');
+    assert.ok(windows.length > 0);
+    assert.ok(windows.every(part => laterals(part).every(lateral => lateral >= block.near + .2)), `flush window at ${block.at}`);
+    const reveals = parts.filter(part => part.part === 'reveal');
+    assert.equal(reveals.length, (block.floors - 1) * 4, `reveals at ${block.at}`);
+    for (const part of reveals) {
+      const low = Math.min(...laterals(part)), high = Math.max(...laterals(part));
+      assert.ok(Math.abs(low - block.near) < 1e-9 && high >= block.near + .2, `a reveal short of the street face at ${block.at}`);
+    }
+  }
+});
+
+test('shop signs: a lit name board on every fascia, a lit blade sign standing out on at least a third of the blocks', () => {
+  let blades = 0;
+  for (const block of all) {
+    const parts = partsOf(block), board = parts.filter(part => part.part === 'sign');
+    assert.ok(board.length && board.every(part => part.set === 'lit' && heights([part]).every(h => h >= 2.4 && h <= 3.2)),
+      `no name board at ${block.at}`);
+    const blade = parts.filter(part => part.part === 'blade');
+    if (!blade.length) continue;
+    blades++;
+    for (const part of blade) {
+      assert.ok(part.corners.every(([along]) => along === part.corners[0][0]), 'a blade sign stands square to the facade');
+      assert.ok(Math.min(...laterals(part)) < block.near - .3, 'and out over the pavement');
+      assert.ok(Math.min(...heights([part])) >= 3.2, 'above the shop canopy');
+    }
+    assert.ok(blade.some(part => part.set === 'lit'));
+  }
+  assert.ok(blades >= all.length / 3, `${blades} of ${all.length} blocks carry a blade sign`);
+});
+
+test('the clearance box covers every drawn part, rooftop included', () => {
+  assert.equal(typeof roadside.roadsideBox, 'function');
+  for (const block of all) {
+    const [, , , , top] = roadside.roadsideBox(block);
+    assert.ok(Math.max(...heights(partsOf(block))) <= top, `parts above the clearance box at ${block.at}`);
+  }
+});
+
+test('the detail stays within the streets mesh triangle budget', () => {
+  // Tokyo's Medium scenery gate (docs/performance/tokyo-medium-triangle-gate.md) has little headroom.
+  const quads = all.reduce((sum, block) => sum + partsOf(block).length, 0);
+  assert.ok(quads / all.length <= 90, `${(quads / all.length).toFixed(1)} quads per block`);
 });

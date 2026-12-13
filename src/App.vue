@@ -24,6 +24,7 @@ import { icons, ICON_ATTRS } from './icons.ts';
 import CloseButton from './CloseButton.vue';
 import ToolbarArtwork from './ToolbarArtwork.vue';
 import BrandWordmark from './BrandWordmark.vue';
+import { SKYLINE_EMBLEM_PATH } from './brand-art.ts';
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import GaragePanel from './GaragePanel.vue';
 import GuidePanel from './GuidePanel.vue';
@@ -90,7 +91,6 @@ onMounted(() => {
 onUnmounted(() => { stopWalletLocale?.(); stopScrollCues?.(); });
 
 const BASE_URL = import.meta.env.BASE_URL;
-const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar brand and the start-screen wordmark
 
 // Controls-panel radio groups: settings key → [legend, [value, label]...]; values must match controlSettings().
 // Catalog keys: `controls.<key>` for the legend, `controls.<key>.<value>` for each option.
@@ -115,7 +115,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
   <div class="altitude-ladder" aria-hidden="true"><span>12</span><i></i><span>06</span><i></i><span>00</span><b id="height-indicator"></b><small data-i18n="hud.altLadder">ALT / M</small></div>
   <header class="topbar">
     <a class="brand" href="#intro" aria-label="Skyline Rush home" data-i18n-aria-label="nav.home">
-      <svg viewBox="0 0 38 38" fill="none" aria-hidden="true"><path :d="LOGO_PATH" stroke="currentColor" stroke-width="3"/></svg>
+      <svg viewBox="0 0 38 38" fill="none" aria-hidden="true"><path :d="SKYLINE_EMBLEM_PATH" stroke="currentColor" stroke-width="3"/></svg>
       <BrandWordmark />
     </a>
     <div class="route-heading"><span class="live-dot"></span> COASTAL EXPRESSWAY <span class="route-divider">/</span> <span>DUSK RUN</span></div>
@@ -135,7 +135,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
       <button class="icon-button" id="camera-button" aria-label="Change camera" data-i18n-aria-label="camera.aria" aria-pressed="false" title="Camera · C" data-i18n-title="camera.title" aria-keyshortcuts="C"><MotorsportArtIcon name="camera" :size="22" fallback="▣" /><kbd class="key-badge" aria-hidden="true">C</kbd></button>
       <button class="icon-button" id="restart-button" aria-label="Restart race" data-i18n-aria-label="restart.aria" title="Restart · Backspace" data-i18n-title="restart.title" aria-keyshortcuts="Backspace" hidden><MotorsportArtIcon name="retry" :size="24" fallback="↻" /><kbd class="key-badge" aria-hidden="true">⌫</kbd></button>
       <button type="button" class="icon-button" id="vehicle-reset-button" aria-label="Reset vehicle" data-i18n-aria-label="controls.vehicleReset" data-i18n-title="controls.vehicleResetTitle" title="Reset vehicle · R" aria-keyshortcuts="R">
-        <MotorsportArtIcon name="reset" :size="18" fallback="↶" /><span aria-hidden="true" data-i18n="controls.vehicleResetShort">Reset</span><kbd class="key-badge" aria-hidden="true">R</kbd>
+        <MotorsportArtIcon name="reset" :size="22" fallback="↶" /><kbd class="key-badge" aria-hidden="true">R</kbd>
       </button>
       <button class="icon-button" id="pause-button" aria-label="Pause race" data-i18n-aria-label="pause.aria" title="Pause · Esc" data-i18n-title="pause.title" aria-keyshortcuts="Escape" disabled><MotorsportArtIcon data-toolbar-glyph="pause" name="pause" :size="22" fallback="Ⅱ" /><MotorsportArtIcon data-toolbar-glyph="resume" name="play" fallback="▶" /><kbd class="key-badge" aria-hidden="true">Esc</kbd></button>
     </nav>
@@ -162,7 +162,7 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
           class="home-resource-strip" :experience="wave3DemoExperience" :locale="homeWalletLocale" />
       </div>
       <div data-scroll-cue="overlay" class="lobby-setup">
-      <a class="intro-wordmark" href="#intro" aria-label="Skyline Rush home" data-i18n-aria-label="nav.home"><svg viewBox="0 0 38 38" fill="none" aria-hidden="true"><path :d="LOGO_PATH" stroke="currentColor" stroke-width="3"/></svg><BrandWordmark surface="lobby" /></a>
+      <a class="intro-wordmark" href="#intro" aria-label="Skyline Rush home" data-i18n-aria-label="nav.home"><svg viewBox="0 0 38 38" fill="none" aria-hidden="true"><path :d="SKYLINE_EMBLEM_PATH" stroke="currentColor" stroke-width="3"/></svg><BrandWordmark surface="lobby" /></a>
       <div class="lobby-race-heading motorsport-glass-surface">
         <img id="lobby-hero-art" alt="" decoding="async" />
         <button type="button" class="track-route-map route-preview-trigger" id="lobby-hero-map" aria-haspopup="dialog" aria-controls="route-map-preview" data-i18n-aria-label="route.zoom"></button>
@@ -296,6 +296,13 @@ const LOGO_PATH = 'M4 27 18 5h13L17 27H4Zm9 6h16'; // shared by the top-bar bran
     </div>
 
     <RaceHalfway />
+    <button id="skip-race-prelude" type="button" hidden :aria-label="t('cinematic.skipRacePrelude')" aria-keyshortcuts="Escape Space">
+      <span class="race-prelude-hint">
+        <strong>{{ t('cinematic.skipRacePrelude') }}</strong>
+        <small class="race-prelude-pointer">{{ t('cinematic.skipKeys') }}</small>
+        <small class="race-prelude-touch">{{ t('cinematic.skipTap') }}</small>
+      </span>
+    </button>
     <button id="skip-finish-cinematic" type="button" hidden>{{ t('cinematic.showResults') }}</button>
     <RaceOverlay />
     <div id="error-message" class="error-message" role="alert" hidden></div>

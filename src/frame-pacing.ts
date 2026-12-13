@@ -151,6 +151,10 @@ export function startRace(race: Pick<StartingGrid, 'phase' | 'mode'>, waitingFor
   race.phase = race.mode === 'free' && !waitingForScenery ? 'racing' : 'countdown';
 }
 
+/** Keep each numeral visible even after a single very slow shader frame. */
+export const countdownFrameSeconds = (elapsed: number): number =>
+  Number.isFinite(elapsed) ? Math.max(0, Math.min(.25, elapsed)) : 0;
+
 /** Count down in elapsed seconds while the grid is stationary. Race physics start on the next tick. */
 export function advanceCountdown(race: StartingGrid, elapsed: number): void {
   if (skipsCountdown(race)) { race.phase = 'racing'; return; }

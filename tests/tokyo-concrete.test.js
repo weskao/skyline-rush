@@ -95,3 +95,47 @@ test('world-tour-scene.js hands the rack to its own module and lines the tunnels
   assert.match(scene, /buildShaderRack\(/);
   assert.match(scene, /tunnelKit\.line\(/);
 });
+
+test('detached Tokyo lining shares its derived materials while the texture owner is cached', () => {
+  const kit = createSceneryKit(), tunnels = createTunnelKit(kit);
+  const source = new THREE.MeshStandardMaterial(maps());
+  const base = new THREE.MeshStandardMaterial({ vertexColors: true });
+  tunnels.line(source);
+  const set = tunnels.lining, lining = set.material('#444b5f'), deck = set.deck(base);
+  let wallsFreed = 0, deckFreed = 0;
+  lining.addEventListener('dispose', () => wallsFreed++);
+  deck.addEventListener('dispose', () => deckFreed++);
+  tunnels.line(null);
+  assert.equal(tunnels.lining, null, 'detaching still selects the procedural material');
+  assert.deepEqual([wallsFreed, deckFreed], [0, 0], 'cached source still owns the derived materials');
+  tunnels.line(source);
+  assert.equal(tunnels.lining.material('#444b5f'), lining);
+  assert.equal(tunnels.lining.deck(base), deck);
+  base.dispose();
+  assert.equal(deckFreed, 1, 'the deck clone does not hold a released kit material');
+  tunnels.line(null);
+  source.dispose();
+  assert.deepEqual([wallsFreed, deckFreed], [1, 1], 'source eviction frees the retained lining once');
+  tunnels.dispose(); kit.dispose();
+});
+
+test('changing the concrete owner and shutting down release exactly one lining without owning its textures', () => {
+  const kit = createSceneryKit(), tunnels = createTunnelKit(kit);
+  const source = new THREE.MeshStandardMaterial(maps()), other = new THREE.MeshStandardMaterial(maps());
+  tunnels.line(source);
+  const old = tunnels.lining.material('#444b5f');
+  let oldReleased = 0, newReleased = 0, textureReleased = 0;
+  old.addEventListener('dispose', () => oldReleased++);
+  other.normalMap.addEventListener('dispose', () => textureReleased++);
+  tunnels.line(null);
+  tunnels.line(other);
+  const current = tunnels.lining.material('#444b5f');
+  assert.notEqual(current, old);
+  current.addEventListener('dispose', () => newReleased++);
+  source.dispose();
+  assert.equal(tunnels.lining.material('#444b5f'), current, 'the displaced owner cannot clear the current binding');
+  tunnels.dispose();
+  other.dispose();
+  assert.deepEqual([oldReleased, newReleased, textureReleased], [1, 1, 0]);
+  kit.dispose();
+});

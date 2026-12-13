@@ -77,7 +77,7 @@ test('Garage and Preview Studio keep equipped and previewed paint while switchin
   await page.locator('#garage-button').click();
   await useGarageRoadView(page);
   await expect(carButton(page, 'roadster')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#garage-screen [data-paint]')).toHaveCount(7);
+  await expect(page.locator('#garage-screen [data-paint]')).toHaveCount(Object.keys(PAINTS).length);
   await expect.poll(() => dressed(page)).toBe('roadster2');
   expect(requests).toEqual(['/models/cars/roadster2/roadster2-low.glb']);
   const roadsterAirflow = await airflowBounds(page);
@@ -89,7 +89,7 @@ test('Garage and Preview Studio keep equipped and previewed paint while switchin
   await expect.poll(() => dressed(page)).toBe('crimson-gt'); // the Roadster's own `model` state would pass modelReady before the GT starts
   await modelReady(page);
   expect(requests).toEqual(['/models/cars/roadster2/roadster2-low.glb', '/models/cars/crimson-gt/crimson-gt-low.glb']); // settled: the GT dressing was polled above
-  await expect(page.locator('#garage-screen [data-paint]')).toHaveCount(7);
+  await expect(page.locator('#garage-screen [data-paint]')).toHaveCount(Object.keys(PAINTS).length);
   await expect.poll(() => paintHex(page)).toEqual({ model: 'crimson-gt', glb: 'e6e9e7', proc: 'e6e9e7' });
   await expect(page.locator('[data-paint="pearl"]')).toHaveAttribute('data-state', 'equipped');
   await expect.poll(() => airflowBounds(page)).not.toEqual(roadsterAirflow);

@@ -7,7 +7,7 @@ import { TOKYO_MODEL } from '../src/model-manifest-tokyo.ts';
 import { createTokyoScenery } from '../src/tokyo-scenery.ts';
 import { clashDepth, footprintBoxes, placedSlabs } from '../src/tokyo-clash.ts';
 import { tokyoDetailBlocker, tokyoKitBlocks, tokyoLayout, tokyoRunOn } from '../src/tokyo-clearance.ts';
-import { TOKYO_ROADSIDE, tokyoRoadsideBlocks } from '../src/tokyo-roadside.ts';
+import { roadsideSlabs, TOKYO_ROADSIDE, tokyoRoadsideBlocks } from '../src/tokyo-roadside.ts';
 import { WORLD_THEMES, blocksLandmark, detailPlan } from '../src/world-tour-scene.js';
 import { PROP_REACH, blocksTokyoBranch, detailSetPlan, isSolidProp, propParts, sceneryPlan, tokyoPropSlabs, tokyoRunOnShifts }
   from '../src/world-tour-scenery.js';
@@ -99,8 +99,7 @@ test('no drawn Tokyo rail line runs through a building, a street block or a prop
     ...tokyoLayout().filter(item => !UNPLACED.has(item.piece)).map(item => ({ name: `${item.piece}@${item.at.toFixed(0)}`,
       slabs: placedSlabs(item, footprintBoxes(item.piece)) })),
     ...tokyoRoadsideBlocks(0, TOKYO_ROADSIDE.until + TOKYO_ROADSIDE.bay).map(b => ({ name: `street block@${b.at}/${b.side}`,
-      slabs: placedSlabs({ at: b.at, lateral: b.side * (b.near + b.far) / 2 },
-        [[-(b.far - b.near) / 2, 0, -b.length / 2, (b.far - b.near) / 2, b.floors * TOKYO_ROADSIDE.floor, b.length / 2]]) })),
+      slabs: roadsideSlabs(b) })),
   ];
   const blocker = tokyoDetailBlocker(landmarks);
   for (let chunk = 0; chunk < CHUNKS; chunk++) {

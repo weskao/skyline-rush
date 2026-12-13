@@ -1,4 +1,6 @@
-import { setTextIfChanged as setHudText, setHiddenIfChanged as setHudHidden, setAttributeIfChanged as setHudAttr, createAnimationGate, createAnimationBatch, setTransformIfChanged, createSpeedReadoutUpdater, createSpeedTickUpdater } from './hud-dom.ts';
+import { pendingDriftNitro } from './drive-rules.ts';
+import { fuelAfterNitro } from './ring-layout.ts';
+import { setDriftPreview, setTextIfChanged as setHudText, setHiddenIfChanged as setHudHidden, setAttributeIfChanged as setHudAttr, createAnimationGate, createAnimationBatch, setTransformIfChanged, createSpeedReadoutUpdater, createSpeedTickUpdater } from './hud-dom.ts';
 import { createFlightFxHud } from './flight-fx-hud.ts';
 import { createRaceNitroMeter } from './race-nitro-meter.ts';
 import { createCourseDistanceHud } from './race-course-progress.ts';
@@ -42,6 +44,7 @@ interface HudOptions extends ModePanelOptions {
   /** GO stays on screen until this time after the countdown ends. */
   getGoUntil(): number;
   waitingForScenery(): boolean;
+  isPreRaceFilm(): boolean;
   setFly(on: boolean): void;
   updatePadHint(phase: string, elapsed: number): void;
   motionOptions(duration: string): { duration: number; easing: string };
@@ -233,8 +236,9 @@ export function createRaceHud(options: HudOptions) {
   }
   function updateCountdown(now: number, race: HudRace, calm: boolean): void {
     const countdown = race.phase === 'countdown';
-    const loading = countdown && options.waitingForScenery();
-    setHudHidden(ui.countdown!, !(countdown || (race.phase === 'racing' && now < options.getGoUntil())));
+    const prelude = countdown && options.isPreRaceFilm();
+    const loading = countdown && (prelude || options.waitingForScenery());
+    setHudHidden(ui.countdown!, prelude || !(countdown || (race.phase === 'racing' && now < options.getGoUntil())));
     if (loading || ui.countdown!.hidden || calm) countdownMotion.cancel();
     const step = loading ? 'loading' : countdown ? String(Math.ceil(race.countdown)) : 'GO';
     if (ui.countdown!.dataset.step !== step) {
@@ -329,7 +333,10 @@ export function createRaceHud(options: HudOptions) {
     const tierCaption = sprintTierHud.update(race.phase === 'racing', nitroActive, car.boosting, car.nitroBurst, L);
     setHudText(ui['flight-state']!, race.modifier === 'no-flight' ? L['daily.flightDisabled.state']! : nitroActive && car.nitroBurst > 1 ? tierCaption! : car.thrusting && car.nitroTime > 0 ? L['hud.airDashNitro']! : airDash ? L['hud.airDash']! : nitroActive ? tierCaption! : car.trick && !car.trick.done ? L['hud.trick']! : car.inShortcut ? L['callout.shortcut']!
       : car.drift ? interpolate(L['callout.drift']!, { tier: L[driftTier(car.drift.time) ? `callout.drift.tier.${driftTier(car.drift.time)}` : 'hud.driftBuilding']! }) : car.miniBoost > 0 && !touchdown ? L['hud.miniBoost']! : state);
-    nitroMeter.update(now, race.phase, car.nitro, sprintReady.update(race.phase, car, nitroActive, !!input.boost, visual.enabled && !calm), tierCaption ?? '', calm, L);
+    const pending = race.phase === 'racing' ? pendingDriftNitro(car.drift) : 0;
+    const target = pending ? fuelAfterNitro(car.fuel, car.nitro, pending) : car.fuel;
+    setDriftPreview(ui['fuel-meter']!, car.fuel / 100, (target - car.fuel) / 100);
+    nitroMeter.update(now, race.phase, car.nitro, pending, sprintReady.update(race.phase, car, nitroActive, !!input.boost, visual.enabled && !calm), tierCaption ?? '', calm, L);
     updateCallout(race, impactAge, calm);
     document.body.classList.toggle('nitro-active', nitroActive);
     // Inside a shortcut only BOOST drains (3/s); plain flight there is free.

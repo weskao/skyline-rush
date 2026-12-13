@@ -1,6 +1,7 @@
 import { test, expect } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 import { QUALITY_STORAGE_KEY } from '../src/device-quality.ts';
+import { CURRENT_RELEASE, UPCOMING } from '../src/release-notes.ts';
 
 test.use({ startupSeen: false });
 test.beforeEach(async ({ page }) => {
@@ -229,10 +230,17 @@ for (const [locale, caption, enterLabel] of [
       expect(await box(home)).toEqual(startupBox);
       const actions = await page.locator('.intro-actions').boundingBox();
       expect(actions.x + actions.width).toBeLessThanOrEqual(startupBox.x);
-      // The unread release automatically opens on first entry. Close it before
-      // testing the same chip as a manual, touch-operated Home entry point.
       const dialog = page.locator('#whats-new-screen');
-      await expect(dialog).toBeVisible();
+      if (CURRENT_RELEASE?.version === UPCOMING) {
+        // Unreleased notes never auto-open or mark the released notes read.
+        await expect(dialog).toBeHidden();
+        await expect(home.locator('.release-tab-unread')).toBeVisible();
+        await home.tap();
+        await expect(dialog.getByRole('tab', { selected: true })).toHaveAttribute('data-version', UPCOMING);
+      } else {
+        await expect(dialog).toBeVisible();
+        await expect(dialog.getByRole('tab', { selected: true })).toHaveAttribute('data-version', version.slice(1));
+      }
       await dialog.locator('#release-close').tap();
       await expect(dialog).toBeHidden();
       await home.tap();

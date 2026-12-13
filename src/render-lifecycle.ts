@@ -3,6 +3,12 @@
 // racing and results always animate and always draw. Simulation, audio and HUD never depend on this.
 export const SETTLE_FRAMES = 90;
 
+/** Notify observers only when a frame reached the real renderer. */
+export function afterRendererSubmit(started: number, diagnostics: { submission(ms: number): void } | null | undefined, present: () => void): void {
+  diagnostics?.submission(performance.now() - started); // CPU submission is not a GPU load measurement.
+  present();
+}
+
 export interface DemandState { phase: string; covered: boolean; contextLost: boolean; pending?: boolean }
 
 export function createRenderDemand() {
