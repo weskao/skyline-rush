@@ -150,9 +150,18 @@ for (const { name, viewport } of [
       await openGarage(page);
       await openGarageSection(page, 'effects');
       const chips = page.locator('#garage-screen .garage-vfx-index button');
+      await expect(chips).toHaveCount(5);
       await chips.first().scrollIntoViewIfNeeded();
-      const tops = await chips.evaluateAll(list => list.map(el => Math.round(el.getBoundingClientRect().top)));
-      expect(new Set(tops).size).toBeLessThanOrEqual(2);
+      const boxes = await chips.evaluateAll(list => list.map(el => {
+        const { width, height, top } = el.getBoundingClientRect();
+        return { width, height, top: Math.round(top), overflow: el.scrollWidth - el.clientWidth };
+      }));
+      expect(new Set(boxes.map(box => box.top)).size).toBeLessThanOrEqual(2);
+      for (const box of boxes) {
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.overflow).toBeLessThanOrEqual(1);
+      }
     });
   });
 }

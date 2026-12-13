@@ -192,6 +192,10 @@ const statusText = (id: SkinId, locale: string) => {
 .garage-vfx-index button:focus-visible, .garage-vfx-category > h4:focus-visible {
   outline: 2px solid var(--motorsport-focus, #a4e6ff); outline-offset: 2px;
 }
+@media (max-height: 500px) and (orientation: landscape) {
+  .garage-vfx-index { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .garage-vfx-index button { flex-direction: column; gap: 2px; padding: 3px; }
+}
 @media (hover: hover) and (pointer: fine) {
   .garage-vfx-index button:hover { border-color: var(--garage-hover-edge); }
 }

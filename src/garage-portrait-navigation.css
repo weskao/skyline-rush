@@ -85,6 +85,20 @@
   }
 }
 
+@media (min-width: 390px) and (max-width: 430px) and (min-height: 780px) and (orientation: portrait) {
+  #garage-screen[data-page="studio"][data-garage-nav="dock"] .garage-layout[data-active-section="cars"] {
+    & .garage-section-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    & .garage-section-nav button {
+      grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 2px; font-size: 11px; line-height: 1;
+    }
+    & .garage-section-nav button > .garage-section-icon { inline-size: 20px; block-size: 20px; }
+    & #garage-cars-title { margin-block: 0 2px; }
+    & .garage-car-options { gap: 4px; }
+    & .garage-car-options > button[data-car] { padding-block: 3px; }
+    & .garage-car-options .garage-car-art { width: min(100%, 112px); height: 52px; }
+  }
+}
+
 /* Concept dock: each tab is an angled plate like the desktop showroom tabs.
    Only the painted face is cut; the 44px target and the focus ring stay whole. */
 @media (forced-colors: none) {
