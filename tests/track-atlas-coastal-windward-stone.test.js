@@ -44,3 +44,20 @@ test('finite windward inland rock has staggered facets in the existing bank pass
     banks.forEach(mesh=>mesh.geometry.dispose());kit.dispose();
   }
 });
+
+test('weathered inland slate breaks up layer seams with world-anchored staggered faulting',()=>{
+  const kit=createSceneryKit();
+  const [bank]=kit.terrain('coastal',28,false,true,null,true,true).children;
+  try {
+    const shader={uniforms:{},vertexShader:ShaderLib.standard.vertexShader,fragmentShader:ShaderLib.standard.fragmentShader};
+    bank.material.onBeforeCompile(shader);
+    const code=shader.fragmentShader;
+    assert.match(code,/coastalBeddingRow\s*=\s*floor\(coastalCoarseVein\)/);
+    assert.match(code,/coastalBeddingOffset\s*=\s*fract\(coastalBeddingRow/);
+    assert.match(code,/coastalCrossJoint\s*=\s*coastalJointLine\s*\+\s*coastalBeddingOffset/);
+    assert.match(code,/fwidth\(coastalJointLine\)/);
+    assert.match(code,/grain=[^;]+;[\s\S]*?bedding\*coastalBrokenLayer/);
+    assert.match(code,/float crossWidth=.*?[\s\S]*?if \(cliffPoint\.w < -\.035\)/);
+    assert.doesNotMatch(code,/texture\(|\bdiscard\s*;/);
+  } finally { bank.geometry.dispose(); kit.dispose(); }
+});

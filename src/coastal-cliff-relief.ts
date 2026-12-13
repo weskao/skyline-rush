@@ -110,7 +110,7 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
   let relief=materials.get(key);
   if(!relief){
     relief=cliff.material.clone();
-    relief.customProgramCacheKey = () => key+'-mineral-v2';
+    relief.customProgramCacheKey = () => key+'-mineral-v4';
     relief.onBeforeCompile = shader => {
       shader.vertexShader = 'attribute float coastalRelief; varying vec4 cliffPoint;\n' + shader.vertexShader.replace(
         '#include <begin_vertex>', '#include <begin_vertex>\ncliffPoint = vec4(position,coastalRelief);');
@@ -135,22 +135,36 @@ export function stylePackedCoastalTerrain(root: Group, materials: Map<string, Ma
           vec3 coastalExposedStone = mix(vec3(.105,.091,.073),vec3(.265,.211,.150),coastalIronWeathering);
           coastalExposedStone *= 1.-.42*cracks;
           diffuseColor.rgb = mix(diffuseColor.rgb, coastalExposedStone, clamp(facing*.73,0.,.84));
-          // Wider staggered joints read at chase distance. Narrow broken seams
-          // remain antialiased as the face recedes; the shoulder retains its turf.
-          float coastalCoarseVein=dot(cliffPoint.xyz,vec3(.129,.14,.177)) + .73*fold + .31*breakage;
+          // Broken slate bedding reads at chase distance without a regular grid.
+          float coastalStrataWarp=sin(dot(cliffPoint.xyz,vec3(.048,.19,-.087))+.62*fold);
+          float coastalCoarseVein=cliffPoint.y*.43+dot(cliffPoint.xz,vec2(.012,-.028))
+            +.29*coastalStrataWarp+.14*breakage;
+          float coastalBeddingRow=floor(coastalCoarseVein);
+          float coastalBeddingOffset=fract(coastalBeddingRow*.61803442);
+          float coastalJointLine=dot(cliffPoint.xz,vec2(.131,.194))+.07*cliffPoint.y+.31*fold+.28*breakage;
+          // Differentiate the continuous coordinate, never the stagger at a bedding edge.
           float coarseWidth=max(fwidth(coastalCoarseVein),.011);
-          float grain=1.-smoothstep(.22,.62,coarseWidth);
-          float coarseFace=fract(coastalCoarseVein);
-          float edge=min(coarseFace,1.-coarseFace);
-          float seam=(1.-smoothstep(.035,.07+coarseWidth*.5,edge))*grain;
-          float facet=smoothstep(.09,.81,coarseFace)*grain;
-          float salt=smoothstep(-.4,.86,.70*shelf+.39*breakage);
-          vec3 coastalStoneFace=mix(vec3(.068,.062,.052),vec3(.365,.316,.251),
-            clamp(.23+facet*.50+salt*.39+coastalIronWeathering*.15,0.,1.));
-          coastalStoneFace *= 1.-seam*(.31+.36*mineral);
-          float lichen=smoothstep(.61,.94,fold*.53+breakage*.47)*(1.-seam);
-          coastalStoneFace=mix(coastalStoneFace,vec3(.146,.151,.084),lichen*.56);
-          diffuseColor.rgb=mix(diffuseColor.rgb,coastalStoneFace,smoothstep(.035,.42,-cliffPoint.w)*.96);
+          float crossWidth=max(fwidth(coastalJointLine),.012);
+          if (cliffPoint.w < -.035) {
+            float coastalCrossJoint=coastalJointLine+coastalBeddingOffset;
+            float grain=1.-smoothstep(.18,.66,max(coarseWidth,crossWidth));
+            vec2 plate=fract(vec2(coastalCrossJoint,coastalCoarseVein));
+            vec2 boundary=min(plate,1.-plate);
+            float bedPhase=smoothstep(-.63,.43,.61*fold+.39*coastalStrataWarp);
+            float coastalBrokenLayer=(.19+.61*bedPhase);
+            float bedding=(1.-smoothstep(.019,.044+.61*coarseWidth,boundary.y));
+            float cell=floor(coastalCrossJoint)*.417+coastalBeddingRow*.731;
+            float coastalFacet=fract(cell*(.761+fract(cell*.113)));
+            float split=(1.-smoothstep(.016,.046+.48*crossWidth,boundary.x))
+              *smoothstep(.06,.23,boundary.y)*smoothstep(.16,.61,coastalFacet+.24*fold);
+            float lip=smoothstep(.06,.19,plate.y)*(1.-smoothstep(.31,.88,plate.y));
+            float tone=clamp(.38 + .30*(coastalFacet-.5)*grain + .18*lip*grain + .25*breakage + .16*mineral,0.,1.);
+            vec3 coastalStoneFace=mix(vec3(.084,.065,.050),vec3(.382,.297,.205),tone);
+            coastalStoneFace*=1.-max(bedding*coastalBrokenLayer*.40,split*.30)*grain;
+            float coastalLichen=smoothstep(.32,.76,.55*fold+.21*breakage+.38*mix(.5,coastalFacet,grain));
+            coastalStoneFace=mix(coastalStoneFace,vec3(.184,.157,.097),coastalLichen*.60);
+            diffuseColor.rgb=mix(diffuseColor.rgb,coastalStoneFace,smoothstep(.035,.42,-cliffPoint.w)*.96);
+          }
 
         `)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
