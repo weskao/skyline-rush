@@ -23,7 +23,7 @@ export function createGarageStudioBackdrop(scene: Scene, stageMeshes: readonly M
     }
     if (!applied || !plate || !(aspect > 0) || aspect === lastAspect) return;
     lastAspect = aspect;
-    const ratio = plate.image.width / plate.image.height;
+    const ratio = plate.width / plate.height;
     const x = Math.min(1, aspect / ratio), y = Math.min(1, ratio / aspect);
     plate.repeat.set(x, y);
     plate.offset.set((1 - x) / 2, (1 - y) / 2);
