@@ -16,15 +16,16 @@ Open the **local URL** Vite prints (normally http://127.0.0.1:5173).
 
 This special development-server configuration substitutes `src/access/dev-unlocked.ts`
 for `src/access/production.ts` at Vite module resolution / transformation time.
-The local preview makes every race-ready track and every car, paint and effect in
-`CARS`, `PAINTS` and `GARAGE_SKINS` available for testing. New catalog entries use the
-same rules automatically. In the Garage, select a car directly or equip a paint or effect.
-In the Demo Store, select any cosmetic and choose **Equip for testing**. The same effect
-is applied to the car without redeeming it or changing demo balances or inventory.
+The local preview makes every race-ready track and every car, paint, effect and wheel rim
+in `CARS`, `PAINTS`, `GARAGE_SKINS` and `WHEEL_RIMS` available for testing. New catalog
+entries use the same rules automatically. In the Garage, select a car or equip a paint
+or effect. In the Demo Store, select an effect and choose **Equip for testing**. In either
+the Garage's Wheel Rim Studio or the Demo Store's wheel collection, select a rim and
+choose **Apply to this car**. These actions leave demo balances and inventory unchanged.
 
-Test car, paint and effect selections live in memory for the current page. They apply to
-the Garage, Home and race, then reset on reload. The unlocked server also keeps its demo
-checkpoint in memory, separate from the normal device save.
+Test car, paint, effect and per-car rim selections live in memory for the current page.
+They apply to the Garage, Home and race, then reset on reload. The unlocked server also
+keeps its demo checkpoint in memory, separate from the device and cloud saves.
 
 **Coming Soon / readiness gate:** A teaser image, animated 3D home scene or even a
 registered race runtime is not proof that the full course is playable. Any ID in

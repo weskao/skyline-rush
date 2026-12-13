@@ -7993,3 +7993,11 @@ Original graphite/cyan GT concept: select an independent car in Garage, preserve
 - [x] LOCAL-NODE: 81 focused tests passed. TypeScript, Vue and JavaScript checks, the production build and the production bundle guard passed.
 - [x] LOCAL-CHROME: opening replay, saved pre-race skip, portrait and landscape energy meters, and Tokyo train audio passed on the refreshed merge preview. Reviewed the live portrait BOOST and landscape NITRO frames.
 - [ ] Full `make verify`, GitHub `quality-gate`, and physical-device checks.
+
+## 本機解鎖試玩的車庫與商城
+
+- [x] RED `node --test tests/access-build.test.js`。解鎖模式零金幣套用第一款輪框時回傳 `ineligible`，標準模式維持同一購買限制。
+- [x] GREEN 43 項聚焦 Node 測試通過，涵蓋五款輪框、分車設定、餘額與庫存隔離、正常購買、四台車的 High／Low 裝配與模組大小。TypeScript、Vue、JavaScript 型別檢查，以及 `coming-soon` 與公開試玩正式建置的產物檢查皆通過。
+- [x] 標準與解鎖 Vite 設定使用不同依賴快取。新增設定檢查，避免兩種伺服器互相使預先最佳化的依賴失效。
+- [x] Chrome 觸控橫向 844×390。車庫直接套用首款輪框、商城直接套用其餘四款，餘額與裝備存檔維持原狀。Coastal Horizon 比賽顯示最後選擇的輪框，重載後恢復原廠。商城和比賽截圖存於 `.artifacts/garage-unlocked-rims/`。
+- [ ] 完整 `make verify`、實體手機與推送提交的 GitHub `quality-gate`。

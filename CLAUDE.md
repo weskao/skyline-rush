@@ -62,6 +62,17 @@ exactly. Topics whose work often starts before a scoped file is open:
 Player copy (What's New, locales, store text, captions) names a track exactly as `TRACK_NAMES` in
 `src/i18n.ts` does, in en and zh-TW; never a paraphrase or a second table. Renaming a track changes that table.
 
+## Shared Garage and Store playtest access
+
+`make dev-unlocked`, `make test-unlocked`, `make phone-unlocked` and `make dev-feature`
+make every implemented Garage and Store item directly usable for local playtesting.
+This applies to current and future cars, paints, wheel rims, VFX and other equippable
+items from their shared catalogs. Expose preview and equip wherever the item appears,
+without purchases, currency, progression or ownership prerequisites. Equipped choices
+carry into the car's normal Garage, Home and race rendering. Keep them in page memory,
+with per-car selections where applicable. Normal dev and release builds use standard
+eligibility and saves. Follow `.claude/rules/unlock-separation.md` for build isolation.
+
 ## Shared Garage paint artwork (all cars and finishes)
 
 Garage and inspection / Studio mode must use one model-independent paint-card visual

@@ -43,6 +43,7 @@ export function createWave3LocalDemo(options: {
   now?: () => number;
   initialScope?: DemoOperationScope;
   applyEquipment?: (itemId: string, accountId: string) => boolean;
+  playtestRims?: boolean;
 } = {}) {
   const now = options.now ?? Date.now;
   const listeners = new Set<(value: ExperienceSnapshot) => void>();
@@ -51,6 +52,7 @@ export function createWave3LocalDemo(options: {
   let equippedWheelRims: WheelRimPreferences = {};
   let coins = 0, diamonds = 0, firstFinishes = new Set<string>();
   let seenEvents = new Set<string>(), settled = new Set<string>(), redeemed = new Set<string>();
+  const canEquipRim = (id: string) => options.playtestRims || redeemed.has(id);
   let missionTime = now();
   let period = createMissionPeriodState(accountId, missionTime);
   let generation = options.initialScope?.generation ?? 'legacy';
@@ -181,7 +183,7 @@ export function createWave3LocalDemo(options: {
       firstFinishes = new Set(incoming.demoEconomy?.firstFinishes);
       redeemed = new Set(incoming.demoInventory);
       equippedPreview = incoming.equippedPreview && !wheelRim(incoming.equippedPreview) ? incoming.equippedPreview : null;
-      equippedWheelRims = normalizeRimPreferences(incoming.equippedWheelRims, incoming.demoInventory);
+      equippedWheelRims = normalizeRimPreferences(incoming.equippedWheelRims, canEquipRim);
       seenEvents = new Set(value.seenEvents);
       settled = new Set(value.settledCompletions);
       missions = { ...blankMissions(), ...Object.fromEntries(Object.entries(incoming.missions)
@@ -282,7 +284,7 @@ export function createWave3LocalDemo(options: {
       if (expectedScope && !sameDemoScope(expectedScope, scope())) return result('expired');
       const style = wheelRim(rim);
       if (!isCar(car) || (rim !== 'factory' && !style)) return result('invalid');
-      if (style && !redeemed.has(style.id)) return result('ineligible');
+      if (style && !canEquipRim(style.id)) return result('ineligible');
       if ((equippedWheelRims[car] ?? 'factory') === rim) return result('duplicate');
       const next = { ...equippedWheelRims };
       if (style) next[car] = style.id; else delete next[car];

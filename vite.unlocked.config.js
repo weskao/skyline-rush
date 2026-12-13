@@ -11,6 +11,7 @@ export default defineConfig(({ command, mode, isPreview }) => {
   }
   const garageRelease = selectGarageReleaseBuild(mode, 'trial', '0');
   return mergeConfig(createViteConfig(mode, garageRelease), {
+    cacheDir: 'node_modules/.vite-unlocked',
     resolve: {
       alias: {
         '@progression-access': fileURLToPath(new URL('./src/access/dev-unlocked.ts', import.meta.url)),

@@ -12,6 +12,7 @@ import { availableTracks as prodTracks, availablePaints as prodPaints } from '..
 import { RACE_TRACKS } from '../src/game.js';
 import { PAINTS } from '../src/appearance.ts';
 import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
+import { WHEEL_RIMS } from '../src/wheel-rim-catalog.ts';
 
 test('local-only build exposes every track and paint without writing storage', () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
@@ -37,6 +38,7 @@ test('normal Vite config resolves the production access module, unlocked config 
   assert.throws(() => unlockedConfig({ command: 'build', mode: 'production' }), /development-server only/);
   const cfg = unlockedConfig({ command: 'serve', mode: 'development' });
   assert.match(cfg.resolve.alias['@progression-access'], /access\/dev-unlocked\.ts$/);
+  assert.notEqual(cfg.cacheDir, standardConfig.cacheDir, 'the two configs must not invalidate each other’s optimized dependencies');
 });
 
 test('unlocked Vite only serves the full local catalog, even in production mode', () => {
@@ -79,7 +81,20 @@ for (const unlocked of [false, true]) {
       const checkpoint = 'skyline-rush-wave3-demo:v1:guest';
       await wave3DemoExperience.resetDemo();
       assert.equal(reads.includes(checkpoint), !unlocked, 'the unlocked Store does not reuse the normal demo save');
+      const before = wave3DemoExperience.getSnapshot();
+      for (const { id } of WHEEL_RIMS) {
+        const result = await wave3DemoExperience.equipWheelRim('roadster', id);
+        assert.equal(result.status, unlocked ? 'completed' : 'ineligible', id);
+        assert.equal(result.snapshot.equippedWheelRims?.roadster, unlocked ? id : undefined);
+        assert.deepEqual(result.snapshot.demoInventory, before.demoInventory);
+        assert.deepEqual(result.snapshot.demoEconomy, before.demoEconomy);
+      }
       if (unlocked) {
+        const last = WHEEL_RIMS.at(-1).id;
+        assert.equal((await wave3DemoExperience.equipWheelRim('cyan-widebody-gt', WHEEL_RIMS[0].id)).status, 'completed');
+        assert.equal(wave3DemoExperience.getSnapshot().equippedWheelRims.roadster, last);
+        assert.equal((await wave3DemoExperience.equipWheelRim('roadster', 'factory')).status, 'completed');
+        assert.equal(wave3DemoExperience.getSnapshot().equippedWheelRims.roadster, undefined);
         assert.equal(saved.has(checkpoint), false);
         for (const id of Object.keys(PAINTS)) {
           cars.saveCarPaint('roadster', id, storage);
