@@ -66,7 +66,21 @@ const FINISH_FOOTINGS = [
 const NEAR_BEND_FOOTINGS = [
   [3330,-35,3.098,18], [3671,-37,2.872,20], [3736,38,5.133,21],
 ] as const;
-export const AURORA_FIR_COMPANIONS = [...GROVE_FOOTINGS,...LAKESHORE_FOOTINGS,...FINISH_FOOTINGS,...NEAR_BEND_FOOTINGS].map(([station,lane,foot,height]) => ({
+// Seated in the existing high snow shelves and their lower approaches, not in the sky floor.
+const LATE_SADDLE_FOOTINGS = [
+  [7328,39,5.818,20],
+  [7445,-39,3.457,18],
+  [7484,-48,5.298,15],
+  [7627,84,23.246,24],
+  [7718,-76,9.308,24],
+  [7731,-39,5.052,17],
+  [7770,-48,2.718,14],
+  [7809,39,9.167,18],
+  [7874,48,2.616,20],
+  [7913,-39,4.155,17],
+  [8043,76,24.603,20],
+] as const;
+export const AURORA_FIR_COMPANIONS = [...GROVE_FOOTINGS,...LAKESHORE_FOOTINGS,...FINISH_FOOTINGS,...NEAR_BEND_FOOTINGS,...LATE_SADDLE_FOOTINGS].map(([station,lane,foot,height]) => ({
   station,lane,seat:foot+.96,height,radius:height*.21,trunkHeight:Math.max(4.4,height*.26),trunkWidth:.95+height*.047,
 }));
 export type AuroraFirCompanion = typeof AURORA_FIR_COMPANIONS[number];

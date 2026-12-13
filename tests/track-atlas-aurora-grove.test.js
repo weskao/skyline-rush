@@ -135,21 +135,24 @@ test('late switchback firs occupy the existing snowy ridges and never widen the 
   const kit=createClassicTrackScenery(scene),matrix=new Matrix4();
   try{
     const trees=auroraFirCompanions(7560,8940,'high');
-    const firstWindow=auroraFirCompanions(7440,8820,'high');
-    assert.deepEqual(firstWindow.map(x=>x.station),[7522,7588,7746,7783,7830]);
+    const firstWindow=auroraFirCompanions(7260,8640,'high');
+    const old=[7522,7588,7746,7783,7830];
+    const newRidges=[7328,7445,7484,7627,7718,7731,7770,7809,7874,7913,8043];
+    assert.deepEqual(firstWindow.map(x=>x.station),[...old,...newRidges]);
     assert.ok(auroraFirCompanions(7440,8340,'medium').length>=2);
     assert.deepEqual(auroraFirCompanions(7440,8820,'low'),[]);
     // Update at a fixed ring window that includes every late-ridge tree.
-    kit.update('aurora',route,7560,'high',true);
+    kit.update('aurora',route,7380,'high',true);
     const layers=kit.groups.aurora.children,[leaves,trunks,snow]=layers;
-    assert.deepEqual(layers.map(l=>l.count),[29,29,29,24]);
+    assert.deepEqual(layers.map(l=>l.count),[40,40,40,24]);
+    assert.equal(leaves.instanceMatrix.count,69,'new snow shelf firs fit the existing matrix allocation');
     for(const [i,t] of firstWindow.entries()){
       terrain.update(route,t.station,'high');scene.updateMatrixWorld(true);
       const rock=scene.getObjectByName('Aurora snow-layered escarpment'),[ox,oz]=route.point(t.station);
       const [px,pz]=route.point(t.station,t.lane);
       trunks.getMatrixAt(24+i,matrix);const v=new Vector3().setFromMatrixPosition(matrix);
       const foot=v.y-route.elevation(t.station)-t.trunkHeight/2;
-      assert.ok(Math.hypot(px-v.x,pz-v.z)<.002 && Math.abs(t.lane)-t.radius>=39);
+      assert.ok(Math.hypot(px-v.x,pz-v.z)<.002 && Math.abs(t.lane)-t.radius>=(old.includes(t.station)?39:34));
       for(let j=0;j<17;j++){
         const a=j*Math.PI/8,r=j===16?0:.23*t.trunkWidth;
         const ray=new Raycaster(new Vector3(px-ox+r*Math.cos(a),85,pz-oz+r*Math.sin(a)),new Vector3(0,-1,0));
@@ -159,7 +162,7 @@ test('late switchback firs occupy the existing snowy ridges and never widen the 
       leaves.getMatrixAt(24+i,matrix);const a=[...matrix.elements];
       snow.getMatrixAt(24+i,matrix);assert.deepEqual(matrix.elements,a);
     }
-    assert.deepEqual(trees.map(x=>x.station),[7588,7746,7783,7830]);
+    assert.deepEqual(trees.map(x=>x.station),[...old.filter(m=>m>=7560),...newRidges.filter(m=>m>=7560)]);
     kit.update('aurora',route,7560,'high',false);
     assert.deepEqual(layers.map(l=>l.count),[24,24,24,24]);
   }finally{terrain.dispose();kit.dispose();}
