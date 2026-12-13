@@ -11,6 +11,7 @@
   --garage-select-face: linear-gradient(155deg, #244a58, #152c40);
   --garage-select-ink: #e3faff;
   --garage-select-rail: inset 0 -3px var(--garage-select-edge);
+  --garage-select-glow: 0 0 0 1px #6de6f466, 0 0 14px #6de6f44d;
   --garage-state-neutral-ink: #c9dae8;
   --garage-state-neutral-edge: #7e98ad;
   --garage-state-neutral-face: #142431;

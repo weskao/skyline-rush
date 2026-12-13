@@ -24,7 +24,7 @@
   #garage-screen .garage-section-nav button[aria-pressed="true"],
   #garage-screen .garage-layout[data-demo-store] .garage-section-nav button[aria-pressed="true"] {
     background: var(--garage-select-face); color: var(--garage-select-ink); border-color: var(--garage-select-edge);
-    box-shadow: var(--garage-select-rail);
+    box-shadow: var(--garage-select-rail), var(--garage-select-glow);
   }
   #garage-screen .garage-collection :is(.paint-options button, .garage-vfx-category .garage-skin-card) {
     --garage-card-surface: radial-gradient(ellipse at 50% 19%, hsl(var(--card-hue, 195) 60% 36% / .15), transparent 74%), var(--motorsport-surface);

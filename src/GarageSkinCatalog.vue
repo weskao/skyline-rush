@@ -304,11 +304,10 @@ const statusText = (id: SkinId, locale: string) => {
 .garage-skin-action svg { width: 13px; height: 13px; margin-right: 3px; vertical-align: -2px; }
 /* Locked art sits back until the player previews it. */
 .garage-skin-card[data-state="locked"][data-preview-active="false"] :deep(.garage-vfx-art) { filter: saturate(.3) brightness(.72); }
-/* The category colour stays local to the active card. */
+/* The previewed card takes the shared cyan selection frame; its category hue stays in the art and pill. */
 #garage-vfx-catalog .garage-vfx-category li.garage-skin-card[data-preview-active="true"] {
-  border-color: hsl(var(--card-hue) 94% 77%);
-  box-shadow: inset 0 -3px hsl(var(--card-hue) 65% 60% / .78),
-    inset 0 0 24px hsl(var(--card-hue) 73% 48% / .13), 0 5px 15px #0006;
+  border-color: var(--garage-select-edge);
+  box-shadow: var(--garage-select-rail), var(--garage-select-glow);
 }
 .garage-skin-card[data-preview-only="true"] .garage-skin-action:enabled {
   background: linear-gradient(128deg, hsl(var(--card-hue) 70% 34%), hsl(var(--card-hue) 48% 21%));

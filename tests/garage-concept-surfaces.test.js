@@ -58,3 +58,22 @@ test('the Missions board uses the concept surfaces, a cyan progress fill and the
   assert.match(board, /\.garage-mission-heading h3::before\s*\{[^}]*background:\s*var\(--garage-action\)/);
   assert.match(board, /<style src="\.\/garage-design-tokens\.css"><\/style>/);
 });
+
+test('every selected tab, chip and rim option glows cyan like the concept boards', async () => {
+  const { readdirSync } = await import('node:fs');
+  assert.equal(declared('--garage-select-glow'), '0 0 0 1px #6de6f466, 0 0 14px #6de6f44d');
+  const files = readdirSync(new URL('../src/', import.meta.url)).filter(name => /\.(css|vue)$/.test(name));
+  let uses = 0;
+  for (const file of files) for (const [shadow] of source(file).matchAll(/box-shadow:[^;}]*var\(--garage-select-rail\)[^;}]*/g)) {
+    uses += 1;
+    assert.match(shadow, /var\(--garage-select-glow\)/, `${file}: ${shadow}`);
+  }
+  assert.ok(uses >= 10, `found ${uses} selection rails`);
+});
+
+test('the effect card being previewed uses the cyan selection frame, not its category hue', () => {
+  const rule = source('GarageSkinCatalog.vue').match(/li\.garage-skin-card\[data-preview-active="true"\]\s*\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(rule, /border-color:\s*var\(--garage-select-edge\)/);
+  assert.match(rule, /box-shadow:\s*var\(--garage-select-rail\), var\(--garage-select-glow\)/);
+  assert.doesNotMatch(rule, /card-hue/);
+});

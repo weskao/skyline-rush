@@ -140,7 +140,7 @@
   background: var(--garage-select-face);
   border-color: var(--garage-select-edge);
   color: var(--garage-select-ink);
-  box-shadow: var(--garage-select-rail);
+  box-shadow: var(--garage-select-rail), var(--garage-select-glow);
 }
 
 #garage-screen .garage-claim-count { display: block; color: #ffe298; line-height: 1.15; }
@@ -197,7 +197,7 @@
   color: var(--garage-select-ink);
   border-color: var(--garage-select-edge);
   background: var(--garage-select-face);
-  box-shadow: var(--garage-select-rail);
+  box-shadow: var(--garage-select-rail), var(--garage-select-glow);
 }
 @media (max-width: 979px) and (max-height: 500px) and (orientation: landscape) {
   #garage-screen .garage-layout[data-demo-store] {
@@ -432,7 +432,7 @@ body[data-fold-axis="horizontal"] #garage-screen .garage-layout[data-demo-catalo
     background: var(--garage-select-face);
     border-color: var(--garage-select-edge);
     color: var(--garage-select-ink);
-    box-shadow: var(--garage-select-rail);
+    box-shadow: var(--garage-select-rail), var(--garage-select-glow);
   }
   #garage-screen .garage-paint-actions .controls-reset:not(:disabled) {
     border-color: #ffbd89;

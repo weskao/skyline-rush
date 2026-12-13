@@ -46,7 +46,7 @@ button { box-sizing: border-box; min-height: 44px; color: inherit; cursor: point
 .demo-filters button { border-radius: 3px 10px 3px 10px; min-width: 0; padding-inline: 5px; font: inherit; font-size: 12px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .demo-filters button[aria-pressed="true"] {
   border-color: var(--garage-select-edge); background: var(--garage-select-face); color: var(--garage-select-ink);
-  box-shadow: var(--garage-select-rail); }
+  box-shadow: var(--garage-select-rail), var(--garage-select-glow); }
 .demo-actions button:not(.store-action-button):not(:disabled):active { border-color: var(--shop-cyan); background: #1c3d4d; }
 button:focus-visible { outline: 3px solid #8af4ff; outline-offset: 2px; }
 button:not(.store-action-button):disabled { cursor: not-allowed; opacity: .55; }

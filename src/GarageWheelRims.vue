@@ -217,7 +217,7 @@ const art = (file: string) => `${import.meta.env.BASE_URL}feature-assets/wheel-r
   min-width: 0; font-size: 11px; overflow-wrap: anywhere; text-align: center;
   background: radial-gradient(ellipse at 48% 29%, #344859, transparent 60%), linear-gradient(#172735, #101d2a);
 }
-.rim-options button[aria-pressed="true"] { border-color: var(--garage-select-edge); background: var(--garage-select-face); box-shadow: var(--garage-select-rail); }
+.rim-options button[aria-pressed="true"] { border-color: var(--garage-select-edge); background: var(--garage-select-face); box-shadow: var(--garage-select-rail), var(--garage-select-glow); }
 .rim-card-name { font-weight: 700; line-height: 1.25; }
 .rim-card-art { display: grid; place-items: center; width: 100%; }
 .rim-options button > small { color: #b6d8e3; }
