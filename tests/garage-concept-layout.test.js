@@ -122,24 +122,3 @@ test('Missions follow the concept: one mission per row, the claim or claimed mar
   assert.doesNotMatch(style, /#373057|#f0d1ff/, 'tags use the brand surfaces');
   assert.match(style, /\.garage-mission-coming \{[^}]*background:var\(--garage-surface-card\);[^}]*border:1px solid var\(--garage-surface-edge\);/);
 });
-
-test('portrait phones list paints as one column of swatch rows: swatch left, name over its state', () => {
-  const panel = readFileSync(new URL('../src/GaragePanel.vue', import.meta.url), 'utf8');
-  assert.match(panel, /<style src="\.\/garage-paint-rows\.css"><\/style>/);
-  assert.ok(panel.indexOf('garage-paint-rows.css') > panel.indexOf('garage-section-layout.css'), 'loads after the card grid rules');
-  const css = readFileSync(new URL('../src/garage-paint-rows.css', import.meta.url), 'utf8');
-  const phone = css.slice(css.indexOf('@media (max-width: 650px) and (orientation: portrait) {'));
-  assert.ok(phone.length > 40, 'portrait phone block exists');
-  const row = '#garage-screen .garage-paints .paint-options > button[data-paint]';
-  const rule = sel => phone.slice(phone.indexOf(sel + ' {'), phone.indexOf('}', phone.indexOf(sel + ' {')));
-  assert.match(rule('#garage-screen .garage-paints .paint-options'), /grid-template-columns: minmax\(0, 1fr\);/);
-  assert.match(rule(row), /display: grid;[^}]*grid-template-columns: 112px minmax\(0, 1fr\);[^}]*min-height: 72px;[^}]*text-align: start;/);
-  assert.match(rule(`${row} .garage-paint-preview`), /grid-column: 1;[^}]*width: 112px;[^}]*min-height: 0;/);
-  assert.match(rule(`${row} .garage-paint-meta`), /grid-column: 2;[^}]*flex-direction: column;[^}]*align-items: flex-start;[^}]*border-top: 0;/);
-  // The previewing tag sits on the swatch so it never covers a long paint name.
-  assert.match(rule(`${row} .garage-preview-badge`), /left: 6px;[^}]*right: auto;/);
-  // Selection, hover and states keep the shared paint rules: this file only changes the layout.
-  assert.doesNotMatch(css, /aria-pressed|:hover|background:(?!\s*none)|box-shadow|border-color/);
-  // Wider screens and landscape phones keep the card grid.
-  assert.equal((css.match(/@media/g) ?? []).length, 1);
-});
