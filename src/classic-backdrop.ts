@@ -1,3 +1,4 @@
+import { alpineDeepValleyFloorDrop } from './alpine-descent-valley.ts';
 import { auroraLakeSnowmassStrength, createAuroraFarRidge } from './aurora-far-ridge.ts';
 import { COASTAL_LOW_CLOUD_GLSL, coastalMarineCloudDetail } from './coastal-marine-clouds.ts';
 import { CANYON_MESA_FOG_BEDDING, canyonDistantMesas, createCanyonFarMesa, useCanyonDistantMesa } from './canyon-far-mesas.ts';
@@ -32,11 +33,12 @@ export function useAlpineDistantValley(id: string, preset: string, endless: bool
 // Measured road windows; the two middle stops bound the steady-depth section.
 const ALPINE_DOWNSLOPE_FLOORS = [
   [5915,6000,6150,6230,5], [6500,6615,6850,6940,13],
-  [7070,7180,7450,7570,13], [7780,7870,8070,8200,9], [8460,8560,8790,8900,16],
+  [7070,7180,7450,7570,13], [7780,7870,8070,8200,9],
 ] as const;
 /** Keep the shared fallback below the true bank inside the measured downhill windows. */
 function alpineChuteFloorDrop(id: string, preset: string, endless: boolean, quality: string, distance: number) {
   if (!useAlpineDistantValley(id,preset,endless,quality) || !Number.isFinite(distance)) return 0;
+  if(distance>8430)return alpineDeepValleyFloorDrop(distance);
   for (const [from,settle,leave,to,depth] of ALPINE_DOWNSLOPE_FLOORS) {
     if (distance > from && distance < to)
       return depth * THREE.MathUtils.smoothstep(distance,from,settle) * (1-THREE.MathUtils.smoothstep(distance,leave,to));

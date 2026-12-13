@@ -42,3 +42,11 @@ export function appendAlpineDescentValley(positions:number[],indices:number[],co
     }
   }
 }
+
+/** Drop the visual fallback below the real, editable valley; leave road and terrain untouched. */
+export function alpineDeepValleyFloorDrop(distance:number){
+  const s=MathUtils.smoothstep;
+  const edge=s(distance,8430,8560)*(1-s(distance,10000,10200));
+  const farDepth=27*(1-.42*s(distance,9160,9850))+55*(1-s(distance,8700,9100));
+  return edge*farDepth;
+}
