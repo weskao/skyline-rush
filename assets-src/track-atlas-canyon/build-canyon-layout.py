@@ -102,5 +102,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("05 · Final mesa strata", "canyon-runtime-mesa-sweep.blend"),
         ("06 · Right-hand finish shelf", "canyon-runtime-finish-shelf.blend"),
         ("07 · Outer sandstone skyline", "canyon-runtime-escarpment.blend"),
+        ("08 · Bridge landing shelves", "canyon-runtime-landing-apron.blend"),
     ],
 })

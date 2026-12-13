@@ -1,5 +1,6 @@
 import { playerCarAssetQuality } from './player-car-appearance.ts';
 import { inspectLandmarks } from './world-landmark-inspection.js';
+import { inspectShowcase } from './world-showcase-inspection.js';
 import { createHomeShowroom } from './home-showroom.js';
 import { createTaipeiDusk } from './taipei-boulevard-dusk.ts';
 import { createClassicCliffs } from './classic-cliffs.ts';
@@ -12,8 +13,8 @@ import { createRoomEnvironment } from './room-environment.ts';
 import { createWeatherPoints, centerWeatherOn } from './weather-points.ts';
 import { createSectionSignMaterials } from './section-sign-materials.ts';
 import { createCoastLook } from './coast-look.ts';
-import { tokyoSunny, tourLight, updateWorldTourLamps } from './world-tour-lighting.ts';
-import { applyTrackLighting, configureBloom, configureCanyonAtlasKeyDirection, configureStormlineAtlasKey, configureRaceFilmBloom, configureStudioBloom, upcomingRaceLighting, upcomingRaceBloom, UPCOMING_BLOOM_THRESHOLD, UPCOMING_HOME_BLOOM } from './upcoming-lighting.ts'; import { configureRaceLookBloom, createTrackDetailLook } from './track-detail-look.ts'; import { createTrackAtlasScene } from './track-atlas-scene.ts';
+import { createTourBoreLighting, tokyoSunny, updateWorldTourLamps } from './world-tour-lighting.ts';
+import { applyTrackLighting, configureBloom, configureCanyonAtlasKeyDirection, configureStormlineAtlasKey, configureRaceFilmBloom, configureStudioBloom, upcomingRaceLighting, UPCOMING_BLOOM_THRESHOLD, UPCOMING_HOME_BLOOM } from './upcoming-lighting.ts'; import { configureRaceLookBloom, createTrackDetailLook } from './track-detail-look.ts'; import { createTrackAtlasScene } from './track-atlas-scene.ts';
 import { createClassicBackdrop } from './classic-backdrop.ts';
 import { classicBridgeTowersVisible, createBridgeTowers, updateBridgeTowers } from './bridge-towers.ts';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -29,6 +30,7 @@ import { createAeroVFX } from './aero-vfx.js';
 import { vfxSettings, createSprintVfx, sprintBloomBoost, sprintFovOffset } from './vfx-settings.ts';
 import { raceCameraView, rigBack, rigLook, rigHeight, rigFov, rigShake, rigKick, rigRumble, rigJolt, rumbleFloor, stepCameraSwing, frameChaseSightline, frameGraphChaseVisibility, preserveGraphChaseRadius, inPortraitShortcutLanding } from './race-camera.ts';
 import { observeRenderSize, renderPixelRatioForQuality, renderSamples } from './render-resolution.ts';
+import { createOpeningTokyoRoadLights } from './opening-tokyo-road-lights.ts';
 import { warmupShaders } from './shader-warmup.ts'; import { createGaragePaintWarmup } from './garage-paint-warmup.ts';
 import { createRenderer } from './webgl-renderer.ts';
 import { createWorldFrameReadiness, createWorldFrameDraw, worldCinematicLayout, noGarageCinematicView, createHomeArrivalEffects, createHomeArrivalLayers } from './world-frame-readiness.ts';
@@ -49,7 +51,7 @@ import { FROSTBITE_ID, FROSTBITE_SPAN, frostbiteObjectSpan } from './courses/fro
 import { CIRCUIT_ID, physicalGap } from './circuit-track.ts';
 import { instances, material, block, CAR_STYLES, makeCar, stepWing } from './car-model.js';
 import { createTrafficFleet } from './traffic-fleet.ts';
-import { installCosmicShortcutPylonPaint, updateFallbackShortcutPylons } from './shortcut-pylon-render.ts';
+import { installShortcutPylonPaint, updateFallbackShortcutPylons } from './shortcut-pylon-render.ts';
 import { createCoastScenery } from './coast-visuals.ts';
 import { createWorldCoastAssets } from './coast-assets.ts';
 import { nearestLandmark } from './landmark-bounds.ts';
@@ -68,7 +70,7 @@ import { createRoadRecoveryView, poseRoadRecovery, frameRoadRecovery } from './r
 import { poseFor, smoothDriftYaw, squatPitch, rearAxleLift, renderTraffic } from './vehicle-render-motion.js';
 import { tokyoDriverFrame } from './tokyo-shortcuts.ts';
 import { trackPoint as finitePoint, trackFrame as finiteFrame, trackLocalPosition as finitePosition, lookAheadDistance, trackRunoutFrame } from './track-paths.ts'; import { roadLift, roadLookAhead } from './road-look-ahead.ts';
-import { HERO_PREVIEWS,SHOWCASE_BACKS,previewDistance,previewPlayer,previewRival,showcaseCameraPose } from './track-preview.ts';
+import { HERO_PREVIEWS,SHOWCASE_BACKS,previewDistance,previewRival,previewTrackPlayer,showcaseCameraPose } from './track-preview.ts';
 import { createHomeShowcaseCamera } from './home-showcase-camera.ts'; import { createHomeFraming } from './home-framing.ts';
 import { sectionSignKey } from './section-signs.ts';
 import { createWorldTourScene, usesUnifiedCoastalSea } from './world-tour-scene.js';
@@ -123,9 +125,9 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const ambient = new THREE.HemisphereLight('#90bcff', '#15273f', 1.7), detailLook = createTrackDetailLook(ambient);
   scene.add(ambient);
   const sunlight = new THREE.DirectionalLight('#ffb88a', 2.3);
-  const tunnelLights = [-1,1].map(()=>new THREE.PointLight('#b5a27b',0,35,2));
-  tunnelLights.forEach(light=>{light.visible=false;scene.add(light);});
+  const updateTourBore = createTourBoreLighting(scene, ambient, sunlight, TOUR_IDS, trackLocalPosition);
   const roadsideLamps=[-1,1].map(()=>new THREE.PointLight('#d0bd9b',0,46,2));
+  const openingTokyoRoadLights = createOpeningTokyoRoadLights(roadsideLamps);
   roadsideLamps.forEach(light=>{light.visible=false;scene.add(light);});
   sunlight.position.set(-170, 100, -190);
   scene.add(sunlight);
@@ -161,7 +163,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   // Shortcut floor sits at the corridor's lower edge, so the car visibly flies the band above it.
   const shortcutDeck = instances(box, new THREE.MeshBasicMaterial({ transparent: true, opacity: .28, depthWrite: false }), segments, scene);
   const shortcutPylonMeshes = instances(box, material('#d9dcda', .4, .5), 8, scene);
-  const paintCosmicShortcutPylons = installCosmicShortcutPylonPaint(shortcutPylonMeshes.material);
+  const paintShortcutPylons = installShortcutPylonPaint(shortcutPylonMeshes.material);
   const hazardMeshes = createHazardRenderer(scene, box, instances, put, (id, s, x, y, origin, center) => id === 'spiral' ? skyPosition(s, x, y, origin)
     : framedRoad(id, endlessActive) ? trackLocalPosition(id, s, x, y, origin) : classicPosition(s, x, y, origin),
     (_, s) => curvedClassic ? -roadHeading(s) : 0);
@@ -225,7 +227,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   function frameShowcaseCar(distance, fov, view) {
     const tightPortrait = view === 'hero' && camera.aspect < .8;
     const key=[trackId,view,visual.airflow,visual.quality,camera.aspect.toFixed(3),garageHomePreview,fov,
-      tightPortrait ? canvas.dataset.garageModelInstances : '', Math.round(player.userData.wheels[0].rotation.z*4)].join(':'); // Hovering wheels change the silhouette.
+      tightPortrait ? garageModel.instanceKey(homeModelHost) : '', Math.round(player.userData.wheels[0].rotation.z*4)].join(':'); // Hovering wheels change the silhouette.
     if(view!=='drive') framingAxis.copy(desiredCamera).sub(player.position).setY(0).normalize();
     if(key!==framingKey) {
       framingKey=key;
@@ -297,7 +299,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const graphPoint = (s, x, y, origin, item, out) => lastRace.course && item ? courseItemVisualPoint(lastRace.course, item, x, y, courseOriginPoint, out) : trackLocalPosition(trackId, s, x, y, origin, out), graphFrame = (s, item) => courseItemVisualFrame(lastRace.course, item);
   const classicEffects = { worldPoint: classicPosition, worldFrame: effectFrame }, framedEffects = { worldPoint: graphPoint }; // effects options, refreshed in place each frame
   const classicRoadRender = createClassicRoadRender({ road, laneLines, curbs, edgeLines, railLights, tunnelRoofs, tunnelWalls, shortcutDeck, surfaceMarks }, segments, put, SHORTCUT_TOLERANCE);
-  let photoView = null, photoCapture = null, garageCamera = null, garageHomePreview = false, garagePose = null, garageLighting = 'bright';
+  let photoView = null, photoCapture = null, garageCamera = null, garageHomePreview = false, garagePose = null, garageLighting = 'bright'; const isRaceFilmView = () => !cameraMode && !photoView;
   const syncGarageLighting = () => { lens.uniforms.gain.value = garageCamera || garagePose ? GARAGE_LIGHTING[garageLighting] : 1; };
   const raceVisuals = createRaceVisuals({ scene, renderer, sky: sky.material.uniforms });
   let warmupPending = true, garageWarmupPending = true; const garagePaintWarmup = createGaragePaintWarmup(renderer, camera);
@@ -310,7 +312,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   canvas.addEventListener('webglcontextrestored', restoreWarmup);
   const sizing = observeRenderSize(canvas, renderer, composer, camera, visual.quality);
   const frames = createWorldFrameReadiness(canvas);
-  const drawFrame = createWorldFrameDraw(renderer, composer, frames, deepPerf, { canvas, camera, player, getStageActor: () => (garageCamera && garageStage ? garageStage.modelHost.car : undefined), ...worldCinematicLayout(canvas, getGarageView), allowRaceMotion: () => visual.enabled && !visual.comfortable && visual.quality !== 'low' && !motionPreference.matches && !cameraMode && !document.body.dataset.tutorial, onHomeArrivalEnd: () => { if (arrivalEffects.stop()) { aero.reset(); effects.reset(); } } });
+  const drawFrame = createWorldFrameDraw(renderer, composer, frames, deepPerf, { canvas, camera, player, finishTint: lens.uniforms.tint.value, getStageActor: () => (garageCamera && garageStage ? garageStage.modelHost.car : undefined), ...worldCinematicLayout(canvas, getGarageView), allowRaceMotion: () => visual.enabled && !visual.comfortable && visual.quality !== 'low' && !motionPreference.matches && !cameraMode && !document.body.dataset.tutorial, onHomeArrivalEnd: () => { if (arrivalEffects.stop()) { aero.reset(); effects.reset(); } } });
   const homeShowroom = createHomeShowroom(scene, camera, player, [ambient, sunlight], canvas);
   function updateCar(mesh, car, distance, center, time, dt, isPlayer = false, input = {}, pose = car, graphTravel = undefined) {
     const graphView = lastRace?.course && isCourseRuntime(trackId) ? graphCarVisual(lastRace.course, isPlayer ? 'YOU' : car.id, courseOriginPoint, graphTravel) : null;
@@ -389,7 +391,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       visual=vfxSettings(options); garageHomeVisual = { ...visual, airflow: true }; garageHiddenVisual = { ...visual, enabled: false }; garageStage?.configureVFX(visual);
       sizing.setQuality(visual.quality);
     },
-    cycleCamera() { cameraMode = (cameraMode + 1) % 2; return cameraMode; },
+    cycleCamera() { cameraMode = (cameraMode + 1) % 2; return cameraMode; }, isRaceFilmView,
     resetRaceCamera() { initialized = false; cameraMode = cameraSwing = carBank = 0; },
     setPhotoView(options) { raceVisuals.photo(options ? options.sky : null); photoView = normalizePhotoView(options); },
     capturePhoto() {
@@ -398,22 +400,26 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     },
     renderSnapshot(race, time) { return this.render(race, 0, time, undefined, undefined, null, null, true); },
     render(race, dt, idleTime, input = {}, presentation = {}, ghost = null, motion = null, snapshot = false) {
-      const opening = drawFrame.prepareOpening(race, snapshot, performance.now()), studioPose = garageCamera ?? opening?.studio;
+      const opening = drawFrame.prepareOpening(race, snapshot, performance.now()), studioPose = garageCamera ?? opening?.studio, cinematicRoad = !!opening?.road;
+      if (opening?.venue !== 'tokyo') openingTokyoRoadLights.clear();
       if (opening && opening.venue !== 'home') { if (opening.studio) ensureGarageStage(); if (opening.road) race = opening.road; snapshot = true; }
-      const modelPending = garageModel.frame(playerCarAssetQuality(visual.quality), race.phase, garageHomePreview || !!studioPose, studioPose ? garageStage?.modelHost ?? null : null, race.phase === 'ready' ? upcomingStage.modelHost : null, homeModelHost, !frames.hasRaceFrame(race));
+      const modelPending = garageModel.frame(playerCarAssetQuality(visual.quality), race.phase, garageHomePreview || !!studioPose, studioPose ? garageStage?.modelHost ?? null : null, race.phase === 'ready' && !cinematicRoad ? upcomingStage.modelHost : null, homeModelHost, !frames.hasRaceFrame(race), !!opening);
       const preview = race.phase === 'ready', foldable = currentFoldableLayout(), recovery = recoveryView.update(race.phase, race.player.recovery);
-      const { homeStage, homeFit, heroPose, showroom, homeFov, portraitShift } = updateHomeCamera(race.trackId, visual, preview, !!(garageCamera || garageHomePreview), !!foldable, snapshot, !!upcomingStage.scene, upcomingStage.authoredShot);
-      updateFoldableProjection(camera, garageCamera || photoView ? null : foldable, preview, homeStage && !framedRoad(race.trackId), portraitShift);
+      // Garage has a live procedural replacement while the selected model downloads. Only the regular Home/race first frame waits.
+      const modelBlocksScene = modelPending && !(preview && garageHomePreview);
+      // Rehearsal uses a ready-state race, but its authored road lens must not inherit the Home panel crop.
+      const { homeStage, homeFit, heroPose, showroom, homeFov, portraitShift } = updateHomeCamera(race.trackId, visual, preview, !!(garageCamera || garageHomePreview), !!foldable, snapshot, !!upcomingStage.scene, upcomingStage.authoredShot || cinematicRoad);
+      updateFoldableProjection(camera, garageCamera || photoView ? null : foldable, preview, !cinematicRoad && homeStage && !framedRoad(race.trackId), portraitShift);
       if (!showroom && !snapshot) homeShowroom.clear();
-      if (studioPose && garageStage && preview) { const stage = garageStage, drawStudio = () => { renderPass.scene = stage.scene; stage.update(camera, studioPose, idleTime, motionPreference.matches || visual.comfortable); lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0; const hdrPractical = configureStudioBloom(bloom, visual.quality, !!opening?.ignition && visual.enabled && !visual.comfortable && !motionPreference.matches); if (garageWarmupPending && !opening) { garageWarmupPending = false; warmupShaders(renderer, stage.scene, camera, composer.readBuffer); } if (!opening && !snapshot) garagePaintWarmup.prepare(stage.scene, stage.modelHost.car, composer.readBuffer, 'studio'); return drawFrame(race, dt, snapshot, null, opening ? { ...opening, actor: stage.modelHost.car, hdrPractical } : undefined); };
-        return opening ? preserveCameraView(camera, () => stage.withoutInspectionEffects(drawStudio)) : drawStudio(); } // Studio shares the renderer but an opening shot does not leave its camera behind.
+      if (studioPose && garageStage && preview) { const stage = garageStage, drawStudio = () => { renderPass.scene = stage.scene; stage.update(camera, studioPose, idleTime, motionPreference.matches || visual.comfortable); lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0; const hdrPractical = configureStudioBloom(bloom, visual.quality, !!opening?.ignition && visual.enabled && !visual.comfortable && !motionPreference.matches); if (garageWarmupPending && !opening && !modelPending) { garageWarmupPending = false; warmupShaders(renderer, stage.scene, camera, composer.readBuffer); } if (!opening && !snapshot && !modelPending) garagePaintWarmup.prepare(stage.scene, stage.modelHost.car, composer.readBuffer, 'studio'); return drawFrame(race, dt, snapshot, null, opening ? { ...opening, actor: stage.modelHost.car, hdrPractical } : undefined); };
+        return opening ? preserveCameraView(camera, () => stage.drawOpeningStudio(drawStudio, opening.ignition === true)) : drawStudio(); } // Studio shares the renderer but an opening shot does not leave its camera behind.
       if (preview && upcomingStage.scene && (!opening || opening.venue === 'home')) {
-        if (modelPending && !opening && !garageHomePreview) return frames.wait(snapshot);
+        if (modelBlocksScene && !opening) return frames.wait(snapshot);
         renderPass.scene = upcomingStage.scene; const stageArrival = opening?.venue === 'home' && !motionPreference.matches && !visual.comfortable && visual.enabled;
         upcomingStage.update(camera, idleTime, visual, motionPreference.matches || visual.comfortable, heroPose, homeFov, stageArrival);
-        homeFraming.fitStage(homeFit, snapshot, upcomingStage.activeTrack ?? '', foldable && foldScenePane(foldable) || undefined, projectedCarBounds, upcomingStage.modelHost);
+        homeFraming.fitStage(homeFit, snapshot, upcomingStage.activeTrack ?? '', foldable && foldScenePane(foldable) || undefined, projectedCarBounds, upcomingStage.modelHost, garageModel.instanceKey(upcomingStage.modelHost), stageArrival);
         lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0;
-        configureBloom(bloom, visual.quality, UPCOMING_HOME_BLOOM, UPCOMING_BLOOM_THRESHOLD); if (garageHomePreview && !snapshot && upcomingStage.modelHost) garagePaintWarmup.prepare(upcomingStage.scene, upcomingStage.modelHost.car, composer.readBuffer, upcomingStage.activeTrack ?? 'showcase');
+        configureBloom(bloom, visual.quality, UPCOMING_HOME_BLOOM, UPCOMING_BLOOM_THRESHOLD); if (garageHomePreview && !snapshot && !modelPending && upcomingStage.modelHost) garagePaintWarmup.prepare(upcomingStage.scene, upcomingStage.modelHost.car, composer.readBuffer, upcomingStage.activeTrack ?? 'showcase');
         return drawFrame(race, dt, snapshot, upcomingStage.activeTrack ?? race.trackId, opening ? { ...opening, actor: upcomingStage.modelHost?.car, onArrival: stageArrival ? cue => { upcomingStage.drawArrival(race, cue, dt, visual, false); return undefined; } : undefined } : undefined);
       }
       renderPass.scene = scene;
@@ -457,11 +463,11 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         visual.quality,endlessActive,!preview&&!garageHomePreview&&race.phase!=='finished');
       const distance = preview && !opening?.road ? previewDistance(trackId, !!heroPose) : visualCar.distance;
       updateTaipeiDusk(trackId,visualPreset,distance,endlessActive);
-      const time = race.elapsed + idleTime; detailLook(trackId, distance, visualPreset === 'track' && !endlessActive && !garageHomePreview);
+      const time = opening?.road ? opening.sceneTime : race.elapsed + idleTime; detailLook(trackId, distance, visualPreset === 'track' && !endlessActive && !garageHomePreview); // the film's road keeps its own scene clock (cinematic-world-beats.ts)
       const sideTraffic = worldTourScene.detailedLook.traffic;
       if (!endlessActive) void sideTraffic.prefetch(trackId, visual.quality);
       if (coastAssets.update(trackId, visual.quality, race.phase === 'racing', visualPreset, visual.ultra, curvedClassic ? classicRoute : undefined, distance, race.endless ? race.seed : undefined, time, reducedMotion, opening?.venue === 'tokyo')) warmupPending = true; if (trackId === 'neon' && !preview && !car.recovery) { const y = neonRoofVisualAltitude(visualCar.distance, visualCar.altitude, tunnelRoofs.material.visible); if (y !== visualCar.altitude) visualCar = Object.assign(player.userData.roofPose ??= {}, visualCar, { altitude: y }); } // new materials compile before GO; only player pose adapts to original roof; the kits hide the fallback roof by material
-      if (!opening && (modelPending && !garageHomePreview || race.phase !== 'racing' && !garageHomePreview && (coastLook.pending
+      if (!opening && (modelBlocksScene || race.phase !== 'racing' && !garageHomePreview && (coastLook.pending
         || coastAssets.sceneryPending(trackId, visual.quality, visual.ultra) || courseScene.pending(trackId, visual.quality) || !endlessActive && sideTraffic.pending(trackId, visual.quality)
         || (race.pickups.length > 0 && effects.pickupsLoading)))) return frames.wait(snapshot);
       if (fleet.sync(race, visual.quality)) flightVehicles.splice(1, rivals.length, ...rivals);
@@ -473,26 +479,11 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const graphCentre = race.course ? graphOrigin(race.course, graphPlayer) : null;
       if (graphCentre) for (let axis = 0; axis < 3; axis++) courseOriginPoint[axis] = graphCentre[axis];
       const origin = graphCentre ? aeroOrigin.set(...graphCentre) : curvedClassic || trackId === 'spiral' || framedRoad(trackId, endlessActive) ? trackPoint(trackId,distance) : null, center = origin ? origin.x : roadCenter(distance);
-      // Smooth mountain bore lighting over 38 m for road readability.
-      const tour=TOUR_IDS.has(trackId);
-      const bore=tour&&trackId==='alpine'?race.sections.find(s=>
-        (s.type==='tunnel'||s.type==='boost-tunnel')&&distance>=s.from&&distance<=s.to):null;
-      const tunnelFade=bore?Math.min(1,(distance-bore.from)/38,(bore.to-distance)/38):0;
-      if(tour){
-        const light=tourLight(trackId,sunny);
-        ambient.intensity=light.fill*(1-.67*tunnelFade);
-        sunlight.intensity=light.sun*(1-.88*tunnelFade);
-        tunnelLights.forEach((light,i)=>{
-          light.visible=trackId==='alpine'; // constant per track: a changing visible-light count recompiles every lit shader (black flash at the bore)
-          light.intensity=.65*tunnelFade;
-          light.color.set(i===0?'#ba9c74':'#9c9989');
-          light.position.fromArray(trackLocalPosition(trackId,distance+21,(i===0?-1:1)*11.7,8,distance));
-        });
-      }else tunnelLights.forEach(light=>light.visible=false);
+      updateTourBore(trackId, race.sections, distance, sunny);
       updateWorldTourLamps(roadsideLamps, trackId, distance, reducedMotion, trackLocalPosition, sunny, opening?.venue === 'tokyo' && visual.enabled);
       sea.material.uniforms.time.value = reducedMotion ? 0 : time;
       updateAuroraIce(auroraIce, trackId, origin, distance, endlessActive, visual.quality);
-      const hasReferencePlanet=updateSky(trackId,photoView&&photoView.sky!=='original'?photoView.sky:visualPreset,endlessActive,visual.quality,reducedMotion ? 0 : time,distance);
+      const hasReferencePlanet=updateSky(trackId,photoView&&photoView.sky!=='original'?photoView.sky:visualPreset,endlessActive,visual.quality,reducedMotion ? 0 : time,distance,origin);
       const touch = touchPreference.matches;
       const raining = isRaining(visualPreset, trackId);
       weather.visible = !reducedMotion && visual.enabled && (raining || visualPreset === 'snow' || blizzard > 0 || (visualPreset === 'track' && (trackId === 'aurora' || trackId === FROSTBITE_ID)));
@@ -518,10 +509,14 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         for (const m of [laneLines, curbs, edgeLines, railLights, pillars, shortcutDeck, tunnelRoofs, tunnelWalls]) m.visible = true; if(trackId==='aurora'&&curvedClassic&&!endlessActive)tunnelWalls.visible=false;
         poles.visible = lamps.visible = showClassicLamps;
       }
+      if (opening?.venue === 'tokyo') {
+        const tourRoad = worldTourScene.road;
+        openingTokyoRoadLights.apply(tourRoad.visible && tourRoad.parent?.visible ? tourRoad.material : null);
+      }
       if (setAtlasRoadSurface(roadMaterial, road.visible && !endlessActive ? trackId : '', visual.quality, visualPreset==='track' ? reducedMotion ? 0 : time : -1, opaqueIce ? distance : NaN)) warmupPending = true;
-      if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic, !endlessActive, opaqueIce, visualCar.altitude);
+      if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic, !endlessActive, opaqueIce, visualCar.altitude, visual.quality !== 'low');
       atlasScene.update(trackId,distance,visual.quality,origin,!endlessActive&&!garageHomePreview,!!graphCentre);
-      paintCosmicShortcutPylons(trackId, endlessActive, visual.quality);
+      paintShortcutPylons(trackId, endlessActive, visual.quality);
       updateFallbackShortcutPylons(shortcutPylonMeshes, trackId, endlessActive, race.sections, distance,
         trackId === 'spiral' ? skyPosition : classicPosition, { quality: visual.quality, altitude: visualCar.altitude, preview });
       sectionSigns.forEach(({ group, panel }, i) => {
@@ -568,17 +563,14 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       drawRamps(launchRamps, preview ? null : race.ramps, distance, at, curvedClassic ? roadHeading : undefined);
 
       if (preview) {
-        // The automatic Coast introduction presents the car on the pavement.
-        // Explicit views and race posing are unchanged; GARAGE poses still
-        // take priority in previewPlayer.
-        const groundedShowcase = visual.enabled && visual.airflow || !!heroPose;
         const curated=!!HERO_PREVIEWS[trackId];
-        updateCar(player, opening?.road ? car : { ...previewPlayer(trackId,car,idleTime,reducedMotion,groundedShowcase,garagePose), distance },
+        updateCar(player, opening?.road ? car : previewTrackPlayer(trackId,car,idleTime,reducedMotion,garagePose,
+          { distance, grounded: visual.enabled && visual.airflow || !!heroPose, arrival: opening?.venue === 'home' }),
           distance,center,time,dt,true);
         rivals.forEach((mesh,i) => {
           mesh.visible = i < 3; if (!mesh.visible) return; // Preserve Wave 1 showcase.
           const standIn = { x: [-7.5, -2.5, 7.5][i], distance: 0, speed: 0, altitude: 0, steering: 0 };
-          updateCar(mesh, previewRival(trackId,i,race.rivals[i] ?? standIn,idleTime,reducedMotion,!!heroPose),distance,center,time,dt);
+          updateCar(mesh, i === 0 && opening?.rival || previewRival(trackId,i,race.rivals[i] ?? standIn,idleTime,reducedMotion,!!heroPose),distance,center,time,dt); // the film's overtaken rival
         });
         traffic.forEach((mesh,i)=>{
           mesh.visible=i<race.traffic.length;
@@ -632,7 +624,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       } else { finish.position.fromArray(classicPosition(race.length, 0, 0, distance)); finish.rotation.set(0, curvedClassic ? -roadHeading(race.length) : 0, 0); }
       updateFinishClearance(trackId, !!race.endless);
       finish.visible = graphFinish ? graphFinish.separation < 1400 : trackId === CIRCUIT_ID || (!race.endless && race.length - distance < 1400);
-      const effectsVisual = garageHomePreview && !aero.group.visible ? garageHiddenVisual : visual, framedEffect = framedRoad(trackId, endlessActive) || trackId === 'spiral', cinematicRoad = !!opening?.road;
+      const effectsVisual = garageHomePreview && !aero.group.visible ? garageHiddenVisual : visual, framedEffect = framedRoad(trackId, endlessActive) || trackId === 'spiral';
       if (curvedClassic) { Object.assign(classicEffects, effectsVisual); classicEffects.classicRoute = classicRoute; classicEffects.roadDistance = distance; }
       else if (framedEffect) { Object.assign(framedEffects, effectsVisual); framedEffects.worldFrame = race.course ? graphFrame : effectFrame; }
       const frameEffects = curvedClassic ? classicEffects : framedEffect ? framedEffects : effectsVisual; if (opening?.venue !== 'home' && effects.update(race, motionDt, center, preview, reducedMotion, flightVehicles, frameEffects, origin, !!heroPose, cinematicRoad)) warmupPending = true; // loaded pickup models compile before GO
@@ -712,7 +704,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         frameShowcaseCar(distance, homeFov, heroPose ? 'hero' : visual.view); // Fit the silhouette in the same lens that renders it.
       }
       const smoothing = !initialized && !preview ? 1 : 1 - Math.exp(-dt * 7); camera.position.sub(rumble); nextLift.fromArray(roadLift(trackId, distance, endlessActive, !!car.span, car.tokyoShortcut)); camera.position.add(nextLift).sub(spanLift); smoothLook.add(nextLift).sub(spanLift); spanLift.copy(nextLift); // a span or branch car moves fast in road-local space: no lerp lag
-      const resizeCut = homeFraming.prepare(homeFit, snapshot);
+      const resizeCut = homeFraming.prepare(homeFit, snapshot, opening?.venue === 'home');
       const snap = !initialized || resizeCut || recoveryView.cut || (photoView && race.phase === 'paused');
       camera.position.lerp(desiredCamera, snap ? 1 : smoothing); smoothLook.lerp(lookTarget, snap ? 1 : smoothing);
       initialized = true;
@@ -737,7 +729,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const floor = rumbleFloor(camera.position.distanceTo(player.position), camera.fov, canvas.height); // one rendered row at the car
       camera.position.add(rigRumble(view, visualCar.speed, sprintFrame.fov, shakeSetting, time, rumble, floor, dt).add(rigJolt(view, impact, landing, shakeSetting, time, jolt)).applyQuaternion(camera.quaternion)); // translations: the view never turns
       const targetFov = preview ? homeFov : chaseFov - (reducedMotion ? 0 : impact * 4);
-      homeFraming.project(targetFov, preview && snap ? 1 : smoothing, race.phase === 'paused' ? photoView?.fov : undefined, desiredCamera, lookTarget, trackId, canvas.dataset.garageModelInstances, Math.round(player.userData.wheels[0].rotation.z*4), foldable && foldScenePane(foldable) || undefined, projectedCarBounds, snapshot ? homeFit : undefined);
+      homeFraming.project(targetFov, preview && snap ? 1 : smoothing, race.phase === 'paused' ? photoView?.fov : undefined, desiredCamera, lookTarget, trackId, garageModel.instanceKey(homeModelHost), Math.round(player.userData.wheels[0].rotation.z*4), foldable && foldScenePane(foldable) || undefined, projectedCarBounds, snapshot ? homeFit : undefined);
       lens.uniforms.boost.value = reducedMotion || !visual.enabled ? 0 : sprintFrame.blur * visual.motionBlur;
       lens.uniforms.impact.value = reducedMotion ? 0 : impact;
       projectedNozzle.copy(feedback.nozzle).project(camera);
@@ -746,10 +738,10 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       lens.uniforms.time.value = time;
       const boostGlow = sprintActive ? sprintBloomBoost(sprintFrame, visual.bloom, feedback.ignition) : 0;
       configureRaceLookBloom(bloom, visual.quality, trackId, photoView && photoView.sky !== 'original' ? photoView.sky : visualPreset, endlessActive, !preview && race.phase !== 'finished', boostGlow, !!lighting, TOUR_IDS.has(trackId), coastLook);
-      const finishFilm = configureRaceFilmBloom(bloom, visual.quality, bloom.strength, bloom.threshold, !!opening?.protectHighlights, presentation, !!(cameraMode || photoView));
+      const finishFilm = configureRaceFilmBloom(bloom, visual.quality, bloom.strength, bloom.threshold, !!opening?.protectHighlights, presentation, !isRaceFilmView());
       if (warmupPending && !opening) { warmupPending = false; warmupShaders(renderer, scene, camera, composer.readBuffer); } if (garageHomePreview && !modelPending && !snapshot) garagePaintWarmup.prepare(scene, player, composer.readBuffer, trackId);
       const showroomFrame = homeShowroom.begin(showroom && (!opening || opening.venue === 'home'), snapshot);
-      try { if (!drawFrame(race, dt, snapshot, garageHomePreview ? null : race.trackId, opening?.venue === 'home' && !reducedMotion && visual.enabled ? { ...opening, onArrival: cue => { const standIn = arrivalEffects.begin(race, cue); effects.update(standIn, motionDt, center, true, reducedMotion, flightVehicles, frameEffects, origin, true, true); aero.update(standIn, motionDt, origin ?? aeroOrigin.set(center, 0, -distance), visual, reducedMotion, null, false, false, true); return showroomFrame ? arrivalLayers() : undefined; } } : opening ?? undefined, finishFilm, cameraMode || photoView ? null : presentation.preRaceCameraMs)) return false; }
+      try { if (!drawFrame(race, dt, snapshot, garageHomePreview ? null : race.trackId, opening?.venue === 'home' && !reducedMotion && visual.enabled ? { ...opening, onArrival: cue => { const standIn = arrivalEffects.begin(race, cue); effects.update(standIn, motionDt, center, true, reducedMotion, flightVehicles, frameEffects, origin, true, true); aero.update(standIn, motionDt, origin ?? aeroOrigin.set(center, 0, -distance), visual, reducedMotion, null, false, false, true); return showroomFrame ? arrivalLayers() : undefined; } } : opening ?? undefined, finishFilm, isRaceFilmView() ? presentation.preRaceCameraMs : null)) return false; }
       finally { if (showroomFrame) homeShowroom.end(); }
       if (photoCapture) {
         const request = photoCapture;
@@ -760,28 +752,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     },
     inspectRenderLoad() { return {drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,carTriangles:flightVehicles.reduce((sum,car)=>sum+drawnTriangles(car,camera),0),textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries}; },
     inspectPrograms() { return renderer.info.programs.length; }, // QA only: shader programs compiled so far
-    inspectShowcase() {
-      camera.updateMatrixWorld(true);
-      return [player,...rivals].map((mesh,i)=>{
-        const projected=mesh.getWorldPosition(new THREE.Vector3()).project(camera);
-        const body=mesh.userData.body,vertices=body.geometry.attributes.position;
-        const point=new THREE.Vector3();
-        let minX=Infinity,maxX=-Infinity;
-        for(let j=0;j<vertices.count;j++) {
-          point.fromBufferAttribute(vertices,j).applyMatrix4(body.matrixWorld).project(camera);
-          minX=Math.min(minX,point.x);maxX=Math.max(maxX,point.x);
-        }
-        return {name:i===0?'YOU':'RIVAL '+i,visible:mesh.visible,
-          x:projected.x,y:projected.y,z:projected.z,
-          screenWidth:maxX-minX,jetsVisible:mesh.userData.jets.visible,
-          worldY:mesh.position.y,
-          ...(i===0?{bodyClearShare:showroomClearShare(camera.position,smoothLook,camera),
-            carBounds:(() => {
-              const bounds=projectedCarBounds(camera.position,smoothLook,true,undefined,camera.fov);
-              return bounds;
-            })()}:{})};
-      });
-    },
+    inspectShowcase() { return inspectShowcase(camera, player, rivals, smoothLook, showroomClearShare, projectedCarBounds); },
     inspectLandmarks() { return inspectLandmarks(scene, camera, showcaseLandmarks()); },
     dispose() {
       homeFraming.dispose(); homeShowroom.dispose(); sizing.dispose(); coastLook.dispose(); garageModel?.dispose(); upcomingStage.dispose(); garageStage?.dispose(); stopLocaleSigns(); // the GLB leaves the cars before their materials are disposed
@@ -792,6 +763,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         if (object.geometry) object.geometry.dispose();
         if (object.material) for (const mat of [].concat(object.material)) mat.dispose();
       });
+      openingTokyoRoadLights.clear();
       environment.dispose();
       disposeFinishTexture();
       signTextures.forEach(texture => texture.dispose());

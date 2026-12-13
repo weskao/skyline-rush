@@ -90,8 +90,8 @@ export function createAuroraEscarpment(scene: THREE.Scene) {
   let lastRoute: ClassicRoad | undefined, lastBay = NaN, lastCount = 0;
   return {
     update(route: ClassicRoad, distance: number, quality: VfxQuality, surfaceQuality = quality): void {
-      gallery.update(route,distance);
-      chevrons.update(route,distance);
+      gallery.update(route,distance,surfaceQuality);
+      chevrons.update(route,distance,surfaceQuality !== 'low');
       if (!route.elevation) return;
       weathering.value = surfaceQuality === 'low' ? 0 : 1;
       if (!mesh) {

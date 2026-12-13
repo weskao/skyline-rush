@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute } from 'three';
+import { BufferGeometry, Float32BufferAttribute, MathUtils } from 'three';
 
 // Unit ridge profile fits the original distant-peak instances and deliberately breaks the single cone apex.
 const SPINE=[
@@ -25,4 +25,10 @@ export function createAuroraFarRidge(): BufferGeometry {
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
   return geometry;
+}
+
+/** Fade the existing right-hand peaks into view on the black-ice lakeshore only. */
+export function auroraLakeSnowmassStrength(curtains: number, metres: number): number {
+  if (curtains <= 0 || !Number.isFinite(metres)) return 0;
+  return MathUtils.smoothstep(metres,290,740) * (1 - MathUtils.smoothstep(metres,1120,1570));
 }

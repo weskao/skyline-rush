@@ -13,6 +13,8 @@ presets = {
     "aurora-snowbanks": ("aurora",2040,10020,[3],"Middle route roadside snow","Aurora snow toe",
                          "Snowbank","aurora-runtime-snowbanks.blend",.90),
     "canyon": ("canyon",0,10000,[3],"Canyon curb furniture","Canyon rail end","Curb","canyon-runtime-hairpin-shoulder.blend",.94),
+    "canyon-apron": ("canyon",4260,5101,[0,1,2],"Bridge landing shelves","Canyon landing strata","Apron",
+                     "canyon-runtime-landing-apron.blend",.94),
     "canyon-mesa": ("canyon",7560,10160,[0,1,2],"Final mesa sweep","Canyon mesa strata","Mesa",
                     "canyon-runtime-mesa-sweep.blend",.94),
     "canyon-runoff": ("canyon",5226,7510,[0],"Hairpin runoff","Canyon stone outlet","Outlet",
@@ -35,6 +37,8 @@ import { createCanyonRunoff, CANYON_RUNOFF_STEP } from './src/canyon-runoff.ts';
 const [id,start,end,layerList,preset]=process.argv.slice(1);
 const route=classicRoadRoute(id), scene=new Scene(), isCliff=preset==='canyon-cliffs', isRunoff=preset==='canyon-runoff';
 const scenery=isCliff ? createCanyonEscarpment(scene) : isRunoff ? createCanyonRunoff(scene) : createClassicTrackScenery(scene);
+const rooted=preset==='canyon-entry'||preset==='canyon-apron'||preset==='canyon-mesa';
+if(rooted) scenery.update(id,route,+start,'medium');
 if(isCliff) scenery.update(route,0,'high');
 if(isRunoff) scenery.update(route,+start,new Vector3());
 const temp=new Matrix4(), children=isCliff||isRunoff ? scene.children : scenery.groups[id].children;
@@ -59,8 +63,9 @@ for(let distance=+start;distance<+end;distance+=isCliff ? 75 : isRunoff ? CANYON
     slots=[(distance-+start)/CANYON_RUNOFF_STEP];
   }else{
     // Rebuild the classic ring at this station so index 2 is stable.
-    scenery.update(id,route,distance,'medium');
-    scenery.update(id,route,distance,'low');
+    const tier=rooted ? 'medium' : 'low';
+    scenery.update(id,route,distance,tier==='low' ? 'medium' : 'low');
+    scenery.update(id,route,distance,tier);
   }
   for(const item of pieces) for(const [side,slot] of slots.entries()){
     children[item.index].getMatrixAt(slot,temp);

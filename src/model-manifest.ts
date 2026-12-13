@@ -8,6 +8,7 @@ import { TOKYO_BUS_MODEL } from './model-manifest-tokyo-traffic.ts';
 import { RIFTFIN_T2_MODEL } from './model-manifest-riftfin.ts';
 import { CYAN_GT_MODEL } from './model-manifest-cyan-gt.ts';
 import { TOKYO_HOMES_MODEL } from './tokyo-homes-manifest.ts';
+import { TOKYO_ROADSIDE_MODEL } from './tokyo-roadside-manifest.ts';
 import { TOKYO_INFRA_MODEL } from './tokyo-street-infra-manifest.ts';
 import { TOKYO_YATAI_MODEL } from './tokyo-yatai-manifest.ts';
 import { TRACK_ATLAS_MODELS } from './model-manifest-track-atlas.ts';
@@ -71,6 +72,7 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
   [TOKYO_BUS_MODEL.id]: TOKYO_BUS_MODEL,
   [TOKYO_HOMES_MODEL.id]: TOKYO_HOMES_MODEL,
   [TOKYO_SHOPS_MODEL.id]: TOKYO_SHOPS_MODEL,
+  [TOKYO_ROADSIDE_MODEL.id]: TOKYO_ROADSIDE_MODEL,
   [TOKYO_INFRA_MODEL.id]: TOKYO_INFRA_MODEL,
   [TOKYO_YATAI_MODEL.id]: TOKYO_YATAI_MODEL,
   'pipeline-probe': {

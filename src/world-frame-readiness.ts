@@ -73,7 +73,7 @@ export function createWorldFrameDraw(
   function draw(race: DrawableRace, dt: number, snapshot = false, showcaseId: string | null = race.trackId, opening?: OpeningDrawFrame, finishMs?: number | null, preRaceMs?: number | null): boolean {
     renderer.info.reset(); // Exclude shader warmup draws and previous frames from the counters.
     if (cinematic && (!snapshot || opening) && cinematic.needsFrame(race, finishMs)) {
-      cinematic(race, () => { if (deepPerf && !snapshot) deepPerf.draw(dt); else composer.render(dt); }, opening, finishMs, preRaceMs);
+      cinematic(race, () => { if (deepPerf && !snapshot) deepPerf.draw(dt); else composer.render(dt); }, opening, finishMs, preRaceMs, showcaseId);
     } else if (deepPerf && !snapshot) deepPerf.draw(dt);
     else composer.render(dt);
     if (renderer.getContext().isContextLost()) return frames.wait(snapshot);
@@ -99,7 +99,7 @@ export function createWorldFrameDraw(
       onLocation = true;
       const { location } = step;
       onArrival = location.venue === 'home';
-      return { now: step.now, venue: location.venue, ignition: location.venue === 'garage' && location.ignition, protectHighlights: isOpeningRoad(location) && !!location.protectHighlights, road: rehearsal.road(location), studio: location.venue === 'garage' ? rehearsal.studio : null };
+      return { now: step.now, venue: location.venue, ignition: location.venue === 'garage' && location.ignition, protectHighlights: isOpeningRoad(location) && !!location.protectHighlights, road: rehearsal.road(location), sceneTime: isOpeningRoad(location) ? location.sceneTime : 0, rival: rehearsal.stagedRival(location), studio: location.venue === 'garage' ? rehearsal.studio : null };
     },
   });
 }

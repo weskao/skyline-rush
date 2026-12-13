@@ -1,6 +1,7 @@
 """Make three-column contact sheets from original art, detail boards and game captures."""
 import argparse
 import json
+from math import isfinite
 from pathlib import Path
 import re
 
@@ -28,7 +29,30 @@ def font(name, size):
         return ImageFont.load_default()
 
 
-def read_material(track, profiles, capture):
+def replay_material(track, capture, report, metres):
+    drive=report.get("drive") or {}
+    distance, photos=drive.get("distance"),drive.get("photos")
+    if (drive.get("finished") is not True or drive.get("problems") or drive.get("collisions") or drive.get("falls")
+            or type(distance) not in (int,float) or not isfinite(distance) or not isinstance(photos,list)):
+        raise ValueError(f"{track}: a completed continuous replay with no reported problems is required")
+    shots, stations = [], {}
+    for index, target in enumerate(metres):
+        matches=[photo for photo in photos if isinstance(photo,dict) and photo.get("target")==target]
+        if len(matches)!=1:
+            raise ValueError(f"{track}: exactly one replay photo required at {target} m")
+        photo=matches[0]
+        actual, altitude=photo.get("metres"),photo.get("altitude")
+        shot=capture/f"{track}-drive-{target}.png"
+        if (type(actual) not in (int,float) or not isfinite(actual) or not target<=actual<=distance
+                or type(altitude) not in (int,float) or not isfinite(altitude)
+                or photo.get("file")!=shot.name or not shot.is_file()):
+            raise ValueError(f"{track}: invalid replay photo at {target} m")
+        shots.append(shot)
+        stations[index]=dict(target=target,sampleMetres=actual,altitude=altitude)
+    return shots,stations
+
+
+def read_material(track, profiles, capture, replay_metres=None):
     root=profiles/track
     refs=sorted(root.glob("0[2-5]-*.webp"))
     if len(refs)!=4:
@@ -38,7 +62,14 @@ def read_material(track, profiles, capture):
         raise ValueError(f"{track}: atlas board is missing")
     shots=[capture/f"{track}-{i}.png" for i in range(4)]
     report=json.loads((capture/f"{track}.json").read_text())
-    if report.get("id")!=track or report.get("errors") or any(not shot.is_file() for shot in shots):
+    if report.get("id")!=track or report.get("errors"):
+        raise ValueError(f"{track}: incomplete or errored game capture")
+    if replay_metres is not None:
+        if len(replay_metres)!=4 or list(replay_metres)!=sorted(set(replay_metres)):
+            raise ValueError(f"{track}: choose four distinct increasing replay metres")
+        shots,stations=replay_material(track,capture,report,replay_metres)
+        return refs,board,shots,{**report,"replaySheet":True},stations
+    if any(not shot.is_file() for shot in shots):
         raise ValueError(f"{track}: incomplete or errored game capture")
     rows=report.get("rows",[])
     if {row.get("station") for row in rows if row.get("mounted") is True}!=set(range(4)):
@@ -50,8 +81,11 @@ def station_caption(index, stem, station):
     target=station.get("target")
     distance=f"{target / 1000:.3f} km target" if isinstance(target,(int,float)) else "reference window"
     camera=station.get("sampleMetres")
-    measured=f" | Camera {camera / 1000:.3f} km" if isinstance(camera,(int,float)) else ""
-    return f"{index+1} • {stem[3:].replace('-', ' ')} • {distance}{measured}"
+    view = "Race" if "altitude" in station else "Camera"
+    measured=f" | {view} {camera / 1000:.3f} km" if isinstance(camera,(int,float)) else ""
+    altitude = station.get("altitude")
+    raised = f" | Alt. {altitude:.1f} m" if isinstance(altitude,(int,float)) and abs(altitude)>=.05 else ""
+    return f"{index+1} • {stem[3:].replace('-', ' ')} • {distance}{measured}{raised}"
 
 def build(track, source, commit, destination):
     refs,board_file,shots,report,stations=source
@@ -61,7 +95,8 @@ def build(track, source, commit, destination):
     header=font("DejaVuSans-Bold.ttf",14)
     small=font("DejaVuSans.ttf",13)
     draw.text((GAP,14),NAMES[track],font=title,fill="#eff4f7")
-    mode = 'solo' if report.get('stationSolo') else 'race scenery'
+    mode = ("continuous replay / "+report.get("motion","unspecified motion")) if report.get("replaySheet") else (
+        "solo" if report.get("stationSolo") else "race scenery")
     draw.text((GAP,58),f"Skyline Rush  |  {commit}  |  {report['quality']}  |  {report['view']}  |  {mode}",
               font=small,fill="#a7b8c9")
     for i, label in enumerate(COLUMNS):
@@ -90,6 +125,7 @@ def main():
     parser.add_argument("--capture",type=Path,required=True)
     parser.add_argument("--output",type=Path,required=True)
     parser.add_argument("--commit",required=True,help="Exact commit used to make the game captures")
+    parser.add_argument("--replay-metres",help="Four increasing whole-metre photo targets from a completed replay; select one track")
     parser.add_argument("tracks",nargs="*")
     args=parser.parse_args()
     if not re.fullmatch(r"[0-9a-f]{7,40}",args.commit):
@@ -97,9 +133,14 @@ def main():
     pick=tuple(dict.fromkeys(args.tracks)) or TRACKS
     if any(track not in TRACKS for track in pick):
         parser.error("Unknown atlas track")
+    replay_metres=None
+    if args.replay_metres is not None:
+        if len(pick)!=1 or not re.fullmatch(r"\d{1,5}(,\d{1,5}){3}",args.replay_metres):
+            parser.error("--replay-metres needs one track and four comma-separated whole metres")
+        replay_metres=[int(n) for n in args.replay_metres.split(",")]
     profiles=ROOT/"docs/designs/3d-pipeline/track-profiles"
     try:
-        materials=[read_material(track,profiles,args.capture) for track in pick]
+        materials=[read_material(track,profiles,args.capture,replay_metres=replay_metres) for track in pick]
     except (OSError, ValueError, KeyError) as err:
         parser.exit(1, f"{err}\n")
     args.output.mkdir(parents=True,exist_ok=True)

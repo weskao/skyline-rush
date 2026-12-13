@@ -9,10 +9,10 @@ tools=run_path(str(here/"build-runtime-canopies.py"))
 data=tools["extract"]()
 scene=bpy.context.scene
 parts=[o for o in scene.objects if o.get("source_file")=="stormline-runtime-canopies.blend"]
-assert len(parts)==len(data["poses"])==88
+assert len(parts)==len(data["poses"])==99
 assert len({o.data for o in parts})==1
 index={(o["race_edge_id"],o["edge_station_m"],o["shelter_part"]):o for o in parts}
-assert len(index)==88
+assert len(index)==99
 for row in data["poses"]:
     obj=index[row["edge"],row["station"],row["part"]]
     assert all(abs(a-b)<.000001 for a,b in zip(obj.color,row["rgb"]))
@@ -26,4 +26,4 @@ for i,v in enumerate(mesh.vertices):
     assert (v.co-Vector((x,-z,y))).length<.000001
 assert all(tuple(face.vertices)==tuple(f[i*3:i*3+3]) for i,face in enumerate(mesh.polygons))
 assert not bpy.data.libraries
-print("Verified 88 exact native pieces for eight Stormline rain shelters using one mesh.")
+print("Verified 99 exact native pieces for nine Stormline rain shelters using one mesh.")

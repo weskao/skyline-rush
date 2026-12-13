@@ -1,4 +1,4 @@
-import { Matrix4, Quaternion, Vector3, type PerspectiveCamera } from 'three';
+import { MathUtils, Matrix4, Quaternion, Vector3, type PerspectiveCamera } from 'three';
 import { sampleCinematic, type CinematicPose, type CinematicShot } from './cinematic-shots.ts';
 import { applyCinematicImpact } from './cinematic-impact.ts';
 
@@ -75,8 +75,12 @@ export function createCinematicDirector() {
     const blend = shot.via ? segment * segment * (3 - 2 * segment) : progress;
     orient(from, origin, eye, qA, pullback, sideScale);
     orient(to, origin, toEye, qB, pullback, sideScale);
-    const baseShare = liveShare = shot.live ? progress : 1 - entryMix(frame);
-    const lens = from.fov + (to.fov - from.fov) * blend;
+    // Without an existing split projection there is no live pane framing to preserve.
+    const canEaseEntry = !pane || !shot.compactClearance || camera.view?.enabled;
+    const baseShare = liveShare = shot.live ? progress : canEaseEntry ? 1 - entryMix(frame) : 0;
+    // The fit pane keeps the canvas lens, so its share of the width sets the field it shows across.
+    const across = shot.minSpan ? 2 * MathUtils.RAD2DEG * Math.atan(Math.tan(shot.minSpan * MathUtils.DEG2RAD / 2) / (camera.aspect * (pane && shot.compactClearance ? pane.width : 1))) : 0;
+    const lens = Math.max(across, from.fov + (to.fov - from.fov) * blend);
     camera.position.lerp(eye.lerp(toEye, blend), 1 - baseShare);
     camera.quaternion.slerp(qA.slerp(qB, blend), 1 - baseShare).normalize();
     camera.fov += (lens - camera.fov) * (1 - baseShare);
@@ -112,9 +116,15 @@ export function createCinematicDirector() {
       const shifted = !frame?.shot.liveOnly && !fitPane && camera.aspect < .8 && camera.view?.enabled;
       if (fitPane) {
         const x = (.5 - fitPane.x - fitPane.width / 2) * camera.aspect, y = .5 - fitPane.y - fitPane.height / 2;
-        // A shot that shares the frame with the live rig shares its projection too: no pop across a fold.
-        const lx = liveView?.enabled ? liveView.offsetX : 0, ly = liveView?.enabled ? liveView.offsetY : 0;
-        camera.setViewOffset(camera.aspect, 1, x + (lx - x) * liveShare, y + (ly - y) * liveShare, camera.aspect, 1);
+        // Blend the lens shift with the driving-camera entry, not on a separate cut.
+        const mix = 1 - liveShare;
+        if (mix > 0) {
+          const fromX = liveView?.enabled ? liveView.offsetX / liveView.fullWidth * camera.aspect : 0;
+          const fromY = liveView?.enabled ? liveView.offsetY / liveView.fullHeight : 0;
+          const offsetX = fromX + (x - fromX) * mix, offsetY = fromY + (y - fromY) * mix;
+          if (offsetX || offsetY) camera.setViewOffset(camera.aspect, 1, offsetX, offsetY, camera.aspect, 1);
+          else if (camera.view?.enabled) camera.clearViewOffset(); // A centred, full-frame shot needs no view crop.
+        }
       } else if (shifted) camera.clearViewOffset();
       try {
         const result = submit();

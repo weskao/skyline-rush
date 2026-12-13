@@ -24,8 +24,8 @@ test('distant Monsoon leaf crowns reuse one lower-poly geometry on original inst
     assert.equal(leaves.instanceMatrix.version,version);
     assert.equal(leaves.instanceColor.version,tint);
     assert.equal(leaves.count,count);
-    assert.equal(one[0].geometry,trunk);assert.equal(one[2].geometry,crown);
     a.update(3,false,'low',true);assert.equal(leaves.geometry,close);
+    assert.equal(one[0].geometry,trunk);assert.equal(one[2].geometry,crown);
     a.update(3,false,'high',false);assert.equal(leaves.geometry,close);assert.equal(leaves.boundingSphere,bounds);
     far.addEventListener('dispose',()=>disposed++);
     a.dispose();assert.equal(disposed,0);

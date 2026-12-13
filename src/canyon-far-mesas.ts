@@ -43,3 +43,13 @@ export function canyonDistantMesas() {
       sx:(far?254:157)+rugged*(far?148:123),sy,sz:far?265:179,yaw:-yaw};
   });
 }
+
+/** Broad, quiet sediment lines survive at distance without hard outlines or textures. */
+export const CANYON_MESA_FOG_BEDDING = `
+            float canyonBedHeight=4.2*vMountainCrest + .13*sin(vAuroraLakeFace.x*7.5+vAuroraLakeFace.y*1.7);
+            float canyonMesaFootprint=fwidth(canyonBedHeight);
+            float seam=(1.-smoothstep(.055,.17+canyonMesaFootprint,abs(fract(canyonBedHeight)-.5)));
+            float canyonMesaBedding=seam*(1.-smoothstep(.12,.34,canyonMesaFootprint))*(1.-.68*canyonMesaHaze);
+            gl_FragColor.rgb*=1.-.29*canyonMesaBedding;
+            gl_FragColor.rgb+=vec3(.016,.008,.002)*(1.-canyonMesaHaze)*(1.-seam);
+`;

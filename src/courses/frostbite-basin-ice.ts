@@ -5,6 +5,7 @@ import { FROSTBITE_TRACK, frostbiteFrame } from './frostbite-race.ts';
 const END=FROSTBITE_TRACK.length;
 const FINAL=frostbiteFrame(END);
 const GROUPS=[[10550,1],[11310,-1],[12220,1],[13060,-1],[13675,1],[13885,-1],[14225,1]] as const;
+const FOREGROUND=[[11895,-1],[11970,1]] as const;
 const INK=['#94d5ee','#65a8c8','#79bed9','#a4dff4','#48a0c6'].map(x=>new Color(x));
 const SNOW=new Color('#e2f4fb');
 const f=(s:number)=>{
@@ -16,15 +17,15 @@ type Ground=(x:number,z:number,fallbackY:number)=>number;
 type Tile={positions:number[];colors:number[];indices:number[]};
 
 /** Low, translucent-looking opaque ice blocks set into the final basin, in terrain tile space. */
-export function buildFrostbiteBasinIce(tile:number,ground:Ground){
+export function buildFrostbiteBasinIce(tile:number,ground:Ground,foreground=false){
   const tiles=new Map<string,Tile>(), road=[];
   for(let s=0;s<=END+900;s+=8)road.push(f(s).point);
   const paint=new Color();
-  for(const [g,[anchor,side]] of GROUPS.entries())for(let i=0;i<5;i++){
+  for(const [g,[anchor,side]] of (foreground?FOREGROUND:GROUPS).entries())for(let i=0;i<5;i++){
     const s=anchor-28+i*14+Math.sin(g*9+i*2)*4;
     const {point,right,forward}=f(s), lateral=side*(36+(i%3)*7);
     const cx=point.x+right[0]*lateral, cz=point.z+right[2]*lateral;
-    const width=4.7+(i%3)*1.2, length=4.4+(i%4)*1.25, rise=2.0+((g*7+i*3)%8)*.59;
+    const width=4.7+(i%3)*1.2, length=4.4+(i%4)*1.25, rise=(foreground?6.0:2.0)+((g*7+i*3)%8)*.59;
     if(road.some(p=>(p.x-cx)**2+(p.z-cz)**2<(20+Math.max(width,length)*1.25)**2))continue;
     const key=Math.floor(cx/tile)+','+Math.floor(cz/tile), base=ground(cx,cz,point.y);
     const bucket=tiles.get(key)??{positions:[],colors:[],indices:[]};
@@ -36,7 +37,7 @@ export function buildFrostbiteBasinIce(tile:number,ground:Ground){
       const x=cx+right[0]*lx+forward[0]*lz,z=cz+right[2]*lx+forward[2]*lz;
       const y=(row?base:ground(x,z,point.y))+lift+Math.sin(k*1.4+g*.9)*.38*(row?1:0);
       bucket.positions.push(x,y,z);
-      paint.copy(INK[(k+i+g)%INK.length]!).lerp(SNOW,row===2?.72:row===1?.1:.35);
+      paint.copy(INK[(k+i+g)%INK.length]!).lerp(SNOW,row===2?(foreground?.49:.72):row===1?.1:.35);
       paint.toArray(bucket.colors,bucket.colors.length);
     }
     for(let row=0;row<2;row++)for(let k=0;k<5;k++){
@@ -55,9 +56,9 @@ export function buildFrostbiteBasinIce(tile:number,ground:Ground){
   }));
 }
 
-export function bakeFrostbiteBasinIce(ground:BufferGeometry, detail:BufferGeometry):BufferGeometry {
+export function bakeFrostbiteBasinIce(ground:BufferGeometry, detail:BufferGeometry, foreground=false):BufferGeometry {
   const g=mergeGeometries([ground,detail])!;
-  g.userData={...ground.userData,basinIceFirstVertex:ground.getAttribute('position').count};
+  g.userData={...ground.userData,[foreground?'basinForegroundStart':'basinIceFirstVertex']:ground.getAttribute('position').count};
   ground.dispose();detail.dispose();
   return g;
 }

@@ -96,3 +96,19 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacit
 blender -b assets-src/track-atlas-stormline-megacity/stormline-megacity-route-layout.blend \
   -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/verify-runtime-deck-parapets.py
 ```
+
+### Floodway far-bank backing
+
+The first floodway keeps its existing water, coping and front of bank. The
+six far-bank buttresses live in the same Mid/High opaque batch; each retains
+an editable vertex group. The 14 west flood-street towers clear the dry bank,
+without changing the shared facade mesh or eastern row. The native floodway,
+339-tower skyline and full-route layout are rebuilt from runtime sources.
+The two verifiers below also accept the editable full-route layout.
+
+```sh
+blender -b assets-src/track-atlas-stormline-megacity/stormline-runtime-floodway.blend \
+  -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/verify-runtime-floodway.py
+blender -b assets-src/track-atlas-stormline-megacity/stormline-runtime-skyline.blend \
+  -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/verify-runtime-city-skyline.py
+```

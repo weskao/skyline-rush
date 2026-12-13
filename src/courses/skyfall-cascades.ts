@@ -10,6 +10,8 @@ const FALLS = [
 ] as const;
 // The entry rock face is on the left, before the first cable-deck approach.
 const ENTRY_FALL = ['approach',.102,-76,25,12,89] as const;
+// The left bank spans the backdrop of both straight cable-deck crossings.
+const BRIDGE_BACKDROP = ['midway-one',1300,-240,148,152,300] as const;
 const FRACTIONS = [0,.045,.13,.27,.47,.71,1];
 
 /** A narrow crest separates into sheets and fans out as it falls clear of the cliff. */
@@ -38,7 +40,7 @@ function cascadeRibbons(width: number, drop: number) {
 }
 
 export function addSkyfallCascades(group: THREE.Group, layeredRock=true) {
-  const falls = layeredRock ? [...FALLS, ENTRY_FALL] : FALLS;
+  const falls = layeredRock ? [...FALLS,ENTRY_FALL,BRIDGE_BACKDROP] : FALLS;
   const cascade = createScenicWaterfall('#91ddff', 'cascade');
   const bankGeometry=new THREE.CylinderGeometry(1,.42,1,9,2);
   const vertex=bankGeometry.getAttribute('position');
@@ -59,11 +61,13 @@ export function addSkyfallCascades(group: THREE.Group, layeredRock=true) {
   banks.name='Skyfall waterfall rock lips';
   const pose=new THREE.Object3D();
   falls.forEach(([id,at,setback,crest,width,drop],index)=>{
-    const station=getSkyfallEdgeLength(id)*at;
+    const backdrop=id==='midway-one';
+    const station=backdrop?at:getSkyfallEdgeLength(id)*at;
     const frame=sampleSkyfallRoad(id,station);
     const outward=new THREE.Vector3(frame.right[0],0,frame.right[2]).normalize().multiplyScalar(Math.sign(setback));
     const waterfall=new THREE.Mesh(cascadeRibbons(width,drop),cascade);
     waterfall.name='Skyfall hanging waterfall';
+    if(backdrop)waterfall.userData.skyfallCascade='bridge-backdrop';
     waterfall.position.set(frame.point.x,frame.point.y+crest,frame.point.z).addScaledVector(outward,Math.abs(setback));
     // Turn the broad face partly toward the approach while keeping its crest
     // and little rock carrier together. The ribbon still drops clear of the road.
@@ -71,11 +75,13 @@ export function addSkyfallCascades(group: THREE.Group, layeredRock=true) {
     const approach=new THREE.Vector3(waterfall.position.x-lead.x,0,waterfall.position.z-lead.z).normalize();
     const face=outward.clone().lerp(approach,.5).normalize();
     waterfall.rotation.y=Math.atan2(face.x,face.z);
-    const depth = index === 2 ? 75 : 56;
-    pose.position.copy(waterfall.position).addScaledVector(face,15);
+    const depth = backdrop ? 172 : index === 2 ? 75 : 56;
+    // Seat the wide cliff behind the crest, leaving the first water sheet
+    // visible before it drops in front of the darker vertical rock.
+    pose.position.copy(waterfall.position).addScaledVector(face,backdrop?36:15);
     pose.position.y+=1.8-depth/2;
     pose.rotation.copy(waterfall.rotation);
-    pose.scale.set(width*1.26,depth,25);
+    pose.scale.set(width * (backdrop ? .88 : 1.26),depth,backdrop?40:25);
     pose.updateMatrix();
     banks.setMatrixAt(index,pose.matrix);
     group.add(waterfall);

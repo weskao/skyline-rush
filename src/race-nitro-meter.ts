@@ -1,4 +1,4 @@
-import { createNitroSegmentUpdater, setAttributeIfChanged, setTextIfChanged } from './hud-dom.ts';
+import { setDriftPreview, createNitroSegmentUpdater, setAttributeIfChanged, setTextIfChanged } from './hud-dom.ts';
 import { interpolate, t } from './i18n.ts';
 import type { NitroDisplayState } from './nitro-readiness.ts';
 
@@ -17,13 +17,14 @@ export function createRaceNitroMeter(fuelStat: HTMLElement, button?: HTMLButtonE
   fuelStat.append(hud);
   const icon = hud.querySelector('img');
   icon?.addEventListener('error', () => icon.remove(), { once: true });
-  const segments = [...hud.querySelectorAll<HTMLElement>('.nitro-segment')].map(createNitroSegmentUpdater);
+  const segments = [...hud.querySelectorAll<HTMLElement>('.nitro-segment')];
+  const updaters = segments.map(createNitroSegmentUpdater);
   const nitroStatus = hud.querySelector<HTMLElement>('#nitro-status')!;
   const nitroMeter = hud.querySelector<HTMLElement>('#nitro-meter')!;
   let previousNitro = 0, refillUntil = 0;
 
   return {
-    update(now: number, phase: string, reserve: number, state: NitroDisplayState, tierCaption: string, calm: boolean, copy: Record<string, string>): void {
+    update(now: number, phase: string, reserve: number, pending: number, state: NitroDisplayState, tierCaption: string, calm: boolean, copy: Record<string, string>): void {
       const status = copy[NITRO_LABELS[state]]!;
       const racing = phase === 'racing';
       setAttributeIfChanged(nitroMeter, 'data-nitro-state', state);
@@ -41,7 +42,8 @@ export function createRaceNitroMeter(fuelStat: HTMLElement, button?: HTMLButtonE
         ? interpolate(copy['hud.nitroCount']!, { n: (Math.floor(reserve * 10) / 10).toFixed(1) })
         : label);
       setAttributeIfChanged(nitroMeter, 'aria-valuetext', `${label} · ${charge} / 3`);
-      for (const [index, update] of segments.entries()) {
+      for (const [index, update] of updaters.entries()) {
+        setDriftPreview(segments[index]!, reserve - index, pending);
         const fill = Math.min(1, Math.max(0, reserve - index));
         update(fill, fill === 1 && previousNitro < index + 1, racing && !calm);
       }

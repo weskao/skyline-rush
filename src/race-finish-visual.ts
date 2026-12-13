@@ -27,6 +27,7 @@ export function createFinishFlightClearance(
 
 export function createRaceFinishVisual(scene:THREE.Scene) {
   const finish=new THREE.Group();
+  finish.name='Race finish gantry';
   const finishMat=material('#d1d6d3');
   const posts=[-13,13].map(x=>block(finish,finishMat,x,7,0,.6,14,.6));
   const beam=block(finish,finishMat,0,13,0,26,1.2,.7);

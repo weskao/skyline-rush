@@ -1401,7 +1401,7 @@
     },
     {
       "id": "speed-caption",
-      "tag": "span",
+      "tag": "div",
       "classes": [
         "speed-caption"
       ]

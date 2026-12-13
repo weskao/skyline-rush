@@ -19,7 +19,7 @@ test('Frostbite basin ice uses existing tiles, clears the swept road and continu
       assert.equal(mesh.parent.children.length,1,'no new tile draw');
       const p=g.getAttribute('position'), c=g.getAttribute('color');
       assert.equal(p.count,c.count);tiles++;
-      for(let i=start;i<p.count;i++){
+      for(let i=start;i<(g.userData.basinHorizonVertex??p.count);i++){
         world.fromBufferAttribute(p,i);points++;
         assert.ok(samples.every(q=>(q.x-world.x)**2+(q.z-world.z)**2>18**2),'ice in driver corridor');
         if(world.sub(center).dot(f)>24)continued++;

@@ -16,10 +16,11 @@ test('Coastal Horizon cliff-side anchor assemblies add only geometry to the exis
       return root.children[0].geometry;
     });
     const base=88;
-    assert.equal(main.attributes.position.count,base+24,'one three-part rail foot/anchor in the headland tile');
-    assert.equal(main.attributes.color.count,base+24);
-    assert.equal(main.attributes.coastalRelief.count,base+24);
-    assert.ok(main.attributes.coastalRelief.array.slice(base).every(x=>x===0),'do not shade metal as cliff rock');
+    const anchorsEnd=main.userData.coastalWindwardLedges.first;
+    assert.equal(anchorsEnd,base+24,'one three-part rail foot/anchor before the rock ledges');
+    assert.equal(main.attributes.color.count,main.attributes.position.count);
+    assert.equal(main.attributes.coastalRelief.count,main.attributes.position.count);
+    assert.ok(main.attributes.coastalRelief.array.slice(base,anchorsEnd).every(x=>x===0),'do not shade metal as cliff rock');
     assert.equal(low.attributes.position.count,56);
     assert.equal(endless.attributes.position.count,base);
     assert.deepEqual(finiteWithRunout.attributes.position.array,main.attributes.position.array,
@@ -79,8 +80,9 @@ test('remove only misplaced non-solid inland piers from the finite headland rend
     const viewOnly=item=>item.kind==='pier'&&item.side===-1&&item.distance>=2900&&item.distance<4700&&!isSolidProp(item);
     assert.deepEqual(detailPlan('coastal',chunk,'high',true,false),original);
     assert.deepEqual(detailPlan('coastal',chunk,'low',true,true),detailPlan('coastal',chunk,'low',true,false));
-    assert.deepEqual(live,original.filter(item=>!viewOnly(item)));
-    removed+=original.length-live.length;
+    const headland=item=>item.distance<4700;
+    assert.deepEqual(live.filter(headland),original.filter(headland).filter(item=>!viewOnly(item)));
+    removed+=original.filter(headland).length-live.filter(headland).length;
   }
   assert.equal(removed,10);
   assert.deepEqual(roadObstacles('coastal'),[]);

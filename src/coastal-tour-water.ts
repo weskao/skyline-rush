@@ -1,4 +1,4 @@
-import {DoubleSide, Mesh, MeshStandardMaterial, PlaneGeometry} from 'three';
+import {DoubleSide, Mesh, MeshStandardMaterial, PlaneGeometry, Vector2} from 'three';
 
 export const usesUnifiedCoastalSea=(id:string,quality:string,endless:boolean)=>id==="coastal"&&!endless&&quality!=="low";
 
@@ -6,17 +6,41 @@ export const usesUnifiedCoastalSea=(id:string,quality:string,endless:boolean)=>i
 export function createCoastalTourWater(){
   const material=new MeshStandardMaterial({
     color:'#376d7b',transparent:true,opacity:.75,metalness:.04,roughness:.86,depthWrite:false,side:DoubleSide,
+    forceSinglePass:true, // The flat transparent sheet presents one face per pixel.
   });
-  const edge={value:0};
-  material.customProgramCacheKey=()=> 'coastal-tour-water-fade';
+  const edge={value:0}, swellOrigin={value:new Vector2()}, swellTime={value:0};
+  material.customProgramCacheKey=()=> 'coastal-tour-water-fade-swell-v3';
   material.onBeforeCompile=shader=>{
     shader.uniforms.coastalWaterEdge=edge;
+    shader.uniforms.coastalSwellOrigin=swellOrigin;
+    shader.uniforms.coastalSwellTime=swellTime;
     shader.vertexShader='varying vec3 coastalWaterWorld;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>','#include <begin_vertex>\ncoastalWaterWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    shader.fragmentShader='varying vec3 coastalWaterWorld; uniform float coastalWaterEdge;\n'+shader.fragmentShader.replace(
+    shader.fragmentShader='varying vec3 coastalWaterWorld; uniform float coastalWaterEdge; uniform vec2 coastalSwellOrigin; uniform float coastalSwellTime;\n'+shader.fragmentShader.replace(
       '#include <color_fragment>',`#include <color_fragment>
       float farEdge = distance(cameraPosition, coastalWaterWorld);
-      diffuseColor.a *= 1.0-coastalWaterEdge*smoothstep(2100.0, 2950.0, farEdge);`);
+      diffuseColor.a *= 1.0-coastalWaterEdge*smoothstep(2100.0, 2950.0, farEdge);
+      if (coastalWaterEdge > .5) {
+        // The renderer rebases every frame. Reconstruct the fixed world point
+        // so a car moving along the coast doesn't drag the waves with it.
+        vec2 seaPoint=coastalWaterWorld.xz + coastalSwellOrigin;
+        // Bend a continuous crest instead of summing two waves into a grid of dots.
+        float crossPhase=dot(seaPoint,vec2(-.029,.035))-coastalSwellTime*.21;
+        float coastalCrestPhase=dot(seaPoint,vec2(.102,.153))-coastalSwellTime*.68+.68*sin(crossPhase);
+        float wave=sin(coastalCrestPhase);
+        float clarity=(1.-smoothstep(.18,.85,fwidth(coastalCrestPhase)))
+          *(1.-smoothstep(420.,1160.,farEdge));
+        // Broad oblique wind patches interrupt equally bright ribbon crests.
+        // Their slower drift and lower amplitude leave the swell direction legible.
+        float swellPacket=sin(dot(seaPoint,vec2(-.025,.020))-coastalSwellTime*.11
+          +.9*sin(dot(seaPoint,vec2(.013,.041))))*.5+.5;
+        float swellSecondary=dot(seaPoint,vec2(-.29,.18))-coastalSwellTime*.93+.46*wave;
+        float secondary=(1.-smoothstep(.23,.94,fwidth(swellSecondary)))*sin(swellSecondary);
+        float packet=.17+.83*smoothstep(.23,.84,swellPacket);
+        float crest=smoothstep(.47,.998,wave)*clarity*packet;
+        diffuseColor.rgb *= 1.+(.064*wave*packet+.024*secondary)*clarity;
+        diffuseColor.rgb += crest * vec3(.044,.075,.078);
+      }`);
   };
   const mesh=new Mesh(new PlaneGeometry(4000,4000),material);
   mesh.rotation.x=-Math.PI/2;
@@ -24,5 +48,8 @@ export function createCoastalTourWater(){
     material.opacity=low?.7:.85;
     edge.value=Number(usesUnifiedCoastalSea("coastal",low?"low":"high",endless));
     mesh.scale.setScalar(edge.value?2:1);
+  },animate(x:number,z:number,time:number,reducedMotion:boolean){
+    swellOrigin.value.set(x,z);
+    swellTime.value=edge.value&&!reducedMotion&&Number.isFinite(time)?time:0;
   }};
 }

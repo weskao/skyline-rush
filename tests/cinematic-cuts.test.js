@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OPENING, createOpeningCutPlayback, openingCutShade, sampleCinematic } from '../src/cinematic-shots.ts';
 
-test('only real location or actor discontinuities get an opening light dip', () => {
+test('only discontinuous close-ups and real location jumps get an opening light dip', () => {
   const edited = [];
   let cut = 0;
   for (const shot of OPENING) {
@@ -45,6 +45,37 @@ test('a late submitted frame keeps a subtle light dip across the showroom-to-Tok
   assert.equal(playback(7400), 0, 'starting past a cut should not trigger it');
   for (const ms of [5450, 5530, 5600, 5660, 5830, 9500, 9900]) {
     assert.equal(playback(ms), openingCutShade(ms), 'ordinary playback after a rewind keeps the authored curve');
+  }
+});
+
+test('a partial light dip still eases the first displayed shot after dropped frames', async () => {
+  const { createGridCutPlayback, preRaceCutShade } = await import('../src/cinematic-shots.ts');
+  for (const [createPlayback, authored, cut, priorGap, incomingGap, minimum] of [
+    [createOpeningCutPlayback, openingCutShade, 5600, 140, 170, .44],
+    [createOpeningCutPlayback, openingCutShade, 16400, 140, 235, .44],
+    [createGridCutPlayback, preRaceCutShade, 1050, 100, 180, .28],
+  ]) {
+    const playback = createPlayback();
+    const outgoing = playback(cut - priorGap);
+    assert.ok(outgoing > 0 && outgoing < minimum, 'only the edge of the outgoing dip was shown');
+    const elapsed = cut + incomingGap;
+    assert.ok(authored(elapsed) < minimum);
+    assert.equal(playback(elapsed), minimum, 'the first new view keeps a perceptible transition');
+    assert.ok(playback(elapsed + 50) > 0 && playback(elapsed + 50) < minimum);
+    assert.equal(playback(elapsed + 140), 0);
+  }
+});
+
+test('normal consecutive frames still follow the authored light without a recovery pulse', async () => {
+  const { createGridCutPlayback, preRaceCutShade } = await import('../src/cinematic-shots.ts');
+  for (const [createPlayback, authored, cut] of [
+    [createOpeningCutPlayback, openingCutShade, 5600],
+    [createGridCutPlayback, preRaceCutShade, 1050],
+  ]) {
+    for (const fps of [15, 30, 60]) {
+      const playback = createPlayback();
+      for (let t = cut - 247; t < cut + 250; t += 1000 / fps) assert.equal(playback(t), authored(t));
+    }
   }
 });
 

@@ -31,7 +31,12 @@ export function dressVolcanicBasaltRim(
       const seed = ordinal * 31 + row * 17 + (side > 0 ? 43 : 0);
       const lateral = (ridge ? 24 : 13) + row * 10 + (seed % 11) * (ridge ? .58 : .42);
       const foot = -1 - (lateral - 2) * 18 / 48 - 3.5;
-      const height = (ridge ? 16 : 8) + row * 3 + (seed % 13) * (ridge ? 1.45 : 1.05) + (group % 3 === 1 ? 3 : 0);
+      // An asymmetric outer ridge frames the opening while the original footing
+      // and road-side row remain unchanged. Blend the crest into the old banks.
+      const entrance = edge === 'ground-0' && side < 0 && row === 1
+        ? THREE.MathUtils.smoothstep(111 - Math.abs(s - 1264), 0, 111) : 0;
+      const height = (ridge ? 16 : 8) + row * 3 + (seed % 13) * (ridge ? 1.45 : 1.05) +
+        (group % 3 === 1 ? 3 : 0) + entrance * (17 + seed % 5);
       const radius = (ridge ? 4.9 : 3.1) + (seed % 9) * (ridge ? .39 : .21);
       const f = sampleVolcanicRoute(edge, s);
       const start = positions.length / 3;
@@ -39,12 +44,12 @@ export function dressVolcanicBasaltRim(
       const color = lithology[seed % lithology.length];
       for (let ring = 0; ring < 3; ring++) for (let j = 0; j < JOINTS; j++) {
         const theta = angle + j * Math.PI / 3;
-        const r = radius * (ring === 0 ? 1.08 : ring === 1 ? (ridge ? .83 : 1) : (ridge ? .48 : .76));
-        const lean = ridge ? (2.5 + (seed % 9) * .39) * ring / 2 : ring * .37;
+        const r = radius * (ring === 0 ? 1.08 : ring === 1 ? (ridge ? .83 : 1) : (ridge ? .48 : .76 - .15 * entrance));
+        const lean = ridge ? (2.5 + (seed % 9) * .39) * ring / 2 : ring * (.37 + 1.35 * entrance);
         const across = side * (half + lateral + Math.cos(theta) * r + lean);
         const along = Math.sin(theta) * r + (ridge ? ((seed % 9) - 4) * ring * .48 : 0);
         const up = foot + (ring === 0 ? 0 : height * (ring === 1 ? (ridge ? .65 : .79) : 1) +
-          Math.sin(j * 2.4 + seed) * (ridge ? 1.3 : .55));
+          Math.sin(j * 2.4 + seed) * (ridge ? 1.3 : .55 + 1.25 * entrance));
         positions.push(...f.point.map((v,k) => v + f.forward[k]*along + f.right[k]*across + f.up[k]*up));
         const shade = (ring === 0 ? .67 : ring === 1 ? .94 : 1.19) + Math.sin(theta * 2 + seed) * .09;
         colors.push(color.r * shade, color.g * shade, color.b * shade);

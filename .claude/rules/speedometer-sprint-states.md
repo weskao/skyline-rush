@@ -15,6 +15,8 @@ paths:
   centred KM/H and reserved caption stay fixed when BOOST or NITRO starts or
   stops. Never exclude `[data-sprint-tier]` from a geometry rule: that drops the
   gauge back to a smaller face and puts KM/H beside the number mid-race.
+  Wherever the caption is visible, reserve at least two line heights, including in tutorial layouts.
+  Give compact portrait a stable width and reserve three lines for the English AUTO hint at 359px and below.
 - Use the shared sprint ladder's `--tier-core` and `--tier-rim` only for paint,
   with the live caption also naming the tier. Retain the normal cyan-to-warm
   scale, debuff effects, edited controls, foldable fallbacks and forced colors.

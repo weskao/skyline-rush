@@ -32,8 +32,11 @@ test('Medium and High draw each building as its kit node with the procedural mat
       const parts = [];
       world.group.traverse(o => { if (o.userData.kitNode || o.userData.kitPieces) parts.push(o); });
       const names = new Set(parts.map(o => o.userData.kitNode ?? 'bridge'));
-      for (const name of ['sky_ring_105', 'sky_ring_84', 'sky_ring_69', 'checkpoint_ring', 'finish_ring', 'bridge_rib', 'relic_pillar', 'bridge'])
+      for (const name of ['sky_ring_105', 'sky_ring_84', 'sky_ring_69', 'checkpoint_ring', 'bridge_rib', 'relic_pillar', 'bridge'])
         assert.ok(names.has(name), `${quality}: no procedural ${name}`);
+      // The finish gantry owns the detailed skyline: no gold finish ring, procedural or kit, on Medium/High.
+      assert.ok(!names.has('finish_ring'), `${quality}: the finish gantry needs no duplicate gold ring`);
+      assert.ok(!world.group.getObjectByName('Skyfall kit finish_ring'), `${quality}: no kit finish ring is drawn`);
       for (const part of parts) {
         assert.equal(part.visible, false, `${quality}: ${part.name} still drawn under its kit node`);
         const mine = part.parent.children.filter(o => o.userData.skyfallKit);

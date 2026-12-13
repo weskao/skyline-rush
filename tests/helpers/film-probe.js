@@ -1,6 +1,7 @@
 // Records what the renderer is handed at the moment each frame is submitted: the camera, its lens and
 // view, and the film car. Vite dev server only (it rewrites one served module); production is untouched.
-const ANCHOR = 'function draw(race, submit, frame, finishMs, preRaceMs) {';
+// The probe only depends on the three leading arguments; draw can gain optional trailing inputs.
+const ANCHOR = /\bfunction\s+draw\s*\(\s*race\s*,\s*submit\s*,\s*frame(?:\s*,\s*[\w$]+)*\s*\)\s*\{/g;
 const PROBE = `
     {
       const live = submit, frames = (globalThis.__filmFrames ??= []), seat = (globalThis.__filmSeat ??= {});
@@ -20,12 +21,21 @@ const PROBE = `
       };
     }`;
 
-export async function installFilmProbe(context) {
+export async function installDrawProbe(context, probe) {
   await context.route(/\/src\/world-cinematic-frames\.ts/, async route => {
     const response = await route.fetch(), body = await response.text();
-    if (!body.includes(ANCHOR)) throw Error('Missing capture hook in world-cinematic-frames.ts');
-    await route.fulfill({ response, body: body.replace(ANCHOR, ANCHOR + PROBE) });
+    const matches = [...body.matchAll(ANCHOR)];
+    if (matches.length !== 1) throw Error(`Expected exactly one frame capture hook in world-cinematic-frames.ts, found ${matches.length}`);
+    await route.fulfill({ response, body: body.replace(ANCHOR, signature => signature + probe) });
   });
+}
+
+export const installFilmProbe = context => installDrawProbe(context, PROBE);
+
+export function replaceFrameHook(source, anchor, replacement) {
+  const matches = source.split(anchor).length - 1;
+  if (matches !== 1) throw Error(`Expected exactly one capture hook for ${anchor}, found ${matches}`);
+  return source.replace(anchor, () => replacement);
 }
 
 const spread = (a, b) => Math.max(...a.map((value, i) => Math.abs(value - b[i])));

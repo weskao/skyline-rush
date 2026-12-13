@@ -1,4 +1,5 @@
 import { TOKYO_CROSSING, TOKYO_TOWER } from './tokyo-layout.ts';
+import { COSMIC_DETAIL_GATE_MOUNT } from './cosmic-flight-gate-layout.ts';
 
 // One scenery system for five distinct destinations. Locations are authored as
 // race-distance + roadside offsets; meshes follow the *real* 3D driving path.
@@ -40,7 +41,7 @@ export const WORLD_THEMES = {
     buildings:'#263371',accent:'#ad73ff',prop:'space',landmarks:[
       {kind:'planet',at:1610,side:1,offset:290,scale:2.1},
       {kind:'cosmic-gate',at:4100,side:-1,offset:96,scale:1.5,plaza:420,
-        detailedMount:{at:4248,side:1,offset:72,rise:3,scale:.98,yaw:Math.PI*.5-.27}},
+        detailedMount:COSMIC_DETAIL_GATE_MOUNT},
       {kind:'planet',at:6740,side:-1,offset:310,scale:1.9},
     ],
   },

@@ -13,6 +13,12 @@ export function monsoonLowerCrown({metres,lateral,height,clearance,slot,fig}:Cro
   return { drop:Math.min(height*.35,height-14), spread:Math.min(1.23,(roadside-16)/10) };
 }
 
+export function shiftMonsoonCrown(matrix:Matrix4,drop:number):Matrix4 {
+  const shifted=matrix.clone();
+  shifted.elements[13]!-=drop;
+  return shifted;
+}
+
 type CrownTransform = Readonly<{index:number;matrix:Matrix4}>;
 
 /** Retain only the edited slots; no matrix work when the quality state is unchanged. */
