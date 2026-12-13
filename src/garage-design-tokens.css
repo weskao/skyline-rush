@@ -1,0 +1,14 @@
+/* Garage design tokens. Values mirror src/garage-design-tokens.ts and are
+   checked by tests/garage-design-tokens.test.js. Orange is for primary
+   actions; cyan marks the one selected tab or toggle. */
+:root {
+  --garage-base: #08121c;
+  --garage-panel: #142431;
+  --garage-action: #ff8248;
+  --garage-selection: #6de6f4;
+  --garage-ink: #eaf4ff;
+  --garage-select-edge: var(--garage-selection);
+  --garage-select-face: linear-gradient(155deg, #244a58, #152c40);
+  --garage-select-ink: #e3faff;
+  --garage-select-rail: inset 0 -3px var(--garage-select-edge);
+}

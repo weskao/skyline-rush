@@ -39,7 +39,8 @@ test('showroom catalog gives the real categories a metal plate without changing 
   });
   expect(focus.keyboard).toBe(true);
   expect(focus.rim).toMatch(/rgb\(214, 248, 255\).*inset/);
-  expect(focus.rim).toContain('rgb(255, 175, 105)'); // keep selection visually distinct from focus
+  // Selection is the shared cyan rail (orange is reserved for primary actions), still distinct from the focus ring.
+  expect(focus.rim).toContain('rgb(109, 230, 244)');
   await expect(garage.locator('.garage-paints')).toBeVisible();
   // Non-Cars sections deliberately return the catalog to the side rail.
   expect(await reachable(paints)).toBe(true);

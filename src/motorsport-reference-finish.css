@@ -354,7 +354,7 @@
   .garage-showroom-brief > h3 { margin: 0; font: 800 clamp(26px, 3vw, 44px)/1 'Barlow Condensed', sans-serif; }
   .garage-showroom-brief > p { margin: 0; color: #ffd1a7; font-weight: 750; font-size: 14px; }
   .garage-showroom-brief > small { color: #c3d1de; font-size: 12px; }
-  #garage-showroom-switch[aria-pressed="true"] { border-color: #ffad73; color: #fff1dd; box-shadow: inset 0 1px #ffc38a59; }
+  #garage-showroom-switch[aria-pressed="true"] { border-color: var(--garage-select-edge); color: var(--garage-select-ink); box-shadow: var(--garage-select-rail); }
 
   /* Cut only the painted face, not the keyboard ring or the target itself. */
   body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-section-nav button {
@@ -368,13 +368,13 @@
     box-shadow: var(--garage-tab-top-edge, inset 0 1px #a6b9c575), inset 0 -3px #020b15cc;
   }
   body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-section-nav button[aria-pressed="true"]::before {
-    background: linear-gradient(160deg, #4e5c67 0%, #223540 32%, #101a24 80%);
-    box-shadow: var(--garage-tab-top-edge, inset 0 1px #e1e8df9c), inset 0 -3px #ffaf69;
+    background: var(--garage-select-face);
+    box-shadow: var(--garage-tab-top-edge, inset 0 1px #e1e8df9c), var(--garage-select-rail);
   }
   body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-section-nav button:focus-visible {
     outline: 2px solid #d6f8ff; outline-offset: 1px;
   }
-  /* Keep focus inside the clipped desktop face, separate from its orange selected edge. */
+  /* Keep focus inside the clipped desktop face, separate from its cyan selected rail. */
   #garage-screen[data-showroom="true"] #garage-desktop-nav button:focus-visible {
     outline: none;
     --garage-tab-top-edge: inset 0 3px #d6f8ff;

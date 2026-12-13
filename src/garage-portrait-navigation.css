@@ -26,10 +26,10 @@
 #garage-screen #garage-portrait-nav .garage-section-nav button .garage-section-label { text-align: center; }
 @media (forced-colors: none) {
   #garage-screen #garage-portrait-nav .garage-section-nav button[aria-pressed="true"] {
-    color: #fff3db;
-    border-color: #efb66f;
-    background: linear-gradient(143deg, #704519, #3c2a1f);
-    box-shadow: inset 0 1px #ffde935e, inset 0 -2px #f7b364;
+    color: var(--garage-select-ink);
+    border-color: var(--garage-select-edge);
+    background: var(--garage-select-face);
+    box-shadow: var(--garage-select-rail);
   }
 }
 @media (min-width: 390px) and (max-width: 550px) and (min-height: 780px) and (orientation: portrait) and (pointer: coarse) {
@@ -49,9 +49,9 @@
     border-radius: 6px 12px;
   }
   body:not([data-fold-axis]) #garage-screen[data-page="home"] #garage-showroom-switch[aria-pressed="true"] {
-    border-color: #edb67b;
-    color: #fff6e7;
-    box-shadow: inset 0 1px #f4b76d5e;
+    border-color: var(--garage-select-edge);
+    color: var(--garage-select-ink);
+    box-shadow: var(--garage-select-rail);
   }
 }
 
