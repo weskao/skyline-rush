@@ -4,6 +4,7 @@ import type { FoldableRect } from './foldable-layout.ts';
 
 type Rect = { left: number; top: number; right: number; bottom: number };
 type Crop = { scale: number; x: number; y: number };
+const HOME_LENS_HANDOFF_MS = 220;
 const identity: Crop = { scale: 1, x: 0, y: 0 };
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const intersects = (a: Rect, b: Rect) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -85,7 +86,10 @@ type Host = { car: Object3D; keep: Object3D };
 type Measure = (eye: Vector3, look: Vector3, measure: boolean, host: Host | undefined, fov: number, visibleOnly: boolean) => ScreenBounds;
 
 /** Layout and mesh projection are sampled only on a real viewport, UI, or model change, never each animation frame. */
-export function createHomeFraming(canvas: HTMLCanvasElement, camera: PerspectiveCamera, landmark: () => Object3D | null = () => null) {
+export function createHomeFraming(
+  canvas: HTMLCanvasElement, camera: PerspectiveCamera, landmark: () => Object3D | null = () => null,
+  now: () => number = () => performance.now(),
+) {
   const panels = PANELS.map(selector => document.querySelector<HTMLElement>(selector)).filter(node => node !== null);
   let dirty = true, lastFrame = false;
   let active = false, resizeCut = false;
@@ -93,6 +97,8 @@ export function createHomeFraming(canvas: HTMLCanvasElement, camera: Perspective
   let lastWidth = 0, lastHeight = 0, lastFov = 0;
   let lastStage = '', lastModel: string | undefined, lastSilhouette = 0, lastFold: FoldableRect | undefined;
   let crop: Crop = identity;
+  let openingHome = false, lastOpeningHome = false;
+  let handoff: { from: Crop; start: number } | undefined;
   const stageLook = camera.position.clone();
   const probe = new PerspectiveCamera(), box = new Box3(), top = new Vector3();
   /** The framed landmark's top centre on screen (px), through the same lens and pose as the car bounds. */
@@ -109,9 +115,10 @@ export function createHomeFraming(canvas: HTMLCanvasElement, camera: Perspective
   for (const panel of panels) observer.observe(panel);
   /** Keep the new lens and automatic pose in sync on the first resized frame.
    * A snapshot must neither consume a pending cut nor reset Home's history. */
-  function prepare(automatic: boolean, snapshot: boolean): boolean {
+  function prepare(automatic: boolean, snapshot: boolean, openingArrival = false): boolean {
     if (snapshot) return false;
     active = automatic;
+    openingHome = openingArrival;
     resizeCut = active && fittedWidth > 0 &&
       (fittedWidth !== innerWidth || fittedHeight !== innerHeight);
     fittedWidth = active ? innerWidth : 0;
@@ -168,21 +175,40 @@ export function createHomeFraming(canvas: HTMLCanvasElement, camera: Perspective
     }
     camera.fov = photoFov ?? (resizeCut ? fov : camera.fov + (fov - camera.fov) * smoothing);
     camera.updateProjectionMatrix();
-    if (!active) { lastFrame = false; return; }
+    if (!active) { lastFrame = lastOpeningHome = false; handoff = undefined; return; }
     const width = innerWidth, height = innerHeight;
-    if (!lastFrame || dirty || width !== lastWidth || height !== lastHeight || fov !== lastFov
-        || stage !== lastStage || model !== lastModel || silhouette !== lastSilhouette || fold !== lastFold) {
+    const sameView = lastFrame && width === lastWidth && height === lastHeight && fov === lastFov
+      && stage === lastStage && model === lastModel && fold === lastFold;
+    // The Home panels and wheels can finish moving as the film closes. Keep the last drawn lens for
+    // the first live frame, without stalling measurements or carrying a crop across a real view change.
+    if (!sameView || openingHome) handoff = undefined;
+    const firstLive = sameView && !openingHome && lastOpeningHome;
+    if (firstLive) handoff = { from: crop, start: now() };
+    lastOpeningHome = openingHome;
+    if (!sameView || dirty || silhouette !== lastSilhouette) {
       lastFrame = true;
       dirty = false;
       lastWidth = width; lastHeight = height; lastFov = fov;
       lastStage = stage; lastModel = model; lastSilhouette = silhouette; lastFold = fold;
       crop = measureCrop(fov, eye, look, fold, measure, width, height, host);
     }
-    if (crop !== identity) applyHomeCarCrop(camera, crop);
+    let liveCrop = crop;
+    if (handoff) {
+      const t = firstLive ? 0 : clamp((now() - handoff.start) / HOME_LENS_HANDOFF_MS, 0, 1);
+      if (t >= 1) handoff = undefined;
+      else {
+        const { from } = handoff, mix = t * t * (3 - 2 * t);
+        liveCrop = mix === 0 || crop === from ? from : {
+          scale: from.scale + (crop.scale - from.scale) * mix,
+          x: from.x + (crop.x - from.x) * mix, y: from.y + (crop.y - from.y) * mix,
+        };
+      }
+    }
+    if (liveCrop !== identity) applyHomeCarCrop(camera, liveCrop);
   }
   /** A Coming Soon stage poses the camera itself (upcoming-showcase.ts): fit the car it draws with the same crop. */
-  function fitStage(automatic: boolean, snapshot: boolean, stage: string, fold: FoldableRect | undefined, measure: Measure, host: Host, model: string | undefined): void {
-    prepare(automatic, snapshot);
+  function fitStage(automatic: boolean, snapshot: boolean, stage: string, fold: FoldableRect | undefined, measure: Measure, host: Host, model: string | undefined, openingArrival = false): void {
+    prepare(automatic, snapshot, openingArrival);
     camera.getWorldDirection(stageLook).add(camera.position);
     const silhouette = Math.round((host.car.userData.wheels?.[0]?.rotation.z ?? 0) * 4);
     project(camera.fov, 1, undefined, camera.position, stageLook, stage, model, silhouette, fold, measure,
