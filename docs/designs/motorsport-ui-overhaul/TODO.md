@@ -666,3 +666,20 @@ Baseline: **67 independently generated WebP concept images**, plus confirmed mis
 - [x] Add 24 independent supported navigation, button, focus, store, collection, paint, effect and mission references; archive original native artwork and actual verified assets. Pay no real currency, model an insufficient trial wallet honestly, and distinguish preview, owned and equipped.
 - [x] Align mission claimable/claimed/reward references to the actual daily Race reward (+10 Trial Points, +40 Trial Coins). Mission empty reference is NOT_APPLICABLE because the current Mission Board always displays mission tiles and daily/weekly rows.
 - [ ] Complete baseline illustrations still marked for specific visual corrections; proceed with owner art review and actual runtime/design acceptance separately.
+
+
+## 18-07 — Artwork correction batch 4 (2026-12-13)
+
+- [x] Correct storefront for all nine device layouts with actual Trial wallet values and semantics, one active tab/category, official source art and revised responsive controls. Cover the full exact Rim reference separately. Retain standalone comparison art and do not add runtime merchandise.
+- [x] Correct all 36 device × Paints/Effects/Missions/Collection concepts; use exact material and effect origins, legitimate local missions and reward state, real type-specific product thumbnails, and separate fitted-device concepts. The source raster backdrop and all native versions are available.
+- [x] Correct the product-card and component-system overview plates with exact icon/currency semantics and supported disabled, preview, acquired, and equipped states. Other overview boards remain design-direction references only.
+- [x] Correct all six remaining Shop category plates using the exact 23 paid effect offers, real separate currency icons and verified prices. All shows a clearly labeled first eight item excerpt; the actual Wheel Rim category is separate.
+- [ ] Owner final approval and real device interaction testing remain separate.
+
+
+## 18-08 — Artwork correction delivery (2026-12-13)
+
+- [x] Correct Garage and Responsive overview art: use actual Cyan GT and exact approved source wordmark, one active tab, neutral category references and literal propulsion/rim semantics. Preserve palette and preview-control sheets as historical direction only.
+- [x] Account for all 67 baseline concepts: 65 corrected, two retained; retain the original foldable supplemental plate and deliver 45 new supplemental references.
+- [x] Keep true WebP and native PNG source/derivatives, SHA-256, exact paths, original identity, and separate verified catalog, wallet and model data. 150 existing mappings reused; zero confirmed missing runtime assets, and no runtime illustration introduced.
+- [ ] Independent owner approval, ongoing CI/develop synchronization, and real implementation/device acceptance are separate.
