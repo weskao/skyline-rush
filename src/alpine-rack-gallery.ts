@@ -6,13 +6,17 @@ export const ALPINE_GALLERY = [3480, 3708] as const;
 const PITCH=19, STUD=19.4, BACK=29.65;
 const CONCRETE=[1.65,1.62,1.65], DARK=[1.20,1.22,1.29], SNOW=[3.3,3.3,3.74];
 const AMBER=[5.6,3.2,1.14], FRAME=[1.29,1.30,1.40], PLATE=[2.78,1.99,.86];
+const LIMESTONE_SLAB=[2.52,2.02,1.82], LIMESTONE_POST=[3.06,2.38,1.94], RETAINING_STONE=[1.74,1.45,1.27];
 type Point = ReturnType<typeof alpineRackPoint>;
 
 /** Opaque trackside shelter. Bake into the same streamed mesh as the rack railway. */
 export function appendAlpineRackGallery(vertices:number[],triangles:number[],colors:number[],
-  start:number,end:number,side:number,low:boolean) {
+  start:number,end:number,side:number,low:boolean,finite=true) {
   const [lead,tail]=ALPINE_GALLERY, from=Math.max(start,lead), to=Math.min(end,tail);
   if(side!==-1||to<=from)return;
+  // Tint only existing stone faces; leave snow, frames and lamps as they were.
+  const detailed=!low&&finite, slab=detailed?LIMESTONE_SLAB:CONCRETE,
+    post=detailed?LIMESTONE_POST:CONCRETE, retaining=detailed?RETAINING_STONE:DARK;
   const stations=new Map<number,readonly [ReturnType<typeof trackFrame>,number]>();
   const position=(s:number,x:number,y:number)=>{
     let profile=stations.get(s);
@@ -45,18 +49,18 @@ export function appendAlpineRackGallery(vertices:number[],triangles:number[],col
   slices.push(to);
   for(let i=1;i<slices.length;i++){
     const a=slices[i-1]!, b=slices[i]!;
-    prism(a,b,18.65,30.05,5.74,6.27,CONCRETE,false);
+    prism(a,b,18.65,30.05,5.74,6.27,slab,false);
     prism(a,b,18.79,29.98,6.27,6.49,SNOW,false);
     prism(a,b,18.85,19.7,5.42,5.74,FRAME,false);
     // The uphill wall forms a solid retaining back and hides the ground contact.
-    prism(a,b,BACK,30.32,-1.15,5.75,DARK,false);
+    prism(a,b,BACK,30.32,-1.15,5.75,retaining,false);
   }
   // Own each whole post by its centre, even if its base straddles a chunk cut.
   for(let s=lead+1.2;s<tail;s+=PITCH){
     if(s>=from&&s<to){
       const base=Math.min(-.35,(terrainHeight('alpine',s,-1,STUD)??0)-alpineRackHeight(s)-.18);
-      prism(s-.80,s+.80,STUD-.59,STUD+.65,base,5.74,CONCRETE,true);
-      prism(s-1.01,s+1.01,STUD-.77,STUD+.72,base-.12,base+.48,DARK,true);
+      prism(s-.80,s+.80,STUD-.59,STUD+.65,base,5.74,post,true);
+      prism(s-1.01,s+1.01,STUD-.77,STUD+.72,base-.12,base+.48,retaining,true);
       if(!low)prism(s-.40,s+.40,STUD-.612,STUD-.59,1.17,1.88,PLATE,true);
     }
     const lamp=s+9;

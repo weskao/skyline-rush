@@ -1,3 +1,5 @@
+import { canyonFinishFloorDrop } from './canyon-finish-shelf.ts';
+import { alpineDeepValleyFloorDrop } from './alpine-descent-valley.ts';
 import { auroraLakeSnowmassStrength, createAuroraFarRidge } from './aurora-far-ridge.ts';
 import { COASTAL_LOW_CLOUD_GLSL, coastalMarineCloudDetail } from './coastal-marine-clouds.ts';
 import { CANYON_MESA_FOG_BEDDING, canyonDistantMesas, createCanyonFarMesa, useCanyonDistantMesa } from './canyon-far-mesas.ts';
@@ -5,7 +7,7 @@ import { AURORA_CURTAIN_GLSL, auroraCurtainDetail } from './aurora-sky-curtains.
 import { AURORA_ICE_COLOR, AURORA_ICE_UNIFORMS, makeAuroraIce } from './aurora-lakeshore-ice.ts';
 import { RAVINE_ALONG, RAVINE_CROSS } from './canyon-ravine.ts';
 import { CANYON_FLOOR_COLOR, CANYON_FLOOR_UNIFORMS } from './canyon-floor-patina.ts';
-import { COSMIC_PLANET_GLSL, cosmicFlightDustMix, cosmicRunoutHorizonY } from './courses/cosmic-sky.ts';
+import { COSMIC_PLANET_GLSL, cosmicFlightDustMix, cosmicHyperdriveFloorDrop, cosmicRunoutHorizonY } from './courses/cosmic-sky.ts';
 import { DUNE_DUST_WALL_GLSL, duneDaylightMix, duneDustWallMix } from './courses/dune-atmosphere.ts';
 import * as THREE from 'three';
 import { instances, material } from './car-model.js';
@@ -29,6 +31,22 @@ export function useAlpineDistantValley(id: string, preset: string, endless: bool
   return id==='alpine' && preset==='track' && !endless && (quality==='medium'||quality==='high');
 }
 
+// Measured road windows; the two middle stops bound the steady-depth section.
+const ALPINE_DOWNSLOPE_FLOORS = [
+  [5915,6000,6150,6230,5], [6500,6615,6850,6940,13],
+  [7070,7180,7450,7570,13], [7780,7870,8070,8200,9],
+] as const;
+/** Keep the shared fallback below the true bank inside the measured downhill windows. */
+function alpineChuteFloorDrop(id: string, preset: string, endless: boolean, quality: string, distance: number) {
+  if (!useAlpineDistantValley(id,preset,endless,quality) || !Number.isFinite(distance)) return 0;
+  if(distance>8430)return alpineDeepValleyFloorDrop(distance);
+  for (const [from,settle,leave,to,depth] of ALPINE_DOWNSLOPE_FLOORS) {
+    if (distance > from && distance < to)
+      return depth * THREE.MathUtils.smoothstep(distance,from,settle) * (1-THREE.MathUtils.smoothstep(distance,leave,to));
+  }
+  return 0;
+}
+
 /** Distant, visual-only peaks around the bend, not a second terrain or collision layer. */
 export function alpineDistantPeaks() {
   return Array.from({length:30},(_,index)=>{
@@ -46,9 +64,9 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
   const taipeiDusk = { value: 0 }, auroraCurtains = { value: 0 };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(2500, 24, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { taipeiDusk, auroraCurtains, cosmicFlightDust: { value: 0 }, coastalBayLight: { value: 0 }, coastalMarineCloud: { value: 0 }, cloudStructure: { value: 0 }, duneClear: { value: 0 }, duneDust: { value: 0 }, top: { value: new THREE.Color('#101e43') }, horizon: { value: new THREE.Color('#d98785') }, warmth: { value: 1 }, aurora: { value: 0 }, cloudOpacity: { value: 1 }, cloudSun: { value: 1 }, cloudTint: { value: new THREE.Color('#4d3d60') }, time: { value: 0 } },
+    uniforms: { taipeiDusk, auroraCurtains, cosmicFlightDust: { value: 0 }, coastalBayLight: { value: 0 }, coastalMarineCloud: { value: 0 }, cloudStructure: { value: 0 }, skyfallBridgeBlue: { value: 0 }, duneClear: { value: 0 }, duneDust: { value: 0 }, top: { value: new THREE.Color('#101e43') }, horizon: { value: new THREE.Color('#d98785') }, warmth: { value: 1 }, aurora: { value: 0 }, cloudOpacity: { value: 1 }, cloudSun: { value: 1 }, cloudTint: { value: new THREE.Color('#4d3d60') }, time: { value: 0 } },
     vertexShader: 'varying vec3 vPosition; void main(){ vPosition=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: `varying vec3 vPosition; uniform vec3 top; uniform vec3 horizon,cloudTint; uniform float warmth,aurora,time,cloudOpacity,cloudSun,taipeiDusk,cloudStructure,duneClear,duneDust,auroraCurtains,coastalBayLight,coastalMarineCloud,cosmicFlightDust;
+    fragmentShader: `varying vec3 vPosition; uniform vec3 top; uniform vec3 horizon,cloudTint; uniform float warmth,aurora,time,cloudOpacity,cloudSun,taipeiDusk,cloudStructure,skyfallBridgeBlue,duneClear,duneDust,auroraCurtains,coastalBayLight,coastalMarineCloud,cosmicFlightDust;
       float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -91,7 +109,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           skyHorizon=vec3(.093,.124,.160);
           warm=0.0;
         } else if (polarDaylight) {
-          skyTop=vec3(.30,.47,.63);
+          skyTop=vec3(.215,.385,.60);
           skyHorizon=vec3(.59,.69,.77);
           warm=0.0;
         } else if (canyonDaylight) {
@@ -100,6 +118,8 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           warm=.025;
         } else if (skyfallCloud) {
           skyTop=mix(skyTop,vec3(.11,.28,.52),.72);
+          // More saturated only above the cable-deck skyline; keep the horizon and later pale falls.
+          skyTop=mix(skyTop,vec3(.035,.13,.40),skyfallBridgeBlue*.76);
           skyHorizon=mix(skyHorizon,vec3(.63,.73,.78),.56);
         }
         if (duneClear > .001) {
@@ -147,7 +167,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           col=mix(col,stormLayer,stormCloudLedge*.83*cloudOpacity);
         } else if (polarDaylight) {
           float overcast=smoothstep(.36,.68,cloud)*(1.-smoothstep(.66,.91,h));
-          vec3 iceCloud=mix(vec3(.47,.58,.68),vec3(.83,.86,.88),smoothstep(.38,.70,cloud));
+          vec3 iceCloud=mix(vec3(.405,.55,.69),vec3(.83,.86,.88),smoothstep(.38,.70,cloud));
           col=mix(col,iceCloud,overcast*.76*cloudOpacity);
         } else if (canyonDaylight) {
           float wisps=smoothstep(.57,.72,cloud)*smoothstep(.018,.15,h)*(1.-smoothstep(.47,.78,h));
@@ -278,7 +298,15 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
       `).replace('#include <fog_fragment>',`
         #include <fog_fragment>
         #ifdef USE_FOG
-          if(canyonPeakTone>.5){
+          if(alpinePeakTone>.5){
+            // Preserve distant snow caps without removing the atmospheric depth of the valley.
+            float slope = vMountainCrest - .28*abs(vAuroraLakeFace.y);
+            float gully = .095*sin(vAuroraLakeFace.x*17.+vAuroraLakeFace.y*9.);
+            float cap = smoothstep(-.05,.41,slope+gully);
+            vec3 alpineDistanceStone=mix(vec3(.226,.315,.428),vec3(.615,.700,.795),cap);
+            float alpineAerial=smoothstep(840.,1940.,vFogDepth);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb,alpineDistanceStone,.64-.25*alpineAerial);
+          } else if(canyonPeakTone>.5){
             float canyonMesaHaze = smoothstep(680.,1900.,vFogDepth);
             gl_FragColor.rgb = mix(gl_FragColor.rgb,vec3(.52,.43,.49),.30 + .33*canyonMesaHaze);
             ${CANYON_MESA_FOG_BEDDING}
@@ -327,8 +355,12 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     sky.material.uniforms.coastalBayLight.value=coastalHeadlandMix.value;
     sky.material.uniforms.coastalMarineCloud.value=coastalMarineCloudDetail(id,preset,endless,quality);
     sky.material.uniforms.cloudStructure.value=skyStyle;
+    sky.material.uniforms.skyfallBridgeBlue.value=skyStyle===1 && Number.isFinite(distance)
+      ? THREE.MathUtils.smoothstep(distance,5050,5650)*(1-THREE.MathUtils.smoothstep(distance,6600,7150)) : 0;
     sky.material.uniforms.cosmicFlightDust.value=cosmicFlightDustMix(id,preset,endless,quality,distance);
-    sea.position.y=cosmicRunoutHorizonY(id,endless,distance);
+    sea.position.y=cosmicRunoutHorizonY(id,endless,distance)-alpineChuteFloorDrop(id,preset,endless,quality,distance)
+      -cosmicHyperdriveFloorDrop(id,preset,endless,quality,distance)
+      -canyonFinishFloorDrop(id,preset,endless,quality,distance);
     const curtains=auroraCurtainDetail(id,preset,endless,quality);
     sky.material.uniforms.auroraCurtains.value=curtains;
     auroraLakeSnowmass.value=auroraLakeSnowmassStrength(curtains,distance);

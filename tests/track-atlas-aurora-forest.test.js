@@ -127,7 +127,7 @@ test('the S-bend companions root on the snow shelf without adding any forest or 
   const record=(slot)=>layers.slice(0,3).map(mesh=>{mesh.getMatrixAt(slot,m);return [...m.elements]});
   try{
     kit.update('aurora',route,2100,'high',true);
-    assert.deepEqual(counts(),[50,50,50,24],'four new back-row trees extend only the three existing forest batches');
+    assert.deepEqual(counts(),[51,51,51,24],'the closer fir extends only the existing forest batches');
     const matrices=anchors.map(([station,lane],i)=>{
       const [canopy,trunk,snow]=record(24+i);
       assert.deepEqual(canopy,snow,'snow sits on the corresponding needles');
@@ -219,4 +219,40 @@ test('Aurora lakeshore clusters sit on the measured left footing and reuse exist
     kit.update('aurora',route,1000,'high',false);
     assert.deepEqual(batches.map(x=>x.count),[24,24,24,24],'Endless does not add the finite shoreline clusters');
   }finally{slope.dispose();kit.dispose();}
+});
+
+test('Aurora uploads one visible matrix prefix per layer, even after hidden or lower-tier updates',()=>{
+  const scene=new Scene(), route=classicRoadRoute('aurora'), kit=createClassicTrackScenery(scene);
+  try {
+    const layers=kit.groups.aurora.children.slice(0,3);
+    const expectPrefix=count=>layers.forEach(mesh=>{
+      assert.deepEqual(mesh.instanceMatrix.updateRanges,[{start:0,count:count*16}]);
+    });
+    const upload=()=>layers.forEach(({instanceMatrix:a})=>a.onUploadCallback());
+    kit.update('aurora',route,180,'low',true);
+    assert.ok(layers.every(m=>m.instanceMatrix.count>24));
+    expectPrefix(8);
+    upload(); // The first WebGL upload copies the full allocation and consumes the queued prefix.
+    const versions=layers.map(m=>m.instanceMatrix.version);
+    kit.update('aurora',route,185,'low',true);
+    assert.deepEqual(layers.map(m=>m.instanceMatrix.version),versions);
+    assert.ok(layers.every(m=>m.instanceMatrix.updateRanges.length===0));
+
+    kit.update('aurora',route,3260,'high',true);
+    const high=layers[0].count;
+    assert.ok(high>24&&high<=layers[0].instanceMatrix.count);
+    expectPrefix(high);
+    kit.hide();
+    kit.update('aurora',route,3260,'medium',true);
+    assert.ok(layers[0].count<high);
+    expectPrefix(high); // Updates may pile up without a WebGL render between them.
+    upload();
+    kit.update('aurora',route,3330,'medium',true);
+    expectPrefix(layers[0].count);
+    upload();
+
+    kit.update('aurora',route,3330,'low',false);
+    expectPrefix(8);
+    assert.deepEqual(kit.groups.aurora.children[3].instanceMatrix.updateRanges,[]);
+  } finally { kit.dispose(); }
 });

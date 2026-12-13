@@ -65,7 +65,7 @@ test('live Low tier mutes cached tower facades and restores detail without rebui
   } finally { live.dispose(); }
 });
 
-test('only the Stormline entrance approaches add opaque podium lighting and a narrow vertical spine', () => {
+test('the Stormline entrances add opaque podium lighting without changing the finish or Low', () => {
   const chunks = [
     createStormlineChunk('night-start', 0, 300, sampleStormlineRoad, 'high'),
     createStormlineChunk('s-boulevard', 0, 300, sampleStormlineRoad, 'medium'),
@@ -92,4 +92,24 @@ test('only the Stormline entrance approaches add opaque podium lighting and a na
     assert.doesNotMatch(programs[3].fragmentShader, /atlasPodiumBelt|atlasGlazingSpine/);
     assert.equal(details(low), undefined);
   } finally { chunks.forEach(c => c.dispose()); }
+});
+
+test('the downcity service blocks reuse the existing podium treatment without adding draws, materials or geometry',()=>{
+  const candidate=createStormlineChunk('downcity-s',480,760,sampleStormlineRoad,'high');
+  const exit=createStormlineChunk('hairpin-east',480,760,sampleStormlineRoad,'high');
+  const low=createStormlineChunk('downcity-s',480,760,sampleStormlineRoad,'low');
+  try{
+    const [a,b,c]=[candidate,exit,low].map(world=>world.group.children.find(o=>o.name.startsWith('stormline:buildings:')));
+    const shader={...THREE.ShaderLib.standard,uniforms:{}};
+    a.material.onBeforeCompile(shader,undefined);
+    assert.match(shader.fragmentShader,/atlasPodiumBelt/);
+    assert.match(shader.fragmentShader,/atlasGlazingSpine/);
+    assert.match(shader.fragmentShader,/atlasCanopySoffitInsert/,'existing warm canopy underside still compiles');
+    assert.equal(a.material.transparent,false);
+    assert.ok(a.geometry instanceof THREE.BoxGeometry);
+    assert.equal(candidate.group.children.filter(o=>o.name.startsWith('stormline:buildings:')).length,1);
+    assert.doesNotMatch(b.material.customProgramCacheKey(),/street-frontage/);
+    assert.equal(details(c),undefined);
+    assert.doesNotMatch(c.material.customProgramCacheKey(),/street-frontage/);
+  }finally{[candidate,exit,low].forEach(x=>x.dispose());}
 });

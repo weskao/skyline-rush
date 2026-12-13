@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Matrix4,Scene } from 'three';
+import { BoxGeometry,InstancedMesh,Matrix4,MeshBasicMaterial,Scene } from 'three';
 import { createFrostbiteRaceScene } from '../src/frostbite-race-scene.ts';
 import { FROSTBITE_TRACK,frostbiteFrame } from '../src/courses/frostbite-race.ts';
+import {createFrostbiteReflectorWindow} from '../src/courses/frostbite-reflector-window.ts';
 
 test('Frostbite keeps all nearby markers with one reused batch, including the actual finish runout',()=>{
   const race=createFrostbiteRaceScene(new Scene()), markers=race.group.getObjectByName('edge-reflectors');
@@ -30,4 +31,34 @@ test('Frostbite keeps all nearby markers with one reused batch, including the ac
         assert.ok(source.slice(-18).every(row=>set.has(key(row))),'all finish markers remain live');
     }
   }finally{race.dispose();}
+});
+
+test('Frostbite uploads only changed live marker matrices and retains pending ranges until render',()=>{
+  const geom=new BoxGeometry(), material=new MeshBasicMaterial();
+  const positions=[0,400,2000,2400,4000,6200,7000,8000];
+  const mesh=new InstancedMesh(geom,material,positions.length), m=new Matrix4();
+  positions.forEach((x,i)=>mesh.setMatrixAt(i,m.makeTranslation(x,0,0)));
+  const update=createFrostbiteReflectorWindow(mesh), buf=mesh.instanceMatrix;
+  try{
+    update(0,0);
+    assert.equal(mesh.count,3);
+    assert.deepEqual(buf.updateRanges,[],'original contiguous prefix needs no write');
+    buf.onUploadCallback(); // initial bufferData is full allocation
+    update(1200,0);
+    assert.equal(mesh.count,4);
+    assert.deepEqual(buf.updateRanges,[],'growing to an already uploaded instance needs no write');
+    update(2520,0);
+    assert.equal(mesh.count,3);
+    assert.deepEqual(buf.updateRanges,[{start:0,count:48}],'upload only the three replacement matrices');
+    update(4050,0);
+    assert.equal(mesh.count,2);
+    assert.deepEqual(buf.updateRanges,[{start:0,count:48}],'do not drop a pending write when another update happens before rendering');
+    const version=buf.version;
+    update(4051,0);
+    assert.equal(buf.version,version,'same sector does not enqueue or upload again');
+    buf.onUploadCallback();
+    assert.deepEqual(buf.updateRanges,[],'full initial upload flushes any now-satisfied pending data');
+    const current=Array.from({length:mesh.count},(_,i)=>{mesh.getMatrixAt(i,m);return m.elements[12];});
+    assert.deepEqual(current,[2400,4000]);
+  }finally{mesh.dispose();geom.dispose();material.dispose();}
 });

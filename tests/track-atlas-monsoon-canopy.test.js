@@ -60,3 +60,22 @@ test('Monsoon streams independent tree transforms over one reference-counted for
     finally{c.dispose();}
   }finally{a.dispose();b.dispose();}
 });
+
+test('rainforest canopy tips read distinctly warmer and brighter than the shaded understorey at the same budget',()=>{
+  const chunk=createMonsoonRuinsChunk({from:480,to:720,quality:'high'});
+  try{
+    const [_,leaves,fringe]=chunk.group.children.filter(o=>o.name==='monsoon-mixed-rainforest-canopy');
+    for(const m of [leaves,fringe]){
+      const g=m.geometry,pos=g.getAttribute('position'),rgb=g.getAttribute('color'),high=[],low=[];
+      for(let i=0;i<pos.count;i++){
+        const target=pos.getY(i)>.5?high:pos.getY(i)<-.5?low:null;
+        if(target)target.push([rgb.getY(i),rgb.getX(i)/rgb.getY(i)]);
+      }
+      assert.ok(high.length&&low.length);
+      const average=(rows,k)=>rows.reduce((s,x)=>s+x[k],0)/rows.length;
+      assert.ok(average(high,0)-average(low,0)>=.24,'a lighter overcast crown and denser shaded underside');
+      assert.ok(average(high,1)-average(low,1)>.08,'retain a warm crown above cooler dense green');
+      assert.ok(Math.max(...rgb.array)<1.23,'avoid luminous hot spots from a purely diffuse color');
+    }
+  }finally{chunk.dispose();}
+});

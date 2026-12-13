@@ -33,7 +33,7 @@ export function setCanyonRoadsidePatina(layers: readonly {material:MeshStandardM
 
 function applyRockPatina(material: MeshStandardMaterial, strength: {value:number}, mask: boolean, lithic: boolean, entryCuts=false) {
   material.customProgramCacheKey = () => entryCuts ? 'canyon-entry-cut-weathering-v1' : lithic ? 'canyon-escarpment-lithic-v2'
-    : mask ? 'canyon-sandstone-patina-v5-masked' : 'canyon-sandstone-patina-v4';
+    : mask ? 'canyon-sandstone-patina-v6-masked' : 'canyon-sandstone-patina-v4';
   const varying = 'varying vec3 vCanyonStone;' + (mask ? ' varying float vCanyonPatinaMask; varying float vCanyonFractureFace;' : '');
   const detail = mask ? 'atlasSandstoneDetail * vCanyonPatinaMask' : 'atlasSandstoneDetail';
   const worldFace = mask || lithic ? '' : `
@@ -112,9 +112,11 @@ function applyRockPatina(material: MeshStandardMaterial, strength: {value:number
           float canyonStoneGrit = sin(specklePhase)*sin(dot(p,vec3(.88,2.35,1.51)));
           float gritFade = 1.-smoothstep(.29,1.8,fwidth(specklePhase));
           // Fade the smallest detail ahead of the broader mineral seams.
-          float readability = 1.-smoothstep(.45,2.7,max(fwidth(phase),verticalAA));
+          float canyonPhaseAA = fwidth(phase);
+          float readability = 1.-smoothstep(.45,2.7,max(canyonPhaseAA,verticalAA));
+          ${mask ? 'float canyonBandFilter = 1.-smoothstep(.22,1.12,canyonPhaseAA);' : ''}
           float shade = canyonPatinaStrength * readability;
-          float canyonMineralBands = (.105*layers-.27*thin)${mask ? ' * canyonCourseWear' : lithic ? ' * (.23 + .46*canyonLithicMottle)' : ' * .54'};
+          float canyonMineralBands = (.105*layers-.27*thin)${mask ? ' * canyonCourseWear * canyonBandFilter' : lithic ? ' * (.23 + .46*canyonLithicMottle)' : ' * .54'};
           ${lithic ? `
           float canyonSlantedFracture = canyonVerticalJoint * smoothstep(.16,.76,canyonLithicMottle);
           ` : ''}

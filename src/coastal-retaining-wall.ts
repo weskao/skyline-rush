@@ -2,6 +2,9 @@ import { MathUtils } from 'three';
 import { trackFrame } from './track-paths.ts';
 
 const RUNS=[[4920,5160],[5520,5760],[6240,6600]] as const;
+export const coastalInlandWallRun=(from:number,to:number)=>RUNS.find(([start,end])=>from>=start&&to<=end);
+export const coastalInlandWallTaper=(station:number,run:readonly [number,number])=>
+  MathUtils.smoothstep(Math.min(station-run[0],run[1]-station),0,36);
 const RINGS=[19.7,20.2,22.3,27.8] as const;
 const CONCRETE=[
   [.66,.65,.60], [1.17,1.02,.86], [1.63,1.36,1.07], [.94,.91,.81],
@@ -10,13 +13,13 @@ const CONCRETE=[
 /** Inland retaining apron from the seawall reference; the old road and bank stay intact. */
 export function coastalInlandWall(from:number,to:number,rows:number,source:ArrayLike<number>){
   const points:number[]=[],indices:number[]=[],colors:number[]=[];
-  const run=RUNS.find(([start,end])=>from>=start&&to<=end);
+  const run=coastalInlandWallRun(from,to);
   if(!run)return {points,indices,colors};
   const slices=(rows-1)*2, stride=(to-from)/(rows-1);
   for(let line=0;line<=slices;line++){
     const s=from+(to-from)*line/slices, i=Math.min(rows-2,Math.floor(line*.5));
     const t=(s-from-i*stride)/stride;
-    const rise=MathUtils.smoothstep(Math.min(s-run[0],run[1]-s),0,36);
+    const rise=coastalInlandWallTaper(s,run);
     const seam=line%2===0?1:.89;
     for(const [ring,x] of RINGS.entries()){
       const k=x<25?0:1, u=k===0?(x-15)/10:(x-25)/23;

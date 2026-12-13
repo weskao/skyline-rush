@@ -13,7 +13,7 @@ JS = """
 import { Group, MeshStandardMaterial } from 'three';
 import { addSkyfallCurvedCliff } from './src/courses/skyfall-curved-cliff.ts';
 const material=new MeshStandardMaterial();
-console.log(JSON.stringify([['approach',0],['descent',3]].map(([edge,chunk])=>{
+console.log(JSON.stringify([['approach',0],['approach',3],['descent',3]].map(([edge,chunk])=>{
   const group=new Group();
   addSkyfallCurvedCliff(group,edge,chunk*420,(chunk+1)*420,material);
   if(group.children.length!==1)throw new Error('each stretch owns exactly one editable mesh');

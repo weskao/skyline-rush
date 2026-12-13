@@ -9,7 +9,7 @@ const WALLS=[
 ] as const;
 // A sheared ice face on the road side with a rolled-back snow cap, not a cone.
 const BANK=([
-  [-.47,-.12,'#98c4dc'],[-.54,.26,'#9ad4eb'],[-.41,.72,'#86c5e3'],[-.22,.94,'#b8e1f1'],
+  [-.47,-.12,'#98c4dc'],[-.54,.26,'#4792b1'],[-.41,.72,'#519dbb'],[-.22,.94,'#86bdde'],
   [.02,1.0,'#f1faff'],[.46,.84,'#d1e8f2'],[.67,.31,'#a1c6d9'],[.45,-.16,'#b8d3e3'],
 ] as const).map(([side,lift,pigment])=>[side,lift,new Color(pigment)] as const);
 type Ground=(x:number,z:number,y:number)=>number;

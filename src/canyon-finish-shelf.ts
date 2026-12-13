@@ -7,16 +7,27 @@ const SIDE=[
   [32,-2.95,0x95664e],[46,-5.13,0x9a7058],[59,-7.25,0x9c785d],
 ] as const;
 
-export function createCanyonFinishShelfGeometry(route:ClassicRoad, elevation:(s:number)=>number){
+function canyonShelfCoverage(s:number){
+  const smooth=THREE.MathUtils.smoothstep;
+  return smooth(s,CANYON_SHELF_FROM,7770)*(1-smooth(s,10060,CANYON_SHELF_TO));
+}
+export function canyonFinishFloorDrop(id:string,preset:string,endless:boolean,quality:string,s:number){
+  return id==='canyon'&&preset==='track'&&!endless&&quality!=='low'&&Number.isFinite(s)
+    ? 27*canyonShelfCoverage(s) : 0;
+}
+
+export function createCanyonFinishShelfGeometry(route:ClassicRoad, elevation:(s:number)=>number,extended=true){
   const p:number[]=[], rgb:number[]=[], faces:number[]=[], tint=new THREE.Color();
   const count=Math.ceil((CANYON_SHELF_TO-CANYON_SHELF_FROM)/15), n=SIDE.length;
   for(let row=0;row<=count;row++){
     const s=CANYON_SHELF_FROM+(CANYON_SHELF_TO-CANYON_SHELF_FROM)*row/count;
     const noise=Math.sin(s*.072)*.21+Math.cos(s*.132)*.15;
     const echo=Math.cos(s*.153)*.06;
+    const reach=extended?canyonShelfCoverage(s):0;
     for(const [column,[lane,drop,color]] of SIDE.entries()){
-      const [x,z]=route.point(s,lane+noise*column);
-      p.push(x,elevation(s)+drop+noise*column*.26,z);
+      const outside=Math.max(0,column-3);
+      const [x,z]=route.point(s,lane+noise*column+reach*outside*outside*(14.5+noise*2.4));
+      p.push(x,elevation(s)+drop+noise*column*.26-reach*outside*outside*(5.3+noise*1.45),z);
       tint.setHex(color).multiplyScalar(.94+echo+(column>1 ? noise*.22 : 0));
       rgb.push(tint.r,tint.g,tint.b);
       if(row>0&&column>0){
@@ -36,20 +47,21 @@ export function createCanyonFinishShelfGeometry(route:ClassicRoad, elevation:(s:
 /** A world-anchored apron beneath the outside rail; the road owns all collision. */
 export function createCanyonFinishShelf(scene:THREE.Scene) {
   let mesh:THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>|undefined, previous:ClassicRoad|undefined;
+  let previousDetail:boolean|undefined;
   const hide=()=>{if(mesh)mesh.visible=false;};
   return {
-    update(route:ClassicRoad,distance:number,origin:THREE.Vector3){
+    update(route:ClassicRoad,distance:number,origin:THREE.Vector3,detail=true){
       const elevation=route.elevation;
       if(!elevation||distance<CANYON_SHELF_FROM-900||distance>CANYON_SHELF_TO+60){hide();return;}
       if(!mesh){
-        mesh=new THREE.Mesh(createCanyonFinishShelfGeometry(route,elevation),
+        mesh=new THREE.Mesh(createCanyonFinishShelfGeometry(route,elevation,detail),
           new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,side:THREE.DoubleSide,flatShading:true}));
         mesh.name='Canyon finish · outer shelf';
         scene.add(mesh);
-      }else if(route!==previous){
-        mesh.geometry.dispose();mesh.geometry=createCanyonFinishShelfGeometry(route,elevation);
+      }else if(route!==previous||detail!==previousDetail){
+        mesh.geometry.dispose();mesh.geometry=createCanyonFinishShelfGeometry(route,elevation,detail);
       }
-      previous=route;
+      previous=route;previousDetail=detail;
       mesh.position.copy(origin);mesh.visible=true;
     },
     hide,

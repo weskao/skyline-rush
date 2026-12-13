@@ -1,3 +1,4 @@
+import { TRAFFIC_PREFIX } from '../src/course-race.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -50,4 +51,42 @@ test('Skyfall rebuilds on quality change but never builds on a classic track', (
   host.update({ trackId: 'coast' }, 'high');
   assert.equal(root.children.length, 0);
   host.dispose();
+});
+
+test('Skyfall reuses the frame focus feed without copying and mapping the car list', () => {
+  const scene = new THREE.Scene(), host = createCourseRaceScene(scene), race = fixture();
+  let iterators = 0;
+  class CountingCars extends Map {
+    [Symbol.iterator]() {
+      iterators++;
+      return super[Symbol.iterator]();
+    }
+  }
+  const cars = new CountingCars(race.course.cars);
+  race.course.cars = cars;
+  const player = cars.get('YOU');
+  for (const car of cars.values()) car.travel = { currentEdgeId: 'approach', localS: 100 };
+  cars.set(TRAFFIC_PREFIX+'audit', { travel: { currentEdgeId: 'c-air', localS: 650 } });
+  try {
+    host.update(race, 'medium');
+    const world = scene.getObjectByName('Skyfall playable world');
+    const chunkNames = () => world.children.map(c => c.name);
+    assert.ok(chunkNames().includes('Skyfall streamed chunk approach:0'));
+    assert.ok(!chunkNames().some(x => x.includes('c-air')), 'ambient traffic is not a streaming focus');
+    for (let t=0;t<120;t++) {
+      player.travel.localS=100+t;
+      host.update(race,'medium',t/60);
+    }
+    assert.equal(iterators,0,'do not build a entries array or allocate entry tuples on each frame');
+    cars.clear();
+    cars.set('YOU', {travel:{currentEdgeId:'c-air',localS:650}});
+    host.update(race,'medium');
+    assert.ok(chunkNames().some(x=>x.includes('c-air')));
+    assert.ok(!chunkNames().some(x=>x.includes('approach:')), 'removed rivals must not keep stale chunks resident');
+    host.hide();
+    assert.equal(world.children.length,0);
+    cars.set('YOU',player);
+    host.update(race,'medium');
+    assert.ok(scene.getObjectByName('Skyfall streamed chunk approach:0'));
+  } finally { host.dispose(); }
 });

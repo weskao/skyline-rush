@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Box3, Group, Vector3 } from 'three';
 import { trackFrame } from '../src/track-paths.ts';
 import { createTaipeiRaceRoadside } from '../src/taipei-race-roadside.ts';
-import { createTaipeiOfficePlantingGeometry } from '../src/taipei-office-planting.ts';
+import { createTaipeiOfficePlantingGeometry, TAIPEI_OFFICE_PLANTERS } from '../src/taipei-office-planting.ts';
 import { createSceneryKit, sceneryPlan, terrainHeight } from '../src/world-tour-scenery.js';
 import { detailPlan } from '../src/world-tour-scene.js';
 
@@ -26,7 +26,10 @@ test('Taipei office entrance keeps a planted sidewalk edge, leaving the walkway 
     const frames=Array.from({length:533},(_,i)=>trackFrame('taipei',1150+i,true));
     const n=new Vector3(), world=new Vector3(), relative=new Vector3();
     let minHeight=Infinity,maxHeight=-Infinity;
-    for(let i=0;i<pos.count;i++){
+    const authored=createTaipeiOfficePlantingGeometry();
+    const plants=authored.sections.find(part=>part.from===TAIPEI_OFFICE_PLANTERS.at(-1)[0]).end;
+    authored.geometry.dispose();
+    for(let i=0;i<plants;i++){
       world.fromBufferAttribute(pos,i);
       let distance=Infinity, frame;
       for(const sample of frames){
@@ -57,7 +60,7 @@ test('office planting does not intersect existing shopfronts, bus stops or stree
   const {geometry,sections}=createTaipeiOfficePlantingGeometry(), kit=createSceneryKit();
   try {
     const p=new Vector3(), itemBox=new Box3(), overlap=new Vector3();
-    const plots=sections.map(s=>{
+    const plots=sections.filter(s=>TAIPEI_OFFICE_PLANTERS.some(([from])=>s.from===from)).map(s=>{
       const box=new Box3();
       for(let i=s.start;i<s.end;i++)box.expandByPoint(p.fromBufferAttribute(geometry.attributes.position,i));
       return [s.from,box];
@@ -77,4 +80,51 @@ test('office planting does not intersect existing shopfronts, bus stops or stree
       }
     }
   } finally {geometry.dispose();kit.dispose();}
+});
+
+test('the office approach ties outer sidewalk planting to a solid low park parcel in the same batch',()=>{
+ const {geometry,sections}=createTaipeiOfficePlantingGeometry();
+ try{
+  assert.equal(sections.length,TAIPEI_OFFICE_PLANTERS.length+1);
+  const parcel=sections.at(-1), hedge=sections.at(-2);
+  assert.equal(parcel.from,970);assert.equal(parcel.to,1695);
+  assert.equal(parcel.start,hedge.end);
+  const pos=geometry.attributes.position;
+  assert.equal(parcel.end,pos.count);
+  assert.ok(geometry.index.count/3<1800);
+  const cols=6,step=20,forward=new Vector3(),right=new Vector3(),up=new Vector3(),point=new Vector3();
+  const interesting=[];
+  for(let i=parcel.start;i<parcel.start+cols*38;i++){
+   const col=(i-parcel.start)%cols,row=Math.floor((i-parcel.start)/cols);
+   const metres=Math.min(parcel.to,parcel.from+step*row),f=trackFrame('taipei',metres,true);
+   point.fromBufferAttribute(pos,i).sub(f.point);
+   assert.ok(Math.abs(point.dot(forward.fromArray(f.forward)))<.002);
+   const lateral=-point.dot(right.fromArray(f.right)), y=point.dot(up.fromArray(f.up));
+   assert.ok(lateral>=18.65&&lateral<=124.01,'land remains outside the sidewalk and retains the building setback');
+   assert.ok(y<-.025&&y>-.8,'parcel meets foundations from below');
+   if(col===cols-1&&metres>1110&&metres<1580)interesting.push(lateral);
+  }
+  assert.ok(interesting.length>12&&interesting.every(v=>v>120),'the visible approach is no longer an empty blue plane');
+ }finally{geometry.dispose();}
+});
+
+test('the right civic shopfronts meet a paved land toe under the same opaque parcel',()=>{
+ const {geometry,sections}=createTaipeiOfficePlantingGeometry();
+ try{
+  const parcel=sections.at(-1),p=geometry.attributes.position;
+  const cols=4,step=20,rows=38,leftParcelVertices=rows*6;
+  const start=parcel.start+leftParcelVertices;
+  assert.equal(parcel.end-start,rows*cols);
+  const right=new Vector3(),up=new Vector3(),forward=new Vector3(),point=new Vector3();
+  for(let i=start;i<parcel.end;i++){
+   const row=Math.floor((i-start)/cols),metres=Math.min(parcel.to,parcel.from+step*row);
+   const f=trackFrame('taipei',metres,true);
+   point.fromBufferAttribute(p,i).sub(f.point);
+   const lateral=point.dot(right.fromArray(f.right));
+   assert.ok(Math.abs(point.dot(forward.fromArray(f.forward)))<.002);
+   assert.ok(lateral>=18.65&&lateral<=78.01);
+   assert.ok(point.dot(up.fromArray(f.up))<-.07,'pavement sits below the shopfootings');
+  }
+  assert.ok(geometry.index.count/3<1750,'no extra object, material or draw range');
+ }finally{geometry.dispose();}
 });

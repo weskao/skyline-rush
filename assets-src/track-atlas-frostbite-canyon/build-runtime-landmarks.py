@@ -20,6 +20,7 @@ try {
   const pack=(o,key,from=0,count=o.isInstancedMesh?o.count:1)=>{
     const m=o.material,g=o.geometry;
     return {key,pos:[...g.attributes.position.array],faces:[...g.index.array],
+      pigment:g.attributes.color?[...g.attributes.color.array]:null,
       material:{rgb:m.color.toArray(),glow:m.emissive.toArray(),intensity:m.emissiveIntensity,
         roughness:m.roughness,metalness:m.metalness,alpha:m.opacity},
       transforms:Array.from({length:count},(_,i)=>{if(!o.isInstancedMesh)return o.matrixWorld.toArray();
@@ -55,7 +56,22 @@ def build():
         mesh.from_pydata(list(zip(p[::3],[-z for z in p[2::3]],p[1::3])),[],list(zip(f[::3],f[1::3],f[2::3])))
         assert not mesh.validate(),key
         mesh.update()
-        mesh.materials.append(helpers["material"](key,row["material"]))
+        material=helpers["material"](key,row["material"])
+        pigment=row["pigment"]
+        if pigment is not None:
+            colors=mesh.color_attributes.new(name="AtlasCrystalPigment",type="FLOAT_COLOR",domain="POINT")
+            for i,entry in enumerate(colors.data):
+                entry.color=(*pigment[i*3:i*3+3],1)
+            tree=material.node_tree
+            attribute=tree.nodes.new("ShaderNodeVertexColor")
+            attribute.layer_name=colors.name
+            tint=tree.nodes.new("ShaderNodeMixRGB")
+            tint.blend_type="MULTIPLY"
+            tint.inputs[0].default_value=1
+            tint.inputs[1].default_value=material.diffuse_color
+            tree.links.new(attribute.outputs["Color"],tint.inputs[2])
+            tree.links.new(tint.outputs["Color"],tree.nodes.get("Principled BSDF").inputs["Base Color"])
+        mesh.materials.append(material)
         for i,mat in enumerate(row["transforms"]):
             obj=bpy.data.objects.new(f"{key} · {i+1:04d}",mesh)
             obj["runtime_landmark"],obj["runtime_instance"]=key,i

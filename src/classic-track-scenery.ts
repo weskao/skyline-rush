@@ -1,6 +1,6 @@
 import { createAuroraLakeRail } from './aurora-lake-rail.ts';
 import { spruceGeometry, setAuroraFirProfile } from './aurora-fir-profile.ts';
-import { auroraForestBand, auroraFirCompanions, AURORA_FIR_COMPANIONS, type AuroraFirCompanion } from './aurora-forest-bands.ts';
+import { auroraForestBand, auroraFirCompanions, auroraFirCompanionCapacity, type AuroraFirCompanion } from './aurora-forest-bands.ts';
 import { sandstoneGeometry, setCanyonSandstoneFooting } from './canyon-sandstone-geometry.ts';
 import { applyCanyonRockPatina, canyonRockDetail, setCanyonRoadsidePatina } from './canyon-rock-patina.ts';
 import * as THREE from 'three';
@@ -16,12 +16,14 @@ import { createCanyonFinishShelf } from './canyon-finish-shelf.ts';
 import { createCanyonChevrons } from './canyon-chevrons.ts';
 import { canyonEntryAt, canyonLandingApronAt, canyonMesaAt } from './canyon-mesa-scenery.ts';
 import type { CanyonBackdrop } from './canyon-ravine.ts';
+import { markRange } from './effects-particle-upload.js';
 
 // Thematic roadside meshes positioned outside the driveable corridor.
 export const CLASSIC_SCENIC_TRACKS = ['neon', 'canyon', 'aurora'] as const;
 type Theme = typeof CLASSIC_SCENIC_TRACKS[number];
 const DENSITY: Record<VfxQuality, number> = { low: 8, medium: 16, high: 24 };
 const TOTAL = DENSITY.high, STEP = 60, UP = new THREE.Vector3(0, 1, 0);
+const AURORA_COMPANION_CAPACITY = auroraFirCompanionCapacity(TOTAL,STEP);
 const LOCAL_RIGHT = new THREE.Vector3(1, 0, 0);
 // Use the same curb dimensions and section boundary snaps as the drivable render.
 const CURB_POST_SEAT = CLASSIC_CURB.height / 2 - .02;
@@ -180,7 +182,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       accent.emissive.set('#4eb3dc');
       accent.emissiveIntensity = .4;
     }
-    const trees = TOTAL + (id==='aurora' ? AURORA_FIR_COMPANIONS.length : 0);
+    const trees = TOTAL + (id==='aurora' ? AURORA_COMPANION_CAPACITY : 0);
     const meshes = [new THREE.InstancedMesh(bodyGeometry, material(color.body, bodyGeometry), trees),
       new THREE.InstancedMesh(trimGeometry, material(color.trim, trimGeometry), trees),
       new THREE.InstancedMesh(accentGeometry, accent, trees),
@@ -189,8 +191,9 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
     if (id === 'canyon') for (const rock of meshes.slice(0,3)) applyCanyonRockPatina(rock.material, sandstone);
     // Retain classic object names (including the former van and stand batches) for diagnostics.
     meshes[3].name = `${id} ${color.name}`;
-    for (const mesh of meshes) {
+    for (const [layer,mesh] of meshes.entries()) {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      if (id==='aurora' && layer<3) mesh.instanceMatrix.onUpload(()=>mesh.instanceMatrix.clearUpdateRanges());
       mesh.frustumCulled = false;
       group.add(mesh);
     }
@@ -290,7 +293,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
   };
   return {
     groups,
-    update(trackId: string, route: ClassicRoad, distance: number, quality: VfxQuality, finite = true): void {
+    update(trackId: string, route: ClassicRoad, distance: number, quality: VfxQuality, finite = true, preset = 'track'): void {
       for (const id of CLASSIC_SCENIC_TRACKS) groups[id].visible = id === trackId;
       if(trackId!=='aurora'||!Number.isFinite(distance))lakeRail.dispose();
       if (trackId !== 'canyon' || !Number.isFinite(distance)) { canyonBridge.hide(); runoff.hide(); finishShelf.hide(); }
@@ -332,7 +335,10 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       }
       for (const [layer,mesh] of kit.meshes.entries()) {
         mesh.count = active + (layer<3 ? kit.companions ?? 0 : 0);
-        if (moved) mesh.instanceMatrix.needsUpdate = true;
+        if (!moved) continue;
+        // Tree slots beyond count are invisible. Retain the widest queued prefix until WebGL uploads it.
+        if (id==='aurora' && layer<3) markRange(mesh.instanceMatrix,0,mesh.count);
+        else mesh.instanceMatrix.needsUpdate = true;
       }
       kit.previousQuality = quality;
       const [x,z] = route.point(distance);
@@ -341,7 +347,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       if (id === 'canyon') {
         sandstone.value = canyonRockDetail(quality);
         canyonBridge.update(route,distance,kit.group.position,finite ? quality : 'low');
-        finishShelf.update(route,distance,kit.group.position);
+        finishShelf.update(route,distance,kit.group.position,finite&&quality!=='low'&&preset==='track');
         if(quality!=='low'&&finite)chevrons.update(route,distance,kit.group.position);
         if(quality==='low')runoff.hide();else runoff.update(route,distance,kit.group.position);
       }

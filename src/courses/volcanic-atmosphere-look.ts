@@ -1,4 +1,4 @@
-import type { MeshBasicMaterial, PointsMaterial } from 'three';
+import { DoubleSide, MeshBasicMaterial, type PointsMaterial } from 'three';
 
 /** Shape particles inside their existing sprite draw; there are no textures or new buffer updates. */
 export function styleVolcanicParticle(material: PointsMaterial, kind: 'ash' | 'ember', emberClock?: {value:number}): void {
@@ -37,6 +37,15 @@ export function styleVolcanicParticle(material: PointsMaterial, kind: 'ash' | 'e
 }
 
 /** Preserve the current single depth-tested quad; fade the silhouette and warm ripples to clear edges. */
+export function createVolcanicHeatMaterial(): MeshBasicMaterial {
+  const material = new MeshBasicMaterial({
+    color:'#ee7c38',transparent:true,opacity:.08,depthWrite:false,side:DoubleSide,
+    forceSinglePass:true, // A plane never shows both faces at one pixel.
+  });
+  styleVolcanicHeat(material);
+  return material;
+}
+
 export function styleVolcanicHeat(material: MeshBasicMaterial): void {
   material.customProgramCacheKey = () => 'volcanic-heat-shape-v1';
   material.onBeforeCompile = shader => {

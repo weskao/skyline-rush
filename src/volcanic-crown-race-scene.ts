@@ -10,6 +10,7 @@ import { DECK_DEPTH } from './road-falls.ts';
 import { createRoadRunout } from './road-runout.ts';
 import { dressVolcanicFinishBank } from './courses/volcanic-finish-bank.ts';
 import { addVolcanicPylonLook } from './courses/volcanic-pylon-look.ts';
+import { createVolcanicHeatMaterial } from './courses/volcanic-atmosphere-look.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
 // Authored Volcanic chunks follow the very same unrounded CourseGraph arc lengths that
@@ -48,6 +49,7 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
   const group = new THREE.Group();
   group.name = 'Volcanic Crown race'; group.visible = false;
   const sharedHeatPlane = new THREE.PlaneGeometry(14,8);
+  const sharedHeatMaterial = createVolcanicHeatMaterial();
   let disposed = false;
   const chunks: {
     group: THREE.Group; x: number; z: number; radius: number;
@@ -65,7 +67,7 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
     const length = runtime.edgeLength(edgeId);
     const count = Math.ceil(length / VOLCANIC_CHUNK_METERS);
     for (let i = 0; i < count; i++) {
-      const chunk = createVolcanicCrownChunk(edgeId, i, 'medium', false, sharedHeatPlane);
+      const chunk = createVolcanicCrownChunk(edgeId, i, 'medium', false, sharedHeatPlane, sharedHeatMaterial);
       if (edgeId === 'ground-2' && i === count-1 && chunk.group.getObjectByName('volcanic-gallery-steam')) {
         // The exit vents can enter the camera before the old heat card would:
         // pack both already world-positioned banks to free the draw they reuse.
@@ -181,6 +183,7 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
       group.removeFromParent();
       chunks.forEach(chunk => chunk.dispose());
       extraGeometry.forEach(g => g.dispose());
+      sharedHeatMaterial.dispose();
       Object.values(materials).forEach(m => m.dispose());
     },
   };

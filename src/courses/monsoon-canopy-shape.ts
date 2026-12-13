@@ -15,9 +15,12 @@ export function shapeMonsoonCanopy(geometry: BufferGeometry, part: 'trunk' | 'ca
       const lobes = 1 + .14 * asymmetry * rim + .095 * Math.sin(7.1 * v.x - 4.7 * v.z + 2.7 * v.y);
       p.setXYZ(i, v.x * lobes, v.y * lobes, v.z * lobes);
     }
+    // Paint the denser, cooler underside separately from sky-lit new leaves.
+    // The gradients are baked here once, not evaluated per frame or per pixel.
+    const sky = Math.max(0, Math.min(1, (v.y + .52) / 1.12));
     const light = trunk ? .78 + .13 * (v.y + .5) + .07 * asymmetry
-      : .86 + .12 * v.y + .07 * Math.sin(6.5 * v.z + v.x * 3.9) + .044 * asymmetry;
-    colors.set([light * (trunk ? .93 : .92), light, light * (trunk ? .87 : .88)], i * 3);
+      : .68 + .33 * sky + .078 * Math.sin(6.5 * v.z + v.x * 3.9) + .046 * asymmetry;
+    colors.set([light * (trunk ? .93 : .82+.17*sky), light, light * (trunk ? .87 : .92-.12*sky)], i * 3);
   }
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
   // Keep shared analytic normals: averaged lighting reads as overlapping leaves, not faceted rock.

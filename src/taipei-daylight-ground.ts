@@ -7,6 +7,16 @@ const strips=[
   [63,-.46,'#666b62'], [89,-.68,'#636e6b'], [116,-1.02,'#536374'],
 ] as const;
 
+export const TAIPEI_OFFICE_PARK_FROM=970, TAIPEI_OFFICE_PARK_TO=1695, TAIPEI_OFFICE_PARK_STEP=20;
+const officePark=[
+  [INNER,-.085,'#7d7e68'], [27,-.12,'#687357'], [44,-.21,'#61714f'],
+  [68,-.36,'#52634c'], [96,-.52,'#566456'], [124,-.72,'#5d695e'],
+] as const;
+
+const officePaving=[
+  [INNER,-.09,'#847b6d'], [29,-.13,'#777164'], [48,-.27,'#706f65'], [78,-.56,'#59686a'],
+] as const;
+
 const GATE_FROM=1775, GATE_TO=2820;
 const gateStrips=[
   [INNER,-.18,'#867e73'], [30,-.18,'#80786b'], [48,-.24,'#766f61'],
@@ -57,6 +67,16 @@ function createTaipeiGroundRibbon(from:number,to:number,step:number,rowsOfColor:
 /** Ground behind the existing sidewalk in the open blocks, outside collision. */
 export function createTaipeiDaylightGeometry(){
   return createTaipeiGroundRibbon(FROM,TO,STEP,strips,110);
+}
+
+/** City-park terrain meets the outside of the existing left sidewalk. */
+export function createTaipeiOfficeParkLandGeometry(){
+  return createTaipeiGroundRibbon(TAIPEI_OFFICE_PARK_FROM,TAIPEI_OFFICE_PARK_TO,TAIPEI_OFFICE_PARK_STEP,officePark,120,[-1]);
+}
+
+/** A low paved right-side toe grounds the existing civic shopfronts. */
+export function createTaipeiOfficePavedLandGeometry(){
+  return createTaipeiGroundRibbon(TAIPEI_OFFICE_PARK_FROM,TAIPEI_OFFICE_PARK_TO,TAIPEI_OFFICE_PARK_STEP,officePaving,120,[1]);
 }
 
 export function createTaipeiGateGeometry(){

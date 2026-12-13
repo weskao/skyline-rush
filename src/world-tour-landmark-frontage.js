@@ -45,13 +45,22 @@ export function relocateTaipeiShelter(item, placed, blocks) {
 
 /** Keep the exposed cliff, seawall and dunes clear of mismatched roadside props. */
 export function useCoastalVerge(plan,solid){
-  return plan.filter(item=>{
+  const verge=[];
+  for(const item of plan){
     const inland=item.side===-1, inlandPier=inland&&item.kind==='pier';
+    // Retain the offshore marker, but clear the four oversized near floats from the lighthouse sightline.
+    const lighthouse=!inland&&item.kind==='buoy'&&item.offset<=30&&item.distance>=1420&&item.distance<1730;
     const headland=inlandPier&&item.distance>=2900&&item.distance<4700;
     const seawall=inland&&(inlandPier||item.kind==='buoy')&&item.distance>=4700&&item.distance<6650;
     const bay=(inlandPier||item.kind==='palm')&&item.distance>=6650&&item.distance<10520;
-    return !(headland||seawall||bay)||solid(item);
-  });
+    if((lighthouse||headland||seawall||bay)&&!solid(item))continue;
+    // A seaward pier still belongs on the water; inland platforms use the same slot for low scrub.
+    const onCape=inlandPier&&item.distance>=1165&&item.distance<1460;
+    const onDune=inland&&item.kind==='beach-hut'&&item.distance>=8980&&item.distance<9180;
+    const rooted=(onCape||onDune)&&!solid(item);
+    verge.push(rooted?{...item,kind:'coastal-scrub'}:item);
+  }
+  return verge;
 }
 
 export function useTaipeiFrontages(plan,solid,fullDetail){
