@@ -464,6 +464,21 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     expect(await page.evaluate(() => window.__wave3DemoFixture.snapshot().demoInventory)).toEqual([]);
   });
 
+  test('a timed trial in the collection shows when it ends and drops back to locked after expiry', async ({ page }) => {
+    await page.goto(url);
+    await page.evaluate(() => window.__wave3DemoFixture.enableTrial());
+    await page.locator('[data-wave3-demo-store]').getByRole('button', { name: 'Demo Collection' }).click();
+    const collection = page.locator('[data-wave3-demo-collection]');
+    await collection.locator('[data-demo-id="airflow-vortex"]').click();
+    const ends = collection.locator('.collection-trial-ends time');
+    await expect(ends).toHaveText(/^Trial ends /);
+    const datetime = await ends.getAttribute('datetime');
+    expect(Math.abs(Date.parse(datetime) - Date.now() - 60_000)).toBeLessThan(10_000);
+    await page.evaluate(() => window.__wave3DemoFixture.expireTrial());
+    await expect(collection.locator('.collection-detail [data-garage-state="locked"]')).toBeVisible();
+    await expect(ends).toHaveCount(0);
+  });
+
   test('prices in cards, detail and confirmation share Home currency icons', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(url);

@@ -60,3 +60,25 @@ test('selected-item detail panels show the same state pill as the cards', () => 
   assert.match(src('Wave3DemoStore.vue'), /<GarageStatePill :state="statusFor\(selected\.id\)"/);
   assert.match(src('Wave3DemoCollection.vue'), /<p><GarageStatePill :state="statusFor\(selected\.id\)"/);
 });
+
+test('a timed trial shows when it ends; the unlimited development trial shows no end', async () => {
+  const { trialEndsLabel } = await import('../src/garage-state-pill.ts');
+  const now = new Date(2026, 11, 13, 9, 0).getTime();
+  const later = new Date(2026, 11, 13, 17, 45).getTime();
+  const time = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' }).format(later);
+  assert.deepEqual(trialEndsLabel(later, 'en', now), { datetime: new Date(later).toISOString(), text: `Trial ends ${time}` });
+  const zhTime = new Intl.DateTimeFormat('zh-TW', { hour: 'numeric', minute: '2-digit' }).format(later);
+  assert.equal(trialEndsLabel(later, 'zh-TW', now)?.text, `試用至 ${zhTime}`);
+  const nextWeek = new Date(2026, 11, 20, 8, 5).getTime();
+  const dated = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(nextWeek);
+  assert.equal(trialEndsLabel(nextWeek, 'en', now)?.text, `Trial ends ${dated}`);
+  assert.equal(trialEndsLabel(undefined, 'en', now), null);
+  assert.equal(trialEndsLabel(now - 1, 'en', now), null);
+  assert.equal(trialEndsLabel(Number.MAX_SAFE_INTEGER, 'en', now), null);
+});
+
+test('Trial Collection shows the trial end time beside a trial item', () => {
+  const vue = src('Wave3DemoCollection.vue');
+  assert.match(vue, /<p v-if="trialEnds" class="collection-trial-ends"><time :datetime="trialEnds\.datetime">\{\{ trialEnds\.text \}\}<\/time><\/p>/);
+  assert.match(vue, /trialEndsLabel\(props\.trialAccess\?\.\(id\)\?\.expiresAt, props\.locale\)/);
+});

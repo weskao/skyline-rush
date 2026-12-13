@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CollectibleIcon from './CollectibleIcon.vue';
 import GarageStatePill from './GarageStatePill.vue';
+import { trialEndsLabel } from './garage-state-pill.ts';
 import GarageSemanticIcon from './GarageSemanticIcon.vue';
 import { GARAGE_ICONS } from './garage-icon-map.ts';
 import { computed, nextTick, ref, watch } from 'vue';
@@ -64,6 +65,10 @@ const emptyArt = wave3DemoArtUrl('demo-collection-empty');
 const items = computed(() => WAVE3_DEMO_ITEMS.filter(item =>
   filter.value === 'all' || statusFor(item.id) === filter.value));
 const selected = computed(() => WAVE3_DEMO_ITEMS.find(item => item.id === selectedId.value));
+const trialEnds = computed(() => {
+  const id = selected.value?.id;
+  return id && statusFor(id) === 'trial' ? trialEndsLabel(props.trialAccess?.(id)?.expiresAt, props.locale) : null;
+});
 const equipped = computed(() => snapshot.value.equippedPreview &&
   canEquipDemoPreview(snapshot.value.equippedPreview, snapshot.value)
     ? snapshot.value.equippedPreview : null);
@@ -158,6 +163,7 @@ function closePreview(): void {
     <section v-if="selected" class="collection-detail" :aria-label="tr('Selected cosmetic', '選取的外觀')">
       <h4>{{ selected.name[locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</h4>
       <p><GarageStatePill :state="statusFor(selected.id)" :locale="locale" /></p>
+      <p v-if="trialEnds" class="collection-trial-ends"><time :datetime="trialEnds.datetime">{{ trialEnds.text }}</time></p>
       <p v-if="statusFor(selected.id) === 'trial'">
         {{ tr('Trial access belongs to Garage. Preview here; this demo collection does not grant trial entitlements.',
           '試用資格由車庫管理；此處僅預覽，不會額外發放試用權限。') }}
@@ -212,6 +218,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   border-radius: 12px; background: #13304a; }
 .collection-detail h4 { margin: 0 0 7px; }
 .collection-detail p { margin: 4px 0 10px; font-size: 12px; line-height: 1.5; }
+.collection-trial-ends { color: var(--garage-state-trial-ink); font-weight: 700; }
 .collection-footer { margin-top: 14px; }
 .collection-message { min-height: 1.5em; margin: 12px 0 5px; color: #ffe0a9; font-size: 12px; }
 .collection-empty-art { position: relative; isolation: isolate; display: grid; place-items: center;
