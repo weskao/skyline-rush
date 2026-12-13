@@ -406,7 +406,9 @@ test('clicking a skin card lights the whole card the same way in every category'
     const pressed = await hit.evaluate(el => ({ filter: getComputedStyle(el).filter, card: getComputedStyle(el.parentElement).filter }));
     await page.mouse.up(); await page.mouse.move(0, 0);
     await expect(card).toHaveAttribute('data-preview-active', 'true');
-    await page.waitForTimeout(250);
+    await expect(card).toHaveCSS('animation-name', 'garage-select-pop');
+    await expect(hit).toHaveCSS('animation-name', 'none');
+    await card.evaluate(el => Promise.allSettled(el.getAnimations().map(animation => animation.finished)));
     const lit = await card.evaluate(el => {
       const cs = getComputedStyle(el), hit = getComputedStyle(el.querySelector('.garage-skin-preview-hitarea'));
       return { shadow: cs.boxShadow, border: cs.borderTopColor, outline: hit.outlineStyle, hitShadow: hit.boxShadow };
