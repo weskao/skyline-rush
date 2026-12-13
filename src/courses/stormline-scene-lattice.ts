@@ -1,4 +1,13 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, DoubleSide, MeshBasicMaterial } from 'three';
+
+const markStyles = {
+  rails: { color: 0x39d6ed },
+  glow: { color: 0xb45beb, transparent: true, opacity: 0.65 },
+  lane: { color: 0x9bcddb, side: DoubleSide },
+};
+type StormlineMarkKind = keyof typeof markStyles;
+export type StormlineCachedMarkKind = Exclude<StormlineMarkKind, 'rails'>;
+export const createStormlineMarkMaterial = (kind: StormlineMarkKind) => new MeshBasicMaterial(markStyles[kind]);
 
 /** Borrow immutable geometry fields inside one race. The full race removes
  * its chunks together; isolated/evictable chunks do not borrow these buffers.
@@ -7,7 +16,19 @@ import { BoxGeometry, BufferAttribute, BufferGeometry } from 'three';
 export function createStormlineSceneLattice() {
   let box: BoxGeometry | undefined;
   const strips = new Map<number, BufferAttribute>();
+  const marks = new Map<StormlineCachedMarkKind, MeshBasicMaterial>();
   return {
+    mark(kind: StormlineCachedMarkKind): MeshBasicMaterial {
+      const existing = marks.get(kind);
+      if (existing) return existing;
+      const material = createStormlineMarkMaterial(kind);
+      marks.set(kind, material);
+      return material;
+    },
+    disposeMarks(): void {
+      marks.forEach(material => material.dispose());
+      marks.clear();
+    },
     tower(): BufferGeometry {
       if (!box) return box = new BoxGeometry(1, 1, 1);
       const g = new BufferGeometry().setIndex(box.index!);
