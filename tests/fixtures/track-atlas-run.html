@@ -76,11 +76,11 @@ function prepareRace(id,quality) {
     race.phase='racing';
   }
 }
-async function waitForAtlasFrame() {
+async function waitForAtlasFrame(dt=1/60) {
   // The production race waits for the selected car asset before presenting its first frame.
   const deadline=performance.now()+14000;
   do {
-    if(world.render(race,1/60,2,{throttle:true}) && activeComposer)return;
+    if(world.render(race,dt,2,{throttle:true}) && activeComposer)return;
     await new Promise(r=>setTimeout(r,35));
   } while(performance.now()<deadline);
   throw Error('No presented atlas race frame for '+race.trackId);
@@ -128,7 +128,7 @@ function wheelIntrusions(includeGraphRunout = false) {
 window.atlasCoverageSelfCheck=async(id,quality,depthMethod='color',inspectOverlay=false)=>{
   prepareRace(id,quality);
   poseAt(0,0);world.resetRaceCamera();
-  await waitForAtlasFrame();
+  await waitForAtlasFrame(0);
   const renderer=activeComposer.renderer;
   const stage=new Scene(), eye=new PerspectiveCamera(50,renderer.domElement.width/renderer.domElement.height,.1,30);
   eye.position.z=7;
@@ -419,7 +419,7 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
     const warmUntil=performance.now()+14000;
     let warmed=false;
     do {
-      world.render(race,1/60,2,{throttle:true});
+      world.render(race,0,2,{throttle:true}); // Loading may take any number of frames; do not advance the scene yet.
       if(graph?.getObjectByName('Track atlas landmark detail')?.children.length===4){warmed=true;break;}
       await new Promise(r=>setTimeout(r,35));
     }while(performance.now()<warmUntil);
@@ -428,7 +428,7 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
   // All full replays start at the same fresh grid, even when Low does not
   // load detailed landmarks. The prior depth self-check pins its car.
   if(full){race=undefined;prepareRace(id,quality);}
-  await waitForAtlasFrame();
+  await waitForAtlasFrame(full?0:1/60);
   const gap=race.sections.find(s=>s.type==='gap'),car=race.player;
   const shortcuts=route==='shortcut'?race.sections.filter(s=>s.type==='shortcut'):[];
   const markedShortcut=shortcuts.map(s=>({from:s.from,length:s.to-s.from,covered:0}));
