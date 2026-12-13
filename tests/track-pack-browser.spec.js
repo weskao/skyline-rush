@@ -198,8 +198,11 @@ test('download controls preserve mobile sightlines and accessible touch area', a
   await waitForHome(page);
   await page.locator('#lobby-tracks-toggle').click();
   await settled(page.locator('#track-chooser'));
+  const download = page.locator('#lobby-track-options [data-pack-for="neon"]');
   for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1024, 768], [1280, 720]]) {
     await page.setViewportSize({ width, height });
+    // The dialog fades separately from the translating track list. Measure the download target after both settle.
+    await settled(download);
     const measured = await page.evaluate(() => {
       const dialog = document.querySelector('#track-chooser').getBoundingClientRect();
       const action = document.querySelector('#lobby-track-options [data-pack-for="neon"]').getBoundingClientRect();
