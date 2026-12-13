@@ -6,6 +6,8 @@ import { placeCourseCar } from '../src/course-race.ts';
 import { routeLength } from '../src/course-route-frame.ts';
 import { graphCarVisual, graphOrigin } from '../src/course-render-pose.ts';
 import { trackFrame, trackRunoutFrame } from '../src/track-paths.ts';
+import { createPresentation } from '../src/presentation.ts';
+import { vehicleContactSize } from '../src/vehicle-contact-size.js';
 
 const measuredTracks = ['frostbite-canyon', 'monsoon-ruins', 'volcanic-crown', 'stormline-megacity'];
 
@@ -52,6 +54,10 @@ for (const trackId of [...sprintTracks, 'harbor-circuit']) {
     assert.ok(race.player.speed > 0, 'the impact cannot pin the player at zero');
     assert.equal(race.result.position, 2);
     assert.equal(rival.finishTime, finishTime);
+    const clearance = Math.max(0, carGap(race, race.player, rival) -
+      vehicleContactSize(race, race.player).front - vehicleContactSize(race, rival).rear);
+    assert.ok(createPresentation().update(race, 0.6).finishDistance <= clearance + 1e-6,
+      'the result animation must preserve the physical bumper separation');
     if (race.course) {
       const car = race.course.cars.get(rival.id);
       const pose = graphCarVisual(race.course, rival.id, graphOrigin(race.course));

@@ -1,16 +1,22 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createModelCache, type ModelHandle } from './asset-model-loader.ts';
-import { CARS, type CarId } from './car-catalog.ts';
+import { CARS, defaultPaint, type CarId } from './car-catalog.ts';
+import { PAINTS, paintCarModel } from './appearance.ts';
 import { createKtx2Provider } from './garage-model.ts';
-import { CAR_REVEAL_MS, carRevealShot, type CarRevealShot } from './acquisition-car-camera.ts';
+import { addPlayerCarTrim, playerCarAssetQuality } from './player-car-appearance.ts';
+import { CAR_REVEAL_MS, PAINT_REVEAL_MS, carRevealShot, paintRevealShot, type CarRevealShot } from './acquisition-car-camera.ts';
 
 type DrawState = 'playing' | 'still' | 'static';
+const KEY_RADIUS = Math.hypot(3, 5);
 
 export async function playCarReveal(
-  canvas: HTMLCanvasElement, id: CarId, high: boolean, signal: AbortSignal,
-  publish: (state: DrawState, shot: CarRevealShot | '') => void,
+  canvas: HTMLCanvasElement, id: CarId, graphics: string, signal: AbortSignal,
+  publish: (state: DrawState, shot: CarRevealShot | '') => void, paint?: string,
 ): Promise<void> {
+  // A paint premiere films the new paint on this car on its own timeline; the car premiere its factory paint.
+  const [revealShot, revealMs] = paint ? [paintRevealShot, PAINT_REVEAL_MS] : [carRevealShot, CAR_REVEAL_MS];
+  const high = graphics === 'high' || graphics === 'ultra';
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: high, powerPreference: 'low-power' });
   renderer.setClearColor(0, 0);
   renderer.setPixelRatio(Math.min(devicePixelRatio, high ? 1.5 : 1));
@@ -18,7 +24,7 @@ export async function playCarReveal(
   renderer.toneMappingExposure = .82;
   const scene = new THREE.Scene();
   scene.environmentIntensity = .72;
-  const camera = new THREE.PerspectiveCamera(carRevealShot(0).fov, 1, .1, 90);
+  const camera = new THREE.PerspectiveCamera(revealShot(0).fov, 1, .1, 90);
   const baseUrl = import.meta.env.BASE_URL;
   const decoder = createKtx2Provider(renderer, baseUrl);
   let ktx2: ReturnType<typeof decoder> | undefined;
@@ -28,7 +34,6 @@ export async function playCarReveal(
   let floor: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial> | undefined;
   let shade: THREE.Texture | undefined;
   let studio: (() => void) | undefined;
-  let paint: THREE.MeshStandardMaterial | undefined;
   let resize: ResizeObserver | undefined;
   let frame = 0;
   let alive = true;
@@ -47,7 +52,6 @@ export async function playCarReveal(
     floor?.material.dispose();
     shade?.dispose();
     studio?.();
-    paint?.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
   }
@@ -55,7 +59,7 @@ export async function playCarReveal(
   canvas.addEventListener('webglcontextlost', lost);
   signal.addEventListener('abort', dispose, { once: true });
   try {
-    const reply = await cache.load(CARS[id].model, { signal, quality: high ? 'high' : 'low' });
+    const reply = await cache.load(CARS[id].model, { signal, quality: playerCarAssetQuality(graphics) });
     if (reply.kind === 'model') model = reply;
     if (!alive) { model?.release(); return; }
     if (!model) { lost(); return; }
@@ -66,14 +70,9 @@ export async function playCarReveal(
     const half = bounds.getSize(new THREE.Vector3()).multiplyScalar(.5);
     car.position.sub(center);
     scene.add(car);
-    // The study uses a satin clear coat to keep the body lines intact under the cold strips.
-    car.traverse(node => {
-      if (node instanceof THREE.Mesh && node.material instanceof THREE.MeshStandardMaterial && node.material.name === 'gt_paint') {
-        paint ??= node.material.clone();
-        paint.roughness = .50;
-        node.material = paint;
-      }
-    });
+    addPlayerCarTrim(car, CARS[id].model);
+    paintCarModel(car, PAINTS[defaultPaint(id)]); // its factory paint by the shared path, not the GLB's baked finish
+    if (paint) paintCarModel(car, PAINTS[paint]!); // the new paint, on this stage's own copy only
     studio = buildStudio(scene, half);
 
     const room = new RoomEnvironment();
@@ -87,7 +86,6 @@ export async function playCarReveal(
     }
     scene.add(new THREE.HemisphereLight('#d5ecff', '#263042', .85));
     const key = new THREE.DirectionalLight('#ecf2ff', 2.0);
-    key.position.set(-3, 5, -5);
     const edge = new THREE.DirectionalLight('#609bff', 1.55);
     edge.position.set(5, 2, -1);
     const warm = new THREE.DirectionalLight('#ff804f', 1.85);
@@ -115,8 +113,10 @@ export async function playCarReveal(
     let elapsed = 0, start: number | undefined;
     let lastShot = '';
     function draw(time: number): void {
-      const angle = carRevealShot(time);
+      const angle = revealShot(time);
       const { yaw, pitch, fill, focus, fov } = angle;
+      // The key orbits at the studio key's radius and height; the car premiere holds it at (-3, 5, -5).
+      key.position.set(-Math.sin(angle.key) * KEY_RADIUS, 5, -Math.cos(angle.key) * KEY_RADIUS);
       target.set(0, -.24 * half.y, focus * half.z);
       if (camera.fov !== fov) {
         camera.fov = fov;
@@ -141,7 +141,7 @@ export async function playCarReveal(
       camera.lookAt(target);
       try { renderer.render(scene, camera); }
       catch { lost(); return; }
-      const state = time >= CAR_REVEAL_MS ? 'still' : 'playing';
+      const state = time >= revealMs ? 'still' : 'playing';
       if (lastShot !== angle.name || state === 'still') publish(state, angle.name);
       lastShot = angle.name;
     }
@@ -160,9 +160,9 @@ export async function playCarReveal(
     frame = requestAnimationFrame(function tick(now) {
       if (!alive) return;
       start ??= now;
-      elapsed = Math.min(CAR_REVEAL_MS, now - start);
+      elapsed = Math.min(revealMs, now - start);
       draw(elapsed);
-      if (alive && elapsed < CAR_REVEAL_MS) frame = requestAnimationFrame(tick);
+      if (alive && elapsed < revealMs) frame = requestAnimationFrame(tick);
     });
   } catch (error) {
     dispose();

@@ -73,7 +73,6 @@ function touchTip(action: typeof quickControls[number]['name']): string {
 .guide-start-actions > button { flex: 1; margin: 0; }
 .guide-start-actions .tutorial-start { width: auto; margin: 0; }
 .guide-start-actions #guide-start-race { padding-inline: 12px; font-weight: 700; }
-.guide-header .close-button { min-width: 44px; }
 @media (max-width: 550px) {
   .guide-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

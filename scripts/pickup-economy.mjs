@@ -2,7 +2,8 @@
 // it can BOOST and NITRO. Run `node scripts/pickup-economy.mjs` for the table.
 import { pathToFileURL } from 'node:url';
 import { writeFileSync } from 'node:fs';
-import { createRace, startRace, stepRace, RACE_TRACKS } from '../src/game.js';
+import { createRace, startRace, stepRace, RACE_TRACKS, STEER_RAMP, ICE_RAMP_FACTOR } from '../src/game.js';
+import { cornerRate, GRIP, turnAuthority } from '../src/nose-steer.ts';
 
 export const WORLD_TOUR = ['taipei', 'tokyo', 'alpine', 'coastal', 'cosmic'];
 export const CLASSIC_FIRST_THREE = ['coast', 'neon', 'canyon'];
@@ -25,8 +26,48 @@ function clearLane(race, aim) {
   return free.length ? free.reduce((a, b) => Math.abs(b - aim) < Math.abs(a - aim) ? b : a) : aim;
 }
 
+/**
+ * The lock a player would hold to slide toward lateral `aim` at the v0.33.0 rate (`dx * .6` of full lock). A released
+ * nose keeps its direction through a bend (`noseStep`), so the bot reads the bend a lock-ramp ahead, turns the nose
+ * back toward the road's line and presses on with what is left; toward the outside it lets the nose carry the car.
+ */
+export function steerToward(race, car, aim) {
+  const reach = car.speed * STEER_RAMP, side = Math.min(9, car.speed * .22);
+  const away = (cornerRate(race, car) + 2 * cornerRate(race, car, reach / 2) + cornerRate(race, car, reach)) / 4;
+  const free = (car.heading ?? 0) + away * DT, full = Math.max(1e-6, turnAuthority(car.speed) * DT);
+  const dx = aim - car.x, toward = Math.abs(dx) < 0.2 ? 0 : Math.max(-1, Math.min(1, dx * 0.6));
+  const within = v => Math.max(-1, Math.min(1, v));
+  // A bend the lock cannot hold leaves no authority to undo a heading: never let one build there.
+  if (toward * free <= 0 || Math.abs(away) * DT >= full) return within(toward - free / full);
+  // Toward the outside the nose may carry the car, but only at a heading the spare lock can undo within `dx`.
+  const v = Math.max(1, car.speed), spare = full / DT - Math.abs(away), want = toward * side;
+  const most = Math.min(Math.abs(want) / v, Math.sqrt(2 * spare * Math.abs(dx) / v));
+  return within(Math.abs(free) > most ? (Math.sign(free) * most - free) / full : (want - v * free) / Math.max(1, side));
+}
+
+/**
+ * Which way a bend here or within half a second (2 s on ice, where the lock answers ICE_RAMP_FACTOR times slower) turns
+ * (+1 toward +x) once it takes over 70% of a held lock's grip at this speed: a lock that busy has little left to move
+ * the car, so the bot drifts (which keeps the road's line).
+ */
+function bendTooTight(race, car) {
+  for (let s = 0, ahead = car.speed * .5 * (car.section === 'ice' ? ICE_RAMP_FACTOR : 1); s <= ahead; s += 5) {
+    const rate = cornerRate(race, car, s);
+    if (Math.abs(rate) * car.speed > GRIP * .7) return -Math.sign(rate);
+  }
+  return 0;
+}
+
+/** Brake and lock to hold lateral `goal`: a bend tighter than 70% of grip is drifted on the ground, any other steered into. */
+export function laneInput(race, car, goal, tight = bendTooTight(race, car)) {
+  const inside = car.altitude === 0 ? tight : 0; // in the air it lands first (FLY released) and drifts
+  const slide = Math.max(-1, Math.min(1, (goal - car.x) * .6)); // a drift keeps the road's line: steer by the x error
+  return { brake: inside !== 0, steer: inside ? (Math.abs(slide) > .05 ? slide : inside * .05) : steerToward(race, car, goal) };
+}
+
 // The bot chases the next ring (else the next pickup), climbs to it, BOOSTs with fuel to spare and
-// fires NITRO as soon as a full charge is banked. No brake, so no drift or trick rewards.
+// fires NITRO as soon as a full charge is banked. A tight bend at speed it drifts through, as the owner expects of a
+// player (brake + steer; seventh report, 2026-11-29), so drift rewards count there.
 export function botInput(race, bot) {
   const car = race.player, at = car.distance;
   const ring = race.rings.find(r => !r.hit && r.distance > at + 1 && r.distance < at + 250);
@@ -42,11 +83,12 @@ export function botInput(race, bot) {
   // Like a player through a slalom, pass a ring on the side of the next one (1.5 m inside its rim).
   const next = ring && race.rings.find(r => !r.hit && r.distance > ring.distance && r.distance < ring.distance + 120);
   const lean = ring ? ring.radius - 1.5 : 0, aim = next ? ring.x + Math.max(-lean, Math.min(lean, next.x - ring.x)) : target?.x;
-  const dx = (span ? span.x : clearLane(race, aim ?? car.x)) - car.x;
+  const goal = span ? span.x : clearLane(race, aim ?? car.x), tight = span ? 0 : bendTooTight(race, car);
+  // Release FLY before reaching the target because the upward velocity carries the car farther.
+  const predictedAltitude = car.altitude + car.verticalSpeed * 0.3;
   return {
-    throttle: true,
-    steer: Math.abs(dx) < 0.2 ? 0 : Math.max(-1, Math.min(1, dx * 0.6)),
-    fly: (gapNear && car.altitude < GAP_HEIGHT) || (span && car.altitude < span.altitude) || (bot.climb && car.altitude < target.altitude - 0.5),
+    throttle: true, ...laneInput(race, car, goal, tight),
+    fly: (gapNear && car.altitude < GAP_HEIGHT) || (span && car.altitude < span.altitude) || (!tight && bot.climb && predictedAltitude < target.altitude - 0.5),
     boost: bot.boost,
     nitro: car.nitro >= 1 && car.nitroTime === 0,
   };

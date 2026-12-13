@@ -1,6 +1,7 @@
 // Suppress the iOS long-press loupe on noninteractive game surfaces only.
-// Cancelling touchstart on buttons/links prevents iOS from synthesizing clicks.
-const NATIVE_TOUCH_TARGETS = 'button, a, input, textarea, select, option, label, summary, [contenteditable], [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="slider"], [role="tab"], [role="option"], [tabindex]:not([tabindex="-1"])';
+// Cancelling touchstart prevents native taps from synthesizing clicks; semantic
+// controls and explicitly interactive surfaces must stay out of the guard.
+const NATIVE_TOUCH_TARGETS = '[data-native-touch], button, a, input, textarea, select, option, label, summary, [contenteditable], [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="slider"], [role="tab"], [role="option"], [tabindex]:not([tabindex="-1"])';
 
 export function installGameTouchGuard(root: Document = document): () => void {
   const onTouchStart = (event: TouchEvent) => {

@@ -12,6 +12,12 @@ const RING_ODDS: readonly [number, number, number, number] = [0.35, 0.6, 0.78, 0
 export const ITEMS_PER_CAR = 5;
 const LOW_ALTITUDE = 1.5; // under a tunnel roof
 export const NITRO_MAX = 3; // charges
+export const NITRO_FUEL_PER_CHARGE = 32; // overflow conversion: each 0.25 charge = 8 fuel
+export const NITRO_FUEL_BONUS = 20; // fuel per charge banked below the cap: each 0.25 charge = 5 fuel
+export function fuelAfterNitro(fuel: number, nitro: number, amount: number, bonus = NITRO_FUEL_BONUS): number {
+  const overflow = Math.max(0, nitro + amount - NITRO_MAX);
+  return Math.min(100, fuel + (amount - overflow) * bonus + overflow * NITRO_FUEL_PER_CHARGE);
+}
 export const NITRO_PICKUPS: Readonly<Record<string, number>> = { cell: 0.25, can: 0.5, tank: 1, overcharge: NITRO_MAX }; // overcharge only tops up to the cap, no fuel
 export const RING_NITRO: Readonly<Record<string, number>> = { nitro: 0.5, risk: 1 }; // charge each NITRO-paying ring type grants
 export const RING_FUEL = 20; // charge ring

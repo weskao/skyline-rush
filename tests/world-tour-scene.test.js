@@ -6,6 +6,7 @@ import { sceneryPlan, propParts, ROAD_CLEARANCE } from '../src/world-tour-scener
 import { makeLandmark } from '../src/world-tour-landmarks.js';
 import { RACE_TRACKS } from '../src/game.js';
 import { trackLocalPosition } from '../src/track-paths.ts';
+import { TOKYO_TRAIN } from '../src/tokyo-layout.ts';
 
 const ids=['taipei','tokyo','alpine','coastal','cosmic'];
 const expected={
@@ -15,6 +16,80 @@ const expected={
   coastal:['lighthouse','bridge','arch'],
   cosmic:['planet','cosmic-gate'],
 };
+
+test('Tokyo wet asphalt keeps the local reflection gain when the scene environment changes', () => {
+  const scene = new THREE.Scene(), room = new THREE.Texture(), asphalt = new THREE.MeshStandardMaterial();
+  scene.environment = room;
+  const tour = createWorldTourScene(scene);
+  try {
+    scene.environment = new THREE.Texture();
+    scene.environmentIntensity = .42;
+    tour.detailedLook.pave(asphalt);
+    assert.equal(asphalt.envMap, room);
+    assert.ok(asphalt.envMapIntensity < scene.environmentIntensity);
+    assert.equal(scene.environmentIntensity, .42);
+    tour.detailedLook.pave(null);
+    assert.notEqual(tour.road.material, asphalt);
+    scene.environment.dispose();
+  } finally {
+    tour.dispose();
+    asphalt.dispose();
+    room.dispose();
+  }
+});
+
+test('Tokyo sprint mounts both shortcut roads before the entrances at every graphics tier', () => {
+  const scene = new THREE.Scene();
+  const tour = createWorldTourScene(scene);
+  try {
+    for (const quality of ['low', 'medium', 'high', 'ultra']) {
+      for (const [id, entrance] of [['A', 1900], ['B', 7160]]) {
+        tour.update('tokyo', entrance, quality, RACE_TRACKS.tokyo.sections);
+        const road = scene.getObjectByName('Tokyo shortcut ' + id);
+        assert.ok(road?.isMesh && road.parent.visible, `Missing shortcut ${id} at ${quality}`);
+        assert.ok(road.geometry.getIndex().count > 0);
+        assert.equal(road.material[0], tour.road.material);
+      }
+    }
+    tour.update('taipei', 1900, 'high', RACE_TRACKS.taipei.sections);
+    assert.equal(scene.getObjectByName('Tokyo shortcut A').parent.visible, false);
+  } finally {
+    tour.dispose();
+  }
+});
+
+test('Tokyo streams shortcut details by world proximity and restores them on approach, deck and rejoin', () => {
+  const scene = new THREE.Scene(), tour = createWorldTourScene(scene);
+  const sections = RACE_TRACKS.tokyo.sections;
+  try {
+    tour.update('tokyo', 34.5, 'medium', sections, 0, false, false, 0, true);
+    const shortcutA = scene.getObjectByName('Tokyo shortcut A');
+    const shortcutB = scene.getObjectByName('Tokyo shortcut B');
+    const drawsTrim = mesh => mesh.geometry.drawRange.count > mesh.geometry.groups[0].count;
+    assert.ok(!drawsTrim(shortcutA), 'skip distant backstreet trim and preserve its pavement');
+    assert.ok(!drawsTrim(shortcutB), 'skip distant viaduct trim and preserve its pavement');
+    assert.equal(shortcutA.geometry.drawRange.count, shortcutA.geometry.groups[0].count);
+    assert.equal(shortcutB.geometry.drawRange.count, shortcutB.geometry.groups[0].count);
+    for (const quality of ['low', 'medium', 'high', 'ultra']) {
+      for (const distance of [1870, 2300, 2890]) {
+        tour.update('tokyo', distance, quality, sections, 0, false, false, 0, true);
+        assert.ok(drawsTrim(shortcutA), `backstreet detail at ${distance} m on ${quality}`);
+      }
+      for (const distance of [7160, 7600, 8130]) {
+        tour.update('tokyo', distance, quality, sections, 0, false, false, 0, true);
+        assert.ok(drawsTrim(shortcutB), `viaduct detail at ${distance} m on ${quality}`);
+      }
+      tour.update('tokyo', 34.5, quality, sections, 0, false, false, 0, true);
+      assert.equal(drawsTrim(shortcutA), quality !== 'medium', `starting view on ${quality}`);
+      assert.equal(drawsTrim(shortcutB), quality !== 'medium', `starting view on ${quality}`);
+    }
+    tour.update('tokyo', 34.5, 'medium', sections);
+    assert.ok(drawsTrim(shortcutA), 'the preview keeps the full backstreet');
+    assert.ok(drawsTrim(shortcutB), 'the preview keeps the full mesh');
+  } finally {
+    tour.dispose();
+  }
+});
 
 test('hero architecture is present and distinguishable across all five locations',()=>{
  for(const id of ids){
@@ -118,8 +193,10 @@ test('roadside props may reach into the road as solid obstacles, never nearer th
       solidCount+=obstacles.length;
       for(const item of obstacles)assert.ok(low.some(l=>l.distance===item.distance&&l.side===item.side&&l.kind===item.kind),id+' low detail hides a solid '+item.kind);
     }
-    for(const p of roadObstacles(id))assert.ok(p.left>=ROAD_CLEARANCE-1e-9||p.right<=-ROAD_CLEARANCE+1e-9,id+' obstacle reaches the centre lanes');
+    // Parts standing on Tokyo's rail deck are 5.47 m above the road: the lanes under them stay open (tests/tokyo-rail-deck.test.js).
+    for(const p of roadObstacles(id))assert.ok(p.bottom===TOKYO_TRAIN.height||p.left>=ROAD_CLEARANCE-1e-9||p.right<=-ROAD_CLEARANCE+1e-9,id+' obstacle reaches the centre lanes');
   }
+  assert.ok(roadObstacles('tokyo').filter(p=>p.bottom===TOKYO_TRAIN.height).every(p=>p.kind==='train'&&p.right<=-1),'only the train stands on the deck, leaving the other track open');
   assert.ok(solidCount>40,'solid props were checked against low detail');
   assert.ok(roadObstacles('tokyo').some(p=>p.kind==='train'&&p.bottom<1),'Tokyo trains stay in the road as obstacles');
 });

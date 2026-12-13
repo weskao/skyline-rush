@@ -106,6 +106,23 @@ const scene = computed(() => SCENES[mode.value] ?? 'grid');
 @media (max-height: 500px) and (orientation: landscape) {
   .home-mode-preview { top: calc(66px + var(--safe-top, 0px)); }
 }
+/* In short touch landscapes Daily owns the action rail. The mode remains
+   readable, but duplicate rules and the decorative road must stack away. */
+@media (min-height: 260px) and (max-height: 379px) and (orientation: landscape) and (pointer: coarse) {
+  :global(body:not([data-fold-axis]) .home-mode-preview__stage),
+  :global(body:not([data-fold-axis]) #home-mode-preview-rules) { display: none; }
+}
+/* At the measured in-app height the mode title is all that fits above
+   Daily. Leave the description available to assistive technology. */
+@media (min-height: 260px) and (max-height: 319px) and (orientation: landscape) and (pointer: coarse) {
+  :global(body:not([data-fold-axis]) .home-mode-preview) { padding: 5px 7px; }
+  :global(body:not([data-fold-axis]) .home-mode-preview__heading svg) { width: 14px; height: 14px; }
+  :global(body:not([data-fold-axis]) .home-mode-preview__heading small),
+  :global(body:not([data-fold-axis]) #home-mode-preview-description) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    margin: -1px; padding: 0; clip-path: inset(50%); white-space: nowrap;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .home-mode-preview, .home-mode-preview * { animation: none; transition: none; }
 }

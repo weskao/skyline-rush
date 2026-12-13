@@ -4,7 +4,7 @@ import { setTransformIfChanged } from './hud-dom.ts';
 import { controlSettings, CONTROLS_KEY, normalizeOrientationLayouts, readOrientationLayouts, writeOrientationLayouts, orientationForViewport, type ControlPreferences } from './control-settings.ts';
 import type { createControls } from './input.ts';
 import { placeInVisibleSegment, type FoldableLayout } from './foldable-layout.ts';
-import { currentFoldableLayout, refreshFoldableViewport } from './foldable-viewport.ts';
+import { currentFoldableLayout, refreshFoldableViewport, watchNativeFoldableGeometry } from './foldable-viewport.ts';
 
 type Controls = ReturnType<typeof createControls>;
 type Hand = ControlPreferences['hand'];
@@ -99,6 +99,7 @@ export function setupTouchControlsUI({ controls, getRacePhase, isTutorialActive,
     for (const input of controlInputs) {
       const value = controlPrefs[input.dataset.controls as keyof ControlPreferences];
       if (input.type === 'radio') input.checked = input.value === String(value);
+      else if (input.type === 'checkbox') input.checked = value === true;
       else { input.value = String(value); (input.previousElementSibling as HTMLOutputElement).value = `${Math.round(Number(value) * 100)}%`; }
     }
     if (persist) {
@@ -123,6 +124,7 @@ export function setupTouchControlsUI({ controls, getRacePhase, isTutorialActive,
     const rect = pad.getBoundingClientRect();
     const { active, brake, origin, thumb } = readPad();
     if (showActive && brake) touch.dataset.padBrake = 'true'; else delete touch.dataset.padBrake;
+    pad.toggleAttribute('data-idle-hint', padHint && !(showActive && active));
     if (showActive && active) {
       const lock = inputPrefs.fullLock;
       placePad(padRing, origin.x - rect.left, origin.y - rect.top, '0.35');
@@ -143,7 +145,8 @@ export function setupTouchControlsUI({ controls, getRacePhase, isTutorialActive,
     tiltRequest++;
     controls.clear();
     if (key === 'mode' && input.value === 'tilt') { enableTilt(); return; }
-    controlPrefs = controlSettings({ ...controlPrefs, [key]: ['fullLock', 'opacity', 'sensitivity'].includes(key) ? Number(input.value) : input.value });
+    const value = input.type === 'checkbox' ? input.checked : ['fullLock', 'opacity', 'sensitivity'].includes(key) ? Number(input.value) : input.value;
+    controlPrefs = controlSettings({ ...controlPrefs, [key]: value });
     applyControls();
   });
   async function enableTilt(): Promise<void> {
@@ -270,6 +273,7 @@ export function setupTouchControlsUI({ controls, getRacePhase, isTutorialActive,
     const orientation = currentOrientation();
     const foldChanged = refreshFoldableViewport();
     const axis = currentFoldableLayout()?.axis ?? '';
+    if (event.type === 'foldablesegmentresize' && !foldChanged) return;
     if (touch.dataset.foldAxis !== axis) touch.dataset.foldAxis = axis;
     // Address-bar height changes keep held input. Geometry and physical rotation invalidate it.
     if (orientation !== lastOrientation || Math.abs(innerWidth - lastWidth) > 16 || foldChanged ||
@@ -287,9 +291,9 @@ export function setupTouchControlsUI({ controls, getRacePhase, isTutorialActive,
   window.visualViewport?.addEventListener('resize', onViewportChange);
   window.screen.orientation?.addEventListener('change', onViewportChange);
   window.addEventListener('orientationchange', onViewportChange);
-  for (const query of ['(horizontal-viewport-segments: 2)', '(vertical-viewport-segments: 2)']) {
-    window.matchMedia(query).addEventListener('change', onViewportChange);
-  }
+  const foldRanges = ['(horizontal-viewport-segments: 2)', '(vertical-viewport-segments: 2)'].map(query => window.matchMedia(query));
+  for (const range of foldRanges) range.addEventListener('change', onViewportChange);
+  watchNativeFoldableGeometry(foldRanges, () => onViewportChange(new Event('foldablesegmentresize')));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { cancelLayoutDrag(); applyControls(false); controls.clear(); drawPad(); }
   });

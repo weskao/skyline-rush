@@ -46,7 +46,7 @@ from the survey. Later phases reuse this answer and do not ask again.
 
 ## Phase F — Firestore rules (after Phase A, before Phase B)
 
-The tag's CI publishes the site but never deploys `firestore.rules`. If this release changes the
+The site publishing step does not deploy `firestore.rules`. If this release changes the
 rules, production Firestore must accept the new save format **before** the new site goes live.
 Otherwise signed-in players' cloud saves are rejected (example: layout-2 bests such as `coast@2`).
 
@@ -83,21 +83,23 @@ Otherwise signed-in players' cloud saves are rejected (example: layout-2 bests s
 version) and leave the new rules live. They accept old and new save formats, while the old rules
 would reject every later save from players who already stored new keys (e.g. `coast@2`).
 
-## Phase D — Deploy target (ask before Phase B, run after it)
+## Phase D — Publishing platform (ask before Phase B)
 
-The tag's CI always publishes GitHub Pages. Ask with `AskUserQuestion` where else to deploy;
-`-y` takes the Recommended option.
+Call `AskUserQuestion` with these options in order. With `-y` or `--yes`, select Vercel.
 
-1. "GitHub Pages only (Recommended)": nothing extra.
-2. "GitHub Pages + Netlify": after Phase B, on `main` at the release commit, run
-   `make deploy-netlify` (builds, deploys to Netlify production, checks the published deploy id,
-   sends its own Telegram link). Not logged in → hand the user
-   `! pnpm dlx netlify-cli@27.16.2 login` and wait. A failed Netlify deploy does not roll back
-   the release; report its result in the final report and the Telegram notice.
+1. **Vercel (Recommended)** — set `RELEASE_PLATFORM=vercel`.
+2. **GitHub Pages** — set `RELEASE_PLATFORM=github-pages`.
+3. **Netlify** — set `RELEASE_PLATFORM=netlify`. Ensure the Netlify CLI is already authenticated.
+
+Pass `RELEASE_PLATFORM` to `scripts/release.sh` in Phase B along with the approved intro and
+any Firestore acknowledgement. The script publishes to the selected platform after creating
+the GitHub Release. For Vercel and GitHub Pages, watch the dispatched CI run for the release tag
+until the production URL smoke check completes. Netlify verifies the published deployment ID
+through its existing Make target. Include the selected platform and observed result in the report.
 
 ## Phase W — Wave 3 preview data (1.0.0 only, before Phase B)
 
-From 0.33.0 the Pages and Netlify deploys build with `GARAGE_VFX_RELEASE_MODE=trial` and
+From 0.33.0 the Vercel, Pages and Netlify deploys build with `GARAGE_VFX_RELEASE_MODE=trial` and
 `VITE_WAVE3_FIRESTORE_PREVIEW=1` (`ci.yml`, `Makefile`), so releases before 1.0.0 skip this phase.
 For 1.0.0, follow "Reset at the public 1.0.0" in `docs/cloud-save.md`: keep both settings, ship the
 guest-wallet reset in the release, and ask with `AskUserQuestion` (first option "Reset Wave 3 preview

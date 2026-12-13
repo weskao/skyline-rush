@@ -1,5 +1,7 @@
+import { closeModeGalleryAfterEditor, setupModeGallery } from './race-mode-gallery-ui.ts';
 import { focusLobbyTrack, refreshCopiedRouteMaps, renderLobbyTrackArt, setupLobbyPickers } from './race-lobby-ui.ts';
 import { setupTrackPackUI } from './track-pack-ui.ts';
+import { setupTrackLoading } from './track-loading-ui.ts';
 import type { StartupTrackReport } from './startup-track-pack.ts';
 import { setupTrackLoadTelemetry } from './track-load-telemetry.ts';
 import { CIRCUIT_ID } from './circuit-track.ts';
@@ -9,7 +11,8 @@ import { raceTrack } from './race-tracks.ts';
 import { t, trackName, getLocale } from './i18n.ts';
 import { RACE_TRACKS } from './game.js';
 import { RULE_PRESETS } from './race-config.ts';
-import { DEFAULT_RULES, lobbyDriverLabel, lobbyStartState, modeEligibility, modeRulesSummary, ruleConflicts } from './mode-setup.ts';
+import { DEFAULT_RULES, lobbyDriverLabel, lobbyStartState, modeEligibility, ruleConflicts } from './mode-setup.ts';
+import { showRaceRulesSummary } from './mode-rules-summary-ui.ts';
 import { itemRuleValue } from './item-ui.ts';
 import { createCup, nextCupGrid, type CupState } from './championship-cup.ts';
 import { loadRecentCustom } from './recent-custom.ts';
@@ -56,16 +59,18 @@ const RESETTABLE_MODES = new Set(['custom', 'free', 'time', 'gauntlet', 'checkpo
 export function setupRaceSelectUI(options: RaceSelectOptions) {
   const { ui, getRace, setRace, unlockedTracks } = options;
   const $ = <T extends Element = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
-  const trackButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('[data-track]')];
-  const upcomingButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('[data-upcoming-track]')];
+  const trackButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('button[data-track]')];
+  const upcomingButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('button[data-upcoming-track]')];
   const ruleInputs = (): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>('[data-race-rule]')];
   let selectedMode = 'classic';
+  const trackLoading = setupTrackLoading();
   const loadMetrics = setupTrackLoadTelemetry(() => getRace().trackId);
   // Preview-only selection is deliberately separate from the playable Race state.
   let upcomingSelection: PreviewTrackId | null = null;
   const raceRules: Record<RuleKey, unknown> = { ...DEFAULT_RULES };
   const cupCount = (): number => Number($<HTMLSelectElement>('#cup-length').value);
   const eventLab = setupEventLabUI({ ...options, select: next => {
+    closeModeGalleryAfterEditor();
     selectedMode = 'eventlab'; upcomingSelection = null; options.clearDaily(); setRace(next); showTracks(); options.refreshPhase();
   } });
   const selectedRace = (trackId: string): Race => selectedMode === 'circuit' ? options.createRace(CIRCUIT_ID, { mode: 'circuit', laps: Number($<HTMLSelectElement>('#circuit-laps').value) }) : selectSprint(trackId === CIRCUIT_ID ? 'coast' : trackId);
@@ -144,13 +149,15 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     for (const button of document.querySelectorAll<HTMLElement>('[data-race-preset]'))
       button.setAttribute('aria-pressed', String(!getRace().config.activeItems && Object.entries(RULE_PRESETS[button.dataset.racePreset as keyof typeof RULE_PRESETS]).every(([key, value]) => getRace().config[key] === value)));
     $('#lobby-mode-name').textContent = t('mode.' + selectedMode);
-    $('#mode-description').textContent = t('mode.description.' + selectedMode);
+    const description = t('mode.description.' + selectedMode);
+    $('#mode-description').textContent = description;
+    $('#mode-gallery-description').textContent = description;
     renderSetupRow();
   }
   // 10A rules row: what this race will use, what it saves, and why a setting cannot apply here.
   function renderSetupRow(): void {
     const race = getRace(), daily = !!options.getDaily();
-    $('#mode-rules-summary').textContent = modeRulesSummary(race.config, t);
+    showRaceRulesSummary($('#mode-rules-summary'), race.config, t);
     $('#mode-eligibility').textContent = t('mode.eligibility.' + modeEligibility(selectedMode, { daily }));
     const conflicts = ruleConflicts(selectedMode, raceRules, { unlocked: unlockedTracks.size, cupCount: cupCount() });
     $('#mode-conflicts').textContent = conflicts.map(c => t(c.reason, c.params)).join(' · ');
@@ -223,6 +230,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     const sceneImage = document.querySelector<HTMLImageElement>('#upcoming-scene-image')!;
     if (upcoming) sceneImage.src = `${import.meta.env.BASE_URL}${upcoming.image}`;
     else sceneImage.removeAttribute('src');
+    trackLoading.observe(upcomingSelection ?? race.trackId, race.phase === 'ready', upcoming && !live3D ? sceneImage : undefined);
     startButton.setAttribute('aria-describedby', startButton.disabled ? 'lobby-access-note' : 'track-note');
     $('.start-hint').hidden = startButton.disabled;
     $('#track-length').textContent = upcoming ? t('track.previewLength', { km: upcoming.length / 1000 }) : race.endless ? t('mode.endlessRoute') : race.mode === 'circuit' ? t('circuit.length', { laps: race.config.laps, km: race.length / 1000 }) : t('track.sprint', { km: Math.round(raceTrack(race.trackId)!.length / 100) / 10 });
@@ -287,7 +295,8 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     options.cueUi();
   }
   const packs = setupTrackPackUI(options.getGraphics);
-  const lobby = setupLobbyPickers(applyTrack, () => upcomingSelection ?? getRace().trackId, packs.stage, packs.downloadSelected, packs.paintSelection);
+  setupModeGallery();
+  const lobby = setupLobbyPickers(applyTrack, () => upcomingSelection ?? getRace().trackId, packs.stage, packs.downloadSelected, packs.paintSelection, trackLoading.cover);
   for (const button of document.querySelectorAll<HTMLElement>('button[data-race-mode]')) button.addEventListener('click', () => {
     const race = getRace();
     if (race.phase !== 'ready') return;

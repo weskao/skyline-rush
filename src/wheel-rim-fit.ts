@@ -1,0 +1,121 @@
+import { BufferGeometry, type Mesh, type MeshStandardMaterial, type Object3D } from 'three';
+import { CARS, type CarId } from './car-catalog.ts';
+
+type FactoryTarget = { mesh: Mesh; fused?: true };
+
+function isMesh(node?: Object3D): node is Mesh {
+  return node?.type === 'Mesh';
+}
+
+function riftfinFactory(node?: Object3D): FactoryTarget[] | null {
+  if (isMesh(node)) return !Array.isArray(node.material) && node.material.name === 'riftfin_trim' ? [{ mesh: node, fused: true }] : null;
+  // The newer Riftfin export uses two material primitives, which GLTFLoader places in a Group.
+  // Replace only the metal face; the original tyre (and its shadow) stays intact.
+  if (node?.type !== 'Group' || node.children.length !== 2 || !node.children.every(isMesh)) return null;
+  const parts = node.children as Mesh[];
+  const hasMaterial = (part: Mesh, name: string) => !Array.isArray(part.material) && part.material.name === name;
+  const rim = parts.find(part => hasMaterial(part, 'riftfin_rim'));
+  return rim && parts.some(part => hasMaterial(part, 'riftfin_tyre')) ? [{ mesh: rim }] : null;
+}
+
+const CORNERS = ['fl', 'fr', 'rl', 'rr'] as const;
+function cyanFactory(spin: Object3D, corner: typeof CORNERS[number]): FactoryTarget[] | null {
+  // The exporter batches Cyan's barrel, hub and spokes by material under the spin pivot.
+  // The cyan accent lip stays a separate mesh. Keep the rubber, caliper and disc intact.
+  const face = spin.getObjectByName(`wheel_${corner}_spin_cyan_gt_rim`);
+  const accent = spin.getObjectByName(`${corner}_rim_cyan`);
+  if (!isMesh(face) || !isMesh(accent) || Array.isArray(face.material) || Array.isArray(accent.material)
+    || face.material.name !== 'cyan_gt_rim' || accent.material.name !== 'cyan_gt_accent') return null;
+  return [{ mesh: face }, { mesh: accent }];
+}
+/** Fit in authored wheel-spin space, before the existing display scale. GLB contract: face on +Z, outer radius 1. */
+const FIT = {
+  roadster: { radius: .357, face: .144, depth: .31, replace: ['barrel', 'blades', 'hub', 'inset'] },
+  'crimson-gt': { radius: .255, face: .112, depth: .18, replace: ['barrel', 'hub', 'spokes'] },
+  'riftfin-t2': { radius: .365, face: .134, depth: .25, replace: ['wheel'] },
+  'cyan-widebody-gt': { radius: .321, face: .147, depth: .27, replace: [] },
+} as const satisfies Record<CarId, { radius: number; face: number; depth: number; replace: readonly string[] }>;
+
+export const RIM_CARS_BY_MODEL = new Map<string, CarId>(
+  (Object.keys(CARS) as CarId[]).map(id => [CARS[id].model, id]),
+);
+
+export function createRimFitter() {
+  const cutouts = new Map<BufferGeometry, { geometry: BufferGeometry; release: () => void }>();
+
+  /** The Riftfin scan fuses the rim and tire in one mesh. Keep all rear faces and the original tread/sidewall;
+   *  remove only the outboard face inside the new lip. The same cut indices work on both mirrored sides. */
+  function retainRiftfinRubber(mesh: Mesh): BufferGeometry {
+    const source = mesh.geometry;
+    const cached = cutouts.get(source);
+    if (cached) return cached.geometry;
+    const center = mesh.position.x; // factory left mesh is rotated 180° on Y
+    const side = mesh.quaternion.w < .5 ? -1 : 1;
+    const a = source.attributes.position!;
+    const index = source.index;
+    const retained: number[] = [];
+    const radius = .352;
+    for (let i = 0; i < (index?.count ?? a.count); i += 3) {
+      const v = index ? [index.getX(i), index.getX(i + 1), index.getX(i + 2)] : [i, i + 1, i + 2];
+      const forward = v.some(j => a.getX(j) * mesh.scale.x + side * center > .004);
+      const y = v.reduce((n, j) => n + a.getY(j), 0) * mesh.scale.y / 3;
+      const z = v.reduce((n, j) => n + a.getZ(j), 0) * mesh.scale.z / 3;
+      if (!forward || Math.hypot(y, z) >= radius) retained.push(...v);
+    }
+    const geometry = source.clone().setIndex(retained);
+    const release = () => {
+      source.removeEventListener('dispose', release);
+      cutouts.delete(source);
+      geometry.dispose();
+    };
+    source.addEventListener('dispose', release);
+    cutouts.set(source, { geometry, release });
+    return geometry;
+  }
+
+  function mount(instance: Object3D, car: CarId, template: Mesh<BufferGeometry, MeshStandardMaterial>) {
+    const fit = FIT[car];
+    if (!fit) return null;
+    const targets = CORNERS.map(corner => {
+      const base = `wheel_${corner}`, wheel = instance.getObjectByName(base);
+      const spin = wheel?.getObjectByName(`${base}_spin`);
+      if (!spin) return null;
+      const parts = fit.replace.map(part => wheel?.getObjectByName(`${base}_${part}`));
+      const factory: FactoryTarget[] | null = car === 'riftfin-t2' ? riftfinFactory(parts[0])
+        : car === 'cyan-widebody-gt' ? cyanFactory(spin, corner)
+        : parts.every(isMesh) ? parts.map(mesh => ({ mesh })) : null;
+      return factory ? { spin, factory, side: corner.endsWith('l') ? -1 : 1 } : null;
+    });
+    if (targets.some(target => target === null)) return null; // all four or factory, never a partial install
+    const restorers: (() => void)[] = [];
+    for (const { spin, factory, side } of targets as NonNullable<typeof targets[number]>[]) {
+      for (const { mesh: original, fused } of factory) {
+        if (fused) {
+          const source = original.geometry;
+          original.geometry = retainRiftfinRubber(original);
+          restorers.push(() => { original.geometry = source; });
+        } else {
+          const shown = original.visible;
+          original.visible = false;
+          restorers.push(() => { original.visible = shown; });
+        }
+      }
+      const rim = template.clone(false);
+      rim.name = 'custom_wheel_rim';
+      rim.position.x = side * fit.face;
+      rim.scale.set(side * fit.radius, fit.radius, fit.depth);
+      rim.rotation.y = side * Math.PI / 2;
+      // No separate shadow caster or extra render pass for the cosmetic.
+      spin.add(rim);
+      restorers.push(() => { rim.removeFromParent(); });
+    }
+    return () => { for (const restore of restorers) restore(); };
+  }
+
+  return {
+    mount,
+    dispose() {
+      for (const { release } of cutouts.values()) release();
+    },
+  };
+}

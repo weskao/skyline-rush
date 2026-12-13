@@ -43,14 +43,14 @@ test('race availability colors stay distinct from pending selection and the conf
 
   const action = chooser.locator('#track-choose-confirm');
   await chooser.locator('[data-upcoming-track="dune-tempest"]').click();
-  await expect(action).toHaveText('在首頁預覽');
+  await expect(action).toHaveAccessibleName('在首頁預覽');
   await expect(action).toHaveAttribute('data-preview-only', 'true');
   await expect(chooser.locator('#track-choose-state')).toHaveCSS('color', 'rgb(199, 169, 255)');
   await chooser.locator('[data-track="canyon"]').click();
-  await expect(action).toHaveText('在首頁預覽');
+  await expect(action).toHaveAccessibleName('在首頁預覽');
   await expect(chooser.locator('#track-choose-state')).toHaveCSS('color', 'rgb(255, 179, 156)');
   await chooser.locator('[data-track="neon"]').click();
-  await expect(action).toHaveText(/^(確認賽道|下載並選擇|更新並選擇)$/);
+  await expect(action).toHaveAccessibleName(/^(確認賽道|下載並選擇|更新並選擇)$/);
   await expect(action).toHaveAttribute('data-preview-only', 'false');
   await expect(chooser.locator('[data-track="neon"] small')).toHaveCSS('color', 'rgb(131, 240, 178)');
   await action.click();
@@ -78,6 +78,39 @@ test('every playable, locked and upcoming card can select its own Home map witho
   }
 });
 
+for (const [name, width, height, asset, artworkWidth, artworkHeight] of [
+  ['desktop', 1440, 900, 'tokyo@3x.webp', 1491, 1807],
+  ['portrait', 390, 844, 'tokyo.jpg', 1136, 410],
+  ['landscape', 844, 390, 'tokyo.jpg', 1136, 410],
+]) {
+  test(`Tokyo neighborhood artwork and shortcut map appear in the ${name} chooser and home preview`, async ({page}, info) => {
+    await page.setViewportSize({width,height});
+    await page.goto('/');
+    if (name === 'landscape') await selectLocale(page, 'en');
+    await page.locator('#lobby-tracks-toggle').click();
+    const card = page.locator('#track-chooser [data-track="tokyo"]');
+    await card.click();
+    const picture = card.locator('.track-preview img');
+    await expect(picture).toBeVisible();
+    await expect.poll(() => picture.evaluate(image => [
+      image.currentSrc.split('/').pop(), image.naturalWidth, image.naturalHeight,
+    ])).toEqual([asset, artworkWidth, artworkHeight]);
+    await expect(card.locator('.route-tokyo-shortcut')).toHaveCount(2);
+    await page.screenshot({path:info.outputPath(`tokyo-chooser-${name}.png`)});
+    await page.locator('#track-choose-map').click();
+    const enlarged = page.locator('#route-map-preview');
+    await expect(enlarged.locator('.route-preview-key')).toBeVisible();
+    await expect(enlarged.locator('.route-preview-key li')).toHaveText(name === 'landscape'
+      ? ['Shortcuts A / B', 'Charging lanes', 'Tokyo Tower']
+      : ['A／B 捷徑', '地面充電路段', '東京鐵塔']);
+    await page.screenshot({path:info.outputPath(`tokyo-full-map-${name}.png`), animations:'disabled'});
+    await enlarged.locator('.route-preview-close').click();
+    await page.locator('#track-choose-confirm').click();
+    await expect(page.locator('#lobby-hero-art')).toHaveAttribute('src',/track-teasers\/tokyo\.jpg$/);
+    await expect(page.locator('#lobby-hero-map .route-tokyo-tower')).toBeVisible();
+    await page.screenshot({path:info.outputPath(`tokyo-home-${name}.png`)});
+  });
+}
 
 test('track badges and actual text lines stay clear of independent map and download hit areas', async ({ page }, info) => {
   test.setTimeout(ciTimeout(120_000));
@@ -86,7 +119,9 @@ test('track badges and actual text lines stay clear of independent map and downl
     await selectLocale(page, locale);
     await page.locator('#lobby-tracks-toggle').click();
     const chooser = page.locator('#track-chooser');
-    await settled(chooser);
+    // The shell fades sooner than its translated card shelf. Measure real hit boxes
+    // after the shelf finishes; fractional compositor translations skew DOMRect edges.
+    await settled(chooser.locator('.track-select'));
     for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1024, 768], [1280, 720]]) {
       await page.setViewportSize({ width, height });
       await page.evaluate(() => document.fonts.ready);
@@ -124,4 +159,38 @@ test('track badges and actual text lines stay clear of independent map and downl
     await page.locator('#track-choose-close').click();
     await expect(chooser).toBeHidden();
   }
+});
+
+test('tall portrait puts real artwork above the card copy and in the pinned track brief', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.locator('#lobby-tracks-toggle').click();
+  const chooser = page.locator('#track-chooser');
+  await settled(chooser);
+  const coast = chooser.locator('[data-track="coast"]');
+  const art = chooser.locator('#track-choose-art');
+  const map = chooser.locator('#track-choose-map');
+  const confirm = chooser.locator('#track-choose-confirm');
+  const list = chooser.locator('.track-select');
+  const title = await coast.locator('strong').boundingBox();
+  const card = await coast.boundingBox();
+  expect(title.y - card.y).toBeGreaterThanOrEqual(42);
+  await expect(art).toBeVisible();
+  await expect(art).toHaveAttribute('src', /track-teasers\/coast\.jpg$/);
+  const [brief, mapBox, actionBefore, listBox] = await Promise.all(
+    [art, map, confirm, list].map(node => node.boundingBox()),
+  );
+  expect(brief.width).toBeGreaterThanOrEqual(340);
+  expect(mapBox.width).toBeGreaterThanOrEqual(44);
+  expect(mapBox.height).toBeGreaterThanOrEqual(44);
+  expect(actionBefore.height).toBeGreaterThanOrEqual(44);
+  expect(brief.y).toBeGreaterThanOrEqual(listBox.y + listBox.height - 1);
+  await chooser.locator('[data-track="neon"]').click();
+  await expect(art).toHaveAttribute('src', /track-teasers\/neon\.jpg$/);
+  await expect(coast).toHaveAttribute('aria-current', 'true');
+  await expect(chooser.locator('[data-track="neon"]')).toHaveAttribute('aria-pressed', 'true');
+  await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  expect(await confirm.boundingBox()).toEqual(actionBefore);
+  await page.screenshot({ path: info.outputPath('track-brief-390x844-zh-TW.png'), animations: 'disabled', scale: 'css' });
 });

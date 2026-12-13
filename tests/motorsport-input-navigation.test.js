@@ -13,63 +13,132 @@ function source(path, start, end) {
   return stripTypeScriptTypes(text.slice(from, to));
 }
 
-test('mode keyboard navigation opens the compact picker, skips disabled buttons and never commits on focus', () => {
-  const doc = { activeElement: null, querySelectorAll: () => buttons, getElementById: () => intro };
-  const make = () => ({
-    attrs: {}, dataset: {}, listeners: {}, disabled: false,
-    addEventListener(key, fn) { this.listeners[key] = fn; },
-    setAttribute(key, value) { this.attrs[key] = value; },
-    getAttribute(key) { return this.attrs[key]; },
-    focus() { doc.activeElement = this; },
-    getClientRects() { return mode.attrs['aria-expanded'] === 'true' ? [{}] : []; },
-  });
-  const mode = make(), intro = make(), buttons = Array.from({ length: 4 }, make);
-  mode.attrs['aria-expanded'] = 'false';
-  buttons[1].attrs['aria-pressed'] = 'true';
-  buttons[2].disabled = true;
-  new Function('mode', 'document', 'dialog', 'dialogTabIndex',
-    source('race-lobby-ui.ts', "  mode.addEventListener('click'", "  opener.addEventListener('click'"))
-    (mode, doc, { open: false }, dialogTabIndex);
-  function key(key) {
-    const event = { key, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } };
-    intro.listeners.keydown(event);
-    return event;
+test('fullscreen mode keyboard navigation skips disabled buttons and restores the original focus and background', () => {
+  const document = { activeElement: null, body: { dataset: { phase: 'ready' } } };
+  class Control {
+    dataset = {};
+    attrs = new Map();
+    listeners = new Map();
+    disabled = false;
+    inert = false;
+    addEventListener(key, fn) { this.listeners.set(key, fn); }
+    setAttribute(key, value) { this.attrs.set(key, value); }
+    getAttribute(key) { return this.attrs.get(key) ?? null; }
+    removeAttribute(key) { this.attrs.delete(key); }
+    focus() { document.activeElement = this; }
   }
-  mode.focus();
-  const arrow = key('ArrowDown');
-  assert.equal(doc.activeElement, buttons[1]);
+  const opener = new Control(), gallery = new Control(), back = new Control(), done = new Control();
+  const home = new Control(), editor = new Control(), other = new Control(), locked = new Control();
+  editor.id = 'event-lab-dialog'; locked.inert = true;
+  home.setAttribute('aria-hidden', 'false');
+  const cards = Array.from({ length: 4 }, () => new Control());
+  cards[1].setAttribute('aria-pressed', 'true'); cards[2].disabled = true;
+  const scrollPanel = { scrollTop: 126 };
+  gallery.hidden = true;
+  gallery.parentElement = { children: [home, gallery, editor, other, locked] };
+  gallery.querySelector = selector => ({ '#mode-gallery-back': back, '#mode-gallery-done': done })[selector];
+  gallery.querySelectorAll = selector => selector.startsWith('button') ? cards : [scrollPanel];
+  document.querySelector = selector => ({ '#lobby-mode-options': gallery, '#lobby-modes-toggle': opener })[selector] ?? null;
+  const window = new Control(), modeGalleryVisible = { value: false };
+  const history = {
+    state: { unrelated: 'kept' },
+    pushState(state) { this.state = state; },
+    back() { this.state = { unrelated: 'kept' }; window.listeners.get('popstate')(); },
+  };
+  const file = readFileSync(new URL('../src/race-mode-gallery-ui.ts', import.meta.url), 'utf8');
+  const setup = stripTypeScriptTypes(file.slice(file.indexOf('export function setupModeGallery()')).replace('export function', 'function'));
+  new Function('document', 'window', 'history', 'HTMLElement', 'dialogTabIndex', 'historyKey', 'modeGalleryVisible', 'dismiss', 'calmMenuMotion', setup + '\nsetupModeGallery();')
+    (document, window, history, Control, dialogTabIndex, 'skylineRushModeGallery', modeGalleryVisible, null, () => true);
+
+  const press = (node, key) => {
+    const event = { key, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } };
+    node.listeners.get('keydown')(event);
+    return event;
+  };
+  opener.focus();
+  const arrow = press(opener, 'ArrowDown');
   assert.ok(arrow.prevented && arrow.stopped);
-  key('ArrowRight'); assert.equal(doc.activeElement, buttons[3]);
-  key('ArrowRight'); assert.equal(doc.activeElement, buttons[0]);
-  key('End'); assert.equal(doc.activeElement, buttons[3]);
-  key('Home'); assert.equal(doc.activeElement, buttons[0]);
-  assert.deepEqual(buttons.filter(button => button.attrs['aria-pressed'] === 'true'), [buttons[1]]);
-  key('Escape'); assert.equal(doc.activeElement, mode);
-  assert.equal(mode.attrs['aria-expanded'], 'false');
-  const unrelated = make(); unrelated.focus();
-  const other = key('ArrowDown');
-  assert.ok(!other.prevented && !other.stopped);
-  assert.equal(doc.activeElement, unrelated);
+  assert.equal(gallery.hidden, false);
+  assert.equal(modeGalleryVisible.value, true);
+  assert.equal(document.activeElement, cards[1]);
+  assert.equal(scrollPanel.scrollTop, 0);
+  assert.equal(home.inert, true);
+  assert.equal(home.getAttribute('aria-hidden'), 'true');
+  assert.equal(editor.inert, false);
+  press(gallery, 'ArrowRight'); assert.equal(document.activeElement, cards[3]);
+  press(gallery, 'ArrowRight'); assert.equal(document.activeElement, cards[0]);
+  press(gallery, 'End'); assert.equal(document.activeElement, cards[3]);
+  press(gallery, 'Home'); assert.equal(document.activeElement, cards[0]);
+  assert.deepEqual(cards.filter(card => card.getAttribute('aria-pressed') === 'true'), [cards[1]]);
+  press(gallery, 'Escape');
+  assert.equal(document.activeElement, opener);
+  assert.equal(gallery.hidden, true);
+  assert.equal(home.inert, false);
+  assert.equal(home.getAttribute('aria-hidden'), 'false');
+  assert.equal(other.getAttribute('aria-hidden'), null);
+  assert.equal(locked.inert, true);
+  opener.listeners.get('click')(); assert.equal(document.activeElement, back);
+  done.listeners.get('click')(); assert.equal(document.activeElement, opener);
+  assert.deepEqual(history.state, { unrelated: 'kept' });
 });
 
 test('repeated selection and confirmation while downloading keep the original staged race', async () => {
   const confirm = { disabled: false, dataset: {}, addEventListener(_, fn) { this.click = fn; } };
-  const card = { dataset: { track: 'neon' }, addEventListener(_, fn) { this.click = fn; } };
-  const dialog = { open: true, addEventListener() {} };
-  let applies = 0, downloads = 0, stages = 0, resolve;
+  const makeCard = track => ({ dataset: { track }, addEventListener(_, fn) { this.click = fn; } });
+  const card = makeCard('neon'), other = makeCard('coast');
+  const attrs = new Set(), controls = [{ inert: false }, { inert: false }];
+  let progressFocus = 0, finishClose, downloads = 0, resolve, animated = false;
+  const staged = [], applied = [], revealed = [], covered = [];
+  const dialog = {
+    open: true,
+    dataset: {},
+    addEventListener() {},
+    querySelector: () => ({ focus() { progressFocus++; } }),
+    querySelectorAll: () => controls,
+    hasAttribute: key => attrs.has(key),
+    toggleAttribute(key, enabled) { if (enabled) attrs.add(key); else attrs.delete(key); },
+  };
   const task = new Promise(r => { resolve = r; });
-  const bind = new Function('cards', 'confirm', 'dialog', 'pending', 'onStage', 'trackId', 'downloadSelected',
-    'paintSelection', 'applyTrack', 'navigation', 'document', 'dialogTabIndex',
-    'let stageVersion = 0; function stage(card) { pending = card; stageVersion++; delete confirm.dataset.confirmPending; onStage(card); }\n' +
+  const bind = new Function('cards', 'confirm', 'dialog', 'initialCard', 'onStage', 'trackId', 'downloadSelected',
+    'paintSelection', 'applyTrack', 'dialogNavigation', 'trackFocus', 'document', 'dialogTabIndex', 'calmMenuMotion', 'menuReturnFrames', 'menuReturnOptions', 'coverTrack',
+    source('race-lobby-ui.ts', '  const progress = dialog.querySelector', '  setupRouteMapPreview(cards);') +
+    'pending = initialCard; function stage(card) { pending = card; stageVersion++; delete confirm.dataset.confirmPending; onStage(card); }\n' +
     source('race-lobby-ui.ts', '  for (const card of cards) card.addEventListener', '  return { disconnectPreviews'));
-  bind([card], confirm, dialog, card, () => stages++, node => node.dataset.track, () => { downloads++; return task; },
-    () => {}, () => applies++, { close() { dialog.open = false; } }, { querySelector: () => null }, dialogTabIndex);
+  bind([card, other], confirm, dialog, card, node => staged.push(node), node => node.dataset.track,
+    () => { downloads++; return task; }, () => {}, id => {
+      assert.equal(dialog.open, false, 'Home changes only after native close');
+      applied.push(id);
+    }, (node, _beforeClose, afterClose, canClose) => ({
+      close() { assert.fail('normal motion waits for the native exit animation'); },
+      leave(frames, options, backdrop) {
+        assert.ok(canClose(), 'only successful confirmation unlocks navigation');
+        assert.equal(frames.at(-1).opacity, 0);
+        assert.ok(options.duration > 0 && backdrop);
+        animated = true;
+        finishClose = () => { node.open = false; afterClose(); };
+      },
+    }), { reveal: node => revealed.push(node) }, { querySelector: () => null }, dialogTabIndex,
+    () => false, () => [{ opacity: 1 }, { opacity: 0 }], () => ({ duration: 120 }), id => covered.push(id));
+
   const first = confirm.click();
-  card.click();
+  assert.ok(controls.every(control => control.inert));
+  assert.equal(progressFocus, 1);
+  other.click({ pointerType: 'mouse', detail: 1 });
+  card.click({ pointerType: 'mouse', detail: 1 });
   const repeated = confirm.click();
+  assert.equal(downloads, 1);
+  assert.deepEqual(staged, []);
+  assert.deepEqual(revealed, []);
+  assert.equal(finishClose, undefined);
   resolve(true);
   await Promise.all([first, repeated]);
-  assert.deepEqual([stages, downloads, applies], [0, 1, 1]);
+  assert.ok(animated, 'the verified pack stages the exit before replacing Home');
+  assert.deepEqual(covered, ['neon'], 'the loading cover rises before the chooser exit reveals Home');
+  assert.equal(dialog.open, true);
+  assert.deepEqual(applied, []);
+  finishClose();
+  assert.ok(controls.every(control => !control.inert));
+  assert.deepEqual(applied, ['neon']);
 });
 
 test('Tilt permission uses the same settings phases and ignores a late rejection or grant in active driving', async () => {

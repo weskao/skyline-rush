@@ -45,7 +45,8 @@ test('every gap the physics drops the car into is a break with end caps on the m
     for (const id of MAP_IDS) {
       for (const live of [false, true]) {
         const { element } = createRouteMap(id, { live });
-        const [cut, ...extraCut] = element.find('route-gap-cut');
+        const mask = element.children.find(n => n.tag === 'defs')?.children.find(n => n.tag === 'mask');
+        const [cut, ...extraCut] = (mask ?? element).find('route-gap-cut');
         const [dots] = element.find('route-gap-dots');
         const [caps] = element.find('route-gap-caps');
         if (!gapCount(id)) {
@@ -62,9 +63,27 @@ test('every gap the physics drops the car into is a break with end caps on the m
         const firstRacer = element.children.findIndex(n => 'data-racer' in n.attrs);
         if (live) assert.ok(index(caps) < firstRacer, `${id} drivers stay above the gap marks`);
         const lastRoad = Math.max(...element.children.map((n, i) => (n.attrs.class ?? '').includes('route-overview-line') ? i : -1));
-        assert.ok(index(cut) > lastRoad && index(cut) < index(dots) && index(dots) < index(caps), `${id} layer order`);
+        if (live) {
+          const [roads] = element.find('route-road-layer');
+          assert.equal(roads.attrs.mask, `url(#${mask.attrs.id})`, `${id} real mask, not background paint`);
+          assert.ok(roads.find('route-overview-line').length && roads.find('route-travelled').length);
+          assert.equal(mask.children[0].attrs.fill, 'white');
+          assert.match(cut.attrs.style, /stroke:black/);
+          assert.ok(index(roads) < index(dots) && index(dots) < index(caps), `${id} layer order`);
+        } else {
+          assert.ok(index(cut) > lastRoad && index(cut) < index(dots) && index(dots) < index(caps), `${id} layer order`);
+        }
       }
     }
+  });
+});
+
+test('concurrent live maps keep their own gap masks', async () => {
+  const { createRouteMap } = await import('../src/route-map.ts');
+  await withFakeDom(() => {
+    const build = id => createRouteMap(id, { live: true }).element.find('route-road-layer')[0].attrs.mask;
+    assert.notEqual(build('canyon'), build('canyon'));
+    assert.notEqual(build('canyon'), build('spiral'));
   });
 });
 
@@ -184,4 +203,38 @@ test('nearby trail shares road samples, advances, and never fills the actual gap
     stream.updateDrivers([{id:'YOU',distance:1500}]);
     assert.ok(streamTrail.getAttribute('d').startsWith('M'));
   });
+});
+
+test('Tokyo finite maps show both shortcut roads, both charge zones and the tower', async () => {
+  const { createRouteMap } = await import('../src/route-map.ts');
+  await withFakeDom(() => {
+    for (const live of [false, true]) {
+      const map = createRouteMap('tokyo', { live }).element;
+      const group = map.find('route-tokyo-features')[0];
+      assert.deepEqual(group.find('route-tokyo-shortcut').map(n => n.attrs['data-branch']), ['A', 'B']);
+      assert.equal(group.find('route-tokyo-charge').length, 2);
+      assert.equal(group.find('route-tokyo-tower').length, 1);
+      if (live) {
+        const nearby = map.find('route-nearby')[0].find('route-navigation-world')[0];
+        assert.equal(nearby.find('route-tokyo-features')[0].find('route-tokyo-shortcut').length, 2);
+      }
+    }
+    assert.equal(createRouteMap('tokyo', { live: true, streaming: true }).element.find('route-tokyo-features').length, 0);
+  });
+});
+
+test('Tokyo records the chosen trail across a rejoin and clears it for a new race', async () => {
+  const { tokyoBranchHistory, tokyoMapGeometry, branchMarker } = await import('../src/tokyo-route-map.ts');
+  const history = tokyoBranchHistory();
+  const at = 2400;
+  const shortcut = branchMarker('A',at), main = routeMarker('tokyo',at);
+  assert.ok(Math.hypot(shortcut.x-main.x,shortcut.y-main.y)>1);
+  assert.equal(history(at,'A')('main-A'),0);
+  const after = history(3200);
+  assert.equal(after('A'),3200);
+  assert.equal(after('main-A'),0);
+  history(0);
+  assert.equal(history(at)('main-A'),at);
+  assert.equal(history(at)('A'),0);
+  for (const scope of [true,false]) assert.equal(tokyoMapGeometry(scope),tokyoMapGeometry(scope));
 });

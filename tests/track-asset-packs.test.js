@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { trackAssetPack, TRACK_PACK_VERSIONS } from '../src/track-asset-packs.ts';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 import { UPCOMING_TRACKS } from '../src/upcoming-tracks.ts';
@@ -36,6 +38,19 @@ test('Ultra includes both sky texture widths for device capability fallback', ()
   assert.ok(ultra.assets.some(asset => asset.url.includes('_sky_4k.ktx2')));
   assert.ok(ultra.assets.some(asset => asset.url.includes('_sky_8k.ktx2')));
   assert.equal(new Set(ultra.assets.map(asset => asset.url)).size, ultra.assets.length);
+});
+
+test('Tokyo downloads the road paint and sign atlases on every tier', () => {
+  for (const [quality, ultra] of [['low', false], ['medium', false], ['high', false], ['high', true]]) {
+    const pack = trackAssetPack('tokyo', quality, ultra);
+    for (const url of ['materials/tokyo-road-decals/markings.webp', 'materials/tokyo-road-signs/faces.webp']) {
+      const asset = pack.assets.find(asset => asset.url === url);
+      assert.ok(asset, `${pack.tier} is missing ${url}`);
+      const bytes = readFileSync(new URL(`../public/${url}`, import.meta.url));
+      assert.equal(asset.bytes, bytes.length);
+      assert.equal(asset.sha256, createHash('sha256').update(bytes).digest('hex'));
+    }
+  }
 });
 
 test('all installed asset entries have a stable URL, size and optional verified checksum', () => {

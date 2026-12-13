@@ -1,15 +1,17 @@
 import { acquisitionAudioBuffer } from './acquisition-audio.ts';
-import { createLoopingNoiseGain } from './audio-noise.ts';
+import { createLoopingNoiseGain, createNoiseBuffer } from './audio-noise.ts';
+import { createTrainVoice } from './tokyo-train-voice.ts';
 import { audioSessionInterrupted, createAudioContextHealth } from './audio-context-health.ts';
-import { FEEDBACK_SOUNDS, FEEDBACK_TEXTURES, STINGERS } from './feedback-sounds.ts';
+import { FEEDBACK_SOUNDS, FEEDBACK_TEXTURES, STINGERS, playTrainCrash } from './feedback-sounds.ts';
 import { musicForMode } from './mode-audio.ts'; import { driftTier } from './drive-rules.ts';
 import { createRaceAudioEvents } from './race-audio-events.ts';
 import { createParamMixer, writeEngineParams } from './audio-engine-mix.ts';
-import { TRACKS, LOOP_STEPS, sprintFactor, pitch } from './music-tracks.ts';
+import { TRACKS, LOOP_STEPS, sprintFactor } from './music-tracks.ts';
+import { playMusicStep } from './music-arrangement.ts';
 
 /** @param {(race: any) => number | null} gapWarning */
 export function createSound(gapWarning = () => null) {
-  let context, oscillator, gain, filter, master, noiseBuffer, thrustGain, windGain, skidGain;
+  let context, oscillator, gain, filter, master, noiseBuffer, thrustGain, windGain, skidGain, train;
   let music, warm, hats, snares, song = null, step = 0, nextStep = 0;
   let opening = false;
   let enabled = false, musicOn = false, hidden = false, current = null;
@@ -24,6 +26,9 @@ export function createSound(gapWarning = () => null) {
   // Loading stalls the main thread (shader warm-up ≈ 0.6 s desktop, 1.5 s at 6× CPU) but not the audio thread, so the
   // intro is queued this far ahead before the 3D world exists; update() then continues from nextStep.
   const PRELUDE = 8;
+  // The film can enter an unwarmed scene well after the initial queue. Keep enough score on the audio thread
+  // to cover that transition without scheduling shot accents early or changing the race scheduler.
+  const OPENING_LOOKAHEAD = 4.5;
   // Node tests have no document; a browser can show the page again without firing visibilitychange.
   const pageHidden = () => typeof document === 'undefined' ? hidden : document.hidden;
   const foreground = () => !hidden && !pageHidden() && !audioSessionInterrupted();
@@ -83,7 +88,9 @@ export function createSound(gapWarning = () => null) {
   // Queues the current song `ahead` seconds; after a stalled frame it resumes from now instead of bursting.
   function schedule(ahead, sprint = 1) {
     const now = context.currentTime, tune = TRACKS[song];
-    for (nextStep = Math.max(nextStep, now + 0.03); nextStep < now + ahead; nextStep += 15 / (tune.bpm * sprint), step = (step + 1) % LOOP_STEPS) playStep(tune, step, nextStep);
+    for (nextStep = Math.max(nextStep, now + 0.03); nextStep < now + ahead; nextStep += 15 / (tune.bpm * sprint), step = (step + 1) % LOOP_STEPS) {
+      playMusicStep(tune, step, nextStep, voice, hit, music, warm, hats, snares);
+    }
   }
   // Opening and lobby music can play through a shader-loading stall.
   function prelude() {
@@ -93,19 +100,6 @@ export function createSound(gapWarning = () => null) {
     music.gain.setTargetAtTime(musicLevel * (opening ? .32 : .65), context.currentTime, 0.1);
     mixer.forget(music.gain); // written outside the mixer
     schedule(PRELUDE);
-  }
-  function playStep(tune, index, time) {
-    const bar = Math.floor(index / 16), beat = index % 16, chord = tune.chords[bar % 8], sixteenth = 15 / tune.bpm;
-    const note = (type, midi, length, volume, attack, destination = music) => voice(type, pitch(midi), pitch(midi), time, sixteenth * length, volume, attack, destination, false);
-    if (beat === 0) chord.slice(1).forEach(midi => note('triangle', midi, 16, 0.022, 0.4));
-    if (beat % tune.arp === 0) note('square', chord[1 + (beat / tune.arp) % 3] + 12, 1.5, 0.012, 0.005);
-    if (bar >= tune.enter.bass && tune.bass.includes(beat)) note('sawtooth', chord[0], 1.8, 0.05, 0.01, warm);
-    const lead = beat % 2 === 0 && bar >= tune.enter.lead && tune.lead[(bar % 8) * 8 + beat / 2];
-    if (lead) note('square', lead, 3, 0.02, 0.02, warm);
-    if (bar < tune.enter.drums) return;
-    if (beat % 4 === 0) voice('sine', 140, 45, time, 0.22, 0.18, 0.004, music, false);
-    if (beat === 4 || beat === 12) hit(snares, time, 0.14, 0.07);
-    if (beat % 4 === 2) hit(hats, time, 0.045, 0.03);
   }
   // Ring chimes: short and a bit quieter than 'pickup'; a quick train climbs a major scale (up to 5 steps) so six in a row stay musical, not a repeated blip.
   const RING_CLIMB = [0, 2, 4, 5, 7, 9];
@@ -301,16 +295,15 @@ export function createSound(gapWarning = () => null) {
       gain.gain.value = 0;
       oscillator.connect(filter).connect(gain).connect(master);
       oscillator.start();
-      noiseBuffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
-      const data = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      noiseBuffer = createNoiseBuffer(context);
       thrustGain = createLoopingNoiseGain(context, noiseBuffer, master, 950, 'bandpass');
       windGain = createLoopingNoiseGain(context, noiseBuffer, master, 400, 'lowpass');
       skidGain = createLoopingNoiseGain(context, noiseBuffer, master, 2300, 'bandpass');
+      train = createTrainVoice(context, noiseBuffer, master);
       warm = filtered('lowpass', 1800);
       hats = filtered('highpass', 7000);
       snares = filtered('bandpass', 1800);
-      engine = { oscillator, filter, gain, thrustGain, windGain, skidGain, music };
+      engine = { oscillator, filter, gain, thrustGain, windGain, skidGain, train, music };
     }
     setHidden(pageHidden(), tap);
   }
@@ -358,6 +351,13 @@ export function createSound(gapWarning = () => null) {
       opening = next;
       if (context && musicOn) { cutMusic(true); song = null; prelude(); }
     },
+    // Refill the existing bounded lookahead before the first drawing frame.
+    // World setup may already have used part of the initial buffer. Do not
+    // unlock a suspended context, restart the song or change user settings.
+    primeStartupMusic() {
+      if (!musicOn || context?.state !== 'running' || !foreground()) return;
+      try { prelude(); } catch { /* Optional warm-up must never block the first game frame. */ }
+    },
     refreshOpeningMusic() {
       if (!opening) return;
       contextHealth.retry(context, canResume);
@@ -378,6 +378,7 @@ export function createSound(gapWarning = () => null) {
       if (silence) silenceCues();
       for (const sound of sounds) {
         if (typeof sound === 'string') cue(sound);
+        else if (sound.train) playTrainCrash(sound.intensity, voices.size, context.currentTime, filteredBurst, tone);
         else impulse(sound.intensity, sound.landing, sound.barrier);
       }
       if (context) {
@@ -385,13 +386,13 @@ export function createSound(gapWarning = () => null) {
         const musicMix = opening ? .32 : race.phase === 'paused' ? .25 : active ? .5 : .65;
         // Both off: master and music gains are already 0, so the audio thread has nothing to hear and nothing is written.
         if (enabled || musicOn) writeEngineParams(mixer, engine, car, active, boosting,
-          musicOn ? musicLevel * musicMix * (now >= duckFrom && now < duckUntil ? duckRatio : 1) : 0, car.drift ? driftTier(car.drift.time) : 0, now);
+          musicOn ? musicLevel * musicMix * (now >= duckFrom && now < duckUntil ? duckRatio : 1) : 0, car.drift ? driftTier(car.drift.time) : 0, now, race);
         const name = !musicOn ? null : opening ? 'opening' : musicForMode(race);
         if (name !== song) { song = name; step = 0; cutMusic(); }
         const urgency = race.mode === 'checkpoint' && race.checkpoint?.timeLeft < 10 ? 1.1 :
           race.mode === 'stunt' && race.stuntLimit - race.elapsed < 20 ? 1.08 : 1;
         const sprint = active && song && song !== 'intro' ? sprintFactor(car.distance, race.length) * urgency : 1;
-        if (song) schedule(0.2, sprint);
+        if (song) schedule(opening ? OPENING_LOOKAHEAD : 0.2, sprint);
       }
     },
     dispose() { silenceCues(); context?.close().catch(ignore); context = null; },

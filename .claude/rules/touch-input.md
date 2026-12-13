@@ -81,7 +81,7 @@ Dropdowns are hidden while racing; every return to racing (start, restart, resum
 
 Device orientation is subscribed only while Tilt is enabled. Switching modes or destroying controls removes the sensor listener; repeated activation must not duplicate it. Guard: `tests/input.test.js`.
 
-The granted Tilt mode falls back to Slide after 2.5 seconds without a reading. A Playwright command round trip must not determine when a simulated sensor first produces data. Observe the actual waiting state and supply the reading within the page; assert checked state, ready state, steering and recenter/reset separately. Preserve a dedicated no-reading fallback case and the denied-permission case. Do not extend the production timeout to make CI pass.
+The granted Tilt mode falls back to Slide after 2.5 seconds without a reading. A Playwright command round trip must not determine when a simulated sensor first produces data. Use the shared `armTiltReading` helper in `tests/helpers/tilt-browser.js` before choosing Tilt to observe the actual waiting state and supply the reading within the page; assert checked state, ready state, steering and recenter/reset separately. Preserve a dedicated no-reading fallback case and the denied-permission case. Do not extend the production timeout to make CI pass.
 
 - Tilt permission settlement must use the same phase gate as the settings panel, including Finished.
   Check both resolved and rejected permission requests after the await; a stale callback must not
@@ -93,3 +93,11 @@ The granted Tilt mode falls back to Slide after 2.5 seconds without a reading. A
   arrive during release. Preserve a thumb that still owns the other action at the FLY/BOOST seam; do not
   cancel an independent throttle/brake thumb. Guard: repeated lost-release, slide, seam and toggle FLY
   tests in `tests/input.test.js`. No timeout-based release.
+
+## A short Nitro tap is a press, not a hold
+
+A valid touch can start and end before one physics step, particularly in WebKit.
+Keep its release for the next racing simulation step only. Rendering/HUD reads
+must not consume it. A sampled hold, cancelled touch, or cleared input must
+not replay it; continuous BOOST, steering and FLY stay live hold inputs.
+Guards: `tests/input.test.js` and `tests/nitro-touch-tap-browser.spec.js`.

@@ -1,0 +1,19 @@
+{
+  "coordinate_convention": "Nose toward -Z in game, +Y in Blender. In this drawing u=(image x - 200)/302, h=(297-image y)/302. u=0 front axle, u=1 rear axle, h=0 ground. Half-width w uses the same dimensionless wheelbase unit. The drawing is not to a Tesla engineering scale.",
+  "source_side": "14-side-profile-road-mode.jpeg",
+  "photo_landmarks_px": {"front_hub":[200,258],"rear_hub":[502,260],"ground_y":297,"hood_tip":[118,242],"front_fender":[194,209],"glass_foot":[220,208],"roof":[345,177],"rear_glass_exit":[460,189],"rear_lip":[570,209],"front_splitter":[116,270],"rear_diffuser":[553,279]},
+  "side_path_px": "M 116 270 L 120 263 L 118 243 C 140 229 169 213 194 210 L 220 208 C 251 200 286 185 324 179 C 346 175 374 177 403 182 C 455 188 507 205 548 208 L 571 209 L 566 234 L 562 260 L 554 277 L 534 282 L 161 281 L 122 277 Z",
+  "side_glass_px": "M 223 208 C 249 200 284 188 324 181 C 354 177 391 182 429 188 C 412 193 387 200 351 203 L 279 211 Z",
+  "side_rocker_px": "M 121 264 C 142 268 170 272 203 271 L 362 267 C 414 264 442 260 472 255 L 543 242 L 565 229 L 561 261 L 553 277 L 533 282 L 161 281 L 122 277 L 116 273 Z",
+  "plan_view_source": "07-front-top-lowres.jpeg and 11-top-front-gullwing-open.jpeg (perspective; no calibrated plan)",
+  "station_columns": ["code","feature","u","h_outer_shoulder","h_center_top","h_sill","w_shoulder","w_canopy_base","w_roof","w_sill"],
+  "sections": [
+    ["A","Nose / splitter",-0.235,0.171,0.203,0.074,0.307,0,0,0.277],
+    ["B","Front axle",0,0.276,0.253,0.085,0.355,0,0,0.319],
+    ["C","Cowl",0.235,0.273,0.302,0.085,0.363,0.268,0.141,0.302],
+    ["D","Canopy / door",0.52,0.282,0.393,0.092,0.349,0.270,0.205,0.291],
+    ["E","Rear axle",1,0.310,0.332,0.088,0.370,0.221,0.143,0.318],
+    ["F","Rear lip / diffuser",1.20,0.288,0.293,0.062,0.333,0,0,0.282]
+  ],
+  "measurement_note":"Side path is an artistic trace; the silhouette, axle spacing and low roof are anchored to the supplied photo. All plan widths, section widths, inboard curvature and underskin are inferred from other photos. Do not treat any number as a specification."
+}

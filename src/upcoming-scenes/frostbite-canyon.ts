@@ -34,6 +34,9 @@ const PORTRAIT_CAMERA: Readonly<Record<FrostbiteShot, CameraPose>> = Object.free
 /** Portrait + AIRFLOW on: the panel hides and the car sits centred below the telemetry card (shared PORTRAIT_CAR_TOP rule). */
 const PORTRAIT_AIRFLOW_CAMERA: CameraPose = Object.freeze({ cameraSide: 7.8, cameraBack: 16, cameraHeight: 4.3, lookSide: -3.5, lookAhead: 6, lookHeight: 0 });
 /** AIRFLOW on rests the car on a road: P02 then sits on the raced ice-bridge deck at the same share of the span. */
+// The front hero looks back from an open bend on the approach: a low wall in
+// that direction keeps the upper aurora in frame at desktop and portrait widths.
+const P01_HERO = { edgeId: APPROACH, localS: approachLength - 675 };
 const P02_DECK = { edgeId: BRIDGE, localS: FROSTBITE_SHOTS.p02.localS * routeLength(graph, BRIDGE) / routeLength(graph, FROSTBITE_FLIGHT.edgeId) };
 const HERO: readonly HeroEdge[] = [
   { id: APPROACH, from: approachLength - 900, carve: true },
@@ -142,12 +145,16 @@ export function createUpcomingEnvironment(scene: THREE.Scene) {
     glow.position.set(glowAt.x - 20, glowAt.y + 14, glowAt.z);
   }
 
-  function update(timeSeconds: number, quality: Quality, reducedMotion: boolean, airflowGrounded = false): void {
+  function update(timeSeconds: number, quality: Quality, reducedMotion: boolean, airflowGrounded = false, hero: CameraPose | null = null): void {
     if (disposed) return;
     grounded = airflowGrounded;
-    if (shot === 'p02' && (anchored === P02_DECK) !== grounded) setShot('p02', grounded); // only when AIRFLOW flips
+    const station = shot === 'p01' && hero ? P01_HERO : shot === 'p02' && grounded ? P02_DECK : FROSTBITE_SHOTS[shot];
+    if (anchored !== station) anchor(station); // update only when the shot or view changes
     const t = reducedMotion || !Number.isFinite(timeSeconds) ? 0 : timeSeconds % 10000;
-    sky.update(t, quality, reducedMotion);
+    // The authored chase sees the original -Z curtains. The fixed front hero looks back;
+    // align the same curtains with that pose without adding lights, layers or animation.
+    const auroraYaw = hero ? Math.atan2(hero.cameraSide - hero.lookSide, hero.cameraBack + hero.lookAhead) : 0;
+    sky.update(t, quality, reducedMotion, auroraYaw, hero ? -275 : 0);
     driftMist(mist, t);
     glow.intensity = 112 + (reducedMotion ? 0 : Math.sin(t * .7) * 18);
   }

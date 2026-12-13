@@ -215,7 +215,7 @@ function addSky(root: THREE.Group): void {
   const geo = new THREE.SphereGeometry(850, 24, 12);
   const positions = geo.getAttribute('position');
   const colors: number[] = [];
-  const top = new THREE.Color(0x3269b4), horizon = new THREE.Color(0xb6d9f8);
+  const top = new THREE.Color(0x397db5), horizon = new THREE.Color(0xd6e9f2);
   for (let i = 0; i < positions.count; i++) {
     const t = THREE.MathUtils.smoothstep(positions.getY(i), -160, 450);
     const color = horizon.clone().lerp(top, t);
@@ -239,10 +239,10 @@ export function createUpcomingEnvironment(scene: THREE.Scene): {
   const group = new THREE.Group();
   group.name = 'Skyfall Archipelago animated environment';
   scene.add(group);
-  const stone = new THREE.MeshStandardMaterial({ color: 0x667d85, roughness: 0.98, flatShading: true, side: THREE.DoubleSide });
-  const grass = new THREE.MeshStandardMaterial({ color: 0x74a889, roughness: 1, flatShading: true });
-  // Weathered sandstone, not pale mint: the near-white road hid the Pearl car under the bright sky.
-  const roadStone = new THREE.MeshStandardMaterial({ color: 0x7d7b6e, roughness: 0.96, side: THREE.DoubleSide });
+  const stone = new THREE.MeshStandardMaterial({ color: 0x536b81, roughness: 0.98, flatShading: true, side: THREE.DoubleSide });
+  const grass = new THREE.MeshStandardMaterial({ color: 0x408c7d, roughness: 1, flatShading: true });
+  // Dark slate matches the race; the pale road previously hid the Pearl car under the bright sky.
+  const roadStone = new THREE.MeshStandardMaterial({ color: 0x34485b, roughness: 0.91, side: THREE.DoubleSide });
   const cyan = new THREE.MeshBasicMaterial({ color: 0x8aeaff, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide });
   const water = new THREE.MeshBasicMaterial({ color: 0x9cdef9, transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false });
   addSky(group);
@@ -263,7 +263,7 @@ export function createUpcomingEnvironment(scene: THREE.Scene): {
   });
   const treeGeometry = new THREE.IcosahedronGeometry(1, 0);
   const crowns = new THREE.InstancedMesh(treeGeometry,
-    new THREE.MeshStandardMaterial({ color: 0x4d816b, flatShading: true, roughness: 1 }), 80);
+    new THREE.MeshStandardMaterial({ color: 0x296d60, flatShading: true, roughness: 1 }), 80);
   const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 5),
     new THREE.MeshStandardMaterial({ color: 0x655f4b, roughness: 1 }), 80);
   crowns.name = 'Skyfall treetops';
@@ -278,6 +278,15 @@ export function createUpcomingEnvironment(scene: THREE.Scene): {
   const road = new THREE.Mesh(pathRibbon(route, 12.8), roadStone);
   road.name = 'Skyfall ground road';
   group.add(road);
+  // Use the race's amber ground and white shoulder cues on the home showcase as well.
+  for (const side of [-1,1]) {
+    for (const [offset,color,width] of [[5.4,0xffc36b,.24],[6.1,0xeef4fa,.14]] as const) {
+      const line=route.map(p=>new THREE.Vector3(p.x+side*offset,p.y+.035,p.z));
+      const mesh=new THREE.Mesh(pathRibbon(line,width),new THREE.MeshBasicMaterial({
+        color,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+      mesh.name='Skyfall showcase road edge';group.add(mesh);
+    }
+  }
   addBridgeSupports(group, stone);
 
   const flightCurve = new THREE.CatmullRomCurve3([
@@ -291,7 +300,7 @@ export function createUpcomingEnvironment(scene: THREE.Scene): {
   const flight: THREE.Vector3[] = [];
   for (let i = 0; i <= 52; i++) flight.push(flightCurve.getPoint(i / 52));
   const airRoad = new THREE.Mesh(pathRibbon(flight, 6.5), new THREE.MeshStandardMaterial({
-    color: 0x7a9eae, roughness: 0.89, metalness: 0.05, side: THREE.DoubleSide,
+    color: 0x296b80, roughness: 0.84, metalness: 0.05, side: THREE.DoubleSide,
   }));
   airRoad.name = 'Skyfall elevated flight route';
   group.add(airRoad);
@@ -315,6 +324,10 @@ export function createUpcomingEnvironment(scene: THREE.Scene): {
   for (let i = 0; i < floating.count; i++) {
     dummy.position.set((random(i * 5 + 4) - 0.5) * 250,
       -7 + random(i * 7 + 8) * 72, -24 - random(i * 13 + 9) * 260);
+    // Never let decorative airborne rocks drift into the showcase car or the flight ribbon.
+    if (Math.abs(dummy.position.x-groundX(dummy.position.z))<22 ||
+        flight.some(p=>Math.hypot(p.x-dummy.position.x,p.y-dummy.position.y,p.z-dummy.position.z)<16))
+      dummy.position.x += dummy.position.x < groundX(dummy.position.z) ? -45 : 45;
     dummy.scale.setScalar(1.6 + random(i * 19 + 3) * 5);
     dummy.rotation.set(random(i + 3), random(i + 11), random(i + 17));
     dummy.updateMatrix(); floating.setMatrixAt(i, dummy.matrix);

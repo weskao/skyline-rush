@@ -13,7 +13,7 @@ test('Vue exclusively owns cloud profile name, identity and avatar fallback', as
   updateCloudView({ avatarUrl: '', avatarFailed: false });
   assert.equal(cloudView.avatarUrl, '');
 
-  const template = readFileSync(new URL('../src/HistoryPanel.vue', import.meta.url), 'utf8');
+  const template = readFileSync(new URL('../src/CloudSavePanel.vue', import.meta.url), 'utf8');
   for (const token of ['{{ cloudView.name }}', '{{ cloudView.identity }}',
     ':src="cloudView.avatarUrl || undefined"', ':hidden="!cloudView.avatarUrl || cloudView.avatarFailed"',
     ':hidden="!!cloudView.avatarUrl && !cloudView.avatarFailed"', '@error="hideBrokenCloudAvatar"'])

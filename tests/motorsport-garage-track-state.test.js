@@ -2,6 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
+import { effectScope, watch } from 'vue';
+import { defaultGarageCamera, dragGarageCamera, garageSectionCamera } from '../src/garage-camera.ts';
+import { followGarageEffect } from '../src/garage-effect-camera.ts';
+import { garageSectionView } from '../src/garage-view-state.ts';
 import { setAttributeIfChanged, setHiddenIfChanged } from '../src/hud-dom.ts';
 
 function source(path, start, end) {
@@ -63,19 +67,47 @@ for (const category of ['store', 'collection']) test('Garage reopens ' + categor
 });
 
 test('Garage repeated category does not reset a manually adjusted Studio camera', () => {
-  let click, calls = 0;
-  const garage = { querySelector: () => ({ addEventListener: (_, fn) => { click = fn; } }) };
-  const getSection = new Function('garageScreen', 'followSection', "let section = 'paints';\n" +
-    source('garage-ui.ts', "  garageScreen.querySelector('.garage-section-nav')!", '  function equipPaint') +
-    '\nreturn () => section;')(garage, () => calls++);
-  const press = (id, selected) => click({ target: { closest: () => ({
-    dataset: { garageSection: id }, getAttribute: () => String(selected),
-  }) } });
-  press('paints', true);
-  assert.equal(calls, 0);
-  press('effects', false);
-  assert.equal(calls, 1);
-  assert.equal(getSection(), 'effects');
+  const scope = effectScope();
+  const section = garageSectionView, initialSection = section.value;
+  const catalog = { value: { scrollTop: 123 } };
+  section.value = 'paints';
+  const screen = { open: true }, studio = { page: 'studio' };
+  const adjusted = dragGarageCamera(defaultGarageCamera(), 75, 15);
+  let applied = 0;
+  const selectSection = new Function('section', 'catalog', 'demo', 'wave3DemoEnabled',
+    source('GaragePanel.vue', 'function selectSection(', 'function resetGarage') + '\nreturn selectSection;')
+    (section, catalog, { value: null }, false);
+  try {
+    const camera = scope.run(() => new Function('watch', 'garageSectionView', 'garageScreen', 'garageStudioView',
+      'garageSectionCamera', 'followGarageEffect', 'initial', 'onApply',
+      'let camera = initial; function setCamera(next) { camera = next; onApply(); }\n' +
+      source('garage-ui.ts', '  function followSection(', '  function equipPaint') + '\nreturn () => camera;')
+      (watch, section, screen, studio, garageSectionCamera, followGarageEffect, adjusted, () => applied++));
+    selectSection('paints');
+    assert.equal(camera(), adjusted);
+    assert.equal(applied, 0);
+    assert.equal(catalog.value.scrollTop, 123);
+    selectSection('effects');
+    assert.equal(applied, 1);
+    assert.deepEqual(camera(), garageSectionCamera('effects', adjusted).camera);
+    assert.equal(catalog.value.scrollTop, 0);
+    const effectsCamera = camera();
+    selectSection('effects');
+    assert.equal(applied, 1);
+    assert.equal(camera(), effectsCamera);
+    studio.page = 'home';
+    selectSection('cars');
+    assert.equal(applied, 1);
+    assert.equal(camera(), effectsCamera);
+    studio.page = 'studio';
+    screen.open = false;
+    selectSection('paints');
+    assert.equal(applied, 1);
+    assert.equal(camera(), effectsCamera);
+  } finally {
+    scope.stop();
+    section.value = initialSection;
+  }
 });
 
 test('unchanged track download card emits no DOM writes but progress, locale and ready state still update', () => {
@@ -124,16 +156,43 @@ test('chooser stage reuses pack state during a visit and invalidates hidden size
   const raw = readFileSync(new URL('../src/track-pack-ui.ts', import.meta.url), 'utf8');
   const method = raw.match(/    stage\(id: string \| null\): void \{([^\n]+)\},/);
   assert.ok(method);
-  let refreshes = 0, sizes = 0, paints = 0;
-  const ui = new Function('refresh', 'refreshSelectedSize', 'paintSelection', 'paintAll',
-    'let selectedId = null, selectedSize = null, sizeGeneration = 0; return {stage(id) {' + method[1] + '}, state:()=>[selectedId, sizeGeneration]}')
-    (() => refreshes++, () => sizes++, () => paints++, () => paints++);
+  let refreshes = 0, sizes = 0, paints = 0, cancelled = 0;
+  const ui = new Function('refresh', 'refreshSelectedSize', 'paintSelection', 'cancelSelectedSize',
+    'let selectedId = null, selectedSize = null; return {stage(id) {' + method[1] + '}, state:()=>selectedId}')
+    (() => refreshes++, () => sizes++, () => paints++, () => cancelled++);
   ui.stage('coast');
   assert.equal(refreshes, 1);
   ui.stage('neon'); ui.stage('neon');
-  assert.deepEqual([refreshes, sizes, ...ui.state()], [1, 1, 'neon', 2]);
+  assert.deepEqual([refreshes, sizes, ui.state(), cancelled], [1, 1, 'neon', 2]);
   ui.stage(null); ui.stage(null);
-  assert.deepEqual([refreshes, sizes, ...ui.state()], [1, 1, null, 3]);
+  assert.deepEqual([refreshes, sizes, ui.state(), cancelled], [1, 1, null, 3]);
   ui.stage('coast');
-  assert.deepEqual([refreshes, sizes, ...ui.state()], [2, 1, 'coast', 4]);
+  assert.deepEqual([refreshes, sizes, ui.state(), cancelled], [2, 1, 'coast', 4]);
+});
+
+test('restaging an unchanged track does not rewrite its accessibility state', () => {
+  let writes = 0, current = 'coast';
+  const card = id => {
+    const attrs = new Map();
+    return {
+      id,
+      getAttribute: key => attrs.get(key) ?? null,
+      setAttribute: (key, value) => { writes++; attrs.set(key, value); },
+      removeAttribute: key => { writes++; attrs.delete(key); },
+      hasAttribute: key => attrs.has(key),
+    };
+  };
+  const coast = card('coast'), neon = card('neon'), cards = [coast, neon];
+  const stage = new Function('card', 'cards', 'trackId', 'getTrack', 'setAttributeIfChanged',
+    source('race-lobby-ui.ts', '    const activeTrack = getTrack();', '    syncTrackTeaser('));
+  const select = target => stage(target, cards, option => option.id, () => current, setAttributeIfChanged);
+  select(coast);
+  writes = 0;
+  select(coast);
+  assert.equal(writes, 0);
+  current = 'neon';
+  select(neon);
+  assert.equal(writes, 4);
+  assert.deepEqual(cards.map(option => [option.getAttribute('aria-current'), option.getAttribute('aria-pressed')]),
+    [[null, 'false'], ['true', 'true']]);
 });

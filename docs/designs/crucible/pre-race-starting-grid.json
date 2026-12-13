@@ -1,0 +1,151 @@
+{
+  "format": "crucible.asset",
+  "schemaVersion": 1,
+  "assetId": "a3d4c974aacf4508cac62a1c0d9b4a5210cb84c1cf115ef9787a208ced7370ea",
+  "camera": {
+    "eye": [
+      -8.3125,
+      1.59125,
+      3.6687499999999993
+    ],
+    "target": [
+      -1.0269451915153613,
+      0.8633744645405286,
+      0.44525991354929495
+    ],
+    "up": [
+      0,
+      1,
+      0
+    ],
+    "fov": 47.625,
+    "near": 0.002876744762818516,
+    "far": 28.76744762818516
+  },
+  "environment": {
+    "world": false,
+    "setup": "daylight",
+    "environmentIntensity": 1,
+    "environmentRotation": 0,
+    "lightDirection": [
+      -3,
+      6,
+      4
+    ],
+    "keyColor": [
+      3,
+      2.8,
+      2.5
+    ],
+    "keyIntensity": 1,
+    "fillIntensity": 0,
+    "ambientIntensity": 1,
+    "daylight": 1,
+    "pointLights": [],
+    "skyTop": [
+      0.2,
+      0.38,
+      0.52
+    ],
+    "skyBottom": [
+      0.62,
+      0.7,
+      0.67
+    ],
+    "fogColor": [
+      0.35,
+      0.43,
+      0.43
+    ],
+    "fogDensity": null,
+    "volumeFog": {
+      "density": 0,
+      "minimum": [
+        -100,
+        0,
+        -100
+      ],
+      "maximum": [
+        100,
+        20,
+        100
+      ],
+      "color": [
+        0.8,
+        0.85,
+        0.9
+      ],
+      "ambient": [
+        0.03,
+        0.035,
+        0.04
+      ],
+      "drift": [
+        0.03,
+        0,
+        0
+      ],
+      "steps": 16,
+      "anisotropy": 0.3,
+      "noiseAmount": 0.5,
+      "noiseScale": 0.3,
+      "maxDistance": 100,
+      "heightFalloff": 0
+    }
+  },
+  "effects": {
+    "depthOfField": {
+      "blur": 0,
+      "focusDistance": 5
+    },
+    "motionBlur": {
+      "shutter": 0
+    },
+    "saturation": 1,
+    "contrast": 1,
+    "temperature": 0,
+    "vignette": 0,
+    "grain": 0,
+    "ambientOcclusion": 0,
+    "ambientOcclusionRadius": 0.5,
+    "bloom": {
+      "strength": 0.12,
+      "threshold": 1,
+      "radius": 1
+    },
+    "exposure": 1
+  },
+  "shadow": {
+    "target": [
+      0,
+      1,
+      0
+    ],
+    "extent": 3.5,
+    "distance": 8,
+    "near": 0.1,
+    "far": 15
+  },
+  "root": {
+    "translation": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ]
+  },
+  "animation": null,
+  "materialOverrides": [],
+  "nodeOverrides": [],
+  "motion": null
+}

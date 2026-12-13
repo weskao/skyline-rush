@@ -1,4 +1,5 @@
-import { expect, settled } from './helpers/test.js';
+import { closeLobbyModes } from './helpers/home-lobby.js';
+import { expect, settled, waitForWorldFrame } from './helpers/test.js';
 import { openSettingsSection } from './helpers/settings-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { captureHooks, test } from './helpers/gameplay-browser.js';
@@ -17,24 +18,29 @@ const shot = (page, info, name) => process.env.UI_POLISH_SHOTS && page.screensho
   path: info.outputPath(name), animations: 'disabled', scale: 'css', timeout: ciTimeout(20_000),
 });
 
-test('desktop Home leaves the track scene unshaded', async ({ page }, info) => {
+test('desktop Home shades the briefing edges without blocking the track scene', async ({ page }, info) => {
   await page.goto('/');
   await expect(page.locator('#world')).toBeVisible();
-  await shot(page, info, 'unshaded-home-desktop.png');
-  await expect(page.locator('.scene-shade')).toHaveCSS('background-image', 'none');
+  await shot(page, info, 'desktop-home-briefing-shade.png');
+  await expect(page.locator('.scene-shade')).toHaveCSS('background-image', /linear-gradient.*rgba\(0, 0, 0, 0\)/);
+  await expect(page.locator('.scene-shade')).toHaveCSS('pointer-events', 'none');
   await expect(page.locator('.topbar')).toHaveCSS('background-image', 'none');
 });
 
 test.describe('rotating a touch device on Home', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('leaves the track scene unshaded in each orientation and on tablets', async ({ page }, info) => {
+  test('keeps portrait edge paint passive and preserves the unshaded landscape and tablet scene', async ({ page }, info) => {
     await page.goto('/');
     await expect(page.locator('#world')).toBeVisible();
     for (const [width, height] of [[390, 844], [844, 390], [820, 1180]]) {
       await page.setViewportSize({ width, height });
       await shot(page, info, `unshaded-home-${width}x${height}.png`);
-      await expect.soft(page.locator('.scene-shade')).toHaveCSS('background-image', 'none', { timeout: ciTimeout(2000) });
+      const shade = page.locator('.scene-shade');
+      if (width === 390) {
+        await expect.soft(shade).toHaveCSS('background-image', /linear-gradient.*rgba\(0, 0, 0, 0\)/, { timeout: ciTimeout(2000) });
+        await expect(shade).toHaveCSS('pointer-events', 'none');
+      } else await expect.soft(shade).toHaveCSS('background-image', 'none', { timeout: ciTimeout(2000) });
       await expect.soft(page.locator('.topbar')).toHaveCSS('background-image', 'none', { timeout: ciTimeout(2000) });
       const fallbackShade = await page.locator('#upcoming-scene').evaluate(el => getComputedStyle(el, '::after').backgroundImage);
       expect.soft(fallbackShade, 'the concept-image fallback also leaves the scene unshaded').toBe('none');
@@ -51,10 +57,19 @@ test.describe('rotating a touch device on Home', () => {
       await expect(start).toBeInViewport({ ratio: 1 });
       const style = await start.evaluate(button => {
         const shine = getComputedStyle(button, '::after');
-        return { inset: shine.inset, translate: shine.translate, animation: shine.animationName };
+        const bevel = getComputedStyle(button, '::before');
+        return { painted: shine.clipPath.startsWith('polygon('), pointerEvents: shine.pointerEvents, translate: shine.translate,
+          animation: shine.animationName, cue: bevel.animationName, iterations: bevel.animationIterationCount };
       });
-      expect(style).toEqual({ inset: '0px', translate: 'none', animation: 'none' });
+      expect(style).toEqual({ painted: true, pointerEvents: 'none', translate: 'none', animation: 'none', cue: 'lobby-start-glint', iterations: '1' });
     }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await start.evaluate(button => getComputedStyle(button, '::before').animationName)).toBe('none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    expect(await start.evaluate(button => {
+      document.body.classList.add('vfx-comfort');
+      return getComputedStyle(button, '::before').animationName;
+    })).toBe('none');
   });
 });
 
@@ -102,9 +117,10 @@ test.describe('portrait', () => {
     await shot(page, info, 'home-portrait.png');
     await page.locator('#lobby-modes-toggle').click();
     await expect(page.locator('button[data-race-mode="classic"]')).toBeVisible();
-    await expectDock();
+    await expect(page.locator('#lobby-mode-options')).toHaveCSS('position', 'fixed');
     await shot(page, info, 'home-portrait-modes.png');
     await page.locator('button[data-race-mode="custom"]').click();
+    await closeLobbyModes(page);
     await page.locator('#race-mode-rules > summary').click();
     const weather = page.locator('#race-visual-preset + .custom-select > button');
     await weather.click();
@@ -212,12 +228,14 @@ test('phone portrait keeps the wordmark and resources above the preview and the 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(gameplayURL);
   await expect(page.locator('.topbar .brand > span')).toBeVisible();
-  const [brand, wallet, card, mode, start] = await Promise.all([
-    '.topbar .brand', '#intro .home-resource-strip', '.lobby-race-heading', '#lobby-modes-toggle', '#start-button',
+  await waitForWorldFrame(page);
+  const [brand, wallet, preview, card, mode, start] = await Promise.all([
+    '.topbar .brand', '#intro .home-resource-strip', '#home-mode-preview', '.lobby-race-heading', '#lobby-modes-toggle', '#start-button',
   ].map(selector => page.locator(selector).boundingBox()));
   expect(brand.y + brand.height).toBeLessThanOrEqual(wallet.y);
   expect(wallet.y + wallet.height).toBeLessThan(844 * .25);
-  expect(card.y).toBeGreaterThanOrEqual(844 * .615);
+  expect(wallet.y + wallet.height).toBeLessThanOrEqual(preview.y + 1);
+  expect(preview.y + preview.height).toBeLessThanOrEqual(card.y - 6);
   expect(card.y + card.height).toBeLessThanOrEqual(mode.y);
   expect(mode.y + mode.height).toBeLessThanOrEqual(start.y);
   await expect(page.locator('#intro .wallet-currency')).toHaveCount(3);
@@ -266,7 +284,7 @@ test('track selection is staged until confirmed and Escape keeps the current rou
   await expect(dialog.locator('#track-choose-selection')).toHaveText('霓虹都會');
   await expect(dialog.locator('#track-choose-map svg')).toBeVisible();
   await expect(dialog.locator('#track-choose-confirm')).toHaveAccessibleName(/^(確認賽道|下載並選擇|更新並選擇)$/);
-  await expect(dialog).toHaveCSS('animation-name', 'chooser-in');
+  await expect(dialog).toHaveCSS('animation-name', 'motorsport-menu-shell');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(dialog).toHaveCSS('animation-name', 'none');
   await expect(title).toHaveText('海岸公路');
@@ -310,12 +328,12 @@ for (const [name, viewport, segments] of [
         expect(segments.some(pane => box.x >= pane.left - 1 && box.y >= pane.top - 1 &&
           box.x + box.width <= pane.left + pane.width + 1 && box.y + box.height <= pane.top + pane.height + 1)).toBe(true);
       } else {
-        // The compact sheet must remain within safe bounds, leaving Home visible.
+        // The approved full-screen workspace must remain within safe bounds.
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.y).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
         expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
-        expect(box.height).toBeLessThanOrEqual(viewport.height * .86 + 1);
+        expect(box.height).toBeGreaterThanOrEqual(viewport.height - 1);
       }
       await expect(dialog.locator('#track-choose-confirm')).toBeInViewport({ ratio: 1 });
       await expect(dialog.locator('#track-choose-close')).toBeInViewport({ ratio: 1 });
@@ -359,8 +377,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await page.setViewportSize(viewport);
     await page.goto('/');
     const toggle = page.locator('#lobby-modes-toggle');
-    const options = page.locator('#lobby-mode-options button');
-    const selected = page.locator('#lobby-mode-options button[aria-pressed="true"]');
+    const options = page.locator('#lobby-mode-options button[data-race-mode]');
+    const selected = options.and(page.locator('[aria-pressed="true"]'));
     await expect(toggle).toBeVisible();
     await expect(selected).toHaveCount(1);
     const initial = await selected.getAttribute('data-race-mode');

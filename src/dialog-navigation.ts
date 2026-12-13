@@ -3,7 +3,7 @@
 let nextEntry = 0;
 const key = 'skylineRushDialog';
 
-export function dialogNavigation(dialog: HTMLDialogElement, beforeClose = () => {}, afterClose = () => {}) {
+export function dialogNavigation(dialog: HTMLDialogElement, beforeClose = () => {}, afterClose = () => {}, canClose = () => true) {
   let entry = '';
   let pendingBack = false;
   const cleanup = () => window.removeEventListener('popstate', onBack);
@@ -14,12 +14,18 @@ export function dialogNavigation(dialog: HTMLDialogElement, beforeClose = () => 
     dialog.close();
     afterClose();
   };
+  const pushEntry = () => history.pushState({ ...history.state, [key]: [...(history.state?.[key] ?? []), entry] }, '');
   const onBack = () => {
-    if (dialog.open && !history.state?.[key]?.includes(entry)) closeDialog();
+    if (!dialog.open || history.state?.[key]?.includes(entry)) return;
+    if (canClose()) closeDialog();
+    else {
+      // Restore only this dialog's same-document entry. Never block leaving the site.
+      try { pushEntry(); } catch { /* Native close still works once the modal is unlocked. */ }
+    }
   };
 
   function close(immediate = false) {
-    if (!dialog.open || pendingBack) return;
+    if (!dialog.open || pendingBack || !canClose()) return;
     const ownsEntry = history.state?.[key]?.at(-1) === entry;
     if (ownsEntry) { pendingBack = true; history.back(); }
     if (immediate || !ownsEntry) closeDialog();
@@ -53,7 +59,7 @@ export function dialogNavigation(dialog: HTMLDialogElement, beforeClose = () => 
       dialog.showModal();
       entry = `${performance.timeOrigin}:${++nextEntry}`;
       try {
-        history.pushState({ ...history.state, [key]: [...(history.state?.[key] ?? []), entry] }, '');
+        pushEntry();
         window.addEventListener('popstate', onBack);
       } catch {
         // WebKit can throttle session-history writes. The native close action still works.

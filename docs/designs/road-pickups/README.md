@@ -21,10 +21,10 @@ its own sun and sky.
 
 | Tier | Model | Triangles | GLB | Scene scale | Reward |
 | --- | --- | ---: | ---: | --- | --- |
-| cell | Armoured energy cell, glowing blue core | 1,626 | 296 KB | 1.23 | +0.25 NITRO |
-| can | Orange pressure canister | 1,870 | 283 KB | 1.41 | +0.5 NITRO |
-| tank | Twin gold high-capacity tank | 1,822 | 287 KB | 1.51 | +1.0 NITRO |
-| overcharge | Four-hue prism core, gold caps, two gyro rings | 2,508 | 283 KB | 1.74 | Top up 3 NITRO |
+| cell | Armoured energy cell, glowing blue core | 1,626 | 296 KB | 0.92 | +0.25 NITRO |
+| can | Orange pressure canister | 1,870 | 283 KB | 0.96 | +0.5 NITRO |
+| tank | Twin gold high-capacity tank | 1,822 | 287 KB | 0.99 | +1.0 NITRO |
+| overcharge | Four-hue prism core, gold caps, two gyro rings | 2,508 | 283 KB | 1.00 | Top up 3 NITRO |
 
 Each GLB has a 300 KB budget (`src/model-manifest.ts`); the cell is 3.9 KB under it, so a rebuild that
 grows its textures fails `check-glb` rather than shipping.
@@ -32,12 +32,11 @@ grows its textures fails `check-glb` rather than shipping.
 Collision volumes, rewards, placement, respawn timers and balance are unchanged.
 
 The race applies additional projection-aware visibility to every quality (Low, Medium, High, Ultra).
-The guide and collection transfer retain the enlarged base size. The race uses logical CSS viewport
+The guide and collection transfer use the same smaller base size. The race uses logical CSS viewport
 height and camera projection, never DPR or render quality. Partial perspective compensation starts
-at a smooth knee (at least 30 m), capped at 1.9× for models and 2.8× for the existing halo
+at a smooth knee (at least 30 m), capped at 1.5× for models and 2.8× for the existing halo
 (`pickupVisibilityCaps`). Short viewports raise both caps by `720 / CSS height`, at most 1.45×
-(2.75× / 4.06× at 393 px): a phone in landscape loses most of its height to the HUD. On a 393 px
-landscape phone a cell at 150 m went from about 8 to 12 CSS px.
+(2.175× / 4.06× at 393 px). The model cap limits how much distant pickups can fill the road view.
 In portrait only, tank and overcharge ease to 85% between about 15 and 50 m so they do not cover
 the car, and are back at full size by collection depth (`pickupNearScale`). The halo brightens up
 to 1.6× under a dark fog colour (`pickupHaloLevel`, read from `scene.fog.color` once per frame),

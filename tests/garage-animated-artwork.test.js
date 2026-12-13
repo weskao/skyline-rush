@@ -99,3 +99,31 @@ test('effect, store and collection cards share their animation and poster render
   assert.match(face, /import\.meta\.env\.BASE_URL/);
   assert.doesNotMatch(face, /:animated-src="[^"]*import\.meta/);
 });
+
+test('eleven unique redrawn badges use native 3x transparent WebP with editable masters and no gallery sweep', () => {
+  const gallery = src('GarageBadgeShowcase.vue');
+  const motion = src('garage-badge-showcase.css');
+  const badges = SWEPT.filter(id => /^(badge-|rarity-)/.test(id));
+  const hashes = new Set();
+  for (const id of badges) {
+    const art = read(`public/feature-assets/garage-vfx-skins/redrawn-badges/${id}@3x.webp`);
+    assert.equal(art.toString('ascii', 8, 16), 'WEBPVP8X');
+    assert.ok(art[20] & 16, id + ' has explicit alpha');
+    assert.equal(art.readUIntLE(24, 3) + 1, 216);
+    assert.equal(art.readUIntLE(27, 3) + 1, 216);
+    assert.ok(art.length < 30_000, id + ' decoding budget');
+    const master = read(`docs/designs/3x-asset-library/garage-badge-redraw/${id}@3x.png`);
+    assert.equal(master.toString('hex', 0, 8), '89504e470d0a1a0a');
+    assert.equal(master.readUInt32BE(16), 216);
+    assert.equal(master.readUInt32BE(20), 216);
+    assert.equal(master[25], 6, id + ' PNG master retains true RGBA');
+    assert.ok(motion.includes(`data-badge-art="${id}"`), id + ' has an authored motion tune');
+    hashes.add(createHash('sha256').update(art).digest('hex'));
+  }
+  assert.equal(hashes.size, 11);
+  assert.match(gallery, /:badge-reveal="true"/);
+  assert.match(gallery, /observer\.unobserve\(target\)/);
+  assert.match(motion, /prefers-reduced-motion: no-preference/);
+  assert.doesNotMatch(motion, /infinite/);
+  assert.match(src('GarageArtworkTile.vue'), /!props\.badgeReveal/);
+});

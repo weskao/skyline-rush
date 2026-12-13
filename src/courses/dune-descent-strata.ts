@@ -1,0 +1,41 @@
+import { MathUtils } from 'three';
+import type { VfxQuality } from '../vfx-settings.ts';
+
+export function duneDescentRockLook(metres:number,quality:VfxQuality) {
+  if(quality==='low'||!Number.isFinite(metres))return 0;
+  const approach=MathUtils.smoothstep(metres,2580,3100);
+  const release=1-MathUtils.smoothstep(metres,5000,5500);
+  return approach*release*(quality==='high'?.92:.63);
+}
+
+/** Rock beds in the existing opaque descent: phase repeats at each 192 m
+ * tile edge, but the uneven beds vary continuously with original relief. */
+export const DUNE_DESCENT_STRATA = `
+if (atlasDuneDescent > 0.) {
+  vec3 bed = vDuneBasinPos;
+  vec2 tile = bed.xz * .03272492347;
+  float shear = sin(tile.x * 2. + tile.y) * .72
+              + sin(tile.x * 3. - tile.y * 2.) * .32;
+  float duneFacies = sin(bed.y * .137 + tile.x * 2. - tile.y);
+  float duneBeddingPhase = bed.y * .35 + shear + .61 * duneFacies
+                         + .19 * cos(bed.y * .241 + tile.y * 3.);
+  // Compute derivatives in the uniform section, not behind a per-pixel mask.
+  float duneBeddingAA = fwidth(duneBeddingPhase);
+  if (vDuneDescentStrata > .001) {
+    float groove = 1. - smoothstep(.055,.165 + min(duneBeddingAA,.14),
+                                   abs(fract(duneBeddingPhase) - .44));
+    float seamFade = 1. - smoothstep(.13,.48,duneBeddingAA);
+    float pinch = sin(tile.x * 4. + tile.y * 3. + bed.y * .22)
+                + .35 * cos(tile.x * 7. - 2. * tile.y - bed.y * .39);
+    float duneFracturedBed = smoothstep(-.56,.78,pinch);
+    float bench = .5 + .5 * sin(duneBeddingPhase * 3.141593 - .9*duneFacies);
+    float iron = smoothstep(.21,.84,bench) * mix(.56,1.,duneFracturedBed);
+    float grade = smoothstep(.035,.39,1. - clamp(vDuneUpright,0.,1.));
+    float stamp = atlasDuneDescent * vDuneDescentStrata * (.36 + .64 * grade);
+    vec3 sandstone = mix(vec3(.67,.54,.48),vec3(.46,.31,.29),iron * .66);
+    diffuseColor.rgb *= mix(vec3(1.),sandstone,stamp);
+    diffuseColor.rgb *= 1. - .22 * groove * seamFade * duneFracturedBed * stamp;
+    diffuseColor.rgb += vec3(.050,.023,.012) * (1. - iron) * stamp;
+  }
+}
+`;

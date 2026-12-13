@@ -2,6 +2,12 @@
 
 The original UI is `d0341e1d1035e2668dd8d638bb7c75105bf6850a`. The redesigned performance baseline is `af2f1808b1fa71f32650074a2f9d1bb147eb443d`. Stage 17 uses the same selected quality, resolution and DPR on each side of a benchmark. The lifecycle run uses Low because that is its established test configuration.
 
+The returning-player browser benchmark splits chooser click-to-settle into input dispatch, observed native-dialog opening, the next two animation-frame callbacks and the entrance animation's start and finish. These are browser scheduling landmarks, not display presentation times. It also reports observed main-thread long tasks and completed resource entries started during the chooser interval. The overall measure includes the actual dialog animation and test observation delay; the probe leaves motion and renderer settings unchanged.
+
+Three exploratory local pairs (1440×900, DPR 0.25, High, Coast, SwiftShader; `af2f1808` versus a frozen pre-desktop-HUD working build) had median settle of 516.3 → 832.3 ms. Native open moved from 43.3 → 47.7 ms, and entrance-finish moved from 494.0 → 804.0 ms. One candidate observation reached 12.58 seconds while other browser work overlapped. These samples localize the measured difference mainly **after** the native open, but they do not isolate a cause or supersede [the exact-branch results](TODO.md#2026-12-03--exact-branch-regression-review). Repeat serially without other browser work before recommending changes to the chooser's animation or visuals.
+
+A subsequent serial run used the same conditions and the frozen working build with the desktop HUD. All six probes completed. Native-open median was 43.3 → 92.6 ms; settle times by pair were 958.7 → 10,872.1, 9,714.7 → 11,453.8, and 449.7 → 571.9 ms. All six recorded 16 completed requests started during the chooser interval. Candidate intervals with multi-second gaps were not explained by the reported longest main-thread task (93.4 and 108.5 ms). In both cases the queued CSS start event arrived after the animation-finish promise, so elapsed time here cannot be interpreted as a longer authored animation. The baseline itself also stalled in one pair. No hardware result or visual downgrade is justified by these software runs; keep the timing regression open and use an exact-commit trace and physical-device check to separate scheduling/compositing from application work.
+
 ## Implemented changes
 
 | Finding | Fix | Evidence |

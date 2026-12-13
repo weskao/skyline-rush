@@ -187,7 +187,16 @@ test('twenty repeated motorsport UI visits release modal ownership and record re
   const sha = process.env.GITHUB_SHA ?? execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   const browserVersion = page.context().browser()?.version() ?? null;
   const path = info.outputPath('render-performance-motorsport-lifecycle.json');
+  const checkpoint = (status) => {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, JSON.stringify({ sha, browserVersion, source: 'unclassified-browser-webgl',
+      harness: 'actual-app-ui-lifecycle-seeded-finish', status, warmupVisits: 2, requestedVisits: 20,
+      completedVisits: rows.filter(row => row.visit >= 0).length, rows, errors,
+      caveat: 'Heap and renderer counts are observations, not a physical GPU/power or matched frame-time pass.' }, null, 2));
+  };
+  let passed = false;
   try {
+    checkpoint('running');
     // Warm both real tracks and the dialogs once before measuring 20 visits.
     for (let i = -2; i < 20; i++) {
       const track = i % 2 === 0 ? 'coast' : 'neon';
@@ -205,17 +214,15 @@ test('twenty repeated motorsport UI visits release modal ownership and record re
           expect(count, 'renderer ' + key + ' after visit ' + i).toBeLessThanOrEqual(measuredResources.get(track)[key]);
         }
       }
+      checkpoint('running');
     }
     expect(rows.filter(row => row.visit >= 0)).toHaveLength(20);
     expect(rows.filter(row => row.idle?.delta === 0)).toHaveLength(2);
     expect(errors).toEqual([]);
+    passed = true;
   } finally {
+    checkpoint(passed ? 'passed' : 'failed');
     page.off('pageerror', onError);
     await cdp.detach();
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, JSON.stringify({ sha, browserVersion, source: 'unclassified-browser-webgl',
-      harness: 'actual-app-ui-lifecycle-seeded-finish', warmupVisits: 2, requestedVisits: 20,
-      completedVisits: rows.filter(row => row.visit >= 0).length, rows, errors,
-      caveat: 'Heap and renderer counts are observations, not a physical GPU/power or matched frame-time pass.' }, null, 2));
   }
 });

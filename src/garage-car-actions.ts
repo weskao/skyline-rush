@@ -1,4 +1,5 @@
-import { carAccess, equippedCar, equipCar, gtTrialEndsAt, isCar, savedGtTrial, setGaragePreviewCar, startGtTrial, type CarId } from './car-catalog.ts';
+import { CARS, carAccess, equippedCar, equipCar, hasTrial, isCar, savedTrial, setGaragePreviewCar, startTrial, trialEndsAt,
+  type CarAccess, type CarId, type TrialCar } from './car-catalog.ts';
 import { garageCars } from './garage-view-state.ts';
 
 interface CarActions {
@@ -14,11 +15,17 @@ export function setupGarageCarActions(panel: HTMLDialogElement, actions: CarActi
 
   function refresh(): void {
     clearTimeout(expiry);
-    const stars = actions.getStars(), startedAt = savedGtTrial();
-    const now = Date.now(), access = carAccess('crimson-gt', stars, startedAt, now);
-    Object.assign(garageCars, { stars, trialStartedAt: startedAt, access });
-    if (panel.open && access === 'trial' && startedAt !== undefined)
-      expiry = setTimeout(actions.onTrialExpired, gtTrialEndsAt(startedAt) - now);
+    const stars = actions.getStars(), now = Date.now();
+    const access = {} as Record<CarId, CarAccess>, trials: Partial<Record<TrialCar, number>> = {};
+    let ends = Infinity; // the soonest live trial's end: one timer for the open Garage
+    for (const id of Object.keys(CARS) as CarId[]) {
+      const startedAt = hasTrial(id) ? (trials[id] = savedTrial(id)) : undefined;
+      access[id] = carAccess(id, stars, startedAt, now);
+      if (access[id] === 'trial' && startedAt !== undefined) ends = Math.min(ends, trialEndsAt(startedAt));
+    }
+    Object.assign(garageCars, { stars, trials, access });
+    if (panel.open && ends < Infinity)
+      expiry = setTimeout(actions.onTrialExpired, ends - now);
   }
 
   function clearPreview(): boolean {
@@ -49,10 +56,11 @@ export function setupGarageCarActions(panel: HTMLDialogElement, actions: CarActi
   panel.addEventListener('close', () => { if (!panel.open) clearTimeout(expiry); });
   panel.addEventListener('click', event => {
     const target = event.target as Element;
-    if (target.closest('[data-gt-trial]')) {
-      if (!startGtTrial(actions.getStars())) { refresh(); garageCars.trialError = garageCars.trialStartedAt === undefined; return; }
-      select('crimson-gt');
-      panel.querySelector<HTMLButtonElement>('[data-car="crimson-gt"]')?.focus({ preventScroll: true });
+    const trialCar = target.closest<HTMLElement>('[data-car-trial]')?.dataset.carTrial;
+    if (isCar(trialCar) && hasTrial(trialCar)) {
+      if (!startTrial(trialCar, actions.getStars())) { refresh(); garageCars.trialError = garageCars.trials[trialCar] === undefined; return; }
+      select(trialCar);
+      panel.querySelector<HTMLButtonElement>(`[data-car="${trialCar}"]`)?.focus({ preventScroll: true });
       void actions.syncProgress();
       return;
     }

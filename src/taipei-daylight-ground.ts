@@ -1,0 +1,99 @@
+import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial, MathUtils, type Group } from 'three';
+import { trackFrame } from './track-paths.ts';
+
+const FROM=3745, TO=4535, STEP=20, INNER=18.66;
+const strips=[
+  [INNER,-.23,'#838782'], [30,-.20,'#777b72'], [47,-.33,'#666d59'],
+  [63,-.46,'#666b62'], [89,-.68,'#636e6b'], [116,-1.02,'#536374'],
+] as const;
+
+const GATE_FROM=1775, GATE_TO=2820;
+const gateStrips=[
+  [INNER,-.18,'#867e73'], [30,-.18,'#80786b'], [48,-.24,'#766f61'],
+  [76,-.38,'#69685f'], [104,-.60,'#58616b'],
+] as const;
+
+const MARKET_FROM=4835, MARKET_TO=6635;
+const marketStrips=[
+  [INNER,-.06,'#8c8173'], [31,-.06,'#81786b'], [46,-.095,'#726d61'],
+  [66,-.165,'#52616c'],
+] as const;
+
+export const TAIPEI_RETURN_FROM=8870, TAIPEI_RETURN_TO=10340, TAIPEI_RETURN_STEP=36;
+const returnLand=[
+  [INNER,-.035,'#7c7c73'], [25,-.055,'#807866'], [34,-.14,'#696b57'],
+  [49,-.27,'#5d6554'], [60,-.67,'#576358'],
+] as const;
+
+function createTaipeiGroundRibbon(from:number,to:number,step:number,rowsOfColor:
+  readonly (readonly [number,number,string])[], taper:number,sides:readonly number[]=[-1,1]){
+  const points:number[]=[], colors:number[]=[], indices:number[]=[];
+  const swatches=rowsOfColor.map(([, ,color])=>new Color(color));
+  const rows=Math.ceil((to-from)/step);
+  for(const side of sides){
+    for(let row=0;row<=rows;row++){
+      const station=Math.min(to,from+row*step),f=trackFrame('taipei',station,true);
+      const spread=.04+.96*MathUtils.smoothstep(Math.min(station-from,to-station),0,taper);
+      for(const [column,[width,y]] of rowsOfColor.entries()){
+        const x=side*(INNER+(width-INNER)*spread);
+        points.push(f.point.x+x*f.right[0]+y*f.up[0],f.point.y+x*f.right[1]+y*f.up[1],f.point.z+x*f.right[2]+y*f.up[2]);
+        swatches[column]!.toArray(colors,colors.length);
+        if(row&&column){
+          const d=points.length/3-1,c=d-1,b=d-rowsOfColor.length,a=b-1;
+          if(side>0)indices.push(a,b,c,b,d,c);
+          else indices.push(a,c,b,b,c,d);
+        }
+      }
+    }
+  }
+  const geometry=new BufferGeometry();
+  geometry.setAttribute('position',new Float32BufferAttribute(points,3));
+  geometry.setAttribute('color',new Float32BufferAttribute(colors,3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** Ground behind the existing sidewalk in the open blocks, outside collision. */
+export function createTaipeiDaylightGeometry(){
+  return createTaipeiGroundRibbon(FROM,TO,STEP,strips,110);
+}
+
+export function createTaipeiGateGeometry(){
+  return createTaipeiGroundRibbon(GATE_FROM,GATE_TO,20,gateStrips,115);
+}
+
+export function createTaipeiMarketGeometry(){
+  return createTaipeiGroundRibbon(MARKET_FROM,MARKET_TO,24,marketStrips,80);
+}
+
+/** The real river stays on the other side. Join the land frontage to the existing curb. */
+export function createTaipeiReturnLandGeometry(){
+  return createTaipeiGroundRibbon(TAIPEI_RETURN_FROM,TAIPEI_RETURN_TO,TAIPEI_RETURN_STEP,returnLand,110,[-1]);
+}
+
+function createGround(parent:Group, name:string, from:number,to:number,make:()=>BufferGeometry,releaseHidden=false){
+  let mesh:Mesh<BufferGeometry,MeshStandardMaterial>|undefined;
+  const dispose=()=>{
+    if(!mesh)return;
+    mesh.visible=false;mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();mesh=undefined;
+  };
+  return {
+    update(track:string,station:number,quality:string,endless:boolean){
+      if(track!=='taipei'||endless){dispose();return;}
+      const visible=quality!=='low'&&station>from-40&&station<to+120;
+      if(!visible&&releaseHidden){dispose();return;}
+      if(!mesh&&visible){
+        mesh=new Mesh(make(),new MeshStandardMaterial({vertexColors:true,roughness:.95}));
+        mesh.name=name;
+        parent.add(mesh);
+      }
+      if(mesh)mesh.visible=visible;
+    },
+    dispose,
+  };
+}
+
+export const createTaipeiDaylightGround=(parent:Group)=>createGround(parent,'Taipei daylight block ground',FROM,TO,createTaipeiDaylightGeometry);
+export const createTaipeiGateGround=(parent:Group)=>createGround(parent,'Taipei gate plaza ground',GATE_FROM,GATE_TO,createTaipeiGateGeometry,true);
+export const createTaipeiMarketGround=(parent:Group)=>createGround(parent,'Taipei temple market ground',MARKET_FROM,MARKET_TO,createTaipeiMarketGeometry,true);

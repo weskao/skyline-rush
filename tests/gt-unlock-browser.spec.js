@@ -6,6 +6,7 @@ import { openGarageSection } from './helpers/garage-browser.js';
 test.use({ keepAcquisitionOpen: true, viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 
 const gt = page => page.locator('#garage-screen [data-car="crimson-gt"]');
+const gtTrial = page => page.getByRole('button', { name: 'Vantaire GT · Start 24-hour test drive', exact: true });
 const stars = { coast: 3, neon: 3, canyon: 3, aurora: 3, spiral: 3, taipei: 2 };
 async function openCars(page) {
   await page.locator('#garage-button').click();
@@ -36,10 +37,11 @@ test('the GT stays locked at 17 stars until explicit trial activation', async ({
     localStorage.getItem('skyline-rush-car'),
     localStorage.getItem('skyline-rush-gt-trial-started-at'),
   ])).toEqual([null, null]);
-  await page.getByRole('button', { name: 'Start 24-hour test drive' }).press('Enter');
+  await gtTrial(page).press('Enter');
   await expect(gt(page)).toHaveAttribute('data-car-access', 'trial');
   await expect(gt(page)).toHaveAttribute('aria-pressed', 'true');
   await expect(gt(page)).toBeFocused();
+  await expect(page.locator('#garage-screen [data-car="riftfin-t2"]')).toHaveAttribute('data-car-access', 'locked');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready', { timeout: ciTimeout(20_000) });
   await openCars(page);
@@ -53,7 +55,7 @@ test('an expired test drive falls back to the Roadster and cannot be restarted',
   await expect(gt(page)).toHaveAttribute('data-car-access', 'locked');
   await expect(page.locator('#garage-screen [data-car="roadster"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Test drive ended')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Start 24-hour test drive' })).toHaveCount(0);
+  await expect(gtTrial(page)).toHaveCount(0);
 });
 
 test('18 Career stars allow the earned GT after the trial has expired', async ({ page, gameplayURL }) => {
@@ -61,10 +63,10 @@ test('18 Career stars allow the earned GT after the trial has expired', async ({
   await expect(gt(page)).toHaveAttribute('data-car-access', 'owned');
   await gt(page).click();
   await expect(gt(page)).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Start 24-hour test drive' })).toHaveCount(0);
+  await expect(gtTrial(page)).toHaveCount(0);
 });
 
-test('the 18th Career star reveals the GT in the shared dialog and opens the Garage', async ({ page, gameplayURL }) => {
+async function earnGtAndReachResults(page, gameplayURL) {
   await enter(page, gameplayURL, { career: { ...stars, coast: 2, taipei: 3 }, garage: false });
   await page.locator('#start-button').click();
   await expect(page.locator('#race-status')).toHaveText(/^(COUNTDOWN|RACING)$/);
@@ -81,8 +83,41 @@ test('the 18th Career star reveals the GT in the shared dialog and opens the Gar
   await reveal.getByRole('button', { name: 'Continue' }).click();
   await expect(reveal).toBeHidden();
   await expect(page.locator('#race-overlay')).toBeVisible();
+}
+
+test('the 18th Career star reveals the GT in the shared dialog and opens the Garage', async ({ page, gameplayURL }) => {
+  await earnGtAndReachResults(page, gameplayURL);
   await page.getByRole('button', { name: 'Go to Garage' }).click();
   await expect(page.locator('#garage-screen')).toBeVisible();
   await openGarageSection(page, 'cars');
   await expect(gt(page)).toHaveAttribute('data-car-access', 'owned');
+});
+
+test.describe('reward Garage entrance with motion', () => {
+  test.use({ reducedMotion: 'no-preference', lowGraphics: false });
+  test('Go to Garage from Results uses the Garage camera move', async ({ page, gameplayURL }) => {
+    test.setTimeout(ciTimeout(115_000));
+    await page.addInitScript(() => {
+      localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'medium', enabled: true, comfortable: false }));
+      localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1');
+    });
+    await earnGtAndReachResults(page, gameplayURL);
+    await page.evaluate(() => {
+      window.rewardGarageCut = null;
+      const canvas = document.querySelector('#world');
+      const observer = new MutationObserver(() => {
+        const cut = canvas.dataset.cinematicNavigation;
+        if (!cut) return;
+        window.rewardGarageCut = cut;
+        observer.disconnect();
+      });
+      observer.observe(canvas, { attributes: true, attributeFilter: ['data-cinematic-navigation'] });
+    });
+    await page.locator('#result-car-garage').click();
+    await expect(page.locator('#garage-screen')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.rewardGarageCut), { timeout: ciTimeout(15_000) }).not.toBeNull();
+    expect(await page.evaluate(() => window.rewardGarageCut)).toBe('garage');
+    await openGarageSection(page, 'cars');
+    await expect(gt(page)).toHaveAttribute('data-car-access', 'owned');
+  });
 });

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { setTextIfChanged, setHiddenIfChanged, createAnimationGate, createAnimationBatch, setTransformIfChanged, createSpeedTickUpdater, createNitroSegmentUpdater } from '../src/hud-dom.ts';
+import { setTextIfChanged, setHiddenIfChanged, createAnimationGate, createAnimationBatch, setTransformIfChanged, createSpeedReadoutUpdater, createSpeedTickUpdater, createNitroSegmentUpdater } from '../src/hud-dom.ts';
 
 // A DOM-like setter is enough to prove that high-frequency HUD updates do not
 // reassign properties when their displayed value is already current.
@@ -123,6 +123,20 @@ test('CSSOM precision and calc normalization do not defeat transform caching; ex
   }
 });
 
+test('the shared speed readout keeps the real number and clamps only the needle sweep', () => {
+  const number = observed('0');
+  const needle = { style: { transform: '' } };
+  const update = createSpeedReadoutUpdater(number, needle, 100);
+  update(287 / 3.6);
+  assert.equal(number.value, '287');
+  assert.notEqual(needle.style.transform, 'rotate(-96deg)');
+  update(287 / 3.6);
+  assert.equal(number.writes, 1);
+  update(120);
+  assert.equal(number.value, '432');
+  assert.equal(needle.style.transform, 'rotate(96deg)');
+});
+
 test('speed ticks only update the changed range and retain the exact original threshold', () => {
   let writes = 0;
   const ticks = Array.from({ length: 24 }, () => ({
@@ -172,4 +186,31 @@ test('nitro refill owns one animation per segment, cancels when motion is disabl
   assert.equal(node.firstElementChild.style.transform, 'scaleX(1)');
   update(1, false, true);
   assert.equal(starts, 2, 'returning to motion does not replay a refill');
+});
+
+test('drift preview shows only the unbanked part of the next tier', async () => {
+  const { pendingDriftNitro } = await import('../src/drive-rules.ts');
+  assert.equal(pendingDriftNitro(null), 0);
+  assert.equal(pendingDriftNitro({ time: .3, nitro: 0 }), .1);
+  assert.equal(pendingDriftNitro({ time: .6, nitro: .1 }), .12);
+  assert.ok(Math.abs(pendingDriftNitro({ time: 1.2, nitro: .22 }) - .13) < 1e-9);
+  assert.equal(pendingDriftNitro({ time: 2, nitro: .35 }), 0);
+});
+
+test('drift targets cross segments, clear on cancellation and convert overflow to fuel', async () => {
+  const { setDriftPreview } = await import('../src/hud-dom.ts');
+  const { fuelAfterNitro } = await import('../src/ring-layout.ts');
+  let width = '';
+  const rail = { style: { getPropertyValue: () => width, setProperty: (_, value) => { width = value; } } };
+  setDriftPreview(rail, .95, .1);
+  assert.equal(width, '100%');
+  setDriftPreview(rail, -.05, .1);
+  assert.equal(width, '5%');
+  setDriftPreview(rail, -.05, 0);
+  assert.equal(width, '');
+  setDriftPreview(rail, 1, .1);
+  assert.equal(width, '');
+  assert.equal(fuelAfterNitro(60, 2, .1), 62);
+  assert.equal(fuelAfterNitro(60, 3, .1), 63.2);
+  assert.equal(fuelAfterNitro(99, 3, .1), 100);
 });

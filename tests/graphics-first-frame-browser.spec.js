@@ -24,7 +24,7 @@ test('startup waits for the selected car before revealing the High lobby', async
     localStorage.setItem('skyline-rush-sound', 'off');
     localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'high', enabled: false }));
   });
-  const car = holdAsset(page, '**/models/roadster2/roadster2.glb');
+  const car = holdAsset(page, '**/models/cars/roadster2/roadster2.glb');
   await car.install;
   const enter = page.locator('#startup-enter'), canvas = page.locator('#world');
   await page.goto('/');

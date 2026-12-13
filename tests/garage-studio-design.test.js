@@ -19,7 +19,8 @@ test('Garage Studio defines portrait, landscape, safe area and motion fallback',
 });
 
 test('garage stage publishes render evidence after the actual frame, not per race frame', () => {
-  const ui = src('garage-ui.ts');
+  assert.match(src('garage-ui.ts'), /createGaragePreviewInspection\(garageScreen, preview, getWorld\)/);
+  const ui = src('garage-preview-inspection.ts');
   assert.match(ui, /inspectGarageStudio\?\.\(\)/);
   assert.match(ui, /inspectRenderLoad\?\.\(\)/);
   assert.match(ui, /preview\.dataset\.carInFrame/);

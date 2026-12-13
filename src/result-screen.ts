@@ -17,7 +17,7 @@ type FinishedRace = any;
 export interface FinishedResult {
   best: number; record: boolean; medals: string[];
   challengeMedals?: readonly ChallengeMedalId[];
-  unlockedGt?: true;
+  unlockedCar?: true;
   series: SprintSeries | null; cup: CupState | null; stunt: StuntRun | null;
   /** Track the NEXT button offers, if any. */
   next: string | null;
@@ -32,7 +32,7 @@ export interface ResultView {
   standings?: ReturnType<typeof cupStandings>;
   nextStage?: string;
   nextTrack?: string;
-  unlockedGt?: true;
+  unlockedCar?: true;
   style?: { aria: string; html: string };
   /** Values that count up on reveal, in stat order: time, best, style score. */
   counts: { value: number; format: CountFormat }[];
@@ -159,7 +159,7 @@ const VIEWS: [(race: FinishedRace, finished: FinishedResult) => unknown, (race: 
 export function resultView(race: FinishedRace, finished: FinishedResult): ResultView {
   const view = (VIEWS.find(([applies]) => applies(race, finished))?.[1] ?? standardView)(race, finished);
   view.outcome = race.result.success === false ? 'failed' : race.mode === 'classic' && race.rivals.length > 0 && race.result.position === 1 && race.result.success === true && !finished.series ? 'victory' : 'complete';
-  if (finished.unlockedGt) view.unlockedGt = true;
+  if (finished.unlockedCar) view.unlockedCar = true;
   if (finished.challengeMedals?.length) view.copy += t('challengeMedal.new', {
     list: finished.challengeMedals.map(id => t(`challengeMedal.${id}`)).join(t('list.separator')),
   });
@@ -185,10 +185,10 @@ export function setupResultScreen(afterRender: () => void = () => {}, openGarage
   const title = $('#overlay-title'), copy = $('#overlay-copy'), stats = $('#result-stats');
   const nextStage = $('#next-stage'), nextTrack = $('#next-track'), style = $('#result-style');
   const standings = $('#result-standings');
-  const garage = $('#result-gt-garage');
+  const garage = $('#result-car-garage');
   garage.addEventListener('click', openGarage);
   return function render(view: ResultView): ResultCount[] {
-    garage.hidden = !view.unlockedGt;
+    garage.hidden = !view.unlockedCar;
     title.textContent = view.title;
     title.dataset.outcome = view.outcome ?? 'complete';
     copy.textContent = view.copy;
@@ -226,23 +226,100 @@ export function setupOverlayActions() {
   const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
   const resume = button('resume-button'), again = button('again-button'), leave = button('pause-leave');
   const photo = button('photo-open');
+  const pauseTool = button('pause-button'), pauseClose = button('pause-overlay-close');
+  pauseClose.addEventListener('click', () => resume.click());
   const map = button('pause-route-map');
   const nextStage = button('next-stage'), nextTrack = button('next-button'), choose = button('choose-track');
   const links = document.getElementById('result-links')!;
   const standings = document.getElementById('result-standings')!;
   const copy = document.getElementById('overlay-copy')!;
   let primary = resume;
+  const overlay = document.getElementById('race-overlay')!;
+  const reader = document.getElementById('result-reader')!;
+  // Short portrait Chromium can scroll the page instead of the focused reader.
+  // Keep driving shortcuts out and handle directional scrolling on the reader.
+  reader.addEventListener('keydown', event => {
+    if (event.target !== reader || !['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Enter'].includes(event.key)) return;
+    event.stopPropagation();
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        !(reader.scrollHeight > reader.clientHeight)) return;
+    const max = reader.scrollHeight - reader.clientHeight;
+    let top: number;
+    switch (event.key) {
+      case 'Home': top = 0; break;
+      case 'End': top = max; break;
+      case 'ArrowUp': top = reader.scrollTop - 40; break;
+      case 'ArrowDown': top = reader.scrollTop + 40; break;
+      default: return;
+    }
+    event.preventDefault();
+    reader.scrollTop = Math.max(0, Math.min(max, top));
+  });
+  const summary = overlay.querySelector('.overlay-summary')!;
+  const actions = overlay.querySelector('.overlay-actions')!;
+  const rewards = document.getElementById('result-rewards')!;
+  const cloud = document.getElementById('result-cloud')!;
+  const portraitResults = matchMedia('(max-width: 760px) and (orientation: portrait)');
+  function setResultReader(enabled: boolean) {
+    if (enabled === overlay.hasAttribute('data-result-reader')) return;
+    const focused = document.activeElement;
+    const movingFocus = focused instanceof HTMLElement && [summary, rewards, cloud].some(node => node.contains(focused));
+    // Use the existing live receipt and account controls, not a second copy.
+    if (enabled) reader.append(summary, rewards, cloud);
+    else {
+      reader.after(summary);
+      actions.prepend(rewards);
+      actions.append(cloud);
+    }
+    reader.hidden = !enabled;
+    overlay.toggleAttribute('data-result-reader', enabled);
+    if (movingFocus && focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+  }
+  function syncResultReader() {
+    setResultReader(portraitResults.matches && document.body.matches('[data-phase="finished"]:not([data-tutorial], [data-fold-axis])'));
+  }
+  portraitResults.addEventListener('change', syncResultReader);
+  window.addEventListener('foldablelayoutchange', syncResultReader);
+  const widePodium = matchMedia('(min-width: 1200px) and (min-height: 850px) and (pointer: fine) and (forced-colors: none)');
+  function setDesktopRail(enabled: boolean) {
+    if (overlay.hasAttribute('data-action-rail') === enabled) return;
+    const focused = document.activeElement;
+    // Use the native buttons in their visual left-to-right order instead of
+    // CSS order or tabindex, which would put the tab route out of sequence.
+    overlay.toggleAttribute('data-action-rail', enabled);
+    if (enabled) links.after(again, nextStage, nextTrack);
+    else resume.after(nextStage, nextTrack, again);
+    if (focused instanceof HTMLElement && [again, nextTrack, nextStage].some(node => node === focused))
+      focused.focus({ preventScroll: true });
+  }
+  function syncDesktopRail() {
+    setDesktopRail(widePodium.matches && document.body.dataset.phase === 'finished' &&
+      !document.body.matches('[data-fold-axis], [data-tutorial]') &&
+      overlay.querySelector('#overlay-title')?.getAttribute('data-outcome') === 'victory' && !nextTrack.hidden);
+  }
+  widePodium.addEventListener('change', syncDesktopRail);
+  window.addEventListener('foldablelayoutchange', syncDesktopRail);
   function setPrimary(action: HTMLButtonElement) {
     delete primary.dataset.primaryAction;
     primary = action;
     primary.dataset.primaryAction = '';
   }
   return {
+    relabelPause(pausedTrack: string | null) {
+      const paused = pausedTrack !== null;
+      if (paused) setTextIfChanged(overlay.querySelector<HTMLElement>('.overlay-route')!, trackName(pausedTrack, getLocale()));
+      const action = t(paused ? 'resume.aria' : 'pause.aria');
+      pauseTool.setAttribute('aria-label', action);
+      pauseTool.title = paused ? `${action} · Esc` : t('pause.title');
+    },
     pause(practice: boolean, mode: string) {
+      setResultReader(false);
+      setDesktopRail(false);
       resume.dataset.i18nAriaLabel = practice ? 'tutorial.resume.aria' : 'resume.aria';
       resume.querySelector<HTMLElement>('span')!.dataset.i18n = practice ? 'tutorial.resume.label' : 'resume.label';
       applyI18n(resume.parentElement!);
       resume.hidden = false;
+      pauseClose.hidden = practice;
       again.hidden = leave.hidden = practice;
       photo.hidden = practice || mode !== 'free';
       const streaming = document.getElementById('race-route-map')?.hasAttribute('data-streaming');
@@ -255,7 +332,9 @@ export function setupOverlayActions() {
       if (!document.querySelector('dialog[open]')) resume.focus({ preventScroll: true });
     },
     finish(settlement: Settlement, mode: string) {
-      resume.hidden = leave.hidden = photo.hidden = map.hidden = true;
+      syncResultReader();
+      setDesktopRail(false);
+      resume.hidden = pauseClose.hidden = leave.hidden = photo.hidden = map.hidden = true;
       again.hidden = links.hidden = false;
       nextStage.hidden = !settlement.intermediateStage;
       nextTrack.hidden = !settlement.next;
@@ -263,6 +342,6 @@ export function setupOverlayActions() {
       setPrimary(settlement.intermediateStage ? nextStage : settlement.next ? nextTrack :
         settlement.series.cup || mode === 'free' ? choose : again);
     },
-    focus() { primary.focus({ preventScroll: true }); },
+    focus() { syncDesktopRail(); reader.scrollTop = 0; primary.focus({ preventScroll: true }); },
   };
 }

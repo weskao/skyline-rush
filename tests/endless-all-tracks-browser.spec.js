@@ -14,7 +14,7 @@ for(const id of IDS){
       await page.evaluate(ids=>localStorage.setItem('skyline-rush-unlocked',JSON.stringify(ids)),IDS);
       await page.reload();
       if(await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
-      await page.locator('button[data-race-mode="endless"]').click();
+      await clickLobbyOption(page, 'button[data-race-mode="endless"]');
       const choice=page.locator(`[data-track="${id}"]`);
       await expect(choice).toBeEnabled();
       await clickLobbyOption(page, `[data-track="${id}"]`);

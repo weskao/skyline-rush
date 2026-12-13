@@ -17,7 +17,9 @@ export const UPCOMING_ENVIRONMENTS: Partial<Record<UpcomingTrackId, UpcomingEnvi
   'stormline-megacity': stormlineMegacity,
   'frostbite-canyon': (scene) => {
     const environment = frostbiteCanyon(scene);
-    environment.setShot(stage2PreviewRequest(globalThis.location?.search ?? '')?.shot ?? 'p01');
-    return environment;
+    const request = stage2PreviewRequest(globalThis.location?.search ?? '');
+    if (request) environment.setShot(request.shot);
+    // Dedicated scenery review links keep their authored shot, not the Home hero.
+    return Object.assign(environment, { authoredShot: !!request });
   },
 };

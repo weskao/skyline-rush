@@ -69,6 +69,12 @@ class FakeNode {
   remove() {}
   find(cls) { return [...this.children, ...this.children.flatMap(c => c.find?.(cls) ?? [])].filter(n => (n.attrs.class ?? '').split(' ').includes(cls)); }
 }
+// Live maps with gaps put the full-course polylines in a mask. Check that layer,
+// never the separate nearby route, and continue checking the actual graph edges.
+const fullCourseEdges = element => {
+  const roadLayer = element.children.find(node => node.attrs.class === 'route-road-layer') ?? element;
+  return roadLayer.children.filter(node => node.attrs['data-edge']);
+};
 async function withFakeDom(run) {
   const original = globalThis.document;
   globalThis.document = { createElementNS: (_ns, tag) => new FakeNode(tag) };
@@ -125,7 +131,7 @@ test('Dune SVG uses each CourseGraph edge, and player marker follows its actual 
   await withFakeDom(() => {
     const graph = COURSE_RUNTIMES['dune-tempest'].spec.graph;
     const map = createRouteMap('dune-tempest', { live: true });
-    const paths = map.element.children.filter(node => node.attrs['data-edge']);
+    const paths = fullCourseEdges(map.element);
     assert.equal(paths.length, graph.edges.length, 'all graph edges visible');
     assert.ok(paths.some(node => (node.attrs.class || '').includes('route-flight-line')));
     const travel = { currentEdgeId: 'canyon-air-crossing', localS: 300 };
@@ -149,7 +155,7 @@ test('every Coming Soon minimap draws that course graph, including branches', as
   await withFakeDom(() => {
     for (const [id, graph] of Object.entries(COMING_SOON_GRAPHS)) {
       const projection = createCourseRouteProjection(graph, 64);
-      const paths = createRouteMap(id, { live: true }).element.children.filter(node => node.attrs['data-edge']);
+      const paths = fullCourseEdges(createRouteMap(id, { live: true }).element);
       assert.equal(paths.length, graph.edges.length, `${id} draws every edge`);
       for (const line of projection.lines) {
         const node = paths.find(item => item.attrs['data-edge'] === line.edgeId);
