@@ -1,5 +1,7 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial, type Group } from 'three';
 import { trackFrame } from './track-paths.ts';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createTaipeiOfficeParkLandGeometry, createTaipeiOfficePavedLandGeometry, TAIPEI_OFFICE_PARK_FROM, TAIPEI_OFFICE_PARK_TO } from './taipei-daylight-ground.ts';
 
 // Leave room between the existing bus stops, the largest banyan, and street furniture.
 export const TAIPEI_OFFICE_PLANTERS = [
@@ -63,7 +65,16 @@ function plantingGeometry(ranges:readonly (readonly [number,number])[],side:-1|1
   return {geometry,sections};
 }
 
-export const createTaipeiOfficePlantingGeometry=()=>plantingGeometry(TAIPEI_OFFICE_PLANTERS,-1,STONE);
+export function createTaipeiOfficePlantingGeometry(){
+  const hedges=plantingGeometry(TAIPEI_OFFICE_PLANTERS,-1,STONE);
+  const park=createTaipeiOfficeParkLandGeometry(), pavement=createTaipeiOfficePavedLandGeometry();
+  const start=hedges.geometry.attributes.position!.count;
+  const end=start+park.attributes.position!.count+pavement.attributes.position!.count;
+  const geometry=mergeGeometries([hedges.geometry,park,pavement]);
+  hedges.geometry.dispose();park.dispose();pavement.dispose();
+  if(!geometry)throw Error('Office planting and terrain need matching vertex layouts');
+  return {geometry,sections:[...hedges.sections,{from:TAIPEI_OFFICE_PARK_FROM,to:TAIPEI_OFFICE_PARK_TO,start,end}]};
+}
 export const createTaipeiGatePlantingGeometry=()=>plantingGeometry(TAIPEI_GATE_PLANTERS,1,GATE_STONE);
 
 function roadsidePlanting(parent:Group,floatingOrigin:Group|undefined,near:number,far:number,

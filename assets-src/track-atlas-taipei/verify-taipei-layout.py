@@ -11,7 +11,7 @@ scene = bpy.context.scene
 road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 815 and len({obj.data for obj in parts}) == 199
+assert len(parts) == 816 and len({obj.data for obj in parts}) == 200
 rows = road.data.attributes["RaceStationM"].data
 for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 1.12, 71), ("temple", 5150, 1.25, -75)]:
     members = [obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}.blend"]
@@ -184,7 +184,8 @@ for obj in hatch:
     assert obj["lateral_m"]==-10.5
 plants = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-office-planting.blend"]
 plan = {part["from"]: part for part in run_path(str(here / "build-runtime-market-barriers.py"))["source"](True)}
-assert len(plants) == len(plan) == 13
+assert len(plants) == len(plan) == 14
+assert sum(o.name.startswith("Office park parcel") for o in plants) == 1
 for obj in plants:
     record = plan[obj["race_station_m"]]
     assert "AtlasColor" in obj.data.color_attributes
@@ -194,6 +195,8 @@ for obj in plants:
         assert max(abs(a-b) for a,b in zip(point,(x,-z,y))) < .001
         point.z=0
         assert tree.find(point)[2]>15.7
+        for component,expected in zip(obj.data.color_attributes["AtlasColor"].data[j].color,record["c"][3*j:3*j+3]):
+            assert abs(component-expected)<.00001
     assert all(tuple(f.vertices)==tuple(record["i"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
 assert len(runout_water) == 28 and max(runout_water) == 10220
 assert len(runout_seam) >= 3 and min(runout_seam.values()) >= 2
