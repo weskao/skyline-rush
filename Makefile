@@ -2,7 +2,7 @@
 PNPM := pnpm
 .DEFAULT_GOAL := dev
 
-.PHONY: build help setup dev dev-diag dev-unlocked dev-feature test-unlocked phone phone-diag phone-unlocked perf perf-modes perf-phone run verify deploy publish-github publish-vercel deploy-netlify stop-old-dev reclaim-dev-port
+.PHONY: build help setup dev dev-diag dev-unlocked dev-feature test-unlocked phone phone-diag phone-unlocked perf perf-modes perf-phone run verify deploy publish-github publish-vercel deploy-netlify stop-old-dev reclaim-dev-port garage-art garage-qa
 
 # Dev servers run inside local Auth/Firestore emulators: Google sign-in uses fake accounts and never
 # touches production saves. VITE_FIREBASE_EMULATOR points the page at them; Ctrl+C stops both.
@@ -127,6 +127,15 @@ verify: node_modules ## `make verify`: type checks, units, production build, bro
 	fi; \
 	export PLAYWRIGHT_PORT; \
 	$(PNPM) run test:browser && pnpm exec playwright test --config=playwright.world-tour.config.js
+
+# Garage overhaul gates: concept-art bytes and inventory, then Garage units and Chrome specs.
+garage-art: ## `make garage-art`: recompute concept-art hashes, sizes, masters, preview links and icon paths
+	node scripts/verify-garage-concept-art.mjs
+
+garage-qa: node_modules garage-art ## `make garage-qa`: Garage unit tests, then the Garage Chrome specs on a fresh build
+	node --test tests/garage-*.test.js tests/wave3-demo-*.test.js
+	node scripts/build-garage-browser.mjs
+	pnpm exec playwright test tests/garage-*browser.spec.js tests/motorsport-garage-*browser.spec.js tests/wave3-demo-*browser.spec.js
 
 # Lists every target that carries a `## description`.
 help: ## `make help`: list these commands
