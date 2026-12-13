@@ -40,6 +40,19 @@ for (const device of GARAGE_DEVICES) {
         await expect(tabButton).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('nav.garage-section-nav [aria-pressed="true"]')).toHaveCount(1);
 
+        const compactStore = tab === 'store' && device.width < device.height && device.width <= 650;
+        if (compactStore || (device.axis && (tab === 'store' || tab === 'collection'))) {
+          const stage = garage.locator('.garage-visual');
+          const previewHeight = await stage.locator('#garage-preview').evaluate(el => el.clientHeight);
+          const controls = await stage.locator('button:visible').evaluateAll(buttons => buttons.map(el => {
+            const { x, y, width, height } = el.getBoundingClientRect();
+            return { label: el.getAttribute('aria-label') || el.textContent.trim(),
+              reachable: el.contains(document.elementFromPoint(x + width / 2, y + height / 2)) };
+          }));
+          expect.soft(previewHeight, `${tab}: visible car preview`).toBeGreaterThan(0);
+          for (const control of controls) expect.soft(control.reachable, `${tab}: ${control.label} reachable`).toBe(true);
+        }
+
         const targets = await page.locator('nav.garage-section-nav button:visible').evaluateAll(buttons => buttons.map(el => {
           const { x, y, width, height } = el.getBoundingClientRect();
           const hit = document.elementFromPoint(x + width / 2, y + height / 2);
