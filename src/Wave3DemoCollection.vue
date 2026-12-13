@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CollectibleIcon from './CollectibleIcon.vue';
+import GarageStatePill from './GarageStatePill.vue';
 import GarageSemanticIcon from './GarageSemanticIcon.vue';
 import { GARAGE_ICONS } from './garage-icon-map.ts';
 import { computed, nextTick, ref, watch } from 'vue';
@@ -149,14 +150,14 @@ function closePreview(): void {
         :data-demo-id="item.id" :data-demo-status="statusFor(item.id)"
         :aria-pressed="selectedId === item.id" @click="preview(item.id)">
         <GarageSkinCardFace :skin-id="item.id" :locale="locale" />
-        <span class="collection-state">{{ demoItemStatusText(statusFor(item.id), locale) }}</span>
-        <span v-if="equipped === item.id" class="collection-equipped">{{ tr('Demo equipped', '試玩已裝備') }}</span>
+        <GarageStatePill class="collection-state" :state="statusFor(item.id)" :locale="locale" />
+        <GarageStatePill v-if="equipped === item.id" class="collection-equipped" state="equipped" :locale="locale" />
       </button>
     </div>
 
     <section v-if="selected" class="collection-detail" :aria-label="tr('Selected cosmetic', '選取的外觀')">
       <h4>{{ selected.name[locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</h4>
-      <p>{{ demoItemStatusText(statusFor(selected.id), locale) }}</p>
+      <p><GarageStatePill :state="statusFor(selected.id)" :locale="locale" /></p>
       <p v-if="statusFor(selected.id) === 'trial'">
         {{ tr('Trial access belongs to Garage. Preview here; this demo collection does not grant trial entitlements.',
           '試用資格由車庫管理；此處僅預覽，不會額外發放試用權限。') }}
@@ -203,10 +204,6 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .collection-item { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 8px;
   text-align: center; background: linear-gradient(160deg, #14354d, #111d35); border: 1px solid #476787; border-radius: 13px; }
 .collection-item[aria-pressed="true"] { border-color: #73eff4; box-shadow: 0 0 0 1px #4cbce8; }
-.collection-state, .collection-equipped { font-size: 11px; border: 1px solid #9f7ad1; border-radius: 16px; padding: 3px 7px; }
-.collection-item[data-demo-status="demo-unlocked"] .collection-state, .collection-equipped {
-  color: #96ffe4; border-color: #44cfae; }
-.collection-equipped { background: #0e483a; }
 .collection-empty { margin: 14px 0; padding: 12px; background: #1a314b; border-radius: 10px;
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12px; line-height: 1.6; }
 .collection-detail { margin-top: 12px; padding: 13px; border: 1px solid #507da0;

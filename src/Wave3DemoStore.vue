@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CollectibleIcon from './CollectibleIcon.vue';
+import GarageStatePill from './GarageStatePill.vue';
 import { inject, computed, nextTick, ref, shallowRef, useId, watch } from 'vue';
 import GaragePlaytestEquip from '#garage-playtest-equip';
 import GarageArtworkImage from './GarageArtworkImage.vue';
@@ -18,7 +19,7 @@ import type { SkinId } from './garage-skin-catalog.ts';
 import { DEMO_QUOTE_LIFETIME_MS, sameDemoScope } from './wave3-experience-contract.ts';
 import type { DemoCurrency, DemoRedemptionQuote, ExperienceResult, ExperienceSnapshot, Wave3ExperiencePort, Wave3Status } from './wave3-experience-contract.ts';
 import {
-  WAVE3_DEMO_ITEMS, WAVE3_DEMO_STORE_ART, demoItemStatus, demoItemStatusText,
+  WAVE3_DEMO_ITEMS, WAVE3_DEMO_STORE_ART, demoItemStatus,
   demoRedemptionState,
 } from './wave3-demo-catalog.ts';
 import type { DemoTrialAccess, DemoRedeemState, Wave3DemoItem } from './wave3-demo-catalog.ts';
@@ -301,7 +302,7 @@ async function confirmRedemption(): Promise<void> {
           <div class="demo-detail-copy">
             <h4>{{ selected.name[locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</h4>
             <p>
-              {{ demoItemStatusText(statusFor(selected.id), locale) }}
+              <GarageStatePill :state="statusFor(selected.id)" :locale="locale" />
               <Wave3CurrencyAmount v-if="selected.currency && selected.demoPrice !== null && !snapshot.demoInventory.includes(selected.id)"
                 class="demo-price" :currency="selected.currency" :amount="selected.demoPrice" :locale="locale" />
             </p>
@@ -358,7 +359,7 @@ async function confirmRedemption(): Promise<void> {
           <button type="button" class="demo-item-preview" :data-demo-id="item.id" :data-demo-status="statusFor(item.id)"
             :aria-pressed="selectedId === item.id" :disabled="submitting" @click="selectItem(item.id)">
             <GarageSkinCardFace :skin-id="item.id" :locale="locale" />
-            <span class="demo-state">{{ demoItemStatusText(statusFor(item.id), locale) }}</span>
+            <GarageStatePill class="demo-state" :state="statusFor(item.id)" :locale="locale" />
             <small v-if="item.currency && item.demoPrice !== null && !snapshot.demoInventory.includes(item.id)">
               <Wave3CurrencyAmount class="demo-price" :currency="item.currency" :amount="item.demoPrice" :locale="locale" />
             </small>

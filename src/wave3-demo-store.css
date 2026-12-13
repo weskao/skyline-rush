@@ -61,8 +61,6 @@ button:not(.store-action-button):disabled { cursor: not-allowed; opacity: .55; }
 .demo-item-redeem, .demo-item-collection { width: 100%; }
 .demo-item-collection { border: 1px solid #52cdb8; border-radius: 7px; padding: 8px;
   color: #b5ffe8; background: #16433f; font-size: 13px; font-weight: 800; }
-.demo-state { padding: 3px 7px; border: 1px solid #8c71bc; border-radius: 20px; font-size: 11px; color: #f0dfff; }
-.demo-item-preview[data-demo-status="demo-unlocked"] .demo-state { border-color: #27e6bb; color: #9bffe9; }
 .demo-item small { color: #aacde2; font-size: 11px; }
 .demo-detail, .demo-confirm { padding: 10px; border: 1px solid var(--shop-border);
   border-radius: 10px; background: var(--shop-surface); }
