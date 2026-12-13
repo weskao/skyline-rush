@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import CollectibleIcon from './CollectibleIcon.vue';
+import GarageSemanticIcon from './GarageSemanticIcon.vue';
+import { GARAGE_ICONS } from './garage-icon-map.ts';
 import { computed, inject, nextTick, ref, watch } from 'vue';
 import GarageArtworkImage from './GarageArtworkImage.vue';
 import GarageBadgeShowcase from './GarageBadgeShowcase.vue';
@@ -55,6 +57,7 @@ function jumpToCategory(category: SkinCategory, event: Event): void {
   const link = event.currentTarget as HTMLButtonElement;
   const heading = link.ownerDocument.getElementById(`garage-vfx-heading-${category}`);
   const catalog = link.closest<HTMLElement>('.garage-catalog-scroll');
+  garageEffectFocus.value = category;
   if (!catalog || !heading || !catalog.contains(heading)) return;
   const top = catalog.scrollTop + heading.getBoundingClientRect().top - catalog.getBoundingClientRect().top - 7;
   catalog.scrollTop = top;
@@ -94,8 +97,10 @@ const statusText = (id: SkinId, locale: string) => {
     <nav class="garage-vfx-index" aria-labelledby="garage-vfx-index-label">
       <span id="garage-vfx-index-label">{{ locale === 'zh-TW' ? '跳至特效分類' : 'Jump to effect category' }}</span>
       <button v-for="category in displayCategories" :key="category" type="button"
-        :aria-controls="'garage-vfx-heading-' + category" @click="jumpToCategory(category, $event)">
-        {{ categoryNames[category][locale === 'zh-TW' ? 'zh-TW' : 'en'] }}
+        :aria-controls="'garage-vfx-heading-' + category" :aria-current="garageEffectFocus === category ? 'true' : undefined"
+        @click="jumpToCategory(category, $event)">
+        <GarageSemanticIcon :icon="GARAGE_ICONS[`shop:${category}`]" />
+        <span>{{ categoryNames[category][locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</span>
       </button>
     </nav>
     <section v-show="garageStudioView.effectsVisible" id="garage-vfx-live-loadout" class="garage-vfx-live-loadout" :aria-label="locale === 'zh-TW' ? '目前外觀特效' : 'Current VFX appearance'">
@@ -124,7 +129,7 @@ const statusText = (id: SkinId, locale: string) => {
       </ul>
     </section>
     <div v-for="category in displayCategories" :key="category" class="garage-vfx-category" :data-vfx-category="category">
-      <h4 :id="`garage-vfx-heading-${category}`" tabindex="-1">{{ categoryNames[category][locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</h4>
+      <h4 :id="`garage-vfx-heading-${category}`" tabindex="-1"><GarageSemanticIcon :icon="GARAGE_ICONS[`shop:${category}`]" />{{ categoryNames[category][locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</h4>
       <GaragePreviewTier v-if="category === 'thruster'" :locale="locale" />
       <div v-if="category === 'drift-trail' && showingDrift && garageStudioView.effectsVisible" :ref="el => driftPreview = el as HTMLElement | undefined">
         <GarageDriftPreview :key="garageStudioView.car" :skin="activeDrift.id" :locale="locale"
@@ -168,19 +173,22 @@ const statusText = (id: SkinId, locale: string) => {
 <style scoped>
 .garage-vfx-catalog { border-top: 1px solid #35536a; margin-top: 14px; padding-top: 10px; }
 .garage-vfx-catalog h3 { margin: 0 0 6px; font-size: 15px; }
-/* A compact chip row: categories wrap by their own width instead of a tall two-column block. */
+/* Concept board: one row of category tiles, each with the Trial Shop's own category icon. */
 .garage-vfx-index {
-  display: flex; flex-wrap: wrap; align-items: stretch; gap: 5px; margin: 8px 0 12px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr)); align-items: stretch; gap: 5px; margin: 8px 0 12px;
   color: #d4e5f2; font-size: 12px; font-weight: 750;
 }
-.garage-vfx-index > span { flex: 1 0 100%; }
+.garage-vfx-index > span { grid-column: 1 / -1; }
 .garage-vfx-index button {
   box-sizing: border-box; flex: 1 1 auto; min-inline-size: 0; min-block-size: 44px;
   border: 1px solid #65829b; border-radius: 3px 10px;
   padding: 5px 10px; font: inherit; color-scheme: dark; color: #ecf8ff;
   background: linear-gradient(155deg, #2e4254, #101e2f);
 }
-.garage-vfx-index button { min-inline-size: 44px; cursor: pointer; overflow-wrap: anywhere; }
+.garage-vfx-index button { min-inline-size: 44px; cursor: pointer; overflow-wrap: anywhere;
+  display: flex; align-items: center; justify-content: center; gap: 6px; }
+.garage-vfx-index button[aria-current="true"] { border-color: var(--garage-select-edge); background: var(--garage-select-face);
+  box-shadow: var(--garage-select-rail), var(--garage-select-glow); }
 .garage-vfx-index button:focus-visible, .garage-vfx-category > h4:focus-visible {
   outline: 2px solid var(--motorsport-focus, #a4e6ff); outline-offset: 2px;
 }

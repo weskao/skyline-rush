@@ -62,3 +62,17 @@ test('Trial Collection follows the concept: one chip row of filters and items as
   assert.match(style, /\.collection-item > \.collection-equipped \{ grid-area: equipped;/);
   assert.doesNotMatch(style, /\.collection-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/, 'no two-card grid on narrow phones');
 });
+
+test('Effects category tiles carry the shared category icon and light up the category in focus', () => {
+  const vue = readFileSync(new URL('../src/GarageSkinCatalog.vue', import.meta.url), 'utf8');
+  const nav = vue.slice(vue.indexOf('<nav class="garage-vfx-index"'), vue.indexOf('</nav>'));
+  assert.match(nav, /:aria-current="garageEffectFocus === category \? 'true' : undefined"/);
+  assert.match(nav, /<GarageSemanticIcon :icon="GARAGE_ICONS\[`shop:\$\{category\}`\]" \/>/, 'same icon as the Trial Shop category');
+  assert.match(vue, /<h4 [^>]*tabindex="-1"><GarageSemanticIcon :icon="GARAGE_ICONS\[`shop:\$\{category\}`\]" \/>/);
+  const jump = vue.slice(vue.indexOf('function jumpToCategory'), vue.indexOf('const isPreviewActive'));
+  assert.match(jump, /garageEffectFocus\.value = category;/, 'a jump aims the studio at that effect like a card preview does');
+  const style = vue.slice(vue.indexOf('<style scoped>'));
+  assert.match(style, /\.garage-vfx-index \{[^}]*display: grid;[^}]*grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, 92px\), 1fr\)\);/);
+  assert.match(style, /\.garage-vfx-index > span \{ grid-column: 1 \/ -1; \}/);
+  assert.match(style, /\.garage-vfx-index button\[aria-current="true"\] \{[^}]*border-color: var\(--garage-select-edge\);[^}]*background: var\(--garage-select-face\);/);
+});
