@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { garageAnimationStarts } from './garage-animation-start-queue.ts';
 
 const props = withDefaults(defineProps<{
   src: string; alt: string; size: number; height?: number; imageId?: string; fallbackSrc?: string;
@@ -10,12 +11,15 @@ const usingFallback = ref(false);
 const failed = ref(false);
 const animationFailed = ref(false);
 const visible = ref(false);
+// Set by the shared start queue once the card has stayed visible, so a tab cycle or a fast scroll does not
+// swap every card to its GIF in the same frame.
+const animationReady = ref(false);
 const reducedMotion = ref(false);
 const vfxAllowed = ref(true);
 const image = ref<HTMLImageElement | null>(null);
 const displaySrc = computed(() => {
   if (usingFallback.value) return props.fallbackSrc;
-  if (props.animatedSrc && visible.value && !reducedMotion.value && vfxAllowed.value && !animationFailed.value) {
+  if (props.animatedSrc && animationReady.value && !reducedMotion.value && vfxAllowed.value && !animationFailed.value) {
     return props.animatedSrc;
   }
   return props.src;
@@ -60,11 +64,23 @@ watch([() => !!props.animatedSrc, image], ([animated, target], _, onCleanup) => 
   }
   onCleanup(() => {
     observer?.disconnect();
+    withdrawAnimation();
     vfxObserver.disconnect();
     media.removeEventListener('change', onMotionChange);
     visible.value = false;
   });
 }, { flush: 'post' });
+// Visibility asks the queue for a turn; leaving the screen withdraws the request and stops the GIF.
+let withdrawStart: (() => void) | undefined;
+function withdrawAnimation(): void {
+  withdrawStart?.();
+  withdrawStart = undefined;
+  animationReady.value = false;
+}
+watch(visible, isVisible => {
+  withdrawAnimation();
+  if (isVisible) withdrawStart = garageAnimationStarts.request(() => { animationReady.value = true; });
+});
 </script>
 <template>
   <img v-if="!failed" ref="image" class="artwork-img" :src="displaySrc"
