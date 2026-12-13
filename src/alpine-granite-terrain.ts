@@ -25,7 +25,7 @@ const DRAIN = [[16.36,.02,1.31],[16.51,.40,.92],[16.68,.15,.54],
 
 // Snow collects high and in the folds; the shoulder stays visually separate.
 const RINGS = [0,.14,.38,.65];
-const fillMountainColors = (start: number, end: number, side: number, vertices: readonly number[], showDescentRock: boolean) => {
+const fillMountainColors = (start: number, end: number, side: number, vertices: readonly number[], detailed: boolean) => {
   const rows = vertices.length / 12;
   const colors: number[] = [];
   for (let row=0;row<rows;row++) {
@@ -42,7 +42,16 @@ const fillMountainColors = (start: number, end: number, side: number, vertices: 
         :THREE.MathUtils.smoothstep(drift,.27,.78)*THREE.MathUtils.smoothstep(rise,7,30);
       const shading=.99+.12*broad+.085*narrow;
       let r=1.18+snow*4.65, g=1.12+snow*4.0, b=1.32+snow*5.6;
-      if(showDescentRock && side<0 && (ring===1 || ring===2) && s>8430 && s<9060){
+      if(detailed && side<0 && (ring===1 || ring===2) && s>6305 && s<7040){
+        // Snow hangs in the left chute folds, not on the shoulder or the skyline.
+        const shore=THREE.MathUtils.smoothstep(Math.min(s-6305,7040-s),0,72);
+        const crease=THREE.MathUtils.smoothstep(.47+.27*broad+.19*narrow,.12,.83);
+        const deposit=shore*THREE.MathUtils.smoothstep(rise,4,17)*crease*(ring===1?.29:.60);
+        r=THREE.MathUtils.lerp(r,8.55,deposit);
+        g=THREE.MathUtils.lerp(g,8.65,deposit);
+        b=THREE.MathUtils.lerp(b,10.05,deposit);
+      }
+      if(detailed && side<0 && (ring===1 || ring===2) && s>8430 && s<9060){
         // Lower slate bands on the sheltered cut; leave the shoulder and high drifts intact.
         const taper=THREE.MathUtils.smoothstep(Math.min(s-8430,9060-s),0,72);
         const vein=Math.sin(s*.037+ring*.81+.44*Math.sin(s*.015));
