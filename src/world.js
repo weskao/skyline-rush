@@ -70,7 +70,7 @@ import { createRoadRecoveryView, poseRoadRecovery, frameRoadRecovery } from './r
 import { poseFor, smoothDriftYaw, squatPitch, rearAxleLift, renderTraffic } from './vehicle-render-motion.js';
 import { tokyoDriverFrame } from './tokyo-shortcuts.ts';
 import { trackPoint as finitePoint, trackFrame as finiteFrame, trackLocalPosition as finitePosition, lookAheadDistance, trackRunoutFrame } from './track-paths.ts'; import { roadLift, roadLookAhead } from './road-look-ahead.ts';
-import { HERO_PREVIEWS,SHOWCASE_BACKS,previewDistance,previewPlayer,previewRival,showcaseCameraPose } from './track-preview.ts';
+import { HERO_PREVIEWS,SHOWCASE_BACKS,previewDistance,previewRival,previewTrackPlayer,showcaseCameraPose } from './track-preview.ts';
 import { createHomeShowcaseCamera } from './home-showcase-camera.ts'; import { createHomeFraming } from './home-framing.ts';
 import { sectionSignKey } from './section-signs.ts';
 import { createWorldTourScene, usesUnifiedCoastalSea } from './world-tour-scene.js';
@@ -227,7 +227,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   function frameShowcaseCar(distance, fov, view) {
     const tightPortrait = view === 'hero' && camera.aspect < .8;
     const key=[trackId,view,visual.airflow,visual.quality,camera.aspect.toFixed(3),garageHomePreview,fov,
-      tightPortrait ? canvas.dataset.garageModelInstances : '', Math.round(player.userData.wheels[0].rotation.z*4)].join(':'); // Hovering wheels change the silhouette.
+      tightPortrait ? garageModel.instanceKey(homeModelHost) : '', Math.round(player.userData.wheels[0].rotation.z*4)].join(':'); // Hovering wheels change the silhouette.
     if(view!=='drive') framingAxis.copy(desiredCamera).sub(player.position).setY(0).normalize();
     if(key!==framingKey) {
       framingKey=key;
@@ -417,7 +417,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         if (modelBlocksScene && !opening) return frames.wait(snapshot);
         renderPass.scene = upcomingStage.scene; const stageArrival = opening?.venue === 'home' && !motionPreference.matches && !visual.comfortable && visual.enabled;
         upcomingStage.update(camera, idleTime, visual, motionPreference.matches || visual.comfortable, heroPose, homeFov, stageArrival);
-        homeFraming.fitStage(homeFit, snapshot, upcomingStage.activeTrack ?? '', foldable && foldScenePane(foldable) || undefined, projectedCarBounds, upcomingStage.modelHost);
+        homeFraming.fitStage(homeFit, snapshot, upcomingStage.activeTrack ?? '', foldable && foldScenePane(foldable) || undefined, projectedCarBounds, upcomingStage.modelHost, garageModel.instanceKey(upcomingStage.modelHost));
         lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0;
         configureBloom(bloom, visual.quality, UPCOMING_HOME_BLOOM, UPCOMING_BLOOM_THRESHOLD); if (garageHomePreview && !snapshot && !modelPending && upcomingStage.modelHost) garagePaintWarmup.prepare(upcomingStage.scene, upcomingStage.modelHost.car, composer.readBuffer, upcomingStage.activeTrack ?? 'showcase');
         return drawFrame(race, dt, snapshot, upcomingStage.activeTrack ?? race.trackId, opening ? { ...opening, actor: upcomingStage.modelHost?.car, onArrival: stageArrival ? cue => { upcomingStage.drawArrival(race, cue, dt, visual, false); return undefined; } : undefined } : undefined);
@@ -563,12 +563,9 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       drawRamps(launchRamps, preview ? null : race.ramps, distance, at, curvedClassic ? roadHeading : undefined);
 
       if (preview) {
-        // The automatic Coast introduction presents the car on the pavement.
-        // Explicit views and race posing are unchanged; GARAGE poses still
-        // take priority in previewPlayer.
-        const groundedShowcase = visual.enabled && visual.airflow || !!heroPose;
         const curated=!!HERO_PREVIEWS[trackId];
-        updateCar(player, opening?.road ? car : { ...previewPlayer(trackId,car,idleTime,reducedMotion,groundedShowcase,garagePose), distance },
+        updateCar(player, opening?.road ? car : previewTrackPlayer(trackId,car,idleTime,reducedMotion,garagePose,
+          { distance, grounded: visual.enabled && visual.airflow || !!heroPose, arrival: opening?.venue === 'home' }),
           distance,center,time,dt,true);
         rivals.forEach((mesh,i) => {
           mesh.visible = i < 3; if (!mesh.visible) return; // Preserve Wave 1 showcase.
@@ -732,7 +729,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const floor = rumbleFloor(camera.position.distanceTo(player.position), camera.fov, canvas.height); // one rendered row at the car
       camera.position.add(rigRumble(view, visualCar.speed, sprintFrame.fov, shakeSetting, time, rumble, floor, dt).add(rigJolt(view, impact, landing, shakeSetting, time, jolt)).applyQuaternion(camera.quaternion)); // translations: the view never turns
       const targetFov = preview ? homeFov : chaseFov - (reducedMotion ? 0 : impact * 4);
-      homeFraming.project(targetFov, preview && snap ? 1 : smoothing, race.phase === 'paused' ? photoView?.fov : undefined, desiredCamera, lookTarget, trackId, canvas.dataset.garageModelInstances, Math.round(player.userData.wheels[0].rotation.z*4), foldable && foldScenePane(foldable) || undefined, projectedCarBounds, snapshot ? homeFit : undefined);
+      homeFraming.project(targetFov, preview && snap ? 1 : smoothing, race.phase === 'paused' ? photoView?.fov : undefined, desiredCamera, lookTarget, trackId, garageModel.instanceKey(homeModelHost), Math.round(player.userData.wheels[0].rotation.z*4), foldable && foldScenePane(foldable) || undefined, projectedCarBounds, snapshot ? homeFit : undefined);
       lens.uniforms.boost.value = reducedMotion || !visual.enabled ? 0 : sprintFrame.blur * visual.motionBlur;
       lens.uniforms.impact.value = reducedMotion ? 0 : impact;
       projectedNozzle.copy(feedback.nozzle).project(camera);

@@ -214,6 +214,7 @@ export function createGarageModel({ id, cache, compile, dataset, rims }: GarageM
     warmAgain(): Promise<unknown> {
       return Promise.all([...dressed].map(async ([host, { instance }]) => { await compile(instance, host.scene); warmups++; report(); }));
     },
+    instanceKey: (host: GarageModelHost): string | undefined => dressed.get(host)?.instance.uuid,
     release,
     dispose: close,
   };
@@ -285,6 +286,7 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
       return model.sync(inGarage || everywhere, quality, shown, inGarage || opening ? 'garage' : held ? 'race' : 'drive',
         held || phase === 'paused' || phase === 'finished');
     },
+    instanceKey: (host: GarageModelHost): string | undefined => model?.instanceKey(host),
     release(host: GarageModelHost): void { model?.release(host); rims.release(host); },
     dispose() {
       canvas.removeEventListener('webglcontextrestored', restored);
