@@ -19,6 +19,8 @@ export const GARAGE_STATE_COLORS = {
   neutral: { ink: '#c9dae8', edge: '#7e98ad', face: '#142431' },
   trial: { ink: '#efdfff', edge: '#a88be0', face: '#241f3d' },
   owned: { ink: '#9bffe9', edge: '#3fd9b4', face: '#0e3b37' },
+  /** Filled, so in use / equipped never reads like merely owned. */
+  equipped: { ink: '#032a24', edge: '#7dffe6', face: '#1fcfae' },
 } as const;
 
 export type GarageStateTone = keyof typeof GARAGE_STATE_COLORS;

@@ -282,7 +282,7 @@ const statusText = (id: SkinId, locale: string) => {
   color: #b7cbd8; cursor: not-allowed; box-shadow: none; opacity: 1;
 }
 .garage-vfx-actions .garage-skin-action:focus-visible { outline: 3px solid #74ebff; outline-offset: 2px; }
-.garage-skin-card[data-state="equipped"] .garage-skin-status { color: #70f3d6; border-color: #37bca286; }
+.garage-skin-card[data-state="equipped"] .garage-skin-status { color: var(--garage-state-equipped-ink); border-color: var(--garage-state-equipped-edge); background: var(--garage-state-equipped-fill); }
 /* Same reserved row height as the action, without its button plate or interactive affordance. */
 .garage-skin-equipped {
   box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%;

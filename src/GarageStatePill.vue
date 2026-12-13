@@ -34,5 +34,12 @@ const tone = computed(() => GARAGE_STATE_TONE[props.state]);
   --pill-edge: var(--garage-state-owned-edge);
   --pill-face: var(--garage-state-owned-face);
 }
+.garage-state-pill[data-garage-tone="equipped"] {
+  --pill-ink: var(--garage-state-equipped-ink);
+  --pill-edge: var(--garage-state-equipped-edge);
+  background: var(--garage-state-equipped-fill);
+}
 .garage-state-pill[data-garage-state] .collectible-icon { inline-size: 16px; block-size: 16px; flex-basis: 16px; filter: none; }
 </style>
+
+<style src="./garage-design-tokens.css"></style>

@@ -26,7 +26,7 @@
   border: 1px solid #51bfe6; box-shadow: inset 0 0 8px #39e4ff10;
 }
 #garage-screen .paint-options button[data-state="equipped"] .garage-paint-badge {
-  color: #65ffe3; background: #023f38bb; border-color: #15d5a9;
+  color: var(--garage-state-equipped-ink); background: var(--garage-state-equipped-fill); border-color: var(--garage-state-equipped-edge);
 }
 #garage-screen .paint-options button[data-state="equipped"]::before {
   content: "✓"; position: absolute; z-index: 4; left: 4px; top: 4px;
@@ -40,8 +40,8 @@
   color: #ffdb9e; border-color: #d6ae71; background: #3a251d72;
 }
 #garage-screen .paint-options button[aria-pressed="true"] {
-  outline: 1px solid #75efff; border-color: #1af4ff;
-  box-shadow: 0 0 0 2px #02c9e755, 0 0 19px #06d3f680, inset 0 1px #b3ffffa0;
+  outline: 1px solid var(--garage-select-edge); border-color: var(--garage-select-edge);
+  box-shadow: 0 0 0 2px #6de6f440, 0 0 12px #6de6f44d, inset 0 1px #b3ffffa0;
 }
 #garage-screen .paint-options button:focus-visible { outline: 3px solid #dbffff; outline-offset: 2px; }
 @media (max-width: 650px) and (orientation: portrait) {

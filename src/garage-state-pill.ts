@@ -19,7 +19,7 @@ export const GARAGE_STATE_TONE: Record<GarageItemState, GarageStateTone> = {
   trial: 'trial',
   'demo-unlocked': 'owned',
   locked: 'neutral',
-  equipped: 'owned',
+  equipped: 'equipped',
 };
 
 export const garageStateLabel = (state: GarageItemState, locale: string): string =>

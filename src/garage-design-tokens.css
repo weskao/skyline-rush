@@ -20,4 +20,8 @@
   --garage-state-owned-ink: #9bffe9;
   --garage-state-owned-edge: #3fd9b4;
   --garage-state-owned-face: #0e3b37;
+  --garage-state-equipped-ink: #032a24;
+  --garage-state-equipped-edge: #7dffe6;
+  --garage-state-equipped-face: #1fcfae;
+  --garage-state-equipped-fill: linear-gradient(180deg, #5ff5d6, #1fcfae);
 }

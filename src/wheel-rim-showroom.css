@@ -101,7 +101,8 @@
   padding: 1px 5px; max-width: 100%; border: 1px solid #496477; border-radius: 8px 2px;
   color: #b9d1e4; font-size: 10px; line-height: 1.2;
 }
-[data-rim-panel="store"] .rim-card-state[data-state="equipped"] { color: #abf0d6; border-color: #488775; }
+[data-rim-panel="store"] .rim-card-state[data-state="equipped"] { color: var(--garage-state-equipped-ink); border-color: var(--garage-state-equipped-edge); background: var(--garage-state-equipped-fill); }
+[data-rim-panel="store"] .rim-card-state[data-state="owned"] { color: var(--garage-state-owned-ink); border-color: var(--garage-state-owned-edge); background: var(--garage-state-owned-face); }
 
 [data-rim-panel="store"] .rim-finish {
   border-radius: 3px 9px 3px 9px; padding: 7px 10px;
