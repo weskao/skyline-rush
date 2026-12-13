@@ -117,21 +117,23 @@ if (atlasRoadIceOrigin.y > .5) {
     * (1.-smoothstep(ends-1.5,ends,vec2(station)));
   atlasBlackIce = max(glazeSpan.x,glazeSpan.y);
   atlasLakeIceGlare = glazeSpan.x;
-  float glazeGrain = sin(station*.043 + atlasUV.x*13.)*.12 + atlasCoarse*.1;
-  float frostRim = smoothstep(.74,.99,abs(atlasUV.x*2.-1.)+glazeGrain);
-  // Thin, interrupted traces follow the ribbon rather than repeating every UV tile.
-  float iceScratchSeed = atlasGrain(vec2(floor(iceScratchCell),3.));
-  float iceScratchLength = sin(station*.37+iceScratchSeed*6.283)
-    + .47*sin(station*.11+iceScratchSeed*23.);
-  float iceScratchDrift = .07*sin(station*.16+iceScratchSeed*8.);
-  float iceScratchCross = abs(fract(iceScratchCell)-(.27+.46*iceScratchSeed+iceScratchDrift));
-  atlasIceScratch = atlasBlackIce * (1.-frostRim)
-    * (1.-smoothstep(.018,.095+iceScratchAA,iceScratchCross))
-    * (1.-smoothstep(.15,.55,iceScratchAA))
-    * smoothstep(-.15,.87,iceScratchLength) * smoothstep(.13,.78,iceScratchSeed);
-  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.014,.025,.036),atlasBlackIce*(.64+glazeGrain));
-  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.17,.255,.32),atlasIceScratch*.28);
-  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.43,.62,.71),atlasBlackIce*frostRim*.36);
+  if (atlasBlackIce > 0.) {
+    float glazeGrain = sin(station*.043 + atlasUV.x*13.)*.12 + atlasCoarse*.1;
+    float frostRim = smoothstep(.74,.99,abs(atlasUV.x*2.-1.)+glazeGrain);
+    // Thin, interrupted traces follow the ribbon rather than repeating every UV tile.
+    float iceScratchSeed = atlasGrain(vec2(floor(iceScratchCell),3.));
+    float iceScratchLength = sin(station*.37+iceScratchSeed*6.283)
+      + .47*sin(station*.11+iceScratchSeed*23.);
+    float iceScratchDrift = .07*sin(station*.16+iceScratchSeed*8.);
+    float iceScratchCross = abs(fract(iceScratchCell)-(.27+.46*iceScratchSeed+iceScratchDrift));
+    atlasIceScratch = atlasBlackIce * (1.-frostRim)
+      * (1.-smoothstep(.018,.095+iceScratchAA,iceScratchCross))
+      * (1.-smoothstep(.15,.55,iceScratchAA))
+      * smoothstep(-.15,.87,iceScratchLength) * smoothstep(.13,.78,iceScratchSeed);
+    diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.014,.025,.036),atlasBlackIce*(.64+glazeGrain));
+    diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.17,.255,.32),atlasIceScratch*.28);
+    diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.43,.62,.71),atlasBlackIce*frostRim*.36);
+  }
   // Existing reflector posts alternate sides every bay. Keep short ice glints off the center lanes.
   float atlasReflectorBay = floor(station / ${CLASSIC_BEACON_SPACING_M.toFixed(1)} + .5);
   float reflectorSide = 2.*mod(atlasReflectorBay, 2.)-1.;
@@ -146,13 +148,15 @@ if (atlasRoadIceOrigin.y > .5) {
   float auroraBendSpan=smoothstep(2980.,3120.,station)*(1.-smoothstep(3610.,3840.,station));
   float auroraBendWick = atlasUV.x*76. + 1.3*sin(station*.057+atlasUV.x*11.);
   float auroraBendFade = 1.-smoothstep(.45,1.7,fwidth(auroraBendWick));
-  float auroraBendStreak=.5+.5*sin(auroraBendWick);
-  float auroraBendDrainage = .52+.24*sin(station*.051+atlasUV.x*18.)
-    +.20*sin(station*.019-atlasUV.x*31.);
-  float auroraBendCrown = 1.-.40*smoothstep(.77,.991,abs(atlasUV.x*2.-1.));
-  auroraBendWet=auroraBendSpan*(1.-atlasBlackIce)*auroraBendCrown
-    *(.38+.30*auroraBendDrainage+.30*auroraBendStreak*auroraBendFade);
-  diffuseColor.rgb *= mix(vec3(1.),vec3(.60,.69,.76),auroraBendWet);
+  if (auroraBendSpan > 0.) {
+    float auroraBendStreak=.5+.5*sin(auroraBendWick);
+    float auroraBendDrainage = .52+.24*sin(station*.051+atlasUV.x*18.)
+      +.20*sin(station*.019-atlasUV.x*31.);
+    float auroraBendCrown = 1.-.40*smoothstep(.77,.991,abs(atlasUV.x*2.-1.));
+    auroraBendWet=auroraBendSpan*(1.-atlasBlackIce)*auroraBendCrown
+      *(.38+.30*auroraBendDrainage+.30*auroraBendStreak*auroraBendFade);
+    diffuseColor.rgb *= mix(vec3(1.),vec3(.60,.69,.76),auroraBendWet);
+  }
   const float auroraGalleryFrom=${AURORA_GALLERY_BAYS.from.toFixed(1)};
   const float auroraGalleryTo=${AURORA_GALLERY_BAYS.to.toFixed(1)};
   const float auroraGallerySpacing=${AURORA_GALLERY_BAYS.spacing.toFixed(1)};
