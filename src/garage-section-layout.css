@@ -541,3 +541,14 @@ body[data-fold-axis="horizontal"] #garage-screen .garage-layout[data-demo-catalo
     min-height: 48px;
   }
 }
+
+/* A selected category uses a stationary edge marker as well as colour; reduced motion
+   keeps the selected surface and focus ring without translating cards under the pointer. */
+@media (prefers-reduced-motion: reduce) {
+  #garage-screen .garage-collection :is(.paint-options button, .garage-vfx-category .garage-skin-card, .controls-reset, .garage-restore) { transition: none; transform: none; }
+  #garage-screen .garage-collection :is(.paint-options button, .controls-reset:not(:disabled), .garage-restore):is(:hover, :active) { transform: none; }
+}
+
+@media (forced-colors: active) {
+  #garage-screen :is(.garage-section-nav, .garage-layout[data-demo-store] .garage-section-nav) button[aria-pressed="true"] { border-color: Highlight; color: Highlight; }
+}
