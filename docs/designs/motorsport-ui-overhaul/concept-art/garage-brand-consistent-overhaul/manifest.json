@@ -1,7 +1,7 @@
 {
   "expectedBaseline": 67,
   "packagedBaseline": 67,
-  "packagedSupplement": 22,
+  "packagedSupplement": 46,
   "independentOwnerVisualReview": "independent concept inspection completed; changes required; final owner approval pending",
   "runtimeImplementation": "not-started",
   "assessment": {
@@ -4402,6 +4402,1161 @@
       },
       "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/foldable-horizontal-hinge/collection.png",
       "rawImageGenMasterSha256": "298a84b932c37a57cba8636b31372bed37479d9875cbabe1f78d2706a8a693cb"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/store-purchase-confirmation.webp",
+      "title": "確認兌換",
+      "format": "WebP",
+      "dimensionsPx": [
+        1674,
+        942
+      ],
+      "displayCssPx": [
+        558,
+        314
+      ],
+      "representedViewportCssPx": null,
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/garage-vfx-skins/raster/thruster-ion@3x.webp",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/collectible-ui/gift@3x.webp",
+        "public/feature-assets/collectible-ui/close@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/store-purchase-confirmation.png",
+      "masterSha256": "d5f1dfb76dfe6cb3d8222498e1fd8bb1556f93f80352e455fba9bdbcbd414cc4",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "7f673c81da2b98a9408d615f31bece7dd7f69a5f520b988ed6984a4d49e9fbf1",
+      "reviewStatus": "原生設計圖檢視完成；待正式設計與遊戲內驗收",
+      "knownDiscrepancies": [
+        "Supplemental reference, not a runtime feature claim."
+      ],
+      "layout": "與實際遊戲邏輯核對的獨立狀態圖",
+      "interaction": "A design reference, not a captured runtime screen. The verified runtime currency, supported state and original localized labels/icons are composed on an independent ImageGen frame.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/store-purchase-confirmation.png",
+      "rawImageGenMasterSha256": "63cdd00b10e881b6e637316bb4cd2d0cf9b366414808551244297dde79840ea3",
+      "rawImageGenDimensionsPx": [
+        1672,
+        941
+      ],
+      "mattePaddingPx": [
+        2,
+        1
+      ],
+      "runtimeFixture": "actual guest economy & UI: ready"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/store-insufficient-funds.webp",
+      "title": "試玩餘額不足",
+      "format": "WebP",
+      "dimensionsPx": [
+        1674,
+        942
+      ],
+      "displayCssPx": [
+        558,
+        314
+      ],
+      "representedViewportCssPx": null,
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/garage-vfx-skins/raster/thruster-ion@3x.webp",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/collectible-ui/locked@3x.webp",
+        "public/feature-assets/collectible-ui/inspect@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/store-insufficient-funds.png",
+      "masterSha256": "132dc3eac168755fef869ed3e5c759e6e33377f0cd58e084e407818099b01dd9",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "e2b37c00c6592ff728da39d39e8553a65cfad8d17227cd9b0c3b01482dd2a06d",
+      "reviewStatus": "原生設計圖檢視完成；待正式設計與遊戲內驗收",
+      "knownDiscrepancies": [
+        "Supplemental reference, not a runtime feature claim."
+      ],
+      "layout": "與實際遊戲邏輯核對的獨立狀態圖",
+      "interaction": "A design reference, not a captured runtime screen. The verified runtime currency, supported state and original localized labels/icons are composed on an independent ImageGen frame.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/store-insufficient-funds.png",
+      "rawImageGenMasterSha256": "8dc1d3e0c9040939af92ff67f1534880b91c6b7a1a97e1d1b1c423895c56fc7a",
+      "rawImageGenDimensionsPx": [
+        1672,
+        941
+      ],
+      "mattePaddingPx": [
+        2,
+        1
+      ],
+      "runtimeFixture": "actual guest economy & UI: fresh"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/store-purchase-success.webp",
+      "title": "兌換成功",
+      "format": "WebP",
+      "dimensionsPx": [
+        1674,
+        942
+      ],
+      "displayCssPx": [
+        558,
+        314
+      ],
+      "representedViewportCssPx": null,
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/garage-vfx-skins/raster/thruster-ion@3x.webp",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/store-purchase-success.png",
+      "masterSha256": "94343b4c723b3a7f71f534379ca19a75d1c514e0b6749b9e3682719c3bad9161",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "70de00e25648f2e58ab7225958a23f7fb6334b306d3c4fcf0ceee1c7709a1977",
+      "reviewStatus": "原生設計圖檢視完成；待正式設計與遊戲內驗收",
+      "knownDiscrepancies": [
+        "Supplemental reference, not a runtime feature claim."
+      ],
+      "layout": "與實際遊戲邏輯核對的獨立狀態圖",
+      "interaction": "A design reference, not a captured runtime screen. The verified runtime currency, supported state and original localized labels/icons are composed on an independent ImageGen frame.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/store-purchase-success.png",
+      "rawImageGenMasterSha256": "2e04eff16203589fdabd5ebe730d9e51207a8368de08014b66a758ca7046b68a",
+      "rawImageGenDimensionsPx": [
+        1672,
+        941
+      ],
+      "mattePaddingPx": [
+        2,
+        1
+      ],
+      "runtimeFixture": "actual guest economy & UI: owned"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/store-purchase-failure.webp",
+      "title": "兌換失敗",
+      "format": "WebP",
+      "dimensionsPx": [
+        1674,
+        942
+      ],
+      "displayCssPx": [
+        558,
+        314
+      ],
+      "representedViewportCssPx": null,
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/garage-vfx-skins/raster/thruster-ion@3x.webp",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/collectible-ui/gift@3x.webp",
+        "public/feature-assets/collectible-ui/close@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/store-purchase-failure.png",
+      "masterSha256": "217134e59cfa1cb7202a20946e37eb25f8fec323bbee27bc4e02db157589a6e6",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "a33a53f6a89d0be21c46e3855b4c14f7033c9aaf6a6d84951b8e92feb0fa6b4a",
+      "reviewStatus": "原生設計圖檢視完成；待正式設計與遊戲內驗收",
+      "knownDiscrepancies": [
+        "Supplemental reference, not a runtime feature claim."
+      ],
+      "layout": "與實際遊戲邏輯核對的獨立狀態圖",
+      "interaction": "Runtime supported unavailable response; keep quote and retry. Balance 40 is the prior ready scenario rather than a claimed debit.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/store-purchase-failure.png",
+      "rawImageGenMasterSha256": "f08208b17ce22f5e59b0fd50a5a59b03b8508a53ff99652acc7238de4f69bf1e",
+      "rawImageGenDimensionsPx": [
+        1672,
+        941
+      ],
+      "mattePaddingPx": [
+        2,
+        1
+      ],
+      "runtimeFixture": "actual guest economy & UI: ready"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/store-item-preview.webp",
+      "title": "商城商品預覽",
+      "format": "WebP",
+      "dimensionsPx": [
+        1674,
+        942
+      ],
+      "displayCssPx": [
+        558,
+        314
+      ],
+      "representedViewportCssPx": null,
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/garage-vfx-skins/raster/thruster-ion@3x.webp",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/collectible-ui/inspect@3x.webp",
+        "public/feature-assets/collectible-ui/gift@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/store-item-preview.png",
+      "masterSha256": "ee6b94bb43e8670d0ecbbcde0abb6417493da4dc57ceacc165e95daed5731f2d",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "39209cf4158f12a7e12f68f1d1a53550062541e284db4e65a393239f79ebaaca",
+      "reviewStatus": "原生設計圖檢視完成；待正式設計與遊戲內驗收",
+      "knownDiscrepancies": [
+        "Supplemental reference, not a runtime feature claim."
+      ],
+      "layout": "與實際遊戲邏輯核對的獨立狀態圖",
+      "interaction": "A design reference, not a captured runtime screen. The verified runtime currency, supported state and original localized labels/icons are composed on an independent ImageGen frame.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/store-item-preview.png",
+      "rawImageGenMasterSha256": "bfa00b5aff68b7b31198c9f3334dcfa452f955f2f1d1cf65eec9f7c6d55e64a4",
+      "rawImageGenDimensionsPx": [
+        1672,
+        941
+      ],
+      "mattePaddingPx": [
+        2,
+        1
+      ],
+      "runtimeFixture": "actual guest economy & UI: ready"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/store-item-owned.webp",
+      "title": "商城已有商品",
+      "format": "WebP",
+      "dimensionsPx": [
+        1674,
+        942
+      ],
+      "displayCssPx": [
+        558,
+        314
+      ],
+      "representedViewportCssPx": null,
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/garage-vfx-skins/raster/thruster-ion@3x.webp",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/store-item-owned.png",
+      "masterSha256": "0b5309277eccfdb177bfcbffe246b36f80255eac4004e3b49a7a47cb7750b22d",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "846958f7d17e68a85150e855307c335702b004cb07d6e79b929894499f174ac3",
+      "reviewStatus": "原生設計圖檢視完成；待正式設計與遊戲內驗收",
+      "knownDiscrepancies": [
+        "Supplemental reference, not a runtime feature claim."
+      ],
+      "layout": "與實際遊戲邏輯核對的獨立狀態圖",
+      "interaction": "A design reference, not a captured runtime screen. The verified runtime currency, supported state and original localized labels/icons are composed on an independent ImageGen frame.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/store-item-owned.png",
+      "rawImageGenMasterSha256": "f1f6cb3ac7dc8ddeb7d1db78e7023776a626bd2766debd5d064266a2dda118e9",
+      "rawImageGenDimensionsPx": [
+        1672,
+        941
+      ],
+      "mattePaddingPx": [
+        2,
+        1
+      ],
+      "runtimeFixture": "actual guest economy & UI: owned"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/store-item-equipped.webp",
+      "title": "輪框已裝備",
+      "format": "WebP",
+      "dimensionsPx": [
+        1674,
+        942
+      ],
+      "displayCssPx": [
+        558,
+        314
+      ],
+      "representedViewportCssPx": null,
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/wheel-rims/arc-3.webp",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/collectible-ui/check@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/store-item-equipped.png",
+      "masterSha256": "5c944ea70b1640690be7f7994435a26379a7c0443dd67b412ed39515ae42dbf5",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "70f0c6ae9332cb8db1260c10732057432f3cd8664cceb1d58b34b3f552c83a62",
+      "reviewStatus": "原生設計圖檢視完成；待正式設計與遊戲內驗收",
+      "knownDiscrepancies": [
+        "Supplemental reference, not a runtime feature claim."
+      ],
+      "layout": "與實際遊戲邏輯核對的獨立狀態圖",
+      "interaction": "Uses actual Wheel Rim Shop, where equipped state is supported; generic effect store shows 試玩取得, not an equipped badge.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/store-item-equipped.png",
+      "rawImageGenMasterSha256": "e6059ae23d3758d8f3bc11bac555dd6045bb514a00bd1c71fdeefe2e2d294796",
+      "rawImageGenDimensionsPx": [
+        1672,
+        941
+      ],
+      "mattePaddingPx": [
+        2,
+        1
+      ],
+      "runtimeFixture": "actual guest economy & UI: rim"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/collection-empty.webp",
+      "title": "收藏空清單",
+      "format": "WebP",
+      "dimensionsPx": [
+        1674,
+        942
+      ],
+      "displayCssPx": [
+        558,
+        314
+      ],
+      "representedViewportCssPx": null,
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/wave3-demo/raster/demo-collection-empty@3x.webp",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/collectible-ui/cart@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/collection-empty.png",
+      "masterSha256": "3f5608f363553f5ceb7b5ccaded74b20447711c4a1716d3f288065b75b967eb5",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "282649fbd84bdb53d6a89c3713ccf59d6bc417446d490fce99e96c2268769ed1",
+      "reviewStatus": "原生設計圖檢視完成；待正式設計與遊戲內驗收",
+      "knownDiscrepancies": [
+        "Supplemental reference, not a runtime feature claim."
+      ],
+      "layout": "與實際遊戲邏輯核對的獨立狀態圖",
+      "interaction": "A design reference, not a captured runtime screen. The verified runtime currency, supported state and original localized labels/icons are composed on an independent ImageGen frame.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/collection-empty.png",
+      "rawImageGenMasterSha256": "670ac72ba142094473f99689c5696bd9063b558a669143d7114bfb75cb9dd601",
+      "rawImageGenDimensionsPx": [
+        1672,
+        941
+      ],
+      "mattePaddingPx": [
+        2,
+        1
+      ],
+      "runtimeFixture": "actual guest economy & UI: fresh"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/collection-item-preview.webp",
+      "title": "收藏商品預覽",
+      "format": "WebP",
+      "dimensionsPx": [
+        1674,
+        942
+      ],
+      "displayCssPx": [
+        558,
+        314
+      ],
+      "representedViewportCssPx": null,
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/garage-vfx-skins/raster/thruster-ion@3x.webp",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/collectible-ui/tools@3x.webp",
+        "public/feature-assets/collectible-ui/close@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/collection-item-preview.png",
+      "masterSha256": "acd3c6ebf40f61e7afbcfe907b82ec2ee6cab9d422db98a8cb8316cb88f34c98",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "e41a13494a00953aebc6b735e9d2ba5cb7cf4872e0d39d79433f9b939f475b11",
+      "reviewStatus": "原生設計圖檢視完成；待正式設計與遊戲內驗收",
+      "knownDiscrepancies": [
+        "Supplemental reference, not a runtime feature claim."
+      ],
+      "layout": "與實際遊戲邏輯核對的獨立狀態圖",
+      "interaction": "A design reference, not a captured runtime screen. The verified runtime currency, supported state and original localized labels/icons are composed on an independent ImageGen frame.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/collection-item-preview.png",
+      "rawImageGenMasterSha256": "d414fba6dd647e3a2fca61d8184fab10e0aeb44245130eb9a5f271c4c575be62",
+      "rawImageGenDimensionsPx": [
+        1672,
+        941
+      ],
+      "mattePaddingPx": [
+        2,
+        1
+      ],
+      "runtimeFixture": "actual guest economy & UI: owned"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/collection-item-equipped.webp",
+      "title": "收藏商品已裝備",
+      "format": "WebP",
+      "dimensionsPx": [
+        1674,
+        942
+      ],
+      "displayCssPx": [
+        558,
+        314
+      ],
+      "representedViewportCssPx": null,
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/garage-vfx-skins/raster/thruster-ion@3x.webp",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/collectible-ui/check@3x.webp",
+        "public/feature-assets/collectible-ui/close@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/collection-item-equipped.png",
+      "masterSha256": "55228edaa317382fdd8a3efac0b7f28957627a85f3a33e2d60c811852cba88cd",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "305e006f5cfbc24eaf1c6844aae19a36a71878b578447d7ed2b517e147bb95eb",
+      "reviewStatus": "原生設計圖檢視完成；待正式設計與遊戲內驗收",
+      "knownDiscrepancies": [
+        "Supplemental reference, not a runtime feature claim."
+      ],
+      "layout": "與實際遊戲邏輯核對的獨立狀態圖",
+      "interaction": "A design reference, not a captured runtime screen. The verified runtime currency, supported state and original localized labels/icons are composed on an independent ImageGen frame.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/collection-item-equipped.png",
+      "rawImageGenMasterSha256": "2532ae609fceac3c2893c86b4a19a42014298d00d08ab82ea499d5fcd57d4eee",
+      "rawImageGenDimensionsPx": [
+        1672,
+        941
+      ],
+      "mattePaddingPx": [
+        2,
+        1
+      ],
+      "runtimeFixture": "actual guest economy & UI: equipped"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/navigation-states.webp",
+      "title": "共用導覽狀態",
+      "format": "WebP",
+      "dimensionsPx": [
+        1674,
+        942
+      ],
+      "displayCssPx": [
+        558,
+        314
+      ],
+      "representedViewportCssPx": null,
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/motorsport-icons/cars@3x.webp",
+        "public/feature-assets/motorsport-icons/paints@3x.webp",
+        "public/feature-assets/motorsport-icons/effects@3x.webp",
+        "public/feature-assets/motorsport-icons/missions@3x.webp",
+        "public/feature-assets/motorsport-icons/store@3x.webp",
+        "public/feature-assets/motorsport-icons/collection@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/navigation-states.png",
+      "masterSha256": "b450ebf890a656a2bae5d1bec6e56b26cd315311f819a9a9918255f920205383",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "629f79b8ba09835dca8a9b415aaced4dae4b2e86bbfb9bb8b36f09b6224b8abf",
+      "reviewStatus": "原生設計圖檢視完成；待正式設計與遊戲內驗收",
+      "knownDiscrepancies": [
+        "Supplemental reference, not a runtime feature claim."
+      ],
+      "layout": "與實際遊戲邏輯核對的獨立狀態圖",
+      "interaction": "State labels are an annotated design contract (not extra tabs); cyan active vs orange CTA and high-contrast focus remain independent. No new runtime artwork.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/navigation-states.png",
+      "rawImageGenMasterSha256": "15d20a29fe7b974a0d2570f5ba27596838f7987167be588c0ca7022310632f13",
+      "rawImageGenDimensionsPx": [
+        1672,
+        941
+      ],
+      "mattePaddingPx": [
+        2,
+        1
+      ],
+      "runtimeFixture": "concept presentation of existing supported controls and states"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/product-selection-states.webp",
+      "title": "商品選取與擁有狀態",
+      "format": "WebP",
+      "dimensionsPx": [
+        1674,
+        942
+      ],
+      "displayCssPx": [
+        558,
+        314
+      ],
+      "representedViewportCssPx": null,
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/collectible-ui/inspect@3x.webp",
+        "public/feature-assets/collectible-ui/inspect@3x.webp",
+        "public/feature-assets/collectible-ui/unlocked@3x.webp",
+        "public/feature-assets/collectible-ui/check@3x.webp",
+        "public/feature-assets/collectible-ui/locked@3x.webp",
+        "public/feature-assets/collectible-ui/pending@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/product-selection-states.png",
+      "masterSha256": "eb79c4adb8bc10ea5e8df10b1659e6034232c60af63944abf97d6ae8e6a27f3d",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "e950a1f0759264b4536d263e3ef8a3bc858d25b6c8294729dc3e2598113953c9",
+      "reviewStatus": "原生設計圖檢視完成；待正式設計與遊戲內驗收",
+      "knownDiscrepancies": [
+        "Supplemental reference, not a runtime feature claim."
+      ],
+      "layout": "與實際遊戲邏輯核對的獨立狀態圖",
+      "interaction": "State labels are an annotated design contract (not extra tabs); cyan active vs orange CTA and high-contrast focus remain independent. No new runtime artwork.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/product-selection-states.png",
+      "rawImageGenMasterSha256": "17586026d62a7f3ee1a61ac210e48964136cf14d229f0b50095c289b40d3cf78",
+      "rawImageGenDimensionsPx": [
+        1672,
+        941
+      ],
+      "mattePaddingPx": [
+        2,
+        1
+      ],
+      "runtimeFixture": "concept presentation of existing supported controls and states"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/button-states.webp",
+      "title": "按鈕狀態",
+      "format": "WebP",
+      "dimensionsPx": [
+        1674,
+        942
+      ],
+      "displayCssPx": [
+        558,
+        314
+      ],
+      "representedViewportCssPx": null,
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/collectible-ui/gift@3x.webp",
+        "public/feature-assets/collectible-ui/close@3x.webp",
+        "public/feature-assets/collectible-ui/inspect@3x.webp",
+        "public/feature-assets/collectible-ui/collection@3x.webp",
+        "public/feature-assets/collectible-ui/locked@3x.webp",
+        "public/feature-assets/collectible-ui/pending@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/button-states.png",
+      "masterSha256": "e24a770d7c7ca723b6312cd0b90398dd557431cc34df17f53398256333841045",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "40dd04486694eed041bd21bea2d7d1365b7124ea7c9717cd1cf499dec5867ca2",
+      "reviewStatus": "原生設計圖檢視完成；待正式設計與遊戲內驗收",
+      "knownDiscrepancies": [
+        "Supplemental reference, not a runtime feature claim."
+      ],
+      "layout": "與實際遊戲邏輯核對的獨立狀態圖",
+      "interaction": "State labels are an annotated design contract (not extra tabs); cyan active vs orange CTA and high-contrast focus remain independent. No new runtime artwork.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/button-states.png",
+      "rawImageGenMasterSha256": "be784a1bfa79f2d4ec3ac49f6921c467b3ea7e9f66e22f1040fb3850d97f5b47",
+      "rawImageGenDimensionsPx": [
+        1672,
+        941
+      ],
+      "mattePaddingPx": [
+        2,
+        1
+      ],
+      "runtimeFixture": "concept presentation of existing supported controls and states"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/keyboard-focus-states.webp",
+      "title": "鍵盤焦點",
+      "format": "WebP",
+      "dimensionsPx": [
+        1674,
+        942
+      ],
+      "displayCssPx": [
+        558,
+        314
+      ],
+      "representedViewportCssPx": null,
+      "tab": null,
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (exact model identifier not exposed); native raster plate + official raster/text composite",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/motorsport-icons/store@3x.webp",
+        "public/feature-assets/motorsport-icons/paints@3x.webp",
+        "public/feature-assets/collectible-ui/gift@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/keyboard-focus-states.png",
+      "masterSha256": "596dc068287f1e30c20372611aac06d61c313f6c4ee297eaf51cda2ab3f5d5d6",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "f35126adcced7589b8d5a29d35986c6ae3d5763f21966c5fde8b8c04f34f5975",
+      "reviewStatus": "原生設計圖檢視完成；待正式設計與遊戲內驗收",
+      "knownDiscrepancies": [
+        "Supplemental reference, not a runtime feature claim."
+      ],
+      "layout": "與實際遊戲邏輯核對的獨立狀態圖",
+      "interaction": "State labels are an annotated design contract (not extra tabs); cyan active vs orange CTA and high-contrast focus remain independent. No new runtime artwork.",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/keyboard-focus-states.png",
+      "rawImageGenMasterSha256": "72d20ef2e129ef7f13eb752c08e54edbc679704bbf1c9fbaa6192d70c8d36ba8",
+      "rawImageGenDimensionsPx": [
+        1672,
+        941
+      ],
+      "mattePaddingPx": [
+        2,
+        1
+      ],
+      "runtimeFixture": "concept presentation of existing supported controls and states"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/mission-claimable.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1536,
+        1024
+      ],
+      "displayCssPx": [
+        512,
+        341
+      ],
+      "representedViewportCssPx": null,
+      "title": "每日競速挑戰 · 可領取",
+      "tab": "missions",
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen native raster plus exact original wordmark and approved rewards artwork (image pixel canvas not resized).",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-coin@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/mission-claimable.png",
+      "masterSha256": "917c36aa2c5e63932b4274431018f625256952c9fb4ee2d5ea60bac443e4cf8f",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "2d3c5366ae1e5d71a730a63f7ba0aab9e71729c1015d11d5f9a454a5f9047187",
+      "reviewStatus": "Visual and content QA; owner acceptance pending",
+      "knownDiscrepancies": [
+        "Reference-only supplemental, not a runtime screen or device certification."
+      ],
+      "layout": "Independent interaction reference or approved-asset contact sheet",
+      "interaction": "Claimable at 1/1. Real local demo grant +10 points and +40 coins; existing approved currency art. Orange is claim action, cyan is state.",
+      "minimumPresentationDensity": 3.0,
+      "rawGeneratedMasterSha256": "8cb80d09f6215efd3dc27ffa6d48b0689165cb63f3ecc09d727885dd5ae11f3f",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/mission-claimable.png",
+      "rawImageGenMasterSha256": "8cb80d09f6215efd3dc27ffa6d48b0689165cb63f3ecc09d727885dd5ae11f3f"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/mission-claimed.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1536,
+        1024
+      ],
+      "displayCssPx": [
+        512,
+        341
+      ],
+      "representedViewportCssPx": null,
+      "title": "每日競速挑戰 · 已領取",
+      "tab": "missions",
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen native raster plus exact original wordmark and approved rewards artwork (image pixel canvas not resized).",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-coin@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/mission-claimed.png",
+      "masterSha256": "f5e6124d9b441ba7e15ac343f841546a4b0fc85f49c0bffb763d9319bb599f10",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "bf1b19c42d89b2ff76427f6576c6e44af519c65ae551f631524673316a82f979",
+      "reviewStatus": "Visual and content QA; owner acceptance pending",
+      "knownDiscrepancies": [
+        "Reference-only supplemental, not a runtime screen or device certification."
+      ],
+      "layout": "Independent interaction reference or approved-asset contact sheet",
+      "interaction": "A completed daily race is claimed at 1/1 with no second claim action. Exact demo-only reward.",
+      "minimumPresentationDensity": 3.0,
+      "rawGeneratedMasterSha256": "907282d1a558d2f6af673cbc2d903934ccc364b3a0920b3db37156a358fc9ad5",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/mission-claimed.png",
+      "rawImageGenMasterSha256": "907282d1a558d2f6af673cbc2d903934ccc364b3a0920b3db37156a358fc9ad5"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/mission-reward.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1536,
+        1024
+      ],
+      "displayCssPx": [
+        512,
+        341
+      ],
+      "representedViewportCssPx": null,
+      "title": "每日競速挑戰 · 試玩獎勵",
+      "tab": "missions",
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen native raster plus exact original wordmark and approved rewards artwork (image pixel canvas not resized).",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/wave3-demo/raster/demo-points@3x.webp",
+        "public/feature-assets/wave3-demo/raster/wallet-coin@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/mission-reward.png",
+      "masterSha256": "a9c23c28b0e34bb87f83a91c1dcadf385d9dd6d81d5ac0cdb88e1600b1153f92",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "91580b039ee68ccd428ce9516792ae150a67c423af4ee3bc1e29ce3ae7301a0a",
+      "reviewStatus": "Visual and content QA; owner acceptance pending",
+      "knownDiscrepancies": [
+        "Reference-only supplemental, not a runtime screen or device certification."
+      ],
+      "layout": "Independent interaction reference or approved-asset contact sheet",
+      "interaction": "Reference of the post-claim positive points/coin feedback only; does not prescribe a new modal.",
+      "minimumPresentationDensity": 3.0,
+      "rawGeneratedMasterSha256": "b5c7e61ecc42909dabd6f6d3e502f69193061b3463a63e2dd19dd7ce5d11faff",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/mission-reward.png",
+      "rawImageGenMasterSha256": "b5c7e61ecc42909dabd6f6d3e502f69193061b3463a63e2dd19dd7ce5d11faff"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/paint-material-contact-sheet.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        4020,
+        1482
+      ],
+      "displayCssPx": [
+        1340,
+        494
+      ],
+      "representedViewportCssPx": null,
+      "title": "八款原遊戲車漆材質",
+      "tab": "paints",
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "Direct Three.js WebGL captures of the exact existing Cyan Widebody GT GLB, with all eight actual paint presets and constant camera/lighting; original runtime cards cross-checked.",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb",
+        "src/appearance.ts",
+        "src/locales/garage-cars.ts",
+        "src/locales/ui.ts",
+        "public/feature-assets/garage-public/paint-cards/pearl@3x.webp",
+        "public/feature-assets/garage-public/paint-cards/crimson@3x.webp",
+        "public/feature-assets/garage-public/paint-cards/matte-gray@3x.webp",
+        "public/feature-assets/garage-public/paint-cards/aurora@3x.webp",
+        "public/feature-assets/garage-public/paint-cards/glacier@3x.webp",
+        "public/feature-assets/garage-public/paint-cards/coral@3x.webp",
+        "public/feature-assets/garage-public/paint-cards/cobalt@3x.webp",
+        "public/feature-assets/garage-public/paint-cards/obsidian@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/paint-material-contact-sheet.png",
+      "masterSha256": "5ed79a9281335ca2ac08ca02ec3340718242508149b95c9416664891d0a91f58",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "1766255fb4117508e36323dffbdfad7054998d8909635c0460d36ea89b6fcbf1",
+      "reviewStatus": "Visual and content QA; owner acceptance pending",
+      "knownDiscrepancies": [
+        "Reference-only supplemental, not a runtime screen or device certification."
+      ],
+      "layout": "Independent interaction reference or approved-asset contact sheet",
+      "interaction": "Exact Cyan Widebody GT model with all eight game paint presets in fixed perspective/lighting, no crop of painted geometry. Provides palette consistency.",
+      "minimumPresentationDensity": 3.0
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/effects-category-contact-sheet.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1908,
+        798
+      ],
+      "displayCssPx": [
+        636,
+        266
+      ],
+      "representedViewportCssPx": null,
+      "title": "五種特效對照",
+      "tab": "effects",
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "composed from exact existing approved raster artwork; not an AI-made replacement swatch or effect",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/garage-animated/thruster-basic@3x.gif",
+        "public/feature-assets/garage-animated/airflow-basic@3x.gif",
+        "public/feature-assets/garage-animated/nitro-trail-basic@3x.gif",
+        "public/feature-assets/garage-animated/launch-flare-basic@3x.gif",
+        "public/feature-assets/garage-vfx-skins/raster/drift-trail-basic@3x.webp"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/effects-category-contact-sheet.png",
+      "masterSha256": "cc4e49176765fe5bc76d621857f340504271314d62bc55f0b5674ddbf95a953f",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "7a03f6498be340a71346868d312459ac0312e4b507962b42561469b8a7e27e8f",
+      "reviewStatus": "Visual and content QA; owner acceptance pending",
+      "knownDiscrepancies": [
+        "Reference-only supplemental, not a runtime screen or device certification."
+      ],
+      "layout": "Independent interaction reference or approved-asset contact sheet",
+      "interaction": "Approved rack art/animation stills; icon reference, no claim to represent live emitter output.",
+      "minimumPresentationDensity": 3.0
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/paint-live-preview.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1536,
+        1024
+      ],
+      "displayCssPx": [
+        512,
+        341
+      ],
+      "representedViewportCssPx": null,
+      "title": "珍珠白車漆 · 即時預覽",
+      "tab": "paints",
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (version not exposed) native 1536x1024 reference plus exact approved wordmark and transparent Three.js render of Cyan GT; actual local Vite trial verified Pearl preview before apply.",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb",
+        "src/appearance.ts",
+        "src/GaragePanel.vue",
+        "src/garage-ui.ts"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/paint-live-preview.png",
+      "masterSha256": "bced79a288a77473572ce2606d201927c84834008805bf9cab775d1009a8dfcf",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "41a9d1d152d956f534390068b86d6544e932c7091d46ceb83a854fbbbf5fea74",
+      "reviewStatus": "Visual and content QA; owner acceptance pending",
+      "knownDiscrepancies": [
+        "Design reference: only 7 of 8 paints in the visible panel, Obsidian follows on scroll. Exact native paint colors captured on the accompanying 8-variant sheet."
+      ],
+      "layout": "Independent interaction reference or approved-asset contact sheet",
+      "interaction": "Pearl preview on exact Cyan GT geometry; one equipped/apply action pattern, no new material.",
+      "minimumPresentationDensity": 3.0,
+      "rawGeneratedMasterSha256": "ee425e070c57751d570b9a0c9cb63a45fa360638a44528041476374c8aa38baf",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/paint-live-preview.png",
+      "rawImageGenMasterSha256": "ee425e070c57751d570b9a0c9cb63a45fa360638a44528041476374c8aa38baf"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/paint-selected-applied.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1536,
+        1024
+      ],
+      "displayCssPx": [
+        512,
+        341
+      ],
+      "representedViewportCssPx": null,
+      "title": "珍珠白車漆 · 已套用",
+      "tab": "paints",
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (version not exposed) native 1536x1024 reference plus exact approved wordmark, check, and Three.js render of Cyan GT; actual Vite trial verified data-state=equipped for Pearl after apply.",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/collectible-ui/check@3x.webp",
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb",
+        "src/appearance.ts",
+        "src/GaragePanel.vue",
+        "src/garage-ui.ts"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/paint-selected-applied.png",
+      "masterSha256": "2806e90c8026b53e53b8cb3793b3ada3b75cd5c091c44d39d22e82c364dde65f",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "f859c9e1accfb57e54e4bcd370358e24d08d18027cc4a7b5bde41def2b7b3c07",
+      "reviewStatus": "Visual and content QA; owner acceptance pending",
+      "knownDiscrepancies": [
+        "Reference-only supplemental, not a runtime screen or device certification."
+      ],
+      "layout": "Independent interaction reference or approved-asset contact sheet",
+      "interaction": "Settled equipped paint applied to the exact Cyan GT, not just selected.",
+      "minimumPresentationDensity": 3.0,
+      "rawGeneratedMasterSha256": "9bfcafbc853439c9f11659c8904e76b9a1141ba4868de97effe5196214b57761",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/paint-selected-applied.png",
+      "rawImageGenMasterSha256": "9bfcafbc853439c9f11659c8904e76b9a1141ba4868de97effe5196214b57761"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/effects-preview-active.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1536,
+        1024
+      ],
+      "displayCssPx": [
+        512,
+        341
+      ],
+      "representedViewportCssPx": null,
+      "title": "離子推進器預覽 · 已開啟",
+      "tab": "effects",
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (version not exposed) native 1536x1024 reference plus exact approved wordmark and Ion raster; isolated actual Vite trial Inspect stage, resized down into a layout frame without changing vehicle or emitter pixels.",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/garage-vfx-skins/raster/thruster-ion@3x.webp",
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb",
+        "src/GarageSkinCatalog.vue",
+        "src/garage-preview-inspection.ts",
+        "src/garage-skin-catalog.ts"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/effects-preview-active.png",
+      "masterSha256": "da3db43e0ba57f33ead91d5612f05f6395c9163f704aa8918ab469c7a5e1c6e8",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "7fa12ea4eaf1a60c09f06d7ee7f1c2440cdf9c544c92fa0b143b7960b11e4ea7",
+      "reviewStatus": "Visual and content QA; owner acceptance pending",
+      "knownDiscrepancies": [
+        "Actual Ion preview in the still uses the game's NITRO + BOOST tier (and shows the existing airflow), not pure isolated output from the thruster. No permanent equipment granted; equipped remains Standard thruster. Effect rays naturally extend beyond the game stage."
+      ],
+      "layout": "Independent interaction reference or approved-asset contact sheet",
+      "interaction": "Same selected Ion item; display effects ON, previewing is not ownership.",
+      "minimumPresentationDensity": 3.0,
+      "rawGeneratedMasterSha256": "ae2d8478624ca399407f19c4926a6139619ec58c393ecbd5621cec3d8120960a",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/effects-preview-active.png",
+      "rawImageGenMasterSha256": "ae2d8478624ca399407f19c4926a6139619ec58c393ecbd5621cec3d8120960a"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/effects-preview-disabled.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1536,
+        1024
+      ],
+      "displayCssPx": [
+        512,
+        341
+      ],
+      "representedViewportCssPx": null,
+      "title": "離子推進器預覽 · 已隱藏",
+      "tab": "effects",
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (version not exposed) native 1536x1024 reference plus exact approved wordmark and Ion raster; matching actual Vite trial Inspect stage verified hidden GPU effects and explicit status.",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/garage-vfx-skins/raster/thruster-ion@3x.webp",
+        "public/models/cars/cyan-widebody-gt/cyan-widebody-gt.glb",
+        "src/garage-ui.ts",
+        "src/garage-preview-inspection.ts",
+        "src/garage-skin-catalog.ts"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/effects-preview-disabled.png",
+      "masterSha256": "001ea27177b39f8c783560d6ed6675ac52490e224488561be8e450ec47b4463a",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "56554075513fd648adc4a59df2e87b10d31370ca74e1a9ccd6e6533802e8f3bf",
+      "reviewStatus": "Visual and content QA; owner acceptance pending",
+      "knownDiscrepancies": [
+        "Reference-only supplemental, not a runtime screen or device certification."
+      ],
+      "layout": "Independent interaction reference or approved-asset contact sheet",
+      "interaction": "Same preview selection remains; Hide effect does not unequip or grant ownership.",
+      "minimumPresentationDensity": 3.0,
+      "rawGeneratedMasterSha256": "75347f171ae3c2157bfb661f0ece159dfbf97f59c79d5ccb2ae8760f3e10ac14",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/effects-preview-disabled.png",
+      "rawImageGenMasterSha256": "75347f171ae3c2157bfb661f0ece159dfbf97f59c79d5ccb2ae8760f3e10ac14"
+    },
+    {
+      "path": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/collection-status-comparison.webp",
+      "format": "WebP",
+      "dimensionsPx": [
+        1536,
+        1024
+      ],
+      "displayCssPx": [
+        512,
+        341
+      ],
+      "representedViewportCssPx": null,
+      "title": "試玩收藏篩選與狀態",
+      "tab": "collection",
+      "category": null,
+      "device": "interaction-states",
+      "supplement": true,
+      "orientation": "landscape",
+      "hingeDirection": null,
+      "source": "OpenAI ImageGen (version not exposed) native 1536x1024 analogue with exact original wordmark, graphic product illustrations and deterministic labels derived from collection resolver. Independent supplemental concept.",
+      "modelVersion": null,
+      "referenceArtwork": [
+        "public/feature-assets/brand/skyline-rush-wide.svg",
+        "public/feature-assets/garage-vfx-skins/raster/thruster-ion@3x.webp",
+        "public/feature-assets/garage-vfx-skins/raster/airflow-vortex@3x.png",
+        "public/feature-assets/garage-vfx-skins/raster/trail-cyan@3x.webp",
+        "src/wave3-demo-catalog.ts",
+        "src/Wave3DemoCollection.vue",
+        "src/wave3-demo-settlement.ts"
+      ],
+      "masterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/interaction-states/collection-status-comparison.png",
+      "masterSha256": "edd67ee029436aee06bde8153bc49a5a5d698f61962e4d0f9137168c9c5f5291",
+      "requiresTransparency": false,
+      "alphaBoundsPx": null,
+      "sha256": "4c37d0a973d8172d64072a620d39b2cbfdbc13702f2f477484c476d7dccf011e",
+      "reviewStatus": "Visual and content QA; owner acceptance pending",
+      "knownDiscrepancies": [
+        "Example statuses are separate possible UI states, not a persisted account snapshot. All listed current cosmetic offers are priced; the Preview only filter exists but has no example current SKU."
+      ],
+      "layout": "Independent interaction reference or approved-asset contact sheet",
+      "interaction": "Filters and independently marked demo equipped state; no permanent ownership or cost.",
+      "minimumPresentationDensity": 3.0,
+      "rawGeneratedMasterSha256": "38571ccef7e2bf7cd9b81d66ace6ce8a77b0dc9fd61a08031f2d17fb34688cde",
+      "rawImageGenMasterPath": "docs/designs/3x-asset-library/garage-brand-consistent-overhaul/raw-imagegen/interaction-states/collection-status-comparison.png",
+      "rawImageGenMasterSha256": "38571ccef7e2bf7cd9b81d66ace6ce8a77b0dc9fd61a08031f2d17fb34688cde"
     }
   ],
   "missingOrRejected": [],
@@ -4485,5 +5640,13 @@
     "existingHistoricalHorizontalHingeReferenceRetained": true,
     "runtimeAssetsChanged": 0,
     "notes": "Nine Cars device references and Wheel Rim category corrected with true existing asset inserts. Horizontal hinge art is independent, new and separate from historical reference. Gallery density is not physical device acceptance."
+  },
+  "artCorrectionPass3": {
+    "newStateReferences": 24,
+    "factualNotApplicable": [
+      "mission-empty: mission board always renders real fixed tiles and daily/weekly challenges"
+    ],
+    "runtimeAssetsChanged": 0,
+    "ownerAcceptance": "pending"
   }
 }

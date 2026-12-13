@@ -659,3 +659,10 @@ Baseline: **67 independently generated WebP concept images**, plus confirmed mis
 - [x] Correct the Wheel Rim category by using real OEM plus five paid rims, exact pricing, correct trial wallet and a clearly unavailable purchase when the guest lacks enough coins. Preview is separate from equipped.
 - [x] Add all six independent horizontal-hinge art references and retain the earlier supplemental Effects image. Approved label/icon assets and unscaled PNG provenance retained. Actual hinge guidance is not physical device certification.
 - [ ] Correct remaining baseline concepts and finish the supported interaction state supplements. Owner acceptance and runtime implementation remain separate.
+
+
+## 18-06 — Artwork correction batch 3 (2026-12-13)
+
+- [x] Add 24 independent supported navigation, button, focus, store, collection, paint, effect and mission references; archive original native artwork and actual verified assets. Pay no real currency, model an insufficient trial wallet honestly, and distinguish preview, owned and equipped.
+- [x] Align mission claimable/claimed/reward references to the actual daily Race reward (+10 Trial Points, +40 Trial Coins). Mission empty reference is NOT_APPLICABLE because the current Mission Board always displays mission tiles and daily/weekly rows.
+- [ ] Complete baseline illustrations still marked for specific visual corrections; proceed with owner art review and actual runtime/design acceptance separately.
