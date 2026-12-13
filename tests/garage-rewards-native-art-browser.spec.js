@@ -17,7 +17,7 @@ for (const [width, height] of [[390, 844]]) {
     await expect(board).not.toContainText(/claim reward|reward received|領取獎勵|已領取/);
     // The player resources moved to Home, leaving only mission/trophy art in Garage.
     await expect(board.locator('.garage-demo-balance')).toHaveCount(0);
-    const art = board.locator('.garage-mission-card img, .garage-trophy-card img');
+    const art = board.locator('.garage-mission-card > .artwork-img, .garage-trophy-card img');
     await expect(art).toHaveCount(8);
     await expect.poll(() => art.evaluateAll(images => images.map(img => {
       img.loading = 'eager'; // Validate dimensions independently of lazy-load viewport scheduling.
@@ -49,8 +49,8 @@ test('Garage shows all eight WebPs in the actual interface without opening the c
   await page.locator('#garage-button').click();
   await openGarageSection(page, 'missions');
   const board = page.locator('.garage-mission-board');
-  // Mission cards only: the period cards share data-mission-id and carry small currency icons.
-  await expect(board.locator('.garage-mission-card img')).toHaveCount(4);
+  // Mission artwork only: period cards share data-mission-id, and every card's reward chips carry small currency icons.
+  await expect(board.locator('.garage-mission-card > .artwork-img')).toHaveCount(4);
   await expect(board.locator('[data-trophy-id] img')).toHaveCount(4);
   for (const trophy of await board.locator('[data-trophy-id]').all()) {
     const img = trophy.locator('img');

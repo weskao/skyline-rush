@@ -141,6 +141,12 @@ onUnmounted(() => { stopLocale?.(); stopExperience?.(); clearInterval(minuteTime
           <progress :value="progressValue(item.id)" :max="goalValue(item.id)"
             :aria-label="title(item) + ': ' + progressValue(item.id) + ' / ' + goalValue(item.id)" />
           <small>{{ label('Demo progress', '試玩進度') }} {{ progressValue(item.id) }} / {{ goalValue(item.id) }}</small>
+          <small v-if="available" class="mission-reward">
+            <span v-for="chip in missionReward(item.id)" :key="chip.currency" class="period-chip" :data-currency="chip.currency"
+              role="img" :aria-label="'+' + chip.amount + ' ' + chip.name">
+              +{{ chip.amount }}<CollectibleIcon :name="chip.icon" />
+            </span>
+          </small>
           <button v-if="stateOf(item.id) === 'claimable'" class="garage-mission-claim" type="button"
             :aria-label="label('Claim demo reward', '領取試玩獎勵') + ': ' + title(item)" @click="claim(item.id)">
             <Wave3DemoArt id="demo-claim" control-art="gift-panel" />
@@ -255,6 +261,8 @@ onUnmounted(() => { stopLocale?.(); stopExperience?.(); clearInterval(minuteTime
 .period-status{grid-column:2/4}
 .period-reward,.period-claim{grid-column:1/-1;min-width:0}
 .period-reward{display:flex;flex-wrap:wrap;gap:2px 8px}
+.mission-reward { display: flex; flex-wrap: wrap; gap: 2px 8px; color: #abbfd5; font-size: 11px; font-variant-numeric: tabular-nums; }
+.mission-reward .period-chip :deep(.collectible-icon) { inline-size: 16px; block-size: 16px; flex-basis: 16px; }
 .period-chip{display:inline-flex;align-items:center;gap:3px}
 /* Chips and the claimed check keep the 16 px art size so period cards stay compact. */
 .period-chip :deep(.collectible-icon),.period-status :deep(.collectible-icon){inline-size:16px;block-size:16px;flex-basis:16px}

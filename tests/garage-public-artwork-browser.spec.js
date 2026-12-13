@@ -125,7 +125,7 @@ for (const viewport of viewports) {
       await expectDecoded(page.locator('.paint-options [data-paint] .garage-paint-preview img'), paintCount, 960, 510, baseURL);
       await openGarageSection(page, 'missions');
       await Promise.all([
-        expectDecoded(board.locator('.garage-mission-card img'), 4, 288, 288, baseURL),
+        expectDecoded(board.locator('.garage-mission-card > .artwork-img'), 4, 288, 288, baseURL),
         expectDecoded(board.locator('.garage-trophy-card img'), 4, 288, 288, baseURL),
       ]);
     });
