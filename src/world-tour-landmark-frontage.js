@@ -55,7 +55,9 @@ export function useCoastalVerge(plan,solid){
     const bay=(inlandPier||item.kind==='palm')&&item.distance>=6650&&item.distance<10520;
     if((lighthouse||headland||seawall||bay)&&!solid(item))continue;
     // A seaward pier still belongs on the water; inland platforms use the same slot for low scrub.
-    const rooted=inlandPier&&item.distance>=1165&&item.distance<1460&&!solid(item);
+    const onCape=inlandPier&&item.distance>=1165&&item.distance<1460;
+    const onDune=inland&&item.kind==='beach-hut'&&item.distance>=8980&&item.distance<9180;
+    const rooted=(onCape||onDune)&&!solid(item);
     verge.push(rooted?{...item,kind:'coastal-scrub'}:item);
   }
   return verge;

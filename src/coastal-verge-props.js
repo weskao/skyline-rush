@@ -69,6 +69,12 @@ export function appendCoastalScrubToBank(earth, shrubs){
     mask.set(relief.array);
     g.setAttribute('coastalRelief',new Float32BufferAttribute(mask,1));
   }
+  const path=g.getAttribute('coastalPathSite');
+  if(path){
+    const sites=new Float32Array((base+indices.length)*2);
+    sites.set(path.array);
+    g.setAttribute('coastalPathSite',new Float32BufferAttribute(sites,2));
+  }
   g.setIndex([...g.index.array,...indices]);
   g.computeBoundingBox();g.computeBoundingSphere();
 }
