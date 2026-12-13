@@ -66,6 +66,7 @@ for (const viewport of viewports) {
       const card = picker.locator('[data-car="cyan-widebody-gt"]');
       const image = card.locator('.garage-car-art img');
       await expect(image).toBeVisible();
+      await image.scrollIntoViewIfNeeded();
       await expect(image).toHaveJSProperty('naturalWidth', 432);
       await expect(image).toHaveJSProperty('naturalHeight', 198);
       const art = await image.evaluate(img => {
@@ -94,7 +95,7 @@ for (const viewport of viewports) {
         const caption = img.closest('[data-car]').querySelector('.garage-car-name').getBoundingClientRect();
         return { leftTop, rightTop, tailLampPixels, clipped, displayedWidth,
           fitsFrame: left >= frame.left && top >= frame.top && right <= frame.right && bottom <= frame.bottom,
-          clearsCaption: right <= caption.left || bottom <= caption.top };
+          clearsCaption: right <= caption.left || left >= caption.right || bottom <= caption.top || top >= caption.bottom };
       });
       await card.scrollIntoViewIfNeeded();
       await page.screenshot({ path: testInfo.outputPath('car-picker.png'), scale: 'css' });

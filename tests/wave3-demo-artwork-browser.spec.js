@@ -82,14 +82,14 @@ for (const viewport of screens) for (const locale of ['en', 'zh-TW']) {
     for (const id of missionIds) {
       const card = board.locator('[data-mission-id="' + id + '"]');
       await expect(card).toBeVisible();
-      await checkImage(card.locator('img'), 288, 96);
+      await checkImage(card.locator('img.artwork-img'), 288, 96);
     }
     for (const id of trophyIds) {
       const tile = board.locator('[data-trophy-id="' + id + '"]');
       await expect(tile).toHaveAttribute('data-trophy-state', 'display-only');
-      await checkImage(tile.locator('img'), 288, 96);
+      await checkImage(tile.locator('img.artwork-img'), 288, 96);
       const below = await tile.evaluate(el => {
-        const i = el.querySelector('img').getBoundingClientRect();
+        const i = el.querySelector('img.artwork-img').getBoundingClientRect();
         return el.querySelector('figcaption').getBoundingClientRect().top >= i.bottom;
       });
       expect(below, id + ': trophy caption must remain below image').toBe(true);

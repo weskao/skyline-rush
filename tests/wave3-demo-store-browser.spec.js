@@ -441,7 +441,7 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     await store.getByRole('button', { name: 'Inspect preview' }).click();
     await expect(store.locator('[data-drift-preview="drift-trail-flame"]')).toBeVisible();
     await store.getByRole('button', { name: 'Demo Collection' }).click();
-    const collectionArt = page.locator('[data-wave3-demo-collection] [data-demo-id="thruster-ion"] img');
+    const collectionArt = page.locator('[data-wave3-demo-collection] [data-demo-id="thruster-ion"] img.artwork-img');
     await expect(collectionArt).toHaveAttribute('data-animated-src', /garage-animated\/thruster-ion@3x\.gif$/);
     await expect(collectionArt).toHaveAttribute('data-animation-active', 'false');
   });
