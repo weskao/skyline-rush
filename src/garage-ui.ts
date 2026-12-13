@@ -1,4 +1,3 @@
-import { watch } from 'vue';
 import { createGarageDoorControl } from './garage-door-control.ts';
 import { PORTRAIT_GARAGE_SHOWROOM } from './garage-showroom-layout.ts';
 import { garagePresentation } from './garage-presentation.ts';
@@ -232,7 +231,6 @@ export function setupGarageUI({
     if (next) setCamera(next.camera, next.angle);
   }
   followGarageEffect(() => garageScreen.open && garageStudioView.page === 'studio', followSection);
-  watch(garageSectionView, () => followSection(), { flush: 'sync' });
 
   function equipPaint(id: string): boolean {
     if (!owned().includes(id)) return false;

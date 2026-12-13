@@ -22,7 +22,7 @@ test('Garage keeps one title and names the full-screen view as an inspect mode i
   }
 });
 
-test('inspect-mode camera turns to the part each Garage section changes', async ({ page }) => {
+test('inspect-mode catalog tabs retain the current camera angle', async ({ page }) => {
   await page.goto('/');
   await openGarage(page);
   await openGarageSection(page, 'effects');
@@ -30,12 +30,11 @@ test('inspect-mode camera turns to the part each Garage section changes', async 
   const angle = page.locator('#garage-angle-name');
   await expect(angle, 'entering inspect mode on Effects faces the exhaust').toHaveAttribute('data-angle', 'rear');
   await openGarageSection(page, 'paints');
-  await expect(angle).toHaveAttribute('data-angle', 'side');
+  await expect(angle).toHaveAttribute('data-angle', 'rear');
   await openGarageSection(page, 'missions');
-  await expect(angle, 'sections without a part keep the camera').toHaveAttribute('data-angle', 'side');
+  await expect(angle).toHaveAttribute('data-angle', 'rear');
   await openGarageSection(page, 'cars');
-  await expect(angle).not.toHaveAttribute('data-angle');
-  await expect(page.locator('#garage-auto-rotate')).toHaveAttribute('aria-pressed', 'true');
+  await expect(angle).toHaveAttribute('data-angle', 'rear');
 });
 
 for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {

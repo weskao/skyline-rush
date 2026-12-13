@@ -1,3 +1,9 @@
+# Garage 車款與分類即時切換（2026-12-14）
+
+- [ ] 驗證車款直接替換，快速連續選取及鎖定車預覽不觸發環繞運鏡；分類切換無內容入場動畫，保留當前鏡頭。桌面與手機直向／橫向驗收。
+- [x] 隔離驗證實際前後版本 `chooseMove`／`sample` 邏輯（替代 pose storage，非完整 Node/Three.js 測試）：原版本 4 次選車觸發 vehicle，分類觸發 paint/effects；新版本 4 次選車與分類皆直接切換，僅顯式特效焦點仍觸發 effects，10 個連續取樣結果符合預期。
+- [ ] 執行 cinematic-navigation、garage interaction、inspect/studio 與 live-switch 回歸、module-size、make verify、實際 WebGL 與 exact-HEAD CI。已加入 1440×900、390×844、844×390 真實點擊/觸控測試；此變更由 GitHub connector 提交，本機無法連線 clone；尚未執行完整測試。
+
 # CI：開場世界畫面取樣掛鉤（2026-12-13，develop）
 
 - [x] CI 49033875213 shards 7、10、15：渲染 draw 增加 showcaseId 參數，原本 world-beat probe 固定參數字串找不到掛鉤。與 film probe 共用唯一掛鉤辨識，保留實際 submit、火車與超車畫面量測及完整斷言。

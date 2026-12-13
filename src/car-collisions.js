@@ -130,7 +130,7 @@ export function bumpCars(race, a, b, dt = 0) {
   }
   const A = a.body ?? AI_BODY, B = b.body ?? AI_BODY, gap = carGap(race, a, b) ?? Infinity; // metres from a to b: 4.4 and 1.7 for two plain cars
   if ((a.cooldown > 0 && b.cooldown > 0) || gap >= A.front + B.rear || gap <= -(A.rear + B.front) || Math.abs(a.x - b.x) >= A.halfWidth + B.halfWidth ||
-    Math.abs((a.altitude || 0) - (b.altitude || 0)) >= 1.8) return;
+    !bodiesShareHeight(a, b)) return;
   const side = Math.sign(a.x - b.x) || -1, intensity = clamp(Math.abs(a.speed - b.speed) / 70, 0.25, 1);
   if (!(a.cooldown > 0)) knock(race, a, side, intensity, aiRetention(a));
   if (!(b.cooldown > 0)) knock(race, b, -side, intensity, aiRetention(b));

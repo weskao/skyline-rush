@@ -62,6 +62,12 @@ Regression: delay a car GLB request in both road view and Studio; assert continu
 rendered frames, identical canvas and scene, no data-frame-loading transition,
 and successful replacement. See `tests/riftfin-t2-browser.spec.js`.
 
+Car picker and Garage category changes are immediate on every viewport. Do not start a
+cinematic camera move, catalog entrance fade or selection/equip flash for a car or tab.
+Cancel a pending navigation move on selection; retain the selected camera pose on tab
+changes. Explicit Inspect entry and effect-card focus remain separate interactions.
+Keep existing responsive layout and shared model loading, paint and ownership contracts.
+
 ## Door presentation
 
 Opt cars into door previews only when the Garage stage can display their actual open and

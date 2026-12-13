@@ -789,4 +789,3 @@ The final `make garage-qa` on `7c6c0a0bc84691f6d25f7aef504f06d40fefec8d` passed 
 On the same source, both final `make perf` runs passed at 6× CPU throttle. Three desktop race rounds recorded median p50/p95 of 33.3/66.6 ms and 29.6 fps. Three emulated phone race rounds recorded 33.3/66.7 ms and 28.1 fps. With other browser and build jobs finished, the separate Garage interaction sample recorded median p95 of 16.8 ms and zero long tasks on desktop, and 66.7 ms and 4–7 long tasks on the throttled phone profile. Both sets of heap samples span one interaction cycle per page.
 
 Open acceptance includes a physical foldable, screen reader checks in both languages, a human listening pass, and repeatable performance evidence on physical phones. The throttled phone still showed frame stalls on the quieter run. The two Chrome runs used different host loads, so the change in timing cannot be attributed to the Garage fixes.
-

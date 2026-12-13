@@ -56,10 +56,10 @@ test('Home to Garage starts on the last presented Home pose, wraps around the ca
 test('a second navigation mid-move retargets from the current presented pose without a snap', () => {
   const motion = createNavigationMotion(), actor = car(), camera = new PerspectiveCamera(49, 16 / 9);
   const rigA = c => aim(c, 6, 3, 7.5), rigB = c => aim(c, 9, 2, 0), rigC = c => aim(c, 0, 2.5, 9);
-  frame(motion, camera, { ...studio }, 0, actor, rigA);
+  frame(motion, camera, { ...studio, garageSection: 'effects' }, 0, actor, rigA);
   let last;
-  for (let now = 16; now <= 208; now += 16) last = frame(motion, camera, { ...studio, garageSection: 'paints' }, now, actor, rigB).seen;
-  const next = frame(motion, camera, { ...studio, garageSection: 'effects' }, 224, actor, rigC);
+  for (let now = 16; now <= 208; now += 16) last = frame(motion, camera, { ...studio, garageSection: 'effects', effect: 'drift-trail' }, now, actor, rigB).seen;
+  const next = frame(motion, camera, { ...studio, garageSection: 'effects', effect: 'launch-flare' }, 224, actor, rigC);
   assert.equal(next.move?.name, 'effects');
   assert.ok(next.seen.p.distanceTo(last.p) < .35, `retarget step ${next.seen.p.distanceTo(last.p).toFixed(3)} m`);
 });
@@ -81,9 +81,11 @@ test('compact panes keep the lateral orbit short', () => {
   const sway = (aspect, hinged = false) => {
     const motion = createNavigationMotion(), actor = car(), camera = new PerspectiveCamera(49, aspect);
     const rig = c => aim(c, 0, 3, 9);
-    frame(motion, camera, studio, 0, actor, rig, hinged);
-    frame(motion, camera, { ...studio, vehicle: 'gt' }, 16, actor, rig, hinged);
-    return Math.abs(frame(motion, camera, { ...studio, vehicle: 'gt' }, 240, actor, rig, hinged).seen.p.x);
+    const effects = { ...studio, garageSection: 'effects' };
+    frame(motion, camera, effects, 0, actor, rig, hinged);
+    const focused = { ...effects, effect: 'drift-trail' };
+    frame(motion, camera, focused, 16, actor, rig, hinged);
+    return Math.abs(frame(motion, camera, focused, 240, actor, rig, hinged).seen.p.x);
   };
   assert.ok(sway(.5) < sway(16 / 9) * .6);
   // A book-posture fold pane is near square (410x390) but is still one half of a hinged screen.
@@ -104,7 +106,8 @@ test('the presentation never leaks into the live camera, even when the draw thro
   const motion = createNavigationMotion(), actor = car(), camera = new PerspectiveCamera(49, 1);
   aim(camera, 6, 3, 7.5);
   motion.present(camera, actor, motion.sample(studio, 0, true), () => {});
-  const move = motion.sample({ ...studio, vehicle: 'gt' }, 100, true);
+  const move = motion.sample({ ...studio, garagePage: 'home' }, 100, true);
+  assert.equal(move?.name, 'garage-catalog');
   const p = camera.position.clone(), q = camera.quaternion.clone();
   assert.throws(() => motion.present(camera, actor, move, () => { throw new Error('lost'); }), /lost/);
   assert.deepEqual(camera.position.toArray(), p.toArray());

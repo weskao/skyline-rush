@@ -27,7 +27,7 @@ for (const id of ['tokyo-bus', 'tokyo-taxi']) test(`${id}: the one vehicle defin
   const bounds = JSON.parse(readFileSync(boundsOf(id), 'utf8'));
   const vehicle = TRAFFIC_VEHICLES[id];
   for (const key of ['length', 'width', 'height', 'wheelbase', 'wheelRadius']) assert.equal(vehicle[key], bounds[key], key);
-  assert.deepEqual(vehicle.body, { halfWidth: bounds.width / 2, front: bounds.front ?? -bounds.noseZ, rear: bounds.rear ?? bounds.tailZ });
+  assert.deepEqual(vehicle.body, { halfWidth: bounds.width / 2, front: bounds.front ?? -bounds.noseZ, rear: bounds.rear ?? bounds.tailZ, height: bounds.height });
 });
 
 // Isuzu Erga (2,490 mm) and Toyota Crown Comfort (1,695 mm). Mirrors are excluded from body/contact width.

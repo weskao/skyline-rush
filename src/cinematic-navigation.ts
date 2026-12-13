@@ -2,7 +2,7 @@ import type { Object3D, PerspectiveCamera } from 'three';
 import { captureMenuPose, createMenuPose, drawMenuPose, measureCar, type MenuArc, type MenuPose } from './cinematic-menu-pose.ts';
 
 interface Surface { phase: string; garage: boolean; trackId?: string; vehicle?: string; garagePage?: string; garageSection?: string; effect?: string }
-export type CinematicNavigationMove = 'garage' | 'vehicle' | 'track' | 'home' | 'inspect' | 'garage-catalog' | 'paint' | 'effects';
+export type CinematicNavigationMove = 'garage' | 'track' | 'home' | 'inspect' | 'garage-catalog' | 'effects';
 type Ease = 'in-out' | 'out';
 
 /**
@@ -12,16 +12,12 @@ type Ease = 'in-out' | 'out';
 export const NAVIGATION_MOVES: Readonly<Record<CinematicNavigationMove, { duration: number; ease: Ease } & MenuArc>> = {
   // 13: wrap around the body into the studio rig, easing out wide enough to keep the whole car.
   garage: { duration: 500, ease: 'in-out', orbit: .34, lift: .22, dolly: .38 },
-  // 14: a small orbit that carries the eye across the single swapped car.
-  vehicle: { duration: 450, ease: 'out', orbit: .14, lift: .04, dolly: .12 },
   // 15: rise and breathe back over the new landmark, then push in as the selection settles.
   track: { duration: 400, ease: 'out', orbit: .05, lift: .42, dolly: .5 },
   // 22: a matched body/road-direction blend into the live Home rig.
   home: { duration: 450, ease: 'out', orbit: .2, lift: .14, dolly: .3 },
   inspect: { duration: 500, ease: 'in-out', orbit: .18, lift: .1, dolly: -.14 },
   'garage-catalog': { duration: 450, ease: 'out', orbit: .12, lift: .1, dolly: .24 },
-  // The flank preset is the destination; the arc lifts over the roof line so the finish sweeps.
-  paint: { duration: 500, ease: 'in-out', orbit: .1, lift: .18, dolly: .08 },
   effects: { duration: 500, ease: 'in-out', orbit: .1, lift: -.04, dolly: .16 },
 };
 
@@ -40,11 +36,8 @@ function chooseMove(old: Surface | null, next: Surface): CinematicNavigationMove
   if (old.phase !== 'ready') return null;
   if (old.garage !== next.garage) return next.garage ? 'garage' : 'home';
   if (next.garage && old.garagePage !== next.garagePage) return next.garagePage === 'studio' ? 'inspect' : 'garage-catalog';
-  if (next.garage && old.garageSection !== next.garageSection) {
-    return next.garageSection === 'paints' ? 'paint' : next.garageSection === 'effects' ? 'effects' : null;
-  }
+  if (next.garage && (old.garageSection !== next.garageSection || old.vehicle !== next.vehicle)) return null;
   if (next.garage && next.garageSection === 'effects' && effectFocus(old.effect) !== effectFocus(next.effect)) return 'effects';
-  if (next.garage && next.vehicle && old.vehicle && old.vehicle !== next.vehicle) return 'vehicle';
   return !next.garage && old.trackId !== next.trackId ? 'track' : null;
 }
 
@@ -73,7 +66,7 @@ export function createNavigationMotion() {
         start.fov = presented.fov;
         start.valid = wasFresh && presented.valid;
         measured = false;
-      } else if (old && next.garage && old.garageSection !== next.garageSection) active = null;
+      } else if (old && next.garage && (old.garageSection !== next.garageSection || old.vehicle !== next.vehicle)) active = null;
       if (!active) return null;
       const u = Math.max(0, (now - active.since) / NAVIGATION_MOVES[active.move].duration);
       if (u >= 1) { active = null; return null; }

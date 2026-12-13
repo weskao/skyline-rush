@@ -19,3 +19,16 @@ export interface StagedRival { distance: number; x: number; speed: number }
 /** `t` seconds into the station run that starts at road distance `start`. */
 export const overtakenRival = (start: number, t: number): StagedRival =>
   ({ distance: start + OVERTAKE.lead + OVERTAKE.speed * t, x: OVERTAKE.x, speed: OVERTAKE.speed });
+
+/**
+ * Grid rivals 1 and 2 on the tower approach: they cruise ahead in the two right-hand lanes while the film car holds
+ * the inner left. Their Home showcase slots are parked cars, one on the centre line the film drives through.
+ * Rival 0 keeps its Home slot: it flies, well above and beside the film car.
+ */
+const TOWER_FIELD = [
+  { lead: 26, speed: 46, x: TOKYO_LANE_CENTRES.innerRight },
+  { lead: 44, speed: 42, x: TOKYO_LANE_CENTRES.outerRight },
+] as const;
+/** Staged cars by grid rival index (none for rival 0), `t` seconds into the approach that starts at road distance `start`. */
+export const towerField = (start: number, t: number): readonly (StagedRival | undefined)[] =>
+  [undefined, ...TOWER_FIELD.map(({ lead, speed, x }) => ({ distance: start + lead + speed * t, x, speed }))];

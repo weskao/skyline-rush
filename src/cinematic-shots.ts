@@ -9,6 +9,8 @@ export interface CinematicShot {
   from: CinematicPose;
   to: CinematicPose;
   via?: CinematicPose;
+  /** A wide-frame midpoint accent; it blends out before both joins and does not affect narrow panes. */
+  wideHero?: CinematicPose;
   easing?: 'in' | 'out' | 'smooth' | 'linear' | 'settle';
   live?: boolean;
   /** Preserve the real camera and projection; the actor moves into its framing. */
@@ -75,6 +77,7 @@ export const OPENING = [
     impact: [{ at: 400, ms: 480, shake: .07, kick: .22, punch: 6 }], pickup: { at: 200, tier: 'tank' } },
   // Act 3, flight.
   { ...shot('09-rocket-flight', 1500, pose([6.8, .48, -6.35], [0, .83, -1.3], 51), coastFlightEnd), ...coastFit, dipOnEntry: true,
+    wideHero: pose([5.85, .66, -6.65], [-.75, .5, -1.65], 47),
     impact: [{ at: 60, ms: 520, shake: .06, kick: .28, punch: 4.5 }] },
   { ...shot('10-skyline-reveal', 2100, coastFlightEnd, coastTitleStart), ...coastFit, via: pose([10.3, 9.4, -13.2], [0, .78, 3.5], 57),
     impact: [{ at: 1750, ms: 330, shake: .09, kick: .12, punch: 2 }] },

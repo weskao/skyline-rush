@@ -22,34 +22,28 @@ test('GO, off/reduced motion, and hidden presentation cannot leave an old move a
   assert.equal(motion.sample({ phase: 'ready', garage: false, trackId: 'tokyo' }, 300, true), null);
 });
 
-test('a vehicle replacement moves only the current Garage rig and restores it after rendering', async () => {
-  const { PerspectiveCamera } = await import('three');
-  const { drawNavigationMove } = await import('../src/cinematic-navigation.ts');
+test('vehicle changes are immediate even while an earlier camera move is active', () => {
   const motion = createNavigationMotion();
-  const garage = { phase: 'ready', garage: true, trackId: 'coast', vehicle: 'a' };
-  motion.sample(garage, 0, true);
-  const next = motion.sample({ ...garage, vehicle: 'b' }, 60, true);
-  assert.equal(next.name, 'vehicle');
-  const camera = new PerspectiveCamera(47, .6);
-  camera.position.set(1, 2, 3);
-  const base = camera.position.clone();
-  assert.throws(() => drawNavigationMove(camera, next, () => {
-    assert.notDeepEqual(camera.position.toArray(), base.toArray());
-    throw new Error('draw interrupted');
-  }), /draw interrupted/);
-  assert.deepEqual(camera.position.toArray(), base.toArray());
+  const garage = { phase: 'ready', garage: true, trackId: 'coast', garagePage: 'home', garageSection: 'cars', vehicle: 'roadster' };
+  motion.sample({ phase: 'ready', garage: false, trackId: 'coast' }, 0, true);
+  assert.equal(motion.sample(garage, 16, true)?.name, 'garage');
+  for (const [i, vehicle] of ['crimson-gt', 'riftfin-t2', 'cyan-widebody-gt', 'roadster'].entries()) {
+    assert.equal(motion.sample({ ...garage, vehicle }, 32 + i * 16, true), null);
+    assert.equal(motion.sample({ ...garage, vehicle }, 33 + i * 16, true), null);
+  }
 });
 
-test('inspection and customization select one temporary move, and ordinary catalog tabs do not pan', () => {
+test('inspection moves once; every catalog tab cuts directly and cancels an unfinished move', () => {
   const motion = createNavigationMotion();
   const garage = { phase: 'ready', garage: true, trackId: 'coast', vehicle: 'roadster', garagePage: 'home', garageSection: 'cars' };
   assert.equal(motion.sample(garage, 0, true), null);
   const studio = { ...garage, garagePage: 'studio' };
   assert.equal(motion.sample(studio, 90, true)?.name, 'inspect');
   const paint = { ...studio, garageSection: 'paints' };
-  assert.equal(motion.sample(paint, 170, true)?.name, 'paint');
+  assert.equal(motion.sample(paint, 170, true), null);
   const effects = { ...studio, garageSection: 'effects' };
-  assert.equal(motion.sample(effects, 270, true)?.name, 'effects');
+  assert.equal(motion.sample(effects, 270, true), null);
+  assert.equal(motion.sample({ ...effects, effect: 'drift-trail' }, 300, true)?.name, 'effects');
   const missions = { ...studio, garageSection: 'missions' };
   assert.equal(motion.sample(missions, 410, true), null);
   assert.equal(motion.sample(missions, 450, true), null);
