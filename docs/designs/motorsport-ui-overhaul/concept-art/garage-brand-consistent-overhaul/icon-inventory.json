@@ -2533,5 +2533,17 @@
       "reviewStatus": "no-new-raster-required",
       "note": "Existing label, native/CSS state, or composite control. Do not invent a standalone icon."
     }
-  ]
+  ],
+  "artCorrectionPass1": {
+    "checkedHead": "6fdf6c3ff40f3c2416ec7cbb8f9db59ff7953490",
+    "revalidatedAgainst": "4f0085ff714987beb7bf64b3ef7567e624514612",
+    "existing": 115,
+    "aliases": 35,
+    "notApplicable": 21,
+    "newConfirmedGaps": 0,
+    "decodedUniqueAssets": 128,
+    "conceptOnlyLiteralWheelReference": "public/feature-assets/wheel-rims/arc-3.webp",
+    "runtimeThrusterCategory": "public/feature-assets/collectible-ui/equipment@3x.webp",
+    "notes": "Canonical approved runtime mappings unchanged. The sole changed source blob across these trees is the updated Cyan GT picker thumbnail; use develop orientation. Do not assign a rim glyph to a thruster or use a nozzle as points."
+  }
 }
