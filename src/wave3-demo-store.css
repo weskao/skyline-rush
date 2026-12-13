@@ -93,19 +93,37 @@ button:not(.store-action-button):disabled { cursor: not-allowed; opacity: .55; }
 @container (min-width: 730px) {
   .demo-showroom { grid-template-columns: minmax(110px, 16%) minmax(0, 1fr) minmax(196px, 27%);
     grid-template-areas: 'filters catalog checkout'; }
-  .demo-filters { position: sticky; top: 10px; grid-template-columns: minmax(0, 1fr);
+  .demo-filters { position: sticky; top: 10px; grid-template-columns: minmax(0, 1fr); gap: 0;
     padding: 6px; border: 1px solid var(--shop-border); border-radius: 10px; background: #0b1824; }
-  .demo-filters button { text-align: start; padding-inline: 10px; }
-  .demo-filters button[aria-pressed="true"] { box-shadow: inset 3px 0 var(--garage-select-edge); }
+  /* Concept board: one divided list; the selected row becomes a full cyan plate. */
+  .demo-filters button { text-align: start; padding-inline: 10px; background: transparent;
+    border-color: transparent; border-block-end-color: #2f5a7066; border-radius: 2px 8px 2px 8px; }
+  .demo-filters button[aria-pressed="true"] { border-color: var(--garage-select-edge); background: var(--garage-select-face);
+    box-shadow: var(--garage-select-rail), var(--garage-select-glow); }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .demo-checkout, .demo-filters { position: static; }
   .demo-detail-art { display: none; }
-  @container (min-width: 410px) {
+  @container (min-width: 410px) and (max-width: 559.98px) {
     .demo-showroom { grid-template-columns: minmax(0, 1fr) minmax(148px, 32%);
       grid-template-areas: 'filters filters' 'catalog checkout'; }
     .demo-filters { grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 0; border: 0; }
     .demo-filters button { text-align: center; padding-inline: 5px; }
+  }
+  /* Concept board: the categories stand in their own column, so the short screen height goes to the offers. */
+  @container (min-width: 560px) {
+    .demo-showroom { grid-template-columns: minmax(118px, 22%) minmax(0, 1fr) minmax(148px, 30%);
+      grid-template-areas: 'filters catalog checkout'; align-items: start; }
+    .demo-filters { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 4px;
+      border: 1px solid var(--shop-border); border-radius: 10px; background: #0b1824; }
+    .demo-filters button { min-height: 44px; display: flex; align-items: center; gap: 6px; text-align: start;
+      padding-inline: 8px; background: transparent; border-color: transparent; border-block-end-color: #2f5a7066; }
+    .demo-filters button[aria-pressed="true"] { border-color: var(--garage-select-edge); background: var(--garage-select-face);
+      box-shadow: var(--garage-select-rail), var(--garage-select-glow); }
+    .demo-filters button > .collectible-icon { display: inline-block; margin: 0; flex: none; }
+    .demo-catalog { grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr)); }
+  }
+  @container (min-width: 410px) {
     .demo-detail .demo-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .demo-detail .demo-primary { grid-column: 1 / -1; }
   }
@@ -140,7 +158,9 @@ button:not(.store-action-button):disabled { cursor: not-allowed; opacity: .55; }
   .demo-filters button > .collectible-icon { display: inline-block; margin: 0 4px 0 0; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  .demo-filters button > .collectible-icon { display: block; margin: 0 auto 1px; }
+  @container (max-width: 559.98px) {
+    .demo-filters button > .collectible-icon { display: block; margin: 0 auto 1px; }
+  }
 }
 /* Narrow portrait keeps the filter and action rows at their pre-icon height: icon inline, not stacked. */
 @media (max-width: 600px) and (orientation: portrait) {
@@ -160,6 +180,11 @@ button:not(.store-action-button):disabled { cursor: not-allowed; opacity: .55; }
 .demo-showroom[data-rim-store] .demo-checkout { position: static; }
 @container (min-width: 730px) {
   .demo-showroom[data-rim-store] { grid-template-columns: minmax(110px, 16%) minmax(0, 1fr); grid-template-areas: 'filters checkout'; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  @container (min-width: 560px) {
+    .demo-showroom[data-rim-store] { grid-template-columns: minmax(118px, 22%) minmax(0, 1fr); grid-template-areas: 'filters checkout'; }
+  }
 }
 
 /* Seven categories still occupy two rows in narrow storefronts, with 44px buttons. */
