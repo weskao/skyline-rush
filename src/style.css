@@ -1,4 +1,5 @@
-:root { font-family: var(--font-ui); color: #f4f0e9; background: #040d1c; font-synthesis: none; --accent: #ff8966; --blue: #96e3ff; --muted: #c2c8cd; --ease-out: cubic-bezier(.16, 1, .3, 1); --ease-spring: cubic-bezier(.2, 1.2, .3, 1); --dur-fast: 120ms; --dur-base: 240ms; --dur-slow: 480ms; }
+@font-face { font-family: 'Barlow Condensed'; src: url('/fonts/barlow-condensed-bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+:root { font-family: 'Avenir Next', 'Segoe UI', sans-serif; color: #f4f0e9; background: #040d1c; font-synthesis: none; --accent: #ff8966; --blue: #96e3ff; --muted: #c2c8cd; --ease-out: cubic-bezier(.16, 1, .3, 1); --ease-spring: cubic-bezier(.2, 1.2, .3, 1); --dur-fast: 120ms; --dur-base: 240ms; --dur-slow: 480ms; }
 /* NITRO gold, BOOST red-orange, FLY cyan: touch buttons, bars, HUD text, key hints. The 3D NITRO trail (aero-vfx.js) mirrors --nitro; guard: tests/sprint-color-tokens.test.js. */
 :root { --nitro: #ffd166; --nitro-text: #ffe6a8; --nitro-deep: #4a3510; --boost: #ff7f3f; --boost-text: #ffd9c4; --boost-deep: #52230f; --fly: #83ceeb; --fly-text: #d8f6ff; --fly-deep: #1f4d66; }
 * { box-sizing: border-box; }
@@ -34,7 +35,7 @@ body:not([data-phase="ready"]) .scene-shade { background: linear-gradient(0deg, 
 .topbar > * { pointer-events: auto; }
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: #f4f0e9; }
 .brand > svg { width: 38px; height: 38px; color: var(--accent); }
-.brand > span { display: flex; align-items: baseline; gap: 7px; font-family: var(--font-display); font-size: 27px; letter-spacing: 2.5px; }
+.brand > span { display: flex; align-items: baseline; gap: 7px; font-family: 'Barlow Condensed', sans-serif; font-size: 27px; letter-spacing: 2.5px; }
 .brand-rush { color: var(--accent); }
 .route-heading { font-size: 10px; letter-spacing: 2.3px; display: flex; align-items: center; gap: 12px; font-weight: 600; }
 .route-heading > span:last-child { color: #d4c7bd; }
@@ -73,7 +74,7 @@ body:not([data-phase="ready"]) .scene-shade { background: linear-gradient(0deg, 
 .route-label { display: flex; align-items: center; gap: 11px; font-size: 10px; letter-spacing: 2px; font-weight: 600; color: #dbd8d1; margin-bottom: 24px; }
 .route-label > span:not(.route-line, .route-drivers) { color: var(--accent); }
 .route-line { width: 28px; height: 1px; background: var(--accent); }
-h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(58px, 6.3vw, 90px); line-height: .97; letter-spacing: -.02em; margin: 0 0 24px; }
+h1 { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: clamp(58px, 6.3vw, 90px); line-height: .97; letter-spacing: -.02em; margin: 0 0 24px; }
 h1 em { font-weight: inherit; color: var(--accent); font-style: normal; }
 .intro-copy { font-size: 14px; line-height: 1.85; color: #d1d4d5; margin: 0 0 27px; }
 .primary-button { background: var(--accent); color: #142333; border: 0; height: 55px; padding: 0 23px; min-width: 196px; display: inline-flex; gap: 40px; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 700; border-radius: 3px; }
@@ -81,7 +82,7 @@ h1 em { font-weight: inherit; color: var(--accent); font-style: normal; }
 .primary-button svg { width: 20px; }
 .start-hint { margin-left: 16px; color: #b6bec5; font-size: 10px; }
 .start-hint kbd { border: none; padding: 0; min-width: 0; font-size: 9px; margin-left: 3px; }
-kbd { display: inline-flex; align-items: center; justify-content: center; font: 10px var(--font-ui); line-height: 1; min-width: 25px; height: 25px; padding: 0 6px; border: 1px solid color-mix(in srgb, var(--key, #e6ecf0) 30%, transparent); border-radius: 3px; color: var(--key, #e1e4e5); }
+kbd { display: inline-flex; align-items: center; justify-content: center; font: 10px 'Avenir Next', 'Segoe UI', sans-serif; line-height: 1; min-width: 25px; height: 25px; padding: 0 6px; border: 1px solid color-mix(in srgb, var(--key, #e6ecf0) 30%, transparent); border-radius: 3px; color: var(--key, #e1e4e5); }
 /* FLY / BOOST / NITRO keys wear their action colour on the home legend, guide, tutorial cue and Controls bindings. */
 :is([data-keys="fly"], [data-rebind="fly"]) { --key: var(--fly); }
 :is([data-keys="boost"], [data-rebind="boost"]) { --key: var(--boost); }
@@ -94,7 +95,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; font: 
 .telemetry { position: fixed; z-index: 3; left: 40px; right: 40px; bottom: 65px; display: flex; align-items: end; justify-content: space-between; gap: 30px; pointer-events: none; }
 .speedometer { width: 200px; }
 .speed-number { display: flex; align-items: baseline; gap: 12px; }
-.speed-number > strong { font: 700 76px/.85 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -2px; }
+.speed-number > strong { font: 700 76px/.85 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -2px; }
 .speed-number > span { font-size: 10px; letter-spacing: 1.5px; color: #d4d8d9; }
 .speed-ticks { display: flex; gap: 3px; margin: 13px 0 8px; }
 .speed-ticks > i { height: 5px; background: #667581; opacity: .5; width: 5px; transform: skew(-20deg); }
@@ -113,11 +114,11 @@ kbd { display: inline-flex; align-items: center; justify-content: center; font: 
 .flight-telemetry { display: flex; gap: 30px; align-items: start; }
 .stat-label { display: block; font-size: 8px; color: #c0c8cf; letter-spacing: 1.8px; font-weight: 500; }
 .altitude-stat { text-align: right; }
-.altitude-stat > strong { display: block; margin-top: 9px; font: 700 33px/.9 var(--font-display); font-variant-numeric: tabular-nums; }
-.altitude-stat small { margin-left: 6px; font: 9px var(--font-ui); color: #b4c0c9; }
+.altitude-stat > strong { display: block; margin-top: 9px; font: 700 33px/.9 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+.altitude-stat small { margin-left: 6px; font: 9px 'Avenir Next', sans-serif; color: #b4c0c9; }
 .fuel-stat { width: 174px; }
 .fuel-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; }
-.fuel-heading b { font-family: var(--font-display); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fuel-heading b { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .fuel-heading small { font-size: 9px; color: #b4c0c9; margin-left: 3px; }
 .fuel-track { height: 3px; width: 100%; background: #4a5b68; margin: 10px 0; overflow: hidden; }
 .fuel-track > i { height: 100%; display: block; background: var(--blue); width: 100%; transform-origin: left; transition: transform var(--dur-base) var(--ease-out); }
@@ -131,10 +132,9 @@ body[data-phase="ready"] .build-version { display: block; }
 body[data-phase="ready"] .bottomline { bottom: max(4px, env(safe-area-inset-bottom, 0px)); }
 .race-info { position: fixed; z-index: 3; inset: 135px 40px auto; display: flex; justify-content: flex-start; gap: 35px; pointer-events: none; }
 .position-stat > div { display: flex; align-items: baseline; gap: 9px; margin-top: 6px; }
-.position-stat strong { font: 700 66px/.9 var(--font-display); font-variant-numeric: tabular-nums; }
+.position-stat strong { font: 700 66px/.9 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
 .position-stat > div > span { font-size: 15px; color: #bec8cf; }
-/* Keep the arrow in a narrow symbol face so the position row clears the leaderboard. */
-#position-change { align-self: center; font-size: 22px; font-family: 'Avenir Next', 'Segoe UI', 'Lucida Grande', Arial, sans-serif; }
+#position-change { align-self: center; font-size: 22px; }
 #position-change[data-direction="gained"], #position[data-direction="gained"] { color: #a9f0b8; }
 #position-change[data-direction="lost"], #position[data-direction="lost"] { color: #ff9b93; }
 .vfx-comfort #speed-needle { transition: none; }
@@ -150,8 +150,8 @@ body[data-phase="ready"] .bottomline { bottom: max(4px, env(safe-area-inset-bott
 .racer > i { width: 3px; height: 3px; border-radius: 50%; background: #d4d0c7; }
 .racer.is-player { color: var(--accent); }
 .racer.is-player > i { background: var(--accent); }
-.event-callout { position: fixed; z-index: 3; top: 206px; left: 16px; right: 16px; margin: auto; width: fit-content; max-width: calc(100vw - 32px); padding: 4px 14px; text-align: center; pointer-events: none; color: #c3f7ff; background: rgb(7 26 40 / .45); border-radius: 999px; text-shadow: 0 2px 10px rgb(5 17 30 / .8); font: 700 clamp(18px, 2.6vw, 28px)/1.1 var(--font-display); }
-.event-callout span { display: block; margin-top: 2px; font: 500 10px/1.5 var(--font-ui); letter-spacing: 1px; }
+.event-callout { position: fixed; z-index: 3; top: 206px; left: 16px; right: 16px; margin: auto; width: fit-content; max-width: calc(100vw - 32px); padding: 4px 14px; text-align: center; pointer-events: none; color: #c3f7ff; background: rgb(7 26 40 / .45); border-radius: 999px; text-shadow: 0 2px 10px rgb(5 17 30 / .8); font: 700 clamp(18px, 2.6vw, 28px)/1.1 'Barlow Condensed', sans-serif; }
+.event-callout span { display: block; margin-top: 2px; font: 500 10px/1.5 'Avenir Next', 'Segoe UI', sans-serif; letter-spacing: 1px; }
 .event-callout[data-kind="perfect"], .event-callout[data-kind="refill"] { color: #ffe3ae; }
 .event-callout[data-kind="nitro"] { color: var(--nitro-text); }
 /* Portrait: the callout and the warning under it follow the RACING bar, which drops below an eight-row leaderboard. */
@@ -169,7 +169,7 @@ body[data-phase="ready"] .bottomline { bottom: max(4px, env(safe-area-inset-bott
 }
 @media (max-width: 760px) and (max-height: 500px) { .driving-message[data-tone='warning'] { top: 168px; } } /* small landscape: its mode panel sits higher and the progress panel lower */
 .perf-overlay { position: fixed; z-index: 8; top: max(4px, env(safe-area-inset-top)); left: 50%; translate: -50% 0; padding: 2px 8px; border-radius: 4px; color: #c3f7ff; background: rgb(5 17 30 / .7); font: 11px/1.4 ui-monospace, monospace; white-space: nowrap; pointer-events: none; }
-.countdown { position: fixed; top: 35%; left: 50%; translate: -50% 0; width: max-content; max-width: calc(100vw - 24px); text-align: center; z-index: 4; font: 700 140px/1 var(--font-display); text-shadow: 0 8px 60px rgb(5 17 30 / .4); pointer-events: none; }
+.countdown { position: fixed; top: 35%; left: 50%; translate: -50% 0; width: max-content; max-width: calc(100vw - 24px); text-align: center; z-index: 4; font: 700 140px/1 'Barlow Condensed', sans-serif; text-shadow: 0 8px 60px rgb(5 17 30 / .4); pointer-events: none; }
 .driving-message { position: fixed; top: 30%; left: 10px; right: 10px; text-align: center; color: #fff0d9; font-size: 11px; letter-spacing: 2px; z-index: 3; pointer-events: none; text-shadow: 0 2px 8px #142333; }
 /* A pill so the warning stays legible over bright dusk skies. */
 .driving-message[data-tone='warning'] { width: fit-content; max-width: calc(100vw - 32px); margin: 0 auto; padding: 4px 14px; border-radius: 999px; color: #ffd6c8; background: rgb(74 20 12 / .62); font-weight: 700; }
@@ -177,7 +177,7 @@ body[data-phase="ready"] .bottomline { bottom: max(4px, env(safe-area-inset-bott
 .race-overlay { position: fixed; z-index: 4; inset: 100px 0 45px; display: grid; place-items: center; background: rgb(9 22 36 / .72); backdrop-filter: blur(8px); }
 .overlay-content { width: min(560px, calc(100% - 48px)); text-align: center; }
 .overlay-route { font-size: 9px; letter-spacing: 3px; color: #b9c4cb; }
-.overlay-content h2 { font: 700 72px/1 var(--font-display); margin: 20px 0 15px; }
+.overlay-content h2 { font: 700 72px/1 'Barlow Condensed', sans-serif; margin: 20px 0 15px; }
 .overlay-summary > p { color: #cad2d8; font-size: 13px; line-height: 1.7; margin-bottom: 30px; }
 .text-button { background: transparent; border: 0; color: #c7d0d7; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 12px; margin: 23px auto 0; padding: 8px; }
 .text-button svg { width: 16px; height: 16px; }
@@ -185,7 +185,7 @@ body[data-phase="ready"] .bottomline { bottom: max(4px, env(safe-area-inset-bott
 .result-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 40px; margin: 30px 0 34px; }
 .result-stats > div { display: flex; flex-direction: column; gap: 8px; }
 .result-stats span { font-size: 8px; letter-spacing: 1.6px; color: #bac6cf; }
-.result-stats strong { font: 700 32px var(--font-display); font-variant-numeric: tabular-nums; }
+.result-stats strong { font: 700 32px 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
 .result-stats small { font-size: 15px; color: #b1c2cd; }
 .error-message { pointer-events: none; position: fixed; z-index: 10; bottom: 180px; left: 10%; right: 10%; padding: 20px; background: #263849; color: #fff0e0; border: 1px solid var(--accent); text-align: center; font-size: 14px; }
 .touch-controls { display: none; position: fixed; bottom: 35px; left: 16px; right: 16px; z-index: 4; justify-content: space-between; align-items: end; gap: 12px; }
@@ -346,7 +346,7 @@ body:not([data-phase="ready"]) .scene-shade { background: linear-gradient(0deg, 
 .mode-icon svg { width: 18px; height: 18px; }
 #flight-mode { font-size: 9px; letter-spacing: 1.6px; color: #b8c9d6; }
 #flight-budget { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 11px; color: var(--blue); }
-#flight-state { font: 700 27px/1 var(--font-display); letter-spacing: 1.5px; color: #f4f0e9; }
+#flight-state { font: 700 27px/1 'Barlow Condensed', sans-serif; letter-spacing: 1.5px; color: #f4f0e9; }
 .mode-key { font-size: 8px; line-height: 1.6; letter-spacing: .6px; color: #b9cbd9; }
 .airborne .mode-indicator { border-color: rgb(103 227 255 / .65); }
 .airborne #flight-state { color: var(--blue); }
@@ -384,7 +384,7 @@ body:not([data-phase="ready"]) .scene-shade { background: linear-gradient(0deg, 
 .impact-icon { display: flex; }
 .impact-icon svg { width: 26px; height: 26px; }
 .impact-report > div { display: flex; flex-direction: column; gap: 6px; }
-.impact-report strong { font: 700 24px/1 var(--font-display); letter-spacing: 1px; white-space: nowrap; }
+.impact-report strong { font: 700 24px/1 'Barlow Condensed', sans-serif; letter-spacing: 1px; white-space: nowrap; }
 .impact-report div > span { font-size: 8px; letter-spacing: 1px; color: #ead0c1; }
 .collision .scene-shade { box-shadow: inset 0 0 160px rgb(255 102 53 / .32); }
 .speed-streaks { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; opacity: var(--streak-opacity, 0); transition: opacity .4s; }
@@ -522,7 +522,7 @@ body:not([data-phase="ready"]) .scene-shade { background: linear-gradient(0deg, 
 .assist-button span { font-size: 8px; letter-spacing: .6px; }
 .assist-button[aria-pressed="true"] { color: #b4f4ff; background: #224e60; border-color: var(--blue); }
 .countdown > strong { display: block; font: inherit; }
-.countdown > span { display: block; margin-top: 16px; font: 600 10px/1.5 var(--font-ui); letter-spacing: 2px; }
+.countdown > span { display: block; margin-top: 16px; font: 600 10px/1.5 'Avenir Next', sans-serif; letter-spacing: 2px; }
 .start-lights { display: flex; justify-content: center; gap: 14px; margin: 0 auto 14px; }
 .start-lights > i { width: 14px; height: 14px; border-radius: 50%; background: #2b3948; border: 1px solid #6b7b8a; }
 .countdown[data-step="3"] .start-lights > i:first-child,
@@ -550,7 +550,7 @@ body:is([data-phase="countdown"], [data-phase="racing"]) .vfx-settings > label:h
 .vfx-settings { position: absolute; right: 0; top: 44px; width: 310px; max-height: calc(100dvh - 170px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; background: #0b1c2bf5; border: 1px solid #6daabe70; border-radius: 10px; box-shadow: 0 18px 55px #0006; padding: 18px; backdrop-filter: blur(14px); letter-spacing: 0; }
 .vfx-heading { display: grid; gap: 9px; padding-bottom: 18px; border-bottom: 1px solid #87c5da30; }
 .vfx-heading > span { color: #91d9ee; font-size: 8px; letter-spacing: 2px; }
-.vfx-heading strong { font: 700 30px var(--font-display); }
+.vfx-heading strong { font: 700 30px 'Barlow Condensed', sans-serif; }
 .vfx-heading small, .vfx-note { font-size: 10px; line-height: 1.6; color: #a8bbc8; }
 /* The FPS explanation is direct <small> content (unlike .vfx-note); avoid 8.33px CJK glyphs. */
 .vfx-settings > small { display: block; font-size: 11px; line-height: 1.55; color: #a8bbc8; }
@@ -597,7 +597,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: 2px s
 @media (min-width: 761px) { .airflow-active[data-phase="ready"] #start-button { inset-inline: auto max(40px, env(safe-area-inset-right, 0px)); margin-inline: 0; } }
 .airflow-active[data-phase="ready"] .scene-shade { opacity: .3; }
 .aero-eyebrow { font-size: 7px; letter-spacing: 1.7px; color: #a4c5d5; }
-.airflow-hud > strong { font: 700 24px var(--font-display); color: #d5f8ff; }
+.airflow-hud > strong { font: 700 24px 'Barlow Condensed', sans-serif; color: #d5f8ff; }
 #aero-mode { font-size: 9px; letter-spacing: 1.5px; color: #8cddf2; }
 .aero-channels { display: grid; gap: 9px; border-top: 1px solid #91d9ee38; padding-top: 12px; margin-top: 4px; }
 .aero-channels > span { display: flex; justify-content: space-between; font-size: 8px; color: #89a8b6; }
@@ -672,7 +672,7 @@ body[data-phase="ready"] #world:active { cursor: grabbing; }
 .track-swipe:is([data-state="hint"], [data-state="done"]) { opacity: 1; visibility: visible; transition-delay: 0s; }
 .track-swipe[data-state="drag"] { opacity: calc(.4 + var(--swipe, 0) * .6); visibility: visible; transition: none; }
 body:not([data-phase="ready"]) .track-swipe { display: none; }
-.track-swipe strong { font: 700 22px var(--font-display); letter-spacing: .06em; }
+.track-swipe strong { font: 700 22px 'Barlow Condensed', sans-serif; letter-spacing: .06em; }
 #track-swipe-note { font-size: 13px; color: var(--muted); }
 #track-swipe-note:empty { display: none; }
 .swipe-dots { display: flex; gap: 6px; }
@@ -965,7 +965,7 @@ body[data-phase="ready"]:not(.page-hidden) .track-preview[data-visible="true"] {
   .track-preview, .race-overlay, .new-best, body[data-phase="finished"] .style-stars > span.earned { animation: none !important; }
 }
 .history-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.history-heading h2 { font: 700 42px/1 var(--font-display); margin: 0; }
+.history-heading h2 { font: 700 42px/1 'Barlow Condensed', sans-serif; margin: 0; }
 .history-heading button { min-height: 44px; }
 .history-extra { margin-top: 28px; padding-top: 24px; border-top: 1px solid #42596c; }
 .history-extra h3 { margin: 0 0 12px; font-size: 20px; }
@@ -1073,7 +1073,7 @@ body[data-phase="ready"]:not(.page-hidden) .track-preview[data-visible="true"] {
 }
 
 /* Start screen: the game name leads, the tagline supports it. */
-.intro-wordmark { display: flex; align-items: center; gap: clamp(10px, 1.2vw, 16px); margin: 0 0 14px; font-family: var(--font-display); font-weight: 700; font-size: clamp(46px, 5.6vw, 80px); line-height: .9; white-space: nowrap; letter-spacing: .04em; text-shadow: 0 4px 34px rgb(0 9 24 / .7); color: inherit; text-decoration: none; width: fit-content; }
+.intro-wordmark { display: flex; align-items: center; gap: clamp(10px, 1.2vw, 16px); margin: 0 0 14px; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: clamp(46px, 5.6vw, 80px); line-height: .9; white-space: nowrap; letter-spacing: .04em; text-shadow: 0 4px 34px rgb(0 9 24 / .7); color: inherit; text-decoration: none; width: fit-content; }
 .intro-wordmark svg { flex: none; width: .78em; height: .78em; color: var(--accent); filter: drop-shadow(0 0 16px rgb(255 150 120 / .45)); }
 .intro-wordmark b { font-weight: inherit; color: var(--accent); }
 .intro h1 { font-size: clamp(28px, 3.1vw, 44px); line-height: 1.08; margin-bottom: 16px; }
@@ -1091,7 +1091,7 @@ body[data-phase="ready"] :is(.brand, .route-heading) { visibility: hidden; }
 
 /* Start screen buttons: one unmistakable primary action, glassy secondary choices.
    No transition overrides here, so the shared press/comfort motion rules stay in charge. */
-.intro .primary-button, .race-overlay .next-button { position: relative; overflow: hidden; height: 60px; min-width: 236px; padding: 0 10px 0 26px; gap: 28px; vertical-align: middle; border-radius: 4px; background: linear-gradient(100deg, #ffb394, var(--accent) 48%, #ff7552); color: #10202f; font-family: var(--font-display); font-size: 22px; letter-spacing: .14em; text-transform: uppercase; box-shadow: 0 12px 34px rgb(255 118 84 / .34), inset 0 1px 0 rgb(255 255 255 / .5), inset 0 -2px 0 rgb(120 30 10 / .2); }
+.intro .primary-button, .race-overlay .next-button { position: relative; overflow: hidden; height: 60px; min-width: 236px; padding: 0 10px 0 26px; gap: 28px; vertical-align: middle; border-radius: 4px; background: linear-gradient(100deg, #ffb394, var(--accent) 48%, #ff7552); color: #10202f; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 22px; letter-spacing: .14em; text-transform: uppercase; box-shadow: 0 12px 34px rgb(255 118 84 / .34), inset 0 1px 0 rgb(255 255 255 / .5), inset 0 -2px 0 rgb(120 30 10 / .2); }
 .intro .primary-button svg, .race-overlay .next-button svg { box-sizing: border-box; width: 40px; height: 40px; padding: 10px; border-radius: 3px; background: #10202f; color: var(--accent); }
 .intro .primary-button::after, .race-overlay .next-button::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / .42) 50%, transparent 65%); translate: -100% 0; animation: start-sheen 3.6s var(--ease-out) 1.4s infinite; pointer-events: none; }
 .intro .primary-button:hover:not(:disabled), .race-overlay .next-button:hover { background: linear-gradient(100deg, #ffc4aa, #ffa284 48%, #ff8462); box-shadow: 0 16px 42px rgb(255 118 84 / .48), inset 0 1px 0 rgb(255 255 255 / .6), inset 0 -2px 0 rgb(120 30 10 / .2); }
@@ -1107,7 +1107,7 @@ body[data-phase="ready"] :is(.brand, .route-heading) { visibility: hidden; }
 /* Garage update: promote the showroom beside Start without shifting the button's hit area. */
 .intro .garage-button { position: relative; gap: 8px; border-color: #7de1f7; color: #e9fbff; background: linear-gradient(110deg, #15536b, #0b2b44); animation: garage-highlight 3s ease-in-out infinite; }
 .intro .garage-button:hover { border-color: #b6f4ff; color: #fff; background: linear-gradient(110deg, #1b728d, #14435d); }
-.intro .garage-new-tag { position: absolute; top: -9px; right: -9px; z-index: 2; display: inline-block; padding: 4px 5px; border-radius: 3px; background: #ffc06b; color: #142333; font: 800 9px/1 var(--font-ui); letter-spacing: .06em; animation: garage-new-pop 3s ease-in-out infinite; }
+.intro .garage-new-tag { position: absolute; top: -9px; right: -9px; z-index: 2; display: inline-block; padding: 4px 5px; border-radius: 3px; background: #ffc06b; color: #142333; font: 800 9px/1 'Avenir Next', 'Segoe UI', sans-serif; letter-spacing: .06em; animation: garage-new-pop 3s ease-in-out infinite; }
 @keyframes garage-highlight {
   0%, 100% { box-shadow: inset 0 0 0 1px rgb(125 225 247 / .2), 0 0 9px rgb(64 201 238 / .2); }
   50% { box-shadow: inset 0 0 0 1px rgb(125 225 247 / .6), 0 0 21px rgb(64 201 238 / .52); }
@@ -1272,13 +1272,21 @@ body:not([data-phase="ready"]) .mode-indicator { margin-top: var(--safe-top); }
   .track-route-map { position:absolute; top:8px; left:8px; right:8px; height:26px; margin:0; background:none; }
 }
 .leave-screen { width: min(420px, calc(100% - 32px)); text-align: center; }
-.leave-screen h2 { font: 700 42px/1 var(--font-display); margin: 0 0 12px; }
+.leave-screen h2 { font: 700 42px/1 'Barlow Condensed', sans-serif; margin: 0 0 12px; }
 .leave-screen p { margin: 0 0 24px; color: #cad2d8; font-size: 13px; line-height: 1.7; }
 .leave-actions { display: grid; gap: 10px; }
 .leave-actions .primary-button { width: 100%; }
 .leave-actions .controls-reset, .leave-actions .text-button { min-height: 44px; margin: 0; }
 
-#intro-title:lang(zh-TW), .release-header h2:lang(zh-TW) { font-weight: 800; }
+/* Traditional Chinese (<html lang="zh-TW">). Han glyphs fall back to a Taiwan CJK family after the existing Latin stacks.
+   Brand words and NITRO / FLY / BOOST carry lang="en" in App.vue, so they keep their Latin tracking. */
+:root { --cjk-fonts: 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei'; }
+:root:lang(zh-TW), .custom-select [lang="zh-TW"] { font-family: 'Avenir Next', 'Segoe UI', var(--cjk-fonts), sans-serif; }
+:is(h1, h2, .event-callout, .countdown, .impact-report strong, .vfx-heading strong, .airflow-hud > strong):lang(zh-TW), #flight-state:lang(zh-TW) { font-family: 'Barlow Condensed', 'Arial Narrow', var(--cjk-fonts), sans-serif; }
+:is(kbd, .event-callout span, .countdown > span, .altitude-stat small):lang(zh-TW) { font-family: 'Avenir Next', 'Segoe UI', var(--cjk-fonts), sans-serif; }
+/* Names Latin fonts that carry the arrow (macOS Lucida Grande, iOS Arial): zh-TW fallback would draw it ~8px wider in PingFang
+   and push POSITION into the leaderboard / mode panel. Not lang="en": that would also mark its translated aria-label English. */
+#position-change:lang(zh-TW) { font-family: 'Avenir Next', 'Segoe UI', 'Lucida Grande', Arial, sans-serif; }
 /* Tracking and forced capitals are Latin display styles; Han text sets solid. !important: the Latin tracking lives on ~80
    selectors (several with ids), so one lang override beats duplicating each of them. */
 *:lang(zh-TW) { letter-spacing: 0 !important; text-transform: none !important; }
@@ -1413,7 +1421,7 @@ body:not([data-phase="ready"]) .mode-indicator { margin-top: var(--safe-top); }
 .mode-conflicts { display: block; font-size: 10px; line-height: 1.4; color: #ffd39c; padding-bottom: 6px; }
 .mode-conflicts:empty { display: none; }
 #rules-restore { margin: 0; min-height: 44px; padding: 0 8px; font-size: 11px; white-space: nowrap; }
-.race-mode-tabs button { min-height: 36px; padding: 3px 5px; border: 1px solid #627c8d; border-radius: 5px; background: #22384a; color: #eef6f8; font: 700 10px/1.25 var(--font-ui); overflow-wrap: normal; }
+.race-mode-tabs button { min-height: 36px; padding: 3px 5px; border: 1px solid #627c8d; border-radius: 5px; background: #22384a; color: #eef6f8; font: 700 10px/1.25 'Avenir Next','Segoe UI',sans-serif; overflow-wrap: normal; }
 .race-mode-tabs button[aria-pressed="true"] { color: #102338; background: #ffb491; border-color: #ffcfb4; }
 .race-mode-tabs button:focus-visible { outline: 3px solid #9de4ff; outline-offset: 2px; }
 .race-mode-rules { margin-top: 10px; }
@@ -1599,7 +1607,7 @@ body.photo-studio #perf-overlay { display: none; }
 #daily-card-open:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 .daily-card strong { color: #f4f0e9; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
 .daily-card small { color: #c2d3de; font-size: 11px; }
-.daily-card-start { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px 0 16px; border: 1px solid var(--accent); border-radius: 4px; background: rgb(255 137 102 / .14); color: var(--accent); font: 700 15px/1 var(--font-display); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+.daily-card-start { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px 0 16px; border: 1px solid var(--accent); border-radius: 4px; background: rgb(255 137 102 / .14); color: var(--accent); font: 700 15px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
 .daily-card-start svg { box-sizing: border-box; width: 28px; height: 28px; padding: 6px; border-radius: 3px; background: var(--accent); color: #10202f; }
 .daily-card-start:hover:not(:disabled) { background: rgb(255 137 102 / .26); box-shadow: 0 8px 24px rgb(255 118 84 / .25); }
 .daily-card-start:disabled { opacity: .5; cursor: not-allowed; }
@@ -1708,7 +1716,7 @@ body:not([data-phase="ready"]) .showcase-camera-dock { display:none; }
 .release-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .release-header small { display: inline-flex; align-items: center; gap: 8px; color: #a2ddf1; font-size: 10px; letter-spacing: .2em; }
 .release-header small::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
-.release-header h2 { margin: 8px 0 0; font: 700 clamp(32px, 6vw, 48px)/.95 var(--font-display); letter-spacing: .02em; background: linear-gradient(100deg, #fff 30%, #a5e7f5); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.release-header h2 { margin: 8px 0 0; font: 700 clamp(32px, 6vw, 48px)/.95 'Barlow Condensed', sans-serif; letter-spacing: .02em; background: linear-gradient(100deg, #fff 30%, #a5e7f5); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .release-intro { margin: 10px 0 0; font-size: 14px; line-height: 1.55; color: #b9cad6; }
 .release-versions { display: flex; gap: 8px; margin: 10px calc(-1 * var(--rp)) 0; padding: 10px var(--rp) 6px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--rp); scrollbar-width: none; overscroll-behavior-x: contain; }
 .release-versions::-webkit-scrollbar { display: none; }
@@ -1716,7 +1724,7 @@ body:not([data-phase="ready"]) .showcase-camera-dock { display:none; }
 .release-tab:hover { border-color: rgb(150 227 255 / .45); color: #f1fbff; background: rgb(255 255 255 / .07); }
 .release-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .release-tab[aria-selected="true"] { color: #0b1f30; border-color: transparent; background: linear-gradient(135deg, #c3f1fb, #7fd2ea); box-shadow: 0 8px 22px rgb(127 210 234 / .28); }
-.release-tab-version { font: 700 18px/1 var(--font-display); letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.release-tab-version { font: 700 18px/1 'Barlow Condensed', sans-serif; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
 .release-tab-note { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
 .release-tab-latest { color: var(--accent); font-weight: 800; opacity: 1; }
 .release-tab[aria-selected="true"] .release-tab-latest { color: #b8431f; }
@@ -1725,7 +1733,7 @@ body:not([data-phase="ready"]) .showcase-camera-dock { display:none; }
 .release-panel { margin-top: 14px; border-radius: 14px; }
 .release-hero { display: block; width: 100%; aspect-ratio: 16 / 7; max-height: 210px; border: 1px solid rgb(150 227 255 / .2); border-radius: 14px; object-fit: cover; object-position: top; box-shadow: 0 14px 34px rgb(0 6 16 / .45); }
 .release-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 14px 0 12px; }
-.release-meta span:first-child { font: 700 26px/1 var(--font-display); letter-spacing: .03em; color: var(--accent); }
+.release-meta span:first-child { font: 700 26px/1 'Barlow Condensed', sans-serif; letter-spacing: .03em; color: var(--accent); }
 .release-meta span:last-child { color: #9fb4c3; font-size: 12px; letter-spacing: .08em; }
 .release-entries { display: grid; gap: 10px; }
 .release-entry { --kind: var(--blue); display: grid; grid-template-columns: minmax(0,1fr); align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid rgb(150 227 255 / .14); border-left: 3px solid var(--kind); border-radius: 12px; background: linear-gradient(135deg, rgb(255 255 255 / .06), rgb(255 255 255 / .02)); }
@@ -1823,6 +1831,28 @@ body[data-sprint-tier].nitro-active :is(#flight-state, #nitro-status) { color: v
 /* Only the big number glows: a wide glow smears 8px captions. The dark layer is .speedometer's own legibility shadow. */
 body[data-sprint-tier] .speed-number > strong { text-shadow: 0 0 calc(var(--tier-glow) + var(--chain-glow, 0px)) var(--tier-rim), 0 3px 15px #081629; }
 body[data-sprint-tier] .speed-ticks > i.active { background: linear-gradient(var(--tier-core), var(--tier-rim)); }
+
+/* Keep bilingual typography after the byte-locked main stylesheet. */
+:root,
+:root:lang(zh-TW), .custom-select [lang="zh-TW"],
+kbd, .altitude-stat small, .event-callout span, .countdown > span,
+.intro .garage-new-tag, .race-mode-tabs button,
+:is(kbd, .event-callout span, .countdown > span, .altitude-stat small):lang(zh-TW) {
+  font-family: var(--font-ui);
+}
+.brand > span, h1, .speed-number > strong, .altitude-stat > strong,
+.fuel-heading b, .position-stat strong, .event-callout, .countdown,
+.overlay-content h2, .result-stats strong, #flight-state, .impact-report strong,
+.vfx-heading strong, .airflow-hud > strong, .track-swipe strong, .history-heading h2,
+.intro-wordmark, .intro .primary-button, .race-overlay .next-button, .leave-screen h2,
+.daily-card-start, .release-header h2, .release-tab-version, .release-meta span:first-child,
+:is(h1, h2, .event-callout, .countdown, .impact-report strong, .vfx-heading strong, .airflow-hud > strong):lang(zh-TW),
+#flight-state:lang(zh-TW) {
+  font-family: var(--font-display);
+}
+#intro-title:lang(zh-TW), .release-header h2:lang(zh-TW) { font-weight: 800; }
+/* The narrow symbol face keeps the arrow clear of the leaderboard. */
+#position-change { font-family: 'Avenir Next', 'Segoe UI', 'Lucida Grande', Arial, sans-serif; }
 
 /* Foldable viewport segments: available only when the browser exposes two real panels.
    No API = the existing responsive phone/tablet rules above remain the entire fallback. */

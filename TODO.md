@@ -5,6 +5,7 @@
 - [x] 首次 Chrome RED 兩個語系皆缺少指定字型。套用後兩個語系和中斷 WOFF2 下載的備援案例通過。Typography 為 DOM 樣式，沿用各畫質共用的介面與既有音效。
 - [x] Chrome 正式建置的最終聚焦回歸 13 項通過，涵蓋雙語、七種畫面尺寸、短橫向間距和競速 HUD。較早的廣域回歸也通過摺疊版型案例。已檢視 WebGL 遊戲畫面，截圖位於 `.artifacts/typography/`。
 - [x] 型別檢查及 `node --test tests/module-size.test.js` 通過。
+- [x] 首次推送在 `tests/main-ui-contract.test.js` 重現主樣式雜湊不符。還原受保護區塊，將字型覆寫放在區塊之後；契約與模組大小共 5 項、TS/Vue/JS 型別檢查、正式建置及 Chrome 字型回歸 3 項通過。已檢視英文桌面與繁中橫向的遊戲畫面。
 - [ ] 跨引擎與完整 `make verify`、實機和此版本的 GitHub `quality-gate`。
 
 # CI：開場世界畫面取樣掛鉤（2026-12-13，develop）

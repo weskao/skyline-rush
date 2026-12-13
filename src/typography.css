@@ -21,7 +21,7 @@
   font-display: swap;
 }
 
-:root {
+html:root {
   --cjk-fonts: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans CJK TC';
   --font-ui: Inter, 'Avenir Next', 'Segoe UI', var(--cjk-fonts), system-ui, sans-serif;
   --font-display: 'Barlow Condensed', 'Arial Narrow', var(--cjk-fonts), system-ui, sans-serif;
