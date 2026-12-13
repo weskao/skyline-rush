@@ -1,3 +1,4 @@
+import { appendWindwardCoastalParapet } from './coastal-windward-parapet.ts';
 import { warmCoastalRetainingFace } from './coastal-retaining-look.ts';
 import { packTourTerrainBanks } from './tour-terrain-bank-pack.ts';
 import { buildPooledCoastalSeaWall } from './coastal-seawall.ts';
@@ -386,7 +387,11 @@ export function createSceneryKit() {
     }
     const terrain=packed&&trackId!=='tokyo'?packTourTerrainBanks(root,()=>material('#ffffff',false,true,true)):root;
     if(packed&&trackId==='alpine'&&!low&&finiteDetails)return styleAlpineGraniteBatch(terrain,materials);
-    return packed&&trackId==='coastal'&&!low?stylePackedCoastalTerrain(terrain,materials,start,end,strips+1,finiteDetails,coastalBreeze):terrain;
+    if(packed&&trackId==='coastal'&&!low){
+      stylePackedCoastalTerrain(terrain,materials,start,end,strips+1,finiteDetails,coastalBreeze);
+      if(finiteDetails)appendWindwardCoastalParapet(terrain,start,end);
+    }
+    return terrain;
   }
   return { build,place,terrain,material,coastalBreeze,
     warmCoastalRetaining:earth=>warmCoastalRetainingFace(earth,material('#ffffff',false,true,true),materials),dispose(){taipeiProps.dispose();dispose();} };
