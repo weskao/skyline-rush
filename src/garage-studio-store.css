@@ -251,3 +251,26 @@
     flex: none;
   }
 }
+
+/* Fine-pointer accents are local to the product art and inner lip. The card,
+   its target and the selected outline never lift or shift on hover. */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  #garage-screen.studio-redesign .demo-item:has(.demo-item-preview:hover):not(:has(.demo-item-preview[aria-pressed="true"])) {
+    border-color: #7ce8ff8c;
+    box-shadow: inset 0 1px #b5f1ff42, inset 0 0 18px #70bbef20;
+  }
+  #garage-screen.studio-redesign .demo-item-preview:hover .garage-vfx-art {
+    filter: brightness(1.13) saturate(1.06);
+  }
+  #garage-screen.studio-redesign :is(.demo-actions .demo-primary, .demo-studio-details-action):hover:not(:disabled) {
+    background: #ffd69d;
+    color: #111d27;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+  body:not(.vfx-comfort, [data-vfx-enabled="false"]) #garage-screen.studio-redesign {
+    & .demo-item { transition: border-color 180ms var(--studio-ease), box-shadow 180ms var(--studio-ease); }
+    & .demo-item-preview .garage-vfx-art { transition: filter 180ms var(--studio-ease), transform 180ms var(--studio-ease); }
+    & .demo-item-preview:hover .garage-vfx-art { transform: translateY(-2px); }
+  }
+}
