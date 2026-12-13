@@ -51,7 +51,7 @@ const artworkBase = import.meta.env.BASE_URL;
 .garage-car-trials { display: grid; gap: 4px; min-width: 0; }
 .garage-car-trial { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 6px 0 0; font-size: .8rem; color: #cfdaeb; }
 .garage-car-trial .text-button { min-height: 44px; padding: 5px 10px; }
-#garage-screen .garage-car-options button[data-car-preview="true"] { border-color: #8eaff2; }
+#garage-screen .garage-car-options button[data-car-preview="true"] { border-color: var(--garage-select-edge); }
 /* Same card language as the paint collection (garage-card-styles.css): cyan frame = selected, filled equipped pill (state tokens) = in use. */
 #garage-screen .garage-car-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; margin-bottom: 12px; }
 #garage-screen .garage-car-options button {

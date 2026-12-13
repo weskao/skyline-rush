@@ -92,3 +92,21 @@ test('the portrait phone dock uses the same angled tab plates as the desktop sho
   assert.match(rule(`${tab}:focus-visible`), /outline: 2px solid #d6f8ff;/);
   assert.match(block, /@media \(hover: hover\) and \(pointer: fine\) \{\s*#garage-screen #garage-portrait-nav \.garage-section-nav button:not\(\[aria-pressed="true"\]\):hover::before \{[^}]*background: var\(--garage-hover-fill\);/);
 });
+
+test('a selected or previewed car card uses the cyan selection, never the warm race or action colours', async () => {
+  const { readdirSync } = await import('node:fs');
+  const dir = new URL('../src/', import.meta.url);
+  const offenders = [];
+  let cyan = 0;
+  for (const file of readdirSync(dir).filter(name => /\.(css|vue)$/.test(name))) {
+    const text = readFileSync(new URL(file, dir), 'utf8');
+    for (const [, selector, body] of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!/garage-car-options[^{]*(?<!:not\(|:has\(> )button\[(aria-pressed|data-car-preview)="true"\]/.test(selector)) continue;
+      if (/var\(--garage-select-edge\)/.test(body)) cyan += 1;
+      for (const paint of body.match(/(?:background|border-color|box-shadow)\s*:[^;]+/g) ?? [])
+        if (/#f[0-9a-f]{5}|#e[0-9a-f]a|warm|amber|--motorsport-action|#8eaff2/i.test(paint)) offenders.push(`${file}: ${paint.replace(/\s+/g, ' ').trim()}`);
+    }
+  }
+  assert.deepEqual(offenders, []);
+  assert.ok(cyan >= 4, `found ${cyan} cyan car selection rules`);
+});

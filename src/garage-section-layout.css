@@ -364,9 +364,9 @@ body[data-fold-axis="horizontal"] #garage-screen .garage-layout[data-demo-catalo
   body:not([data-fold-axis]) #garage-screen .garage-car-trial { margin: 0; }
   @media (forced-colors: none) {
     body:not([data-fold-axis]) #garage-screen .garage-car-options button[aria-pressed="true"] {
-      background: var(--motorsport-warm-selection);
-      border-color: var(--motorsport-action);
-      box-shadow: inset 0 -3px var(--motorsport-action);
+      background: var(--garage-select-face);
+      border-color: var(--garage-select-edge);
+      box-shadow: var(--garage-select-rail), var(--garage-select-glow);
     }
   }
 }

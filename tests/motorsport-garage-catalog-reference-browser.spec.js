@@ -17,12 +17,15 @@ test('showroom catalog gives the real categories a metal plate without changing 
     return { shape: style.clipPath, pointer: style.pointerEvents, finish: style.backgroundImage };
   });
   const warmth = (button) => button.evaluate(el => getComputedStyle(el).backgroundImage);
+  // The Garage selects a car with the shared cyan face (#244a58), never the race screens' amber bevel.
+  const cyanFace = 'rgb(36, 74, 88)';
   const steel = await plate(cars);
   expect(steel.shape).toContain('polygon(');
   expect(steel.pointer).toBe('none');
   expect(steel.finish).toContain('gradient');
-  expect(await warmth(roadster)).toContain('rgb(255, 230, 166)');
-  expect(await warmth(gt)).not.toContain('rgb(255, 230, 166)');
+  expect(await warmth(roadster)).toContain(cyanFace);
+  expect(await warmth(roadster)).not.toContain('rgb(255, 230, 166)');
+  expect(await warmth(gt)).not.toContain(cyanFace);
   const reachable = button => button.evaluate(el => {
     const r = el.getBoundingClientRect();
     const center = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -50,10 +53,12 @@ test('showroom catalog gives the real categories a metal plate without changing 
   await expect(gt).toHaveAttribute('data-car-preview', 'true');
   await expect(roadster).toHaveAttribute('aria-pressed', 'true');
   expect(await warmth(roadster)).not.toContain('rgb(255, 230, 166)');
+  expect(await warmth(roadster)).not.toContain(cyanFace);
   expect(await roadster.evaluate(el => getComputedStyle(el).borderTopColor)).toBe('rgb(70, 96, 120)');
-  expect(await warmth(gt)).toContain('rgb(255, 230, 166)');
+  expect(await warmth(gt)).toContain(cyanFace);
+  expect(await warmth(gt)).not.toContain('rgb(255, 230, 166)');
   if (process.env.MOTORSPORT_GARAGE_VISUAL) {
-    await page.screenshot({ path: info.outputPath('garage-catalog-amber.png'), scale: 'css' });
+    await page.screenshot({ path: info.outputPath('garage-catalog-cyan.png'), scale: 'css' });
   }
   await page.emulateMedia({ forcedColors: 'active' });
   expect((await plate(cars)).shape).toBe('none');
