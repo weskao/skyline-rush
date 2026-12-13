@@ -209,7 +209,7 @@ const isPreviewingPaint = (id: string): boolean =>
                 <span v-if="isPreviewingPaint(id)" class="garage-preview-badge" aria-hidden="true">{{ copy.previewing }}</span>
                 <span class="garage-paint-meta">
                   <span class="garage-paint-name" :data-i18n="`paint.${id}`">{{ t('paint.' + id, undefined, locale) }}</span>
-                  <span class="garage-paint-badge"><CollectibleIcon :name="paintState(id) === 'equipped' ? 'check' : paintState(id) === 'owned' ? 'unlocked' : 'locked'" />{{ copy[paintState(id)] }}</span>
+                  <span class="garage-paint-badge"><CollectibleIcon :name="paintState(id) === 'equipped' ? 'check' : paintState(id) === 'owned' ? 'unlocked' : 'locked'" /><span class="garage-paint-badge-label">{{ copy[paintState(id)] }}</span></span>
                 </span>
               </button>
             </div>
@@ -364,4 +364,5 @@ const isPreviewingPaint = (id: string): boolean =>
 <style src="./garage-preview-controls.css"></style>
 <style src="./garage-design-tokens.css"></style>
 <style src="./garage-portrait-navigation.css"></style>
+<style src="./garage-paint-swatches.css"></style>
 <style src="./garage-interaction-feedback.css"></style>

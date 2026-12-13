@@ -122,3 +122,24 @@ test('Missions follow the concept: one mission per row, the claim or claimed mar
   assert.doesNotMatch(style, /#373057|#f0d1ff/, 'tags use the brand surfaces');
   assert.match(style, /\.garage-mission-coming \{[^}]*background:var\(--garage-surface-card\);[^}]*border:1px solid var\(--garage-surface-edge\);/);
 });
+
+test('portrait phones show paints as the concept four-across swatch grid with the name under each swatch', () => {
+  const panel = readFileSync(new URL('../src/GaragePanel.vue', import.meta.url), 'utf8');
+  assert.match(panel, /<style src="\.\/garage-paint-swatches\.css"><\/style>/);
+  assert.ok(panel.indexOf('garage-paint-swatches.css') > panel.indexOf('garage-portrait-navigation.css'), 'loads after the card grid rules');
+  // The state word stays in the button's accessible name; the swatch grid shows the state icon only.
+  assert.match(panel, /<span class="garage-paint-badge-label">\{\{ copy\[paintState\(id\)\] \}\}<\/span><\/span>/);
+  const css = readFileSync(new URL('../src/garage-paint-swatches.css', import.meta.url), 'utf8');
+  const block = marker => css.slice(css.indexOf(marker), css.indexOf('\n}\n', css.indexOf(marker)));
+  const phone = block('@media (max-width: 650px) and (orientation: portrait) {');
+  const tile = '#garage-screen .garage-paints .paint-options > button[data-paint]';
+  const rule = sel => phone.slice(phone.indexOf(sel + ' {'), phone.indexOf('}', phone.indexOf(sel + ' {')));
+  assert.match(rule('#garage-screen .garage-paints .paint-options'), /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
+  assert.match(rule(tile), /min-height: 44px;/);
+  assert.match(rule(`${tile} .garage-paint-meta`), /flex-direction: column;[^}]*align-items: center;/);
+  assert.match(rule(`${tile} .garage-paint-name`), /text-align: center;/);
+  assert.match(rule(`${tile} .garage-paint-badge-label`), /position: absolute;[^}]*clip-path: inset\(50%\);/);
+  assert.match(block('@media (max-width: 359.98px) and (orientation: portrait) {'), /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
+  // Selection, state colours and hover stay with the shared paint rules.
+  assert.doesNotMatch(css, /aria-pressed|:hover|background:(?!\s*none)|box-shadow|border-color/);
+});

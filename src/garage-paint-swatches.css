@@ -1,0 +1,32 @@
+/* Concept board (portrait Paints): finishes sit four across, each a swatch with its name centred under it,
+   so all eight fit in the short collection pane while the stage above shows the chosen finish large.
+   The swatch is the existing runtime finish art (no new artwork); the state word moves into the button's
+   accessible name and the tile keeps the state icon. Selection, state colours and hover stay with the
+   shared paint rules. Wider screens and landscape phones keep the card grid. */
+@media (max-width: 650px) and (orientation: portrait) {
+  #garage-screen .garage-paints .paint-options { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  #garage-screen .garage-paints .paint-options > button[data-paint] {
+    min-width: 0; min-height: 44px; padding: 4px; gap: 4px; border-radius: 6px 12px 6px 12px;
+  }
+  #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-preview {
+    min-height: 0; border-radius: 4px 9px 4px 9px;
+  }
+  #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-meta {
+    min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; flex-wrap: nowrap;
+    justify-content: center; gap: 3px; padding: 2px 0 1px; border-top: 0; background: none;
+  }
+  #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-name {
+    max-width: 100%; font-size: 11px; line-height: 1.25; text-align: center; overflow-wrap: anywhere;
+  }
+  #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-name::before { content: none; }
+  #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-badge { padding: 1px 5px; font-size: 10px; }
+  #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-badge-label {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  #garage-screen .garage-paints .paint-options > button[data-paint] .garage-preview-badge {
+    top: 4px; right: 4px; padding: 1px 4px; font-size: 9px;
+  }
+}
+@media (max-width: 359.98px) and (orientation: portrait) {
+  #garage-screen .garage-paints .paint-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
