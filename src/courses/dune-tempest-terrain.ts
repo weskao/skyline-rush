@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { routeLength, sampleRoute } from '../course-route-frame.ts';
 import { PLAYABLE_COURSE_GRAPH as graph, DUNE_TEMPEST_RUNTIME_METADATA as metadata } from './dune-tempest-runtime-adapter.ts';
 import { applyDuneBasinPatina, duneBasinRockLook } from './dune-basin-patina.ts';
-import { duneDescentRockLook } from './dune-descent-strata.ts';
+import { duneDescentRockLook, duneRockBeddingMask } from './dune-descent-strata.ts';
 import { createDuneBasinTalus } from './dune-basin-talus.ts';
 import { duneCrestBank, duneCrestQuality, duneCrestSpan } from './dune-crest-shale.ts';
 import type { VfxQuality } from '../vfx-settings.ts';
@@ -321,7 +321,7 @@ export function createDuneTerrain() {
       if (profile.front>.01)dustFrontCut=true;
       if (profile.outcrop>.15)basinOutcrop=true;
       if (profile.sandstone>.16)descentScour=true;
-      const strata=Math.round(255*THREE.MathUtils.smoothstep(profile.sandstone,.29,.80));
+      const strata=duneRockBeddingMask(profile.sandstone,profile.front);
       if(strata>0)(descentMask??=new Uint8Array(position.count))[i]=strata;
       if (profile.mesa>4 || profile.sandstone>.01 || profile.front>.01 || profile.drift>0 || profile.crust>.01 || profile.outcrop>.15) {
         colors ??= new Float32Array(position.count * 3).fill(1);
