@@ -30,3 +30,24 @@ test('the finite Alpine chute drops the existing fallback below the lower bank, 
    box.dispose();
   }
 });
+
+test('the four other Alpine dips reveal their lower banks without dropping the floor between them',()=>{
+  const scene=new Scene(), box=new BoxGeometry();
+  const b=createClassicBackdrop(scene,box,()=>{});
+  const y=(distance,quality='high')=>{
+    b.updateSky('alpine','track',false,quality,7,distance);
+    return b.sea.position.y;
+  };
+  try{
+    for(const [station,below] of [[6060,-8.2],[7310,-14.2],[7980,-11.3],[8670,-17.3]]){
+      assert.ok(y(station)<below,`the original terrain at ${station} m should draw in front of the fallback`);
+      assert.equal(y(station,'low'),-6);
+    }
+    for(const station of [5900,6320,7020,7730,8360,9000]) assert.equal(y(station),-6);
+    assert.equal(y(6630),-19); // original tested chute stays unchanged
+  }finally{
+    b.disposeInactiveMountainGeometry();
+    scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.();});
+    box.dispose();
+  }
+});

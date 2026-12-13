@@ -29,11 +29,19 @@ export function useAlpineDistantValley(id: string, preset: string, endless: bool
   return id==='alpine' && preset==='track' && !endless && (quality==='medium'||quality==='high');
 }
 
-/** Keep the shared fallback below the real downhill bank seen through the chute. */
+// Measured road windows; the two middle stops bound the steady-depth section.
+const ALPINE_DOWNSLOPE_FLOORS = [
+  [5915,6000,6150,6230,5], [6500,6615,6850,6940,13],
+  [7070,7180,7450,7570,13], [7780,7870,8070,8200,9], [8460,8560,8790,8900,16],
+] as const;
+/** Keep the shared fallback below the true bank inside the measured downhill windows. */
 function alpineChuteFloorDrop(id: string, preset: string, endless: boolean, quality: string, distance: number) {
-  if (!Number.isFinite(distance) || distance <= 6500 || distance >= 6940 ||
-    !useAlpineDistantValley(id,preset,endless,quality)) return 0;
-  return 13 * THREE.MathUtils.smoothstep(distance,6500,6615) * (1-THREE.MathUtils.smoothstep(distance,6850,6940));
+  if (!useAlpineDistantValley(id,preset,endless,quality) || !Number.isFinite(distance)) return 0;
+  for (const [from,settle,leave,to,depth] of ALPINE_DOWNSLOPE_FLOORS) {
+    if (distance > from && distance < to)
+      return depth * THREE.MathUtils.smoothstep(distance,from,settle) * (1-THREE.MathUtils.smoothstep(distance,leave,to));
+  }
+  return 0;
 }
 
 /** Distant, visual-only peaks around the bend, not a second terrain or collision layer. */
