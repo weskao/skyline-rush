@@ -80,19 +80,19 @@ export function createWorldCinematicFrames({ canvas, camera, player, finishTint,
         paints.set(actor, paint);
         return render(opening, frame?.now ?? clock.latest, () => {
           if (opening.shot !== '01-awakening') practical.clear();
-          if (opening.shot === '09-rocket-flight' && frame?.venue === 'coast') return flightHighlights.draw(opening.progress, submit);
-          flightHighlights.clear();
-          if (opening.shot === '12-main-menu' && frame?.venue === 'home') {
-            return arrive(actor, camera, opening.progress, cue => {
-              const restoreLayer = frame.onArrival?.(cue);
-              try { return submit(); } finally { restoreLayer?.(); }
-            });
-          }
           // Home's desktop lens is shifted off-axis; the film's own shots are composed on the optical centre.
           // The frame that completes the film is already Home's: it keeps Home's lens.
           const homeLens = camera.filmOffset, centred = homeLens !== 0 && opening.active && opening.shot !== '12-main-menu';
           if (centred) { camera.filmOffset = 0; camera.updateProjectionMatrix(); }
           try {
+            if (opening.shot === '09-rocket-flight' && frame?.venue === 'coast') return flightHighlights.draw(opening.progress, submit);
+            flightHighlights.clear();
+            if (opening.shot === '12-main-menu' && frame?.venue === 'home') {
+              return arrive(actor, camera, opening.progress, cue => {
+                const restoreLayer = frame.onArrival?.(cue);
+                try { return submit(); } finally { restoreLayer?.(); }
+              });
+            }
             return paint.draw(opening.shot, opening.progress, () => practical.draw(opening.shot, opening.progress, submit, opening.shot === '01-awakening' && frame?.hdrPractical));
           } finally {
             if (centred) { camera.filmOffset = homeLens; camera.updateProjectionMatrix(); }

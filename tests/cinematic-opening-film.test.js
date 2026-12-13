@@ -72,16 +72,27 @@ test('every film shot is centred in the whole frame when no fold pane is reporte
   camera.setViewOffset(1.6, 1, .3, -.2, 1.6, 1); // the offset the live Home framing leaves behind
   camera.filmOffset = 6; // and the optical shift of the desktop Home lens
   camera.updateProjectionMatrix();
-  const homeLens = camera.projectionMatrix.elements[8];
+  const homeLens = camera.projectionMatrix.clone();
   const draw = createWorldCinematicFrames({ canvas, camera, player: new Object3D(), allowRaceMotion: () => true });
   beginWorldOpening(canvas, 0, () => {});
   const race = { phase: 'ready', trackId: 'coast' };
   for (const [index, shot] of OPENING.entries()) {
     const now = OPENING.slice(0, index).reduce((sum, item) => sum + item.ms, 0) + shot.ms / 2;
-    const view = draw(race, () => ({ x: camera.view.offsetX, y: camera.view.offsetY, on: camera.view.enabled, film: camera.filmOffset, lens: camera.projectionMatrix.elements[8] }), { now, venue: shot.liveOnly ? 'home' : 'garage', actor });
-    if (shot.liveOnly) assert.deepEqual(view, { x: .3, y: -.2, on: true, film: 6, lens: homeLens }, 'the Home shot keeps the live view and lens untouched');
-    else assert.deepEqual([view.x, view.y, view.film, view.lens], [0, 0, 0, 0], `${shot.id} is centred`);
-    assert.deepEqual([camera.filmOffset, camera.projectionMatrix.elements[8]], [6, homeLens], `${shot.id} restores the Home lens`);
+    const view = draw(race, () => ({ on: Boolean(camera.view?.enabled), film: camera.filmOffset, lens: camera.projectionMatrix.clone(), fov: camera.fov }),
+      { now, venue: shot.liveOnly ? 'home' : shot.id === '09-rocket-flight' ? 'coast' : 'garage', actor });
+    if (shot.liveOnly) {
+      assert.equal(view.on, true, 'the Home shot keeps its live framing');
+      assert.equal(view.film, 6);
+      assert.ok(view.lens.equals(homeLens));
+    } else {
+      // clearViewOffset deliberately leaves old numbers in the disabled Three.js view object.
+      assert.equal(view.on, false, `${shot.id} uses the full frame`);
+      assert.equal(view.film, 0, `${shot.id} is optically centred`);
+      const centred = new PerspectiveCamera(view.fov, 1.6, camera.near, camera.far);
+      assert.ok(view.lens.equals(centred.projectionMatrix), `${shot.id} uses the exact centred lens`);
+    }
+    assert.equal(camera.filmOffset, 6, `${shot.id} restores the Home lens shift`);
+    assert.ok(camera.projectionMatrix.equals(homeLens), `${shot.id} restores the Home projection`);
     assert.deepEqual([camera.view.offsetX, camera.view.offsetY, camera.view.enabled], [.3, -.2, true], `${shot.id} restores the live view`);
   }
 });
