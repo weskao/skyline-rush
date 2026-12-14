@@ -54,3 +54,9 @@ This certifies the current editable models against the current race renderer's g
 The renderer batches both static guardrails in one instanced draw. The export validates both instance scales at the renderer's Float32 precision, then expands them into the original two editable rail objects at canonical dimensions. The pre-batch and batched exporter snapshots are byte-identical; no source model rebake is needed.
 
 The editable `Rocky Waterfront` mesh uses the detailed-tier wet-rock toe palette from the current exporter. Only 960 POINT RGB entries in the first shore arc differ from the original stock color; alpha, topology, UVs, all other meshes and the workboat path are unchanged. Low keeps the original runtime palette. Medium and High reuse the one cached color attribute and upload its first-arc slice only on a tier transition, not each frame. The complete Blender verifier passes against the current detailed snapshot.
+
+## Second berth roof
+
+The outer Berth B shed keeps its original eave and roof footprint. Only the roof and ridge meshes (parts 33 and 34) form a low, shallow crest in the detailed-tier renderer; their native position, normal and color layers are synchronized. The other berth pieces, water, rails, track, camera and boat are unchanged. In a separate Blender 5.2.5 process, the complete native verifier checked 48 meshes and 23,602 triangle windings (maximum world-position difference 0.0652 mm; boat path 0.0214 mm).
+
+Current layout SHA-256: `4b41e2b193d67936c3c8e23db75cda6375b4902780e5ef228fbe040a60d18f17`.
