@@ -12,7 +12,9 @@ export function useGarageShopDetail(canOpen: () => boolean) {
   let query: MediaQueryList | undefined;
   const sync = () => {
     compact.value = query?.matches ?? false;
-    if (!compact.value) closeDetail(false);
+    // On rotation the close button disappears and the detail moves back inline.
+    // Restore the originating offer only when focus was inside the sheet.
+    if (!compact.value) closeDetail(detailPanel.value?.contains(document.activeElement) ?? false);
   };
   onMounted(() => {
     query = matchMedia(COMPACT_SHOP);
