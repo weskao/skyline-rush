@@ -22,6 +22,8 @@ export function createStormlineLaneGuideBatch(chunks: readonly { group: Object3D
   }
   const indices = new (xyz.length / 3 > 65535 ? Uint32Array : Uint16Array)(count);
   const index = new BufferAttribute(indices,1).setUsage(DynamicDrawUsage);
+  // Three clears partial ranges after subdata, but not after initializing the full buffer.
+  index.onUpload(() => index.clearUpdateRanges());
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(xyz,3));
   geometry.setAttribute('normal', new BufferAttribute(normals,3));
@@ -30,22 +32,27 @@ export function createStormlineLaneGuideBatch(chunks: readonly { group: Object3D
   const mesh = new Mesh(geometry,pieces[0].source.material); // the source chunk/race owns this material
   mesh.name = 'Stormline live lane guides batch';
   return {mesh,refresh() {
-    let changed = false;
-    for (const p of pieces) {
-      if (p.visible === p.group.visible) continue;
-      p.visible = p.group.visible;
-      changed = true;
+    let firstChanged = -1, prefix = 0;
+    for (let i = 0; i < pieces.length; i++) {
+      const p = pieces[i]!;
+      if (p.visible !== p.group.visible) {
+        p.visible = p.group.visible;
+        if (firstChanged < 0) firstChanged = i;
+      } else if (firstChanged < 0 && p.visible) {
+        prefix += p.index.count;
+      }
     }
-    if (!changed) return;
-    let at = 0;
-    for (const p of pieces) {
+    if (firstChanged < 0) return;
+    let at = prefix;
+    for (let j = firstChanged; j < pieces.length; j++) {
+      const p = pieces[j]!;
       if (!p.visible) continue;
-      for (const i of p.index.array) indices[at++] = p.first+i;
+      for (const i of p.index.array) indices[at++] = p.first + i;
     }
     geometry.setDrawRange(0,at);
-    if (at) {
-      index.clearUpdateRanges();
-      index.addUpdateRange(0,at);
+    if (at > prefix) {
+      // Retain previously queued writes until Three consumes/merges them.
+      index.addUpdateRange(prefix,at-prefix);
       index.needsUpdate = true;
     }
   }};

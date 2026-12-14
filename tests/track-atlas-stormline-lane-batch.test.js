@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Mesh, Scene } from 'three';
+import { WebGLAttributes } from 'three/src/renderers/webgl/WebGLAttributes.js';
 import { createStormlineRaceScene } from '../src/stormline-megacity-race-scene.ts';
 
 test('Stormline submits the original visible centre markings in one draw and updates indices only across culling changes',()=>{
@@ -28,4 +29,69 @@ test('Stormline submits the original visible centre markings in one draw and upd
     race.dispose();race.dispose();
     assert.equal(cleared,1);
   } finally { race.dispose(); }
+});
+
+test('Stormline uploads only the changed suffix of its real lane-guide window',()=>{
+  const race=createStormlineRaceScene(new Scene());
+  try {
+    const {geometry}=race.group.getObjectByName('Stormline live lane guides batch');
+    const {index}=geometry;
+    race.update(38,1,false,'high');
+    const initial=index.array.slice();
+    assert.equal(geometry.drawRange.count,1182);
+    index.clearUpdateRanges(); // renderer has consumed the initial values
+    const before=index.version;
+    race.update(40,2,false,'high');
+    assert.equal(geometry.drawRange.count,1260);
+    assert.deepEqual(index.updateRanges,[{start:1182,count:78}]);
+    assert.deepEqual(index.array.slice(0,1182),initial.slice(0,1182));
+    assert.equal(index.version,before+1);
+
+    index.clearUpdateRanges();
+    race.update(1132,12,true,'medium');
+    assert.equal(geometry.drawRange.count,2274);
+    const tail=index.array.slice(), rev=index.version;
+    index.clearUpdateRanges();
+    race.update(1134,12,true,'low');
+    assert.equal(geometry.drawRange.count,1986);
+    assert.equal(index.version,rev,'tail-only removal is a drawRange change, not a GPU upload');
+    assert.deepEqual(index.updateRanges,[]);
+    assert.deepEqual(index.array,tail,'tail removal rewrites no CPU index');
+    race.update(1134,13,false,'high');
+    assert.equal(index.version,rev,'quality and animation alone must not change guide bytes');
+  } finally {race.dispose();}
+});
+
+test('Stormline preserves pending dirty ranges through multiple updates before an actual renderer upload',()=>{
+  const race=createStormlineRaceScene(new Scene());
+  try {
+    const {geometry}=race.group.getObjectByName('Stormline live lane guides batch');
+    const {index}=geometry;
+    let gpu;
+    const uploads=[];
+    const gl={
+      ELEMENT_ARRAY_BUFFER:0x8893,UNSIGNED_SHORT:0x1403,UNSIGNED_INT:0x1405,
+      createBuffer:()=>({}), bindBuffer(){},
+      bufferData(type,source){gpu=source.slice();uploads.push({full:true});},
+      bufferSubData(type,byteOffset,source,offset,count){
+        assert.ok(Number.isInteger(offset)&&Number.isInteger(count));
+        gpu.set(source.subarray(offset,offset+count),byteOffset/source.BYTES_PER_ELEMENT);
+        uploads.push({start:offset,count});
+      },
+    };
+    const attributes=WebGLAttributes(gl), sync=()=>attributes.update(index,gl.ELEMENT_ARRAY_BUFFER);
+    race.update(164,1,false,'high'); sync();
+    assert.deepEqual(index.updateRanges,[],'first full GL upload must consume the initial dirty ranges too');
+    race.update(166,2,false,'high');
+    const pending=index.updateRanges.map(r=>({...r}));
+    assert.ok(pending.length===1&&pending[0].start>0);
+    race.update(212,3,true,'medium');
+    assert.ok(index.updateRanges.some(r=>r.start===pending[0].start&&r.count===pending[0].count),
+      'a second update must not lose the earlier pending segment');
+    assert.notDeepEqual(gpu.slice(0,geometry.drawRange.count),index.array.slice(0,geometry.drawRange.count));
+    sync();
+    assert.deepEqual(gpu.slice(0,geometry.drawRange.count),index.array.slice(0,geometry.drawRange.count));
+    assert.ok(uploads.length>1&&uploads.slice(1).every(r=>r.start>0),'Three should submit partial subdata only');
+    assert.deepEqual(index.updateRanges,[]);
+  } finally {race.dispose();}
 });
