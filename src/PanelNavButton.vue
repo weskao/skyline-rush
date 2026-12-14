@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
 
+const glyphArt = {
+  finish: { name: 'panel-finish', fallback: '✓' },
+  menu: { name: 'panel-menu', fallback: '☰' },
+} as const;
+
 withDefaults(defineProps<{ label: string; kind?: 'close' | 'back' | 'adaptive'; glyph?: 'finish' | 'menu' }>(), {
   kind: 'close',
 });
@@ -9,11 +14,8 @@ withDefaults(defineProps<{ label: string; kind?: 'close' | 'back' | 'adaptive'; 
 <template>
   <button type="button" class="panel-nav-button" :class="[`panel-nav-button--${kind}`, { 'panel-nav-button--labelled': $slots.text }]" :aria-label="label">
     <slot>
-      <svg v-if="glyph" class="panel-nav-button__back panel-nav-button__glyph" :data-panel-glyph="glyph"
-        width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-        <path :d="glyph === 'finish' ? 'm6 12 4 4 8-8' : 'M5 7h14M5 12h14M5 17h14'" />
-      </svg>
+      <MotorsportArtIcon v-if="glyph" class="panel-nav-button__back panel-nav-button__glyph"
+        :data-panel-glyph="glyph" v-bind="glyphArt[glyph]" />
       <MotorsportArtIcon v-else-if="kind !== 'close'" class="panel-nav-button__back" name="back" fallback="←" />
       <MotorsportArtIcon v-if="kind !== 'back'" class="panel-nav-button__close" name="close" fallback="×" />
     </slot>
@@ -45,7 +47,8 @@ withDefaults(defineProps<{ label: string; kind?: 'close' | 'back' | 'adaptive'; 
 }
 .panel-nav-button[hidden] { display: none; }
 .panel-nav-button--back { --panel-nav-shape: var(--panel-nav-back-shape); }
-.panel-nav-button__glyph { flex: none; color: #a5e7f7; }
+.panel-nav-button__glyph { color: #a5e7f7; }
+.panel-nav-button__glyph > .motorsport-art-fallback { font-size: 0.86em; }
 .panel-nav-button--adaptive > .panel-nav-button__back { display: none; }
 .panel-nav-button--labelled { inline-size: auto; padding-inline: 10px; }
 .panel-nav-button:focus-visible { outline: 2px solid #a1edff; outline-offset: -3px; }

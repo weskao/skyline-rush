@@ -205,7 +205,9 @@ export function setupGarageUI({
     followSection();
     previewInspection.inspect();
     queueMicrotask(() => {
-      if (garageScreen.open && garageStudioView.page === page) (page === 'studio' ? preview : $('#garage-studio-open')).focus({ preventScroll: true });
+      if (!garageScreen.open || garageStudioView.page !== page) return;
+      const target = page === 'studio' ? preview : $('#garage-studio-open');
+      if (target.checkVisibility()) target.focus({ preventScroll: true });
     });
   }
   function pushPage(page: 'home' | 'studio'): void {

@@ -62,6 +62,23 @@ exactly. Topics whose work often starts before a scoped file is open:
 Player copy (What's New, locales, store text, captions) names a track exactly as `TRACK_NAMES` in
 `src/i18n.ts` does, in en and zh-TW; never a paraphrase or a second table. Renaming a track changes that table.
 
+## UI text must fit
+
+Unless a specific requirement explicitly calls for overflow or truncation, keep every
+visible label, value and badge inside its intended visual container in all UI states.
+Text must not cross a styled edge (including chamfered faces), clip, obscure an adjacent
+control, or cause page-level horizontal scrolling. Preserve the existing button footprint
+and minimum 44 CSS px touch targets. Prefer sizing the content area, using supported
+word wrapping, or choosing concise localized copy before enlarging controls. Do not
+mask the issue with `overflow: hidden`, ellipses, or tiny text.
+
+Verify the longest English and Traditional Chinese strings, dynamic text and badges,
+keyboard focus, and a restrictive/zoomed layout. Check the 320 CSS px phone portrait
+baseline, phone landscape, tablet and desktop; include safe areas or folded segments
+where relevant. For changed compact controls, add a browser regression that measures
+the rendered text against the usable bounds and verifies that nearby controls remain
+unobstructed and hit-testable.
+
 ## Shared Garage and Store playtest access
 
 `make dev-unlocked`, `make test-unlocked`, `make phone-unlocked` and `make dev-feature`

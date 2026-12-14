@@ -56,3 +56,35 @@ test('short landscape reaches the real preview and the last offer without coveri
     await expect(garage).toBeHidden();
   }
 });
+
+for (const [width, height, locale, inspect, done] of [
+  [390, 844, 'en-US', 'Inspect preview', 'Done'],
+  [320, 740, 'zh-TW', '檢視預覽', '結束檢視'],
+  [1440, 900, 'en-US', 'Inspect preview', null],
+]) {
+  test.describe(`Shop preview return at ${width}×${height} (${locale})`, () => {
+    test.use({ viewport: { width, height }, locale, hasTouch: width < 600 });
+    test('returning from a car preview restores the same offer', async ({ page }) => {
+      await gotoHome(page);
+      await openGarage(page);
+      await openGarageSection(page, 'store');
+      const garage = page.locator('#garage-screen');
+      const balance = garage.locator('.demo-wallet-grid');
+      const before = await balance.innerText();
+      await garage.locator('[data-demo-filter="thruster"]').click();
+      const offer = garage.locator('button[data-demo-id="thruster-ion"]');
+      await offer.click();
+      await garage.getByRole('button', { name: inspect, exact: true }).click();
+      await expect(garage.locator('#garage-preview')).toHaveAttribute('data-skin-preview-thruster', 'thruster-ion');
+      if (done) await garage.getByRole('button', { name: done, exact: true }).click();
+      else await page.goBack();
+      await expect(garage).toHaveAttribute('data-page', 'home');
+      await expect(garage.locator('[data-garage-section="store"]')).toHaveAttribute('aria-pressed', 'true');
+      await expect(offer).toHaveAttribute('aria-pressed', 'true');
+      await expect(offer).toBeFocused();
+      await expect(garage.locator('[data-demo-filter="thruster"]')).toHaveAttribute('aria-pressed', 'true');
+      await expect(balance).toHaveText(before);
+      await expect(garage.getByRole('dialog', { name: locale === 'zh-TW' ? '外觀預覽' : 'Cosmetic preview' })).toBeHidden();
+    });
+  });
+}
