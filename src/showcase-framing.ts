@@ -93,3 +93,23 @@ export function isOpaqueShowcaseMesh(object: Object3D): boolean {
   const materials = Array.isArray(object.material) ? object.material : [object.material];
   return materials.some(material => material && material.depthWrite !== false && !(material.transparent && material.opacity < .65));
 }
+
+// Camera moves [side, up, back], tried in order. A small dolly-back comes first: for a high landmark aim (Tokyo/Alpine),
+// a tall camera can actually push the car BELOW the screen. Alternative lateral/height moves handle viaducts, facades
+// and mountain shoulders; orbit never sidesteps, so it keeps circling the car itself.
+// The per-track landmark target is never changed or removed.
+const SHOWROOM_CLEARANCE_PLANS: readonly (readonly [number, number, number])[] = [[0,0,3],[0,0,5],[-4,0,3],[4,0,3],
+  [0,2.5,4],[-4,3,5],[4,3,5],[0,5,6],[-7,6,5],[7,6,5]];
+
+/** The first move with the clearest view when the current one is under 80% clear; [0,0,0] keeps the camera. */
+export function chooseShowroomClearance(shareAt: (plan: readonly [number, number, number]) => number, current: number, orbit: boolean): readonly [number, number, number] {
+  let best = current, chosen: readonly [number, number, number] = [0, 0, 0];
+  if (best >= .8) return chosen;
+  for (const plan of SHOWROOM_CLEARANCE_PLANS) {
+    if (plan[0] && orbit) continue;
+    const value = shareAt(plan);
+    if (value > best) { best = value; chosen = plan; }
+    if (value === 1) break;
+  }
+  return chosen;
+}

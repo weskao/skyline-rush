@@ -56,7 +56,7 @@ import { installShortcutPylonPaint, updateFallbackShortcutPylons } from './short
 import { createCoastScenery } from './coast-visuals.ts';
 import { createWorldCoastAssets } from './coast-assets.ts';
 import { nearestLandmark } from './landmark-bounds.ts';
-import { chooseShowcaseFraming } from './showcase-framing.ts';
+import { chooseShowcaseFraming, chooseShowroomClearance } from './showcase-framing.ts';
 import { createShowroomClearShare } from './showcase-visibility.js';
 import { createContactShadow } from './contact-shadow.ts';
 import { isRaining, racePreset } from './board-effects.ts';
@@ -260,25 +260,12 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     const key=[trackId,visual.view,visual.airflow,visual.quality,camera.aspect.toFixed(3),garageHomePreview,garagePose?.mode].join(':');
     if(key!==clearanceKey) {
       clearanceKey=key;
-      clearancePlan=[0,0,0];
       // Include road-relative bearings every 15° (and their midpoints) instead of eight samples tied to boot time.
       const delta=desiredCamera.clone().sub(player.position);
       const bearing=Math.atan2(delta.dot(new THREE.Vector3(...frame.right)),-delta.dot(new THREE.Vector3(...frame.forward)));
       const turns=visual.view==='orbit'?Array.from({length:48},(_,i)=>i*Math.PI/24-bearing):[0];
       const share=eye=>Math.min(...turns.map(a=>showroomClearShare(spin(eye,a),spin(lookTarget,a))));
-      let best=share(desiredCamera);
-      // Try a small dolly-back first: for a high landmark aim (Tokyo/Alpine),
-      // a tall camera can actually push the car BELOW the screen. Alternative
-      // lateral/height moves handle viaducts, facades and mountain shoulders;
-      // orbit never sidesteps, so it keeps circling the car itself.
-      // The per-track landmark target is never changed or removed.
-      if(best<.8) for(const plan of [[0,0,3],[0,0,5],[-4,0,3],[4,0,3],
-        [0,2.5,4],[-4,3,5],[4,3,5],[0,5,6],[-7,6,5],[7,6,5]]) {
-        if(plan[0]&&turns.length>1)continue;
-        const value=share(desiredCamera.clone().add(offset(plan)));
-        if(value>best) { best=value; clearancePlan=plan; }
-        if(value===1)break;
-      }
+      clearancePlan=chooseShowroomClearance(plan=>share(desiredCamera.clone().add(offset(plan))),share(desiredCamera),turns.length>1);
     }
     desiredCamera.add(offset(clearancePlan));
   }

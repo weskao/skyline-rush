@@ -1,3 +1,9 @@
+# Develop push gate (2026-12-15)
+
+- [x] RED: the pre-push module-size test found 402/400 lines in `src/world-tour-landmarks.js` and 781/778 in `src/world.js` after integration.
+- [x] GREEN: 8 focused checks passed, including module size, showroom clearance and Taipei arcade geometry. Type checks and the locked production build passed.
+- [ ] Verify the GitHub quality gate for the pushed commit.
+
 # Garage drift-trail preview (2026-12-15)
 
 - [x] Reproduce the hitch on `9a4a1b13` in local Chrome. The CPU profile attributes 81.7 ms to `getProgramInfoLog` in the 1.8 s click window. The WebGL trace measures 83.0 ms across 16 calls and an 83.3 ms maximum frame interval. Context creation took 11.2 ms. The guard fails on 16 program reads before a completion check.

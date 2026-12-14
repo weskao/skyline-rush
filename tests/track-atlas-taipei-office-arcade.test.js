@@ -60,3 +60,14 @@ test('only finite detailed races switch on the static arcade wash, independently
   placeWorldTourLandmarks(group,'taipei',pose,1350,false);
   assert.equal(hero.userData.officeArcadeStrength.value,0);
 });
+
+test('the office arch geometry lives with the arcade module and stays indexed for the limestone batch', async () => {
+  const { officeArch } = await import('../src/taipei-office-arcade.ts');
+  const { readFileSync } = await import('node:fs');
+  assert.ok(officeArch.index, 'indexed like the other limestone primitives');
+  assert.equal(officeArch.groups.length, 0);
+  officeArch.computeBoundingBox();
+  const { min, max } = officeArch.boundingBox;
+  assert.deepEqual([min.x, max.x, min.y, max.y, min.z, max.z].map(v => Math.round(v * 1000) / 1000), [-1, 1, 0, 1, -.5, .5]);
+  assert.doesNotMatch(readFileSync(new URL('../src/world-tour-landmarks.js', import.meta.url), 'utf8'), /const officeArch\b/);
+});

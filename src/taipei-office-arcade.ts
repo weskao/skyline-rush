@@ -1,4 +1,24 @@
-import type { MeshStandardMaterial } from 'three';
+import { ExtrudeGeometry, Shape, type MeshStandardMaterial } from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// Reuse one thin sandstone arch for the ground-floor arcade and deep portico.
+export const officeArch = (() => {
+  const outline = new Shape();
+  for (const [radius, back] of [[1,false],[.73,true]] as const) {
+    for (let i=0;i<=8;i++) {
+      const a = (back ? 8-i : i)*Math.PI/8;
+      const x = radius*Math.cos(a), y = radius*Math.sin(a);
+      if (i===0&&!back) outline.moveTo(x,y); else outline.lineTo(x,y);
+    }
+  }
+  outline.closePath();
+  const geometry = new ExtrudeGeometry(outline,{depth:1,bevelEnabled:false}).translate(0,0,-.5);
+  // Match the existing indexed limestone primitives so this trims into their batch.
+  geometry.clearGroups();
+  const indexed = mergeVertices(geometry);
+  geometry.dispose();
+  return indexed;
+})();
 
 /** A static warm bounce on the eight existing street-facing arcade recesses. */
 export function shadeTaipeiOfficeArcade(material:MeshStandardMaterial) {

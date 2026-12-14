@@ -60,3 +60,17 @@ test('the home camera fits the Roadster and rebuilt landmarks on a portrait phon
     tour.dispose();
   }
 });
+
+test('showroom clearance keeps a clear view, prefers the first best move and skips sidesteps while orbiting', async () => {
+  const { chooseShowroomClearance } = await import('../src/showcase-framing.ts');
+  const { readFileSync } = await import('node:fs');
+  assert.deepEqual(chooseShowroomClearance(() => 1, .8, false), [0, 0, 0], 'a clear enough view is kept');
+  const scores = new Map([['0,0,3', .5], ['0,0,5', .7], ['-4,0,3', .9], ['4,0,3', .9]]);
+  const shareAt = plan => scores.get(plan.join()) ?? .1;
+  assert.deepEqual(chooseShowroomClearance(shareAt, .2, false), [-4, 0, 3], 'ties keep the earlier move');
+  assert.deepEqual(chooseShowroomClearance(shareAt, .2, true), [0, 0, 5], 'orbit never sidesteps');
+  const tried = [];
+  chooseShowroomClearance(plan => (tried.push(plan.join()), plan[2] === 5 ? 1 : 0), 0, false);
+  assert.deepEqual(tried, ['0,0,3', '0,0,5'], 'a fully clear view stops the search');
+  assert.doesNotMatch(readFileSync(new URL('../src/world.js', import.meta.url), 'utf8'), /\[0,0,3\],\[0,0,5\]/, 'world.js no longer owns the plan table');
+});
