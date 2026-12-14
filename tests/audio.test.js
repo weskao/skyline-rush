@@ -563,6 +563,17 @@ test('starting a race while the intro is queued switches to the course song at o
   assert.ok(course.length && Math.min(...course.map(node => node.started)) < 3.1, 'the Sky Spiral pad starts now, not after the prelude');
 });
 
+test('the live score covers a slow frame while native looping is unavailable', t => {
+  const { nodes, sound } = installAudio(t);
+  sound.setMusic(true);
+  const race = createRace('neon');
+  race.phase = 'racing';
+  const start = nodes.length;
+  sound.update(race);
+  const lastOnset = Math.max(...musicNotes(nodes.slice(start)).map(note => note.started));
+  assert.ok(lastOnset >= 2.4, `the course score runs out at ${lastOnset} s with no new frame`);
+});
+
 test('switching music on mid-race does not queue the intro over the race song', t => {
   const { nodes, sound } = installAudio(t);
   const race = createRace('spiral');

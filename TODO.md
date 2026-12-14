@@ -1,3 +1,29 @@
+# Garage drift-trail preview (2026-12-15)
+
+- [x] Reproduce the hitch on `9a4a1b13` in local Chrome. The CPU profile attributes 81.7 ms to `getProgramInfoLog` in the 1.8 s click window. The WebGL trace measures 83.0 ms across 16 calls and an 83.3 ms maximum frame interval. Context creation took 11.2 ms. The guard fails on 16 program reads before a completion check.
+- [x] Reproduce the desktop layout regression. The canvas ended 80.6 CSS px before the usable catalog edge.
+- [x] The panel and canvas reach the usable edge on 320 px portrait, phone landscape, a hinged foldable, tablet and desktop. Both locales passed, including playback hit testing and keyboard activation.
+- [x] The Garage scenes in the visual-fidelity harness returned max pixel delta 0 at mobile High, mobile Ultra and desktop Ultra.
+- [x] The final shader guard passes after checking both transparent passes, keeping the same materials and draw order.
+- [x] Three alternating trials per build on Chrome 159 / Apple M4 Metal, 1440×900, DPR 1 and fixed 60 FPS. Median program-diagnostics time across the 1.8 s click window fell from 90.6 ms (71.9–116.2) to 7.0 ms (6.5–54.3). The click-window p95 frame interval stayed at 16.8 ms (median across runs). The shared host remained busy and the worst frame interval varied, so this establishes the shader-path reduction and leaves total hitch elimination unverified.
+- [x] At identical 396×210 dimensions and the reduced-motion pose, the live drift canvas pixels matched exactly in all three A/B pairs inside the rounded CSS frame.
+- [ ] Confirm full local verification and exact-commit CI.
+
+# make verify：World Tour 與 develop 瀏覽器失敗排查（2026-12-14）
+
+- [x] World Tour 沒跑的原因：`make verify` 以 `&&` 串接主瀏覽器套件與 World Tour，前者一失敗或被中止，後者就不會開始。改為兩段都跑、任一失敗仍回報失敗並列出失敗階段。RED：`tests/make-verify-stages.test.js` 在舊 Makefile 上 1 項失敗（主套件失敗時沒有呼叫 World Tour）；GREEN 3/3。
+- [x] 遠端 CI：develop 最後一次完整通過的瀏覽器與 World Tour 套件是 `6b54b544b`（run 49078263252）。之後 develop 的執行都被下一次推送取消，`fix/next-track-loading-handoff` 也未在 CI 上跑過完整瀏覽器套件；12-14 起各工作都因 GitHub 帳單問題未啟動。
+- [ ] 衝刺、飛行 HUD、個人獎牌那 5 項本機失敗尚無測試名稱與錯誤訊息，雲端環境沒有瀏覽器可重現。需在有 Chrome 的電腦上以 `pnpm exec playwright test --last-failed`（同一工作樹仍有上次結果時）或對應規格重跑，取得錯誤後再修。
+
+# 啟動畫面載入條只往右走（2026-12-14）
+
+- [x] 根因：換階段時以 `getComputedStyle` 讀取填充值並從該值重新起跑。主執行緒忙碌（`main.js` 評估）時，合成器上的舊動畫仍在前進，但主執行緒的時間軸停在上一個畫格；新動畫又在下一個畫格才開始，所以載入條會先往回退再前進。舊流程在主執行緒忙 0.6 秒時最多倒退約十分之一。
+- [x] 修正：`src/startup-progress.ts` 以模型計算每段起點並將換段動畫的 `startTime` 釘在取樣時間；換段曲線位於對角線之上，時長夾在追得上舊填充最大剩餘速度的範圍內，任何延遲的首個畫格都不會低於舊值。減少動態效果時直接跳到不低於前一個上限的值。規則：`.claude/rules/startup-loading-rail.md`。
+- [x] RED：`tests/startup-progress.test.js` 以 develop 的換段方式執行，延遲一個畫格即從 0.0331 退回 0.0300（2/5 失敗）。GREEN：5/5。`tests/startup-screen.test.js` 加上釘選起始時間的檢查；在未安裝套件、以替身模組執行時 7/9 通過，另 2 項在 develop 以相同方式也失敗（`cinematic-opening.ts` 的 `matchMedia` 替身）。`node --test tests/module-size.test.js` 3/3。
+- [ ] 安裝套件後執行完整 `pnpm test`、型別檢查、`pnpm run build` 與 `tests/startup-browser.spec.js`（已改為在呼叫端釘選後才暫停最後一段填充），以及此提交的 GitHub quality-gate。
+- [ ] 實機：慢速網路與低階手機冷啟動，直向與橫向各看一次載入條，確認全程不回退。
+- [ ] `src/track-loading-ui.ts`（地圖載入畫面）仍以同樣方式讀取 `getComputedStyle` 並以未釘選的動畫收尾，可能有相同的回退，尚未處理。
+
 # 開場分鏡：隔離車庫插畫背景（2026-12-14）
 
 - [x] 修正車庫改版合併後開場第 03 鏡在插畫載入時改用平面背景的問題。開場保留原本的 3D 展台、輪框特寫與車身拉遠；互動車庫仍保留新背景。
@@ -169,9 +195,16 @@
 - [x] `tests/tokyo-spatial-audio-browser.spec.js`（LOCAL-CHROME，離線 PCM）連跑 3/3 通過。HRTF 的寬頻左右差小於 equal-power 聲像，因此改為檢查近側耳寬頻 ≥ 1.2×、高頻 ≥ 2×，且兩耳時間差方向正確。
 - [ ] 真實喇叭／耳機主觀聽感，以及手機直式與橫式實機驗收，尚未執行。
 
+## 地圖載入時的背景音樂
+
+- [x] RED → GREEN：切到霓虹賽道後保持實際載入畫面，再阻塞主執行緒 2.4 秒。原本每幀只補約 0.2 秒的音符，音訊執行緒量到靜音。改用分段離線合成與原生音軌循環後，桌面、手機直向及橫向的 Chromium 在載入與比賽中均持續輸出 PCM。切換地圖延續同一首大廳音樂，進入比賽後換成單一賽道循環。瀏覽器報告與實際載入截圖位於 `.artifacts/audio-loading/`。
+- [x] 保留即時開播，並以 3 秒的即時合成佇列銜接預製音軌。`node --test tests/audio*.test.js tests/music*.test.js tests/module-size.test.js` 共 96 項通過。型別檢查及正式建置通過。
+- [ ] GitHub `quality-gate` 與 iOS、Android 實機喇叭輸出。同步 `develop` 後遇到的車庫檢查已在下方更新。
+
 ## 車庫共用選取樣式測試（2026-12-14）
 
 - [x] 修復 CI 瀏覽器組別 5：隔離測試載入正式車庫的共用樣式變數，保留已選分頁陰影、未選分頁、版面尺寸及強制色彩斷言。原樣重現後，五種尺寸與強制色彩共 6 項通過；另通過 10 項車庫樣式契約與模組大小檢查。未修改遊戲 CSS。
+- [x] RED → GREEN：`492c67bd7` 的三項失敗源於舊版車名浮層、相機提示位置與合併前的選取樣式數量。測試改為檢查車名在預覽上方、相機提示在預覽下方且與鍵盤可聚焦的預覽區標籤一致，以及五個具名選取規則均保有共用陰影。89 項焦點單元測試通過。Chromium 九種版面的車庫／商店測試與六項選取樣式測試通過，報告位於 `.artifacts/garage-regression/`。
 
 ## 即時開場與全遊戲轉場（2026-12-10）
 
@@ -1288,6 +1321,7 @@ Three sessions built it (design `docs/designs/nitro-flame/DESIGN.md`; their evid
 
 # Startup loading screen
 
+- [x] Restore the amber sweep during startup loading. The slow-startup Chrome test was RED with no sweep and GREEN with the original sweep. It covers readiness, reduced motion, effects off and forward progress. All 25 startup browser tests passed, and captures in `artifacts/startup-glow/` show the sweep on desktop and both phone orientations.
 - [x] Add a first-paint opening screen with responsive full-bleed artwork, bilingual wordmark and tagline, and a three-segment status tied to game bootstrap. Show Enter only after the first lobby render.
 - [x] Show the screen on every page load (reload, duplicated or new tab). Remembering entry per tab in `sessionStorage` skipped it and revealed the half-built lobby before its first 3D frame. Only test and perf tooling set `skyline-rush-startup-skip`. Guard: `tests/startup-screen.test.js` was RED on the old code (second load: `hidden` true) and is GREEN after the fix.
 - [ ] Browser regression for the reload expectation in `tests/startup-browser.spec.js` (not run: user asked to skip browser tests on 2026-11-19).
@@ -8045,3 +8079,18 @@ Original graphite/cyan GT concept: select an independent car in Garage, preserve
 - [x] 標準與解鎖 Vite 設定使用不同依賴快取。新增設定檢查，避免兩種伺服器互相使預先最佳化的依賴失效。
 - [x] Chrome 觸控橫向 844×390。車庫直接套用首款輪框、商城直接套用其餘四款，餘額與裝備存檔維持原狀。Coastal Horizon 比賽顯示最後選擇的輪框，重載後恢復原廠。商城和比賽截圖存於 `.artifacts/garage-unlocked-rims/`。
 - [ ] 完整 `make verify`、實體手機與推送提交的 GitHub `quality-gate`。
+
+## Monotonic startup and track loading progress (2026-12-14)
+
+- [x] RED on `d47eea85`: a startup stage hand-off fell from 60% to 30%, a growing pack total and retry reported 50% → 25% → 0%, and a reused visible route cover restarted below 75%.
+- [x] GREEN: 27 focused Node checks cover the boot stages, variable pack totals, retries, cached routes, reuse, timeout and reduced motion. TypeScript, Vue and legacy JS type checks and the locked production build passed.
+- [x] Chrome passed 28 startup and route-loading cases and three Results-to-Next-Track cases on desktop, phone portrait and phone landscape. The successful route fills before its cover begins fading.
+- [ ] Complete `make verify`, the GitHub quality gate, and physical-phone checks.
+
+# Garage entry camera
+
+- [x] RED on `9a4a1b13` with `node --test --test-name-pattern='first presented Garage frame' tests/cinematic-navigation-moves.test.js`. The first submitted position, rotation and field of view differ from the settled pose.
+- [x] GREEN for entry from Home or Results, including during a Home camera move and with reduced motion. The camera pose matches the settled pose on the first submitted frame.
+- [x] The settled Garage render has a maximum pixel delta of 0 against the baseline in all three Garage scenes in `scripts/final-report/visual-fidelity.mjs`.
+- [x] Production-preview Chrome verified Garage entry, car framing and Home focus restoration at 1440×900 desktop, 390×844 touch portrait and 844×390 touch landscape.
+- [ ] Complete `make verify` and check GitHub CI for the pushed commit.

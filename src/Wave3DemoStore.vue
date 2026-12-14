@@ -60,7 +60,7 @@ const selectedId = ref<SkinId>(WAVE3_DEMO_ITEMS[0]!.id);
 const confirmationId = ref<SkinId | null>(null);
 const quote = shallowRef<DemoRedemptionQuote | null>(null);
 const store = ref<HTMLElement | null>(null);
-const { detailOpen, detailPanel, openDetail, closeDetail, holdDetailFocus } = useGarageShopDetail(() => !!props.embedded);
+const { compact, detailOpen, detailPanel, openDetail, closeDetail, holdDetailFocus } = useGarageShopDetail(store, () => !!props.embedded);
 const submitting = ref(false);
 const retry = ref(false);
 const confirmationButton = ref<InstanceType<typeof StoreActionButton> | null>(null);
@@ -263,7 +263,7 @@ async function confirmRedemption(): Promise<void> {
 
 <template>
   <section ref="store" class="wave3-demo-store" data-wave3-demo-store data-authority="local-demo"
-    :aria-label="tr('Demo Store', '試玩商城')">
+    :data-shop-compact="embedded && compact ? '' : undefined" :aria-label="tr('Demo Store', '試玩商城')">
     <header class="demo-header">
       <div class="demo-title">
         <span class="demo-kicker">{{ tr('DEMO · NO PAYMENT', '試玩 · 無付款') }}</span>

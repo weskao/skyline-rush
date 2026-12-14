@@ -118,6 +118,8 @@ run: node_modules ## `make run`: unit tests, production build and Chrome browser
 
 # The complete local merge-readiness gate: default browser tests already build the locked
 # production bundle; the authored World Tour fixture uses its own Playwright config.
+# World Tour runs even when the main browser suite fails, so one run reports both; the gate
+# still fails if either stage does (tests/make-verify-stages.test.js).
 # Manual real-game/WebGL evidence and exact-commit CI still need separate review.
 verify: node_modules ## `make verify`: type checks, units, production build, browser and World Tour suites
 	$(PNPM) run typecheck
@@ -126,7 +128,10 @@ verify: node_modules ## `make verify`: type checks, units, production build, bro
 	  PLAYWRIGHT_PORT=$$(node scripts/free-local-port.mjs) || exit 1; \
 	fi; \
 	export PLAYWRIGHT_PORT; \
-	$(PNPM) run test:browser && pnpm exec playwright test --config=playwright.world-tour.config.js
+	failed=; \
+	$(PNPM) run test:browser || failed="browser"; \
+	pnpm exec playwright test --config=playwright.world-tour.config.js || failed="$${failed:+$$failed, }World Tour"; \
+	if [ -n "$$failed" ]; then echo "make verify: failed stage(s): $$failed" >&2; exit 1; fi
 
 # Garage overhaul gates: concept-art bytes and inventory, then Garage units and Chrome specs.
 garage-art: ## `make garage-art`: recompute concept-art hashes, sizes, masters, preview links and icon paths

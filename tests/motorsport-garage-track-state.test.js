@@ -15,6 +15,12 @@ function source(path, start, end) {
   return stripTypeScriptTypes(raw.slice(from, to));
 }
 
+function garageNavigationFixture({ section, catalog, demo, wave3DemoEnabled, clearCatalogInspection = () => {} }) {
+  return new Function('section', 'catalog', 'demo', 'wave3DemoEnabled', 'clearCatalogInspection',
+    source('GaragePanel.vue', 'function selectSection(', 'const storeIcon') + '\nreturn {selectSection,resetGarage};')
+    (section, catalog, demo, wave3DemoEnabled, clearCatalogInspection);
+}
+
 test('Garage repeat navigation preserves the catalog scroll and ignores an old close task', () => {
   let navigations = 0;
   const section = { value: 'store' }, catalog = { value: { scrollTop: 123 } };
@@ -24,19 +30,23 @@ test('Garage repeat navigation preserves the catalog scroll and ignores an old c
     demoPage = next;
     if (interactive) navigations++;
   } } };
-  const fixture = new Function('section', 'catalog', 'demo', 'wave3DemoEnabled', 'clearCatalogInspection',
-    source('GaragePanel.vue', 'function selectSection(', 'const storeIcon') + '\nreturn {selectSection,resetGarage};')
-    (section, catalog, demo, true, () => {});
+  let pendingInspection = true, cleared = 0;
+  const fixture = garageNavigationFixture({ section, catalog, demo, wave3DemoEnabled: true,
+    clearCatalogInspection() { pendingInspection = false; cleared++; } });
   fixture.selectSection('store');
   assert.equal(navigations, 0);
   assert.equal(catalog.value.scrollTop, 123);
   fixture.selectSection('paints');
+  assert.equal(pendingInspection, false);
   assert.deepEqual([section.value, catalog.value.scrollTop], ['paints', 0]);
   catalog.value.scrollTop = 65;
+  const beforeClose = cleared;
   fixture.resetGarage({ currentTarget: { open: true } });
   assert.deepEqual([section.value, catalog.value.scrollTop], ['paints', 65]);
+  assert.equal(cleared, beforeClose, 'stale close must not clear a live preview return');
   fixture.resetGarage({ currentTarget: { open: false } });
   assert.deepEqual([section.value, catalog.value.scrollTop], ['cars', 0]);
+  assert.equal(cleared, beforeClose + 1);
   catalog.value.scrollTop = 35;
   fixture.resetGarage({ currentTarget: { open: false } });
   assert.equal(catalog.value.scrollTop, 0);
@@ -52,9 +62,7 @@ for (const category of ['store', 'collection']) test('Garage reopens ' + categor
     (page, collectionItem, storeItem, (_, next) => { if (next !== 'home') section.value = next; },
       { embedded: true }, cb => cb(), screen, () => cues++);
   const demo = { value: { navigate } };
-  const select = new Function('section', 'catalog', 'demo', 'wave3DemoEnabled', 'clearCatalogInspection',
-    source('GaragePanel.vue', 'function selectSection(', 'function resetGarage') + '\nreturn selectSection;')
-    (section, catalog, demo, true, () => {});
+  const { selectSection: select } = garageNavigationFixture({ section, catalog, demo, wave3DemoEnabled: true });
   select(category);
   assert.deepEqual([page.value, catalog.value.scrollTop, cues], [category, 123, 0]);
   navigate('home');
@@ -75,9 +83,7 @@ test('Garage category selection preserves the Studio camera until explicit effec
   const screen = { open: true }, studio = { page: 'studio' };
   const adjusted = dragGarageCamera(defaultGarageCamera(), 75, 15);
   let applied = 0;
-  const selectSection = new Function('section', 'catalog', 'demo', 'wave3DemoEnabled', 'clearCatalogInspection',
-    source('GaragePanel.vue', 'function selectSection(', 'function resetGarage') + '\nreturn selectSection;')
-    (section, catalog, { value: null }, false, () => {});
+  const { selectSection } = garageNavigationFixture({ section, catalog, demo: { value: null }, wave3DemoEnabled: false });
   try {
     const camera = scope.run(() => new Function('garageSectionView', 'garageScreen', 'garageStudioView',
       'garageSectionCamera', 'followGarageEffect', 'initial', 'onApply',

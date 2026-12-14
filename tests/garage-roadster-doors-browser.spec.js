@@ -2,7 +2,7 @@ import { test, captureHooks, widenModelDeadline } from './helpers/gameplay-brows
 import { expect } from '@playwright/test';
 import { ciTimeout } from './helpers/ci.js';
 import { chooseGarageAngle } from './helpers/garage-angle.js';
-import { openGarageSection } from './helpers/garage-browser.js';
+import { openGarageSection, useGarageRoadView } from './helpers/garage-browser.js';
 import { test as productionTest, gotoHome } from './helpers/test.js';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 
@@ -20,15 +20,33 @@ test('Roadster Studio shows two real openings, then restores a closed vehicle be
   await page.locator('#garage-button').click();
   const doors=page.locator('#garage-doors');
   await expect(doors).toBeVisible();
-  await doors.click();
-  await expect(doors).toHaveAttribute('aria-checked','true');
+  const pose = () => page.evaluate(async () => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const { scene, camera } = window.gameScene.composer.passes[0];
+    return { scene: scene.uuid, backdrop: scene.background?.uuid ?? scene.background?.getHexString?.(),
+      camera: [...camera.position.toArray(), ...camera.quaternion.toArray(), camera.fov, ...camera.projectionMatrix.elements].map(n => Number(n.toFixed(3))) };
+  });
   const inHome=()=>page.evaluate(()=>!!window.gameScene.composer.passes[0].scene.getObjectByName('Roadster right dihedral door'));
-  await expect.poll(inHome).toBe(true);
-  await doors.click();
-  await expect(doors).toHaveAttribute('aria-checked','false');
+  const showroom = page.locator('#garage-showroom-switch');
+  for (const view of ['road', 'showroom']) {
+    if (view === 'road') await useGarageRoadView(page);
+    else await showroom.click();
+    await expect(showroom).toHaveAttribute('aria-pressed', String(view === 'showroom'));
+    await expect(page.locator('#world')).toHaveAttribute('data-garage-model','model');
+    const before = await pose();
+    await doors.click();
+    await expect(doors).toHaveAttribute('aria-checked','true');
+    await expect.poll(inHome).toBe(true);
+    expect(await pose(), `${view}: opening must not change the scene, backdrop or camera`).toEqual(before);
+    await doors.click();
+    await expect(doors).toHaveAttribute('aria-checked','false');
+    await expect.poll(inHome).toBe(false);
+    expect(await pose(), `${view}: closing must not change the scene, backdrop or camera`).toEqual(before);
+  }
   await page.locator('#garage-studio-open').click();
   await chooseGarageAngle(page, 'side');
   await expect(doors).toHaveAttribute('aria-checked','false');
+  const side = await pose();
   await doors.click();
   await expect(doors).toHaveAttribute('aria-checked','true');
   await expect(page.locator('#garage-angle-name')).toHaveAttribute('data-angle', 'side');
@@ -37,6 +55,7 @@ test('Roadster Studio shows two real openings, then restores a closed vehicle be
     return ['Roadster left dihedral door','Roadster right dihedral door','Roadster exposed door openings'].every(n=>!!stage.getObjectByName(n));
   });
   await expect.poll(show).toBe(true);
+  expect(await pose(), 'Inspect keeps the selected side angle and crop during door motion').toEqual(side);
   await page.locator('#garage-pose-action').click();
   await expect(doors).toBeDisabled();
   await expect(doors).toHaveAttribute('aria-checked','false');
