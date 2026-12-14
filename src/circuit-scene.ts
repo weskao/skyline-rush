@@ -1,3 +1,4 @@
+import { createHarborServiceBerths, showHarborServiceBerths } from './harbor-service-berths.ts';
 import { prepareHarborRockyWaterfront } from './harbor-rocky-waterfront.ts';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -58,12 +59,16 @@ function buildCircuitScenery(group: THREE.Group): THREE.Group {
 export function createCircuitScene(scene: THREE.Scene) {
   const group = new THREE.Group(); group.name = 'Harbor Circuit'; group.visible = false;
   scene.add(skipHiddenMatrixWork(group)); // Other tracks park an empty root.
+  let serviceBerths:ReturnType<typeof createHarborServiceBerths>|undefined;
   let beacon: THREE.Group | undefined, disposed = false;
   const ensureScenery = () => beacon ??= buildCircuitScenery(group);
   return {
-    update(distance: number): void {
+    update(distance: number,quality:string='low'): void {
       if(disposed)return;
       ensureScenery();
+      const showBerths=showHarborServiceBerths(distance,quality);
+      if(showBerths&&!serviceBerths){serviceBerths=createHarborServiceBerths();group.add(serviceBerths);}
+      if(serviceBerths)serviceBerths.visible=showBerths;
       const p = circuitFrame(distance).point;
       group.visible = true;
       group.position.set(-p.x, -p.y, -p.z);
@@ -82,7 +87,7 @@ export function createCircuitScene(scene: THREE.Scene) {
       for (const geometry of geometries) geometry.dispose();
       for (const material of materials) material.dispose();
       group.clear();
-      beacon=undefined;
+      beacon=undefined; serviceBerths=undefined;
     },
   };
 }

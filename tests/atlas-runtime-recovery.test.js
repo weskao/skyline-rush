@@ -32,6 +32,34 @@ test('Harbor builds its two shore layers only on entry and reuses the complete l
   assert.equal(scene.children.length, 0);
 });
 
+test('Harbor service berths are a single lazy static mesh and do not mount on Low', () => {
+  const scene = new Scene(), circuit = createCircuitScene(scene);
+  const find = () => scene.getObjectByName('Harbor service berth silhouettes');
+  circuit.update(1003, 'low');
+  assert.equal(find(), undefined);
+  const beacon = circuit.landmarks()[0];
+  circuit.update(1003, 'high');
+  const berths = find();
+  assert.equal(berths.geometry.index.count, 444 * 3);
+  assert.equal(berths.material.map, null);
+  assert.equal(berths.castShadow, false);
+  assert.equal(berths.receiveShadow, false);
+  assert.equal(berths.userData.wharfParts.length, 37);
+  assert.equal(berths.frustumCulled, true);
+  assert.equal(berths.visible, true);
+  circuit.update(1438, 'low');
+  assert.equal(berths.visible, false);
+  circuit.update(CIRCUIT_LENGTH + 1438, 'medium');
+  assert.strictEqual(find(), berths);
+  assert.strictEqual(circuit.landmarks()[0], beacon);
+  assert.equal(berths.visible, true);
+  let disposal = 0;
+  berths.geometry.addEventListener('dispose', () => disposal++);
+  circuit.dispose();
+  circuit.dispose();
+  assert.equal(disposal, 1);
+});
+
 test('Tokyo rail approach uses the launch sightline in landscape but does not move the ordinary road camera', () => {
   const section = createRace('tokyo', { mode: 'classic' }).sections.find(s => s.type === 'shortcut');
   assert.ok(section);

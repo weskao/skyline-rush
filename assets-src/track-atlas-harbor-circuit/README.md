@@ -1,10 +1,10 @@
 # Harbor Circuit editable runtime layout
 
-`harbor-runtime-layout.blend` is an editable Blender 5.2.5 LTS snapshot derived from the current Harbor Circuit runtime geometry on this branch. It includes the loop, strips, shared rail data, preserved ground and beacon, outer water, and both rocky shoreline arcs. The shoreline arcs are 0.900–1.190 km and 1.380–1.670 km. This file is not loaded by the running game.
+`harbor-runtime-layout.blend` is an editable Blender 5.2.5 LTS snapshot derived from the Harbor Circuit runtime geometry. It includes the loop, lane strips, shared rail data, ground, lighthouse, outer water, rocky shoreline arcs (0.900–1.190 km and 1.380–1.670 km), and static service berths (1.0838 and 1.5167 km). This file is not loaded by the game.
 
-The runtime sources are [circuit-scene.ts](../../src/circuit-scene.ts), [harbor-rocky-waterfront.ts](../../src/harbor-rocky-waterfront.ts), and [circuit-track.ts](../../src/circuit-track.ts). The Blender snapshot retains color attributes and UVs and uses meter units. The scene uses a right-handed rotation of 90 degrees about X from Three.js axes.
+Runtime sources: [circuit-scene.ts](../../src/circuit-scene.ts), [harbor-rocky-waterfront.ts](../../src/harbor-rocky-waterfront.ts), [harbor-service-berths.ts](../../src/harbor-service-berths.ts), and [circuit-track.ts](../../src/circuit-track.ts). The model uses meters and the right-handed conversion `(x, y, z) → (x, -z, y)` from Three.js. The 37 named pier components have independent pivots and retain the vertex color palette. At runtime their 444 triangles are combined into one opaque mesh, created on first detailed-quality entry, hidden on Low, and culled by the camera.
 
-A fresh Blender reopen checked all 12 object transforms, 10 mesh objects, 22,904 object-level triangles, per-polygon winding, UV coordinates, custom normals, material tint, shared guardrail data, and shore/rock memberships versus the exact runtime export. Lighting/fog in the game and final editable visual parity are separate checks. Planned docks, moving vessels and foam are not in this snapshot.
+Two clean Blender reopens verified that the original 12 objects and their geometry, hierarchy, UVs, color, normals, and materials are preserved. The 37 additional parts match runtime triangle winding and world vertex positions to within 0.066 mm. Game lighting, moving vessels, and foam are separate; no dynamic entities are included in this snapshot.
 
-- Blender SHA-256: `bf5e861d479f34a3199226bd4ec1f29fb4d55857fc27f9399ebcfd88cd91a013`
-- Runtime geometry snapshot SHA-256: `dcecc6905f3ecdf67621c992839b346d3c8cb2bf304ce498a4fa2fc39d3520b0`
+- Blender SHA-256: `d142966b45274aed94be4c0e26b19d358054bacd43f24a969754689f878857f3`
+- Service berth mesh export SHA-256: `d16f4dc9a5a2439ba763142be680345d14fec81643e4a5a27990505f486d1656`
