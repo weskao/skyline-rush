@@ -15,12 +15,26 @@ Knobs, door-fit.json "hardware" (conventional front-hinged door):
 fit.links[] (check strap): {node, body:[x,y,z], door:[x,y,z]} right-side anchors; the strap is a link node at the
 body anchor whose bar points at the door anchor (the rig re-aims it every frame).
 
-Nodes per side <s> (l|r), all at the model root: door_hinge_fixed_<s> (hinge pillar, fender liner, jamb returns,
-seal, striker, fixed knuckles and pin), door_hinge_leaf_<s> (door inner skin, edge returns, latch, door knuckles,
-gooseneck arms), and each link node with its bar as a child mesh. Dihedral sets (fixed bracket, moving leaf, links,
-gas strut) extend this module, never a car's own copy.
+Knobs, door-fit.json "hardware" (dihedral door, fit.fixedAxis: it turns about one tilted pin axis through fit.pivot,
+the axis of fit.euler as one rotation, see hinge_axis):
+  hingeS           stations of the hinges along that axis from the pivot (metres, the axis pointing up)
+  knuckleR, knuckleH  as above, along the tilted axis: fixed half before each station, door half after it
+  thickness, beltY, latchY, seal  as above (door box, jamb returns, striker and latch shared with the conventional set)
+  bracketFeet      one point per station on the body skin: the bracket leg from the fixed knuckle lands there, and a
+                   base plate joins the feet
+  leafEdge [a, b]  the door-side plate along the door's front edge; each door knuckle's gooseneck meets it
+  mounts           {link node: foot}: a lug from that foot on the body up to the link's body end
+  strutR           gas strut tube radius (rod at half)
+fit.links[] as above; a link with `rod` is a gas strut: its tube and its rod (child mesh `<rod>_<s>`, slid by the rig)
+are sized from the stroke over the full turn, so the rod never leaves the tube. A link without `rod` is a rigid arm:
+put its body end on the pin axis so its length holds at every angle.
 
-Variant nodes: none (one door set per side). Used by: crimson-gt.
+Nodes per side <s> (l|r), all at the model root: door_hinge_fixed_<s> (hinge pillar or bracket, fender liner, jamb
+returns, seal, striker, fixed knuckles and pin), door_hinge_leaf_<s> (door inner skin, edge returns, latch, door
+knuckles, gooseneck arms, door plate), and each link node with its bar (and rod) as child meshes.
+
+Variant nodes: none (one door set per side; conventional_door or dihedral_door).
+Used by: crimson-gt (conventional), roadster2 (dihedral).
 """
 import math
 
@@ -105,6 +119,74 @@ def front_z(fit, y):
     return max(lower(y), lower(fit["frontBreakY"]) + fit["frontUpperSlope"] * (y - fit["frontBreakY"]))
 
 
+GAP = .003                                             # jamb and door faces stand off the shared cut plane
+
+
+def _cut_lines(fit):
+    """Front and rear shut lines z(y), and the rows the jambs are sampled on (sill to belt)."""
+    sill = fit["sillY"]
+    rear = lambda y: fit["rearZ"] - fit["rearSlope"] * (y - sill)
+    return (lambda y: front_z(fit, y)), rear, [_lerp(sill, fit["hardware"]["beltY"], j / 8) for j in range(9)]
+
+
+def _striker_x(fit, skin_x, rear):
+    latch = fit["hardware"]["latchY"]
+    return skin_x(latch, rear(latch)) - fit["hardware"]["thickness"] * .5
+
+
+def _inset(fit):
+    """How far the jamb and door returns stand in from skin_x: a decimated LOD's paint lies a few mm inside it."""
+    return fit["hardware"].get("inset", .002)
+
+
+def _jambs(fit, skin_x):
+    """Fixed rear and sill jamb returns (skin in by the door's depth, just behind the cut planes), a seal bead on
+    each, and the striker on the rear jamb."""
+    hw, sill, gap, inset = fit["hardware"], fit["sillY"], GAP, _inset(fit)
+    front, rear, ys = _cut_lines(fit)
+    if "jambMinY" in hw:                               # the rear jamb stops above a wheel arch the cut runs into
+        ys = [_lerp(hw["jambMinY"], hw["beltY"], j / 8) for j in range(9)]
+    depth = hw["thickness"] + .012
+    out = [_slab([[(skin_x(y, rear(y)) - inset - depth * i / 2, y, rear(y) + gap) for i in range(3)] for y in ys],
+                 (0, 0, .004))]
+    zs = [_lerp(front(sill), hw.get("sillRearZ", rear(sill)), k / 12) for k in range(13)]
+    s_in, s_depth = hw.get("sillInset", inset), hw.get("sillDepth", depth)
+    out.append(_slab([[(skin_x(sill, z) - s_in - s_depth * i / 2, sill - gap, z) for i in range(3)] for z in zs],
+                     (0, -.004, 0)))
+    seal = hw["seal"]
+    out.append(_slab([[(skin_x(y, rear(y)) - depth * .55 + o, y, rear(y) + gap - .004) for o in (-seal, seal)]
+                      for y in ys], (0, 0, -.004)))
+    out.append(_slab([[(skin_x(sill, z) - depth * .55 + o, sill - gap + .004, z) for o in (-seal, seal)] for z in zs],
+                     (0, -.004, 0)))
+    latch, sx = hw["latchY"], _striker_x(fit, skin_x, rear)
+    out.append(_box((sx, latch, rear(latch) + gap), (sx, latch, rear(latch) - .012), .007))
+    return out
+
+
+def _door_box(fit, skin_x):
+    """Door box: inner skin `thickness` inside the outer skin, closed by front, rear and bottom returns and a belt
+    cap, and the latch on the rear face."""
+    hw, gap, t, inset = fit["hardware"], GAP, fit["hardware"]["thickness"], _inset(fit)
+    front, rear, _ = _cut_lines(fit)
+    draft = hw.get("draft", 0.0)                       # shut faces lean into the door at depth, to clear the swing
+    step = hw.get("frontStep", 0.0)                    # the front face stands back of the cut, clear of the fender lip
+    lo, hi = hw.get("boxLoY", fit["sillY"] + gap), hw["beltY"]
+    zrow = lambda y, lean=0.0: [_lerp(front(y) + gap + step + lean, rear(y) - gap - lean, k / 12) for k in range(13)]
+    rows = [_lerp(lo, hi, j / 8) for j in range(9)]
+    slope = hw.get("boxLoSlope", 0.0)                  # the bottom follows a door sill that rises along z; belt stays
+    at = lambda depth, y, z: (lambda ly: (skin_x(ly, z) - depth, ly, z))(y + slope * z * (hi - y) / (hi - lo))
+    out = [_slab([[at(t, y, z) for z in zrow(y, draft)] for y in rows], (.004, 0, 0))]
+    for edge, d, lean in ((lambda y: front(y) + gap + step, (0, 0, .004), draft), (lambda y: rear(y) - gap, (0, 0, -.004), -draft)):
+        out.append(_slab([[at(inset + (t - inset) * i / 2, y, edge(y) + lean * i / 2) for i in range(3)] for y in rows], d))
+    for y, d in ((lo, (0, .004, 0)), (hi, (0, -.004, 0))):
+        out.append(_slab([list(c) for c in zip(*[[at(inset + (t - inset) * i / 2, y, z) for z in zrow(y, draft * i / 2)]
+                                                  for i in range(3)])], d))
+    latch, sx = hw["latchY"], _striker_x(fit, skin_x, rear)
+    back = rear(latch) - gap - draft * .5               # on the rear face, which the draft leans in at mid-depth
+    out.append(_box((sx, latch, back), (sx, latch, back - .02), .009))
+    return out
+
+
 def conventional_door(fit, skin_x):
     """Right-hand hardware for a front-hinged door. skin_x(y, z) is the body's outer half-width there.
 
@@ -114,12 +196,10 @@ def conventional_door(fit, skin_x):
     sill, belt = fit["sillY"], hw["beltY"]
     px, pz = fit["pivot"][0], fit["pivot"][2]
     kr, kh, t = hw["knuckleR"], hw["knuckleH"], hw["thickness"]
-    gap = .003                                         # jamb and door faces stand off the shared cut plane
-    front = lambda y: front_z(fit, y)
-    rear = lambda y: fit["rearZ"] - fit["rearSlope"] * (y - sill)
+    gap = GAP
+    front, _, ys = _cut_lines(fit)
     pillar = pz - kr - hw["pillarGap"]                 # hinge pillar face, ahead of the fixed knuckles
     inboard = px - hw["pillarDepth"]
-    ys = [_lerp(sill, belt, j / 8) for j in range(9)]
 
     fixed, leaf = [], []
     # Hinge pillar: a vertical face across the cavity ahead of the door, from the cabin side out to the skin.
@@ -133,22 +213,7 @@ def conventional_door(fit, skin_x):
     for y, d in ((sill, (0, -.004, 0)), (belt, (0, .004, 0))):
         fixed.append(_slab([[(_lerp(inboard, skin_x(y, z) - .002, i / 3), y, z) for i in range(4)]
                             for z in (pillar, _lerp(pillar, front(y) - gap, .5), front(y) - gap)], d))
-    # Rear jamb and sill jamb returns: from the skin in by the door's depth, just behind the cut planes.
-    depth = t + .012
-    fixed.append(_slab([[(skin_x(y, rear(y)) - .002 - depth * i / 2, y, rear(y) + gap) for i in range(3)] for y in ys],
-                       (0, 0, .004)))
-    zs = [_lerp(front(sill), rear(sill), k / 12) for k in range(13)]
-    fixed.append(_slab([[(skin_x(sill, z) - .002 - depth * i / 2, sill - gap, z) for i in range(3)] for z in zs],
-                       (0, -.004, 0)))
-    # Seal bead on both jambs, and the striker on the rear jamb.
-    seal = hw["seal"]
-    fixed.append(_slab([[(skin_x(y, rear(y)) - depth * .55 + o, y, rear(y) + gap - .004) for o in (-seal, seal)]
-                        for y in ys], (0, 0, -.004)))
-    fixed.append(_slab([[(skin_x(sill, z) - depth * .55 + o, sill - gap + .004, z) for o in (-seal, seal)] for z in zs],
-                       (0, -.004, 0)))
-    latch = hw["latchY"]
-    sx = skin_x(latch, rear(latch)) - t * .5
-    fixed.append(_box((sx, latch, rear(latch) + gap), (sx, latch, rear(latch) - .012), .007))
+    fixed += _jambs(fit, skin_x)
 
     # Hinges: fixed knuckle below, door knuckle above, one pin through both; arms to the pillar and to the door face.
     for hy in hw["hingeY"]:
@@ -161,16 +226,7 @@ def conventional_door(fit, skin_x):
         leaf.append(_box((px, hy + kh * .5, pz + kr * .5), bend, .008))
         leaf.append(_box(bend, (door_face[0], door_face[1], door_face[2] + .006), .008))
 
-    # Door box: inner skin `thickness` inside the outer skin, closed by front, rear and bottom returns and a belt cap.
-    lo, hi = sill + gap, belt
-    zrow = lambda y: [_lerp(front(y) + gap, rear(y) - gap, k / 12) for k in range(13)]
-    rows = [_lerp(lo, hi, j / 8) for j in range(9)]
-    leaf.append(_slab([[(skin_x(y, z) - t, y, z) for z in zrow(y)] for y in rows], (.004, 0, 0)))
-    for edge, d in ((lambda y: front(y) + gap, (0, 0, .004)), (lambda y: rear(y) - gap, (0, 0, -.004))):
-        leaf.append(_slab([[(skin_x(y, edge(y)) - .002 - (t - .002) * i / 2, y, edge(y)) for i in range(3)] for y in rows], d))
-    for y, d in ((lo, (0, .004, 0)), (hi, (0, -.004, 0))):
-        leaf.append(_slab([[(skin_x(y, z) - .002 - (t - .002) * i / 2, y, z) for i in range(3)] for z in zrow(y)], d))
-    leaf.append(_box((sx, latch, rear(latch) - gap), (sx, latch, rear(latch) - gap - .02), .009))
+    leaf += _door_box(fit, skin_x)
 
     links = {}
     for link in fit.get("links", []):
@@ -183,13 +239,120 @@ def conventional_door(fit, skin_x):
     return {"fixed": _merge(*fixed), "leaf": _merge(*leaf), "links": links}
 
 
-def build_conventional_door(collection, fit, skin_x, material, part, node):
-    """Both sides' nodes from conventional_door(), named per the contract above."""
-    pieces = conventional_door(fit, skin_x)
+def _build(collection, pieces, material, part, node):
+    """Both sides' nodes from a door's right-hand pieces, named per the contract above. A link's optional third
+    piece is its rod, a child mesh `<rod>_<s>` the rig slides along the link (a telescoping strut)."""
     for side, tag in ((-1, "l"), (1, "r")):
         flip = mirror if side < 0 else (lambda mesh: mesh)
         part("door_hinge_fixed_" + tag, collection, *flip(pieces["fixed"]), material)
         part("door_hinge_leaf_" + tag, collection, *flip(pieces["leaf"]), material)
-        for name, (origin, bar) in pieces["links"].items():
+        for name, (origin, bar, *rod) in pieces["links"].items():
             pivot = node(f"{name}_{tag}", collection, pos=(side * origin[0], origin[1], origin[2]))
             part(f"{name}_bar_{tag}", collection, *flip(bar), material, pivot)
+            for rod_name, mesh in rod:
+                part(f"{rod_name}_{tag}", collection, *flip(mesh), material, pivot)
+
+
+def build_conventional_door(collection, fit, skin_x, material, part, node):
+    """Both sides' nodes from conventional_door()."""
+    _build(collection, conventional_door(fit, skin_x), material, part, node)
+
+
+def _tube(p0, p1, r, n=SIDES_OF_KNUCKLE):
+    """Capped round bar from p0 to p1 (any direction): a knuckle, pin or strut on a tilted axis."""
+    ax = _norm([b - a for a, b in zip(p0, p1)])
+    u = _norm(_cross(ax, (0.0, 1.0, 0.0) if abs(ax[1]) < .9 else (1.0, 0.0, 0.0)))
+    v = _cross(ax, u)
+    ring = lambda p: [tuple(p[i] + r * (math.cos(2 * math.pi * k / n) * u[i] + math.sin(2 * math.pi * k / n) * v[i])
+                            for i in range(3)) for k in range(n)]
+    verts = ring(p0) + ring(p1)
+    faces = [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]      # u x v = ax: this order faces out
+    faces += [tuple(range(n))[::-1], tuple(range(n, 2 * n))]
+    return verts, faces
+
+
+def hinge_axis(fit):
+    """Right-hand pin axis of a fixed-axis door: the open orientation (euler YXZ, as doorPose) as one turn.
+    Returns (unit axis pointing up, signed angle about it)."""
+    (cx, sx_), (cy, sy), (cz, sz) = [(math.cos(a / 2), math.sin(a / 2)) for a in fit["euler"]]
+    q = (sx_ * cy * cz + cx * sy * sz, cx * sy * cz - sx_ * cy * sz, cx * cy * sz - sx_ * sy * cz)
+    w = cx * cy * cz + sx_ * sy * sz
+    angle = 2 * math.atan2(math.sqrt(sum(c * c for c in q)), w)
+    axis = _norm(q)
+    return (axis, angle) if axis[1] >= 0 else (tuple(-c for c in axis), -angle)
+
+
+def _turn(p, origin, axis, angle):
+    """p turned by `angle` about the line through origin along the unit axis (Rodrigues)."""
+    d = [a - o for a, o in zip(p, origin)]
+    c, s = math.cos(angle), math.sin(angle)
+    k = sum(a * b for a, b in zip(axis, d))
+    x = _cross(axis, d)
+    return tuple(o + d[i] * c + x[i] * s + axis[i] * k * (1 - c) for i, o in enumerate(origin))
+
+
+def dihedral_door(fit, skin_x):
+    """Right-hand hardware for a dihedral door turning about one tilted pin axis (fit.fixedAxis), same return as
+    conventional_door(). The rig's doorPose turns the door about this axis, so the knuckles stay co-axial."""
+    hw = fit["hardware"]
+    kr, kh = hw["knuckleR"], hw["knuckleH"]
+    gap = GAP
+    front, _, ys = _cut_lines(fit)
+    axis, angle = hinge_axis(fit)
+    pivot = tuple(fit["pivot"])
+    at = lambda s: tuple(p + a * s for p, a in zip(pivot, axis))
+    depth = hw["thickness"] + .012
+
+    # Front jamb return and its seal (a dihedral door has no hinge pillar in the cut), then rear and sill jambs.
+    fixed = [_slab([[(skin_x(y, front(y)) - _inset(fit) - depth * i / 2, y, front(y) - gap) for i in range(3)] for y in ys],
+                   (0, 0, -.004)),
+             _slab([[(skin_x(y, front(y)) - depth * .55 + o, y, front(y) - gap + .004) for o in (-hw["seal"], hw["seal"])]
+                    for y in ys], (0, 0, .004))]
+    fixed += _jambs(fit, skin_x)
+    # Body bracket: fixed knuckle before each station on one pin, a leg from each down to its foot, a base plate
+    # along the feet.
+    stations, feet = hw["hingeS"], [tuple(f) for f in hw["bracketFeet"]]
+    for s, foot in zip(stations, feet):
+        fixed.append(_tube(at(s - kh), at(s), kr))
+        fixed.append(_box(at(s - kh * .5), foot, .007))
+    fixed.append(_tube(at(min(stations) - kh - .006), at(max(stations) + kh + .006), kr * .35, 8))
+    fixed += [_box(a, b, .009) for a, b in zip(feet, feet[1:])]
+    # A lug under each link's body end, from its foot on the body.
+    for link in fit.get("links", []):
+        if link["node"] in hw.get("mounts", {}):
+            fixed.append(_box(tuple(hw["mounts"][link["node"]]), tuple(link["body"]), .008))
+
+    # Door leaf: plate along the door's front edge, door knuckle after each station, gooseneck to the plate.
+    e0, e1 = [tuple(p) for p in hw["leafEdge"]]
+    leaf = _door_box(fit, skin_x) + [_box(e0, e1, .005)]
+    run = [b - a for a, b in zip(e0, e1)]
+    for s in stations:
+        leaf.append(_tube(at(s), at(s + kh), kr))
+        knuckle = at(s + kh * .5)
+        k = max(0.0, min(1.0, sum((c - a) * r for c, a, r in zip(knuckle, e0, run)) / sum(r * r for r in run)))
+        leaf.append(_box(knuckle, tuple(a + r * k for a, r in zip(e0, run)), .007))
+
+    # Links: a rigid arm is one bar; a link with a rod is a gas strut, its tube and rod sized from the stroke over
+    # the full turn so the rod never leaves the tube and the tube never reaches the door end.
+    links = {}
+    for link in fit.get("links", []):
+        body, door = tuple(link["body"]), tuple(link["door"])
+        reach = [d - b for b, d in zip(body, door)]
+        length = math.sqrt(sum(c * c for c in reach))
+        unit = [c / length for c in reach]
+        point = lambda l: tuple(c * l for c in unit)
+        eye = _box((0, 0, 0), point(.02), .009)
+        if "rod" not in link:
+            links[link["node"]] = (body, _merge(_box((0, 0, 0), point(length), .005), eye))
+            continue
+        lengths = [math.dist(body, _turn(door, pivot, axis, angle * k / 64)) for k in range(65)]
+        tube = min(lengths) - .02
+        rod = max(lengths) - tube + .02
+        links[link["node"]] = (body, _merge(_tube((0, 0, 0), point(tube), hw["strutR"]), eye),
+                               (link["rod"], _tube(point(length - rod), point(length), hw["strutR"] * .5, 8)))
+    return {"fixed": _merge(*fixed), "leaf": _merge(*leaf), "links": links}
+
+
+def build_dihedral_door(collection, fit, skin_x, material, part, node):
+    """Both sides' nodes from dihedral_door()."""
+    _build(collection, dihedral_door(fit, skin_x), material, part, node)

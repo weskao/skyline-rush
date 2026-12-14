@@ -14,7 +14,7 @@ import { isDoorHardware } from '../src/door-hardware.ts';
 
 // Cars whose GLB has not been rebuilt with assets-src/cars/door_kit.py yet. A car's door branch removes its own id;
 // integration leaves this empty.
-const PENDING = new Set(['roadster2', 'cyan-widebody-gt']);
+const PENDING = new Set(['cyan-widebody-gt']);
 const TRAVEL = [.1, .25, .5, .75, 1, .75, .5, .25, .1, 0];
 const SIDES = [['l', -1], ['r', 1]];
 
@@ -64,20 +64,31 @@ for (const [model, profile] of GARAGE_DOOR_MODELS) {
         root.traverse(o => { if (isDoorHardware(o.name)) hardware.push(o); });
         assert.ok(hardware.length >= 4 && hardware.every(o => !o.visible), 'a shut car draws no door hardware');
         const fixedRest = fixed.map(f => f.matrixWorld.clone()), leafRest = leaves.map(l => l.matrix.clone());
-        // The knuckles, picked on the shut car: every vertex within a knuckle radius of the fit's pin axis, door half
-        // above each hinge height, body half below. Turning about that pin keeps each one at its distance from the axis.
-        const axisGap = (p, side) => Math.hypot(p.x - side * fit.pivot[0], p.z - fit.pivot[2]);
-        const knuckles = SIDES.map(([, side], i) => hw.hingeY.map(y => {
-          const band = (p, lo, hi) => p.y >= lo - .001 && p.y <= hi + .001 && axisGap(p, side) <= hw.knuckleR + .001;
-          const body = worldPoints(fixed[i]).filter(p => band(p, y - hw.knuckleH, y));
-          const door = worldPoints(leaves[i]).map((p, k) => [k, p]).filter(([, p]) => band(p, y, y + hw.knuckleH))
-            .map(([k, p]) => [k, axisGap(p, side)]);
-          assert.ok(body.length >= 6 && door.length >= 6, `${url} ${side < 0 ? 'left' : 'right'} hinge at y ${y} has both knuckles on the pin axis`);
+        // The pin axis: vertical through the pivot for a conventional door, else the one axis a fixed-axis door turns
+        // about (doorPose), pointing up. Hinges sit at stations along it (`hingeS`, or `hingeY` above the pivot).
+        const axes = SIDES.map(([, side]) => {
+          if (conventional) return new T.Vector3(0, 1, 0);
+          const q = doorPose(side, 1, fit).quaternion, a = new T.Vector3(q.x, q.y, q.z).normalize();
+          return a.y < 0 ? a.negate() : a;
+        });
+        const origins = SIDES.map(([, side]) => new T.Vector3(side * fit.pivot[0], fit.pivot[1], fit.pivot[2]));
+        const stations = hw.hingeS ?? hw.hingeY.map(y => y - fit.pivot[1]);
+        const along = (p, i) => p.clone().sub(origins[i]).dot(axes[i]);
+        const axisGap = (p, i) => p.clone().sub(origins[i]).addScaledVector(axes[i], -along(p, i)).length();
+        const joint = (s, i) => origins[i].clone().addScaledVector(axes[i], s);
+        // The knuckles, picked on the shut car: every vertex within a knuckle radius of the pin axis, door half past
+        // each hinge station, body half before it. Turning about that pin keeps each one at its distance from the axis.
+        const knuckles = SIDES.map(([, side], i) => stations.map(s => {
+          const band = (p, lo, hi) => { const t = along(p, i); return t >= lo - .001 && t <= hi + .001 && axisGap(p, i) <= hw.knuckleR + .001; };
+          const body = worldPoints(fixed[i]).filter(p => band(p, s - hw.knuckleH, s));
+          const door = worldPoints(leaves[i]).map((p, k) => [k, p]).filter(([, p]) => band(p, s, s + hw.knuckleH))
+            .map(([k, p]) => [k, axisGap(p, i)]);
+          assert.ok(body.length >= 6 && door.length >= 6, `${url} ${side < 0 ? 'left' : 'right'} hinge at station ${s} has both knuckles on the pin axis`);
           // Each knuckle is a cylinder round that axis, not stray hardware inside the radius: the rig turns about the same
           // fit pivot, so a mesh built on another axis would otherwise pass the drift check trivially.
           const rim = gaps => gaps.filter(g => Math.abs(g - hw.knuckleR) <= .001).length;
-          assert.ok(rim(body.map(p => axisGap(p, side))) >= 8 && rim(door.map(([, g]) => g)) >= 8,
-            `${url} ${side < 0 ? 'left' : 'right'} hinge at y ${y}: both knuckles are cylinders of knuckleR on the pin axis`);
+          assert.ok(rim(body.map(p => axisGap(p, i))) >= 8 && rim(door.map(([, g]) => g)) >= 8,
+            `${url} ${side < 0 ? 'left' : 'right'} hinge at station ${s}: both knuckles are cylinders of knuckleR on the pin axis`);
           return door;
         }));
         const linkRest = links.map(side => side.map(n => n.quaternion.clone()));
@@ -111,21 +122,20 @@ for (const [model, profile] of GARAGE_DOOR_MODELS) {
               if (!open) return;
               const hinge = root.getObjectByName(fit.hinges[i]);
               assert.equal(leaves[i].parent, hinge, 'the door-side hardware rides the door');
-              if (conventional) assert.ok(doorPose(side, amount, fit).position.distanceTo(doorPose(side, 0, fit).position) < 1e-9,
-                'a conventional door turns about its pins without moving them');
+              assert.ok(doorPose(side, amount, fit).position.distanceTo(doorPose(side, 0, fit).position) < 1e-9,
+                'a door turns about its pins without moving them');
               // Every hinge: the door knuckle stays on the pin and meets the fixed knuckle end to end, at this angle.
               const leafPts = worldPoints(leaves[i]);
-              hw.hingeY.forEach((y, h) => {
-                const drift = Math.max(...knuckles[i][h].map(([k, r]) => Math.abs(axisGap(leafPts[k], side) - r)));
-                assert.ok(drift <= .001, `${leaves[i].name} turns about its pin at y ${y}, travel ${amount}: ${(drift * 1000).toFixed(1)} mm off`);
+              stations.forEach((s, h) => {
+                const drift = Math.max(...knuckles[i][h].map(([k, r]) => Math.abs(axisGap(leafPts[k], i) - r)));
+                assert.ok(drift <= .001, `${leaves[i].name} turns about its pin at station ${s}, travel ${amount}: ${(drift * 1000).toFixed(1)} mm off`);
               });
-              for (const y of hw.hingeY) {
-                const joint = new T.Vector3(side * fit.pivot[0], y, fit.pivot[2]);
-                const around = ballAround(joint, hw.knuckleR + .01);
+              for (const s of stations) {
+                const around = ballAround(joint(s, i), hw.knuckleR + .01);
                 const near = leafPts.filter(p => around.containsPoint(p));
-                assert.ok(near.length > 0, `${leaves[i].name} has a knuckle at y ${y}`);
+                assert.ok(near.length > 0, `${leaves[i].name} has a knuckle at station ${s}`);
                 const contact = gap(near, trianglesNear([fixed[i]], around, 0));
-                assert.ok(contact <= .002, `${leaves[i].name} rides its pin at y ${y}, travel ${amount}: ${(contact * 1000).toFixed(1)} mm`);
+                assert.ok(contact <= .002, `${leaves[i].name} rides its pin at station ${s}, travel ${amount}: ${(contact * 1000).toFixed(1)} mm`);
               }
               // Every link: still on its body anchor, aimed at its door anchor, long enough to reach it.
               (fit.links ?? []).forEach((link, k) => {
@@ -170,7 +180,8 @@ test('the pending list only names cars that still lack the kit', () => {
 // nothing passes through a skin at any travel. The paint is the closed car's (body, glass and the meshes the door
 // is cut from), probed by rays from outside across (-x) and from above (-y) at each vertex. Body-fixed parts are
 // measured where they stand, door-side parts in the door's own frame, and each link must lie in the fender cavity
-// (ahead of the front shut plane, under the paint) or in the door box (behind it, under the door's paint).
+// (ahead of the front shut plane, under the paint) or in the door box (behind it, under the door's paint), or, on a
+// dihedral door, under both where the swung front plane leaves a wedge between them.
 const SKIN_TOLERANCE = .0005;
 /** The outermost paint along an axis-aligned line (axis 0: x at (y, z); 1: y at (x, z)), triangles bucketed on a
  * 2 cm grid of the other two axes; -Infinity where no paint crosses the line. */
@@ -209,7 +220,7 @@ function paintProbe(meshes, cell = .02) {
   };
 }
 for (const [model, profile] of GARAGE_DOOR_MODELS) {
-  const manifest = MODEL_MANIFEST[model], { fit } = profile;
+  const manifest = MODEL_MANIFEST[model], { fit } = profile, conventional = /conventional/.test(fit.style);
   for (const url of [manifest.url, ...manifest.lods.map(lod => lod.url)]) {
     test(`${url}: no door hardware stands outside the paint, from the shut car to full travel`,
       { todo: PENDING.has(model) && `${model} still waits for the shared door kit` }, async () => {
@@ -257,7 +268,11 @@ for (const [model, profile] of GARAGE_DOOR_MODELS) {
                 const door = toDoorFrame(p, side, amount);
                 const cavity = front(p) <= 0 ? outside(p, side) : Infinity;
                 const box = front(door) >= 0 ? outside(door, side) : Infinity;
-                return Math.min(cavity, box);
+                // A dihedral door turns about a tilted axis, so its front plane swings off the body's: a strut bolted
+                // to the door's front frame crosses the wedge between the two planes, and there it is under both paints.
+                const wedge = !conventional && front(p) > 0 && front(door) < 0
+                  ? Math.max(outside(p, side), outside(door, side)) : Infinity;
+                return Math.min(cavity, box, wedge);
               });
             }
           }

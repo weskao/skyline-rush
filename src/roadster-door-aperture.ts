@@ -10,6 +10,8 @@ export type DoorFit=Omit<typeof gtFit,'links'|'hardware'> & { canopyInnerX?: num
   /** A front shut line that bends: the lower edge (frontZ, frontSlope) carries the hinges near-vertical up to
    *  frontBreakY, then rakes back to the A-pillar at frontUpperSlope. Absent: one straight front plane. */
   frontBreakY?: number; frontUpperSlope?: number;
+  /** Turn about one fixed hinge axis through `pivot` (doorPose), so physical pins can carry the door. */
+  fixedAxis?: boolean;
   /** Body-to-door links aimed by the shared rig (src/door-hardware.ts); `hardware` is read by the Blender kit only. */
   links?: DoorLink[]; hardware?: Record<string, unknown>;
   /** Interior backdrop for a door longer than the Roadster's: sill [length, centre z] and the rear bulkhead's z. */

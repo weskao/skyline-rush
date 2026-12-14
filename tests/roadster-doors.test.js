@@ -83,6 +83,7 @@ for(const suffix of ['','-low'])test(`authored ${suffix?'Low':'High'} keeps the 
  const {createRoadsterDoorPreview}=await import('../src/roadster-doors.ts');
  const {createRoadsterRoofFrame}=await import('../src/roadster-roof-frame.ts');
  const {createRoadsterSideDetails}=await import('../src/roadster-side-details.ts');
+ const {isDoorHardware}=await import('../src/door-hardware.ts');
  const glb=await readFile(new URL(`../public/models/cars/roadster2/roadster2${suffix}.glb`,import.meta.url));
  const {scene}=await parseGlb(glb);
  const glass=scene.getObjectByName('glass_canopy'), body=scene.getObjectByName('body');
@@ -95,8 +96,11 @@ for(const suffix of ['','-low'])test(`authored ${suffix?'Low':'High'} keeps the 
  try{
   preview.update(root,[body,glass,frame],1);
   const open=root.getObjectByName('Roadster right dihedral door');
-  assert.equal(open.children.length,3);
-  assert.ok(open.children.every(m=>m.geometry.attributes.position.count>9));
+  // The door's three cut pieces, plus its door-side hinge leaf (door-hardware.ts rides it on the door while open).
+  const pieces=open.children.filter(m=>!isDoorHardware(m.name));
+  assert.equal(pieces.length,3);
+  assert.deepEqual(open.children.filter(m=>isDoorHardware(m.name)).map(m=>m.name),['door_hinge_leaf_r']);
+  assert.ok(pieces.every(m=>m.geometry.attributes.position.count>9));
   assert.ok(frame.geometry.attributes.position.count>25,'the front A-pillar and fixed frame stay on the car');
   assert.ok(glass.geometry.attributes.position.count>25,'central glass does not disappear');
   assert.equal(detail.visible,false);
@@ -119,4 +123,23 @@ test('door preview advances in elapsed seconds at low frame rates without jumpin
  assert.equal(motion.update(true,44,true),1,'reduce motion still moves instantly');
  motion.reset();
  assert.equal(motion.update(true,52,false),0);
+});
+
+test('a fixedAxis door turns about one hinge axis: its pins never move and every pose shares that axis', async()=>{
+  const {doorPose}=await import('../src/roadster-doors.ts');
+  const fit={pivot:[.78,.92,-.69],release:[.06,.02],euler:[-.81,.32,.67],yawAfterRelease:false,fixedAxis:true};
+  for(const side of [-1,1]){
+    const open=doorPose(side,1,fit), axis=new Three.Vector3(open.quaternion.x,open.quaternion.y,open.quaternion.z).normalize();
+    let last=0;
+    for(const amount of [0,.1,.25,.5,.75,1]){
+      const pose=doorPose(side,amount,fit), q=pose.quaternion;
+      assert.ok(pose.position.distanceTo(new Three.Vector3(side*.78,.92,-.69))<1e-12,'no release: the pins stay put');
+      const angle=2*Math.acos(Math.min(1,Math.abs(q.w)));
+      if(angle>1e-6) assert.ok(new Three.Vector3(q.x,q.y,q.z).normalize().multiplyScalar(Math.sign(q.w)).distanceTo(axis)<1e-9,`one axis at ${amount}`);
+      assert.ok(angle>=last-1e-12,'the door only opens further as travel grows');
+      last=angle;
+    }
+    const mirror=doorPose(-side,1,fit).quaternion;
+    assert.ok(Math.abs(mirror.x-open.quaternion.x)<1e-12&&Math.abs(mirror.y+open.quaternion.y)<1e-12&&Math.abs(mirror.z+open.quaternion.z)<1e-12,'the two doors mirror each other');
+  }
 });
