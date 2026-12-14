@@ -153,7 +153,8 @@ export function createCoastModelLayer(source: THREE.Object3D, shore?: ShoreSink)
       const finish = piece === 'guard_rail' ? (Array.isArray(material) ? material.map(materialFor) : materialFor(material)) : material;
       const mesh = new THREE.InstancedMesh(geometry, finish, capacity);
       mesh.name = k ? `${piece}:${k}` : piece;
-      mesh.frustumCulled = false; // instances span the whole window; the pool's bounds would be stale
+      // Arches are rare and expensive. Other pools still span the whole window.
+      mesh.frustumCulled = piece === 'sea_arch';
       for (let i = 0; i < capacity; i++) mesh.setMatrixAt(i, parked);
       meshes.push(mesh);
       return { mesh, locals, used: 0 };
@@ -212,6 +213,8 @@ export function createCoastModelLayer(source: THREE.Object3D, shore?: ShoreSink)
       for (const list of parts.values()) for (const { mesh, used } of list) {
         for (let i = used; i < mesh.count; i++) mesh.setMatrixAt(i, parked);
         mesh.count = used;
+        // Refresh the arch's aggregate local bounds only when matrices or count change.
+        if (mesh.frustumCulled && used>0) mesh.computeBoundingSphere();
         mesh.instanceMatrix.needsUpdate = true;
       }
       shore?.end();
