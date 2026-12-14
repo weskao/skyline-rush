@@ -73,6 +73,10 @@
     align-items: start;
   }
   #garage-screen.studio-redesign .wave3-demo-store .demo-catalog { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Preserve the extra shelf column on the measured ultrawide layout tier. */
+  #garage-screen.studio-redesign[data-garage-layout="ultrawide"] .wave3-demo-store .demo-catalog {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 @media (orientation: portrait) and (width <= 1050px) {
   #garage-screen.studio-redesign .wave3-demo-store .demo-showroom:not([data-rim-store]) {
