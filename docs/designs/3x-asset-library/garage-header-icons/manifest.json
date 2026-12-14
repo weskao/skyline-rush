@@ -1,0 +1,20 @@
+{
+  "assets": [
+    {
+      "name": "panel-finish",
+      "cssPixels": 24,
+      "master": "docs/designs/3x-asset-library/garage-header-icons/panel-finish@3x.png",
+      "masterSha256": "364eebc7d1959fabcb2e6d52b6b8cf1c019b5ded009fcc9b2538485711b8f732",
+      "runtime": "public/feature-assets/motorsport-icons/panel-finish@3x.webp",
+      "runtimeSha256": "e963b6c184fd19c8ac3c34685bf15d3b6e0414ae0c6feabe04881939c3ab28a5"
+    },
+    {
+      "name": "panel-menu",
+      "cssPixels": 24,
+      "master": "docs/designs/3x-asset-library/garage-header-icons/panel-menu@3x.png",
+      "masterSha256": "a4cb94df62d508a91a23413df6d040ddbdba4e947dc9d539f88ecc81ee1bf282",
+      "runtime": "public/feature-assets/motorsport-icons/panel-menu@3x.webp",
+      "runtimeSha256": "42ce23dbfa6e00e3f25dbdce9a5807d2721855caa577317e8b4ce9cf753f95ac"
+    }
+  ]
+}
