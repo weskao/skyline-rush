@@ -40,9 +40,13 @@ for (const device of GARAGE_DEVICES) {
         await expect(tabButton).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('nav.garage-section-nav [aria-pressed="true"]')).toHaveCount(1);
 
-        const compactStore = tab === 'store' && device.width < device.height && device.width <= 650;
-        if (compactStore || (device.axis && (tab === 'store' || tab === 'collection'))) {
-          const stage = garage.locator('.garage-visual');
+        const stage = garage.locator('.garage-visual');
+        if (!device.axis && tab === 'store') {
+          // The full-width shop has no unused canvas. Product inspection enters the live stage.
+          await expect(stage).toBeHidden();
+          await expect(garage.locator('[data-wave3-demo-store]')).toBeVisible();
+        }
+        if (device.axis && (tab === 'store' || tab === 'collection')) {
           const previewHeight = await stage.locator('#garage-preview').evaluate(el => el.clientHeight);
           const controls = await stage.locator('button:visible').evaluateAll(buttons => buttons.map(el => {
             const { x, y, width, height } = el.getBoundingClientRect();

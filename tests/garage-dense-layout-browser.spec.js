@@ -30,8 +30,10 @@ for (const size of sizes) {
 
     const home = await measure();
     expect(home.screen.width).toBeGreaterThanOrEqual(size.width - 2);
-    expect(home.preview.width).toBeGreaterThan(size.width * .63);
-    expect(home.preview.height).toBeGreaterThan(size.height * .4);
+    const portrait = size.width < size.height;
+    // Studio's catalog rail and lower dock deliberately reserve more space.
+    expect(home.preview.width).toBeGreaterThan(size.width * (portrait ? .85 : .52));
+    expect(home.preview.height).toBeGreaterThan(size.height * (portrait ? .27 : .38));
     expect(home.entry.bottom).toBeLessThanOrEqual(home.header.bottom + 2);
     const homeImage = test.info().outputPath(`garage-dense-home-${size.width}x${size.height}.png`);
     await page.screenshot({ path: homeImage });
@@ -40,7 +42,7 @@ for (const size of sizes) {
     await page.locator('#garage-studio-open').click();
     await expect(page.locator('#garage-preview')).toHaveAttribute('data-car-in-frame', 'true');
     const studio = await measure();
-    expect(studio.preview.width).toBeGreaterThan(size.width * .63);
+    expect(studio.preview.width).toBeGreaterThan(size.width * (portrait ? .85 : .52));
     expect(studio.preview.height).toBeGreaterThan(size.height * .31);
     expect(studio.angleWrap).toBe('nowrap');
     expect(studio.collectionScrollable).toBe('auto');
@@ -69,41 +71,32 @@ for (const size of sizes) {
     const paints = page.getByRole('button', { name: 'Paints', exact: true });
     const effects = page.getByRole('button', { name: 'Effects', exact: true });
     await expect(cars).toHaveAttribute('aria-pressed', 'true');
-    const selectedEdge = button => button.evaluate(element => {
-      const pseudo = getComputedStyle(element, '::before');
-      return pseudo.content !== 'none' && pseudo.boxShadow !== 'none'
-        ? pseudo.boxShadow : getComputedStyle(element).boxShadow;
-    });
-    const unselectedEdge = await selectedEdge(paints);
-    await expect.poll(() => selectedEdge(cars)).toContain('inset');
-    expect(await selectedEdge(cars)).not.toBe(unselectedEdge);
+    const selectedGlow = button => button.locator('.garage-hud-tab-light').evaluate(
+      light => getComputedStyle(light, '::after').opacity,
+    );
+    await expect.poll(() => selectedGlow(cars)).toBe('1');
+    await expect.poll(() => selectedGlow(paints)).toBe('0');
     await expect(page.locator('[data-paint="pearl"]')).toBeHidden();
     await expect(page.getByRole('button', { name: 'Missions', exact: true })).toBeInViewport();
     await expect(page.getByRole('button', { name: 'Demo Store', exact: true })).toBeInViewport();
     const original = await preview.boundingBox();
-    expect(original.height).toBeGreaterThan(size.height * .4);
-    if (size.width > size.height) {
-      const navigation = await paints.boundingBox();
-      if (size.width >= 1200 && size.height >= 760) {
-        expect(navigation.y + navigation.height).toBeLessThan(original.y);
-      } else {
-        expect(navigation.x).toBeGreaterThan(original.x + original.width);
-      }
-    }
+    expect(original.height).toBeGreaterThan(size.height * (size.width < size.height ? .27 : .38));
+    const dock = page.getByRole('navigation', { name: 'Garage sections' });
+    const catalog = page.locator('#garage-catalog-scroll');
+    const expectDockBelowWorkspace = async () => {
+      const nav = await dock.boundingBox();
+      const stage = await preview.boundingBox();
+      const list = await catalog.boundingBox();
+      expect(nav.y).toBeGreaterThanOrEqual(Math.max(stage.y + stage.height, list.y + list.height) - 1);
+      await expect(paints).toBeInViewport({ ratio: .99 });
+    };
+    await expectDockBelowWorkspace();
     await paints.click();
-    if (size.width > size.height) {
-      const navigation = await paints.boundingBox();
-      const paintedPreview = await preview.boundingBox();
-      if (size.width >= 1200 && size.height >= 760) {
-        expect(navigation.y + navigation.height).toBeLessThan(paintedPreview.y);
-      } else {
-        expect(navigation.x).toBeGreaterThan(paintedPreview.x + paintedPreview.width);
-      }
-    }
+    await expectDockBelowWorkspace();
     await expect(paints).toHaveAttribute('aria-pressed', 'true');
     await expect(cars).toHaveAttribute('aria-pressed', 'false');
-    await expect.poll(() => selectedEdge(paints)).toContain('inset');
-    expect(await selectedEdge(paints)).not.toBe(await selectedEdge(cars));
+    await expect.poll(() => selectedGlow(paints)).toBe('1');
+    await expect.poll(() => selectedGlow(cars)).toBe('0');
     await expect(page.locator('[data-car="roadster"]')).toBeHidden();
     await page.locator('[data-paint="obsidian"]').click();
     await expect(page.locator('#garage-status')).toContainText(/unlocks at \d+ stars/);

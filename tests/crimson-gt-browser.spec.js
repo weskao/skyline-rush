@@ -546,9 +546,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
         expect(bounds.imageRight).toBeLessThanOrEqual(bounds.right - 8);
         expect(bounds.imageWidth).toBeGreaterThan(0);
         expect(bounds.imageWidth).toBeLessThanOrEqual(144);
-        const besideArt = viewport.height >= 760 && (viewport.width >= 1200 || viewport.width >= 360 && viewport.width <= 650);
-        if (besideArt) expect(bounds.nameLeft).toBeGreaterThanOrEqual(bounds.imageRight);
-        else expect(bounds.nameTop).toBeGreaterThanOrEqual(bounds.imageBottom);
+        // These Studio car rails put the caption beside the car at every tested size.
+        expect(bounds.nameLeft).toBeGreaterThanOrEqual(bounds.imageRight);
       }
       await attach(page, `car-picker-${viewport.width}x${viewport.height}`);
     });

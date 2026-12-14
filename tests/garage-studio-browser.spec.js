@@ -111,7 +111,7 @@ test('Studio drag preserves the selected orbit mode when released', async ({ pag
   }
 });
 
-for (const size of [{ width: 320, height: 740 }, { width: 667, height: 375 }]) {
+for (const size of [{ width: 320, height: 740 }, { width: 667, height: 375 }, { width: 568, height: 320 }]) {
   test(`Studio exposes the primary camera controls without scrolling at ${size.width}×${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.addInitScript(locale => {
@@ -121,12 +121,16 @@ for (const size of [{ width: 320, height: 740 }, { width: 667, height: 375 }]) {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await openGarage(page);
     await page.locator('#garage-studio-open').click();
-    for (const control of ['garage-auto-rotate', 'garage-zoom-in', 'garage-zoom-out', 'garage-reset']) {
+    for (const control of ['garage-auto-rotate', 'garage-zoom-in', 'garage-zoom-out', 'garage-reset', 'garage-angle-prev', 'garage-angle-next', 'garage-pose-action', 'garage-wing']) {
       const button = page.locator('#' + control);
       await expect(button).toBeInViewport({ ratio: .99 });
       const box = await button.boundingBox();
       expect(box.width).toBeGreaterThanOrEqual(44);
       expect(box.height).toBeGreaterThanOrEqual(44);
+      await expect.poll(() => button.evaluate(element => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      }), { message: control + ' is not covered by the toolbar or tab dock' }).toBe(true);
     }
     await page.locator('[data-garage-mode="flight"]').click();
     await page.locator('#garage-wing').click();

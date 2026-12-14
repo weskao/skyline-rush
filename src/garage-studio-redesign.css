@@ -228,14 +228,117 @@ body:not([data-fold-axis]) #garage-screen.garage-screen.studio-redesign[data-sho
 #garage-studio-page-actions { display: contents; }
 #garage-screen.studio-redesign .garage-heading .wave3-store-back { border-radius: 999px; }
 @media (min-height: 560px) {
-  #garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-visual .garage-preview-controls {
-    position: absolute;
-    inset: auto 10px 10px;
-    z-index: 3;
-    background: #0c1c2a80;
-    border-radius: 999px;
-    padding: 4px;
+  #garage-screen.studio-redesign[data-page="home"]:not([data-garage-layout="segmented"]) .garage-visual {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
   }
+  #garage-screen.studio-redesign[data-page="home"]:not([data-garage-layout="segmented"]) .garage-visual > #garage-preview {
+    grid-area: 1 / 1;
+  }
+  #garage-screen.studio-redesign[data-page="home"]:not([data-garage-layout="segmented"]) .garage-preview-controls { display: contents; }
+  #garage-screen.studio-redesign[data-page="home"]:not([data-garage-layout="segmented"]) .garage-mode-controls {
+    grid-area: 1 / 1;
+    align-self: end;
+    justify-self: start;
+    z-index: 3;
+    margin: 4px 8px;
+    padding: 4px;
+    background: #0c1c2a80;
+    border-radius: 12px;
+    pointer-events: none;
+  }
+  #garage-screen.studio-redesign[data-page="home"]:not([data-garage-layout="segmented"]) .garage-mode-controls button { pointer-events: auto; }
+  #garage-screen.studio-redesign[data-page="home"]:not([data-garage-layout="segmented"]) #showcase-camera-dock {
+    grid-area: 2 / 1;
+    justify-self: end;
+  }
+}
+@media (min-height: 560px) and (orientation: portrait) and (width <= 610px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page="home"]:not([data-garage-layout="segmented"]) .garage-layout[data-studio-workspace="feature"] {
+    grid-template-rows: minmax(185px, 35svh) minmax(0, 1fr);
+  }
+}
+
+/* The vehicle toolbar is part of the preview cell; the camera controls
+   get their own in-flow row instead of competing with it or the bottom dock. */
+#garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-layout[data-studio-workspace="inspect"] .garage-visual {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+#garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual > #garage-preview {
+  grid-area: 1 / 1;
+  min-height: 0;
+}
+#garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual > .garage-preview-controls {
+  grid-area: 1 / 1;
+  align-self: end;
+  z-index: 3;
+  margin: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #0c1c2a80;
+  pointer-events: none;
+}
+#garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual > .garage-preview-controls button {
+  pointer-events: auto;
+}
+#garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-camera-controls {
+  grid-area: 2 / 1;
+  min-width: 0;
+}
+@media (orientation: portrait) and (width <= 650px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"]:not([data-garage-layout="segmented"]) .garage-layout[data-studio-workspace="inspect"] {
+    grid-template-rows: minmax(208px, 47svh) minmax(0, 1fr);
+  }
+}
+@media (orientation: landscape) and (height <= 525px) and (width <= 900px) {
+  #garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-studio-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 2px 0;
+  }
+  #garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-studio-heading h3 {
+    margin: 0;
+    font-size: 23px;
+  }
+  #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout:is([data-studio-workspace="feature"], [data-studio-workspace="inspect"]) {
+    padding-block-end: 6px;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(132px, 25%);
+  }
+  /* Preserve the thumbnail inset and readable names in the narrower side rail. */
+  #garage-screen.garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-layout[data-studio-workspace="feature"] .garage-car-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #garage-screen.garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-layout[data-studio-workspace="feature"] .garage-car-options > button[data-car] {
+    min-height: 68px;
+    padding-inline: 8px;
+    grid-template: auto auto / minmax(0, 39%) minmax(0, 1fr);
+    grid-template-areas: 'art name' 'art badge';
+  }
+  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-camera-actions button {
+    inline-size: 44px;
+    padding-inline: 0;
+  }
+  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) #garage-angle-name {
+    min-width: 0;
+    inline-size: 66px;
+    font-size: 12px;
+  }
+  #garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-mode-controls button {
+    padding-inline: 4px;
+    font-size: 11px;
+  }
+  #garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-mode-controls .collectible-icon {
+    inline-size: 16px;
+    block-size: 16px;
+    flex-basis: 16px;
+  }
+  #garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-mode-controls .garage-door-toggle {
+    inline-size: 44px;
+    padding-inline: 0;
+  }
+  #garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-door-toggle > span { display: none; }
 }
 
 /* The reading workspaces do not reserve empty space for the 3D stage. */
