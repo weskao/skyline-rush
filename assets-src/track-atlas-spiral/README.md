@@ -48,3 +48,21 @@ blender -b -t 1 --factory-startup --python-exit-code 71 \
 
 目標網格開啟時驗證 8 頂點、6 四邊面及無碰撞標記。相同指令指定已建好的檔案並加 `--verify-only` 可重驗，不覆寫。
 
+
+
+## 第二跳接橋下緣（獨立可編輯場景）
+
+[sky-spiral-second-landing-fascia.blend](sky-spiral-second-landing-fascia.blend) 只包含 5.790 km 接橋下方的一段裝飾橋緣，與第一跳補件分開。源自中、高畫質的既有護欄實例矩陣，未改原道路、缺口、碰撞、主布局或地標 GLB。此檔可附加到原生路線檔；遊戲不會載入此 Blender 補件。
+
+與上方共用同一組匯出與驗證工具；匯出時加上 `--second`，其餘命令不用更換：
+ 
+```sh
+d=assets-src/track-atlas-spiral
+json=/tmp/sky-spiral-second-landing-fascia.json
+node --experimental-strip-types "$d/tools/export-first-landing-fascia.mjs" "$json" --second
+blender -b -t 1 --factory-startup --python-exit-code 71 \
+  -P "$d/tools/build-first-landing-fascia.py" -- \
+  "$json" /tmp/sky-spiral-second-landing-fascia.blend
+```
+
+省略 `--second` 仍會匯出第一跳。驗證既有檔案時，將最後路徑換成對應的 Blender 檔並加上 `--verify-only`，不會覆寫檔案。

@@ -11,7 +11,10 @@ if len(argv) not in (2, 3) or (len(argv) == 3 and argv[2] != "--verify-only"):
     raise SystemExit("usage: blender -b -P build-first-landing-fascia.py -- pose.json output.blend [--verify-only]")
 data = json.loads(pathlib.Path(argv[0]).read_text())
 out = pathlib.Path(argv[1]).resolve()
-name = "First receiving fascia | decorative only"
+station = data["fascia"]["at"]
+variant = {4880: "first", 5790: "second"}.get(station)
+assert variant is not None, f"Unknown receiving station: {station}"
+name = f"{variant.capitalize()} receiving fascia | decorative only"
 assert data["units"] == "metres" and data["collision"] is False
 assert len(data["vertices"]) == 8 and len(data["faces"]) == 6
 
@@ -19,7 +22,7 @@ if len(argv) == 2:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.unit_settings.system = "METRIC"
-    group = bpy.data.collections.new("Sky Spiral | first receiving fascia")
+    group = bpy.data.collections.new(f"Sky Spiral | {variant} receiving fascia")
     scene.collection.children.link(group)
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(data["vertices"], [], data["faces"])
@@ -38,4 +41,6 @@ assert abs(part["receiving_station_m"] - data["fascia"]["at"]) < 1e-6
 assert len(part.data.vertices) == 8 and len(part.data.polygons) == 6
 assert max((node.co - Vector(pos)).length for node, pos in zip(part.data.vertices, data["vertices"])) < .001
 assert [list(p.vertices) for p in part.data.polygons] == data["faces"]
-print("PASS: editable first receiving fascia, exact placement, 8 vertices / 6 faces, no collision")
+assert bpy.context.scene.unit_settings.system == "METRIC"
+assert abs(part.matrix_world.determinant() - 1.0) < 1e-7
+print(f"PASS: editable {variant} receiving fascia, exact placement, 8 vertices / 6 faces, no collision")

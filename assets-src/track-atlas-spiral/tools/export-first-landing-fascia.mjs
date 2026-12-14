@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { Matrix4, Scene, Vector3 } from 'three';
-import { createSkyScene, SPIRAL_FIRST_LANDING_FASCIA as fascia } from '../../../src/sky-scene.js';
+import * as runtime from '../../../src/sky-scene.js';
 
-const output = process.argv[2];
-assert.ok(output, 'Usage: node export-first-landing-fascia.mjs <output.json>');
-const course = createSkyScene(new Scene());
+const [output, variant, ...extra] = process.argv.slice(2);
+assert.ok(output && !extra.length && (variant === undefined || variant === '--second'),
+  'Usage: node export-first-landing-fascia.mjs <output.json> [--second]');
+const fascia = variant === '--second' ? runtime.SPIRAL_SECOND_LANDING_FASCIA : runtime.SPIRAL_FIRST_LANDING_FASCIA;
+assert.ok(fascia, 'Selected receiving fascia is not available in this game revision');
+const course = runtime.createSkyScene(new Scene());
 try {
   const sample = fascia.at - 40, step = 10;
   const first = Math.max(0, Math.floor((sample - 140) / step) * step);
