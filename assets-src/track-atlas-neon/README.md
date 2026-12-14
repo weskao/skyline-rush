@@ -1,30 +1,31 @@
-# Neon Downtown editable route layout
+# 霓虹都會：可編輯賽道路線
 
-**霓虹都會｜可編輯路線快照。** 此檔以目前遊戲中的道路、飛行軌跡與地標位置為準，不改遊戲畫面或玩法。檔內網格可編輯，但與原始 Blender 母檔未做即時連結；需要完整材質預覽時，可依下方指令重建。
+以 Blender 5.2.5 開啟 `neon-downtown-route-layout.blend`。這是正式的 **原生母檔連結版**：4,772 個場景物件共用城市與地標母檔的 35 個 LOD0 網格，透過相對路徑連結，不必複製既有母檔或 11 張原生材質貼圖。請保留專案的 `assets-src` 目錄結構。想單獨寄出檔案而不附專案時，請改用下方的獨立 GLB 對照版。
 
-This is a Blender layout of the finite Neon Downtown race, derived from published runtime source at `5f5849c1efa7d173e2f968f70b9d1f8e39d6b991`. It is an editable reference scene, not a new runtime level, and does not change collision, topology, rewards, shaders, visibility or performance.
+- **主線與終點後路面**：10 km 的八個區段、850 列實際遊戲路面取樣，及既有開場道路上的 +30／+95／+180 m 終點後定位。賽事仍為單趟，沒有新增第二圈或跑道。
+- **捷徑**：2,200–2,700 m、8,290–8,750 m 的實際物理飛行與落地軌跡。線框是遊戲既有導引物，不是可行駛路面或碰撞體。
+- **城市與地標**：連到原生 `../neon-city/neon-city.blend`、`../neon-landmarks/neon-landmarks.blend`，並沿用母檔原有的 JPEG／PNG 貼圖。原生網格與已出貨 GLB 的幾何、UV 和材質角色均已核對；並非假定同名即相同。
+- **驗證範圍**：搬移整個來源資料夾後可開啟，35 個原生網格及 11 張來源貼圖均有實際載入。隔離實驗中，修改測試副本的一個原生紅綠燈頂點，再重開路線，六個連結場景物件都反映該修改。正式母檔未被更動。
 
-- **01 Exact mainline and runout:** 850 runtime road rows including the existing continuation through +180 m, grouped along the eight authored sectors without splitting or duplicating cells. The timing gantry stays at 10,000 m, separate from the sampled row grid. The city strips and outer quays reuse the actual 3,224 ground triangles.
-- **02 Flight paths:** two actual solo-race stepped traces at 2,200–2,700 m and 8,290–8,750 m, with takeoff/landing and original renderer guide boxes. The boxes are wireframe in the native view and are not drivable geometry or collision edits. The measured in-corridor distances are 499.248 m and 460.226 m; use the living race for flight behavior.
-- **03 Runtime anchors:** sector starts, 10,000 m finish and +30/+95/+180 m positions pinned to the actual High finished replay, with road under the finish car at each offset. Finite play stops after one race; the visible runout reuses the existing opening asphalt, not a third route or a new lap.
-- **04 Shipping GLB comparison:** 4,772 editable placements share 35 runtime LOD0 meshes across all eight sectors. All 83 High streaming windows were compared against the live production instancing function (38,176 matrices, both bands). This static full-detail authoring view is not a frame of the streamed game.
-- The independent editable masters remain `assets-src/neon-city/neon-city.blend` (20 model roots) and `assets-src/neon-landmarks/neon-landmarks.blend` (15 model roots). Existing packed runtime GLBs are their distinct shipping exports. The compact route scene uses decoded copies of the shipping mesh primitives and simple editable material slots. The optional packed-preview layout additionally contains all 11 decoded shipping maps. Neither needs an external file to reopen. Its editable objects record the matching original asset and master as portable Blender-relative metadata (for example, `//../neon-city/neon-city.blend`). These paths are provenance pointers, not live Blender links: the native libraries have an external atlas contract, and name parity alone does not prove material/vertex parity or that master edits already propagate to game. No master or separate texture blobs have been duplicated or replaced.
+此檔只做可編輯來源與位置校對，不是新的遊戲賽道，也不取代遊戲的碰撞資料、霧雨、反射、發光、LOD 切換、動畫或道路聲效。Blender 編輯會反映在這個連結場景，**不會自動寫入遊戲 GLB 或即時部署**；實際出貨仍須重匯出並在遊戲驗證。
 
-The route is intentionally **not** an offline reconstruction of runtime rain, reflections, bloom, tide, animated blossoms, traffic, UI, rendered finish gantry, LOD churn, or physics. The pavement is a plain authoring material; use actual game A/B and device measurements for fidelity/performance. This checkpoint proves that the editable route layout follows the game's source and that its dependencies have provenance, not that every scene matches the original art or runs smoothly on hardware.
+## 重建
 
-## Rebuild and verify
-
-Run at the repo root on Node 24+ with dependencies installed and Blender 5.2.5. Keep the checked-in masters and runtime GLBs available at their normal paths (or set `NEON_ASSET_PUBLIC` and pass a directory containing the two exact master files as the final argument).
+在 repo 根目錄執行。需安裝專案依賴、Node 24+ 與 Blender 5.2.5。
 
 ```bash
 work="$(mktemp -d)"
 tools=assets-src/track-atlas-neon/tools
+native=assets-src/track-atlas-neon/native-link-check
 node --experimental-strip-types "$tools/export-layout.mjs" "$work/layout.json"
 node "$tools/prepare-native-glb.mjs" "$work/layout.json" "$work/imports" --compact
 blender -b -t 1 --python-exit-code 1 --python "$tools/build-route-native.py" -- \
-  "$work/layout.json" "$work/neon-downtown-route-layout.blend"
+  "$work/layout.json" "$work/neon-downtown-shipping-comparison.blend"
+blender -b -t 1 --python-exit-code 1 --python "$native/native-links.py" -- build \
+  "$work/neon-downtown-shipping-comparison.blend" \
+  assets-src/track-atlas-neon/neon-downtown-route-layout.blend
 ```
 
-The exporter refuses mismatched published source and assets. The import adapter uses the project's Basis transcoder and Meshopt decoder to convert the pinned KTX2/meshopt payload to Blender-readable PNG/mesh buffers without changing the originals. The Blender builder checks same-name independent master LOD0 objects and converted geometry (excluding the 48 degenerate and 4 duplicate index faces Blender would normally discard), saves, reopens, then rechecks all 4,772 transforms, mesh sharing and texture packing.
+前兩個 Node 指令與第一次 Blender 輸出會建立獨立的 GLB 幾何對照版，沒有原生庫依賴。若要單檔含 11 張遊戲貼圖預覽，原始匯入前去掉 `--compact`，並另存檔案；不要以該檔取代正式連結版。獨立對照版原有 `tools/verify-relocated-native.py`，連結版則使用 `native-link-check/native-links.py -- verify <對照檔> <連結檔>`。
 
-Both files use Blender compression and reopen independently when relocated. To build the **optional packed offline preview** instead of the compact repo candidate, omit `--compact` from the decoder and save to a different filename. This embeds 11 shipping map previews only in that optional .blend; no duplicate maps, master files or GLB scratch derivatives are included in the compact repo candidate.
+詳細材料、誤差與變更邊界請見 [原生連結稽核](native-link-check/README.md)；兩種版型的實測結果保存在 [verification.json](verification.json)。
