@@ -1,4 +1,4 @@
-import { createGarageDoorControl } from './garage-door-control.ts';
+import { createGarageDoorControl, syncGarageDoorView } from './garage-door-control.ts';
 import { garagePresentation } from './garage-presentation.ts';
 export { garagePresentation } from './garage-presentation.ts';
 import { PAINTS, type PaintPreset } from './appearance.ts';
@@ -143,11 +143,8 @@ export function setupGarageUI({
   };
   function syncGarageDoors(): void {
     const car = garageCars.previewCar ?? garageStudioView.car;
-    doorControl.sync(car, garageScreen.open && camera.mode === 'ground');
-    const open = doorControl.open;
-    updateGarageStudioView({ doorsOpen: open });
-    preview.dataset.doorsOpen = String(open);
-    getWorld()?.setGarageDoors?.(garageScreen.open && camera.mode === 'ground' ? { car, open } : null);
+    const request = syncGarageDoorView(doorControl, car, garageScreen.open && camera.mode === 'ground', preview);
+    getWorld()?.setGarageDoors?.(request);
   }
   function syncWorldCamera(): void {
     const studio = garageStudioView.page === 'studio';

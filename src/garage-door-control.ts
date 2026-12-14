@@ -1,4 +1,5 @@
-import { hasDoors } from './car-catalog.ts';
+import { hasDoors, type CarId } from './car-catalog.ts';
+import { updateGarageStudioView } from './garage-view-state.ts';
 
 /** Door intent, not a camera state. Switching the car or leaving ground clears it. */
 export function createGarageDoorControl() {
@@ -17,4 +18,12 @@ export function createGarageDoorControl() {
       return true;
     },
   };
+}
+
+export function syncGarageDoorView(control: ReturnType<typeof createGarageDoorControl>, car: CarId, ground: boolean, preview: HTMLElement) {
+  control.sync(car, ground);
+  const open = control.open;
+  updateGarageStudioView({ doorsOpen: open });
+  preview.dataset.doorsOpen = String(open);
+  return ground ? { car, open } : null;
 }

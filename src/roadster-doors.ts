@@ -127,6 +127,7 @@ export const GARAGE_DOOR_MODELS = new Map([
 /** Pose the displayed Garage actor in place, regardless of its scene or camera. */
 export function createGarageDoorPresentation() {
   const clock = createDoorTravelClock();
+  let request: { car: CarId; open: boolean } | null = null;
   let target: T.Object3D | undefined;
   let preview: ReturnType<typeof createDoorPreview> | undefined;
   let meshes: T.Mesh[] = [];
@@ -138,8 +139,12 @@ export function createGarageDoorPresentation() {
     clock.reset();
   }
   return {
-    update(car: T.Object3D | null, request: { car: CarId; open: boolean } | null, time: number, reduced: boolean): number {
-      if (!car || !request) { if (target) reset(); return 0; }
+    set(next: typeof request): void {
+      if (!next || request?.car !== next.car) reset();
+      request = next;
+    },
+    frame(active: boolean, car: T.Object3D | null, time: number, reduced: boolean): number {
+      if (!active || !car || !request) { if (target) reset(); return 0; }
       const dressed = car.children.find(node => node.userData.garageModel);
       const model = dressed ?? car;
       const id = dressed?.userData.garageModel ?? 'roadster2';

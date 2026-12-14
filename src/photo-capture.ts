@@ -28,3 +28,20 @@ export function capturePhoto(renderer: WebGLRenderer): Promise<Blob> {
     }
   });
 }
+
+/** Schedule readback only after the next complete frame has been rendered. */
+export function createPhotoCaptureQueue(renderer: WebGLRenderer, readback = capturePhoto) {
+  let request: { resolve: (blob: Blob) => void; reject: (error: unknown) => void } | undefined;
+  return {
+    capture(): Promise<Blob> {
+      if (request) return Promise.reject(new Error('Photo capture already in progress'));
+      return new Promise((resolve, reject) => { request = { resolve, reject }; });
+    },
+    flush(): void {
+      if (!request) return;
+      const current = request;
+      request = undefined;
+      void readback(renderer).then(current.resolve, current.reject);
+    },
+  };
+}
