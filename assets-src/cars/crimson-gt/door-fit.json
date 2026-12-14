@@ -19,6 +19,7 @@
     "knuckleR": 0.016,
     "knuckleH": 0.03,
     "thickness": 0.05,
+    "strapTail": 0.015,
     "beltY": 0.744,
     "latchY": 0.56,
     "seal": 0.006,
@@ -26,6 +27,6 @@
     "pillarDepth": 0.14
   },
   "links": [
-    { "node": "door_check_strap", "body": [1.0, 0.545, -0.785], "door": [1.08, 0.545, -0.646] }
+    { "node": "door_check_strap", "body": [0.98, 0.475, -0.782], "door": [1.0745, 0.475, -0.7588] }
   ]
 }
