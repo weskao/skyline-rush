@@ -2,16 +2,14 @@ import type { Object3D, PerspectiveCamera } from 'three';
 import { captureMenuPose, createMenuPose, drawMenuPose, measureCar, type MenuArc, type MenuPose } from './cinematic-menu-pose.ts';
 
 interface Surface { phase: string; garage: boolean; trackId?: string; vehicle?: string; garagePage?: string; garageSection?: string; effect?: string }
-export type CinematicNavigationMove = 'garage' | 'track' | 'home' | 'inspect' | 'garage-catalog' | 'effects';
+export type CinematicNavigationMove = 'track' | 'home' | 'inspect' | 'garage-catalog' | 'effects';
 type Ease = 'in-out' | 'out';
 
 /**
- * Directed menu moves (storyboard 13-15, 22). Each starts on the presented camera, travels about
+ * Directed menu moves (storyboard 15, 22 and Garage inspection). Each starts on the presented camera, travels about
  * the displayed car and settles on the live rig. Arc: orbit rad, lift and dolly in half car lengths.
  */
 export const NAVIGATION_MOVES: Readonly<Record<CinematicNavigationMove, { duration: number; ease: Ease } & MenuArc>> = {
-  // 13: wrap around the body into the studio rig, easing out wide enough to keep the whole car.
-  garage: { duration: 500, ease: 'in-out', orbit: .34, lift: .22, dolly: .38 },
   // 15: rise and breathe back over the new landmark, then push in as the selection settles.
   track: { duration: 400, ease: 'out', orbit: .05, lift: .42, dolly: .5 },
   // 22: a matched body/road-direction blend into the live Home rig.
@@ -32,9 +30,9 @@ const ease = (u: number, kind: Ease) => {
 
 function chooseMove(old: Surface | null, next: Surface): CinematicNavigationMove | null {
   if (!old) return null;
-  if (old.phase === 'finished') return next.garage ? 'garage' : 'home';
+  if (old.phase === 'finished') return 'home';
   if (old.phase !== 'ready') return null;
-  if (old.garage !== next.garage) return next.garage ? 'garage' : 'home';
+  if (old.garage && !next.garage) return 'home';
   if (next.garage && old.garagePage !== next.garagePage) return next.garagePage === 'studio' ? 'inspect' : 'garage-catalog';
   if (next.garage && (old.garageSection !== next.garageSection || old.vehicle !== next.vehicle)) return null;
   if (next.garage && next.garageSection === 'effects' && effectFocus(old.effect) !== effectFocus(next.effect)) return 'effects';
@@ -48,7 +46,7 @@ export function createNavigationMotion() {
   let previous: Surface | null = null, lastNow = -Infinity, fresh = false, measured = false;
   let active: { move: CinematicNavigationMove; since: number } | null = null;
   const presented = createMenuPose(), start = createMenuPose(), car = { halfLength: 0, centre: 0 };
-  const frame: NavigationMoveFrame = { name: 'garage', progress: 0 };
+  const frame: NavigationMoveFrame = { name: 'home', progress: 0 };
   return {
     sample(next: Surface, now: number, enabled: boolean): NavigationMoveFrame | null {
       const old = previous, wasFresh = fresh;
@@ -57,6 +55,8 @@ export function createNavigationMotion() {
       const before = lastNow;
       lastNow = now;
       if (!enabled || next.phase !== 'ready' || !Number.isFinite(now)) { active = null; return null; }
+      // Garage entry draws its live rig immediately, even during an unfinished Home move.
+      if (next.garage && (!old?.garage || old.phase !== 'ready')) { active = null; return null; }
       const move = chooseMove(old, next);
       if (move) {
         // The change landed after the previous frame; start the clock there (at most one slow frame back).

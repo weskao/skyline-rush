@@ -6,9 +6,7 @@ import { resolveInitialLocale } from './locale-preference.ts';
 import { refreshFoldableViewport } from './foldable-viewport.ts';
 import { prepareHomeArrival } from './home-arrival.ts';
 import type { StartupTrackReport } from './startup-track-pack.ts';
-
-// These are visual ceilings. Only a successful first frame can complete the rail.
-const PROGRESS = [[.63, 8500, .23], [.81, 2100, .64], [.94, 2600, .83], [1, 220, 1]] as const;
+import { STARTUP_PROGRESS, advanceSegment, easingCss, type ProgressSegment } from './startup-progress.ts';
 
 const COPY = {
   en: {
@@ -59,23 +57,27 @@ function setupStartup() {
   let preparingTrack = false;
   let exit: Animation | undefined;
   let progressAnimation: Animation | undefined;
-  let progressStage = -1, progressTarget = .03;
+  let progressStage = -1;
+  let progressSegment: ProgressSegment | undefined;
   let readyHold: Animation | undefined;
   const canAnimate = () => root.dataset.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function advanceProgress(stage: 0 | 1 | 2 | 3) {
     if (stage <= progressStage) return progressAnimation;
     progressStage = stage;
-    const [ceiling, duration, milestone] = PROGRESS[stage];
+    const { ceiling, duration, milestone, easing } = STARTUP_PROGRESS[stage];
     const motion = canAnimate();
-    const transform = getComputedStyle(fill).transform;
-    const rendered = parseFloat(transform.slice(transform.indexOf('(') + 1));
-    const from = Number.isFinite(rendered) ? Math.max(.03, Math.min(1, rendered)) : progressTarget;
-    progressTarget = Math.max(from, motion ? ceiling : milestone);
+    const handoff = progressSegment !== undefined;
+    // The model, not getComputedStyle: a busy main thread samples a stale time while the old fill keeps moving on screen.
+    const timelineTime = document.timeline?.currentTime;
+    const now = typeof timelineTime === 'number' ? timelineTime : performance.now();
+    const segment = progressSegment = advanceSegment(progressSegment, now, motion ? ceiling : milestone, motion ? duration : 0, easing);
     progressAnimation?.cancel();
-    fill.style.transform = `scaleX(${progressTarget})`;
-    progressAnimation = motion ? fill.animate([{ transform: `scaleX(${from})` }, { transform: fill.style.transform }],
-      { id: 'startup-progress-fill', duration, fill: 'backwards', easing: stage === 3 ? 'ease-out' : 'cubic-bezier(.24,.65,.45,1)' }) : undefined;
+    fill.style.transform = `scaleX(${segment.to})`;
+    progressAnimation = motion && segment.duration > 0 ? fill.animate([{ transform: `scaleX(${segment.from})` }, { transform: fill.style.transform }],
+      { id: 'startup-progress-fill', duration: segment.duration, fill: 'backwards', easing: easingCss(segment.easing) }) : undefined;
+    // Pin a handoff to the moment it was sampled; left pending, it would start from that value on a later frame.
+    if (progressAnimation && handoff) progressAnimation.startTime = segment.start;
     return progressAnimation;
   }
 

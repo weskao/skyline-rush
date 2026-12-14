@@ -6,32 +6,39 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'medium', enabled: true, comfortable: false })));
 });
 
-test('the actual Garage and return camera keep the existing car canvas and restore Home focus', async ({ page }) => {
-  test.setTimeout(ciTimeout(120_000));
-  await gotoHome(page);
-  const opener = page.locator('#garage-button');
-  const garage = page.locator('#garage-screen');
-  await expect(page.locator("#world")).not.toHaveAttribute("data-frame-loading", /.*/, { timeout: ciTimeout(45_000) });
-  await expect(opener).toBeEnabled();
-  await page.locator('#world').evaluate(el => {
-    window.navCamera = { canvas: el, visits: [] };
-    // Canvas can be detached or portal-mounted without telling the studio camera where it lives.
-    const closest = el.closest.bind(el);
-    el.closest = selector => selector === '#garage-screen' ? null : closest(selector);
-    const observer = new MutationObserver(() => {
-      if (el.dataset.cinematicNavigation) window.navCamera.visits.push(el.dataset.cinematicNavigation);
+for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [844, 390, true]]) {
+  test.describe(`Garage entry ${width}x${height}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: 'no-preference' });
+    test('the Garage keeps the live canvas, cuts directly to the car and restores Home focus on exit', async ({ page }) => {
+      test.setTimeout(ciTimeout(120_000));
+      await gotoHome(page);
+      const opener = page.locator('#garage-button');
+      const garage = page.locator('#garage-screen');
+      await expect(page.locator('#world')).not.toHaveAttribute('data-frame-loading', /.*/, { timeout: ciTimeout(45_000) });
+      await expect(opener).toBeEnabled();
+      await page.locator('#world').evaluate(el => {
+        window.navCamera = { canvas: el, visits: [] };
+        // Canvas can be detached or portal-mounted without telling the studio camera where it lives.
+        const closest = el.closest.bind(el);
+        el.closest = selector => selector === '#garage-screen' ? null : closest(selector);
+        const observer = new MutationObserver(() => {
+          if (el.dataset.cinematicNavigation) window.navCamera.visits.push(el.dataset.cinematicNavigation);
+        });
+        observer.observe(el, { attributes: true, attributeFilter: ['data-cinematic-navigation'] });
+      });
+      await opener[touch ? 'tap' : 'click']();
+      await expect(garage).toBeVisible();
+      await expect(garage.locator('#garage-showroom-switch')).toHaveAttribute('aria-pressed', 'true');
+      await expect(garage.locator('#garage-preview')).toHaveAttribute('data-car-in-frame', 'true');
+      expect(await page.evaluate(() => window.navCamera.visits)).toEqual([]);
+      await page.locator('#garage-close')[touch ? 'tap' : 'click']();
+      await expect(garage).toBeHidden();
+      await expect(opener).toBeFocused();
+      await expect.poll(() => page.evaluate(() => window.navCamera.visits.includes('home')), { timeout: ciTimeout(25_000) }).toBe(true);
+      expect(await page.evaluate(() => window.navCamera.canvas === document.querySelector('#world'))).toBe(true);
     });
-    observer.observe(el, { attributes: true, attributeFilter: ['data-cinematic-navigation'] });
   });
-  await opener.click();
-  await expect(garage).toBeVisible();
-  await expect.poll(() => page.evaluate(() => window.navCamera.visits.includes('garage')), { timeout: ciTimeout(25_000) }).toBe(true);
-  await page.locator('#garage-close').click();
-  await expect(garage).toBeHidden();
-  await expect(opener).toBeFocused();
-  await expect.poll(() => page.evaluate(() => window.navCamera.visits.includes('home')), { timeout: ciTimeout(25_000) }).toBe(true);
-  expect(await page.evaluate(() => window.navCamera.canvas === document.querySelector('#world'))).toBe(true);
-});
+}
 
 for (const [surface, width, height, launcher, panelId, closer, translate] of [
   ['Track', 1280, 800, '#lobby-tracks-toggle', '#track-chooser', '#track-choose-close', '18px 0'],

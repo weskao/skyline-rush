@@ -1,17 +1,20 @@
-import { nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { nextTick, onMounted, onUnmounted, ref, type Ref } from 'vue';
 
 const COMPACT_SHOP = '(max-width: 610px) and (orientation: portrait)';
 const FOCUSABLE = 'button:not(:disabled), [href], input:not(:disabled), [tabindex="0"]';
 
-/** One real detail node, moved visually into a sheet only on short portrait. */
-export function useGarageShopDetail(canOpen: () => boolean) {
+/** One real detail node, moved visually into a sheet on a narrow portrait or fold pane. */
+export function useGarageShopDetail(store: Ref<HTMLElement | null>, canOpen: () => boolean) {
   const compact = ref(false);
   const detailOpen = ref(false);
   const detailPanel = ref<HTMLElement | null>(null);
   let origin: HTMLElement | null = null;
+  let resize: ResizeObserver | undefined;
   let query: MediaQueryList | undefined;
   const sync = () => {
-    compact.value = query?.matches ?? false;
+    const width = store.value?.clientWidth ?? 0;
+    const narrowFold = document.body.dataset.foldAxis === 'vertical' && width > 0 && width <= 610;
+    compact.value = (query?.matches ?? false) || narrowFold;
     // On rotation the close button disappears and the detail moves back inline.
     // Restore the originating offer only when focus was inside the sheet.
     if (!compact.value) closeDetail(detailPanel.value?.contains(document.activeElement) ?? false);
@@ -19,9 +22,11 @@ export function useGarageShopDetail(canOpen: () => boolean) {
   onMounted(() => {
     query = matchMedia(COMPACT_SHOP);
     query.addEventListener('change', sync);
+    resize = new ResizeObserver(sync);
+    if (store.value) resize.observe(store.value);
     sync();
   });
-  onUnmounted(() => query?.removeEventListener('change', sync));
+  onUnmounted(() => { query?.removeEventListener('change', sync); resize?.disconnect(); });
 
   function openDetail(event?: Event) {
     if (!canOpen() || !compact.value || detailOpen.value) return;
@@ -47,5 +52,5 @@ export function useGarageShopDetail(canOpen: () => boolean) {
       (event.shiftKey ? last : first).focus({ preventScroll: true });
     }
   }
-  return { detailOpen, detailPanel, openDetail, closeDetail, holdDetailFocus };
+  return { compact, detailOpen, detailPanel, openDetail, closeDetail, holdDetailFocus };
 }

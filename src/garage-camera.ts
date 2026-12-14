@@ -8,12 +8,11 @@ export interface GarageCamera {
   autoRotate: boolean;
   /** Wide Garage landing composition; independent of the interactive Studio lens. */
   showroom?: boolean;
+  /** Static door clearance for the selected player car; cinematic lenses omit it. */
+  car?: CarId;
   mode: 'ground' | 'flight';
   /** Roadster airbrake wing: true = opened to its braking angle, false = stowed. */
   wing: boolean;
-  /** Static, grounded player-car inspection only. */
-  doorsOpen?: boolean;
-  doorCar?: CarId;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));

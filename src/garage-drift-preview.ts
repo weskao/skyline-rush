@@ -54,6 +54,21 @@ export function createGarageDriftPreview(canvas: HTMLCanvasElement, carId: CarId
   const camera = new THREE.PerspectiveCamera(36, 1, .1, 70);
   const aim = new THREE.Vector3(), cameraOffset = new THREE.Vector3(4.9, 7.9, 9.2);
   let previous = -STEP, still = false, tier: QualityTier = 'high';
+  const abort = new AbortController();
+  const gl = renderer.getContext();
+  const parallel = gl.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null;
+  async function warm(object: THREE.Object3D) {
+    await renderer.compileAsync(object, camera, scene);
+    if (!parallel) return;
+    // Three waits for each material's current program. Double-sided blending also needs its back pass.
+    const programs = renderer.info.programs ?? [];
+    while (!abort.signal.aborted && !gl.isContextLost() && programs.some(({ program }) =>
+      !gl.getProgramParameter(program as WebGLProgram, parallel.COMPLETION_STATUS_KHR))) {
+      await new Promise<void>(resolve => setTimeout(resolve, 10));
+    }
+  }
+  // Three's first draw reads shader diagnostics synchronously. Let linking finish while the poster is visible.
+  const warmed = warm(scene);
 
   // Show the selected production model when present, using the same-size procedural rig as the race fallback.
   const baseUrl = import.meta.env.BASE_URL;
@@ -62,18 +77,19 @@ export function createGarageDriftPreview(canvas: HTMLCanvasElement, carId: CarId
     ktx2 ??= new KTX2Loader().setTranscoderPath(`${baseUrl}basis/`).setWorkerLimit(1).detectSupport(renderer);
     return ktx2;
   } });
-  const abort = new AbortController();
   let model: ModelHandle | undefined, rig: GarageRig | undefined;
-  const loaded = cache.load(CARS[carId].model, { quality: 'low', signal: abort.signal }).then(result => {
+  const loaded = cache.load(CARS[carId].model, { quality: 'low', signal: abort.signal }).then(async result => {
     if (result.kind !== 'model') return null;
     if (abort.signal.aborted) { result.release(); return null; }
     model = result;
     const body = result.instance();
     fitToRoadsterSize(body);
     rig = bindGarageRig(car, body);
+    rig.update(); // Apply the paint's shader variant before compiling the model in the scene's lighting.
+    await warm(body);
+    if (abort.signal.aborted) return null;
     for (const part of car.children) part.traverse(object => object.layers.set(31));
     car.add(body);
-    rig.update();
     return result.id;
   }).catch(() => null); // The procedural car still gives the same wheel-contact preview.
 
@@ -111,7 +127,7 @@ export function createGarageDriftPreview(canvas: HTMLCanvasElement, carId: CarId
     renderer.render(scene, camera);
   }
   return {
-    loaded,
+    loaded, warmed,
     resize(width: number, height: number) {
       if (!width || !height) return;
       renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio));
