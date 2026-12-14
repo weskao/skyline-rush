@@ -415,9 +415,6 @@ body[data-phase="finished"]:not([data-tutorial]) #result-stats > div.result-plac
   body:not([data-fold-axis]) #garage-screen[data-page] .garage-layout:not([data-demo-catalog], [data-demo-store]) {
     grid-template-columns: minmax(0, 1fr) clamp(284px, 24vw, 360px); gap: 12px;
   }
-  body:not([data-fold-axis]) #garage-screen[data-page] .garage-layout:not([data-demo-catalog], [data-demo-store]) .garage-visual {
-    display: grid; grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; gap: 8px;
-  }
   body:not([data-fold-axis]) #garage-screen[data-page] .garage-paint-actions {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
   }

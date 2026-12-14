@@ -1,3 +1,9 @@
+# make verify：World Tour 與 develop 瀏覽器失敗排查（2026-12-14）
+
+- [x] World Tour 沒跑的原因：`make verify` 以 `&&` 串接主瀏覽器套件與 World Tour，前者一失敗或被中止，後者就不會開始。改為兩段都跑、任一失敗仍回報失敗並列出失敗階段。RED：`tests/make-verify-stages.test.js` 在舊 Makefile 上 1 項失敗（主套件失敗時沒有呼叫 World Tour）；GREEN 3/3。
+- [x] 遠端 CI：develop 最後一次完整通過的瀏覽器與 World Tour 套件是 `6b54b544b`（run 49078263252）。之後 develop 的執行都被下一次推送取消，`fix/next-track-loading-handoff` 也未在 CI 上跑過完整瀏覽器套件；12-14 起各工作都因 GitHub 帳單問題未啟動。
+- [ ] 衝刺、飛行 HUD、個人獎牌那 5 項本機失敗尚無測試名稱與錯誤訊息，雲端環境沒有瀏覽器可重現。需在有 Chrome 的電腦上以 `pnpm exec playwright test --last-failed`（同一工作樹仍有上次結果時）或對應規格重跑，取得錯誤後再修。
+
 # 開場分鏡：隔離車庫插畫背景（2026-12-14）
 
 - [x] 修正車庫改版合併後開場第 03 鏡在插畫載入時改用平面背景的問題。開場保留原本的 3D 展台、輪框特寫與車身拉遠；互動車庫仍保留新背景。

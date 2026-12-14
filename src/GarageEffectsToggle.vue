@@ -20,7 +20,7 @@ watch(() => garageStudioView.effectsReminder, (reminder, _, onCleanup) => {
 </script>
 
 <template>
-  <div class="garage-vfx-overlay">
+  <div class="garage-vfx-control" :data-reminder="Boolean(garageStudioView.effectsReminder)">
     <p id="garage-vfx-notice" class="garage-vfx-notice" role="status">{{ garageStudioView.effectsReminder ? copy.notice : garageStudioView.effectsVisible ? '' : copy.hidden }}</p>
     <button id="garage-effects-toggle" type="button" :aria-label="copy.label"
       :aria-pressed="garageStudioView.effectsVisible" aria-controls="garage-preview"
@@ -34,19 +34,7 @@ watch(() => garageStudioView.effectsReminder, (reminder, _, onCleanup) => {
 </template>
 
 <style>
-#garage-screen .garage-visual { position: relative; }
-.garage-vfx-overlay {
-  position: absolute;
-  inset-block-start: 9px;
-  inset-inline-end: 9px;
-  z-index: 3;
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-end;
-  gap: 8px;
-  max-inline-size: calc(100% - 18px);
-  pointer-events: none;
-}
+.garage-vfx-control { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 #garage-effects-toggle {
   position: relative;
   flex: none;
@@ -60,13 +48,14 @@ watch(() => garageStudioView.effectsReminder, (reminder, _, onCleanup) => {
   font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
-  pointer-events: auto;
   cursor: pointer;
 }
 #garage-effects-toggle[aria-pressed="true"] { color: #a6f4ff; border-color: #54cce8; background: #0b3346; }
 #garage-effects-toggle[data-reminder="true"] { color: #fff1c9; border-color: #ffd477; background: #483519; }
 .garage-vfx-notice {
-  max-inline-size: 16rem;
+  order: 1;
+  max-inline-size: min(100%, 16rem);
+  overflow-wrap: anywhere;
   margin: 0;
   padding: 7px 9px;
   border: 1px solid #a88249;
@@ -76,7 +65,7 @@ watch(() => garageStudioView.effectsReminder, (reminder, _, onCleanup) => {
   font-size: 12px;
   line-height: 1.35;
 }
-.garage-vfx-notice:empty {
+.garage-vfx-control:not([data-reminder="true"]) .garage-vfx-notice {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
