@@ -1,6 +1,7 @@
 // Task 5b steps 5 to 7: where the Neon Downtown kits stand. Pure data and maths; the layer (neon-scenery.ts) turns
 // placements into instance matrices. Sizes and pivots come from assets-src/neon-city/asset-brief.md and
 // assets-src/neon-landmarks/asset-brief.md ("Integration contract"); nothing here moves the road or its collision.
+import { MathUtils } from 'three';
 import { seededRng } from './rng.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
@@ -30,6 +31,10 @@ const EXPRESSWAY_RAILS: readonly (readonly [number, number])[] = [[2857, 4351], 
  *  magenta edges in turn, `pitch` metres apart and 1.4 to 2 times their street size (147 to 210 m and 128 to 183 m:
  *  the tall towers of the view), in front of the skyline's two ranks, which keep to their pink and cyan kinds here. */
 const CANAL_SHORE = { from: 6010, to: 7030, pitch: 90, line: 300 } as const, CANAL_SKYLINE = ['skyline_tower_b', 'skyline_tower_c', 'skyline_spire', 'skyline_tower_b'] as const;
+// Concept 07 packs the tall waterfront to the left and leaves more sky on
+// the right over the arch. Recede only the nearest existing right-bank row.
+const canalRightBankScale=(lap:number,side:number)=>side<=0?1:
+  1-.26*MathUtils.smoothstep(lap,6100,6370)*(1-MathUtils.smoothstep(lap,6860,7040));
 /** The harbour straight: a quay promenade on the sea side (left) instead of a parapet (canal_bank: 6.5 m deep, its
  *  inner edge just outside the kerb, its wall and bollard lamps to the open water), so no street lamp stands there. */
 const QUAY: readonly [number, number] = [4357, 5588], QUAY_LINE = 16.2;
@@ -227,7 +232,7 @@ function waterside({ put, tile, every, once }: Chunk, side: number): void {
   if (side < 0) every(QUAY[0], QUAY[1], 12, lap => put('canal_bank', lap, side * QUAY_LINE, rail));
   every(CANAL_SHORE.from, CANAL_SHORE.to, CANAL_SHORE.pitch, lap => { // no roll: sizes and depths staggered by the tower's number
     const k = Math.round((lap - CANAL_SHORE.from) / CANAL_SHORE.pitch) + (side > 0 ? 1 : 0);
-    put(k % 2 ? 'tower_glass_b' : 'tower_glass_a', lap, side * (CANAL_SHORE.line + k * 7 % 4 * 18), -side * HALF_PI, -6 - k * 5 % 4 * 6, 1.4 + k * 3 % 7 * .1);
+    put(k % 2 ? 'tower_glass_b' : 'tower_glass_a', lap, side * (CANAL_SHORE.line + k * 7 % 4 * 18), -side * HALF_PI, -6 - k * 5 % 4 * 6, (1.4 + k * 3 % 7 * .1)*canalRightBankScale(lap,side));
   });
   for (let k = 0; k < 12; k++) { // the quays where the land ends: +X toward the water
     once(NEON_SHORE[0], () => put('canal_bank', NEON_SHORE[0], side * (18 + 12 * k), HALF_PI));
