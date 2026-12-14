@@ -13,6 +13,7 @@ export function placeWorldTourLandmarks(group,id,pose,origin,finiteDetails,lowCa
     // The detailed exterior service ring is a landmark, not a driveable or scored gate.
     const mount=(finiteDetails&&allowDetailedMount?entry.detailedMount:null)??entry;
     if(id==='taipei')hero.userData.gateUplight?.(finiteDetails);
+    if(id==='taipei'&&hero.userData.officeArcadeStrength)hero.userData.officeArcadeStrength.value=finiteDetails?1:0;
     const lighthouse=id==='coastal'&&entry.kind==='lighthouse';
     const simple=lighthouse&&lowCape;
     const offset=simple?COASTAL_LOW_LIGHTHOUSE_OFFSET:mount.offset||80;
