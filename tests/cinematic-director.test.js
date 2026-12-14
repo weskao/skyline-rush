@@ -596,6 +596,29 @@ test('the studio pulls back from the wheel and flows into the hero orbit', () =>
   }
 });
 
+test('the wheel-to-car reveal pulls back once, without reversing or narrowing before the orbit', () => {
+  const car = new Vector3(), forward = new Vector3(0, 0, -1);
+  for (const [aspect, pane] of [
+    [1440 / 900, undefined], [390 / 844, undefined],
+    [900 / 700, { x: 462 / 900, y: 0, width: 438 / 900, height: 1 }],
+    [620 / 840, { x: 0, y: 0, width: 1, height: 408 / 840 }],
+  ]) {
+    const director = createCinematicDirector(), camera = new PerspectiveCamera(44, aspect);
+    director.start(OPENING, 0, () => {});
+    let distance = 0, fov = 0;
+    for (let i = 0; i <= 60; i++) {
+      const t = openingAt('03-vehicle-reveal', i / 60);
+      director.draw(t, camera, car, forward, () => {
+        const pulledBack = camera.position.distanceTo(car);
+        assert.ok(pulledBack >= distance - 1e-8, `camera reversed at ${i}/60, aspect ${aspect}`);
+        assert.ok(camera.fov >= fov - 1e-8, `lens narrowed at ${i}/60, aspect ${aspect}`);
+        distance = pulledBack; fov = camera.fov;
+      }, pane);
+    }
+    assert.ok(fov >= 39, 'the shared orbit starts from the full-car lens');
+  }
+});
+
 test('the full car has breathing room during the narrow studio reveal and orbit', () => {
   const pane = { x: 462 / 900, y: 0, width: 438 / 900, height: 1 };
   const hull = [-1.05, 1.05].flatMap(x => [0, 1.25].flatMap(y =>

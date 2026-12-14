@@ -135,6 +135,14 @@
     background: transparent;
   }
 }
+/* The Studio's 320px horizontal filters stay compact independently of the
+   embedded Store's portrait-column container breakpoint. */
+@media (width <= 360px) and (orientation: portrait) {
+  #garage-screen.studio-redesign .wave3-demo-store .demo-filters button > .collectible-icon {
+    inline-size: 16px;
+    block-size: 16px;
+  }
+}
 @keyframes studio-open-details { from { opacity: .4; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 @media (width <= 610px) and (orientation: portrait) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   body:not(.vfx-comfort, [data-vfx-enabled="false"]) .demo-checkout[role="dialog"] { animation: studio-open-details 180ms var(--studio-ease); }

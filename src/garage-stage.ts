@@ -3,6 +3,7 @@ import { PORTRAIT_GARAGE_SHOWROOM } from './garage-showroom-layout.ts';
 import * as THREE from 'three';
 import { CAR_STYLES, makeCar, poseWing } from './car-model.js';
 import { createAeroVFX } from './aero-vfx.js';
+import { createRiftfinContour } from './cinematic-lighting.ts';
 import { SHOWROOM } from './sprint-plume.ts';
 import { vfxSettings } from './vfx-settings.ts';
 import type { VfxSettings } from './vfx-settings.ts';
@@ -120,6 +121,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   const rimLight = new THREE.DirectionalLight('#ffad69', 1.6);
   rimLight.position.set(6, 7, 6);
   scene.add(ambient, key, rimLight);
+  const ignitionContour = createRiftfinContour(car, key);
   const look = carCenter.clone();
   const portraitComposition = globalThis.matchMedia?.(PORTRAIT_GARAGE_SHOWROOM);
   const posterComposition = globalThis.matchMedia?.('(min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none)');
@@ -308,7 +310,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     }
   }
   return {
-    scene, update, inspectBounds, setPaint, dispose, drawOpeningStudio, setEffectsVisible,
+    scene, update, inspectBounds, setPaint, dispose, drawOpeningStudio, ignitionContour, setEffectsVisible,
     getCameraYaw: () => renderedYaw,
     modelHost: { name: 'studio' as const, car, keep: aero.group as THREE.Object3D, scene, fitAirflow: aero.fitAirflow }, // ?model=probe (garage-model.ts)
     inspectCosmetics: aero.inspectCosmetics,

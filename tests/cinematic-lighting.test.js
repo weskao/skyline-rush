@@ -131,3 +131,46 @@ test('the flight softens specular hotspots on coated live materials only, easing
   assert.equal(paint.clearcoat, .9);
   assert.equal(wheel.envMapIntensity, .3);
 });
+
+test('the opening ramps up the Cyan Widebody front lamps without affecting its rear brake lights', () => {
+  const car = new Object3D();
+  const shape = new BoxGeometry();
+  const lampMaterial = new MeshStandardMaterial({ emissive: '#99ddff', emissiveIntensity: 2 });
+  const brakeMaterial = new MeshStandardMaterial({ emissive: '#ff1520', emissiveIntensity: 2.55 });
+  const front = new Mesh(shape, lampMaterial);
+  const brake = new Mesh(shape, brakeMaterial);
+  // The High and Low shipping GLBs batch both front lamps under this node.
+  front.name = 'static_cyan_gt_lamp';
+  brake.name = 'brake_bar';
+  car.add(front, brake);
+  const tint = lampMaterial.emissive.clone();
+  const practical = createIgnitionPractical(car);
+  const sample = () => [lampMaterial.emissiveIntensity, brakeMaterial.emissiveIntensity];
+  assert.deepEqual(practical.draw('01-awakening', 0, sample, true), [.1, 2.55]);
+  assert.deepEqual(practical.draw('01-awakening', .6, sample, true), [8.6, 2.55]);
+  assert.deepEqual(practical.draw('02-wheel-detail', 0, sample, true), [2, 2.55]);
+  assert.ok(lampMaterial.emissive.equals(tint), 'the original lamp tint returns between film frames');
+});
+
+test('the Riftfin shot temporarily sweeps the existing key light without assigning emissive trim', async () => {
+  const { createRiftfinContour } = await import('../src/cinematic-lighting.ts');
+  const { DirectionalLight } = await import('three');
+  const car = new Object3D(), model = new Object3D();
+  model.userData.garageModel = 'riftfin-t2';
+  car.add(model);
+  const light = new DirectionalLight('#b9eaff', 2.4);
+  light.position.set(-6, 12, -5);
+  const before = light.position.clone();
+  const accent = createRiftfinContour(car, light);
+  for (const end of [0, 1]) assert.equal(accent(end), undefined);
+  const restore = accent(.55);
+  assert.ok(restore);
+  assert.ok(!light.position.equals(before));
+  assert.ok(light.intensity > 2.4);
+  restore();
+  assert.ok(light.position.equals(before));
+  assert.equal(light.intensity, 2.4);
+  model.userData.garageModel = 'cyan-widebody-gt';
+  assert.equal(accent(.55), undefined);
+  assert.ok(light.position.equals(before));
+});
