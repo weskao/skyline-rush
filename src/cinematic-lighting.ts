@@ -1,4 +1,4 @@
-import { Color, type Mesh, type MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D } from 'three';
+import { Color, type Mesh, type MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D, type DirectionalLight } from 'three';
 
 const ignitionTint = new Color('#a6ebff');
 // The Cyan Widebody GLBs batch their front lenses into a single named mesh.
@@ -57,6 +57,34 @@ export function createIgnitionPractical(hero: Object3D) {
         }
       }
     },
+  };
+}
+
+/**
+ * Riftfin's recessed slits share the body trim, not an emissive lens. Reveal
+ * the real contour instead, using the same studio key and shader light count.
+ */
+export function createRiftfinContour(actor: Object3D, key: DirectionalLight) {
+  const position = key.position.clone();
+  let intensity = key.intensity;
+  const restore = () => {
+    key.position.copy(position);
+    key.intensity = intensity;
+  };
+  return (progress: number): (() => void) | undefined => {
+    if (!(progress > 0 && progress < 1) ||
+      !actor.children.some(model => model.visible && model.userData.garageModel === 'riftfin-t2')) return;
+    // Zero-slope in/out keeps the unchanged key at both shot seams.
+    const pulse = Math.sin(Math.PI * progress) ** 2;
+    position.copy(key.position);
+    intensity = key.intensity;
+    key.position.set(
+      position.x + (-4 + 7 * progress - position.x) * pulse,
+      position.y + (4 - position.y) * pulse,
+      position.z + (-6 - position.z) * pulse,
+    );
+    key.intensity += 1.55 * pulse;
+    return restore;
   };
 }
 

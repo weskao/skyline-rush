@@ -11,7 +11,7 @@ import { createRaceDeparture } from './cinematic-departure.ts';
 import { makeVictoryGrade } from './cinematic-victory-grade.ts';
 import type { CinematicRaceClock } from './cinematic-race-clock.ts';
 
-export interface OpeningDrawFrame { now: number; actor?: Object3D; venue: string; hdrPractical?: boolean; onArrival?: (cue: HomeArrivalCue) => (() => void) | undefined }
+export interface OpeningDrawFrame { now: number; actor?: Object3D; venue: string; hdrPractical?: boolean; onIgnition?: (progress: number) => (() => void) | undefined; onArrival?: (cue: HomeArrivalCue) => (() => void) | undefined }
 
 type Controller = ReturnType<typeof createCinematicDirector>;
 const initialized = new WeakMap<HTMLCanvasElement, { director: Controller; clock: ReturnType<typeof createOpeningClock> }>();
@@ -98,7 +98,10 @@ export function createWorldCinematicFrames({ canvas, camera, player, finishTint,
                 try { return submit(); } finally { restoreLayer?.(); }
               });
             }
-            return paint.draw(opening.shot, opening.progress, () => practical.draw(opening.shot, opening.progress, submit, opening.shot === '01-awakening' && frame?.hdrPractical));
+            const ignite = opening.shot === '01-awakening';
+            const restore = ignite ? frame?.onIgnition?.(opening.progress) : undefined;
+            try { return paint.draw(opening.shot, opening.progress, () => practical.draw(opening.shot, opening.progress, submit, ignite && frame?.hdrPractical)); }
+            finally { restore?.(); }
           } finally {
             if (centred) { camera.filmOffset = homeLens; camera.updateProjectionMatrix(); }
           }

@@ -151,3 +151,26 @@ test('the opening ramps up the Cyan Widebody front lamps without affecting its r
   assert.deepEqual(practical.draw('02-wheel-detail', 0, sample, true), [2, 2.55]);
   assert.ok(lampMaterial.emissive.equals(tint), 'the original lamp tint returns between film frames');
 });
+
+test('the Riftfin shot temporarily sweeps the existing key light without assigning emissive trim', async () => {
+  const { createRiftfinContour } = await import('../src/cinematic-lighting.ts');
+  const { DirectionalLight } = await import('three');
+  const car = new Object3D(), model = new Object3D();
+  model.userData.garageModel = 'riftfin-t2';
+  car.add(model);
+  const light = new DirectionalLight('#b9eaff', 2.4);
+  light.position.set(-6, 12, -5);
+  const before = light.position.clone();
+  const accent = createRiftfinContour(car, light);
+  for (const end of [0, 1]) assert.equal(accent(end), undefined);
+  const restore = accent(.55);
+  assert.ok(restore);
+  assert.ok(!light.position.equals(before));
+  assert.ok(light.intensity > 2.4);
+  restore();
+  assert.ok(light.position.equals(before));
+  assert.equal(light.intensity, 2.4);
+  model.userData.garageModel = 'cyan-widebody-gt';
+  assert.equal(accent(.55), undefined);
+  assert.ok(light.position.equals(before));
+});
