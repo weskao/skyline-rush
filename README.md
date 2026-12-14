@@ -19,6 +19,10 @@
   <img src="https://img.shields.io/badge/languages-English%20%2F%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-64748b" alt="English / 繁體中文">
 </p>
 
+<p align="center">
+  <img src="public/og-image.jpeg" alt="Skyline Rush social preview: a white sports car speeding along a glowing highway toward a futuristic city skyline at dusk" width="800" />
+</p>
+
 ---
 
 **English** · [繁體中文](README.zh-TW.md)
