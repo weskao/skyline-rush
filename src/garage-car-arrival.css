@@ -1,0 +1,33 @@
+/* Small accessible progress label; the scene and car are drawn independently by WebGL. */
+.garage-car-arrival {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  top: clamp(6px, 3vh, 20px);
+  inset-inline: 0;
+  justify-content: center;
+  padding-inline: 64px;
+  color: #edf6fb;
+  text-align: center;
+  font-size: clamp(.72rem, 1.6vw, .92rem);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.garage-preview:has(> #world[data-garage-car-arrival]) > .garage-car-arrival { display: flex; }
+.garage-car-arrival-loading, .garage-car-arrival-error {
+  padding: 3px 10px;
+  border: 1px solid #648a9b;
+  border-radius: 999px;
+  background: #0b1723;
+}
+.garage-car-arrival-error,
+.garage-preview:has(> #world[data-garage-car-arrival="unavailable"]) .garage-car-arrival-loading { display: none; }
+.garage-preview:has(> #world[data-garage-car-arrival="unavailable"]) .garage-car-arrival-error { display: inline; }
+@media (forced-colors: active) {
+  .garage-car-arrival-loading, .garage-car-arrival-error {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+  }
+}

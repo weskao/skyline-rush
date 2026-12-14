@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { GARAGE_ACTION_BUTTON, GARAGE_BRAND, GARAGE_SURFACE, contrastRatio } from '../src/garage-design-tokens.ts';
 
@@ -59,16 +59,23 @@ test('the Missions board uses the concept surfaces, a cyan progress fill and the
   assert.match(board, /<style src="\.\/garage-design-tokens\.css"><\/style>/);
 });
 
-test('Garage selection rails and shared HUD light remain visible', async () => {
-  const { readdirSync } = await import('node:fs');
+test('Garage selection rails and shared HUD light remain visible', () => {
   assert.equal(declared('--garage-select-glow'), '0 0 0 1px #6de6f466, 0 0 14px #6de6f44d');
+  const selections = [
+    ['garage-studio-redesign.css', /#garage-showroom-switch\[aria-pressed="true"\]\s*\{([^}]+)\}/],
+    ['garage-section-layout.css', /\.garage-car-options button\[aria-pressed="true"\]\s*\{([^}]+)\}/],
+    ['motorsport-reference-finish.css', /\[data-showroom="true"\] :is\(\s*\.garage-car-options > button\[data-car-preview="true"\],\s*\.garage-car-options:not\(:has\(> button\[data-car-preview="true"\]\)\) > button\[aria-pressed="true"\]\s*\) \{([^}]+)\}/],
+    ['GarageWheelRims.vue', /\.rim-options button\[aria-pressed="true"\]\s*\{([^}]+)\}/],
+    ['GarageSkinCatalog.vue', /li\.garage-skin-card\[data-preview-active="true"\]\s*\{([^}]+)\}/],
+  ];
+  for (const [file, selector] of selections) {
+    const rule = source(file).match(selector)?.[1] ?? '';
+    assert.match(rule, /box-shadow:[^;]*var\(--garage-select-rail\),\s*var\(--garage-select-glow\)/, file);
+  }
   const files = readdirSync(new URL('../src/', import.meta.url)).filter(name => /\.(css|vue)$/.test(name));
-  let uses = 0;
   for (const file of files) for (const [shadow] of source(file).matchAll(/box-shadow:[^;}]*var\(--garage-select-rail\)[^;}]*/g)) {
-    uses += 1;
     assert.match(shadow, /var\(--garage-select-glow\)/, `${file}: ${shadow}`);
   }
-  assert.ok(uses >= 6, `found ${uses} selection rails`);
   const tabs = source('garage-hud-tab.css');
   assert.match(tabs, /--tab-accent: #7ce8ff;/);
   assert.match(tabs, /radial-gradient\(ellipse at 50% 108%, #27dcff55, transparent 65%\)/);

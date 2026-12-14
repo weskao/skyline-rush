@@ -1,6 +1,7 @@
 import { raceTrack, RACE_TRACKS } from './race-tracks.ts';
 import { getLocale, trackName } from './i18n.ts';
 import { isUpcomingTrack, UPCOMING_TRACKS, upcomingTrackName } from './upcoming-tracks.ts';
+import { createLoadingRail } from './loading-progress.ts';
 
 const SHOW_AFTER_MS = 140; // a quick switch never flashes the screen
 const MIN_VISIBLE_MS = 650; // once shown it stays long enough to read
@@ -18,12 +19,13 @@ export function setupTrackLoading() {
   const part = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const [kicker, name, meta, fill, status] = ['.track-loading-kicker', '.track-loading-name',
     '.track-loading-meta', '.track-loading-fill', '.track-loading-status'].map(selector => part(selector));
+  const rail = createLoadingRail(fill, .06);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let current: string | null = null, pending: string | null = null, shownAt = 0;
   let raceCover: string | null = null;
   let restoreFocus: HTMLElement | null = null;
   let showTimer: ReturnType<typeof setTimeout> | undefined, giveUpTimer: ReturnType<typeof setTimeout> | undefined;
-  let leaveTimer: ReturnType<typeof setTimeout> | undefined, fillAnimation: Animation | undefined;
+  let leaveTimer: ReturnType<typeof setTimeout> | undefined;
 
   function trackInfo(id: string): { title: string; length: number; art: string } {
     const base = import.meta.env?.BASE_URL ?? '/';
@@ -39,29 +41,26 @@ export function setupTrackLoading() {
     name.textContent = info.title;
     meta.textContent = info.length ? `${info.length / 1000} KM` : '';
     status.textContent = copy.status + '…';
+    if (root.hidden) {
+      restoreFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      shownAt = performance.now();
+    }
     root.dataset.state = 'in';
     root.hidden = false;
     root.setAttribute('aria-busy', 'true');
-    restoreFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     root.focus({ preventScroll: true });
-    shownAt = performance.now();
     // A visual ceiling only: the rail reaches 100% when the first frame is really painted.
-    fillAnimation = reduced.matches ? undefined : fill.animate([{ transform: 'scaleX(.06)' }, { transform: 'scaleX(.88)' }],
-      { duration: 3600, easing: 'cubic-bezier(.22,.7,.3,1)', fill: 'forwards' });
-    if (reduced.matches) fill.style.transform = 'scaleX(.6)';
+    if (reduced.matches) rail.advance(.6);
+    else rail.advance(.88, { duration: 3600, easing: 'cubic-bezier(.22,.7,.3,1)' });
   }
 
   function leave(ready: boolean): void {
     const copy = COPY[getLocale() === 'zh-TW' ? 'zh-TW' : 'en'];
-    const rendered = parseFloat(getComputedStyle(fill).transform.slice(7));
-    fillAnimation?.cancel();
     root.removeAttribute('aria-busy');
     if (ready) {
       status.textContent = copy.done;
-      if (reduced.matches) fill.style.transform = 'scaleX(1)';
-      else fillAnimation = fill.animate([{ transform: `scaleX(${Number.isFinite(rendered) ? rendered : .88})` }, { transform: 'scaleX(1)' }],
-        { duration: 160, easing: 'ease-out', fill: 'forwards' });
-    }
+      rail.advance(1);
+    } else rail.advance(0);
     root.dataset.state = 'out';
     leaveTimer = setTimeout(hide, LEAVE_MS);
   }
@@ -71,8 +70,7 @@ export function setupTrackLoading() {
     restoreFocus = null;
     root.hidden = true;
     raceCover = null;
-    fillAnimation?.cancel();
-    fill.style.transform = '';
+    rail.reset();
     root.removeAttribute('aria-busy');
   }
 
@@ -84,17 +82,35 @@ export function setupTrackLoading() {
     leaveTimer = setTimeout(() => leave(ready), Math.max(0, MIN_VISIBLE_MS - (performance.now() - shownAt)));
   }
 
-  function clear(): void {
+  function cancelPending(): void {
     pending = null;
     clearTimeout(showTimer); clearTimeout(giveUpTimer); clearTimeout(leaveTimer);
+    giveUpTimer = undefined;
+  }
+
+  function clear(): void {
+    cancelPending();
     hide();
+  }
+
+  function replacePending(): void {
+    cancelPending();
+    if (!root.hidden && root.dataset.state === 'out') hide();
+  }
+
+  function awaitPoster(id: string, poster: HTMLImageElement): void {
+    const scheduled = giveUpTimer;
+    void poster.decode().then(
+      () => { if (giveUpTimer === scheduled) end(id); },
+      () => { if (giveUpTimer === scheduled) end(id, false); },
+    );
   }
 
   function cover(id: string, race: boolean): boolean {
     if (id === current || !document.querySelector('#startup[hidden]')) return false;
-    clear();
+    replacePending();
     pending = id;
-    if (race) raceCover = id;
+    raceCover = race ? id : null;
     show(id);
     if (!race) giveUpTimer = setTimeout(() => end(id, false), GIVE_UP_MS);
     return true;
@@ -131,19 +147,19 @@ export function setupTrackLoading() {
       if (!changed) { if (pending !== null && pending !== id) end(pending, false); return; }
       if (pending === id && !root.hidden) { // already covered at confirm: wait for this route's own frame or poster
         if (fallback?.complete && fallback.naturalWidth > 0) end(id);
-        else if (fallback) void fallback.decode().then(() => end(id), () => end(id, false));
+        else if (fallback) awaitPoster(id, fallback);
         return;
       }
-      clear();
-      if (!document.querySelector('#startup[hidden]') || (fallback?.complete && fallback.naturalWidth > 0)) return;
+      replacePending();
+      const cached = fallback?.complete && fallback.naturalWidth > 0;
+      if (!document.querySelector('#startup[hidden]') || (root.hidden && cached)) return;
       pending = id;
-      const scheduled = showTimer = setTimeout(() => show(id), SHOW_AFTER_MS);
+      if (root.hidden) showTimer = setTimeout(() => show(id), SHOW_AFTER_MS);
+      else show(id);
+      if (cached) { end(id); return; }
       giveUpTimer = setTimeout(() => end(id, false), GIVE_UP_MS);
       // Poster-only previews don't publish WebGL frames. Use the matching image instead.
-      if (fallback) void fallback.decode().then(
-        () => { if (showTimer === scheduled) end(id); },
-        () => { if (showTimer === scheduled) end(id, false); },
-      );
+      if (fallback) awaitPoster(id, fallback);
     },
   };
 }

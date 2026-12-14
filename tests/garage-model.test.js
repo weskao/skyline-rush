@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createGarageModel, dressesRaceCar, garageModelId } from '../src/garage-model.ts';
+import { createGarageModel, createWorldGarageModel, dressesRaceCar, garageModelId } from '../src/garage-model.ts';
 
 const tick = () => new Promise(r => setTimeout(r, 0));
 
@@ -350,4 +350,54 @@ test('the selected car stays pending through compilation and settles on a failed
   assert.equal(drawn(home.body), true);
   assert.equal(home.car.getObjectByName('wheel_fl'), undefined);
   model.dispose();
+});
+
+test('Garage arrival follows the active model through rapid switches and a failed download', async () => {
+  const canvas = Object.assign(new EventTarget(), { dataset: {} });
+  const home = host();
+  const pending = new Map();
+  let selected = 'roadster2';
+  const model = createWorldGarageModel(canvas, { compileAsync: async () => {} }, new THREE.PerspectiveCamera(),
+    '', '/', () => selected, false, {
+      load: (id, { signal }) => new Promise(resolve => {
+        pending.set(id, { resolve, signal });
+      }),
+    });
+  const frame = (open = true) => model.frame('low', 'ready', open, null, null, home);
+  const success = id => pending.get(id).resolve({
+    kind: 'model', id, instance: () => new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial())),
+    release() {},
+  });
+  try {
+    frame(false);
+    success('roadster2');
+    await settle();
+    frame();
+    assert.equal(canvas.dataset.garageCarArrival, undefined);
+    selected = 'crimson-gt';
+    frame();
+    assert.equal(canvas.dataset.garageCarArrival, 'loading');
+    selected = 'riftfin-t2';
+    frame();
+    assert.equal(pending.get('crimson-gt').signal.aborted, true);
+    success('crimson-gt');
+    await settle();
+    frame();
+    assert.equal(canvas.dataset.garageCarArrival, 'loading');
+    assert.equal(model.instanceKey(home), undefined);
+    pending.get('riftfin-t2').resolve({ kind: 'fallback', id: 'riftfin-t2', fallback: 'procedural-car', reason: 'network' });
+    await settle();
+    frame();
+    assert.equal(canvas.dataset.garageCarArrival, 'unavailable');
+    selected = 'cyan-widebody-gt';
+    frame();
+    assert.equal(canvas.dataset.garageCarArrival, 'loading');
+    success('cyan-widebody-gt');
+    await settle();
+    frame();
+    assert.equal(canvas.dataset.garageCarArrival, undefined);
+    assert.ok(model.instanceKey(home));
+    frame(false);
+    assert.equal(canvas.dataset.garageCarArrival, undefined);
+  } finally { model.dispose(); }
 });

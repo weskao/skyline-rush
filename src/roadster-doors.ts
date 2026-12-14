@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { createDoorLinkSolver, movingDoorParts, setDoorHardwareVisible } from './door-hardware.ts';
+import { CARS, type CarId } from './car-catalog.ts';
 import { doorAperture, roadsterFit, gtFit, riftfinFit, cyanFit, type DoorFit, type DoorPlane } from './roadster-door-aperture.ts';
 
 // Model-space apertures traced from the displayed prototype; not factory hinge dimensions.
@@ -128,6 +129,50 @@ export const GARAGE_DOOR_MODELS = new Map([
     meshes: ['body', 'glass_canopy', 'static_cyan_gt_carbon', 'static_cyan_gt_accent'],
   }],
 ]);
+
+/** Pose the displayed Garage actor in place, regardless of its scene or camera. */
+export function createGarageDoorPresentation() {
+  const clock = createDoorTravelClock();
+  let request: { car: CarId; open: boolean } | null = null;
+  let target: T.Object3D | undefined;
+  let preview: ReturnType<typeof createDoorPreview> | undefined;
+  let meshes: T.Mesh[] = [];
+  function reset() {
+    preview?.dispose();
+    preview = undefined;
+    target = undefined;
+    meshes = [];
+    clock.reset();
+  }
+  return {
+    set(next: typeof request): void {
+      if (!next || request?.car !== next.car) reset();
+      request = next;
+    },
+    frame(active: boolean, car: T.Object3D | null, time: number, reduced: boolean): number {
+      if (!active || !car || !request) { if (target) reset(); return 0; }
+      const dressed = car.children.find(node => node.userData.garageModel);
+      const model = dressed ?? car;
+      const id = dressed?.userData.garageModel ?? 'roadster2';
+      if (target && target !== model) reset();
+      const profile = GARAGE_DOOR_MODELS.get(id);
+      if (!profile || CARS[request.car].model !== id) { if (target) reset(); return 0; }
+      if (!preview) {
+        if (!request.open) return 0;
+        target = model;
+        preview = profile.create();
+        const names = dressed ? profile.meshes : ['glass_canopy', 'Roadster painted canopy frame'];
+        const candidates = names.map(name => model.getObjectByName(name));
+        if (!dressed) candidates.push(car.userData.body);
+        meshes = candidates.filter((node): node is T.Mesh => node instanceof T.Mesh);
+      }
+      const travel = clock.update(request.open, time, reduced);
+      preview.update(model, meshes, travel);
+      return travel;
+    },
+    reset,
+  };
+}
 
 function createDoorPreview(fit:DoorFit) {
   const { label, sideDetails, seatCenterX } = fit;

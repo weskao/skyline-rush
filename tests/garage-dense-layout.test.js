@@ -13,9 +13,12 @@ test('Garage Home consumes the full safe viewport without a capped content width
 });
 
 test('Studio gives the car the freed-up room but preserves accessible controls', () => {
-  const preview = markup.match(/<div id="garage-preview"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '';
-  assert.match(preview, /garage-hint/, 'move the camera hint inside the preview, not another layout row');
-  assert.match(source, /\.garage-camera-angles \{[^}]*overflow-x:\s*auto/s,
+  const preview = markup.match(/<div id="garage-preview"[^>]*>/)?.[0] ?? '';
+  assert.match(preview, /tabindex="0"[^>]*:aria-label="copy\.hint"[^>]*aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown \+ -"/);
+  assert.match(markup, /<p v-show="garageStudioView\.page === 'studio'" class="garage-hint">\{\{ copy\.hint \}\}<\/p>/);
+  const controlsCss = readFileSync(new URL('../src/garage-preview-controls.css', import.meta.url), 'utf8');
+  assert.match(source, /<style src="\.\/garage-preview-controls\.css"><\/style>/);
+  assert.match(controlsCss, /\.garage-camera-angles \{[^}]*overflow-x:\s*auto/,
     'let extra angles scroll so primary actions stay visible on narrow phones');
   assert.match(markup, /id="garage-pose-action"/);
   for (const id of ['garage-reset', 'garage-zoom-in', 'garage-zoom-out', 'garage-rotate-left', 'garage-rotate-right'])

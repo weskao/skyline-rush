@@ -5,7 +5,7 @@ import GarageArtworkImage from './GarageArtworkImage.vue';
 import { garageCars, garageStudioView } from './garage-view-state.ts';
 import { formatDate, t } from './i18n.ts';
 
-// garage-ui.ts owns the click (equip, save, world); this component only renders the cars and which one is in use.
+// garage-ui.ts owns the click (equip, save, world); this component renders the car shown separately from the equipped car.
 const props = defineProps<{ locale: string }>();
 const text = (key: string, params?: Record<string, number | string>): string => t(key, params, props.locale);
 const TRIAL_CARS = Object.keys(CAR_TRIALS) as TrialCar[];
@@ -19,12 +19,12 @@ const artworkBase = import.meta.env.BASE_URL;
     <h3 id="garage-cars-title">{{ text('garage.cars') }}</h3>
     <div class="garage-car-options" role="group" :aria-label="text('garage.cars.pick')">
       <button v-for="(_, id) in CARS" :key="id" type="button" :data-car="id" :data-car-access="access(id)" :data-car-preview="garageCars.previewCar === id"
-        :aria-label="text('car.' + id)" :aria-describedby="hasTrial(id) && access(id) !== 'owned' ? `car-trial-${id}` : undefined" :aria-pressed="id === garageStudioView.car">
+        :aria-label="text('car.' + id)" :aria-describedby="hasTrial(id) && access(id) !== 'owned' ? `car-trial-${id}` : undefined" :aria-pressed="id === (garageCars.previewCar ?? garageStudioView.car)" :data-car-equipped="id === garageStudioView.car">
         <span class="garage-car-art" aria-hidden="true">
           <GarageArtworkImage :src="artworkBase + carArtwork(id)" :size="144" :height="66" alt="" />
         </span>
         <span class="garage-car-name">{{ text('car.' + id) }}</span>
-        <span class="garage-car-badge" aria-hidden="true"><CollectibleIcon :name="id === garageStudioView.car ? 'check' : access(id) === 'locked' ? 'locked' : 'car'" />{{ id === garageStudioView.car ? text('car.inUse') : access(id) === 'locked' ? text('car.preview') : text('car.select') }}</span>
+        <span class="garage-car-badge" aria-hidden="true"><CollectibleIcon :name="id === garageStudioView.car ? 'check' : access(id) === 'locked' ? 'locked' : 'car'" />{{ id === garageStudioView.car ? text('car.inUse') : garageCars.previewCar === id ? text('car.previewing') : access(id) === 'locked' ? text('car.preview') : text('car.select') }}</span>
       </button>
     </div>
     <div v-if="TRIAL_CARS.some(id => access(id) !== 'owned')" class="garage-car-trials">
@@ -51,7 +51,6 @@ const artworkBase = import.meta.env.BASE_URL;
 .garage-car-trials { display: grid; gap: 4px; min-width: 0; }
 .garage-car-trial { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 6px 0 0; font-size: .8rem; color: #cfdaeb; }
 .garage-car-trial .text-button { min-height: 44px; padding: 5px 10px; }
-#garage-screen .garage-car-options button[data-car-preview="true"] { border-color: var(--garage-select-edge); }
 /* Same card language as the paint collection (garage-card-styles.css): cyan frame = selected, filled equipped pill (state tokens) = in use. */
 #garage-screen .garage-car-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; margin-bottom: 12px; }
 #garage-screen .garage-car-options button {
@@ -90,7 +89,7 @@ const artworkBase = import.meta.env.BASE_URL;
   box-shadow: 0 0 0 2px #6de6f440, 0 0 12px #6de6f44d, inset 0 1px #b3ffffa0;
 }
 #garage-screen .garage-car-options button[aria-pressed="true"] .garage-car-art { filter: none; }
-#garage-screen .garage-car-options button[aria-pressed="true"] .garage-car-badge {
+#garage-screen .garage-car-options button[data-car-equipped="true"] .garage-car-badge {
   color: var(--garage-state-equipped-ink); border-color: var(--garage-state-equipped-edge); background: var(--garage-state-equipped-fill);
 }
 @media (prefers-reduced-motion: reduce) {

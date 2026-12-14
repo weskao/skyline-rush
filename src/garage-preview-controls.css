@@ -9,24 +9,15 @@
 
 #garage-screen[data-page="home"] .garage-preview { min-height: 0; }
 
-/* A fixed canopy is a model detail, not another switch. Keep the hint off the toolbar. */
-#garage-screen .garage-door-availability {
-  position: absolute;
-  inset: 8px 8px auto auto;
-  z-index: 2;
-  max-inline-size: calc(100% - 76px);
+/* Guidance sits outside the interactive canvas, not on the vehicle. */
+#garage-screen :is(.garage-hint, .garage-door-availability) {
   margin: 0;
-  pointer-events: none;
+  padding: 0 4px;
+  color: #c2d4e3;
   font-size: 11px;
   line-height: 1.35;
 }
-#garage-screen .garage-door-availability:not(:empty) {
-  padding: 4px 8px;
-  border: 1px solid #526978;
-  border-radius: 6px;
-  background: #0a1827;
-  color: #dce9f3;
-}
+#garage-screen .garage-door-availability:empty { display: none; }
 
 #garage-screen .garage-mode-controls {
   display: flex;
@@ -136,3 +127,10 @@
   }
   #garage-screen .garage-door-toggle > span { display: none; }
 }
+
+#garage-screen :is(.garage-camera-actions, .garage-camera-angles) { display: flex; gap: 4px; }
+#garage-screen .garage-camera-angles { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin; overscroll-behavior-inline: contain; }
+/* Studio angle: ‹ name › like the Home/Garage camera dock; the name keeps one width so the arrows never jump. */
+#garage-screen .garage-angle-stepper { display: flex; flex: none; align-items: center; gap: 4px; }
+#garage-screen .garage-camera-controls .garage-angle-stepper > button { width: 44px; padding: 0; font-size: 22px; line-height: 1; }
+#garage-angle-name { min-width: 6.5em; text-align: center; font-size: 13px; font-weight: 700; color: #dfeef7; }
