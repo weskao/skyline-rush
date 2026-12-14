@@ -1,3 +1,4 @@
+import { ciTimeout } from './helpers/ci.js';
 import { expect, gotoHome, openGarage, test } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
 import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
@@ -31,7 +32,7 @@ test.describe('Trial Shop compact purchase feedback', () => {
     await expect(detail.getByRole('button', { name: 'Confirm demo redeem' })).toBeFocused();
     await detail.getByRole('button', { name: 'Cancel' }).tap();
     await expect(detail).toBeVisible();
-    await expect(close).toBeFocused({ timeout: 3_000 });
+    await expect(close).toBeFocused({ timeout: ciTimeout(3_000) });
     await page.keyboard.press('Shift+Tab');
     await expect(detail.getByRole('button', { name: 'Demo Collection' })).toBeFocused();
     await page.keyboard.press('Escape');
@@ -48,7 +49,7 @@ test.describe('Trial Shop compact purchase feedback', () => {
     await page.keyboard.press('Escape');
     const summary = store.locator('.demo-studio-summary');
     await expect(summary).toBeVisible();
-    await expect(summary.getByText('Demo unlocked', { exact: true })).toBeVisible({ timeout: 3_000 });
+    await expect(summary.getByText('Demo unlocked', { exact: true })).toBeVisible({ timeout: ciTimeout(3_000) });
     await expect(summary.locator('[data-currency]')).toHaveCount(0);
   });
 });
@@ -66,7 +67,7 @@ test.describe('Trial Shop compact purchase success', () => {
     await receipt.locator('.acquisition-continue').tap();
     await expect(receipt).toBeHidden();
     await expect(detail).toBeVisible();
-    await expect(close).toBeFocused({ timeout: 3_000 });
+    await expect(close).toBeFocused({ timeout: ciTimeout(3_000) });
     await expect(balance).toHaveText('25');
     await expect(detail.getByText('Demo unlocked', { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
