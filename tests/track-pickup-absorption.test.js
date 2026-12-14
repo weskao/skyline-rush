@@ -4,34 +4,46 @@ import { Group, Scene, Vector3 } from 'three';
 import { PICKUP_SIZES } from '../src/pickup-art.js';
 import { absorbingPickupScale, createPickupCollectVfx } from '../src/pickup-collect-vfx.js';
 
-function absorbingTrackScale(trackId, tier, { endless = false, cross = 0, ahead = 4.1667 } = {}) {
+function absorbingTrackScale(trackId, tier, { endless = false, cross = 0, ahead = 4.1667, altitude = 0, reducedMotion = false, station = 7927 } = {}) {
   const scene = new Scene(), pose = new Group(), marker = new Group();
   scene.add(pose);
   const vfx = createPickupCollectVfx(scene, pose, null);
-  const distance = 7927, event = { distance, x: 0, altitude: 0, tier };
+  const distance = station, event = { distance, x: 0, altitude: 0, tier };
   const scales = [];
   try {
     assert.equal(vfx.spawn(tier, event, { follow: true, markerTime: 90.15 }), true);
     vfx.drawAbsorbing(marker, { add(kind, matrix) {
       assert.equal(kind, tier);
       scales.push(new Vector3().setFromMatrixScale(matrix).x / PICKUP_SIZES[kind]);
-    } }, { trackId, endless, distance: distance + ahead, enabled: true, pose,
-      car: { x: cross, altitude: 0 } }, 1 / 60);
-    assert.equal(scales.length, 1);
+    } }, { trackId, endless, distance: distance + ahead, enabled: true, pose, reducedMotion,
+      car: { x: cross, altitude } }, 1 / 60);
+    assert.equal(scales.length, reducedMotion ? 0 : 1);
     return scales[0];
   } finally { vfx.dispose(); }
 }
 
-test('only the already collected CAN near the finite Sky Spiral chase camera uses the new cap', () => {
+test('Sky Spiral retains the close collected CAN cap without changing TANK or OVERCHARGE', () => {
   const regularCan = absorbingTrackScale('canyon', 'can');
   assert.ok(regularCan > .85);
   assert.ok(Math.abs(absorbingTrackScale('spiral', 'can') - .055) < 1e-7);
   assert.equal(absorbingTrackScale('spiral', 'can', { endless: true }), regularCan);
   assert.equal(absorbingTrackScale('spiral', 'can', { cross: 2.8 }), regularCan);
   assert.equal(absorbingTrackScale('spiral', 'can', { ahead: 12 }), regularCan);
-  for (const tier of ['cell', 'tank', 'overcharge']) {
+  for (const tier of ['tank', 'overcharge']) {
     assert.equal(absorbingTrackScale('spiral', tier), absorbingTrackScale('canyon', tier));
   }
+});
+
+test('Sky Spiral limits the collected CELL at the early chase without changing unqualified states', () => {
+  const close = { station: 564, ahead: 8.7333333333 };
+  const normal = absorbingTrackScale('canyon', 'cell', close);
+  assert.ok(normal > .85);
+  assert.ok(Math.abs(absorbingTrackScale('spiral', 'cell', close) - .055) < 1e-7);
+  for (const condition of [{ endless: true }, { cross: 2.8 }, { ahead: 12 }, { altitude: 2.1 }]) {
+    assert.equal(absorbingTrackScale('spiral', 'cell', { ...close, ...condition }), normal);
+  }
+  assert.equal(absorbingTrackScale('spiral', 'cell', { ...close, reducedMotion: true }), undefined);
+  assert.equal(absorbingTrackScale('coastal', 'cell', close), normal);
 });
 
 test('Neon adds a near-view cap only for the collected CELL on a finite route', () => {

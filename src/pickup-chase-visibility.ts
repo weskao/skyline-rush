@@ -40,5 +40,5 @@ export function useTokyoAirbornePickupCap(trackId:string,endless:boolean,inShort
 
 /** Keep only the affected collected models out of the finite chase view. */
 export function useTrackPickupAbsorptionCap(trackId:string,endless:boolean,tier:string):boolean {
-  return !endless && ((trackId==='spiral'&&tier==='can') || (trackId==='neon'&&tier==='cell'));
+  return !endless && ((trackId==='spiral'&&(tier==='can'||tier==='cell')) || (trackId==='neon'&&tier==='cell'));
 }
