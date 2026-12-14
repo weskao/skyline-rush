@@ -194,7 +194,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
     meshes[3].name = `${id} ${color.name}`;
     for (const [layer,mesh] of meshes.entries()) {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      if (id==='aurora' && layer<3) mesh.instanceMatrix.onUpload(()=>mesh.instanceMatrix.clearUpdateRanges());
+      if (id!=='aurora' || layer<3) mesh.instanceMatrix.onUpload(()=>mesh.instanceMatrix.clearUpdateRanges());
       mesh.frustumCulled = false;
       group.add(mesh);
     }
@@ -323,11 +323,17 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
         kit.meshes[1].material.color.set(bark ? '#413932' : THEMES.aurora.trim);
       }
       const reseat=id==='canyon'&&kit.previousFinishCliff!==finishCliff;
-      let moved = rebuild;
+      let moved = rebuild, firstMoved = active, lastMoved = -1;
       for (let i = 0; i < active; i++) {
         let d = rebuild ? first + i * STEP : kit.slots[i];
         if (d < first) d += Math.ceil((first - d) / (active * STEP)) * active * STEP;
-        if (rebuild || reseat || d !== kit.slots[i]) { kit.slots[i] = d; place(id, route, i, d, finite, undefined, id==='canyon' && finite && quality!=='low',finishCliff); moved = true; }
+        if (rebuild || reseat || d !== kit.slots[i]) {
+          kit.slots[i] = d;
+          place(id, route, i, d, finite, undefined, id==='canyon' && finite && quality!=='low',finishCliff);
+          moved = true;
+          firstMoved = Math.min(firstMoved, i);
+          lastMoved = i;
+        }
       }
       kit.route = route;
       kit.previousFirst = first;
@@ -341,8 +347,10 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       for (const [layer,mesh] of kit.meshes.entries()) {
         mesh.count = active + (layer<3 ? kit.companions ?? 0 : 0);
         if (!moved) continue;
-        // Tree slots beyond count are invisible. Retain the widest queued prefix until WebGL uploads it.
-        if (id==='aurora' && layer<3) markRange(mesh.instanceMatrix,0,mesh.count);
+        // Only the tree layers can also move the companion suffix. Canyon and
+        // Neon usually recycle one of their original visible slots at a time.
+        if (id!=='aurora') markRange(mesh.instanceMatrix,firstMoved,lastMoved-firstMoved+1);
+        else if(layer<3) markRange(mesh.instanceMatrix,0,mesh.count);
         else mesh.instanceMatrix.needsUpdate = true;
       }
       kit.previousQuality = quality;
