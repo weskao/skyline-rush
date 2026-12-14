@@ -89,7 +89,7 @@ onMounted(() => {
 });
 onUnmounted(() => unsubscribe?.());
 const copy = computed(() => locale.value === 'zh-TW' ? {
-  showroomShort: '展示間', vehicle: '展示車輛', shown: '目前顯示', showroom: '3D 車輛展示間', title: '車庫', open: '檢視模式', back: '結束檢視',
+  showroomShort: '展示間', vehicle: '展示車輛', shown: '目前顯示', showroom: '3D 車輛展示間', title: '車庫', brandSection: '01 / 賽車工作室', atelier: '車輛工坊 / 01', open: '檢視模式', back: '結束檢視',
   trial: '試用中', finish: '目前車漆', access: '車款資格', included: '標準配備', starGate: (need: number) => `${need} 顆星解鎖`,
   doorUnavailable: '此車款不支援開門展示',
   hint: '拖曳旋轉，雙指或滾輪縮放', angles: ['車頭', '車尾', '側面', '俯視', '斜後方'], free: '自由視角', angle: '鏡頭角度', prevAngle: '上一個角度', nextAngle: '下一個角度',
@@ -100,7 +100,7 @@ const copy = computed(() => locale.value === 'zh-TW' ? {
   preview: '試看', previewing: '試看中', cars: '車款', paints: '車漆', effects: '特效', missions: '任務',
   store: wave3DemoEnabled ? '試玩商城' : '商店展示', collectionTab: '試玩收藏', claimReady: (count: number) => `${count} 項可領取`,
 } : {
-  showroomShort: 'Showroom', vehicle: 'Showcase vehicle', shown: 'On display', showroom: '3D vehicle showroom', title: 'Garage', open: 'Inspect', back: 'Done',
+  showroomShort: 'Showroom', vehicle: 'Showcase vehicle', shown: 'On display', showroom: '3D vehicle showroom', title: 'Garage', brandSection: '01 / SKYLINE STUDIO', atelier: 'ATELIER / 01', open: 'Inspect', back: 'Done',
   trial: 'On trial', finish: 'Current finish', access: 'Vehicle access', included: 'Standard issue', starGate: (need: number) => `${need} stars to unlock`,
   doorUnavailable: 'Door preview unavailable',
   hint: 'Drag to rotate. Pinch or scroll to zoom.', angles: ['Front', 'Rear', 'Side', 'Top', '3/4 view'], free: 'Free view', angle: 'Camera angle', prevAngle: 'Previous angle', nextAngle: 'Next angle',
@@ -134,7 +134,7 @@ const isPreviewingPaint = (id: string): boolean =>
     :data-garage-layout="layoutTier" :data-garage-nav="navPlacement" aria-labelledby="garage-title">
     <header class="garage-heading">
       <h2 id="garage-title" class="garage-visually-hidden">{{ copy.title }}</h2>
-      <div class="garage-studio-brand"><img :src="brandLogo" alt="Skyline Rush" width="155" height="32" /><span>01 / SKYLINE STUDIO</span></div>
+      <div class="garage-studio-brand"><img :src="brandLogo" alt="Skyline Rush" width="155" height="32" /><span>{{ copy.brandSection }}</span></div>
       <!-- Inspect mode is a state of the one Garage, not a second page: both buttons sit in the same spot. -->
       <button id="garage-studio-open" v-show="garageStudioView.page === 'home' && studioWorkspace !== 'full'" type="button" class="garage-entry garage-inspect-toggle"><MotorsportArtIcon name="inspect" fallback="⌕" /><span>{{ copy.open }}</span></button>
       <PanelNavButton v-show="garageStudioView.page === 'studio'" id="garage-studio-back" kind="back" glyph="finish" :label="copy.back"><template #text><span>{{ copy.back }}</span></template></PanelNavButton>
@@ -155,7 +155,7 @@ const isPreviewingPaint = (id: string): boolean =>
           <p v-show="garageStudioView.page === 'studio'" class="garage-hint">{{ copy.hint }}</p>
         </div>
         <aside class="garage-showroom-brief" :aria-label="copy.vehicle">
-          <span>ATELIER / 01</span>
+          <span>{{ copy.atelier }}</span>
           <h3>{{ t('car.' + shownCar, undefined, locale) }}</h3>
           <p>{{ t(garageCars.previewCar ? 'car.preview' : 'car.inUse', undefined, locale) }}</p>
           <dl>
