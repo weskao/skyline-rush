@@ -5,13 +5,28 @@
   "frontSlope": 0.55,
   "rearZ": 0.68,
   "rearSlope": -0.7,
-  "pivot": [0.98, 0.62, -0.76],
-  "release": [0.028, 0],
+  "pivot": [1.09, 0.62, -0.755],
+  "release": [0, 0],
   "euler": [0, 0.94, 0],
   "style": "conventional front hinge",
   "yawAfterRelease": true,
   "framing": [1.28, 0.06, 0.05],
   "label": "Vantaire GT",
   "sideDetails": "Crimson GT side details",
-  "hinges": ["Vantaire GT left door hinge", "Vantaire GT right door hinge"]
+  "hinges": ["Vantaire GT left door hinge", "Vantaire GT right door hinge"],
+  "hardware": {
+    "hingeY": [0.46, 0.63],
+    "knuckleR": 0.016,
+    "knuckleH": 0.03,
+    "thickness": 0.05,
+    "strapTail": 0.015,
+    "beltY": 0.744,
+    "latchY": 0.56,
+    "seal": 0.006,
+    "pillarGap": 0.012,
+    "pillarDepth": 0.14
+  },
+  "links": [
+    { "node": "door_check_strap", "body": [0.98, 0.475, -0.782], "door": [1.0745, 0.475, -0.7588] }
+  ]
 }

@@ -7,13 +7,14 @@ import math
 from pathlib import Path
 
 from roadster_geom import cylinder, extrude, loft, merge, node, part
+from door_kit import build_conventional_door
 from roadster_parts import (HINGE, LIFT_PORTS, RAM_BASE_Y, RAM_BASE_Z, REAR_PORT_X, WHEEL_Y, WHEELS, WING_POS,
                             ram_rest_pose)
 
 import bpy
 
 from gt_body import (ARCH_R, ARCH_Z, DECK_Y, HUB_Y, RIDGE_X, SILL, TYRE_R, WELL_X, Z_NOSE, Z_TAIL, body_verts, hood_y,
-                     patch, side_x, upper_parts)
+                     door_skin_x, patch, side_x, upper_parts)
 
 SEG = 32
 NOZZLE_Y, NOZZLE_Z = .31, 1.975      # rear.png: four nozzles in a row at y .29-.31; contract ports are y .64, z 2.39
@@ -255,6 +256,10 @@ def build_car(c, mats):
         mirror = merge(([(side * .88 + 1.6 * x, .875 + .8 * y, -.62 + z) for x, y, z in pod[0]], pod[1]),
                        cylinder((side * .70, .82, -.62), (side * .86, .865, -.62), .014, .014, 6))
         part("mirror_" + tag, c, *mirror, P)
+
+    # Hinges, jambs, door inner skin and check strap from the shared kit, on the door-fit.json the rig turns about.
+    fit = json.loads((Path(__file__).resolve().parents[1] / "door-fit.json").read_text())
+    build_conventional_door(c, fit, door_skin_x, G["gt_trim"], part, node)
 
     # Lift thrusters at the contract ports (inside the floor on this car).
     for i, (x, z) in enumerate(LIFT_PORTS, 1):
