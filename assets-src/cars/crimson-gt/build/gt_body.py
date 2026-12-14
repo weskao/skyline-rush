@@ -161,6 +161,20 @@ def side_x(z, y):
     return pts[0][0] if y < pts[0][1] else pts[-1][0]
 
 
+def body_x(z, y):
+    """Outermost half-width of the smoothed body section at height y: the flank, or above the crown its top."""
+    pts = _resample(ring(z), RING_SUB, True)
+    return max((x0 + (x1 - x0) * (y - y0) / (y1 - y0) for (x0, y0, _), (x1, y1, _) in zip(pts, pts[1:])
+                if y0 != y1 and min(y0, y1) <= y <= max(y0, y1)), default=0.0)
+
+
+def door_skin_x(y, z):
+    """Skin for the door hardware: the narrowest section within 6 mm along z, 6 mm under to 10 mm over y. Kit slabs
+    stand up to 4 mm off the row they sample, so one sample put the cavity roof through the fender top at the belt,
+    where the top curls in; the Low paint is a few mm narrower again (Riftfin's b9450cc0 trap at the lower hinge)."""
+    return min(body_x(z + dz, y + dy) for dz in (-.006, 0, .006) for dy in (-.006, 0, .005, .010))
+
+
 def hood_y(z, x):
     """Height of the smoothed body top at half-width x (between the crown and the centreline)."""
     pts = _resample(ring(z), RING_SUB, True)[CROWN_AT * RING_SUB:(CROWN_AT + 4) * RING_SUB + 1]   # crown, valley, ridge, centre: x falling
