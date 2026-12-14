@@ -40,17 +40,22 @@ for (const device of GARAGE_DEVICES) {
         await expect(tabButton).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('nav.garage-section-nav [aria-pressed="true"]')).toHaveCount(1);
 
-        const compactStore = tab === 'store' && device.width < device.height && device.width <= 650;
-        if (compactStore || (device.axis && (tab === 'store' || tab === 'collection'))) {
-          const stage = garage.locator('.garage-visual');
-          const previewHeight = await stage.locator('#garage-preview').evaluate(el => el.clientHeight);
-          const controls = await stage.locator('button:visible').evaluateAll(buttons => buttons.map(el => {
-            const { x, y, width, height } = el.getBoundingClientRect();
-            return { label: el.getAttribute('aria-label') || el.textContent.trim(),
-              reachable: el.contains(document.elementFromPoint(x + width / 2, y + height / 2)) };
-          }));
-          expect.soft(previewHeight, `${tab}: visible car preview`).toBeGreaterThan(0);
-          for (const control of controls) expect.soft(control.reachable, `${tab}: ${control.label} reachable`).toBe(true);
+        const stage = garage.locator('.garage-visual');
+        if (['missions', 'store', 'collection'].includes(tab)) {
+          await expect(stage).toBeHidden();
+          await expect(stage.locator('#garage-preview, #garage-pose-action, .garage-showroom-brief, #showcase-camera-dock').filter({ visible: true })).toHaveCount(0);
+          const catalog = garage.locator('#garage-catalog-scroll');
+          await expect(catalog).toBeVisible();
+          const [viewport, panel] = await Promise.all([garage.boundingBox(), catalog.boundingBox()]);
+          expect(panel.width, `${tab}: fills its workspace`).toBeGreaterThanOrEqual(viewport.width * .9);
+          expect(panel.height, `${tab}: readable scroll area`).toBeGreaterThan(40);
+          expect(crossesHinge(panel, device), `${tab}: catalog crosses the hinge`).toBe(false);
+          expect(await catalog.evaluate(el => {
+            const { left, right, top, bottom } = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2));
+          }), `${tab}: catalog is not covered`).toBe(true);
+        } else {
+          await expect(stage.locator('#garage-preview')).toBeVisible();
         }
 
         const targets = await page.locator('nav.garage-section-nav button:visible').evaluateAll(buttons => buttons.map(el => {
@@ -91,6 +96,8 @@ for (const device of GARAGE_DEVICES) {
           await page.screenshot({ path: `${dir}${tab}.png`, scale: 'css', animations: 'disabled' });
         }
       }
+      await openGarageSection(page, 'cars');
+      await expect(garage.locator('#garage-preview')).toBeVisible();
     });
   });
 }

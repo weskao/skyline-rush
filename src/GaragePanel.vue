@@ -30,6 +30,7 @@ const locale = ref(getLocale());
 const storeCatalog = ref<{ openStore: () => void } | null>(null);
 const demo = ref<{ navigate: (page: 'home' | 'store' | 'collection', interactive?: boolean) => void } | null>(null);
 const sectionIcon = { cars: '▱', paints: '◈', effects: '✦', missions: '⚑', store: '▣', collection: '▦' };
+const catalogOnly = computed(() => ['missions', 'store', 'collection'].includes(section.value));
 const storeActive = computed(() => section.value === 'store');
 const catalog = ref<HTMLElement>();
 const claimable = ref(0);
@@ -120,13 +121,13 @@ const isPreviewingPaint = (id: string): boolean =>
     <header class="garage-heading">
       <h2 id="garage-title">{{ copy.title }}</h2>
       <!-- Inspect mode is a state of the one Garage, not a second page: both buttons sit in the same spot. -->
-      <button id="garage-studio-open" v-show="garageStudioView.page === 'home'" type="button" class="garage-entry garage-inspect-toggle"><MotorsportArtIcon name="inspect" fallback="⌕" /><span>{{ copy.open }}</span></button>
+      <button id="garage-studio-open" v-show="garageStudioView.page === 'home' && !catalogOnly" type="button" class="garage-entry garage-inspect-toggle"><MotorsportArtIcon name="inspect" fallback="⌕" /><span>{{ copy.open }}</span></button>
       <PanelNavButton v-show="garageStudioView.page === 'studio'" id="garage-studio-back" kind="back" :label="copy.back"><template #text><span>{{ copy.back }}</span></template></PanelNavButton>
       <CloseButton id="garage-close" label="Close garage" data-i18n-aria-label="garage.close"><CollectibleIcon name="close" /></CloseButton></header>
     <div id="garage-desktop-nav" v-show="navTarget === '#garage-desktop-nav'"></div>
-    <div class="garage-layout" :data-active-section="section" :data-demo-store="wave3DemoEnabled && section === 'store' ? '' : undefined"
+    <div class="garage-layout" :data-active-section="section" :data-catalog-only="catalogOnly ? '' : undefined" :data-demo-store="wave3DemoEnabled && section === 'store' ? '' : undefined"
       :data-demo-catalog="wave3DemoEnabled && (section === 'store' || section === 'collection') ? '' : undefined">
-      <section class="garage-visual" data-scroll-cue :aria-label="copy.showroom">
+      <section v-show="!catalogOnly" class="garage-visual" data-scroll-cue :aria-label="copy.showroom">
         <div id="garage-preview" class="garage-preview" tabindex="0" role="group" :aria-label="copy.hint"
           :aria-describedby="canPreviewDoors ? undefined : 'garage-door-availability'" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown + -">
           <p id="garage-door-availability" class="garage-door-availability" role="status">{{ doorAvailability }}</p>
