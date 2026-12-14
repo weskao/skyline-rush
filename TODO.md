@@ -2,6 +2,7 @@
 
 - [x] RED: the pre-push module-size test found 402/400 lines in `src/world-tour-landmarks.js` and 781/778 in `src/world.js` after integration.
 - [x] GREEN: 8 focused checks passed, including module size, showroom clearance and Taipei arcade geometry. Type checks and the locked production build passed.
+- [x] The merged Garage localization spec tripped the browser-timeout guard. Its existing assertion budget now uses the shared CI timeout scaling helper.
 - [ ] Verify the GitHub quality gate for the pushed commit.
 
 # Garage drift-trail preview (2026-12-15)
