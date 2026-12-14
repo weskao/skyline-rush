@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { STARTUP_PROGRESS, progressAt } from '../src/startup-progress.ts';
 
 // Minimal DOM for src/startup-screen.ts: one element per id, click listeners kept for the test to fire.
 function fakePage(session) {
@@ -22,7 +23,7 @@ function fakePage(session) {
   nodes['startup-progress'].animate = nodes['startup-fill'].animate;
   Object.assign(globalThis, {
     document: {
-      querySelector: id => nodes[id.slice(1)], documentElement: {},
+      querySelector: id => nodes[id.slice(1)], documentElement: {}, timeline: { currentTime: 0 },
       body: { dataset: {}, classList: { contains: () => false }, style: { setProperty() {}, removeProperty() {} } },
     },
     window: { addEventListener() {}, innerWidth: 390, innerHeight: 844 },
@@ -138,15 +139,25 @@ test('startup fills forward from its current position and settles before showing
   const animations = [];
   let finish;
   nodes['startup-fill'].animate = (frames, { duration }) => {
-    animations.push({ frames, duration });
-    return { finished: new Promise(resolve => { finish = resolve; }), cancel() {} };
+    const animation = { frames, duration, finished: new Promise(resolve => { finish = resolve; }), cancel() {} };
+    animations.push(animation);
+    return animation;
   };
+  document.timeline.currentTime = 4000;
   startup.step(1);
+  document.timeline.currentTime = 5200;
   startup.step(2);
+  const stageOne = { from: STARTUP_PROGRESS[0].milestone, to: STARTUP_PROGRESS[1].ceiling, start: 4000,
+    duration: animations[0].duration, easing: STARTUP_PROGRESS[1].easing };
+  document.timeline.currentTime = 6000;
   const ready = startup.ready(() => {});
 
   assert.equal(animations.length, 3);
-  assert.equal(animations[0].frames[0].transform, 'scaleX(0.25)');
+  assert.equal(animations[0].frames[0].transform, 'scaleX(0.23)', 'reduced-motion stage 0 waits at its milestone');
+  assert.equal(animations[1].frames[0].transform, `scaleX(${progressAt(stageOne, 5200)})`);
+  assert.ok(progressAt(stageOne, 5200) > .23);
+  // Each handoff is pinned to the time it was sampled, never left to start on a later frame.
+  assert.deepEqual(animations.map(animation => animation.startTime), [4000, 5200, 6000]);
   assert.notEqual(animations[1].frames[1].transform, 'scaleX(1)');
   assert.equal(animations[2].frames[1].transform, 'scaleX(1)');
   assert.ok(animations[2].duration <= 250);
@@ -200,14 +211,13 @@ test('repeated and older startup stages do not restart the fill or roll back the
   assert.equal(nodes['startup'].dataset.stage, '2');
 });
 
-test('motion preference changes and invalid computed transforms never rewind the rail', async () => {
+test('motion preference changes never rewind the rail', async () => {
   const { nodes, startup } = await openPage(memoryStorage());
   nodes.startup.dataset.motion = 'high';
   globalThis.matchMedia = () => ({ matches: false });
-  globalThis.getComputedStyle = () => ({ transform: 'matrix(0.63, 0, 0, 1, 0, 0)' });
+  document.timeline.currentTime = 3000;
   startup.step(1);
   assert.equal(nodes['startup-fill'].style.transform, 'scaleX(0.81)');
-  globalThis.getComputedStyle = () => ({ transform: 'none' });
   globalThis.matchMedia = () => ({ matches: true });
   startup.step(2);
   assert.equal(nodes['startup-fill'].style.transform, 'scaleX(0.83)');

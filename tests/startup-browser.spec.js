@@ -446,9 +446,12 @@ test('slow startup fills continuously, the Enter hover changes appearance, and d
     Element.prototype.animate = function (frames, options) {
       const animation = animate.call(this, frames, options);
       if (options?.id === 'startup-progress-fill' && frames.at(-1).transform === 'scaleX(1)') {
-        animation.pause();
-        animation.currentTime = 100;
-        window.finalFill = animation;
+        // After the caller pins its start time, which would otherwise resume it.
+        queueMicrotask(() => {
+          animation.pause();
+          animation.currentTime = 100;
+          window.finalFill = animation;
+        });
       }
       if (options?.id === 'startup-ready-hold') {
         animation.pause();
