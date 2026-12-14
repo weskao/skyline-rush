@@ -84,10 +84,11 @@ test('Both cars use shared door icons; GT swings its front-hinged doors out with
   await page.locator('#garage-screen [data-car="crimson-gt"]').click();
   await chooseGarageAngle(page, 'top');
   await expect(image).toHaveAttribute('src',sharedClosed);
-  await expect(door).toHaveText(/Open doors/);
+  await expect(door).toHaveAttribute('title', 'Open doors');
+  await expect(door.locator('.garage-switch-track')).toBeVisible();
   await door.click();
   await expect(page.locator('#garage-angle-name')).toHaveAttribute('data-angle', 'top');
-  await expect(door).toHaveText(/Close doors/);
+  await expect(door).toHaveAttribute('title', 'Close doors');
   await expect(image).toHaveAttribute('src',sharedOpen);
   const gtDoorsOpen = () => page.evaluate(() => {
     const stage = window.gameScene.composer.passes[0].scene;

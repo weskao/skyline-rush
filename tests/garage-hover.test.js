@@ -33,11 +33,12 @@ test('Garage controls and HUD tabs share their respective hover treatments on pr
   const block = feedback.slice(feedback.indexOf(hoverGate));
   assert.ok(feedback.includes(hoverGate));
   assert.match(block, /#garage-screen \{/);
-  assert.match(block, /:is\(button, \[role="tab"\]\):not\(:disabled, \[aria-pressed="true"\], \[aria-selected="true"\], \.garage-hud-tab, \.store-action-button, \.garage-mission-claim, \.garage-skin-preview-hitarea\):hover \{[^}]*border-color: var\(--garage-hover-edge\)[^}]*background-color: var\(--garage-hover-fill\)[^}]*color: var\(--garage-hover-ink\)[^}]*box-shadow: var\(--garage-hover-glow\)/);
-  assert.match(block, /\[aria-pressed="true"\]:not\(:disabled, \.garage-hud-tab\):hover \{[^}]*filter: brightness\(1\.1\)/);
+  assert.match(block, /:is\(button, \[role="tab"\]\):not\(:disabled, \[aria-pressed="true"\], \[aria-selected="true"\], \.garage-hud-tab, \.store-action-button, \.garage-mission-claim, \.garage-skin-preview-hitarea, \.demo-item-preview\):hover \{[^}]*border-color: var\(--garage-hover-edge\)[^}]*background-color: var\(--garage-hover-fill\)[^}]*color: var\(--garage-hover-ink\)[^}]*box-shadow: var\(--garage-hover-glow\)/);
+  assert.match(block, /\[aria-pressed="true"\]:not\(:disabled, \.garage-hud-tab, \.demo-item-preview\):hover \{[^}]*filter: brightness\(1\.1\)/);
   assert.match(source('garage-hud-tab.css'), /@media \(hover: hover\) and \(pointer: fine\) and \(forced-colors: none\) \{\s*button\.garage-hud-tab:hover:not\(:disabled\)/);
   assert.match(block, /\.garage-skin-card:not\(\[data-preview-active="true"\]\):has\(> \.garage-skin-preview-hitarea:hover\) \{[^}]*var\(--garage-hover-edge\)/);
-  assert.match(block, /:is\(\.demo-item-preview, \.collection-item\)[^{]*:hover[^{]*\{[^}]*var\(--garage-hover-glow\)/);
+  assert.match(block, /\.collection-item:not\(:disabled, \[aria-pressed="true"\]\):hover[^{]*\{[^}]*var\(--garage-hover-glow\)/);
+  assert.match(source('garage-studio-store.css'), /\.demo-item:hover:has\(\.demo-item-preview\) \{[^}]*border-color:[^}]*box-shadow:/);
   assert.match(block, /--desktop-hover-rim: var\(--garage-hover-edge\)/, 'the shared desktop gap-fill rim turns cyan in the Garage');
   assert.match(block, /\.garage-mission-claim \{ --desktop-hover-rim: #ffc2a2/, 'the orange claim keeps a warm rim');
   assert.match(block, /button:disabled:hover \{[^}]*cursor: not-allowed/);

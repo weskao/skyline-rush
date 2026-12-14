@@ -61,7 +61,7 @@
 
 #garage-screen .garage-switch-track {
   box-sizing: border-box;
-  width: 26px;
+  width: var(--garage-switch-width, 26px);
   height: 16px;
   padding: 2px;
   border: 1px solid #8aa2b6;
@@ -70,14 +70,15 @@
 }
 #garage-screen .garage-switch-track::after {
   display: block;
-  width: 10px;
-  height: 10px;
+  width: var(--garage-switch-knob, 10px);
+  height: var(--garage-switch-knob, 10px);
+  margin-block: calc((10px - var(--garage-switch-knob, 10px)) / 2);
   border-radius: 50%;
   background: #d7e4ee;
   content: '';
 }
-#garage-screen #garage-wing[aria-checked="true"] .garage-switch-track { border-color: #6bd9fa; background: #67d4f2; }
-#garage-screen #garage-wing[aria-checked="true"] .garage-switch-track::after { margin-inline-start: auto; background: #112638; }
+#garage-screen .garage-mode-controls [role="switch"][aria-checked="true"] .garage-switch-track { border-color: #6bd9fa; background: #67d4f2; }
+#garage-screen .garage-mode-controls [role="switch"][aria-checked="true"] .garage-switch-track::after { margin-inline-start: auto; background: #112638; }
 
 /* The shared dock participates in the Garage toolbar's flex wrapping. Its home-page placement lives in style.css. */
 #garage-screen #showcase-camera-dock {
@@ -125,7 +126,7 @@
   #garage-screen .garage-mode-controls .garage-door-toggle {
     width: 44px; padding: 0; justify-content: center;
   }
-  #garage-screen .garage-door-toggle > span { display: none; }
+  #garage-screen .garage-door-toggle .garage-door-label { display: none; }
 }
 
 #garage-screen :is(.garage-camera-actions, .garage-camera-angles) { display: flex; gap: 4px; }

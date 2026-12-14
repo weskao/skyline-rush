@@ -60,7 +60,7 @@ const selectedId = ref<SkinId>(WAVE3_DEMO_ITEMS[0]!.id);
 const confirmationId = ref<SkinId | null>(null);
 const quote = shallowRef<DemoRedemptionQuote | null>(null);
 const store = ref<HTMLElement | null>(null);
-const { compact, detailOpen, detailPanel, openDetail, closeDetail, holdDetailFocus } = useGarageShopDetail(store, () => !!props.embedded);
+const { compact, detailOpen, detailPanel, openDetail, closeDetail, focusDetail, holdDetailFocus } = useGarageShopDetail(store, () => !!props.embedded);
 const submitting = ref(false);
 const retry = ref(false);
 const confirmationButton = ref<InstanceType<typeof StoreActionButton> | null>(null);
@@ -196,10 +196,10 @@ function dismissRedemption(event?: Event): void {
   const trigger = redemptionTrigger;
   cancelRedemption();
   cue('redeem-cancelled');
-  void nextTick(() => trigger?.focus());
+  void nextTick(() => { if (!focusDetail(trigger)) trigger?.focus(); });
 }
 function focusOffer(id: SkinId): void {
-  if (!props.active) return;
+  if (!props.active || focusDetail()) return;
   const card = store.value?.querySelector(`[data-demo-offer="${id}"]`);
   const action = card?.querySelector<HTMLButtonElement>('.demo-item-collection:enabled, .demo-item-redeem:enabled')
     ?? card?.querySelector<HTMLButtonElement>('.demo-item-preview:enabled');
@@ -384,7 +384,7 @@ async function confirmRedemption(): Promise<void> {
       </div>
     </div>
 
-    <GarageStoreQuickDetails v-if="selected && !showRims" :item="selected" :locale="locale" @open="openDetail" />
+    <GarageStoreQuickDetails v-if="selected && !showRims" :item="selected" :locale="locale" :owned="snapshot.demoInventory.includes(selected.id)" @open="openDetail" />
     <p class="demo-disclaimer">{{ demoPersistenceLabel(snapshot.persistence, locale) }} · {{ tr('Resettable', '可重設') }}</p>
     <GarageStoreConceptArtwork v-if="!embedded" :locale="locale" />
   </section>
