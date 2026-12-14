@@ -27,6 +27,7 @@ import GarageSkinCatalog from '#garage-skin-ui';
 import { GARAGE_RELEASE_MODE } from '#garage-release-config';
 import { useGarageLayout } from './garage-layout-observer.ts';
 import { studioChapter } from './garage-studio-copy.ts';
+import { useGarageInspectionReturn } from './garage-inspection-return.ts';
 const wave3DemoEnabled = wave3DemoExperience !== null;
 const locale = ref(getLocale());
 const storeCatalog = ref<{ openStore: () => void } | null>(null);
@@ -44,36 +45,13 @@ const studioWorkspace = computed(() => ['missions', 'store', 'collection'].inclu
   ? 'full' : isInspect.value ? 'inspect' : 'feature');
 const studioHeading = computed(() => studioChapter(section.value, studioWorkspace.value === 'inspect', locale.value === 'zh-TW'));
 const garageDialog = ref<HTMLDialogElement>();
-let inspectionReturn: { section: 'store' | 'collection'; scrollTop: number; trigger: HTMLElement | null } | null = null;
-function openCatalogInspection() {
-  const source = section.value;
-  const active = document.activeElement;
-  // Store previews may start from a sheet that closes when its tab is hidden.
-  // Anchor the return on the selected offer rather than that temporary button.
-  const trigger = source === 'store'
-    ? catalog.value?.querySelector<HTMLElement>('button.demo-item-preview[aria-pressed="true"]') ?? null
-    : active instanceof HTMLElement && catalog.value?.contains(active) ? active : null;
-  const scrollTop = catalog.value?.scrollTop ?? 0;
-  selectSection('effects');
-  if (source === 'store' || source === 'collection') inspectionReturn = { section: source, scrollTop, trigger };
-  garageDialog.value?.dispatchEvent(new Event('garage-preview-inspection'));
-}
-watch(() => garageStudioView.page, (page, previous) => {
-  if (page !== 'home' || previous !== 'studio' || !inspectionReturn || !garageDialog.value?.open) return;
-  const { section: origin, scrollTop, trigger } = inspectionReturn;
-  selectSection(origin);
-  void nextTick(() => {
-    if (!garageDialog.value?.open || section.value !== origin || garageStudioView.page !== 'home') return;
-    if (catalog.value) catalog.value.scrollTop = scrollTop;
-    const target = trigger?.checkVisibility() ? trigger
-      : nav.value?.querySelector<HTMLElement>(`[data-garage-section="${origin}"]`);
-    target?.focus({ preventScroll: true });
-  });
-});
 const brandLogo = `${import.meta.env.BASE_URL}feature-assets/brand/skyline-rush-wide.svg`;
 const nav = ref<HTMLElement>();
+const { openCatalogInspection, clearInspectionReturn } = useGarageInspectionReturn({
+  section, catalog, nav, dialog: garageDialog, selectSection,
+});
 function selectSection(next: typeof section.value, force = false): void {
-  inspectionReturn = null;
+  clearInspectionReturn();
   if (section.value !== next) {
     section.value = next;
     resetCatalogScroll();
@@ -94,7 +72,7 @@ function resetGarage(event: Event): void {
 // An embedded return may change the Garage section without a tab click.
 function followEmbeddedNavigation(page: 'home' | 'store' | 'collection') {
   if (page === 'home' || section.value === page) return;
-  inspectionReturn = null;
+  clearInspectionReturn();
   section.value = page;
   resetCatalogScroll();
 }
