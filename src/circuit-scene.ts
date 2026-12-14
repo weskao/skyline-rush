@@ -21,7 +21,9 @@ function circuitRibbon(halfWidth = CIRCUIT_HALF_WIDTH, height = 0, rows = 1000):
   geometry.computeBoundingSphere();
   return geometry;
 }
-function buildCircuitScenery(group: THREE.Group): THREE.Group {
+const LAND_COLOR = { low: '#537d70', detailed: '#777a64' } as const;
+
+function buildCircuitScenery(group: THREE.Group) {
   const road = new THREE.Mesh(circuitRibbon(), new THREE.MeshStandardMaterial({ color: '#263941', roughness: .88 }));
   group.add(road);
   // Preserve both colors with one static submission each.
@@ -41,7 +43,7 @@ function buildCircuitScenery(group: THREE.Group): THREE.Group {
     rail.scale.set(scale, scale, 1); group.add(rail);
   }
   const ground = new THREE.Mesh(new THREE.CircleGeometry(CIRCUIT_RADIUS + 160, 96),
-    new THREE.MeshStandardMaterial({ color: '#537d70', roughness: 1 }));
+    new THREE.MeshStandardMaterial({ color: LAND_COLOR.low, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(CIRCUIT_RADIUS, -.08, 0); group.add(ground);
   const {sea,rocks}=prepareHarborRockyWaterfront(ground.geometry);group.add(sea,rocks);
   // A tall beacon gives the new venue a distinct, visible home landmark clear of the road.
@@ -54,7 +56,7 @@ function buildCircuitScenery(group: THREE.Group): THREE.Group {
   column.position.y = 16; beacon.add(column);
   const crown = new THREE.Mesh(new THREE.ConeGeometry(4, 8, 12), new THREE.MeshStandardMaterial({ color: '#ed9959' }));
   crown.position.y = 36; beacon.add(crown); group.add(beacon);
-  return beacon;
+  return {beacon,land:ground.material};
 }
 
 export function createCircuitScene(scene: THREE.Scene) {
@@ -62,12 +64,14 @@ export function createCircuitScene(scene: THREE.Scene) {
   scene.add(skipHiddenMatrixWork(group)); // Other tracks park an empty root.
   let workboat:ReturnType<typeof createHarborWorkboat>|undefined;
   let serviceBerths:ReturnType<typeof createHarborServiceBerths>|undefined;
-  let beacon: THREE.Group | undefined, disposed = false;
-  const ensureScenery = () => beacon ??= buildCircuitScenery(group);
+  let scenery: ReturnType<typeof buildCircuitScenery> | undefined, disposed = false;
+  let landTier: keyof typeof LAND_COLOR = 'low';
+  const ensureScenery = () => scenery ??= buildCircuitScenery(group);
   return {
     update(distance: number,quality:string='low',time=0,reduced=false): void {
       if(disposed)return;
-      ensureScenery();
+      const {land}=ensureScenery(), nextLandTier=quality==='low'?'low':'detailed';
+      if(nextLandTier!==landTier){land.color.set(LAND_COLOR[nextLandTier]);landTier=nextLandTier;}
       if(quality!=='low'&&!workboat){workboat=createHarborWorkboat();group.add(workboat.mesh);}
       workboat?.update(time,reduced,quality);
       const showBerths=showHarborServiceBerths(distance,quality);
@@ -79,7 +83,7 @@ export function createCircuitScene(scene: THREE.Scene) {
     },
     hide(): void { group.visible = false; },
     // The selected course preview can load its beacon before gameplay's first update.
-    landmarks: (): THREE.Object3D[] => disposed?[]:[ensureScenery()],
+    landmarks: (): THREE.Object3D[] => disposed?[]:[ensureScenery().beacon],
     dispose(): void {
       if(disposed)return;
       disposed=true;
@@ -91,7 +95,7 @@ export function createCircuitScene(scene: THREE.Scene) {
       for (const geometry of geometries) geometry.dispose();
       for (const material of materials) material.dispose();
       group.clear();
-      beacon=undefined; serviceBerths=undefined; workboat=undefined;
+      scenery=undefined; serviceBerths=undefined; workboat=undefined;
     },
   };
 }
