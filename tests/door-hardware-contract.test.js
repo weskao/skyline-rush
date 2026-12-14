@@ -9,6 +9,7 @@ import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { MODEL_MANIFEST } from '../src/model-manifest.ts';
 import { addPlayerCarTrim } from '../src/player-car-appearance.ts';
 import { GARAGE_DOOR_MODELS, doorPose } from '../src/roadster-doors.ts';
+import { doorAperture } from '../src/roadster-door-aperture.ts';
 import { isDoorHardware } from '../src/door-hardware.ts';
 
 // Cars whose GLB has not been rebuilt with assets-src/cars/door_kit.py yet. A car's door branch removes its own id;
@@ -163,3 +164,105 @@ for (const [model, profile] of GARAGE_DOOR_MODELS) {
 test('the pending list only names cars that still lack the kit', () => {
   for (const model of PENDING) assert.ok(GARAGE_DOOR_MODELS.has(model), `${model} is a door car`);
 });
+
+// Owner, 2026-12-15: an open door looks like a real sports car's. Seen from outside only the short hinge arm shows,
+// in the front shut-line gap; brackets, jamb liners and links stay inside the fender cavity and the door box, and
+// nothing passes through a skin at any travel. The paint is the closed car's (body, glass and the meshes the door
+// is cut from), probed by rays from outside across (-x) and from above (-y) at each vertex. Body-fixed parts are
+// measured where they stand, door-side parts in the door's own frame, and each link must lie in the fender cavity
+// (ahead of the front shut plane, under the paint) or in the door box (behind it, under the door's paint).
+const SKIN_TOLERANCE = .0005;
+/** The outermost paint along an axis-aligned line (axis 0: x at (y, z); 1: y at (x, z)), triangles bucketed on a
+ * 2 cm grid of the other two axes; -Infinity where no paint crosses the line. */
+function paintProbe(meshes, cell = .02) {
+  const grids = [new Map(), new Map()], other = [[1, 2], [0, 2]];
+  const key = (u, v) => Math.floor(u / cell) * 100003 + Math.floor(v / cell);
+  for (const mesh of meshes) {
+    const pts = worldPoints(mesh), index = mesh.geometry.index, n = index ? index.count : pts.length;
+    for (let i = 0; i < n; i += 3) {
+      const tri = [0, 1, 2].map(k => pts[index ? index.getX(i + k) : i + k].toArray());
+      other.forEach(([a, b], g) => {
+        const lo = [a, b].map(c => Math.floor(Math.min(...tri.map(p => p[c])) / cell));
+        const hi = [a, b].map(c => Math.floor(Math.max(...tri.map(p => p[c])) / cell));
+        for (let u = lo[0]; u <= hi[0]; u++) for (let v = lo[1]; v <= hi[1]; v++) {
+          const k = u * 100003 + v;
+          if (!grids[g].has(k)) grids[g].set(k, []);
+          grids[g].get(k).push(tri);
+        }
+      });
+    }
+  }
+  return {
+    outer(axis, u, v, sign) {
+      const [a, b] = other[axis];
+      let best = -Infinity;
+      for (const [p, q, r] of grids[axis].get(key(u, v)) ?? []) {
+        const d = (q[a] - p[a]) * (r[b] - p[b]) - (r[a] - p[a]) * (q[b] - p[b]);
+        if (Math.abs(d) < 1e-14) continue;
+        const s = ((u - p[a]) * (r[b] - p[b]) - (r[a] - p[a]) * (v - p[b])) / d;
+        const t = ((q[a] - p[a]) * (v - p[b]) - (u - p[a]) * (q[b] - p[b])) / d;
+        if (s < -1e-9 || t < -1e-9 || s + t > 1 + 1e-9) continue;
+        best = Math.max(best, sign * (p[axis] + s * (q[axis] - p[axis]) + t * (r[axis] - p[axis])));
+      }
+      return best;
+    },
+  };
+}
+for (const [model, profile] of GARAGE_DOOR_MODELS) {
+  const manifest = MODEL_MANIFEST[model], { fit } = profile;
+  for (const url of [manifest.url, ...manifest.lods.map(lod => lod.url)]) {
+    test(`${url}: no door hardware stands outside the paint, from the shut car to full travel`,
+      { todo: PENDING.has(model) && `${model} still waits for the shared door kit` }, async () => {
+        const { scene } = await parseGlb(await readFile(new URL('../public/' + url, import.meta.url)));
+        const body = scene.getObjectByName('body'), root = body.parent;
+        addPlayerCarTrim(scene, model);
+        root.updateMatrixWorld(true);
+        const sources = profile.meshes.map(name => root.getObjectByName(name)).filter(o => o?.isMesh);
+        // Taken before opening, which swaps the body for its cut geometry and moves the door panes.
+        const paint = paintProbe(sources);
+        /** Metres p stands outside the closed paint (<= 0 under it); Infinity where no paint covers it. */
+        const outside = (p, side) => {
+          const flank = paint.outer(0, p.y, p.z, side), top = paint.outer(1, p.x, p.z, 1);
+          return Math.max(side * p.x - flank, p.y - top);
+        };
+        const toDoorFrame = (p, side, amount) => {
+          const closed = doorPose(side, 0, fit), now = doorPose(side, amount, fit);
+          return p.clone().sub(now.position).applyQuaternion(now.quaternion.clone().invert())
+            .applyQuaternion(closed.quaternion).add(closed.position);
+        };
+        const report = (bad, what) => bad.length === 0 ? '' :
+          `${what}: ${bad.length} vertices outside, worst ${(bad[0][0] * 1000).toFixed(1)} mm at `
+          + bad[0][1].toArray().map(c => c.toFixed(3)).join(', ');
+        const worstFirst = list => list.sort((a, b) => b[0] - a[0]);
+        const failures = [];
+        const preview = profile.create();
+        try {
+          for (const amount of [.25, .5, 1]) {
+            preview.update(root, sources, amount);
+            root.updateMatrixWorld(true);
+            for (const [s, side] of SIDES) {
+              const front = doorAperture(side, fit)[2];
+              const check = (name, gapOf) => {
+                const bad = [];
+                for (const mesh of meshesOf(root.getObjectByName(name))) for (const p of worldPoints(mesh)) {
+                  const gap = gapOf(p);
+                  if (gap > SKIN_TOLERANCE) bad.push([gap, p]);
+                }
+                const line = report(worstFirst(bad), `${name} at travel ${amount}`);
+                if (line) failures.push(line);
+              };
+              check(`door_hinge_fixed_${s}`, p => outside(p, side));
+              check(`door_hinge_leaf_${s}`, p => outside(toDoorFrame(p, side, amount), side));
+              for (const link of fit.links ?? []) check(`${link.node}_${s}`, p => {
+                const door = toDoorFrame(p, side, amount);
+                const cavity = front(p) <= 0 ? outside(p, side) : Infinity;
+                const box = front(door) >= 0 ? outside(door, side) : Infinity;
+                return Math.min(cavity, box);
+              });
+            }
+          }
+        } finally { preview.update(root, sources, 0); preview.dispose(); }
+        assert.deepEqual(failures, [], `${url}: door hardware stands outside the paint`);
+      });
+  }
+}
