@@ -85,7 +85,12 @@ const returnToRace = () => document.querySelector<HTMLButtonElement>('#garage-cl
         @preview="previewItem" @open-collection="openCollection">
         <template v-if="embedded" #navigation>
           <Teleport to="#garage-studio-page-actions" defer>
-            <PanelNavButton kind="back" :label="backLabel" class="wave3-store-back" @click="navigate('home')"><template #text>{{ backLabel }}</template></PanelNavButton>
+            <PanelNavButton kind="back" :label="backLabel" class="wave3-store-back" @click="navigate('home')">
+              <template #text>
+                <span class="wave3-store-back-full">{{ backLabel }}</span>
+                <span class="wave3-store-back-short">{{ locale === 'zh-TW' ? '選單' : 'Menu' }}</span>
+              </template>
+            </PanelNavButton>
           </Teleport>
         </template>
       </Wave3DemoStore>
@@ -105,10 +110,12 @@ const returnToRace = () => document.querySelector<HTMLButtonElement>('#garage-cl
 .wave3-demo-entry button:not(.panel-nav-button) { min-height: 44px; color: #dff5ff; background: #17405d; border: 1px solid #538baa; border-radius: 8px; padding: 9px 10px; cursor: pointer; }
 .wave3-demo-back { margin-bottom: 10px; }
 .wave3-demo-entry button:not(.panel-nav-button):focus-visible { outline: 2px solid #89f5ff; outline-offset: -3px; }
-/* The icon widened the one-line back button until the Store title wrapped and the offers dropped below a 320 px fold;
-   capped, the label wraps instead and the title keeps its pre-icon height. */
-@media (max-width: 360px) and (orientation: portrait) {
-  .wave3-store-back { max-width: 130px; }
+/* Keep the full accessible action name; shorten only the visible label
+   so the wordmark, preview exit, shop back and close fit in the same row. */
+.wave3-store-back-short { display: none; }
+@media (width <= 430px) and (orientation: portrait) {
+  .wave3-store-back-short { display: inline; }
+  .wave3-store-back-full { display: none; }
   .wave3-store-back :deep(.panel-nav-button__back) { inline-size: 16px; block-size: 16px; line-height: 1; }
 }
 </style>

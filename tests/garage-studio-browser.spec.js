@@ -12,7 +12,7 @@ test('phone Studio entry text and shine stay inside the button in both locales',
     const entry = page.locator('#garage-studio-open');
     await expect(entry).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    for (const time of [0, 1200, 2400, 3200]) {
+    for (const time of [0, 240, 440, 600, 1200]) {
       const size = await entry.evaluate((el, time) => {
         for (const animation of el.getAnimations({ subtree: true })) { animation.pause(); animation.currentTime = time; }
         return { width: el.clientWidth, content: el.scrollWidth };
@@ -276,13 +276,15 @@ test('camera remains in frame across all preset angles and zoom boundaries', asy
   }
 });
 
-test('Studio entry advertises itself with a sheen and glow, and stills under Reduced Motion', async ({ page }) => {
+test('Studio entry has one sheen and a steady accent, and stills under Reduced Motion', async ({ page }) => {
   await page.goto('/');
   await page.locator('#garage-button').click();
   const entry = page.locator('#garage-studio-open');
   await expect(entry).toBeVisible();
   const animations = () => entry.evaluate(node => [getComputedStyle(node).animationName, getComputedStyle(node, '::after').animationName]);
-  await expect.poll(animations).toEqual(['garage-entry-glow', 'garage-entry-sheen']);
+  await expect.poll(animations).toEqual(['none', 'garage-entry-sheen']);
+  expect(await entry.evaluate(node => getComputedStyle(node, '::after').animationIterationCount)).toBe('1');
+  expect(await entry.evaluate(node => getComputedStyle(node).boxShadow)).not.toBe('none');
   // The shared heading-button rule once repainted it flat #1b3044 over the accent gradient.
   expect(await entry.evaluate(node => getComputedStyle(node).backgroundImage)).toContain('linear-gradient'); // settled: static stylesheet
   await page.emulateMedia({ reducedMotion: 'reduce' });
