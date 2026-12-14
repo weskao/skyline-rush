@@ -35,6 +35,12 @@ for (const view of ['road', 'studio']) {
       return ids;
     });
     await expect.poll(modelIds, { timeout: ciTimeout(25_000) }).toContain('roadster2');
+    // Cover both the default first switch and a switch from an already loaded non-default car.
+    if (view === 'studio') {
+      await garage.locator('[data-car="cyan-widebody-gt"]').click();
+      await expect.poll(modelIds, { timeout: ciTimeout(25_000) }).toEqual(['cyan-widebody-gt']);
+      await expect(garage.locator('[data-car="cyan-widebody-gt"]')).toHaveAttribute('aria-pressed', 'true');
+    }
     await expect(world).not.toHaveAttribute('data-frame-loading', /.*/);
     let requestSeen = false, release;
     const latch = new Promise(resolve => { release = resolve; });
@@ -62,8 +68,16 @@ for (const view of ['road', 'studio']) {
       return { frames, sceneChanges, hidden, vehicleMoves, sameCanvas: canvas === document.querySelector('#world') };
     });
     try {
-      await page.locator('#garage-screen [data-car="crimson-gt"]').click();
+      const selected = garage.locator('[data-car="crimson-gt"]');
+      await selected.click();
       await expect.poll(() => requestSeen, { timeout: ciTimeout(10_000) }).toBe(true);
+      await expect(selected).toHaveAttribute('aria-pressed', 'true');
+      const arrival = garage.locator('[data-garage-car-arrival="crimson-gt"]');
+      await expect(arrival).toBeVisible({ timeout: ciTimeout(3_000) });
+      const artwork = arrival.locator('img');
+      await expect(artwork).toHaveAttribute('src', /crimson-gt/);
+      await expect.poll(() => artwork.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+      await expect(garage.locator('[data-car="roadster"]')).toHaveAttribute('aria-pressed', 'false');
       await expect(world).not.toHaveAttribute('data-frame-loading', /.*/, { timeout: ciTimeout(3_000) });
       const current = (await stats()).frames;
       await expect.poll(async () => (await stats()).frames, { timeout: ciTimeout(10_000) }).toBeGreaterThan(current + 2);
@@ -74,6 +88,8 @@ for (const view of ['road', 'studio']) {
       renderModels: await modelIds(),
       lifecycle: await world.getAttribute('data-garage-model'),
     }), { timeout: ciTimeout(25_000) }).toEqual({ renderModels: ['crimson-gt'], lifecycle: 'model' });
+    await expect(garage.locator('.garage-car-arrival')).toBeHidden();
+    await expect(garage.locator('[data-car="crimson-gt"]')).toHaveAttribute('aria-pressed', 'true');
     expect(await stats()).toMatchObject({ sceneChanges: 0, hidden: 0, vehicleMoves: 0, sameCanvas: true });
     expect(await drawingRoad()).toBe(view === 'road');
     if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath(`${view}-complete.png`) });

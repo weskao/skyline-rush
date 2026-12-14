@@ -1,0 +1,62 @@
+/* One stage for the whole roster; the current car contributes its existing picker artwork. */
+.garage-car-arrival {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: clamp(2px, 1.2vh, 12px);
+  padding: clamp(6px, 3vh, 20px) 12px clamp(6px, 4vh, 38px);
+  background:
+    radial-gradient(ellipse at 50% 70%, #286177 0%, transparent 60%),
+    repeating-linear-gradient(0deg, transparent 0 28px, #76c7de12 28px 29px),
+    linear-gradient(154deg, #142d3d, #071522 62%);
+  color: #e7f8ff;
+  text-align: center;
+  font-size: clamp(.72rem, 1.6vw, .92rem);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.garage-preview:has(> #world[data-garage-car-arrival]) > .garage-car-arrival { display: grid; }
+#garage-screen .garage-car-arrival .artwork-img,
+#garage-screen .garage-car-arrival .artwork-fallback {
+  grid-row: 2;
+  display: block;
+  max-inline-size: min(76vw, 100%);
+  max-block-size: 100%;
+  object-fit: contain;
+}
+.garage-car-arrival-loading, .garage-car-arrival-error {
+  grid-row: 1;
+  padding: 3px 9px;
+  border: 1px solid #6daec067;
+  border-radius: 999px;
+  background: #0b1b28;
+}
+.garage-car-arrival-error,
+.garage-preview:has(> #world[data-garage-car-arrival="unavailable"]) .garage-car-arrival-loading { display: none; }
+.garage-preview:has(> #world[data-garage-car-arrival="unavailable"]) .garage-car-arrival-error { display: inline; }
+.garage-preview:has(> #world[data-garage-car-arrival]) > .garage-hint { visibility: hidden; }
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.vfx-comfort, [data-vfx-enabled="false"], [data-vfx-quality="low"])
+    .garage-preview:has(> #world[data-garage-car-arrival="loading"]) > .garage-car-arrival::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(106deg, transparent 20%, #b9eaff21 48%, transparent 74%);
+    transform: translateX(100%);
+    animation: garage-car-arrival-sweep 450ms ease-out both;
+  }
+  @keyframes garage-car-arrival-sweep {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+}
+@media (forced-colors: active) {
+  .garage-car-arrival { background: Canvas; color: CanvasText; }
+  .garage-car-arrival::after { display: none; }
+}

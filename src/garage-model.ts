@@ -265,6 +265,13 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
       cache: modelCache, compile, rims,
     });
   }
+  // Show the selected car's artwork until the active host can draw its actual GLB.
+  // Never let the renderer's generic procedural shell stand in for another car in the Garage.
+  function showArrival(state?: 'loading' | 'unavailable'): void {
+    if (canvas.dataset.garageCarArrival === state) return;
+    if (state) canvas.dataset.garageCarArrival = state;
+    else delete canvas.dataset.garageCarArrival;
+  }
   const restored = (): void => { void model?.warmAgain(); };
   canvas.addEventListener('webglcontextrestored', restored);
   return {
@@ -276,19 +283,23 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
       const equipped = (inGarage && !opening ? garagePreviewModel() : undefined) ?? carModel();
       const wanted = equipped === CARS.roadster.model ? (proceduralRoadster ? null : phase === 'ready' && probe ? probe : equipped) : equipped;
       if (wanted !== id && !held) use(wanted); // never rebuild after a race frame has started
-      if (!model || id === null) return false;
+      if (!model || id === null) { showArrival(); return false; }
       const everywhere = dressesRaceCar(id);
       // Get the road player dressed while the real Studio shot runs. A Coming Soon Home
       // keeps its fitted original host until the film returns; no temporary procedural swap.
       if (opening && studio && showcase && everywhere) model.sync(true, quality, home, 'garage');
-      if (inGarage && studio) return model.sync(true, quality, studio);
-      const shown = (phase === 'ready' ? showcase : null) ?? (inGarage || everywhere ? home : null);
-      return model.sync(inGarage || everywhere, quality, shown, inGarage || opening ? 'garage' : held ? 'race' : 'drive',
+      const shown = (inGarage ? studio : null) ?? (phase === 'ready' ? showcase : null) ?? (inGarage || everywhere ? home : null);
+      const pending = model.sync(inGarage || everywhere, quality, shown, inGarage || opening ? 'garage' : held ? 'race' : 'drive',
         held || phase === 'paused' || phase === 'finished');
+      showArrival(inGarage && !opening && shown && !model.instanceKey(shown)
+        ? canvas.dataset.garageModel?.startsWith('fallback:') && !pending ? 'unavailable' : 'loading'
+        : undefined);
+      return pending;
     },
     instanceKey: (host: GarageModelHost): string | undefined => model?.instanceKey(host),
     release(host: GarageModelHost): void { model?.release(host); rims.release(host); },
     dispose() {
+      showArrival();
       canvas.removeEventListener('webglcontextrestored', restored);
       model?.dispose();
       rims.dispose();
