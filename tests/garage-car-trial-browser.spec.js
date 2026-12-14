@@ -33,6 +33,11 @@ for (const [locale, copy] of Object.entries(COPY)) {
     await expect(car(page, 'riftfin-t2')).toHaveAccessibleName(copy.name);
     await expect(car(page, 'riftfin-t2')).toHaveAccessibleDescription(new RegExp(copy.need));
     await expect(row(page, 'riftfin-t2')).toContainText(copy.need);
+    await car(page, 'riftfin-t2').click();
+    await expect(car(page, 'riftfin-t2')).toHaveAttribute('aria-pressed', 'true');
+    await expect(car(page, 'riftfin-t2')).toHaveAttribute('data-car-preview', 'true');
+    await expect(car(page, 'roadster')).toHaveAttribute('aria-pressed', 'false');
+    await expect(car(page, 'roadster')).toHaveAttribute('data-car-equipped', 'true');
     const start = page.locator('[data-car-trial="riftfin-t2"]');
     await expect(start).toHaveAccessibleName(`${copy.name} · ${copy.start}`);
     await expect(page.locator('[data-car-trial="crimson-gt"]')).toHaveAccessibleName(`${copy.gt} · ${copy.start}`);

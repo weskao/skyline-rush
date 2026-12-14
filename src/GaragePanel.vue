@@ -45,7 +45,8 @@ const studioWorkspace = computed(() => ['missions', 'store', 'collection'].inclu
   ? 'full' : isInspect.value ? 'inspect' : 'feature');
 const studioHeading = computed(() => studioChapter(section.value, studioWorkspace.value === 'inspect', locale.value === 'zh-TW'));
 const garageDialog = ref<HTMLDialogElement>();
-const brandLogo = `${import.meta.env.BASE_URL}feature-assets/brand/skyline-rush-wide.svg`;
+const artworkBase = import.meta.env.BASE_URL;
+const brandLogo = `${artworkBase}feature-assets/brand/skyline-rush-wide.svg`;
 const nav = ref<HTMLElement>();
 const { open: openCatalogInspection, clear: clearCatalogInspection } = useGarageCatalogInspection({
   dialog: garageDialog, catalog, nav, selectSection,
@@ -112,6 +113,7 @@ const copy = computed(() => locale.value === 'zh-TW' ? {
   store: wave3DemoEnabled ? 'Demo Store' : 'Store Preview', collectionTab: 'Collection', claimReady: (count: number) => `${count} ready to claim`,
 });
 const shownCar = computed(() => garageCars.previewCar ?? garageStudioView.car);
+const shownCarName = computed(() => t('car.' + shownCar.value, undefined, locale.value));
 const canPreviewDoors = computed(() => hasDoors(shownCar.value));
 const doorAvailability = computed(() => canPreviewDoors.value ? '' : copy.value.doorUnavailable);
 const shownPaint = computed(() => garageCars.previewCar
@@ -153,10 +155,14 @@ const isPreviewingPaint = (id: string): boolean =>
           :aria-describedby="canPreviewDoors ? undefined : 'garage-door-availability'" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown + -">
           <p id="garage-door-availability" class="garage-door-availability" role="status">{{ doorAvailability }}</p>
           <p v-show="garageStudioView.page === 'studio'" class="garage-hint">{{ copy.hint }}</p>
+          <div class="garage-car-arrival" :key="shownCar" :data-garage-car-arrival="shownCar" role="status">
+            <span class="garage-car-arrival-loading">{{ t('car.loading', { name: shownCarName }, locale) }}</span>
+            <span class="garage-car-arrival-error">{{ t('car.modelUnavailable', { name: shownCarName }, locale) }}</span>
+          </div>
         </div>
         <aside class="garage-showroom-brief" :aria-label="copy.vehicle">
           <span>ATELIER / 01</span>
-          <h3>{{ t('car.' + shownCar, undefined, locale) }}</h3>
+          <h3>{{ shownCarName }}</h3>
           <p>{{ t(garageCars.previewCar ? 'car.preview' : 'car.inUse', undefined, locale) }}</p>
           <dl>
             <div><dt>{{ copy.finish }}</dt><dd>{{ shownFinish }}</dd></div>
@@ -390,3 +396,5 @@ const isPreviewingPaint = (id: string): boolean =>
 <style src="./garage-paint-swatches.css"></style>
 <style src="./garage-car-rows.css"></style>
 <style src="./garage-interaction-feedback.css"></style>
+
+<style src="./garage-car-arrival.css"></style>
