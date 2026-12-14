@@ -316,7 +316,7 @@ export function createDuneTerrain() {
       if (profile.front>.01)dustFrontCut=true;
       if (profile.outcrop>.15)basinOutcrop=true;
       if (profile.sandstone>.16)descentScour=true;
-      const strata=duneRockBeddingMask(profile.sandstone,profile.front);
+      const strata=duneRockBeddingMask(profile.sandstone,profile.front,tx,y,tz);
       if(strata>0)(descentMask??=new Uint8Array(position.count))[i]=strata;
       if (profile.mesa>4 || profile.sandstone>.01 || profile.front>.01 || profile.drift>0 || profile.crust>.01 || profile.outcrop>.15) {
         colors ??= new Float32Array(position.count * 3).fill(1);

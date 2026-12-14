@@ -456,9 +456,18 @@ test('canal: a rank of the teal and the magenta glass tower on the far shore, th
       for (const piece of ['tower_glass_a', 'tower_glass_b']) assert.ok(rank.filter(p => p.piece === piece).length >= 5, `${piece} on side ${side}: ${rank.filter(p => p.piece === piece).length}`);
       for (const p of rank) {
         assert.ok(Math.abs(p.offset) >= 300 && Math.abs(p.offset) <= 360, `on the far shore, nearer than the skyline's far rank (${p.offset})`);
-        assert.ok(p.scale >= 1.4 && p.scale <= 2.001 && p.y <= -6 && p.y >= -24, `the tall towers of the view, sunk like the skyline (x${p.scale}, ${p.y})`);
+        const canRecede = side > 0 && p.lap > 6100;
+        assert.ok(p.scale >= (canRecede ? 1.035 : 1.4) && p.scale <= 2.001 && p.y <= -6 && p.y >= -24,
+          `the left row stays tall and the right row may recede over the arch (x${p.scale}, ${p.y})`);
         near(p.yaw, -side * Math.PI / 2, 'its lit street face to the bridge');
         assert.ok(p.lap >= 5988 + 12 && p.lap <= 7038 - 8, `${p.lap}`);
+      }
+      const middle = rank.filter(p => p.lap >= 6370 && p.lap <= 6860);
+      if (side > 0) {
+        assert.ok(middle.length >= 4 && middle.every(p => p.scale < 1.50), 'the right-bank crest leaves the arch more open');
+        assert.ok(rank.some(p => p.lap < 6100 && p.scale >= 1.4), 'the right bank does not recede before the canal approach');
+      } else {
+        assert.ok(middle.some(p => p.scale >= 1.85), 'the left bank retains its taller skyline');
       }
       const laps = rank.map(p => p.lap).sort((a, b) => a - b);
       for (let k = 1; k < laps.length; k++) assert.ok(laps[k] - laps[k - 1] >= 80, 'gaps between the towers: a skyline, not a wall');

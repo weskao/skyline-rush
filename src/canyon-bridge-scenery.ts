@@ -18,7 +18,7 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
   const fasciaJointSpans: {from:number,to:number,station:number,side:number}[] = [];
   const pierBodySpans: {from:number;to:number;station:number}[] = [];
   const fasciaPatinaSpans: {from:number;to:number}[] = [];
-  const fractureFaces: number[] = [];
+  const fractureFaces: {vertex:number; landing:boolean}[] = [];
   const tint=new THREE.Color(), pose=new THREE.Object3D(), point=new THREE.Vector3();
   const unitBox=new THREE.BoxGeometry(1,1,1);
   const pos=unitBox.getAttribute('position'), normal=unitBox.getAttribute('normal'), ix=unitBox.index!;
@@ -72,7 +72,7 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
     const start=xyz.length/3;
     for(let j=0;j<pos.count;j++){
       point.fromBufferAttribute(pos,j);
-      if (fractureToward && normal.getZ(j) === fractureToward) fractureFaces.push(start+j);
+      if (fractureToward && normal.getZ(j) === fractureToward) fractureFaces.push({vertex:start+j,landing:fractureToward===1});
       if(pier){
         // Duplicate face corners get the same stain from the same local point.
         const h=point.y+.5;
@@ -143,7 +143,8 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
   geometry.setAttribute('atlasPatinaMask',new THREE.Uint8BufferAttribute(
     new Uint8Array(xyz.length/3).fill(1,bridgeStructuralVertices),1));
   const fractureMask = new Uint8Array(xyz.length/3);
-  for (const vertex of fractureFaces) fractureMask[vertex] = 1;
+  // Values label the two existing fracture directions in the same byte.
+  for (const {vertex,landing} of fractureFaces) fractureMask[vertex] = landing ? 2 : 1;
   geometry.setAttribute('atlasFractureFace',new THREE.Uint8BufferAttribute(fractureMask,1));
   geometry.setIndex(tris);
   geometry.computeVertexNormals();

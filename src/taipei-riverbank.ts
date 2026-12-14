@@ -15,6 +15,7 @@ const ROAD_FOOT=new THREE.Color('#53575d'), ROAD_PIERS=new THREE.Color('#77736b'
 const ROAD_CAP=new THREE.Color('#968c7d'), ROAD_STONE=new THREE.Color('#696761');
 // Guaranteed pedestrian openings through existing stops and shopfronts.
 const ROAD_FRONTAGE_GAPS=new Set([8948,9308,9380,9500,9524]);
+const ROAD_LAMP_BOUNCE_FROM=9160, ROAD_LAMP_BOUNCE_TO=9380;
 const FAR_FOOT=new THREE.Color('#34474c'), FAR_CAP=new THREE.Color('#657271');
 const FAR_FRONT=new THREE.Color('#414954'), FAR_SIDE=new THREE.Color('#343e4b'), FAR_ROOF=new THREE.Color('#58616a');
 const TOWER_JADE=new THREE.Color('#3b666f'), TOWER_BANDS=new THREE.Color('#759298');
@@ -79,9 +80,16 @@ export function createTaipeiRiverGeometry() {
       const access=cell%7===6&&panel===1;
       const q=Math.min(to,start+12)-.23-(access?6.2:0);
       if(q-p<4)continue;
-      const mid=(p+q)*.5, kind=5;
+      const mid=(p+q)*.5, kind=5, roadFace=xyz.length/3;
       quad([p,12.84,-.10,ROAD_FOOT,kind],[q,12.84,-.10,ROAD_FOOT,kind],
         [q,12.84,.82,ROAD_STONE,kind],[p,12.84,.82,ROAD_STONE,kind]);
+      // Only the existing face around each real inset lens uses lamp-local coordinates.
+      if(mid>=ROAD_LAMP_BOUNCE_FROM&&mid<ROAD_LAMP_BOUNCE_TO)for(let i=0;i<4;i++){
+        const at=(roadFace+i)*3;
+        riverCode[at]=riverCode[at]!-mid;
+        riverCode[at+1]=i<2?-.10:.82;
+        riverCode[at+2]=5.25;
+      }
       quad([p,12.84,.82,ROAD_PIERS,kind],[q,12.84,.82,ROAD_PIERS,kind],
         [q,12.99,1.03,ROAD_CAP,kind],[p,12.99,1.03,ROAD_CAP,kind]);
       quad([p,12.99,1.03,ROAD_CAP,kind],[q,12.99,1.03,ROAD_CAP,kind],
@@ -167,7 +175,7 @@ export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Grou
   let rackOwnsSample=false;
   function makeMaterial() {
     const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.84,metalness:.06,side:THREE.DoubleSide});
-    material.customProgramCacheKey=()=> 'taipei-quay-ripple-v5';
+    material.customProgramCacheKey=()=> 'taipei-quay-ripple-v6';
     material.onBeforeCompile=shader=>{
       shader.uniforms.taipeiRiverTime=clock;
       shader.uniforms.taipeiRiverShimmer=shimmer;
@@ -199,6 +207,11 @@ export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Grou
             float occupants = step(.63,fract(sin(dot(cells,vec2(18.7,91.3)))*839.17));
             float readable = 1. - smoothstep(.20,.35,max(widthAA.x,widthAA.y));
             totalEmissiveRadiance += vec3(.31,.22,.125) * windows.x * windows.y * occupants * readable;
+          } else if (taipeiRiverV.z > 5.20 && taipeiRiverV.z < 5.30 && taipeiRiverShimmer > .9) {
+            // The existing detail tier gates this static wash, independently of the water clock.
+            float along = 1.0 - smoothstep(.27, 1.48, abs(taipeiRiverV.x));
+            float upright = 1.0 - smoothstep(.06, .33, abs(taipeiRiverV.y - .47));
+            totalEmissiveRadiance += vec3(.125,.047,.010) * along * upright;
           } else if (taipeiRiverV.z < -0.5) {
             totalEmissiveRadiance += vec3(0.46,0.21,0.055);
           }

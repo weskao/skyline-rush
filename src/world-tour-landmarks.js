@@ -1,3 +1,4 @@
+import { shadeTaipeiOfficeArcade } from './taipei-office-arcade.ts';
 import { createTaipeiGateUplight } from './taipei-gate-uplight.ts';
 import { coastalNaturalSeaArch } from './coastal-sea-arch.ts';
 import * as THREE from 'three';
@@ -156,6 +157,7 @@ export function makeLandmark(kind, palette = {}) {
     add(officeFlag.canton,'dark',0,0,0).name='taipei-office-flag-canton';
     add(officeFlag.sun,'trim',0,0,0).name='taipei-office-flag-sun';
     root.userData.officeFlagTime=animateOfficeFlag([mats.brick,mats.dark,mats.trim]);
+    root.userData.officeArcadeStrength=shadeTaipeiOfficeArcade(mats.dark);
     // The central door sits behind carved voussoirs, deep porch walls and low stair treads.
     block(0,5,2.33,6.2,8.4,.52,'dark');
     add(officeArch,'trim',0,6.8,12.8,8.3,4.22,2.2);

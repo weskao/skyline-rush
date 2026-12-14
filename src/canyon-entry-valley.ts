@@ -8,7 +8,8 @@ const profile=[
   {from:825,to:1165,step:20,settle:880,leave:1110,
     bands:[124,129,136,150,170,195,222], heights:[0,2.8,11.4,16.5,19.3,11.8,0]},
 ] as const;
-const route=classicRoadRoute('canyon');
+// Canyon is a built-in entry in the classic road registry.
+const route=classicRoadRoute('canyon')!;
 const [x,z]=route.point(675);
 export const CANYON_ENTRY_ANCHOR={x,y:route.elevation!(675),z};
 

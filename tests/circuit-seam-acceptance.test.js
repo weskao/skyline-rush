@@ -24,7 +24,9 @@ function continuous(label, sample) {
 
 test('world props stay put relative to the car across every lap seam', () => {
   const scene = new Scene(), circuit = createCircuitScene(scene);
-  const beacon = scene.getObjectByName('Harbor beacon');
+  const [beacon] = circuit.landmarks();
+  assert.ok(beacon, 'loading Harbor landmarks mounts the beacon');
+  assert.equal(scene.getObjectByName('Harbor beacon'), beacon);
   continuous('beacon', d => { circuit.update(d); scene.updateMatrixWorld(true); return beacon.getWorldPosition(new Vector3()).toArray(); });
 });
 

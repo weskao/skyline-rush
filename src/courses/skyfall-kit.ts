@@ -3,7 +3,8 @@
 // High. Low never asks for it. Each procedural part names its node (`userData.kitNode`, or `userData.kitPieces` for the
 // merged bridge); the kit draws that node with the procedural part's own matrices, so footprint and lane clearance
 // are the procedural ones (every node is authored inside its procedural envelope: tests/skyfall-landmarks-glb.test.js).
-// While the kit stands in, the procedural part stays in the scene hidden (rule 28 of 3d-asset-pipeline.md).
+// While the kit stands in, its procedural placement stays hidden (rule 28 of 3d-asset-pipeline.md).
+// Ready bridge chunks use a lightweight placement proxy; a procedural world still builds the complete bridge.
 import * as THREE from 'three';
 import type { ModelHandle, ModelResult } from '../asset-model-loader.ts';
 

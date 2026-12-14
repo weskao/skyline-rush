@@ -97,7 +97,7 @@ export function appendAlpineRackPortals(vertices:number[],triangles:number[],col
       const crownTones=[.87,.98,1.13,1.11,.96,.86];
       for(let n=0;n<FACADE.length;n++){
         const next=(n+1)%FACADE.length,a=FACADE[n]!,b=FACADE[next]!;
-        polygon(END_ROCK,at(heel,...a),at(heel,...b),rock);
+        polygon(END_ROCK,at(heel,a[0],a[1]),at(heel,b[0],b[1]),rock);
         if(!low){
           const tone=[crownTones[n]!,crownTones[next]!,.94];
           for(let corner=0;corner<3;corner++)for(let channel=0;channel<3;channel++)

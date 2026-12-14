@@ -41,6 +41,7 @@ export function createStormlineFloodway() {
     }
   }
   const mouths: { from:number;to:number;depth:number }[]=[];
+  let upstreamRear:{offset:number;stock:Float32Array;recessed:Float32Array}|undefined;
   for(const s of [0,length]){
     const {point,right}=sampleStormlineRoad(EDGE,s);
     const adjacent=sampleStormlineRoad(EDGE,s===0?1:length-1).point;
@@ -72,6 +73,15 @@ export function createStormlineFloodway() {
     for(const h of [-.18,2.07])for(const l of [left,end])output(l,h,throatDepth,0x172e45);
     indices.push(back,back+2,back+1,back+1,back+2,back+3);
     mouths.push({from,to:xyz.length/3,depth:throatDepth});
+    if(s===0){
+      const offset=back*3, stock=new Float32Array(xyz.slice(offset)),recessed=stock.slice();
+      // The approach is outside the flood street. Move only its rear quad
+      // inward, behind the existing jambs, lintel and wet throat.
+      for(let i=0;i<recessed.length;i+=3){
+        recessed[i]-=x/norm*throatDepth;recessed[i+2]-=z/norm*throatDepth;
+      }
+      upstreamRear={offset,stock,recessed};
+    }
   }
   const plainBankCount=indices.length;
   // Cast-iron catch basins follow the dry coping's crossfall and share its draw.
@@ -102,7 +112,8 @@ export function createStormlineFloodway() {
   const retainingRibs=appendStormlineRetainingRibs(nearest,length,xyz,rgb,flow,indices);
   const fullBankCount=indices.length;
   const geometry=new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+  const position=new THREE.Float32BufferAttribute(xyz,3);
+  geometry.setAttribute('position',position);
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
   geometry.setAttribute('stormlineFloodFlow',new THREE.Float32BufferAttribute(flow,3));
   // First strip is the existing dry face nearest the road. Leave all flow/UV data
@@ -189,11 +200,19 @@ export function createStormlineFloodway() {
   const mesh=new THREE.Mesh(geometry,material);
   mesh.name='Stormline floodway · banks and water';
   mesh.visible=false;
+  let detailedMouth=false;
   return {mesh,length,update(offset:number,time:number,reduced:boolean,quality:'low'|'medium'|'high'){
     mesh.visible=offset>-490&&offset<length+350;
     if(!mesh.visible)return;
     const drawCount=quality==='low'?plainBankCount:fullBankCount;
     if(geometry.drawRange.count!==drawCount)geometry.setDrawRange(0,drawCount);
+    if(upstreamRear&&detailedMouth!==(quality!=='low')){
+      detailedMouth=quality!=='low';
+      const {offset,stock,recessed}=upstreamRear;
+      position.array.set(detailedMouth?recessed:stock,offset);
+      position.addUpdateRange(offset,stock.length);
+      position.needsUpdate=true;
+    }
     clock.value=reduced||!Number.isFinite(time)?0:time;
     motion.value=quality==='low'?0:quality==='medium'?.6:1;
   },dispose(){mesh.removeFromParent();geometry.dispose();material.dispose();}};

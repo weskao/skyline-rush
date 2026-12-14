@@ -11,7 +11,10 @@ test('Sheltered Bay clears decorative clutter and uses scrub in two measured inl
   const scrubSites=new Set([9014,9145]);
   const replacement=item=>item.kind==='beach-hut'&&item.side===-1&&!isSolidProp(item)
     &&scrubSites.has(Math.round(item.distance));
-  const expected=items=>items.filter(bay).filter(item=>!omit(item))
+  // The finish-dune review separately cleared these two measured inland props.
+  const runoutSites=new Map([[10027,'sea-wall'],[10104,'beach-hut']]);
+  const runout=item=>item.side===-1&&!isSolidProp(item)&&runoutSites.get(Math.round(item.distance))===item.kind;
+  const expected=items=>items.filter(bay).filter(item=>!omit(item)&&!runout(item))
     .map(item=>replacement(item)?{...item,kind:'coastal-scrub'}:item);
   const changed=[];
   for(let chunk=54;chunk<=88;chunk++){
