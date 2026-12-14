@@ -114,6 +114,7 @@ const copy = computed(() => locale.value === 'zh-TW' ? {
 });
 const shownCar = computed(() => garageCars.previewCar ?? garageStudioView.car);
 const shownCarName = computed(() => t('car.' + shownCar.value, undefined, locale.value));
+const shownCarArt = computed(() => `${artworkBase}${carArtwork(shownCar.value)}`);
 const canPreviewDoors = computed(() => hasDoors(shownCar.value));
 const doorAvailability = computed(() => canPreviewDoors.value ? '' : copy.value.doorUnavailable);
 const shownPaint = computed(() => garageCars.previewCar
@@ -156,7 +157,9 @@ const isPreviewingPaint = (id: string): boolean =>
           <p id="garage-door-availability" class="garage-door-availability" role="status">{{ doorAvailability }}</p>
           <p v-show="garageStudioView.page === 'studio'" class="garage-hint">{{ copy.hint }}</p>
           <div class="garage-car-arrival" :key="shownCar" :data-garage-car-arrival="shownCar" role="status">
-            <GarageArtworkImage :src="`${artworkBase}${carArtwork(shownCar)}`" :size="432" :height="198" alt="" loading="eager" />
+            <div class="garage-car-silhouette" :style="{ '--arrival-car-art': `url(${shownCarArt})` }">
+              <GarageArtworkImage :src="shownCarArt" :size="432" :height="198" alt="" loading="eager" />
+            </div>
             <span class="garage-car-arrival-loading">{{ t('car.loading', { name: shownCarName }, locale) }}</span>
             <span class="garage-car-arrival-error">{{ t('car.modelUnavailable', { name: shownCarName }, locale) }}</span>
           </div>

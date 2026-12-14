@@ -1,6 +1,10 @@
-/* One stage for the whole roster; the current car contributes its existing picker artwork. */
+/* Shared arrival stage. Each car supplies its own existing alpha WebP and a muted paint accent. */
 .garage-car-arrival {
-  display: none;
+  --arrival-accent: #82bcca;
+  --arrival-outline: color-mix(in srgb, var(--arrival-accent) 48%, #25434e);
+  display: grid;
+  visibility: hidden;
+  opacity: 0;
   position: absolute;
   inset: 0;
   z-index: 3;
@@ -10,31 +14,72 @@
   gap: clamp(2px, 1.2vh, 12px);
   padding: clamp(6px, 3vh, 20px) 12px clamp(6px, 4vh, 38px);
   background:
-    radial-gradient(ellipse at 50% 70%, #286177 0%, transparent 60%),
-    repeating-linear-gradient(0deg, transparent 0 28px, #76c7de12 28px 29px),
-    linear-gradient(154deg, #142d3d, #071522 62%);
-  color: #e7f8ff;
+    radial-gradient(ellipse at 50% 80%, color-mix(in srgb, var(--arrival-accent) 24%, #09131d), transparent 69%),
+    linear-gradient(180deg, transparent 72%, #91b7d214 72.2%, transparent 72.6%),
+    linear-gradient(155deg, #172635, #080f19 63%);
+  color: #edf6fb;
   text-align: center;
   font-size: clamp(.72rem, 1.6vw, .92rem);
   font-weight: 700;
   overflow-wrap: anywhere;
   pointer-events: none;
 }
-.garage-preview:has(> #world[data-garage-car-arrival]) > .garage-car-arrival { display: grid; }
-#garage-screen .garage-car-arrival .artwork-img,
-#garage-screen .garage-car-arrival .artwork-fallback {
+.garage-car-arrival[data-garage-car-arrival="roadster"] { --arrival-accent: #b8c6d0; }
+.garage-car-arrival[data-garage-car-arrival="crimson-gt"] { --arrival-accent: #c77f79; }
+.garage-car-arrival[data-garage-car-arrival="riftfin-t2"] { --arrival-accent: #a8a8d4; }
+.garage-preview:has(> #world[data-garage-car-arrival]) > .garage-car-arrival {
+  visibility: visible;
+  opacity: 1;
+  transition: none;
+}
+.garage-car-silhouette {
   grid-row: 2;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  inline-size: min(76vw, 432px, 100%);
+  block-size: min(198px, 100%);
+  min-block-size: 0;
+}
+.garage-car-silhouette::before {
+  content: "";
+  position: absolute;
+  inset: auto 5% 0;
+  z-index: -1;
+  height: 30%;
+  background: radial-gradient(ellipse, #000b, transparent 71%);
+}
+#garage-screen .garage-car-silhouette .artwork-img,
+#garage-screen .garage-car-silhouette .artwork-fallback {
   display: block;
-  max-inline-size: min(76vw, 100%);
+  max-inline-size: 100%;
   max-block-size: 100%;
   object-fit: contain;
 }
+#garage-screen .garage-car-silhouette .artwork-img {
+  filter: saturate(.27) brightness(.43) contrast(1.09)
+    drop-shadow(0 -1px 0 var(--arrival-outline)) drop-shadow(0 8px 9px #0009);
+}
+@supports (mask-image: linear-gradient(#000, #000)) {
+  .garage-car-silhouette::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(150deg, transparent 23%, color-mix(in srgb, var(--arrival-accent) 34%, transparent) 43%, transparent 63%),
+      linear-gradient(180deg, #d7e7f128, transparent 44%);
+    mask: var(--arrival-car-art) center / contain no-repeat;
+    opacity: .75;
+  }
+}
 .garage-car-arrival-loading, .garage-car-arrival-error {
   grid-row: 1;
-  padding: 3px 9px;
-  border: 1px solid #6daec067;
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--arrival-accent) 42%, #122835);
   border-radius: 999px;
-  background: #0b1b28;
+  background: #0b1723;
 }
 .garage-car-arrival-error,
 .garage-preview:has(> #world[data-garage-car-arrival="unavailable"]) .garage-car-arrival-loading { display: none; }
@@ -42,21 +87,35 @@
 .garage-preview:has(> #world[data-garage-car-arrival]) > .garage-hint { visibility: hidden; }
 
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.vfx-comfort, [data-vfx-enabled="false"], [data-vfx-quality="low"])
-    .garage-preview:has(> #world[data-garage-car-arrival="loading"]) > .garage-car-arrival::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(106deg, transparent 20%, #b9eaff21 48%, transparent 74%);
-    transform: translateX(100%);
-    animation: garage-car-arrival-sweep 450ms ease-out both;
+  body:not(.vfx-comfort, [data-vfx-enabled="false"], [data-vfx-quality="low"]) .garage-car-arrival {
+    /* A ready model is already being drawn beneath this veil; no JS timer gates the handoff. */
+    transition: opacity 135ms ease-out, visibility 0s linear 135ms;
   }
-  @keyframes garage-car-arrival-sweep {
-    from { transform: translateX(-100%); }
-    to { transform: translateX(100%); }
+  body:not(.vfx-comfort, [data-vfx-enabled="false"], [data-vfx-quality="low"])
+    .garage-preview:has(> #world[data-garage-car-arrival]) > .garage-car-arrival { transition: none; }
+  body:not(.vfx-comfort, [data-vfx-enabled="false"], [data-vfx-quality="low"])
+    .garage-preview:has(> #world[data-garage-car-arrival="loading"]) .garage-car-silhouette {
+    animation: garage-car-silhouette-enter 460ms cubic-bezier(.18, .74, .24, 1) both;
+  }
+  body:not(.vfx-comfort, [data-vfx-enabled="false"], [data-vfx-quality="low"])
+    .garage-preview:has(> #world[data-garage-car-arrival="loading"]) .garage-car-silhouette::after {
+    animation: garage-car-rim-light 460ms ease-out both;
+  }
+  @keyframes garage-car-silhouette-enter {
+    0% { opacity: .19; transform: translate3d(-11%, 6%, 0) scale(.95); clip-path: inset(0 67% 0 0); }
+    62% { opacity: 1; clip-path: inset(0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); clip-path: inset(0); }
+  }
+  @keyframes garage-car-rim-light {
+    0% { opacity: .20; }
+    52% { opacity: 1; }
+    100% { opacity: .75; }
   }
 }
 @media (forced-colors: active) {
-  .garage-car-arrival { background: Canvas; color: CanvasText; }
-  .garage-car-arrival::after { display: none; }
+  .garage-car-arrival { background: Canvas; color: CanvasText; transition: none !important; }
+  .garage-car-arrival .garage-car-silhouette { animation: none !important; }
+  .garage-car-silhouette::before, .garage-car-silhouette::after { display: none; }
+  #garage-screen .garage-car-silhouette .artwork-img { filter: none; }
+  .garage-car-arrival-loading, .garage-car-arrival-error { background: Canvas; border-color: CanvasText; }
 }
