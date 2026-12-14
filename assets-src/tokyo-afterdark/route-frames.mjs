@@ -34,7 +34,14 @@ for (let from = 0; from < length + 660; from += SCENERY_CHUNK_METRES) {
     geometry.dispose();
   }
 }
-process.stdout.write(JSON.stringify({ step, length, sections, frames, tower: TOKYO_TOWER, rail: TOKYO_RAIL, train: TOKYO_TRAIN, crosswalk: tokyoCrosswalkStripes(), shortcutViews: Object.fromEntries(TOKYO_SHORTCUTS.map(({ id, from, to }) =>
+// The game's flight corridor is a ground-frame overlay, not the A/B branch meshes.
+const flightGuides = sections.filter(section => section.type === 'shortcut').map(({from,to,x,altitude}) => ({
+  from,to,lane:x,altitude,points:Array.from({length:Math.ceil((to-from)/2)+1},(_,i)=>{
+    const s=Math.min(to,from+i*2), {point,right,up}=trackFrame('tokyo',s,true);
+    return blenderAxes([point.x+right[0]*x+up[0]*altitude,point.y+right[1]*x+up[1]*altitude,point.z+right[2]*x+up[2]*altitude]);
+  }),
+}));
+process.stdout.write(JSON.stringify({ step, length, sections, frames, flightGuides, tower: TOKYO_TOWER, rail: TOKYO_RAIL, train: TOKYO_TRAIN, crosswalk: tokyoCrosswalkStripes(), shortcutViews: Object.fromEntries(TOKYO_SHORTCUTS.map(({ id, from, to }) =>
   [id, blenderFrame(tokyoDriverFrame(id, (from + to) / 2))])), shortcutFrames: Object.fromEntries(TOKYO_SHORTCUTS.map(branch =>
   [branch.id, Array.from({ length: 145 }, (_, i) => blenderFrame(tokyoShortcutFrame(branch, branch.from + (branch.to - branch.from) * i / 144)))])), placements: tokyoLayout().map(item => item.branch ? {
   ...item, frame: blenderFrame(tokyoDriverFrame(item.branch, item.at)),

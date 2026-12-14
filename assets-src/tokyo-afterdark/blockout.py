@@ -73,6 +73,26 @@ def camera(name, location, target, destination, *, span=None, lens=32):
     return obj
 
 
+def flight_guides(route):
+    guides = collection("Tokyo | procedural flight reference (non-rendering)")
+    guides.hide_render = True
+    for guide in route["flightGuides"]:
+        name = f"Flight eligibility centerline | {guide['from']}–{guide['to']} m"
+        curve = bpy.data.curves.new(name, type="CURVE")
+        curve.dimensions = "3D"
+        spline = curve.splines.new("POLY")
+        spline.points.add(len(guide["points"]) - 1)
+        for point, co in zip(spline.points, guide["points"], strict=True):
+            point.co = (*co, 1)
+        obj = bpy.data.objects.new(name, curve)
+        guides.objects.link(obj)
+        obj.hide_render = True
+        obj["lane_m"] = guide["lane"]
+        obj["altitude_m"] = guide["altitude"]
+        obj["not_driveable_surface"] = True
+        obj["source"] = "src/race-tracks.ts; src/track-paths.ts"
+
+
 def build():
     route = json.loads(subprocess.check_output(["node", str(HERE / "route-frames.mjs")]))
     frames = [tuple(Vector(value) for value in values) for values in route["frames"]]
@@ -112,6 +132,7 @@ def build():
         mesh(name, verts, faces, surface, road)
 
     strip("24 m driving surface", -12, 12, asphalt)
+    flight_guides(route)
     shortcuts = collection("Tokyo | playable shortcuts")
     for branch in route["shortcutMeshes"]:
         vertices = list(zip(branch["vertices"][::3], [-z for z in branch["vertices"][2::3]], branch["vertices"][1::3]))
@@ -234,7 +255,7 @@ def build():
     scene.render.image_settings.file_format = "PNG"
     bpy.context.preferences.filepaths.save_version = 0
     REVIEW.mkdir(parents=True, exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "tokyo-route-blockout.blend"))
+    bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "tokyo-route-blockout.blend"), compress=True)
     if "--render" in sys.argv:
         for label, view in review.items():
             scene.camera = view
