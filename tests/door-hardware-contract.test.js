@@ -69,10 +69,13 @@ for (const [model, profile] of GARAGE_DOOR_MODELS) {
         const knuckles = SIDES.map(([, side], i) => hw.hingeY.map(y => {
           const band = (p, lo, hi) => p.y >= lo - .001 && p.y <= hi + .001 && axisGap(p, side) <= hw.knuckleR + .001;
           const body = worldPoints(fixed[i]).filter(p => band(p, y - hw.knuckleH, y));
-          const door = worldPoints(leaves[i]).map((p, k) => [k, p]).filter(([, p]) => band(p, y, y + hw.knuckleH))
-            .map(([k, p]) => [k, axisGap(p, side)]);
-          assert.ok(body.length >= 6 && door.length >= 6, `${url} ${side < 0 ? 'left' : 'right'} hinge at y ${y} has both knuckles on the pin axis`);
-          return door;
+          const door = worldPoints(leaves[i]).map((p, k) => [k, p]).filter(([, p]) => band(p, y, y + hw.knuckleH));
+          const halfRadius = hw.knuckleR / 2;
+          const surroundsPin = points => [p => p.x - side * fit.pivot[0], p => p.z - fit.pivot[2]].every(offset =>
+            points.some(p => offset(p) < -halfRadius) && points.some(p => offset(p) > halfRadius));
+          assert.ok(body.length >= 6 && door.length >= 6 && surroundsPin(body) && surroundsPin(door.map(([, p]) => p)),
+            `${url} ${side < 0 ? 'left' : 'right'} hinge at y ${y} has both knuckles around the pin axis`);
+          return door.map(([k, p]) => [k, axisGap(p, side)]);
         }));
         const linkRest = links.map(side => side.map(n => n.quaternion.clone()));
         const sources = profile.meshes.map(name => root.getObjectByName(name)).filter(o => o?.isMesh);
