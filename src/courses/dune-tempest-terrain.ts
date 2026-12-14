@@ -4,7 +4,7 @@ import { PLAYABLE_COURSE_GRAPH as graph, DUNE_TEMPEST_RUNTIME_METADATA as metada
 import { applyDuneBasinPatina, duneBasinRockLook } from './dune-basin-patina.ts';
 import { duneDescentRockLook, duneRockBeddingMask } from './dune-descent-strata.ts';
 import { createDuneBasinTalus } from './dune-basin-talus.ts';
-import { dustFrontCrownEdit } from './dune-dust-front-crown.ts';
+import { basinCrownStepEdit, dustFrontCrownEdit } from './dune-dust-front-crown.ts';
 import { createDuneTileVisibility } from './dune-tile-visibility.ts';
 import { duneCrestBank, duneCrestQuality, duneCrestSpan } from './dune-crest-shale.ts';
 import type { VfxQuality } from '../vfx-settings.ts';
@@ -177,7 +177,6 @@ function duneHeight(x: number, z: number, samples: readonly RoadSample[], profil
   }
   return Math.min(ceiling, THREE.MathUtils.lerp(sand + ridge + mesa + shelf + cliff + outcrop, chasmFloor, cut));
 }
-
 function basinRelief(x: number,z: number,outside: number) {
   const shelf = THREE.MathUtils.smoothstep(outside,47,82) * (1 - THREE.MathUtils.smoothstep(outside,119,145));
   if(shelf<=0)return 0;
@@ -289,7 +288,8 @@ export function createDuneTerrain() {
   const unmasked=new THREE.Uint8BufferAttribute(new Uint8Array((segments+1)**2),1,true);
   const profile: TerrainProfile = { crest: 0, windSand: 0, mesa: 0, sandstone: 0, front: 0, drift: 0, slip: 0, crust: 0, outcrop: 0 };
   const crownEdits:((rich:boolean)=>void)[]=[];
-  let richCrown=false;
+  let richCrown=false, basinCrownActive=false;
+  let basinCrown:((rich:boolean)=>void)|undefined;
   for (const key of tiles) {
     const [tx, tz] = key.split(',').map(Number);
     const nearby: RoadSample[] = [];
@@ -333,10 +333,9 @@ export function createDuneTerrain() {
     geometry.setAttribute('duneDescentStrata',descentMask?new THREE.Uint8BufferAttribute(descentMask,1,true):unmasked);
     geometry.setAttribute('duneCrestWindSand',windSandMask?new THREE.Uint8BufferAttribute(windSandMask,1,true):unmasked);
     geometry.computeVertexNormals();
-    if(dustFrontCut&&z===-288&&(x===96||x===288)){
-      const cut=dustFrontCrownEdit(geometry,x,z);
-      if(cut)crownEdits.push(cut);
-    }
+    const crown=dustFrontCut&&z===-288&&(x===96||x===288)?dustFrontCrownEdit(geometry,x,z):undefined;
+    if(crown)crownEdits.push(crown);
+    if(x===288&&z===-5856)basinCrown=basinCrownStepEdit(geometry,x,z);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = 'Dune sand terrain';
     if(dustFrontCut)mesh.userData.dustFrontCut=true;
@@ -377,6 +376,8 @@ export function createDuneTerrain() {
       const station=stationAt(frame);
       const rich=quality==='high'||quality==='medium';
       if(rich!==richCrown){for(const edit of crownEdits)edit(rich);richCrown=rich;}
+      const finiteBasin=rich&&Number.isFinite(station);
+      if(finiteBasin!==basinCrownActive){basinCrown?.(finiteBasin);basinCrownActive=finiteBasin;}
       basinRock.value = duneBasinRockLook(station, quality);
       crestLook.value = duneCrestQuality(quality);
       windSandLook.value = duneWindSandLook(station,quality);

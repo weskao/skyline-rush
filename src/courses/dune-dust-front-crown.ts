@@ -1,19 +1,39 @@
 import * as THREE from 'three';
 
-/** Trim the isolated sharp crown directly in the two owning dust-front tiles.
- * Same world-space cut on duplicate boundary vertices; no shader or new draw.
- * Cache only the differing scalar values and reuse the original GPU attributes. */
+const edge=THREE.MathUtils.smoothstep;
+
+/** Trim the isolated sharp crown in the two dust-front tiles using world space. */
 export function dustFrontCrownEdit(g:THREE.BufferGeometry,x:number,z:number) {
-  const edge=THREE.MathUtils.smoothstep,p=g.attributes.position as THREE.BufferAttribute;
-  const n=g.attributes.normal as THREE.BufferAttribute;
-  const edits:{i:number;a:number;b:number}[]=[];
-  for(let i=0;i<p.count;i++){
-    const wx=x+p.getX(i),wz=z+p.getZ(i),y=p.getY(i);
+  return cacheCrownHeight(g,x,z,(wx,wz,y)=>{
     const cut=edge(wx,166,177)*(1-edge(wx,195,207))
       *edge(wz,-382,-371)*(1-edge(wz,-355,-345));
-    if(cut<=0||y<=51)continue;
+    if(cut<=0||y<=51)return y;
     const crown=53.4+.083*(wx-184)-.035*(wz+360);
-    const b=Math.fround(y-Math.max(0,y-crown)*cut);
+    return y-Math.max(0,y-crown)*cut;
+  });
+}
+
+/** An asymmetric weathered step on the existing right basin crown. Keep its
+ * apron and adjacent ridge intact; this changes no boundary vertex. */
+export function basinCrownStepEdit(g:THREE.BufferGeometry,x:number,z:number) {
+  if(x!==288||z!==-5856)return undefined;
+  return cacheCrownHeight(g,x,z,(wx,wz,y)=>{
+    if(wx<=248||wx>=296||wz<=-5824||wz>=-5776||y<=43)return y;
+    const lobe=wx+.24*(wz+5800);
+    const inner=edge(lobe,249,266)*(1-edge(lobe,276,296));
+    const along=edge(wz,-5824,-5810)*(1-edge(wz,-5792,-5776));
+    const bench=46.5+.067*(wx-268)-.043*(wz+5800);
+    return y-Math.min(9,Math.max(0,y-bench))*inner*along;
+  });
+}
+
+/** Cache only differing values and keep the same position and normal buffers. */
+function cacheCrownHeight(g:THREE.BufferGeometry,x:number,z:number,
+  finish:(wx:number,wz:number,y:number)=>number) {
+  const p=g.attributes.position as THREE.BufferAttribute,n=g.attributes.normal as THREE.BufferAttribute;
+  const edits:{i:number;a:number;b:number}[]=[];
+  for(let i=0;i<p.count;i++){
+    const y=p.getY(i), b=Math.fround(finish(x+p.getX(i),z+p.getZ(i),y));
     if(y!==b){edits.push({i,a:y,b});p.setY(i,b);}
   }
   if(!edits.length)return undefined;
