@@ -85,7 +85,8 @@ test('the GLB layer draws one InstancedMesh per GLB primitive and replaces the p
   // cliff_a, cliff_b and their far LODs, rock_a, rock_b, guard_rail, lamp_post, 2 x palm bark/frond, one arch shell
   // shared by front and back.
   assert.equal(layer.length, 13, 'one draw per primitive, never one per placed prop');
-  for (const mesh of layer) assert.equal(mesh.frustumCulled, false);
+  // Only the compact sea arch has a refreshed, safe batch bound.
+  for (const mesh of layer) assert.equal(mesh.frustumCulled, mesh.name === 'sea_arch', mesh.name);
   kit.update(road, 300, 'medium');
   for (const name of PROCEDURAL) assert.equal(kit.group.getObjectByName(name).visible, false, name);
   assert.ok(layer.every(mesh => mesh.visible));
