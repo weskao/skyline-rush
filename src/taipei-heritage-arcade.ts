@@ -17,10 +17,11 @@ export function useTaipeiHeritageArcades<T extends Slot>(plan:T[],solid:(item:T)
   });
 }
 
-let shared:THREE.BufferGeometry|undefined;
+let shared:THREE.BufferGeometry|undefined, gateWarmth:THREE.BufferGeometry|undefined;
 function heritageGeometry(){
   if(shared)return shared;
   const parts:THREE.BufferGeometry[]=[];
+  const backPanels:[number,number][]=[];let count=0;
   const sand='#bba58c', stone='#a48970', ridge='#e0c4a0', dark='#4a3b38';
   function add(g:THREE.BufferGeometry,tint:string){
     const part=g.index?g.toNonIndexed():g;
@@ -30,6 +31,8 @@ function heritageGeometry(){
     const c=new THREE.Color(tint), rgb=new Float32Array(part.attributes.position.count*3);
     for(let i=0;i<rgb.length;i+=3)c.toArray(rgb,i);
     part.setAttribute('color',new THREE.BufferAttribute(rgb,3));
+    if(tint===dark)backPanels.push([count,part.attributes.position.count]);
+    count+=part.attributes.position.count;
     parts.push(part);
   }
   const box=(x:number,y:number,z:number,w:number,h:number,d:number,tint:string)=>
@@ -61,6 +64,7 @@ function heritageGeometry(){
     }
   }
   shared=mergeGeometries(parts).rotateY(Math.PI/2);
+  shared.userData.backPanels=backPanels;
   parts.forEach(g=>g.dispose());
   return shared;
 }
@@ -68,4 +72,30 @@ function heritageGeometry(){
 /** The left-hand front turns toward the street and shares one vertex-coloured draw. */
 export function taipeiHeritageArcade(material:THREE.MeshStandardMaterial){
   return new THREE.Mesh(heritageGeometry(),material);
+}
+
+/** Static lantern bounce on the existing recessed panels west of Cheng-en Gate.
+ * Share the base position and normal buffers; this one placement needs only
+ * one additional (cached) color attribute, not a light or a draw. */
+export function applyTaipeiGateArcadeWarmth(group:THREE.Group,item:Slot){
+  if(item.kind!=='heritage-arcade'||item.side!==-1||Math.round(item.distance)!==1997)return;
+  const source=heritageGeometry();
+  const mesh=group.children.find(o=>o instanceof THREE.Mesh&&o.geometry===source) as THREE.Mesh|undefined;
+  if(!mesh)return;
+  if(!gateWarmth){
+    const colors=source.attributes.color.clone(), height=source.attributes.position;
+    const lamp=new THREE.Color('#ad7545'), local=new THREE.Color();
+    for(const [from,length] of source.userData.backPanels as [number,number][])
+      for(let i=from;i<from+length;i++){
+        local.setRGB(colors.getX(i),colors.getY(i),colors.getZ(i));
+        const halo=THREE.MathUtils.smoothstep(height.getY(i),.55,5.65);
+        local.lerp(lamp,.05+.32*halo);
+        colors.setXYZ(i,local.r,local.g,local.b);
+      }
+    gateWarmth=new THREE.BufferGeometry();
+    for(const [name,attribute] of Object.entries(source.attributes))
+      gateWarmth.setAttribute(name,name==='color'?colors:attribute);
+    gateWarmth.setIndex(source.index);
+  }
+  mesh.geometry=gateWarmth;
 }

@@ -1,5 +1,5 @@
 import { fitCoastalWindwardFlakes } from './coastal-windward-flakes.ts';
-import { createTaipeiMarketRearFrontage } from './taipei-market-stall.ts';
+import { createTaipeiMarketRearFrontage } from './taipei-market-stall.ts'; import { applyTaipeiGateArcadeWarmth } from './taipei-heritage-arcade.ts';
 import { appendCoastalScrubToBank } from './coastal-verge-props.js';
 import { makeWorldTourHero, placeWorldTourLandmarks, syncWorldTourHeroLook } from './world-tour-landmark-placement.js';
 import { filterTourDetailPlan, useAuthoredStaticProp } from './world-tour-detail-plan.js';
@@ -163,7 +163,7 @@ export function createWorldTourScene(scene,vehicles){
           : tokyoStreamedProp(kit, tokyo?.active ? tokyo : undefined, id, item, level, !endlessActive);
         kit.place(prop,id,item.distance,item.side*item.offset,
           terrainHeight(id,item.distance,item.side,item.offset,level==='low'&&!endlessActive),!endlessActive);
-        if(id==='taipei'&&level!=='low'&&!endlessActive)marketRearFrontage.apply(prop,id,level,true,item);
+        if(id==='taipei'&&level!=='low'&&!endlessActive){marketRearFrontage.apply(prop,id,level,true,item);applyTaipeiGateArcadeWarmth(prop,item);}
         if(id==='coastal')fitCoastalWindwardFlakes(prop,id,item,level,!endlessActive,terrainHeight);
         if(item.kind==='coastal-scrub')rooted.push(prop);else chunk.add(prop);
       }
