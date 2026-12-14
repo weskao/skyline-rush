@@ -36,5 +36,5 @@ test('Garage history listener is attached only during an open visit and queued f
   assert.match(open, /garageScreen\.showModal\(\);[\s\S]*window\.addEventListener\('popstate', onGarageBack\)/);
   assert.equal([...source.matchAll(/window\.addEventListener\('popstate', onGarageBack\)/g)].length, 1);
   assert.match(source, /garageScreen\.addEventListener\('close', \(\) => \{\s*if \(garageScreen\.open\) return;[^\n]*\s*window\.removeEventListener\('popstate', onGarageBack\)/);
-  assert.match(source, /queueMicrotask\(\(\) => \{\s*if \(!garageScreen\.open \|\| garageStudioView\.page !== page\) return;/);
+  assert.match(source, /queueMicrotask\(\(\) => \{\s*if \(!garageScreen\.open \|\| garageStudioView\.page !== page\) return;[^{}]*\btarget\.checkVisibility\(\)\) target\.focus/);
 });

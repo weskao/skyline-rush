@@ -14,6 +14,7 @@ function webpInfo(bytes) {
   assert.equal(format, 'VP8L');
   assert.equal(bytes[20], 0x2f, 'VP8L signature');
   const bits = bytes.readUInt32LE(21);
+  assert.equal(bits >>> 29, 0, 'VP8L version');
   return { alpha: Boolean((bits >>> 28) & 1), w: (bits & 0x3fff) + 1, h: ((bits >>> 14) & 0x3fff) + 1 };
 }
 const directory = new URL('../public/feature-assets/motorsport-icons/', import.meta.url);

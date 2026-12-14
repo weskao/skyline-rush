@@ -27,7 +27,7 @@ import GarageSkinCatalog from '#garage-skin-ui';
 import { GARAGE_RELEASE_MODE } from '#garage-release-config';
 import { useGarageLayout } from './garage-layout-observer.ts';
 import { studioChapter } from './garage-studio-copy.ts';
-import { useGarageInspectionReturn } from './garage-inspection-return.ts';
+import { useGarageCatalogInspection } from './garage-catalog-inspection.ts';
 const wave3DemoEnabled = wave3DemoExperience !== null;
 const locale = ref(getLocale());
 const storeCatalog = ref<{ openStore: () => void } | null>(null);
@@ -48,11 +48,11 @@ const garageDialog = ref<HTMLDialogElement>();
 const artworkBase = import.meta.env.BASE_URL;
 const brandLogo = `${artworkBase}feature-assets/brand/skyline-rush-wide.svg`;
 const nav = ref<HTMLElement>();
-const { openCatalogInspection, clearInspectionReturn } = useGarageInspectionReturn({
-  section, catalog, nav, dialog: garageDialog, selectSection,
+const { open: openCatalogInspection, clear: clearCatalogInspection } = useGarageCatalogInspection({
+  dialog: garageDialog, catalog, nav, selectSection,
 });
 function selectSection(next: typeof section.value, force = false): void {
-  clearInspectionReturn();
+  clearCatalogInspection();
   if (section.value !== next) {
     section.value = next;
     resetCatalogScroll();
@@ -73,7 +73,7 @@ function resetGarage(event: Event): void {
 // An embedded return may change the Garage section without a tab click.
 function followEmbeddedNavigation(page: 'home' | 'store' | 'collection') {
   if (page === 'home' || section.value === page) return;
-  clearInspectionReturn();
+  clearCatalogInspection();
   section.value = page;
   resetCatalogScroll();
 }

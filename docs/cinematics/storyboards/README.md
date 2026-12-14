@@ -213,6 +213,8 @@ Feature triggers (`src/cinematic-locations.ts`) are placed on the same film mill
 
 ![05 Launch](./05-launch.png)
 
+The reference matches the live Tokyo Tower approach; the low rear-quarter pose and pearl-white Roadster 2 reference are retained from the previous master. The running game still uses the selected car.
+
 - **Purpose:** Move from studio to velocity.
 - **Eye and aim:** The studio's rear-quarter framing, now on the Tokyo road; aim beyond the car.
 - **Trajectory and lens:** The car pulls away while the camera rises into the establishing wide. Vertical FOV: 46–55.
@@ -381,13 +383,13 @@ rather than copy either game's footage or presentation timing.
 
 - **Purpose:** Make selection informative, not disorienting.
 - **Eye and aim:** Show turntable center, keep same optical framing.
-- **Trajectory and lens:** Small eased orbit; swap once at guard. Vertical FOV: 49.
-- **Timing:** 0.00 s cue, 0.45 s duration. Ease-out.
+- **Trajectory and lens:** Keep the current Garage camera and lens; choosing a vehicle does not start an orbit or dolly.
+- **Timing:** Update the selection immediately; keep the current live scene visible while an uncached vehicle loads.
 - **Lighting and grade:** Existing cyan studio ring. No two vehicles onscreen.
 - **Audio:** Existing selection feedback.
-- **Entry and exit:** Cut on panel edge → hold new vehicle.
-- **Integration owner:** Garage stage and shared camera director.
-- **Implemented:** `vehicle` move (0.45 s, ease-out). It is a 0.14 rad eased orbit with a small dolly. The model swap is done by the shared model loader, so only one car is drawn at a time. A second pick during the move retargets from the presented pose.
+- **Entry and exit:** Keep the same canvas and scene through the swap, then hold the new vehicle in the same view.
+- **Integration owner:** Garage selection and shared model loader.
+- **Implemented:** The navigation director does not request a move for a vehicle pick. The model loader keeps rendering the current stage while the selected asset loads, then swaps the displayed car once ready. The road or Studio does not disappear or show both cars.
 
 
 ### 15 Track Selection
