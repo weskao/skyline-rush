@@ -1,19 +1,42 @@
-/* Studio entry must read as a call to action, not a header chip: accent fill, breathing glow and the START sheen. */
-/* Id selector: the shared heading-button rule in GaragePanel.vue outranks a class and repaints it #1b3044. */
-#garage-screen #garage-studio-open { color: #fff; background: linear-gradient(115deg, #1f6f9a, #2f45a0 60%, #6a32a0); }
-#garage-screen .garage-entry { position: relative; overflow: hidden; isolation: isolate;
-  box-shadow: 0 0 0 1px rgb(108 232 255 / .35), 0 0 14px rgb(108 232 255 / .35);
-  animation: garage-entry-glow 2.4s ease-in-out infinite alternate; cursor: pointer; touch-action: manipulation; }
-#garage-screen .garage-entry::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .5) 50%, transparent 70%) 150% 0 / 300% 100%;
-  animation: garage-entry-sheen 3s var(--ease-out) .6s infinite; }
-@keyframes garage-entry-sheen { to { background-position: -50% 0; } }
-#garage-screen .garage-entry:focus-visible { outline: 3px solid #6ce8ff; outline-offset: 3px; }
-@media (hover: hover) and (pointer: fine) {
-  #garage-screen .garage-entry:hover { filter: brightness(1.15); }
+/* Keep Studio recognizable as the primary action without an idle pulse.
+   The reflected streak is decoration; it never moves the control or label. */
+#garage-screen #garage-studio-open {
+  color: #fff;
+  background: linear-gradient(118deg, #246d88, #2e487e 60%, #523a79);
 }
-@keyframes garage-entry-glow {
-  to { box-shadow: 0 0 0 1px rgb(108 232 255 / .8), 0 0 22px rgb(108 232 255 / .65); }
+#garage-screen .garage-entry {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: inset 0 1px #d3f4ff42, 0 0 12px #6ce8ff42;
+  cursor: pointer;
+  touch-action: manipulation;
 }
-/* The panel's reduced-motion reset matches elements only, not ::after. */
-@media (prefers-reduced-motion: reduce) { #garage-screen .garage-entry::after { animation: none; display: none; } }
+#garage-screen .garage-entry::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 32%, #d2f7ff44 50%, transparent 68%) 150% 0 / 300% 100%;
+  opacity: 0;
+}
+#garage-screen .garage-entry:focus-visible {
+  outline: 3px solid #6ce8ff;
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  #garage-screen .garage-entry:hover {
+    box-shadow: inset 0 1px #e5f9ff63, 0 0 13px #6ce8ff62;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  body:not(.vfx-comfort, [data-vfx-enabled="false"]) #garage-screen .garage-entry::after {
+    animation: garage-entry-sheen 760ms cubic-bezier(.2, .65, .24, 1) 120ms both;
+  }
+}
+@keyframes garage-entry-sheen {
+  0% { opacity: 0; background-position: 150% 0; }
+  24% { opacity: .9; }
+  100% { opacity: 0; background-position: -50% 0; }
+}

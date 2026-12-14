@@ -135,7 +135,7 @@ const isPreviewingPaint = (id: string): boolean =>
       <div class="garage-studio-brand"><img :src="brandLogo" alt="Skyline Rush" width="155" height="32" /><span>01 / SKYLINE STUDIO</span></div>
       <!-- Inspect mode is a state of the one Garage, not a second page: both buttons sit in the same spot. -->
       <button id="garage-studio-open" v-show="garageStudioView.page === 'home' && studioWorkspace !== 'full'" type="button" class="garage-entry garage-inspect-toggle"><MotorsportArtIcon name="inspect" fallback="⌕" /><span>{{ copy.open }}</span></button>
-      <PanelNavButton v-show="garageStudioView.page === 'studio'" id="garage-studio-back" kind="back" :label="copy.back"><template #text><span>{{ copy.back }}</span></template></PanelNavButton>
+      <PanelNavButton v-show="garageStudioView.page === 'studio'" id="garage-studio-back" kind="back" glyph="finish" :label="copy.back"><template #text><span>{{ copy.back }}</span></template></PanelNavButton>
       <span id="garage-studio-page-actions"></span>
       <CloseButton id="garage-close" label="Close garage" data-i18n-aria-label="garage.close"><CollectibleIcon name="close" /></CloseButton></header>
     <div id="garage-desktop-nav" v-show="navTarget === '#garage-desktop-nav'"></div>

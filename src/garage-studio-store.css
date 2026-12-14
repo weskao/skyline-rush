@@ -2,6 +2,9 @@
    checkout and collection as the embedded Garage storefront. */
 .demo-studio-summary { display: none; }
 #garage-screen.studio-redesign:has(.garage-layout[data-demo-store]) .garage-studio-heading { display: none; }
+#garage-screen.studio-redesign .garage-heading:has(.wave3-store-back) .garage-studio-brand img {
+  max-inline-size: 100%;
+}
 #garage-screen.studio-redesign .garage-layout[data-demo-store] .garage-catalog-scroll { padding: 0; }
 #garage-screen.studio-redesign .wave3-demo-entry:has(> .wave3-demo-store) { display: contents; }
 #garage-screen.studio-redesign .wave3-demo-store {
@@ -70,6 +73,10 @@
     align-items: start;
   }
   #garage-screen.studio-redesign .wave3-demo-store .demo-catalog { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Preserve the extra shelf column on the measured ultrawide layout tier. */
+  #garage-screen.studio-redesign[data-garage-layout="ultrawide"] .wave3-demo-store .demo-catalog {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 @media (orientation: portrait) and (width <= 1050px) {
   #garage-screen.studio-redesign .wave3-demo-store .demo-showroom:not([data-rim-store]) {
@@ -260,6 +267,26 @@
   }
 }
 
+/* A grid auto track can grow to the image's intrinsic size even when its
+   frame is short. Constrain the track and any painted glow to the art well. */
+#garage-screen.studio-redesign .wave3-demo-store .demo-catalog .garage-vfx-art,
+#garage-screen.studio-redesign .wave3-demo-store .demo-detail-art .garage-vfx-art,
+#garage-studio-overlay .demo-detail-art .garage-vfx-art {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  overflow: clip;
+}
+/* A separate inner lip follows keyboard focus, even on the equipped card.
+   The outer border and lower accent continue to mean selection. */
+@media (forced-colors: none) {
+  html:not([data-input="pointer"]) #garage-screen.studio-redesign .wave3-demo-store
+    .demo-item:has(.demo-item-preview:focus-visible) {
+    box-shadow: inset 0 2px #d6f5ffba, inset 0 0 16px #79cfff29;
+  }
+  html:not([data-input="pointer"]) #garage-screen.studio-redesign .wave3-demo-store
+    .demo-item:has(.demo-item-preview:focus-visible[aria-pressed="true"]) {
+    box-shadow: inset 0 2px #d6f5ffba, inset 0 -2px #57baee77, inset 0 0 16px #79cfff29;
+  }
+}
 /* Fine-pointer accents are local to the product art and inner lip. The card,
    its target and the selected outline never lift or shift on hover. */
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
