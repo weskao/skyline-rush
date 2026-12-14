@@ -540,7 +540,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       });
       // The touchscreen cliff-count cap is independent of the selected rock finish.
       classicCliffs.update(cliffs,trackId,classicRoute,distance,touch?'low':visual.quality,
-        curvedClassic&&!endlessActive,classicPosition,atlasScene.classicBackdropOffset,visual.quality);
+        curvedClassic&&!endlessActive,classicPosition,atlasScene.classicBackdropOffset,visual.quality,visualPreset==='track');
       updateBridgeTowers(towers,!framedClassic && showClassicTowers,distance,classicPosition,roadHeading);
       updateClassicRoadFurniture(pillars, poles, lamps, trackId, race.sections, distance, classicPosition, curvedClassic ? roadHeading : undefined, put, showClassicLamps, trackId==='aurora' && !showClassicTowers);
       if (city.visible) updateSkyline(city, buildings, windows, buildingData, put, distance, center, race.endless ? race.seed : undefined, authoredClassic, buildings, 160);

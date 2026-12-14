@@ -16,19 +16,60 @@ export function canyonFinishFloorDrop(id:string,preset:string,endless:boolean,qu
     ? 27*canyonShelfCoverage(s) : 0;
 }
 
+/** Off-road sculpting only; keep earlier shelves and the finish/runout transition intact. */
+export function canyonFinishCliffWeight(s:number):number {
+  const smooth=THREE.MathUtils.smoothstep;
+  return Number.isFinite(s) ? smooth(s,7920,8200)*(1-smooth(s,9660,9830)) : 0;
+}
+
+const retint=[new THREE.Color('#86604f'),new THREE.Color('#655247')] as const;
+const shelfNoise=(s:number)=>Math.sin(s*.072)*.21+Math.cos(s*.132)*.15;
+function wallEdge(s:number, column:number, lane:number, y:number, detail:number, noise:number){
+  if(column<4||!detail)return [lane,y] as const;
+  const width=column===4 ? 43.5+1.9*Math.sin(s*.046)+noise*2.3 : lane;
+  const floor=column===4 ? -27.3+1.2*Math.sin(s*.032)+noise*.53 : -32.62+noise*.45;
+  return [THREE.MathUtils.lerp(lane,width,detail),THREE.MathUtils.lerp(y,floor,detail)] as const;
+}
+
+/** Draw-only local contact under the already-rendered outboard rock groups. */
+export function canyonFinishCliffSeatDelta(s:number,lane:number,lowestVertex:number):number {
+  const detail=canyonFinishCliffWeight(s);
+  if(!detail||lane<31||!Number.isFinite(lowestVertex))return 0;
+  const noise=shelfNoise(s),reach=canyonShelfCoverage(s);
+  let previousLane=0, previousY=0;
+  for(let column=3;column<SIDE.length;column++){
+    const [x,y]=SIDE[column]!, outer=(column-3)**2, [xAnchor,yAnchor]=wallEdge(s,column,
+      x+noise*column+reach*outer*(14.5+noise*2.4),y+noise*column*.26-reach*outer*(5.3+noise*1.45),
+      detail,noise);
+    if(column>3&&lane>=previousLane&&lane<=xAnchor){
+      const support=THREE.MathUtils.lerp(previousY,yAnchor,(lane-previousLane)/(xAnchor-previousLane));
+      return Math.min(0,support-lowestVertex-.84)*detail;
+    }
+    previousLane=xAnchor;previousY=yAnchor;
+  }
+  return 0;
+}
+
 export function createCanyonFinishShelfGeometry(route:ClassicRoad, elevation:(s:number)=>number,extended=true){
   const p:number[]=[], rgb:number[]=[], faces:number[]=[], tint=new THREE.Color();
   const count=Math.ceil((CANYON_SHELF_TO-CANYON_SHELF_FROM)/15), n=SIDE.length;
   for(let row=0;row<=count;row++){
     const s=CANYON_SHELF_FROM+(CANYON_SHELF_TO-CANYON_SHELF_FROM)*row/count;
-    const noise=Math.sin(s*.072)*.21+Math.cos(s*.132)*.15;
+    const noise=shelfNoise(s);
     const echo=Math.cos(s*.153)*.06;
     const reach=extended?canyonShelfCoverage(s):0;
+    const detail=extended?canyonFinishCliffWeight(s):0;
     for(const [column,[lane,drop,color]] of SIDE.entries()){
       const outside=Math.max(0,column-3);
-      const [x,z]=route.point(s,lane+noise*column+reach*outside*outside*(14.5+noise*2.4));
-      p.push(x,elevation(s)+drop+noise*column*.26-reach*outside*outside*(5.3+noise*1.45),z);
-      tint.setHex(color).multiplyScalar(.94+echo+(column>1 ? noise*.22 : 0));
+      const oldLane=lane+noise*column+reach*outside*outside*(14.5+noise*2.4);
+      const oldY=elevation(s)+drop+noise*column*.26-reach*outside*outside*(5.3+noise*1.45);
+      const moved=detail>0&&column>3;
+      const [xAnchor,yAnchor]=moved?wallEdge(s,column,oldLane,oldY-elevation(s),detail,noise):[oldLane,oldY];
+      const [x,z]=route.point(s,xAnchor);
+      p.push(x,moved?elevation(s)+yAnchor:yAnchor,z);
+      tint.setHex(color);
+      if(moved)tint.lerp(retint[column-4]!,detail*(.8+.17*Math.sin(s*.132+column)));
+      tint.multiplyScalar(.94+echo+(column>1 ? noise*.22 : 0));
       rgb.push(tint.r,tint.g,tint.b);
       if(row>0&&column>0){
         const i=row*n+column;
