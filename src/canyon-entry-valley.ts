@@ -1,7 +1,7 @@
 import { BufferGeometry, Float32BufferAttribute, MathUtils, ShapeUtils, Vector2 } from 'three';
 import { classicRoadRoute } from './classic-road-routes.ts';
 
-const HALF_PLANE=3800;
+type FloorProfile = {from:number;to:number;step:number;settle:number;leave:number; bands:readonly number[];heights:readonly number[]};
 const profile=[
   {from:490,to:900,step:10,settle:620,leave:780,
     bands:[13.2,16,23,36,47,56,65], heights:[0,0,-8,-20,-18,-9,0]},
@@ -14,23 +14,39 @@ export const CANYON_ENTRY_ANCHOR={x,y:route.elevation!(675),z};
 
 /** One stitched original-floor draw: the near trough and a visible low far bank. */
 export function createCanyonEntryValley(){
-  const pts=[new Vector2(-HALF_PLANE,-HALF_PLANE),new Vector2(HALF_PLANE,-HALF_PLANE),
-    new Vector2(HALF_PLANE,HALF_PLANE),new Vector2(-HALF_PLANE,HALF_PLANE)];
+  return canyonFloor(profile,CANYON_ENTRY_ANCHOR,3800,false);
+}
+
+const [lx,lz]=route.point(1720);
+export const CANYON_LEDGE_ANCHOR={x:lx,y:route.elevation!(1720),z:lz};
+const ledge:readonly FloorProfile[]=[{from:1810,to:2200,step:19.5,settle:1870,leave:2140,
+  bands:[0,3,7,11,18,34,57],heights:[0,1.5,8,21,25,17,0]}];
+export function createCanyonSecondLedge(){
+  return canyonFloor(ledge,CANYON_LEDGE_ANCHOR,4220,true);
+}
+
+function canyonFloor(sections:readonly FloorProfile[],anchor:{x:number;z:number},half:number,oblique:boolean){
+  const pts=[new Vector2(-half,-half),new Vector2(half,-half),
+    new Vector2(half,half),new Vector2(-half,half)];
   const h=[0,0,0,0], ix:number[]=[], holes:Vector2[][]=[], boundary:number[]=[];
   const face=(a:number,b:number,c:number)=>{
     const p=pts[a]!,q=pts[b]!,r=pts[c]!;
     if((q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x)>0)ix.push(a,b,c);else ix.push(a,c,b);
   };
-  for(const {from,to,step,settle,leave,bands,heights} of profile){
+  for(const {from,to,step,settle,leave,bands,heights} of sections){
     const width=bands.length, rows=(to-from)/step+1, offset=pts.length;
     const at=(r:number,k:number)=>offset+r*width+k;
     for(let i=0;i<rows;i++){
       const s=from+i*step;
       const blend=MathUtils.smoothstep(s,from,settle)*(1-MathUtils.smoothstep(s,leave,to));
-      const layered=from===825?1+.07*Math.cos(s*.029)+.045*Math.sin(s*.057):1;
+      const t=(s-from)/(to-from);
+      const shift=oblique?141+8*Math.cos(5*t)+29*t:0;
+      // One notch separates the two unequal shoulders of the second, oblique ledge.
+      const layered=oblique?(1+.065*Math.sin(t*8.3))*(1-.35*Math.exp(-(((t-.56)/.116)**2))):
+        from===825?1+.07*Math.cos(s*.029)+.045*Math.sin(s*.057):1;
       for(let k=0;k<width;k++){
-        const [u,v]=route.point(s,bands[k]!);
-        pts.push(new Vector2(u-x,z-v));h.push(heights[k]!*blend*layered);
+        const [u,v]=route.point(s,bands[k]!+shift);
+        pts.push(new Vector2(u-anchor.x,anchor.z-v));h.push(heights[k]!*blend*layered);
       }
     }
     const seam:number[]=[];

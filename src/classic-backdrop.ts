@@ -1,6 +1,6 @@
 import { coastalShelteredSky, coastalSeawallCrest } from './coastal-skyline.ts';
 export { coastalShelteredSky } from './coastal-skyline.ts';
-import { CANYON_ENTRY_ANCHOR, createCanyonEntryValley } from './canyon-entry-valley.ts';
+import { CANYON_ENTRY_ANCHOR, CANYON_LEDGE_ANCHOR, createCanyonEntryValley, createCanyonSecondLedge } from './canyon-entry-valley.ts';
 import { canyonFinishFloorDrop } from './canyon-finish-shelf.ts';
 import { alpineDeepValleyFloorDrop } from './alpine-descent-valley.ts';
 import { auroraLakeSnowmassStrength, createAuroraFarRidge } from './aurora-far-ridge.ts';
@@ -201,11 +201,11 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
   sun.position.set(-355, 88, -1600);
   scene.add(sun);
   const auroraIce = makeAuroraIce(), canyonFloorOrigin={value:new THREE.Vector3()};
-  const canyonEntryValley={value:new THREE.Vector2()};
+  const canyonEntryValley={value:new THREE.Vector2()}, canyonSecondBank={value:0};
   const flatSeaGeometry=new THREE.PlaneGeometry(7000,7000);
-  let entryValleyGeometry:THREE.BufferGeometry|undefined;
+  let entryValleyGeometry:THREE.BufferGeometry|undefined, ledgeValleyGeometry:THREE.BufferGeometry|undefined;
   const sea = new THREE.Mesh<THREE.BufferGeometry,THREE.ShaderMaterial>(flatSeaGeometry, new THREE.ShaderMaterial({
-    uniforms: { ...auroraIce, auroraCurtains, canyonFloorOrigin, canyonEntryValley, time: { value: 0 }, ground: { value: new THREE.Color('#0a233b') }, fogColor: { value: new THREE.Color('#94758a') }, water: { value: 1 }, canyonRavine: { value: new THREE.Vector4(0, 0, 0, 0) } },
+    uniforms: { ...auroraIce, auroraCurtains, canyonFloorOrigin, canyonEntryValley, canyonSecondBank, time: { value: 0 }, ground: { value: new THREE.Color('#0a233b') }, fogColor: { value: new THREE.Color('#94758a') }, water: { value: 1 }, canyonRavine: { value: new THREE.Vector4(0, 0, 0, 0) } },
     vertexShader: `varying vec3 p; varying float entryRelief; uniform vec2 canyonEntryValley;
       void main(){
         vec3 v=position;
@@ -219,7 +219,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
         p=(modelMatrix*vec4(v,1.)).xyz;
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
-    fragmentShader: `varying vec3 p; varying float entryRelief; uniform float time,water; uniform vec3 ground,fogColor; uniform vec4 canyonRavine;
+    fragmentShader: `varying vec3 p; varying float entryRelief; uniform float time,water,canyonSecondBank; uniform vec3 ground,fogColor; uniform vec4 canyonRavine;
       ${AURORA_ICE_UNIFORMS}
       ${AURORA_CURTAIN_GLSL}
       ${CANYON_FLOOR_UNIFORMS}
@@ -245,7 +245,13 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
           float wall=1.-smoothstep(.32,.90,abs(n.y));
           float strata=smoothstep(.13,.84,.5+.5*sin(entryRelief*1.4+(p.x+canyonFloorOrigin.x)*.018));
           vec3 coolRock=col*mix(vec3(.68,.69,.76),vec3(.89,.87,.88),strata);
-            vec3 bank=mix(vec3(.275,.156,.092),vec3(.55,.37,.23),strata);
+          vec3 bank=mix(vec3(.275,.156,.092),vec3(.55,.37,.23),strata);
+          if(canyonSecondBank>.5 && entryRelief>0.){
+            vec2 stone=p.xz+canyonFloorOrigin.xy;
+            float grain=.48*sin(dot(stone,vec2(.110,.069)))+.31*sin(dot(stone,vec2(.034,-.085)));
+            float weatheredBedding=smoothstep(.07,.87,.5+.5*sin(entryRelief*.65+grain));
+            bank = mix(vec3(.31,.194,.13),vec3(.50,.33,.216),.15+.68*weatheredBedding);
+          }
           col=mix(col,entryRelief>0.?mix(bank,col,.25):coolRock,smoothstep(.2,3.,abs(entryRelief))*mix(.57,.89,wall));
         }
         if (auroraTailSnow>0. && auroraCurtains>0.) {
@@ -385,11 +391,15 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
       -canyonFinishFloorDrop(id,preset,endless,quality,distance);
     const entryWeight = floorStrength && Number.isFinite(origin?.y) && distance >= 0 && distance < 1420
       ? 1-THREE.MathUtils.smoothstep(distance,1320,1420) : 0;
-    if(entryWeight>0){
-      sea.geometry=entryValleyGeometry??=createCanyonEntryValley();
-      sea.position.x=CANYON_ENTRY_ANCHOR.x-origin!.x;
-      sea.position.z=CANYON_ENTRY_ANCHOR.z-origin!.z;
-      canyonEntryValley.value.set(CANYON_ENTRY_ANCHOR.y-origin!.y!,entryWeight);
+    const ledgeWeight = floorStrength && Number.isFinite(origin?.y) && distance > 1420 && distance < 2650
+      ? THREE.MathUtils.smoothstep(distance,1420,1530)*(1-THREE.MathUtils.smoothstep(distance,2480,2650)) : 0;
+    canyonSecondBank.value = ledgeWeight>0 ? 1 : 0;
+    if(entryWeight>0||ledgeWeight>0){
+      const anchor=entryWeight>0?CANYON_ENTRY_ANCHOR:CANYON_LEDGE_ANCHOR;
+      sea.geometry=entryWeight>0?(entryValleyGeometry??=createCanyonEntryValley()):(ledgeValleyGeometry??=createCanyonSecondLedge());
+      sea.position.x=anchor.x-origin!.x;
+      sea.position.z=anchor.z-origin!.z;
+      canyonEntryValley.value.set(anchor.y-origin!.y!,entryWeight||ledgeWeight);
     }else if(sea.geometry!==flatSeaGeometry){
       sea.geometry=flatSeaGeometry;
       sea.position.x=sea.position.z=0;
@@ -425,7 +435,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
   }
   function disposeInactiveMountainGeometry() {
     // scene.traverse will dispose the geometry still mounted in the active scene.
-    for(const floor of [flatSeaGeometry,entryValleyGeometry])if(floor&&floor!==sea.geometry)floor.dispose();
+    for(const floor of [flatSeaGeometry,entryValleyGeometry,ledgeValleyGeometry])if(floor&&floor!==sea.geometry)floor.dispose();
     for(const candidate of [originalMountainGeometry,auroraMountainGeometry,canyonMountainGeometry]){
       if(candidate&&candidate!==mountains.geometry)candidate.dispose();
     }

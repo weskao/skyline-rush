@@ -5,7 +5,6 @@ import { classicRoadRoute } from '../src/classic-road-routes.ts';
 import { putInstance } from '../src/geometry.ts';
 import { createClassicBackdrop } from '../src/classic-backdrop.ts';
 const route=classicRoadRoute('canyon');
-const [anchorX,anchorZ]=route.point(675);
 const anchorY=route.elevation(675);
 const show=(b,{id='canyon',quality='high',endless=false,preset='track',distance=675,y=anchorY}={})=>{
  const [x,z]=route.point(distance);
@@ -34,7 +33,7 @@ test('the pilot reuses one existing floor draw, provides a real connected right 
  assert.ok(Math.abs(cast(b.sea,670,65,start)+6)<1e-4);
  assert.ok(Math.abs(cast(b.sea,675,65.5,start)+6)<1e-4);
  show(b,{quality:'low'});assert.strictEqual(b.sea.geometry,original);assert.equal(b.sea.position.x,0);assert.equal(b.sea.position.z,0);
- show(b,{distance:1720});assert.strictEqual(b.sea.geometry,original);
+ show(b,{distance:2750});assert.strictEqual(b.sea.geometry,original);
  show(b,{endless:true});assert.strictEqual(b.sea.geometry,original);
  show(b,{id:'alpine'});assert.strictEqual(b.sea.geometry,original);
  show(b,{distance:620,quality:'medium'});assert.strictEqual(b.sea.geometry,geometry);
@@ -54,5 +53,25 @@ test('the far bank supplies a visible elevated crest while preserving the outsid
  assert.ok(Math.abs(cast(b.sea,960,222,start)+6)<.04);
  for(let s=830;s<=1160;s+=15)for(let lane=120;lane<=226;lane+=4)assert.ok(Number.isFinite(cast(b.sea,s,lane,start)));
  show(b,{distance:1250,y:20});assert.notStrictEqual(b.sea.geometry,original,'bank must not pop off near the live viewport');
- for(const distance of [1720,3668,9450,10180]){show(b,{distance,y:20});assert.strictEqual(b.sea.geometry,original);}
+ for(const distance of [2750,3668,9450,10180]){show(b,{distance,y:20});assert.strictEqual(b.sea.geometry,original);}
+});
+
+
+test('second ledge is a small notched rock bank with stable shader ownership',()=>{
+ const scene=new Scene(),b=createClassicBackdrop(scene,new BoxGeometry(),putInstance);
+ const firstGeom=(show(b),b.sea.geometry);
+ const mode=b.sea.material.uniforms.canyonSecondBank;
+ assert.equal(mode.value,0);
+ const origin=show(b,{distance:1720,y:route.elevation(1720)});
+ assert.equal(mode.value,1);
+ assert.ok(b.sea.geometry.index.count/3<340);
+ const face=s=>{const t=(s-1810)/390;return 141+8*Math.cos(5*t)+29*t;};
+ const first=cast(b.sea,1910,face(1910)+18,origin), notch=cast(b.sea,2020,face(2020)+18,origin), last=cast(b.sea,2110,face(2110)+18,origin);
+ assert.ok(first>14&&last>12&&Math.max(first,last)-notch>4);
+ assert.ok(Math.abs(cast(b.sea,1910,face(1910)-2,origin)+6)<1e-5);
+ assert.ok(Math.abs(cast(b.sea,1910,face(1910)+58,origin)+6)<1e-5);
+ assert.match(b.sea.material.fragmentShader,/weatheredBedding/);
+ show(b,{distance:1720,quality:'low'});assert.equal(mode.value,0);assert.equal(b.sea.geometry.index.count,6);
+ show(b,{distance:9450});assert.equal(mode.value,0);assert.equal(b.sea.geometry.index.count,6);
+ show(b);assert.equal(mode.value,0);assert.equal(b.sea.geometry,firstGeom);
 });
