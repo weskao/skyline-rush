@@ -372,7 +372,7 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
     inline-size: 44px;
     padding-inline: 0;
   }
-  #garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-door-toggle > span { display: none; }
+  #garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-door-toggle .garage-door-label { display: none; }
 }
 
 /* The reading workspaces do not reserve empty space for the 3D stage. */

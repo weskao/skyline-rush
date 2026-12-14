@@ -22,3 +22,34 @@ test('Trial Shop hover adds local light without moving the target or opening an 
   await expect(art).toHaveCSS('transition-duration', '0s');
   await expect(art).toHaveCSS('transform', 'none');
 });
+
+test('hover and click highlight the card without a second box, and keyboard focus stays visible', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await gotoHome(page);
+  await openGarage(page);
+  await openGarageSection(page, 'store');
+  const card = page.locator('[data-demo-offer="thruster-plasma"]');
+  const offer = card.locator('.demo-item-preview');
+  const idleEdge = await card.evaluate(el => getComputedStyle(el).borderColor);
+  await offer.hover();
+  await expect(card).not.toHaveCSS('border-color', idleEdge);
+  await expect(offer).toHaveCSS('box-shadow', 'none');
+  await expect(offer).toHaveCSS('outline-style', 'none');
+  await page.mouse.down();
+  await expect(offer).toHaveCSS('outline-style', 'none');
+  await expect(offer).toHaveCSS('box-shadow', 'none');
+  await page.mouse.up();
+  await expect(offer).toHaveAttribute('aria-pressed', 'true');
+  await expect(offer).toHaveCSS('animation-name', 'none');
+  await expect(offer).toHaveCSS('outline-style', 'none');
+  await expect(offer).toHaveCSS('box-shadow', 'none');
+  await page.mouse.move(1, 1);
+  const selectedEdge = await card.evaluate(el => getComputedStyle(el).borderColor);
+  await offer.hover();
+  await expect(card).not.toHaveCSS('border-color', selectedEdge);
+  await page.keyboard.press('Tab');
+  await offer.focus();
+  await expect(offer).toBeFocused();
+  await expect(offer).toHaveCSS('outline-style', 'none');
+  await expect(card).toHaveCSS('outline-style', 'dashed');
+});
