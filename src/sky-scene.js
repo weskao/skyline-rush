@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { installSkyGapRailPaint } from './sky-gap-rail-paint.ts';
 import { roadRibbon, ROAD_UV_METRES, ROAD_UV_PERIOD } from './geometry.ts';
 import { skyFrame, skyPoint, skyGapAt, skyTowerOrigin, SKY_JUMPS, SKY_LENGTH, SKY_SPIRAL } from './sky-track.ts';
 
@@ -14,6 +15,15 @@ const rowDistance = (distance, endless) => endless ? distance : boundaries.get(d
 const rowFrame = (s, endless) => skyFrame(s, endless || s > SKY_LENGTH);
 // Mark the last two launch rows and the first two landing rows, entirely inside solid decks.
 const markedGapDecks = SKY_JUMPS.flatMap(({gapFrom, gapTo}) => [[gapFrom-20, gapFrom], [gapTo, gapTo+20]]);
+// Index the bounded stream's authored solid rows; special 5625 m lip is a short cell.
+const gapRailRows = markedGapDecks.map(([from,to]) => {
+  const rows = [];
+  for (let base=Math.floor(from/STEP)*STEP; base<to; base+=STEP) {
+    const s=rowDistance(base,false), end=rowDistance(base+STEP,false);
+    if(s>=from && end<=to && end>s && !skyGapAt((s+end)/2,false)) rows.push(base/STEP);
+  }
+  return [rows[0],rows[rows.length-1]+1];
+});
 const arrowHalfWidth=1.55, arrowHalfRun=1.1;
 const arrowYaw=Math.atan2(arrowHalfWidth,arrowHalfRun), arrowDepth=2*Math.hypot(arrowHalfWidth,arrowHalfRun);
 const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
@@ -37,6 +47,7 @@ export function createSkyScene(scene) {
   const magenta = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.16, 1.25) });
   const stripes = new THREE.MeshBasicMaterial({ color: '#9ac4dc' });
   const concrete = new THREE.MeshStandardMaterial({ color: '#394363', metalness: 0.5, roughness: 0.55 });
+  const updateGapRailPaint = installSkyGapRailPaint(concrete, gapRailRows);
   const borders = new THREE.InstancedMesh(boxGeometry, cyan, ROWS * 2);
   const laneLines = new THREE.InstancedMesh(boxGeometry, stripes, ROWS * 3);
   const rails = new THREE.InstancedMesh(boxGeometry, concrete, ROWS * 2);
@@ -232,6 +243,7 @@ export function createSkyScene(scene) {
       for (const mesh of roadInstances) mesh.position.copy(road.position);
       const gapPaint = quality !== 'low' && !endless;
       if (start !== lastRoadStart || endless !== lastEndless || gapPaint !== lastGapPaint) {
+        updateGapRailPaint(start/STEP, gapPaint);
         // v restarts by whole repeats only, so it stays small for float32 on endless and the texture never jumps.
         const uvBase = Math.floor(start / ROAD_UV_PERIOD) * ROAD_UV_PERIOD;
         for (let i = 0; i <= ROWS; i++) {
