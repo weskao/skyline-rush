@@ -5,7 +5,7 @@
   "frontSlope": 0.28,
   "rearZ": 0.62,
   "rearSlope": 0.5,
-  "pivot": [1.095, 0.62, -0.76],
+  "pivot": [1.095, 0.62, -0.727],
   "release": [0, 0],
   "euler": [0, 1.15, 0],
   "style": "conventional front hinge",
@@ -17,16 +17,13 @@
   "hinges": ["Cyan GT left door hinge", "Cyan GT right door hinge"],
   "hardware": {
     "hingeY": [0.47, 0.70],
-    "knuckleR": 0.016,
+    "knuckleR": 0.012,
     "knuckleH": 0.029,
-    "thickness": 0.05,
+    "thickness": 0.24,
     "beltY": 0.75,
     "latchY": 0.56,
     "seal": 0.006,
     "pillarGap": 0.012,
     "pillarDepth": 0.14
-  },
-  "links": [
-    { "node": "door_check_strap", "body": [1.02, 0.585, -0.788], "door": [1.041, 0.585, -0.602] }
-  ]
+  }
 }

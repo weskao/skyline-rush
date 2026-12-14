@@ -284,20 +284,31 @@ def build(low=False):
         objects[0].name=(parent.name if parent else "static")+"_"+material.name
 
     def skin_x(y, z):
-        point, *_ = tree.ray_cast(Vector((1.6, -z, y)), Vector((-1, 0, 0)))
-        if point is None:
-            raise ValueError(f"No Cyan GT body skin at y={y:.3f}, z={z:.3f}")
-        return point.x
+        widths = []
+        for dy in (-.009, 0, .006):
+            for dz in (-.006, 0, .006):
+                point, *_ = tree.ray_cast(Vector((1.6, -z - dz, y + dy)), Vector((-1, 0, 0)))
+                if point is None:
+                    raise ValueError(f"No Cyan GT body skin at y={y + dy:.3f}, z={z + dz:.3f}")
+                widths.append(point.x)
+        return min(widths)
 
     px, _, pz = DOOR["pivot"]
     hardware = DOOR["hardware"]
     for y in hardware["hingeY"]:
         assert skin_x(y, pz) > px + hardware["knuckleR"], f"Hinge exposed at y={y}"
-    build_conventional_door(
-        collection, DOOR, skin_x, dark,
-        lambda name, _, verts, faces, material, parent=None: mesh(name, verts, faces, material, parent),
-        lambda name, _, pos: pivot(name, pos),
-    )
+    def door_part(name, _, verts, faces, material, parent=None):
+        if name.startswith("door_hinge_leaf_"):
+            fitted = []
+            for x, y, z in verts:
+                tucked_z = z - .30 * max(0, z - rear_z(y) + .10)
+                if tucked_z != z:
+                    x += math.copysign(1, x) * (skin_x(y, tucked_z) - skin_x(y, z))
+                fitted.append((x, y, tucked_z))
+            verts = fitted
+        return mesh(name, verts, faces, material, parent)
+
+    build_conventional_door(collection, DOOR, skin_x, dark, door_part, lambda name, _, pos: pivot(name, pos))
 
     bpy.ops.object.select_all(action="DESELECT")
     suffix="-low" if low else ""

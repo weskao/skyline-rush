@@ -1,3 +1,10 @@
+# Cyan Widebody GT hidden hinge hardware (2026-12-15)
+
+- [x] RED on shipped High and Low assets for hardware crossing the paint. GREEN on rebuilt assets for both sides at 41 travel positions, including closed and fully open. The closer pin, narrower jamb and tapered rear return stay behind the paint. The straight check strap crossed the fender and was removed.
+- [x] Both LODs pass `check-glb` before and after rebuilding. The closed car retains 55 visible draws and the same visible triangle counts. The shared hardware contract exits zero with the existing Roadster2 and Riftfin cases marked TODO.
+- [x] Reviewed whole-car, front three-quarter, side, top and hinge-detail WebGL frames at 1440×900, 390×844 and 844×390. No hinge poke-through seen. The Cyan Garage-to-race browser regression passed. Captures are in `.artifacts/cyan-doors/hidden-captures/`.
+- [ ] Run the exact-commit remote quality gate after an approved push.
+
 # Cyan Widebody GT front-hinged doors (2026-12-14)
 
 - [x] RED on both old GLBs: the upper front edge ran 6 mm under the fixed skin at 5% travel, and the hardware contract failed on missing hinges. GREEN on both rebuilt GLBs, including the Riftfin branch's denser sweep with Cyan enabled. A 3 cm scratch pivot shift makes both hardware checks fail again.

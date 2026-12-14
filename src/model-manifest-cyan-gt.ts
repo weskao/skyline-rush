@@ -7,10 +7,10 @@ export const CYAN_GT_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/cars/cyan-widebody-gt/cyan-widebody-gt.blend',
     script: 'assets-src/cars/cyan-widebody-gt/build.py',
-    masterSha256: '18f4670b01ba8378af20a2c1716884e31c37265b49c2b7ae360b63f7347a2bde',
-    scriptSha256: '2c2674d2bd0377094dc203fd0c685ef96742c539b1e17a8b6207165bed4a4c17',
+    masterSha256: '2b31fbcaac00bc85b377f4fd2c06e0b84a1160c1e18a2c18fd78a0be0dd9a45b',
+    scriptSha256: 'cca1d0163524db2331f70ff9cc73b1da2ccf84098c92afbb446d7f4182e63a88',
   },
-  glb: { sha256: '3f595ddc4394ae58ad7d362fe49aa4d6b1cc24de7990aff4dba1b76b3cece2a7', bytes: 287684 },
+  glb: { sha256: '068bf61cf27e3aa9a78509b253e2ff7d809d3bc702e07c467dfa4d5cb81f3aa6', bytes: 284896 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3', exporter: '5.2.41', gltfTransform: '4.5.1',
