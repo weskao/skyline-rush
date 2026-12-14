@@ -27,6 +27,15 @@ export function addSkyfallCableBridge(group: THREE.Group, edgeId: string,
   const box = new THREE.BoxGeometry(1, 1, 1);
   const corners = box.getAttribute('position'), indices = box.index!;
   const position: number[] = [], colors: number[] = [], triangles: number[] = [], pieces: SkyfallKitPiece[] = [];
+  let bakeMesh = true;
+  const makeMesh = () => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geometry.setIndex(triangles);
+    geometry.computeVertexNormals();
+    return new THREE.Mesh(geometry, material);
+  };
   const unitY = new THREE.Vector3(0, 1, 0), corner = new THREE.Vector3();
   const beam = new THREE.Object3D();
   const steel = new THREE.Color(0x687d88), cable = new THREE.Color(0x354a54);
@@ -37,6 +46,7 @@ export function addSkyfallCableBridge(group: THREE.Group, edgeId: string,
     beam.quaternion.setFromUnitVectors(unitY, b.clone().sub(a).normalize());
     beam.updateMatrix();
     pieces.push({ node, matrix: beam.matrix.clone() }); // the Medium/High kit draws its node here (skyfall-kit.ts)
+    if (!bakeMesh) return;
     const start = position.length / 3;
     for (let i = 0; i < corners.count; i++) {
       corner.fromBufferAttribute(corners, i).applyMatrix4(beam.matrix);
@@ -65,11 +75,10 @@ export function addSkyfallCableBridge(group: THREE.Group, edgeId: string,
   }
 
   if (withKit) {
-    const fittings = new THREE.BufferGeometry();
-    fittings.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-    fittings.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    fittings.setIndex(triangles); fittings.computeVertexNormals();
-    group.add(new THREE.Mesh(fittings, material));
+    group.add(makeMesh());
+    // A world with a ready kit only needs transforms for the hidden structural
+    // proxy. A world without it bakes the full procedural fallback below.
+    bakeMesh = false;
   }
   pieces.length = 0;
   for (const side of [-SIDE, SIDE]) {
@@ -94,12 +103,7 @@ export function addSkyfallCableBridge(group: THREE.Group, edgeId: string,
     add(at(s, -SIDE, -1.49), at(s, SIDE, -1.49), 1.44, 1.07, steel);
   }
   box.dispose();
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geometry.setIndex(triangles);
-  geometry.computeVertexNormals();
-  const kit = new THREE.Mesh(geometry, material);
+  const kit = withKit ? new THREE.Object3D() : makeMesh();
   kit.name = 'Skyfall cable-stayed deck structure';
   kit.userData.kitPieces = pieces;
   group.add(kit);
