@@ -34,6 +34,18 @@ test('only the already collected CAN near the finite Sky Spiral chase camera use
   }
 });
 
+test('Neon adds a near-view cap only for the collected CELL on a finite route', () => {
+  const regularCell = absorbingTrackScale('canyon', 'cell');
+  assert.ok(regularCell > .85);
+  assert.ok(Math.abs(absorbingTrackScale('neon', 'cell') - .055) < 1e-7);
+  assert.equal(absorbingTrackScale('neon', 'cell', { endless: true }), regularCell);
+  assert.equal(absorbingTrackScale('neon', 'cell', { ahead: 12 }), regularCell);
+  assert.equal(absorbingTrackScale('neon', 'cell', { cross: 2.8 }), regularCell);
+  for (const tier of ['can', 'tank', 'overcharge']) {
+    assert.equal(absorbingTrackScale('neon', tier), absorbingTrackScale('canyon', tier));
+  }
+});
+
 test('existing collection caps still clear Cosmic, Tokyo, and tank presentation', () => {
   assert.equal(absorbingPickupScale(.82, 'cell', false, true, 4, 0, 0), .055);
   assert.equal(absorbingPickupScale(.82, 'tank', true, false, 4, 0, 0), .115);

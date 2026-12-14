@@ -38,7 +38,7 @@ export function useTokyoAirbornePickupCap(trackId:string,endless:boolean,inShort
   return trackId==='tokyo'&&!endless&&inShortcut&&eventAltitude>.2;
 }
 
-/** Apply an absorbing-model cap only to the already collected Sky Spiral CAN. */
-export function useSpiralCanAbsorptionCap(trackId:string,endless:boolean,tier:string):boolean {
-  return trackId==='spiral'&&!endless&&tier==='can';
+/** Keep only the affected collected models out of the finite chase view. */
+export function useTrackPickupAbsorptionCap(trackId:string,endless:boolean,tier:string):boolean {
+  return !endless && ((trackId==='spiral'&&tier==='can') || (trackId==='neon'&&tier==='cell'));
 }
