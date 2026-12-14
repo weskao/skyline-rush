@@ -28,7 +28,7 @@ const roadUvOffset = new Map<string, number>();
 type Quality = 'low' | 'medium' | 'high';
 type Chunk = {
   group: THREE.Group;
-  update(timeSeconds:number, reducedMotion?:boolean, atmosphereEnabled?:boolean): void;
+  update(timeSeconds:number, reducedMotion?:boolean, atmosphereEnabled?:boolean, renderTier?:Quality): void;
   dispose(): void;
 };
 const LAVA_VERTEX = `
@@ -199,6 +199,7 @@ export function createVolcanicCrownChunk(
   let riverMaterial: THREE.ShaderMaterial | undefined;
   let setRoadGleam: ((active:boolean)=>void) | undefined;
   let setGalleryStone: ((active:boolean)=>void) | undefined;
+  let setGalleryRibFeet: ((detailed:boolean)=>void) | undefined;
   if(edge.mode!=='flight'){
     const route=VOLCANIC_CROWN_COURSE_GRAPH.groundRoute;
     const index=route.indexOf(edgeId), length=volcanicEdgeLength(edgeId);
@@ -221,7 +222,7 @@ export function createVolcanicCrownChunk(
       const base = shoulder(edgeId, from, to, rows, side, edge.width);
       const slope = descentKerbs && side < 0
         ? dressVolcanicDescentWall(base, edgeId, from, to, edge.width / 2) : base;
-      const dressed = gallery ? dressVolcanicGallery(slope, edgeId, from, to, side, edge.width / 2)
+      const dressed = gallery ? dressVolcanicGallery(slope, edgeId, from, to, side, edge.width / 2, quality !== 'low')
         : hasVolcanicBasaltRim(edgeId,side) ? dressVolcanicBasaltRim(slope, edgeId, from, to, side, edge.width / 2)
         : lavaBanks && side > 0 ? dressVolcanicLavaBanks(slope, edgeId, from, to, edge.width / 2)
         : descentKerbs ? dressVolcanicDescentKerbs(slope, edgeId, from, to, side, edge.width / 2) : slope;
@@ -234,6 +235,7 @@ export function createVolcanicCrownChunk(
       }
       const terrain = new THREE.Mesh(dressed, shoulderMaterial);
       terrain.name=side===1?'right-terrain':'left-terrain';group.add(terrain);
+      if(gallery&&side===1)setGalleryRibFeet=dressed.userData.setVolcanicRibFootTier;
     }
     riverMaterial = new THREE.ShaderMaterial({
       defines:{ATLAS_MOLTEN_RIVER:''},
@@ -322,8 +324,9 @@ export function createVolcanicCrownChunk(
     sparks.geometry.boundingSphere!.radius+=25; // conservatively cull the entire rise and outward drift
   }
   const warnings=group.children.filter(c=>c.name.endsWith('-warning'));
-  function update(timeSeconds:number,reduce=reducedMotion,atmosphereEnabled=true):void {
+  function update(timeSeconds:number,reduce=reducedMotion,atmosphereEnabled=true,renderTier=quality):void {
     if(disposed)return;
+    setGalleryRibFeet?.(renderTier!=='low');
     const time=Number.isFinite(timeSeconds)?timeSeconds:0;
     lavaClock.value=reduce?0:time;
     const showAtmosphere = !reduce && atmosphereEnabled;

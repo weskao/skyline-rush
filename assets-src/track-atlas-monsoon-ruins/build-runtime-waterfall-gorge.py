@@ -8,9 +8,11 @@ from mathutils import Matrix
 
 here=Path(__file__).resolve().parent
 code="""
+import assert from 'node:assert/strict';
 import {Matrix4} from 'three';
 import {createMonsoonRuinsChunk} from './src/courses/monsoon-ruins-scene.ts';
 import {dressMonsoonGorge} from './src/courses/monsoon-gorge.ts';
+import {setMonsoonDrainQuality} from './src/courses/monsoon-terrain-mesh.ts';
 const chunk=createMonsoonRuinsChunk({from:6720,to:6790});
 chunk.group.updateMatrixWorld(true);
 const p=[],c=[],f=[];
@@ -29,6 +31,27 @@ chunk.group.traverse(m=>{
     colors:Array.from({length:p.count},(_,i)=>[tint.r*(c?.getX(i)??1),tint.g*(c?.getY(i)??1),tint.b*(c?.getZ(i)??1)]),
     water:m.name!=='waterfall basalt ledge',matrix:m.matrixWorld.toArray()});
 });
+// The review snapshot uses the actual Medium/High dry edge. Match the
+// isolated stock basalt vertices to their packed owner before applying tier styling.
+const banks=chunk.group.children.filter(o=>o.name==='monsoon-jungle-river-valley-terrain');
+assert.equal(banks.length,2);
+setMonsoonDrainQuality(banks,false);
+const stock=Float32Array.from(p), matches=[];
+assert.equal(stock.length,140*3);
+for(const bank of banks){
+  const buffer=bank.geometry.attributes.position.array;
+  for(let i=0;i+stock.length<=buffer.length;i+=3){
+    if(buffer[i]===stock[0]&&buffer[i+1]===stock[1]&&buffer[i+2]===stock[2]&&
+       stock.every((v,j)=>v===buffer[i+j]))matches.push({buffer,i});
+  }
+}
+assert.equal(matches.length,1,'unique packed basalt surface required');
+setMonsoonDrainQuality(banks,true);
+const {buffer,i}=matches[0];
+const live=buffer.slice(i,i+stock.length);
+assert.equal(Array.from({length:140},(_,v)=>v).filter(v=>
+  [0,1,2].some(j=>live[v*3+j]!==stock[v*3+j])).length,10,'only the dry outer edge is edited');
+parts[0].p=[...live];
 console.log(JSON.stringify(parts));
 chunk.dispose();
 """
@@ -75,7 +98,8 @@ for part in parts:
     obj.matrix_world=basis@world@inverse
     mesh.materials.append(materials[part['water']])
 scene.unit_settings.system='METRIC'
-scene['runtime_source']='src/courses/monsoon-gorge.ts'
+scene['runtime_source']='src/courses/monsoon-gorge.ts; src/courses/monsoon-terrain-mesh.ts'
+scene['terrain_quality']='Medium/High dry basalt rim; live Low keeps the original profile'
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(here/'monsoon-runtime-waterfall-gorge.blend'),compress=True)
 print(f'{len(parts)} editable pieces with vertex colors and waterfall UVs')

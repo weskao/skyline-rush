@@ -20,7 +20,11 @@ const EMISSIVE: Record<NeonKit, number> = { city: 1.7, landmarks: 1.5 };
  *  violet they throw on the blades (baked in the atlas), well inside twice the threshold.
  *  The street screen is 58 m2 of lit texels where a tube is a line: at the kit's 1.7 its graphics (0.82) stood at 1.55x
  *  the threshold and a screen beside the car washed to white. 1.2 leaves them just over the bloom. */
-const PIECE_EMISSIVE: Partial<Record<NeonPiece, number>> = { plaza_sculpture: 4.5, billboard_a: 1.2 };
+// Harbor reference 10: illuminate only the crane's existing sodium/boom lens atlas.
+const PIECE_EMISSIVE: Partial<Record<NeonPiece, number>> = { plaza_sculpture: 4.5, billboard_a: 1.2, harbour_gantry: 1.95 };
+// Violet Plaza original frame 08 reads toward magenta rather than pale lilac.
+// This balances the source plinth paint's luminance without changing bloom intensity or the underlying material.
+const PLAZA_LAMP_TINT = new THREE.Color(1.10, .95, .89);
 /** A far tower is left out when it would stand this close to another part of the loop (skyline-scenery.ts CLEAR). */
 const CLEAR = 64, FAR_OFFSET = 100;
 
@@ -56,6 +60,7 @@ function createKitPools(source: THREE.Object3D, kit: NeonKit) {
     const strength = PIECE_EMISSIVE[piece], shared = pools.near.mesh.material as THREE.MeshStandardMaterial;
     const material = piece === 'cherry_tree' ? createBlossomMaterial(shared) : strength ? Object.assign(shared.clone(), { emissiveIntensity: strength }) : null;
     if (!material) continue;
+    if (piece === 'plaza_sculpture') material.emissive.multiply(PLAZA_LAMP_TINT);
     own.push(material);
     for (const band of [pools.near, pools.far]) if (band) band.mesh.material = material;
   }

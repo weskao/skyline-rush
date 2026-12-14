@@ -1,0 +1,8086 @@
+{
+  "city": {
+    "nativeGitBlob": "8afa3990fafc5456505290904573d7232d9312b3",
+    "shippingMaterials": {
+      "neon_city": [
+        {
+          "image": "neon_city_emissive",
+          "filepath": "",
+          "color": "sRGB",
+          "packed": true,
+          "loadedDimensions": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "image": "neon_city_color",
+          "filepath": "",
+          "color": "sRGB",
+          "packed": true,
+          "loadedDimensions": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "image": "neon_city_orm",
+          "filepath": "",
+          "color": "Non-Color",
+          "packed": true,
+          "loadedDimensions": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "image": "neon_city_normal",
+          "filepath": "",
+          "color": "Non-Color",
+          "packed": true,
+          "loadedDimensions": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "image": "neon_city_orm",
+          "filepath": "",
+          "color": "Non-Color",
+          "packed": true,
+          "loadedDimensions": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    "nativeMaterials": {
+      "neon_city.001": [
+        {
+          "image": "neon_city_color.001",
+          "filepath": "neon_city_color.jpg",
+          "color": "sRGB",
+          "packed": false,
+          "loadedDimensions": [
+            0,
+            0
+          ]
+        },
+        {
+          "image": "neon_city_emissive.001",
+          "filepath": "neon_city_emissive.jpg",
+          "color": "sRGB",
+          "packed": false,
+          "loadedDimensions": [
+            0,
+            0
+          ]
+        },
+        {
+          "image": "neon_city_orm.001",
+          "filepath": "neon_city_orm.jpg",
+          "color": "Non-Color",
+          "packed": false,
+          "loadedDimensions": [
+            0,
+            0
+          ]
+        },
+        {
+          "image": "neon_city_normal.001",
+          "filepath": "neon_city_normal.png",
+          "color": "Non-Color",
+          "packed": false,
+          "loadedDimensions": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "pieces": {
+      "billboard_a_lod0": {
+        "nativeMeshDatablock": "billboard_a_lod0.001",
+        "nativeVertexCount": 140,
+        "shippingVertexCount": 387,
+        "nativeTriangleCount": 196,
+        "shippingTriangleCount": 196,
+        "nativeBounds": [
+          [
+            -5.150000095367432,
+            -0.3400000035762787,
+            0.0
+          ],
+          [
+            5.150000095367432,
+            1.100000023841858,
+            8.949999809265137
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -5.150000095367432,
+            -0.3398400545120239,
+            0.00020360946655273438
+          ],
+          [
+            5.150000095367432,
+            1.0998400449752808,
+            8.949796676635742
+          ]
+        ],
+        "boundsError": 0.00020360946655273438,
+        "nativeMaxNearestVertexMetres": 0.0004527031851466745,
+        "shippingMaxNearestVertexMetres": 0.0004527031851466745,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 178.74200620830936,
+        "areaShipping": 178.70764426327156,
+        "UVNativeLoopCount": 392,
+        "UVShippingLoopCount": 588,
+        "uvMaxNearestCorner": 0.00013978797980112982,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            5.150000095367432,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            5.150000095367432,
+            0.0,
+            0.3799999952316284
+          ],
+          [
+            0.0,
+            0.0,
+            5.150000095367432,
+            4.474999904632568
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "billboard_a_lod1": {
+        "nativeMeshDatablock": "billboard_a_lod1.001",
+        "nativeVertexCount": 40,
+        "shippingVertexCount": 100,
+        "nativeTriangleCount": 50,
+        "shippingTriangleCount": 50,
+        "nativeBounds": [
+          [
+            -5.0,
+            -0.25,
+            0.0
+          ],
+          [
+            5.0,
+            0.4000000059604645,
+            8.800000190734863
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -5.0,
+            -0.24971692264080048,
+            -6.198883056640625e-06
+          ],
+          [
+            5.0,
+            0.39971691370010376,
+            8.800006866455078
+          ]
+        ],
+        "boundsError": 0.0002830922603607178,
+        "nativeMaxNearestVertexMetres": 0.00039448001189157367,
+        "shippingMaxNearestVertexMetres": 0.00039448001189157367,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 133.99200985267763,
+        "areaShipping": 133.98866532706805,
+        "UVNativeLoopCount": 100,
+        "UVShippingLoopCount": 150,
+        "uvMaxNearestCorner": 0.00013147078255958952,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            5.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            5.0,
+            0.0,
+            0.07500000298023224
+          ],
+          [
+            0.0,
+            0.0,
+            5.0,
+            4.400000095367432
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "billboard_b_lod0": {
+        "nativeMeshDatablock": "billboard_b_lod0.001",
+        "nativeVertexCount": 36,
+        "shippingVertexCount": 103,
+        "nativeTriangleCount": 54,
+        "shippingTriangleCount": 54,
+        "nativeBounds": [
+          [
+            -2.680000066757202,
+            -0.4000000059604645,
+            7.820000171661377
+          ],
+          [
+            2.680000066757202,
+            0.30000001192092896,
+            15.980000495910645
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -2.6798229217529297,
+            -0.40013766288757324,
+            7.820000648498535
+          ],
+          [
+            2.6798229217529297,
+            0.30013763904571533,
+            15.980000495910645
+          ]
+        ],
+        "boundsError": 0.00017714500427246094,
+        "nativeMaxNearestVertexMetres": 0.0003000956785399467,
+        "shippingMaxNearestVertexMetres": 0.0003000956785399467,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 69.91360018471794,
+        "areaShipping": 69.92712763194767,
+        "UVNativeLoopCount": 108,
+        "UVShippingLoopCount": 162,
+        "uvMaxNearestCorner": 0.00011402592878632481,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            4.079999923706055,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            4.079999923706055,
+            0.0,
+            -0.04999999701976776
+          ],
+          [
+            0.0,
+            0.0,
+            4.079999923706055,
+            11.90000057220459
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "billboard_b_lod1": {
+        "nativeMeshDatablock": "billboard_b_lod1.001",
+        "nativeVertexCount": 8,
+        "shippingVertexCount": 12,
+        "nativeTriangleCount": 6,
+        "shippingTriangleCount": 6,
+        "nativeBounds": [
+          [
+            -2.5,
+            -0.30000001192092896,
+            8.0
+          ],
+          [
+            2.5,
+            0.30000001192092896,
+            15.800000190734863
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -2.5001800060272217,
+            -0.299935907125473,
+            7.999999523162842
+          ],
+          [
+            2.5001800060272217,
+            0.299935907125473,
+            15.799999237060547
+          ]
+        ],
+        "boundsError": 0.0001800060272216797,
+        "nativeMaxNearestVertexMetres": 0.00019108245032839477,
+        "shippingMaxNearestVertexMetres": 0.00019108245032839477,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 48.36000061491614,
+        "areaShipping": 48.36080723901724,
+        "UVNativeLoopCount": 12,
+        "UVShippingLoopCount": 18,
+        "uvMaxNearestCorner": 8.149347922235731e-05,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            3.9000000953674316,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            3.9000000953674316,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            3.9000000953674316,
+            11.899999618530273
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "block_office_b_lod0": {
+        "nativeMeshDatablock": "block_office_b_lod0.001",
+        "nativeVertexCount": 483,
+        "shippingVertexCount": 1336,
+        "nativeTriangleCount": 676,
+        "shippingTriangleCount": 676,
+        "nativeBounds": [
+          [
+            -12.350000381469727,
+            -7.599999904632568,
+            0.0
+          ],
+          [
+            12.350000381469727,
+            6.25,
+            37.400001525878906
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -12.351005554199219,
+            -7.59925651550293,
+            0.0
+          ],
+          [
+            12.351005554199219,
+            6.249256134033203,
+            37.400001525878906
+          ]
+        ],
+        "boundsError": 0.0010051727294921875,
+        "nativeMaxNearestVertexMetres": 0.0019437216687947512,
+        "shippingMaxNearestVertexMetres": 0.0019437216687947512,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 3684.4841264510146,
+        "areaShipping": 3684.5201533857357,
+        "UVNativeLoopCount": 1348,
+        "UVShippingLoopCount": 2028,
+        "uvMaxNearestCorner": 0.00014620967197096743,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            18.700000762939453,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            18.700000762939453,
+            0.0,
+            -0.6749999523162842
+          ],
+          [
+            0.0,
+            0.0,
+            18.700000762939453,
+            18.700000762939453
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "block_office_b_lod1": {
+        "nativeMeshDatablock": "block_office_b_lod1.001",
+        "nativeVertexCount": 147,
+        "shippingVertexCount": 360,
+        "nativeTriangleCount": 180,
+        "shippingTriangleCount": 180,
+        "nativeBounds": [
+          [
+            -12.25,
+            -7.599999904632568,
+            0.0
+          ],
+          [
+            12.25,
+            6.25,
+            36.19999694824219
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -12.250794410705566,
+            -7.600250244140625,
+            0.0
+          ],
+          [
+            12.250794410705566,
+            6.250250816345215,
+            36.19999694824219
+          ]
+        ],
+        "boundsError": 0.0007944107055664062,
+        "nativeMaxNearestVertexMetres": 0.001973339356482029,
+        "shippingMaxNearestVertexMetres": 0.001973339356482029,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 3049.2872323429806,
+        "areaShipping": 3049.3358566308275,
+        "UVNativeLoopCount": 360,
+        "UVShippingLoopCount": 540,
+        "uvMaxNearestCorner": 0.00013676124684234789,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            18.099998474121094,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            18.099998474121094,
+            0.0,
+            -0.6749999523162842
+          ],
+          [
+            0.0,
+            0.0,
+            18.099998474121094,
+            18.099998474121094
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "block_office_b_lod2": {
+        "nativeMeshDatablock": "block_office_b_lod2.001",
+        "nativeVertexCount": 75,
+        "shippingVertexCount": 220,
+        "nativeTriangleCount": 110,
+        "shippingTriangleCount": 110,
+        "nativeBounds": [
+          [
+            -12.0,
+            -6.0,
+            0.0
+          ],
+          [
+            12.0,
+            6.0,
+            36.20000076293945
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -11.998907089233398,
+            -5.999453544616699,
+            0.0
+          ],
+          [
+            11.998907089233398,
+            5.999453544616699,
+            36.20000076293945
+          ]
+        ],
+        "boundsError": 0.0010929107666015625,
+        "nativeMaxNearestVertexMetres": 0.001840342883951962,
+        "shippingMaxNearestVertexMetres": 0.001840342883951962,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 2917.400036653994,
+        "areaShipping": 2917.177350776187,
+        "UVNativeLoopCount": 220,
+        "UVShippingLoopCount": 330,
+        "uvMaxNearestCorner": 0.00013676124684234789,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            18.100000381469727,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            18.100000381469727,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            18.100000381469727,
+            18.100000381469727
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "block_retail_a_lod0": {
+        "nativeMeshDatablock": "block_retail_a_lod0.001",
+        "nativeVertexCount": 605,
+        "shippingVertexCount": 1582,
+        "nativeTriangleCount": 800,
+        "shippingTriangleCount": 800,
+        "nativeBounds": [
+          [
+            -12.300000190734863,
+            -7.5,
+            0.0
+          ],
+          [
+            12.300000190734863,
+            6.300000190734863,
+            23.200000762939453
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -12.300000190734863,
+            -7.500192165374756,
+            -0.0002956390380859375
+          ],
+          [
+            12.300000190734863,
+            6.300192356109619,
+            23.20029640197754
+          ]
+        ],
+        "boundsError": 0.0002956390380859375,
+        "nativeMaxNearestVertexMetres": 0.001296249800361693,
+        "shippingMaxNearestVertexMetres": 0.001296249800361693,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 2643.714462761193,
+        "areaShipping": 2643.853517964522,
+        "UVNativeLoopCount": 1600,
+        "UVShippingLoopCount": 2400,
+        "uvMaxNearestCorner": 0.00016066414032669366,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            12.300000190734863,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            12.300000190734863,
+            0.0,
+            -0.5999999046325684
+          ],
+          [
+            0.0,
+            0.0,
+            12.300000190734863,
+            11.600000381469727
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "block_retail_a_lod1": {
+        "nativeMeshDatablock": "block_retail_a_lod1.001",
+        "nativeVertexCount": 170,
+        "shippingVertexCount": 380,
+        "nativeTriangleCount": 190,
+        "shippingTriangleCount": 190,
+        "nativeBounds": [
+          [
+            -12.300000190734863,
+            -7.5,
+            0.0
+          ],
+          [
+            12.300000190734863,
+            6.300000190734863,
+            21.700000762939453
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -12.300000190734863,
+            -7.500192165374756,
+            0.0004596710205078125
+          ],
+          [
+            12.300000190734863,
+            6.300192356109619,
+            21.699541091918945
+          ]
+        ],
+        "boundsError": 0.0004596710205078125,
+        "nativeMaxNearestVertexMetres": 0.0012067219940945506,
+        "shippingMaxNearestVertexMetres": 0.0012067219940945506,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 2059.7480826033034,
+        "areaShipping": 2059.5793623183326,
+        "UVNativeLoopCount": 380,
+        "UVShippingLoopCount": 570,
+        "uvMaxNearestCorner": 0.00014987262879038562,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            12.300000190734863,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            12.300000190734863,
+            0.0,
+            -0.5999999046325684
+          ],
+          [
+            0.0,
+            0.0,
+            12.300000190734863,
+            10.850000381469727
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "block_retail_a_lod2": {
+        "nativeMeshDatablock": "block_retail_a_lod2.001",
+        "nativeVertexCount": 98,
+        "shippingVertexCount": 240,
+        "nativeTriangleCount": 120,
+        "shippingTriangleCount": 120,
+        "nativeBounds": [
+          [
+            -12.0,
+            -6.0,
+            0.0
+          ],
+          [
+            12.0,
+            6.0,
+            21.700000762939453
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -12.0,
+            -6.00091552734375,
+            -6.198883056640625e-05
+          ],
+          [
+            12.0,
+            6.00091552734375,
+            21.700061798095703
+          ]
+        ],
+        "boundsError": 0.00091552734375,
+        "nativeMaxNearestVertexMetres": 0.0015326588181778789,
+        "shippingMaxNearestVertexMetres": 0.0015326588181778789,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 1925.6000409200517,
+        "areaShipping": 1925.7312799138463,
+        "UVNativeLoopCount": 240,
+        "UVShippingLoopCount": 360,
+        "uvMaxNearestCorner": 0.00014967841919946365,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            12.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            12.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            12.0,
+            10.850000381469727
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "cherry_tree_lod0": {
+        "nativeMeshDatablock": "cherry_tree_lod0.001",
+        "nativeVertexCount": 1564,
+        "shippingVertexCount": 2274,
+        "nativeTriangleCount": 2882,
+        "shippingTriangleCount": 2882,
+        "nativeBounds": [
+          [
+            -3.0899853706359863,
+            -2.2545714378356934,
+            -0.01157033909112215
+          ],
+          [
+            3.3541903495788574,
+            2.3801004886627197,
+            6.262477874755859
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -3.0899853706359863,
+            -2.254558563232422,
+            -0.011674165725708008
+          ],
+          [
+            3.3541903495788574,
+            2.380087375640869,
+            6.262581825256348
+          ]
+        ],
+        "boundsError": 0.00010395050048828125,
+        "nativeMaxNearestVertexMetres": 0.00036554719554260373,
+        "shippingMaxNearestVertexMetres": 0.00036554719554260373,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 97.22177934761842,
+        "areaShipping": 97.21964431560525,
+        "UVNativeLoopCount": 8404,
+        "UVShippingLoopCount": 8646,
+        "uvMaxNearestCorner": 0.00015841165434316622,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            3.222087860107422,
+            0.0,
+            0.0,
+            0.13210248947143555
+          ],
+          [
+            0.0,
+            3.222087860107422,
+            0.0,
+            0.06276452541351318
+          ],
+          [
+            0.0,
+            0.0,
+            3.222087860107422,
+            3.1254537105560303
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "cherry_tree_lod1": {
+        "nativeMeshDatablock": "cherry_tree_lod1.001",
+        "nativeVertexCount": 443,
+        "shippingVertexCount": 642,
+        "nativeTriangleCount": 810,
+        "shippingTriangleCount": 810,
+        "nativeBounds": [
+          [
+            -3.0732970237731934,
+            -2.2946200370788574,
+            -0.010574129410088062
+          ],
+          [
+            3.1917076110839844,
+            2.248037815093994,
+            6.37200403213501
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -3.073258399963379,
+            -2.2946996688842773,
+            -0.0105743408203125
+          ],
+          [
+            3.19166898727417,
+            2.248117446899414,
+            6.37200403213501
+          ]
+        ],
+        "boundsError": 7.963180541992188e-05,
+        "nativeMaxNearestVertexMetres": 0.0003448825445957482,
+        "shippingMaxNearestVertexMetres": 0.0003448825445957482,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 73.27460315574912,
+        "areaShipping": 73.27403367364276,
+        "UVNativeLoopCount": 2340,
+        "UVShippingLoopCount": 2430,
+        "uvMaxNearestCorner": 0.00016321028533486343,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            3.191289186477661,
+            0.0,
+            0.0,
+            0.05920529365539551
+          ],
+          [
+            0.0,
+            3.191289186477661,
+            0.0,
+            -0.02329111099243164
+          ],
+          [
+            0.0,
+            0.0,
+            3.191289186477661,
+            3.1807148456573486
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "cherry_tree_lod2": {
+        "nativeMeshDatablock": "cherry_tree_lod2.001",
+        "nativeVertexCount": 36,
+        "shippingVertexCount": 55,
+        "nativeTriangleCount": 56,
+        "shippingTriangleCount": 56,
+        "nativeBounds": [
+          [
+            -2.3425750732421875,
+            -1.946354627609253,
+            -0.010895813815295696
+          ],
+          [
+            2.150874614715576,
+            1.86257803440094,
+            6.203102111816406
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -2.342538356781006,
+            -1.9464623928070068,
+            -0.010895729064941406
+          ],
+          [
+            2.1508378982543945,
+            1.8626859188079834,
+            6.203102111816406
+          ]
+        ],
+        "boundsError": 0.00010788440704345703,
+        "nativeMaxNearestVertexMetres": 0.0003003933234140277,
+        "shippingMaxNearestVertexMetres": 0.0003003933234140277,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 51.401638405571326,
+        "areaShipping": 51.40126025293253,
+        "UVNativeLoopCount": 152,
+        "UVShippingLoopCount": 168,
+        "uvMaxNearestCorner": 0.00013812163705069207,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            3.106998920440674,
+            0.0,
+            0.0,
+            -0.09585022926330566
+          ],
+          [
+            0.0,
+            3.106998920440674,
+            0.0,
+            -0.041888296604156494
+          ],
+          [
+            0.0,
+            0.0,
+            3.106998920440674,
+            3.0961031913757324
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "kerb_redwhite_lod0": {
+        "nativeMeshDatablock": "kerb_redwhite_lod0.001",
+        "nativeVertexCount": 8,
+        "shippingVertexCount": 20,
+        "nativeTriangleCount": 10,
+        "shippingTriangleCount": 10,
+        "nativeBounds": [
+          [
+            -2.0,
+            -0.5,
+            0.0
+          ],
+          [
+            2.0,
+            0.5,
+            0.09000000357627869
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -2.0,
+            -0.5000762939453125,
+            7.675588130950928e-05
+          ],
+          [
+            2.0,
+            0.5000762939453125,
+            0.08992324769496918
+          ]
+        ],
+        "boundsError": 7.675588130950928e-05,
+        "nativeMaxNearestVertexMetres": 0.00010822305921465158,
+        "shippingMaxNearestVertexMetres": 0.00010822305921465158,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 4.253300300223122,
+        "areaShipping": 4.252981554165214,
+        "UVNativeLoopCount": 20,
+        "UVShippingLoopCount": 30,
+        "uvMaxNearestCorner": 0.00010254081997758585,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            2.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            2.0,
+            0.04500000178813934
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "kerb_redwhite_lod1": {
+        "nativeMeshDatablock": "kerb_redwhite_lod1.001",
+        "nativeVertexCount": 6,
+        "shippingVertexCount": 8,
+        "nativeTriangleCount": 4,
+        "shippingTriangleCount": 4,
+        "nativeBounds": [
+          [
+            -2.0,
+            -0.5,
+            0.0
+          ],
+          [
+            2.0,
+            0.5,
+            0.09000000357627869
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -2.0,
+            -0.5000762939453125,
+            7.675588130950928e-05
+          ],
+          [
+            2.0,
+            0.5000762939453125,
+            0.08992324769496918
+          ]
+        ],
+        "boundsError": 7.675588130950928e-05,
+        "nativeMaxNearestVertexMetres": 0.00010822305921465158,
+        "shippingMaxNearestVertexMetres": 0.00010822305921465158,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 4.091300297077917,
+        "areaShipping": 4.09163279729088,
+        "UVNativeLoopCount": 8,
+        "UVShippingLoopCount": 12,
+        "uvMaxNearestCorner": 0.00010254081997758585,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            2.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            2.0,
+            0.04500000178813934
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "railing_lod0": {
+        "nativeMeshDatablock": "railing_lod0.001",
+        "nativeVertexCount": 112,
+        "shippingVertexCount": 304,
+        "nativeTriangleCount": 152,
+        "shippingTriangleCount": 152,
+        "nativeBounds": [
+          [
+            -5.0,
+            -0.1899999976158142,
+            0.0
+          ],
+          [
+            5.0,
+            0.1899999976158142,
+            1.3600000143051147
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -5.0,
+            -0.1898251324892044,
+            4.756450653076172e-05
+          ],
+          [
+            5.0,
+            0.1898251324892044,
+            1.359952449798584
+          ]
+        ],
+        "boundsError": 0.00017486512660980225,
+        "nativeMaxNearestVertexMetres": 0.00035491277230903506,
+        "shippingMaxNearestVertexMetres": 0.00035491277230903506,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 20.90200005892311,
+        "areaShipping": 20.915583707219017,
+        "UVNativeLoopCount": 304,
+        "UVShippingLoopCount": 456,
+        "uvMaxNearestCorner": 0.00013169323636722863,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            5.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            5.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            5.0,
+            0.6800000071525574
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "railing_lod1": {
+        "nativeMeshDatablock": "railing_lod1.001",
+        "nativeVertexCount": 76,
+        "shippingVertexCount": 108,
+        "nativeTriangleCount": 54,
+        "shippingTriangleCount": 54,
+        "nativeBounds": [
+          [
+            -5.0,
+            -0.1899999976158142,
+            0.0
+          ],
+          [
+            5.0,
+            0.1599999964237213,
+            1.2999999523162842
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -5.0,
+            -0.19017624855041504,
+            -4.4226646423339844e-05
+          ],
+          [
+            5.0,
+            0.16017624735832214,
+            1.3000441789627075
+          ]
+        ],
+        "boundsError": 0.00017625093460083008,
+        "nativeMaxNearestVertexMetres": 0.0004746921476908028,
+        "shippingMaxNearestVertexMetres": 0.0004746921476908028,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 15.16079968070983,
+        "areaShipping": 15.161570826523091,
+        "UVNativeLoopCount": 108,
+        "UVShippingLoopCount": 162,
+        "uvMaxNearestCorner": 0.00011857511171645615,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            5.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            5.0,
+            0.0,
+            -0.015000000596046448
+          ],
+          [
+            0.0,
+            0.0,
+            5.0,
+            0.6499999761581421
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "shop_market_a_lod0": {
+        "nativeMeshDatablock": "shop_market_a_lod0.001",
+        "nativeVertexCount": 191,
+        "shippingVertexCount": 476,
+        "nativeTriangleCount": 244,
+        "shippingTriangleCount": 244,
+        "nativeBounds": [
+          [
+            -4.449999809265137,
+            -5.12000036239624,
+            0.0
+          ],
+          [
+            4.449999809265137,
+            4.199999809265137,
+            8.060982704162598
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -4.4500885009765625,
+            -5.119999885559082,
+            0.000225067138671875
+          ],
+          [
+            4.4500885009765625,
+            4.199999809265137,
+            8.060757637023926
+          ]
+        ],
+        "boundsError": 0.000225067138671875,
+        "nativeMaxNearestVertexMetres": 0.0005359608330763876,
+        "shippingMaxNearestVertexMetres": 0.0005359608330763876,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 335.9464338008414,
+        "areaShipping": 335.9461969166532,
+        "UVNativeLoopCount": 486,
+        "UVShippingLoopCount": 732,
+        "uvMaxNearestCorner": 0.00016101715327935783,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            4.659999847412109,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            4.659999847412109,
+            0.0,
+            -0.46000027656555176
+          ],
+          [
+            0.0,
+            0.0,
+            4.659999847412109,
+            4.030491352081299
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "shop_market_a_lod1": {
+        "nativeMeshDatablock": "shop_market_a_lod1.001",
+        "nativeVertexCount": 75,
+        "shippingVertexCount": 178,
+        "nativeTriangleCount": 88,
+        "shippingTriangleCount": 88,
+        "nativeBounds": [
+          [
+            -4.400000095367432,
+            -4.800000190734863,
+            0.0
+          ],
+          [
+            4.400000095367432,
+            4.199999809265137,
+            7.860982894897461
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -4.400021553039551,
+            -4.800000190734863,
+            0.0001499652862548828
+          ],
+          [
+            4.400021553039551,
+            4.199999809265137,
+            7.860833168029785
+          ]
+        ],
+        "boundsError": 0.0001499652862548828,
+        "nativeMaxNearestVertexMetres": 0.00039583948091603816,
+        "shippingMaxNearestVertexMetres": 0.00039583948091603816,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 290.44822121616244,
+        "areaShipping": 290.44817155713,
+        "UVNativeLoopCount": 178,
+        "UVShippingLoopCount": 264,
+        "uvMaxNearestCorner": 0.00016101715327935783,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            4.5,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            4.5,
+            0.0,
+            -0.3000001907348633
+          ],
+          [
+            0.0,
+            0.0,
+            4.5,
+            3.9304914474487305
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "shop_market_a_lod2": {
+        "nativeMeshDatablock": "shop_market_a_lod2.001",
+        "nativeVertexCount": 43,
+        "shippingVertexCount": 106,
+        "nativeTriangleCount": 52,
+        "shippingTriangleCount": 52,
+        "nativeBounds": [
+          [
+            -4.400000095367432,
+            -4.199999809265137,
+            0.0
+          ],
+          [
+            4.400000095367432,
+            4.199999809265137,
+            7.860982894897461
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -4.400000095367432,
+            -4.200189590454102,
+            -6.0558319091796875e-05
+          ],
+          [
+            4.400000095367432,
+            4.200189590454102,
+            7.861043453216553
+          ]
+        ],
+        "boundsError": 0.00018978118896484375,
+        "nativeMaxNearestVertexMetres": 0.000391694949939847,
+        "shippingMaxNearestVertexMetres": 0.000391694949939847,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 276.39646025917506,
+        "areaShipping": 276.41014583980103,
+        "UVNativeLoopCount": 106,
+        "UVShippingLoopCount": 156,
+        "uvMaxNearestCorner": 0.00016101715327935783,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            4.400000095367432,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            4.400000095367432,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            4.400000095367432,
+            3.9304914474487305
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "shop_market_b_lod0": {
+        "nativeMeshDatablock": "shop_market_b_lod0.001",
+        "nativeVertexCount": 229,
+        "shippingVertexCount": 558,
+        "nativeTriangleCount": 290,
+        "shippingTriangleCount": 290,
+        "nativeBounds": [
+          [
+            -4.400000095367432,
+            -4.960000038146973,
+            0.0
+          ],
+          [
+            4.400000095367432,
+            3.950000047683716,
+            8.326837539672852
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -4.40007209777832,
+            -4.960000038146973,
+            -8.296966552734375e-05
+          ],
+          [
+            4.40007209777832,
+            3.9499998092651367,
+            8.326920509338379
+          ]
+        ],
+        "boundsError": 8.296966552734375e-05,
+        "nativeMaxNearestVertexMetres": 0.0005067929741926491,
+        "shippingMaxNearestVertexMetres": 0.0005067929741926491,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 342.63257993786027,
+        "areaShipping": 342.6157411608602,
+        "UVNativeLoopCount": 568,
+        "UVShippingLoopCount": 870,
+        "uvMaxNearestCorner": 0.00016112753966394388,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            4.454999923706055,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            4.454999923706055,
+            0.0,
+            -0.5049999952316284
+          ],
+          [
+            0.0,
+            0.0,
+            4.454999923706055,
+            4.163418769836426
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "shop_market_b_lod1": {
+        "nativeMeshDatablock": "shop_market_b_lod1.001",
+        "nativeVertexCount": 75,
+        "shippingVertexCount": 178,
+        "nativeTriangleCount": 88,
+        "shippingTriangleCount": 88,
+        "nativeBounds": [
+          [
+            -4.400000095367432,
+            -4.900000095367432,
+            0.0
+          ],
+          [
+            4.400000095367432,
+            3.90000057220459,
+            8.126837730407715
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -4.40000057220459,
+            -4.90000057220459,
+            0.00019598007202148438
+          ],
+          [
+            4.40000057220459,
+            3.900000810623169,
+            8.126642227172852
+          ]
+        ],
+        "boundsError": 0.00019598007202148438,
+        "nativeMaxNearestVertexMetres": 0.00037828172207809985,
+        "shippingMaxNearestVertexMetres": 0.00037828172207809985,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 294.8079019552725,
+        "areaShipping": 294.7920584726516,
+        "UVNativeLoopCount": 178,
+        "UVShippingLoopCount": 264,
+        "uvMaxNearestCorner": 0.00016112753966394388,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            4.40000057220459,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            4.40000057220459,
+            0.0,
+            -0.4999997615814209
+          ],
+          [
+            0.0,
+            0.0,
+            4.40000057220459,
+            4.063418865203857
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "shop_market_b_lod2": {
+        "nativeMeshDatablock": "shop_market_b_lod2.001",
+        "nativeVertexCount": 51,
+        "shippingVertexCount": 118,
+        "nativeTriangleCount": 58,
+        "shippingTriangleCount": 58,
+        "nativeBounds": [
+          [
+            -4.400000095367432,
+            -4.900000095367432,
+            0.0
+          ],
+          [
+            4.400000095367432,
+            3.90000057220459,
+            8.126837730407715
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -4.40000057220459,
+            -4.90000057220459,
+            0.00019598007202148438
+          ],
+          [
+            4.40000057220459,
+            3.900000810623169,
+            8.126642227172852
+          ]
+        ],
+        "boundsError": 0.00019598007202148438,
+        "nativeMaxNearestVertexMetres": 0.00037828172207809985,
+        "shippingMaxNearestVertexMetres": 0.00037828172207809985,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 290.2059027916593,
+        "areaShipping": 290.19184167189894,
+        "UVNativeLoopCount": 118,
+        "UVShippingLoopCount": 174,
+        "uvMaxNearestCorner": 0.00016112753966394388,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            4.40000057220459,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            4.40000057220459,
+            0.0,
+            -0.4999997615814209
+          ],
+          [
+            0.0,
+            0.0,
+            4.40000057220459,
+            4.063418865203857
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "sign_blade_a_lod0": {
+        "nativeMeshDatablock": "sign_blade_a_lod0.001",
+        "nativeVertexCount": 32,
+        "shippingVertexCount": 76,
+        "nativeTriangleCount": 38,
+        "shippingTriangleCount": 38,
+        "nativeBounds": [
+          [
+            -0.15000000596046448,
+            -0.75,
+            6.0
+          ],
+          [
+            0.15000000596046448,
+            0.75,
+            11.600000381469727
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -0.15005341172218323,
+            -0.7500107288360596,
+            6.0
+          ],
+          [
+            0.15005341172218323,
+            0.7500107288360596,
+            11.600000381469727
+          ]
+        ],
+        "boundsError": 5.340576171875e-05,
+        "nativeMaxNearestVertexMetres": 0.0002889850293286145,
+        "shippingMaxNearestVertexMetres": 0.0002889850293286145,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 18.740000819160695,
+        "areaShipping": 18.738523968235626,
+        "UVNativeLoopCount": 76,
+        "UVShippingLoopCount": 114,
+        "uvMaxNearestCorner": 0.00013986363015703734,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            2.8000001907348633,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.8000001907348633,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            2.8000001907348633,
+            8.800000190734863
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "sign_blade_a_lod1": {
+        "nativeMeshDatablock": "sign_blade_a_lod1.001",
+        "nativeVertexCount": 16,
+        "shippingVertexCount": 20,
+        "nativeTriangleCount": 10,
+        "shippingTriangleCount": 10,
+        "nativeBounds": [
+          [
+            -0.15000000596046448,
+            -0.75,
+            6.0
+          ],
+          [
+            0.15000000596046448,
+            0.44999998807907104,
+            11.600000381469727
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -0.15005341172218323,
+            -0.7498718500137329,
+            6.0
+          ],
+          [
+            0.15005341172218323,
+            0.44987186789512634,
+            11.600000381469727
+          ]
+        ],
+        "boundsError": 0.00012814998626708984,
+        "nativeMaxNearestVertexMetres": 0.00022283283760771155,
+        "shippingMaxNearestVertexMetres": 0.00022283283760771155,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 14.372000082482728,
+        "areaShipping": 14.367964692401603,
+        "UVNativeLoopCount": 20,
+        "UVShippingLoopCount": 30,
+        "uvMaxNearestCorner": 0.0001239799106146236,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            2.8000001907348633,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.8000001907348633,
+            0.0,
+            -0.15000000596046448
+          ],
+          [
+            0.0,
+            0.0,
+            2.8000001907348633,
+            8.800000190734863
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "sign_blade_b_lod0": {
+        "nativeMeshDatablock": "sign_blade_b_lod0.001",
+        "nativeVertexCount": 48,
+        "shippingVertexCount": 116,
+        "nativeTriangleCount": 58,
+        "shippingTriangleCount": 58,
+        "nativeBounds": [
+          [
+            -0.15000000596046448,
+            -0.75,
+            6.0
+          ],
+          [
+            0.15000000596046448,
+            0.75,
+            13.0
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -0.1499679535627365,
+            -0.7498397827148438,
+            6.0
+          ],
+          [
+            0.1499679535627365,
+            0.7498397827148438,
+            13.0
+          ]
+        ],
+        "boundsError": 0.00016021728515625,
+        "nativeMaxNearestVertexMetres": 0.00031010829843580723,
+        "shippingMaxNearestVertexMetres": 0.00031010829843580723,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 22.647998158141565,
+        "areaShipping": 22.64364135645175,
+        "UVNativeLoopCount": 116,
+        "UVShippingLoopCount": 174,
+        "uvMaxNearestCorner": 0.0001462172552653321,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            3.5,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            3.5,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            3.5,
+            9.5
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "sign_blade_b_lod1": {
+        "nativeMeshDatablock": "sign_blade_b_lod1.001",
+        "nativeVertexCount": 24,
+        "shippingVertexCount": 28,
+        "nativeTriangleCount": 14,
+        "shippingTriangleCount": 14,
+        "nativeBounds": [
+          [
+            -0.15000000596046448,
+            -0.75,
+            6.0
+          ],
+          [
+            0.15000000596046448,
+            0.44999998807907104,
+            13.0
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -0.1499679535627365,
+            -0.7498718500137329,
+            6.0
+          ],
+          [
+            0.1499679535627365,
+            0.44987180829048157,
+            13.0
+          ]
+        ],
+        "boundsError": 0.00012817978858947754,
+        "nativeMaxNearestVertexMetres": 0.00029165297746658325,
+        "shippingMaxNearestVertexMetres": 0.00029165297746658325,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 17.01199801675425,
+        "areaShipping": 17.01039544362177,
+        "UVNativeLoopCount": 28,
+        "UVShippingLoopCount": 42,
+        "uvMaxNearestCorner": 0.0001184798363838147,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            3.5,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            3.5,
+            0.0,
+            -0.15000000596046448
+          ],
+          [
+            0.0,
+            0.0,
+            3.5,
+            9.5
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "sign_stack_a_lod0": {
+        "nativeMeshDatablock": "sign_stack_a_lod0.001",
+        "nativeVertexCount": 72,
+        "shippingVertexCount": 192,
+        "nativeTriangleCount": 96,
+        "shippingTriangleCount": 96,
+        "nativeBounds": [
+          [
+            -0.25,
+            -0.5199999809265137,
+            0.0
+          ],
+          [
+            0.25,
+            0.44999998807907104,
+            6.949999809265137
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -0.249858096241951,
+            -0.5198689103126526,
+            0.0
+          ],
+          [
+            0.249858096241951,
+            0.44986891746520996,
+            6.949999809265137
+          ]
+        ],
+        "boundsError": 0.00014190375804901123,
+        "nativeMaxNearestVertexMetres": 0.00029351498233154416,
+        "shippingMaxNearestVertexMetres": 0.00029351498233154416,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 14.145399594110572,
+        "areaShipping": 14.133471470741275,
+        "UVNativeLoopCount": 192,
+        "UVShippingLoopCount": 288,
+        "uvMaxNearestCorner": 0.00012630675684937616,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            3.4749999046325684,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            3.4749999046325684,
+            0.0,
+            -0.034999996423721313
+          ],
+          [
+            0.0,
+            0.0,
+            3.4749999046325684,
+            3.4749999046325684
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "sign_stack_a_lod1": {
+        "nativeMeshDatablock": "sign_stack_a_lod1.001",
+        "nativeVertexCount": 48,
+        "shippingVertexCount": 60,
+        "nativeTriangleCount": 30,
+        "shippingTriangleCount": 30,
+        "nativeBounds": [
+          [
+            -0.12999999523162842,
+            -0.5199999809265137,
+            0.0
+          ],
+          [
+            0.12999999523162842,
+            0.44999998807907104,
+            6.349999904632568
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -0.12984099984169006,
+            -0.5198689103126526,
+            0.0
+          ],
+          [
+            0.12984099984169006,
+            0.44986891746520996,
+            6.349999904632568
+          ]
+        ],
+        "boundsError": 0.0001589953899383545,
+        "nativeMaxNearestVertexMetres": 0.0002950947091449052,
+        "shippingMaxNearestVertexMetres": 0.0002950947091449052,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 8.760999964266293,
+        "areaShipping": 8.759317070737012,
+        "UVNativeLoopCount": 60,
+        "UVShippingLoopCount": 90,
+        "uvMaxNearestCorner": 0.00011438354964105196,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            3.174999952316284,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            3.174999952316284,
+            0.0,
+            -0.034999996423721313
+          ],
+          [
+            0.0,
+            0.0,
+            3.174999952316284,
+            3.174999952316284
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "skyline_spire_lod0": {
+        "nativeMeshDatablock": "skyline_spire_lod0.001",
+        "nativeVertexCount": 70,
+        "shippingVertexCount": 217,
+        "nativeTriangleCount": 109,
+        "shippingTriangleCount": 109,
+        "nativeBounds": [
+          [
+            -16.0,
+            -16.0,
+            0.0
+          ],
+          [
+            16.0,
+            16.0,
+            252.0
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -15.99658203125,
+            -15.99658203125,
+            0.0
+          ],
+          [
+            15.99658203125,
+            15.99658203125,
+            252.0
+          ]
+        ],
+        "boundsError": 0.00341796875,
+        "nativeMaxNearestVertexMetres": 0.012312056496739388,
+        "shippingMaxNearestVertexMetres": 0.012312056496739388,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 20103.15956829928,
+        "areaShipping": 20102.16373535696,
+        "UVNativeLoopCount": 217,
+        "UVShippingLoopCount": 327,
+        "uvMaxNearestCorner": 0.00011839712164405399,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            126.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            126.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            126.0,
+            126.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "skyline_spire_lod1": {
+        "nativeMeshDatablock": "skyline_spire_lod1.001",
+        "nativeVertexCount": 26,
+        "shippingVertexCount": 71,
+        "nativeTriangleCount": 35,
+        "shippingTriangleCount": 35,
+        "nativeBounds": [
+          [
+            -16.0,
+            -16.0,
+            0.0
+          ],
+          [
+            16.0,
+            16.0,
+            252.0
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -15.99658203125,
+            -15.99658203125,
+            0.0
+          ],
+          [
+            15.99658203125,
+            15.99658203125,
+            252.0
+          ]
+        ],
+        "boundsError": 0.00341796875,
+        "nativeMaxNearestVertexMetres": 0.011933842673897743,
+        "shippingMaxNearestVertexMetres": 0.011933842673897743,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 20804.71420380674,
+        "areaShipping": 20804.46166710832,
+        "UVNativeLoopCount": 71,
+        "UVShippingLoopCount": 105,
+        "uvMaxNearestCorner": 0.0001660513302934954,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            126.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            126.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            126.0,
+            126.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "skyline_tower_a_lod0": {
+        "nativeMeshDatablock": "skyline_tower_a_lod0.001",
+        "nativeVertexCount": 34,
+        "shippingVertexCount": 83,
+        "nativeTriangleCount": 43,
+        "shippingTriangleCount": 43,
+        "nativeBounds": [
+          [
+            -16.5,
+            -16.5,
+            0.0
+          ],
+          [
+            16.5,
+            16.5,
+            226.0
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -16.498062133789062,
+            -16.498062133789062,
+            0.0
+          ],
+          [
+            16.498062133789062,
+            16.498062133789062,
+            226.0
+          ]
+        ],
+        "boundsError": 0.0019378662109375,
+        "nativeMaxNearestVertexMetres": 0.010808005928993225,
+        "shippingMaxNearestVertexMetres": 0.010808005928993225,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 27290.063246514186,
+        "areaShipping": 27291.67296217971,
+        "UVNativeLoopCount": 87,
+        "UVShippingLoopCount": 129,
+        "uvMaxNearestCorner": 0.00016095881998115193,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            113.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            113.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            113.0,
+            113.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "skyline_tower_a_lod1": {
+        "nativeMeshDatablock": "skyline_tower_a_lod1.001",
+        "nativeVertexCount": 12,
+        "shippingVertexCount": 36,
+        "nativeTriangleCount": 18,
+        "shippingTriangleCount": 18,
+        "nativeBounds": [
+          [
+            -16.0,
+            -16.0,
+            0.0
+          ],
+          [
+            16.0,
+            16.0,
+            192.0
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -15.99658203125,
+            -15.99658203125,
+            0.0
+          ],
+          [
+            15.99658203125,
+            15.99658203125,
+            192.0
+          ]
+        ],
+        "boundsError": 0.00341796875,
+        "nativeMaxNearestVertexMetres": 0.004833737853914499,
+        "shippingMaxNearestVertexMetres": 0.004833737853914499,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 25600.0,
+        "areaShipping": 25594.31199827276,
+        "UVNativeLoopCount": 36,
+        "UVShippingLoopCount": 54,
+        "uvMaxNearestCorner": 0.00016095881998115193,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            96.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            96.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            96.0,
+            96.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "skyline_tower_b_lod0": {
+        "nativeMeshDatablock": "skyline_tower_b_lod0.001",
+        "nativeVertexCount": 32,
+        "shippingVertexCount": 72,
+        "nativeTriangleCount": 36,
+        "shippingTriangleCount": 36,
+        "nativeBounds": [
+          [
+            -16.5,
+            -10.5,
+            0.0
+          ],
+          [
+            16.5,
+            10.5,
+            169.0
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -16.494094848632812,
+            -10.500930786132812,
+            0.0
+          ],
+          [
+            16.494094848632812,
+            10.500930786132812,
+            169.0
+          ]
+        ],
+        "boundsError": 0.0059051513671875,
+        "nativeMaxNearestVertexMetres": 0.006333022378385067,
+        "shippingMaxNearestVertexMetres": 0.006333022378385067,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 16340.0,
+        "areaShipping": 16337.710491357222,
+        "UVNativeLoopCount": 72,
+        "UVShippingLoopCount": 108,
+        "uvMaxNearestCorner": 0.00014977541908166452,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            84.5,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            84.5,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            84.5,
+            84.5
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "skyline_tower_b_lod1": {
+        "nativeMeshDatablock": "skyline_tower_b_lod1.001",
+        "nativeVertexCount": 16,
+        "shippingVertexCount": 36,
+        "nativeTriangleCount": 18,
+        "shippingTriangleCount": 18,
+        "nativeBounds": [
+          [
+            -16.0,
+            -10.0,
+            0.0
+          ],
+          [
+            16.0,
+            10.0,
+            168.0
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -15.99658203125,
+            -9.99786376953125,
+            0.0
+          ],
+          [
+            15.99658203125,
+            9.99786376953125,
+            168.0
+          ]
+        ],
+        "boundsError": 0.00341796875,
+        "nativeMaxNearestVertexMetres": 0.004932221956551075,
+        "shippingMaxNearestVertexMetres": 0.004932221956551075,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 15160.0,
+        "areaShipping": 15158.29122681224,
+        "UVNativeLoopCount": 36,
+        "UVShippingLoopCount": 54,
+        "uvMaxNearestCorner": 0.00014977541908166452,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            84.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            84.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            84.0,
+            84.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "skyline_tower_c_lod0": {
+        "nativeMeshDatablock": "skyline_tower_c_lod0.001",
+        "nativeVertexCount": 64,
+        "shippingVertexCount": 176,
+        "nativeTriangleCount": 92,
+        "shippingTriangleCount": 92,
+        "nativeBounds": [
+          [
+            -17.5537109375,
+            -17.5537109375,
+            0.0
+          ],
+          [
+            17.5537109375,
+            17.5537109375,
+            156.0
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -17.54863166809082,
+            -17.54863166809082,
+            0.0
+          ],
+          [
+            17.54863166809082,
+            17.54863166809082,
+            156.0
+          ]
+        ],
+        "boundsError": 0.0050792694091796875,
+        "nativeMaxNearestVertexMetres": 0.007028345949947834,
+        "shippingMaxNearestVertexMetres": 0.007028345949947834,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 18390.85246400941,
+        "areaShipping": 18386.559441259247,
+        "UVNativeLoopCount": 176,
+        "UVShippingLoopCount": 276,
+        "uvMaxNearestCorner": 0.000131383091227459,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            78.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            78.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            78.0,
+            78.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "skyline_tower_c_lod1": {
+        "nativeMeshDatablock": "skyline_tower_c_lod1.001",
+        "nativeVertexCount": 32,
+        "shippingVertexCount": 104,
+        "nativeTriangleCount": 54,
+        "shippingTriangleCount": 54,
+        "nativeBounds": [
+          [
+            -16.9993839263916,
+            -16.9993839263916,
+            0.0
+          ],
+          [
+            16.9993839263916,
+            16.9993839263916,
+            144.0
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -16.998565673828125,
+            -16.998565673828125,
+            0.0
+          ],
+          [
+            16.998565673828125,
+            16.998565673828125,
+            144.0
+          ]
+        ],
+        "boundsError": 0.0008182525634765625,
+        "nativeMaxNearestVertexMetres": 0.003604347351938486,
+        "shippingMaxNearestVertexMetres": 0.003604347351938486,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 17192.187219515567,
+        "areaShipping": 17190.643898370417,
+        "UVNativeLoopCount": 104,
+        "UVShippingLoopCount": 162,
+        "uvMaxNearestCorner": 0.000131383091227459,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            72.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            72.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            72.0,
+            72.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "street_lamp_lod0": {
+        "nativeMeshDatablock": "street_lamp_lod0.001",
+        "nativeVertexCount": 80,
+        "shippingVertexCount": 134,
+        "nativeTriangleCount": 96,
+        "shippingTriangleCount": 96,
+        "nativeBounds": [
+          [
+            -0.2199999988079071,
+            -3.3000001907348633,
+            0.0
+          ],
+          [
+            0.2199999988079071,
+            0.2199999988079071,
+            9.104965209960938
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -0.22007301449775696,
+            -3.3001675605773926,
+            0.0
+          ],
+          [
+            0.22007301449775696,
+            0.22016727924346924,
+            9.104965209960938
+          ]
+        ],
+        "boundsError": 0.00016736984252929688,
+        "nativeMaxNearestVertexMetres": 0.0004486260295379907,
+        "shippingMaxNearestVertexMetres": 0.0004486260295379907,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 8.708645734263099,
+        "areaShipping": 8.711087002887522,
+        "UVNativeLoopCount": 192,
+        "UVShippingLoopCount": 288,
+        "uvMaxNearestCorner": 0.00012430798387568515,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            4.552482604980469,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            4.552482604980469,
+            0.0,
+            -1.540000081062317
+          ],
+          [
+            0.0,
+            0.0,
+            4.552482604980469,
+            4.552482604980469
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "street_lamp_lod1": {
+        "nativeMeshDatablock": "street_lamp_lod1.001",
+        "nativeVertexCount": 25,
+        "shippingVertexCount": 42,
+        "nativeTriangleCount": 30,
+        "shippingTriangleCount": 30,
+        "nativeBounds": [
+          [
+            -0.20000000298023224,
+            -3.3000001907348633,
+            0.0
+          ],
+          [
+            0.20000000298023224,
+            0.12999999523162842,
+            9.09999942779541
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -0.19995726644992828,
+            -3.299772262573242,
+            0.0
+          ],
+          [
+            0.19995726644992828,
+            0.12977230548858643,
+            9.09999942779541
+          ]
+        ],
+        "boundsError": 0.00022792816162109375,
+        "nativeMaxNearestVertexMetres": 0.00035299485898576677,
+        "shippingMaxNearestVertexMetres": 0.00035299485898576677,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 6.601174456864259,
+        "areaShipping": 6.600219469147339,
+        "UVNativeLoopCount": 60,
+        "UVShippingLoopCount": 90,
+        "uvMaxNearestCorner": 0.00012430798387568515,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            4.549999713897705,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            4.549999713897705,
+            0.0,
+            -1.5850000381469727
+          ],
+          [
+            0.0,
+            0.0,
+            4.549999713897705,
+            4.549999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "tower_glass_a_lod0": {
+        "nativeMeshDatablock": "tower_glass_a_lod0.001",
+        "nativeVertexCount": 642,
+        "shippingVertexCount": 1867,
+        "nativeTriangleCount": 953,
+        "shippingTriangleCount": 953,
+        "nativeBounds": [
+          [
+            -12.199999809265137,
+            -13.399999618530273,
+            0.0
+          ],
+          [
+            12.199999809265137,
+            12.199999809265137,
+            104.9000015258789
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -12.197301864624023,
+            -13.399164199829102,
+            0.0
+          ],
+          [
+            12.197301864624023,
+            12.199163436889648,
+            104.9000015258789
+          ]
+        ],
+        "boundsError": 0.0026979446411132812,
+        "nativeMaxNearestVertexMetres": 0.00570575799793005,
+        "shippingMaxNearestVertexMetres": 0.00570575799793005,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 9521.893075641921,
+        "areaShipping": 9520.746181645593,
+        "UVNativeLoopCount": 1881,
+        "UVShippingLoopCount": 2859,
+        "uvMaxNearestCorner": 0.00014508387708157838,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            52.45000076293945,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            52.45000076293945,
+            0.0,
+            -0.5999999046325684
+          ],
+          [
+            0.0,
+            0.0,
+            52.45000076293945,
+            52.45000076293945
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "tower_glass_a_lod1": {
+        "nativeMeshDatablock": "tower_glass_a_lod1.001",
+        "nativeVertexCount": 240,
+        "shippingVertexCount": 672,
+        "nativeTriangleCount": 344,
+        "shippingTriangleCount": 344,
+        "nativeBounds": [
+          [
+            -12.199999809265137,
+            -13.399999618530273,
+            0.0
+          ],
+          [
+            12.199999809265137,
+            12.199999809265137,
+            95.9000015258789
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -12.200054168701172,
+            -13.402957916259766,
+            0.0
+          ],
+          [
+            12.200054168701172,
+            12.202959060668945,
+            95.9000015258789
+          ]
+        ],
+        "boundsError": 0.0029592514038085938,
+        "nativeMaxNearestVertexMetres": 0.005508568603545427,
+        "shippingMaxNearestVertexMetres": 0.005508568603545427,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 9023.753577962438,
+        "areaShipping": 9022.549148832883,
+        "UVNativeLoopCount": 672,
+        "UVShippingLoopCount": 1032,
+        "uvMaxNearestCorner": 0.00014508387708157838,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            47.95000076293945,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            47.95000076293945,
+            0.0,
+            -0.5999999046325684
+          ],
+          [
+            0.0,
+            0.0,
+            47.95000076293945,
+            47.95000076293945
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "tower_glass_a_lod2": {
+        "nativeMeshDatablock": "tower_glass_a_lod2.001",
+        "nativeVertexCount": 124,
+        "shippingVertexCount": 380,
+        "nativeTriangleCount": 192,
+        "shippingTriangleCount": 192,
+        "nativeBounds": [
+          [
+            -12.0,
+            -12.0,
+            0.0
+          ],
+          [
+            12.0,
+            12.0,
+            92.0999984741211
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -11.997706413269043,
+            -11.997706413269043,
+            0.0
+          ],
+          [
+            11.997706413269043,
+            11.997706413269043,
+            92.0999984741211
+          ]
+        ],
+        "boundsError": 0.0022935867309570312,
+        "nativeMaxNearestVertexMetres": 0.004765368066728115,
+        "shippingMaxNearestVertexMetres": 0.004765368066728115,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 8331.187073473144,
+        "areaShipping": 8331.378521358532,
+        "UVNativeLoopCount": 380,
+        "UVShippingLoopCount": 576,
+        "uvMaxNearestCorner": 0.00014508387708157838,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            46.04999923706055,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            46.04999923706055,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            46.04999923706055,
+            46.04999923706055
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "tower_glass_b_lod0": {
+        "nativeMeshDatablock": "tower_glass_b_lod0.001",
+        "nativeVertexCount": 456,
+        "shippingVertexCount": 1124,
+        "nativeTriangleCount": 575,
+        "shippingTriangleCount": 575,
+        "nativeBounds": [
+          [
+            -14.199999809265137,
+            -10.199999809265137,
+            0.0
+          ],
+          [
+            14.199999809265137,
+            10.199999809265137,
+            91.5
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -14.198180198669434,
+            -10.198004722595215,
+            0.0
+          ],
+          [
+            14.198180198669434,
+            10.198004722595215,
+            91.5
+          ]
+        ],
+        "boundsError": 0.001995086669921875,
+        "nativeMaxNearestVertexMetres": 0.004860294051468372,
+        "shippingMaxNearestVertexMetres": 0.004860294051468372,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 8739.2673717595,
+        "areaShipping": 8737.642430421016,
+        "UVNativeLoopCount": 1149,
+        "UVShippingLoopCount": 1725,
+        "uvMaxNearestCorner": 0.0001335054233842813,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            45.75,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            45.75,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            45.75,
+            45.75
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "tower_glass_b_lod1": {
+        "nativeMeshDatablock": "tower_glass_b_lod1.001",
+        "nativeVertexCount": 191,
+        "shippingVertexCount": 480,
+        "nativeTriangleCount": 240,
+        "shippingTriangleCount": 240,
+        "nativeBounds": [
+          [
+            -14.199999809265137,
+            -10.199999809265137,
+            0.0
+          ],
+          [
+            14.199999809265137,
+            10.199999809265137,
+            80.5999984741211
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -14.199148178100586,
+            -10.1995267868042,
+            0.0
+          ],
+          [
+            14.199148178100586,
+            10.1995267868042,
+            80.5999984741211
+          ]
+        ],
+        "boundsError": 0.0008516311645507812,
+        "nativeMaxNearestVertexMetres": 0.0031461298931390047,
+        "shippingMaxNearestVertexMetres": 0.0031461298931390047,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 7855.32021872059,
+        "areaShipping": 7855.560584291024,
+        "UVNativeLoopCount": 480,
+        "UVShippingLoopCount": 720,
+        "uvMaxNearestCorner": 0.00013104919889228196,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            40.29999923706055,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            40.29999923706055,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            40.29999923706055,
+            40.29999923706055
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "tower_glass_b_lod2": {
+        "nativeMeshDatablock": "tower_glass_b_lod2.001",
+        "nativeVertexCount": 104,
+        "shippingVertexCount": 284,
+        "nativeTriangleCount": 142,
+        "shippingTriangleCount": 142,
+        "nativeBounds": [
+          [
+            -14.0,
+            -10.0,
+            0.0
+          ],
+          [
+            14.0,
+            10.0,
+            76.80000305175781
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -13.99847412109375,
+            -9.99991512298584,
+            0.0
+          ],
+          [
+            13.99847412109375,
+            9.99991512298584,
+            76.80000305175781
+          ]
+        ],
+        "boundsError": 0.00152587890625,
+        "nativeMaxNearestVertexMetres": 0.003703574649989605,
+        "shippingMaxNearestVertexMetres": 0.003703574649989605,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 7285.0402315165875,
+        "areaShipping": 7284.454003074123,
+        "UVNativeLoopCount": 284,
+        "UVShippingLoopCount": 426,
+        "uvMaxNearestCorner": 0.00013104919889228196,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            38.400001525878906,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            38.400001525878906,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            38.400001525878906,
+            38.400001525878906
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "traffic_light_lod0": {
+        "nativeMeshDatablock": "traffic_light_lod0.001",
+        "nativeVertexCount": 234,
+        "shippingVertexCount": 546,
+        "nativeTriangleCount": 302,
+        "shippingTriangleCount": 302,
+        "nativeBounds": [
+          [
+            -0.42000001668930054,
+            -5.503267765045166,
+            0.0
+          ],
+          [
+            0.4000000059604645,
+            0.25999999046325684,
+            6.9142937660217285
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -0.41978907585144043,
+            -5.503134727478027,
+            0.0
+          ],
+          [
+            0.39978909492492676,
+            0.25986695289611816,
+            6.9142937660217285
+          ]
+        ],
+        "boundsError": 0.00021094083786010742,
+        "nativeMaxNearestVertexMetres": 0.0003307058068457991,
+        "shippingMaxNearestVertexMetres": 0.0003307058068457991,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 15.670910064615736,
+        "areaShipping": 15.67129608989225,
+        "UVNativeLoopCount": 574,
+        "UVShippingLoopCount": 906,
+        "uvMaxNearestCorner": 0.00015834585008310339,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            3.4571468830108643,
+            0.0,
+            0.0,
+            -0.01000000536441803
+          ],
+          [
+            0.0,
+            3.4571468830108643,
+            0.0,
+            -2.621634006500244
+          ],
+          [
+            0.0,
+            0.0,
+            3.4571468830108643,
+            3.4571468830108643
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      },
+      "traffic_light_lod1": {
+        "nativeMeshDatablock": "traffic_light_lod1.001",
+        "nativeVertexCount": 54,
+        "shippingVertexCount": 81,
+        "nativeTriangleCount": 45,
+        "shippingTriangleCount": 45,
+        "nativeBounds": [
+          [
+            -0.20999999344348907,
+            -5.503267765045166,
+            0.0
+          ],
+          [
+            0.14999999105930328,
+            0.15000000596046448,
+            6.800000190734863
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -0.2101324498653412,
+            -5.503447532653809,
+            0.0
+          ],
+          [
+            0.1501324474811554,
+            0.15017986297607422,
+            6.800000190734863
+          ]
+        ],
+        "boundsError": 0.0001798570156097412,
+        "nativeMaxNearestVertexMetres": 0.00032231633667834103,
+        "shippingMaxNearestVertexMetres": 0.00032231633667834103,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 10.87727350354583,
+        "areaShipping": 10.878004978509217,
+        "UVNativeLoopCount": 91,
+        "UVShippingLoopCount": 135,
+        "uvMaxNearestCorner": 0.00014113372067707958,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            3.4000000953674316,
+            0.0,
+            0.0,
+            -0.030000001192092896
+          ],
+          [
+            0.0,
+            3.4000000953674316,
+            0.0,
+            -2.676633834838867
+          ],
+          [
+            0.0,
+            0.0,
+            3.4000000953674316,
+            3.4000000953674316
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_city.001"
+        ],
+        "shippingMaterials": [
+          "neon_city"
+        ]
+      }
+    }
+  },
+  "landmarks": {
+    "nativeGitBlob": "509152408aca6fbb877f2c30fb830abca751df6d",
+    "shippingMaterials": {
+      "neon_landmarks": [
+        {
+          "image": "neon_landmarks_emissive",
+          "filepath": "",
+          "color": "sRGB",
+          "packed": true,
+          "loadedDimensions": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "image": "neon_landmarks_basecolor",
+          "filepath": "",
+          "color": "sRGB",
+          "packed": true,
+          "loadedDimensions": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "image": "neon_landmarks_orm",
+          "filepath": "",
+          "color": "Non-Color",
+          "packed": true,
+          "loadedDimensions": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "image": "neon_landmarks_orm",
+          "filepath": "",
+          "color": "Non-Color",
+          "packed": true,
+          "loadedDimensions": [
+            1024,
+            1024
+          ]
+        }
+      ],
+      "neon_landmarks_sectors": [
+        {
+          "image": "neon_landmarks_sectors_emissive",
+          "filepath": "",
+          "color": "sRGB",
+          "packed": true,
+          "loadedDimensions": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "image": "neon_landmarks_sectors_basecolor",
+          "filepath": "",
+          "color": "sRGB",
+          "packed": true,
+          "loadedDimensions": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "image": "neon_landmarks_sectors_orm",
+          "filepath": "",
+          "color": "Non-Color",
+          "packed": true,
+          "loadedDimensions": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "image": "neon_landmarks_sectors_normal",
+          "filepath": "",
+          "color": "Non-Color",
+          "packed": true,
+          "loadedDimensions": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "image": "neon_landmarks_sectors_orm",
+          "filepath": "",
+          "color": "Non-Color",
+          "packed": true,
+          "loadedDimensions": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    "nativeMaterials": {
+      "neon_landmarks.001": [
+        {
+          "image": "neon_landmarks_basecolor.001",
+          "filepath": "neon_landmarks_basecolor.jpg",
+          "color": "sRGB",
+          "packed": false,
+          "loadedDimensions": [
+            0,
+            0
+          ]
+        },
+        {
+          "image": "neon_landmarks_emissive.001",
+          "filepath": "neon_landmarks_emissive.png",
+          "color": "sRGB",
+          "packed": false,
+          "loadedDimensions": [
+            0,
+            0
+          ]
+        },
+        {
+          "image": "neon_landmarks_orm.001",
+          "filepath": "neon_landmarks_orm.png",
+          "color": "Non-Color",
+          "packed": false,
+          "loadedDimensions": [
+            0,
+            0
+          ]
+        }
+      ],
+      "neon_landmarks_sectors.001": [
+        {
+          "image": "neon_landmarks_sectors_basecolor.001",
+          "filepath": "neon_landmarks_sectors_basecolor.jpg",
+          "color": "sRGB",
+          "packed": false,
+          "loadedDimensions": [
+            0,
+            0
+          ]
+        },
+        {
+          "image": "neon_landmarks_sectors_emissive.001",
+          "filepath": "neon_landmarks_sectors_emissive.png",
+          "color": "sRGB",
+          "packed": false,
+          "loadedDimensions": [
+            0,
+            0
+          ]
+        },
+        {
+          "image": "neon_landmarks_sectors_orm.001",
+          "filepath": "neon_landmarks_sectors_orm.png",
+          "color": "Non-Color",
+          "packed": false,
+          "loadedDimensions": [
+            0,
+            0
+          ]
+        },
+        {
+          "image": "neon_landmarks_sectors_normal.001",
+          "filepath": "neon_landmarks_sectors_normal.png",
+          "color": "Non-Color",
+          "packed": false,
+          "loadedDimensions": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "pieces": {
+      "boulevard_footbridge_lod0": {
+        "nativeMeshDatablock": "boulevard_footbridge_lod0.001",
+        "nativeVertexCount": 628,
+        "shippingVertexCount": 1342,
+        "nativeTriangleCount": 720,
+        "shippingTriangleCount": 720,
+        "nativeBounds": [
+          [
+            -22.0,
+            -2.8399999141693115,
+            -0.20000000298023224
+          ],
+          [
+            22.0,
+            2.8399999141693115,
+            17.3799991607666
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -22.0,
+            -2.838709592819214,
+            -0.20073509216308594
+          ],
+          [
+            22.0,
+            2.838709592819214,
+            17.380733489990234
+          ]
+        ],
+        "boundsError": 0.0012903213500976562,
+        "nativeMaxNearestVertexMetres": 0.002263824688270688,
+        "shippingMaxNearestVertexMetres": 0.002263824688270688,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 1230.9717651255946,
+        "areaShipping": 1230.4552658260568,
+        "UVNativeLoopCount": 2160,
+        "UVShippingLoopCount": 2160,
+        "uvMaxNearestCorner": 0.0001744861203538045,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            22.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            22.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            22.0,
+            8.589999198913574
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks"
+        ]
+      },
+      "boulevard_footbridge_lod1": {
+        "nativeMeshDatablock": "boulevard_footbridge_lod1.001",
+        "nativeVertexCount": 252,
+        "shippingVertexCount": 566,
+        "nativeTriangleCount": 320,
+        "shippingTriangleCount": 320,
+        "nativeBounds": [
+          [
+            -22.0,
+            -2.8399999141693115,
+            -0.20000000298023224
+          ],
+          [
+            22.0,
+            2.8399999141693115,
+            17.3799991607666
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -22.0,
+            -2.838709592819214,
+            -0.20073509216308594
+          ],
+          [
+            22.0,
+            2.838709592819214,
+            17.380733489990234
+          ]
+        ],
+        "boundsError": 0.0012903213500976562,
+        "nativeMaxNearestVertexMetres": 0.002263824688270688,
+        "shippingMaxNearestVertexMetres": 0.002263824688270688,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 1346.2436957313257,
+        "areaShipping": 1345.657142608457,
+        "UVNativeLoopCount": 960,
+        "UVShippingLoopCount": 960,
+        "uvMaxNearestCorner": 0.0001744861203538045,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            22.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            22.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            22.0,
+            8.589999198913574
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks"
+        ]
+      },
+      "canal_arch_lod0": {
+        "nativeMeshDatablock": "canal_arch_lod0.001",
+        "nativeVertexCount": 2565,
+        "shippingVertexCount": 5855,
+        "nativeTriangleCount": 3768,
+        "shippingTriangleCount": 3768,
+        "nativeBounds": [
+          [
+            -19.5,
+            -66.5,
+            -10.0
+          ],
+          [
+            19.5,
+            66.5,
+            36.099998474121094
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -19.50128173828125,
+            -66.5,
+            -9.998815536499023
+          ],
+          [
+            19.50128173828125,
+            66.5,
+            36.09881591796875
+          ]
+        ],
+        "boundsError": 0.00128173828125,
+        "nativeMaxNearestVertexMetres": 0.007633462082594633,
+        "shippingMaxNearestVertexMetres": 0.007633462082594633,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 12639.592335129371,
+        "areaShipping": 12643.846906145003,
+        "UVNativeLoopCount": 11304,
+        "UVShippingLoopCount": 11304,
+        "uvMaxNearestCorner": 0.0001681709746539943,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            66.5,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            66.5,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            66.5,
+            13.049999237060547
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks"
+        ]
+      },
+      "canal_arch_lod1": {
+        "nativeMeshDatablock": "canal_arch_lod1.001",
+        "nativeVertexCount": 1821,
+        "shippingVertexCount": 4343,
+        "nativeTriangleCount": 3000,
+        "shippingTriangleCount": 3000,
+        "nativeBounds": [
+          [
+            -19.5,
+            -66.5,
+            -10.0
+          ],
+          [
+            19.5,
+            66.5,
+            36.099998474121094
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -19.50128173828125,
+            -66.5,
+            -9.998815536499023
+          ],
+          [
+            19.50128173828125,
+            66.5,
+            36.09881591796875
+          ]
+        ],
+        "boundsError": 0.00128173828125,
+        "nativeMaxNearestVertexMetres": 0.007633462082594633,
+        "shippingMaxNearestVertexMetres": 0.007633462082594633,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 12985.69257476777,
+        "areaShipping": 12977.9222292507,
+        "UVNativeLoopCount": 9000,
+        "UVShippingLoopCount": 9000,
+        "uvMaxNearestCorner": 0.0001681709746539943,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            66.5,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            66.5,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            66.5,
+            13.049999237060547
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks"
+        ]
+      },
+      "canal_bank_lod0": {
+        "nativeMeshDatablock": "canal_bank_lod0.001",
+        "nativeVertexCount": 155,
+        "shippingVertexCount": 310,
+        "nativeTriangleCount": 172,
+        "shippingTriangleCount": 172,
+        "nativeBounds": [
+          [
+            -3.5,
+            -6.0,
+            -8.0
+          ],
+          [
+            3.0,
+            6.0,
+            1.4299999475479126
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -3.5002212524414062,
+            -6.0,
+            -8.000292778015137
+          ],
+          [
+            3.0002212524414062,
+            6.0,
+            1.4302928447723389
+          ]
+        ],
+        "boundsError": 0.00029289722442626953,
+        "nativeMaxNearestVertexMetres": 0.0005969794001430273,
+        "shippingMaxNearestVertexMetres": 0.0005969794001430273,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 194.76613116937327,
+        "areaShipping": 194.7856416891938,
+        "UVNativeLoopCount": 516,
+        "UVShippingLoopCount": 516,
+        "uvMaxNearestCorner": 0.00016106848140990263,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            6.0,
+            0.0,
+            0.0,
+            -0.25
+          ],
+          [
+            0.0,
+            6.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            6.0,
+            -3.2850000858306885
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks"
+        ]
+      },
+      "canal_bank_lod1": {
+        "nativeMeshDatablock": "canal_bank_lod1.001",
+        "nativeVertexCount": 95,
+        "shippingVertexCount": 178,
+        "nativeTriangleCount": 100,
+        "shippingTriangleCount": 100,
+        "nativeBounds": [
+          [
+            -3.5,
+            -6.0,
+            -8.0
+          ],
+          [
+            3.0,
+            6.0,
+            1.4299999475479126
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -3.5002212524414062,
+            -6.0,
+            -8.000292778015137
+          ],
+          [
+            3.0002212524414062,
+            6.0,
+            1.4302928447723389
+          ]
+        ],
+        "boundsError": 0.00029289722442626953,
+        "nativeMaxNearestVertexMetres": 0.0005969794001430273,
+        "shippingMaxNearestVertexMetres": 0.0005969794001430273,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 213.62727323893984,
+        "areaShipping": 213.6487827273584,
+        "UVNativeLoopCount": 300,
+        "UVShippingLoopCount": 300,
+        "uvMaxNearestCorner": 0.00016106848140990263,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            6.0,
+            0.0,
+            0.0,
+            -0.25
+          ],
+          [
+            0.0,
+            6.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            6.0,
+            -3.2850000858306885
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks"
+        ]
+      },
+      "canal_bridge_rail_lod0": {
+        "nativeMeshDatablock": "canal_bridge_rail_lod0.001",
+        "nativeVertexCount": 190,
+        "shippingVertexCount": 394,
+        "nativeTriangleCount": 220,
+        "shippingTriangleCount": 220,
+        "nativeBounds": [
+          [
+            -0.75,
+            -6.0,
+            -1.2999999523162842
+          ],
+          [
+            0.4300537109375,
+            6.0,
+            1.3200000524520874
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -0.7495907545089722,
+            -6.0,
+            -1.2996101379394531
+          ],
+          [
+            0.42964446544647217,
+            6.0,
+            1.319610357284546
+          ]
+        ],
+        "boundsError": 0.00040924549102783203,
+        "nativeMaxNearestVertexMetres": 0.0005658785812556744,
+        "shippingMaxNearestVertexMetres": 0.0005658785812556744,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 76.99647103384366,
+        "areaShipping": 77.00651287572992,
+        "UVNativeLoopCount": 660,
+        "UVShippingLoopCount": 660,
+        "uvMaxNearestCorner": 0.000136558768040432,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            6.0,
+            0.0,
+            0.0,
+            -0.15997314453125
+          ],
+          [
+            0.0,
+            6.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            6.0,
+            0.010000050067901611
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks"
+        ]
+      },
+      "canal_bridge_rail_lod1": {
+        "nativeMeshDatablock": "canal_bridge_rail_lod1.001",
+        "nativeVertexCount": 118,
+        "shippingVertexCount": 238,
+        "nativeTriangleCount": 132,
+        "shippingTriangleCount": 132,
+        "nativeBounds": [
+          [
+            -0.75,
+            -6.0,
+            -1.2999999523162842
+          ],
+          [
+            0.4300537109375,
+            6.0,
+            1.3200000524520874
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -0.7495907545089722,
+            -6.0,
+            -1.2996101379394531
+          ],
+          [
+            0.42964446544647217,
+            6.0,
+            1.319610357284546
+          ]
+        ],
+        "boundsError": 0.00040924549102783203,
+        "nativeMaxNearestVertexMetres": 0.0005658785812556744,
+        "shippingMaxNearestVertexMetres": 0.0005658785812556744,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 90.31184366110999,
+        "areaShipping": 90.29825823940325,
+        "UVNativeLoopCount": 396,
+        "UVShippingLoopCount": 396,
+        "uvMaxNearestCorner": 0.000136558768040432,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            6.0,
+            0.0,
+            0.0,
+            -0.15997314453125
+          ],
+          [
+            0.0,
+            6.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            6.0,
+            0.010000050067901611
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks"
+        ]
+      },
+      "cargo_ship_lod0": {
+        "nativeMeshDatablock": "cargo_ship_lod0.001",
+        "nativeVertexCount": 3263,
+        "shippingVertexCount": 6319,
+        "nativeTriangleCount": 3306,
+        "shippingTriangleCount": 3306,
+        "nativeBounds": [
+          [
+            -12.9000244140625,
+            -75.8239974975586,
+            -3.0
+          ],
+          [
+            12.9000244140625,
+            80.9540023803711,
+            39.70000076293945
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -12.899364471435547,
+            -75.8239974975586,
+            -3.001415252685547
+          ],
+          [
+            12.899364471435547,
+            80.9540023803711,
+            39.701416015625
+          ]
+        ],
+        "boundsError": 0.001415252685546875,
+        "nativeMaxNearestVertexMetres": 0.008687072433531284,
+        "shippingMaxNearestVertexMetres": 0.008687072433531284,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 20538.21883291437,
+        "areaShipping": 20541.40008580239,
+        "UVNativeLoopCount": 9918,
+        "UVShippingLoopCount": 9918,
+        "uvMaxNearestCorner": 0.00017710683473663204,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            78.38899993896484,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            78.38899993896484,
+            0.0,
+            2.56500244140625
+          ],
+          [
+            0.0,
+            0.0,
+            78.38899993896484,
+            18.350000381469727
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks_sectors.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks_sectors"
+        ]
+      },
+      "cargo_ship_lod1": {
+        "nativeMeshDatablock": "cargo_ship_lod1.001",
+        "nativeVertexCount": 1007,
+        "shippingVertexCount": 1971,
+        "nativeTriangleCount": 1064,
+        "shippingTriangleCount": 1064,
+        "nativeBounds": [
+          [
+            -12.9000244140625,
+            -75.8239974975586,
+            -3.0
+          ],
+          [
+            12.9000244140625,
+            80.9540023803711,
+            39.70000076293945
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -12.899364471435547,
+            -75.8239974975586,
+            -3.001415252685547
+          ],
+          [
+            12.899364471435547,
+            80.9540023803711,
+            39.701416015625
+          ]
+        ],
+        "boundsError": 0.001415252685546875,
+        "nativeMaxNearestVertexMetres": 0.008539971895515919,
+        "shippingMaxNearestVertexMetres": 0.008539971895515919,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 18380.589904534096,
+        "areaShipping": 18381.901606522042,
+        "UVNativeLoopCount": 3192,
+        "UVShippingLoopCount": 3192,
+        "uvMaxNearestCorner": 0.00017710683473663204,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            78.38899993896484,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            78.38899993896484,
+            0.0,
+            2.56500244140625
+          ],
+          [
+            0.0,
+            0.0,
+            78.38899993896484,
+            18.350000381469727
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks_sectors.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks_sectors"
+        ]
+      },
+      "clock_tower_lod0": {
+        "nativeMeshDatablock": "clock_tower_lod0.001",
+        "nativeVertexCount": 2937,
+        "shippingVertexCount": 5680,
+        "nativeTriangleCount": 3220,
+        "shippingTriangleCount": 3220,
+        "nativeBounds": [
+          [
+            -5.300048828125,
+            -5.300000190734863,
+            0.0
+          ],
+          [
+            5.300048828125,
+            5.300000190734863,
+            50.5
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -5.298593044281006,
+            -5.298593044281006,
+            0.0
+          ],
+          [
+            5.298593044281006,
+            5.298593044281006,
+            50.5
+          ]
+        ],
+        "boundsError": 0.0014557838439941406,
+        "nativeMaxNearestVertexMetres": 0.002585184993222356,
+        "shippingMaxNearestVertexMetres": 0.002585184993222356,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 2740.2606953731356,
+        "areaShipping": 2740.943290047921,
+        "UVNativeLoopCount": 9660,
+        "UVShippingLoopCount": 9660,
+        "uvMaxNearestCorner": 0.0001733526982959082,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            25.25,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            25.25,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            25.25,
+            25.25
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks_sectors.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks_sectors"
+        ]
+      },
+      "clock_tower_lod1": {
+        "nativeMeshDatablock": "clock_tower_lod1.001",
+        "nativeVertexCount": 857,
+        "shippingVertexCount": 1688,
+        "nativeTriangleCount": 1068,
+        "shippingTriangleCount": 1068,
+        "nativeBounds": [
+          [
+            -5.300048828125,
+            -5.300000190734863,
+            0.0
+          ],
+          [
+            5.300048828125,
+            5.300000190734863,
+            50.5
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -5.298593044281006,
+            -5.298593044281006,
+            0.0
+          ],
+          [
+            5.298593044281006,
+            5.298593044281006,
+            50.5
+          ]
+        ],
+        "boundsError": 0.0014557838439941406,
+        "nativeMaxNearestVertexMetres": 0.0022625180426985025,
+        "shippingMaxNearestVertexMetres": 0.0022625180426985025,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 2373.667244329588,
+        "areaShipping": 2373.6547581009177,
+        "UVNativeLoopCount": 3204,
+        "UVShippingLoopCount": 3204,
+        "uvMaxNearestCorner": 0.00016054833044962884,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            25.25,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            25.25,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            25.25,
+            25.25
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks_sectors.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks_sectors"
+        ]
+      },
+      "container_stack_lod0": {
+        "nativeMeshDatablock": "container_stack_lod0.001",
+        "nativeVertexCount": 840,
+        "shippingVertexCount": 1272,
+        "nativeTriangleCount": 636,
+        "shippingTriangleCount": 636,
+        "nativeBounds": [
+          [
+            -4.980010986328125,
+            -12.220000267028809,
+            0.004999999888241291
+          ],
+          [
+            4.980010986328125,
+            12.220000267028809,
+            10.395000457763672
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -4.979816913604736,
+            -12.220000267028809,
+            0.005372047424316406
+          ],
+          [
+            4.979816913604736,
+            12.220000267028809,
+            10.394628524780273
+          ]
+        ],
+        "boundsError": 0.0003720475360751152,
+        "nativeMaxNearestVertexMetres": 0.0013740701833739877,
+        "shippingMaxNearestVertexMetres": 0.0013740701833739877,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 1196.5898961603234,
+        "areaShipping": 1196.7757425475493,
+        "UVNativeLoopCount": 1908,
+        "UVShippingLoopCount": 1908,
+        "uvMaxNearestCorner": 0.00016160059173889562,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            12.220000267028809,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            12.220000267028809,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            12.220000267028809,
+            5.200000286102295
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks_sectors.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks_sectors"
+        ]
+      },
+      "container_stack_lod1": {
+        "nativeMeshDatablock": "container_stack_lod1.001",
+        "nativeVertexCount": 200,
+        "shippingVertexCount": 312,
+        "nativeTriangleCount": 156,
+        "shippingTriangleCount": 156,
+        "nativeBounds": [
+          [
+            -4.980010986328125,
+            -12.220000267028809,
+            0.004999999888241291
+          ],
+          [
+            4.980010986328125,
+            12.220000267028809,
+            10.395000457763672
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -4.979816913604736,
+            -12.220000267028809,
+            0.005372047424316406
+          ],
+          [
+            4.979816913604736,
+            12.220000267028809,
+            10.394628524780273
+          ]
+        ],
+        "boundsError": 0.0003720475360751152,
+        "nativeMaxNearestVertexMetres": 0.0013081299839541316,
+        "shippingMaxNearestVertexMetres": 0.0013081299839541316,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 1151.0491903557795,
+        "areaShipping": 1150.9535243958321,
+        "UVNativeLoopCount": 468,
+        "UVShippingLoopCount": 468,
+        "uvMaxNearestCorner": 0.00016160059173889562,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            12.220000267028809,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            12.220000267028809,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            12.220000267028809,
+            5.200000286102295
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks_sectors.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks_sectors"
+        ]
+      },
+      "expressway_pier_lod0": {
+        "nativeMeshDatablock": "expressway_pier_lod0.001",
+        "nativeVertexCount": 108,
+        "shippingVertexCount": 234,
+        "nativeTriangleCount": 156,
+        "shippingTriangleCount": 156,
+        "nativeBounds": [
+          [
+            -13.4000244140625,
+            -1.5499999523162842,
+            -16.0
+          ],
+          [
+            13.4000244140625,
+            1.5499999523162842,
+            -1.5
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -13.4000244140625,
+            -1.549098014831543,
+            -16.000661849975586
+          ],
+          [
+            13.4000244140625,
+            1.549098014831543,
+            -1.499338150024414
+          ]
+        ],
+        "boundsError": 0.0009019374847412109,
+        "nativeMaxNearestVertexMetres": 0.0012882911833003163,
+        "shippingMaxNearestVertexMetres": 0.0012882911833003163,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 475.60423180715185,
+        "areaShipping": 475.69114881361287,
+        "UVNativeLoopCount": 468,
+        "UVShippingLoopCount": 468,
+        "uvMaxNearestCorner": 0.00016606017700355455,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            13.4000244140625,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            13.4000244140625,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            13.4000244140625,
+            -8.75
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks"
+        ]
+      },
+      "expressway_pier_lod1": {
+        "nativeMeshDatablock": "expressway_pier_lod1",
+        "nativeVertexCount": 108,
+        "shippingVertexCount": 234,
+        "nativeTriangleCount": 156,
+        "shippingTriangleCount": 156,
+        "nativeBounds": [
+          [
+            -13.4000244140625,
+            -1.5499999523162842,
+            -16.0
+          ],
+          [
+            13.4000244140625,
+            1.5499999523162842,
+            -1.5
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -13.4000244140625,
+            -1.549098014831543,
+            -16.000661849975586
+          ],
+          [
+            13.4000244140625,
+            1.549098014831543,
+            -1.499338150024414
+          ]
+        ],
+        "boundsError": 0.0009019374847412109,
+        "nativeMaxNearestVertexMetres": 0.0012882911833003163,
+        "shippingMaxNearestVertexMetres": 0.0012882911833003163,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 475.60423180715185,
+        "areaShipping": 475.69114881361287,
+        "UVNativeLoopCount": 468,
+        "UVShippingLoopCount": 468,
+        "uvMaxNearestCorner": 0.00016606017700355455,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            13.4000244140625,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            13.4000244140625,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            13.4000244140625,
+            -8.75
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks"
+        ]
+      },
+      "expressway_rail_lod0": {
+        "nativeMeshDatablock": "expressway_rail_lod0.001",
+        "nativeVertexCount": 184,
+        "shippingVertexCount": 400,
+        "nativeTriangleCount": 220,
+        "shippingTriangleCount": 220,
+        "nativeBounds": [
+          [
+            -0.75,
+            -6.0,
+            -1.600000023841858
+          ],
+          [
+            0.45001220703125,
+            6.0,
+            1.4199999570846558
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -0.7498657703399658,
+            -6.0,
+            -1.5997507572174072
+          ],
+          [
+            0.4498779773712158,
+            6.0,
+            1.419750690460205
+          ]
+        ],
+        "boundsError": 0.0002492666244506836,
+        "nativeMaxNearestVertexMetres": 0.0005886852159164846,
+        "shippingMaxNearestVertexMetres": 0.0005886852159164846,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 94.62695401092073,
+        "areaShipping": 94.60795960115895,
+        "UVNativeLoopCount": 660,
+        "UVShippingLoopCount": 660,
+        "uvMaxNearestCorner": 0.00015081022295950158,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            6.0,
+            0.0,
+            0.0,
+            -0.149993896484375
+          ],
+          [
+            0.0,
+            6.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            6.0,
+            -0.09000003337860107
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks"
+        ]
+      },
+      "expressway_rail_lod1": {
+        "nativeMeshDatablock": "expressway_rail_lod1.001",
+        "nativeVertexCount": 160,
+        "shippingVertexCount": 352,
+        "nativeTriangleCount": 188,
+        "shippingTriangleCount": 188,
+        "nativeBounds": [
+          [
+            -0.75,
+            -6.0,
+            -1.600000023841858
+          ],
+          [
+            0.45001220703125,
+            6.0,
+            1.4199999570846558
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -0.7498657703399658,
+            -6.0,
+            -1.5997507572174072
+          ],
+          [
+            0.4498779773712158,
+            6.0,
+            1.419750690460205
+          ]
+        ],
+        "boundsError": 0.0002492666244506836,
+        "nativeMaxNearestVertexMetres": 0.0005886852159164846,
+        "shippingMaxNearestVertexMetres": 0.0005886852159164846,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 87.90906475590106,
+        "areaShipping": 87.89291051829188,
+        "UVNativeLoopCount": 564,
+        "UVShippingLoopCount": 564,
+        "uvMaxNearestCorner": 0.00015081022295950158,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            6.0,
+            0.0,
+            0.0,
+            -0.149993896484375
+          ],
+          [
+            0.0,
+            6.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            6.0,
+            -0.09000003337860107
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks"
+        ]
+      },
+      "harbour_gantry_lod0": {
+        "nativeMeshDatablock": "harbour_gantry_lod0.001",
+        "nativeVertexCount": 2336,
+        "shippingVertexCount": 5778,
+        "nativeTriangleCount": 3030,
+        "shippingTriangleCount": 2982,
+        "nativeBounds": [
+          [
+            -38.20000076293945,
+            -16.0,
+            -8.0
+          ],
+          [
+            74.0,
+            16.0,
+            77.0
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -38.19999694824219,
+            -15.999464988708496,
+            -7.999168395996094
+          ],
+          [
+            74.0,
+            15.999464988708496,
+            76.9991683959961
+          ]
+        ],
+        "boundsError": 0.00083160400390625,
+        "nativeMaxNearestVertexMetres": 0.006276976317167282,
+        "shippingMaxNearestVertexMetres": 0.006276976317167282,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 11327.552489872702,
+        "areaShipping": 11329.535331535908,
+        "UVNativeLoopCount": 9090,
+        "UVShippingLoopCount": 8946,
+        "uvMaxNearestCorner": 0.00017674123066385345,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            56.099998474121094,
+            0.0,
+            0.0,
+            17.899999618530273
+          ],
+          [
+            0.0,
+            56.099998474121094,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            56.099998474121094,
+            34.5
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks_sectors.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks_sectors"
+        ]
+      },
+      "harbour_gantry_lod1": {
+        "nativeMeshDatablock": "harbour_gantry_lod1.001",
+        "nativeVertexCount": 884,
+        "shippingVertexCount": 2132,
+        "nativeTriangleCount": 1130,
+        "shippingTriangleCount": 1130,
+        "nativeBounds": [
+          [
+            -38.20000076293945,
+            -16.0,
+            -8.0
+          ],
+          [
+            74.0,
+            16.0,
+            77.0
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -38.19999694824219,
+            -15.999464988708496,
+            -7.999168395996094
+          ],
+          [
+            74.0,
+            15.999464988708496,
+            76.9991683959961
+          ]
+        ],
+        "boundsError": 0.00083160400390625,
+        "nativeMaxNearestVertexMetres": 0.006276976317167282,
+        "shippingMaxNearestVertexMetres": 0.006276976317167282,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 10134.385041537382,
+        "areaShipping": 10137.88325412788,
+        "UVNativeLoopCount": 3390,
+        "UVShippingLoopCount": 3390,
+        "uvMaxNearestCorner": 0.00017674123066385345,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            56.099998474121094,
+            0.0,
+            0.0,
+            17.899999618530273
+          ],
+          [
+            0.0,
+            56.099998474121094,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            56.099998474121094,
+            34.5
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks_sectors.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks_sectors"
+        ]
+      },
+      "lantern_span_lod0": {
+        "nativeMeshDatablock": "lantern_span_lod0.001",
+        "nativeVertexCount": 780,
+        "shippingVertexCount": 1904,
+        "nativeTriangleCount": 1012,
+        "shippingTriangleCount": 1012,
+        "nativeBounds": [
+          [
+            -15.4200439453125,
+            -0.4520532786846161,
+            -0.30000001192092896
+          ],
+          [
+            15.4200439453125,
+            0.4520532786846161,
+            18.5
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -15.4200439453125,
+            -0.45177289843559265,
+            -0.2996988296508789
+          ],
+          [
+            15.4200439453125,
+            0.45177289843559265,
+            18.499698638916016
+          ]
+        ],
+        "boundsError": 0.000301361083984375,
+        "nativeMaxNearestVertexMetres": 0.001490518799982965,
+        "shippingMaxNearestVertexMetres": 0.001490518799982965,
+        "nativeToShippingUnmatchedTriangleCount": 60,
+        "shippingToNativeUnmatchedTriangleCount": 60,
+        "areaNative": 53.46489211399397,
+        "areaShipping": 53.501857390931896,
+        "UVNativeLoopCount": 3036,
+        "UVShippingLoopCount": 3036,
+        "uvMaxNearestCorner": 0.0001381193960354757,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            15.4200439453125,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            15.4200439453125,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            15.4200439453125,
+            9.100000381469727
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": {
+          "native": {
+            "surfaces": 60,
+            "maxCentroidOrMidEdgeMetres": 0.001017107511870563
+          },
+          "shipping": {
+            "surfaces": 60,
+            "maxCentroidOrMidEdgeMetres": 0.0010216766968369484
+          }
+        },
+        "nativeMaterials": [
+          "neon_landmarks_sectors.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks_sectors"
+        ]
+      },
+      "lantern_span_lod1": {
+        "nativeMeshDatablock": "lantern_span_lod1.001",
+        "nativeVertexCount": 300,
+        "shippingVertexCount": 704,
+        "nativeTriangleCount": 372,
+        "shippingTriangleCount": 372,
+        "nativeBounds": [
+          [
+            -15.4200439453125,
+            -0.41999995708465576,
+            -0.30000001192092896
+          ],
+          [
+            15.4200439453125,
+            0.41999995708465576,
+            18.5
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -15.4200439453125,
+            -0.41977229714393616,
+            -0.2996988296508789
+          ],
+          [
+            15.4200439453125,
+            0.41977229714393616,
+            18.499698638916016
+          ]
+        ],
+        "boundsError": 0.000301361083984375,
+        "nativeMaxNearestVertexMetres": 0.001551042776554823,
+        "shippingMaxNearestVertexMetres": 0.0016021538758650422,
+        "nativeToShippingUnmatchedTriangleCount": 18,
+        "shippingToNativeUnmatchedTriangleCount": 18,
+        "areaNative": 46.40948164847691,
+        "areaShipping": 46.53759000570208,
+        "UVNativeLoopCount": 1116,
+        "UVShippingLoopCount": 1116,
+        "uvMaxNearestCorner": 0.0001381193960354757,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            15.4200439453125,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            15.4200439453125,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            15.4200439453125,
+            9.100000381469727
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": {
+          "native": {
+            "surfaces": 18,
+            "maxCentroidOrMidEdgeMetres": 0.0008566082105971873
+          },
+          "shipping": {
+            "surfaces": 18,
+            "maxCentroidOrMidEdgeMetres": 0.0009999617468565702
+          }
+        },
+        "nativeMaterials": [
+          "neon_landmarks_sectors.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks_sectors"
+        ]
+      },
+      "oldtown_gate_lod0": {
+        "nativeMeshDatablock": "oldtown_gate_lod0.001",
+        "nativeVertexCount": 1336,
+        "shippingVertexCount": 3494,
+        "nativeTriangleCount": 1936,
+        "shippingTriangleCount": 1932,
+        "nativeBounds": [
+          [
+            -18.5999755859375,
+            -2.7129600048065186,
+            -0.20000000298023224
+          ],
+          [
+            18.5999755859375,
+            2.7129600048065186,
+            21.299999237060547
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -18.5999755859375,
+            -2.713336229324341,
+            -0.20003414154052734
+          ],
+          [
+            18.5999755859375,
+            2.713336229324341,
+            21.300033569335938
+          ]
+        ],
+        "boundsError": 0.0003762245178222656,
+        "nativeMaxNearestVertexMetres": 0.002047415357083082,
+        "shippingMaxNearestVertexMetres": 0.002047415357083082,
+        "nativeToShippingUnmatchedTriangleCount": 4,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 944.9164944777045,
+        "areaShipping": 944.2424907021572,
+        "UVNativeLoopCount": 5808,
+        "UVShippingLoopCount": 5796,
+        "uvMaxNearestCorner": 0.00016392234007594374,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            18.5999755859375,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            18.5999755859375,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            18.5999755859375,
+            10.549999237060547
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": {
+          "native": {
+            "surfaces": 4,
+            "maxCentroidOrMidEdgeMetres": 0.0007105469703674316
+          },
+          "shipping": {
+            "surfaces": 0,
+            "maxCentroidOrMidEdgeMetres": 0
+          }
+        },
+        "nativeMaterials": [
+          "neon_landmarks_sectors.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks_sectors"
+        ]
+      },
+      "oldtown_gate_lod1": {
+        "nativeMeshDatablock": "oldtown_gate_lod1.001",
+        "nativeVertexCount": 520,
+        "shippingVertexCount": 1054,
+        "nativeTriangleCount": 640,
+        "shippingTriangleCount": 640,
+        "nativeBounds": [
+          [
+            -18.5999755859375,
+            -2.6061923503875732,
+            -0.20000000298023224
+          ],
+          [
+            18.5999755859375,
+            2.6061923503875732,
+            21.299999237060547
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -18.5999755859375,
+            -2.606619119644165,
+            -0.20003414154052734
+          ],
+          [
+            18.5999755859375,
+            2.606619119644165,
+            21.300033569335938
+          ]
+        ],
+        "boundsError": 0.0004267692565917969,
+        "nativeMaxNearestVertexMetres": 0.001833647838793695,
+        "shippingMaxNearestVertexMetres": 0.001833647838793695,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 858.7617566837924,
+        "areaShipping": 858.756956780741,
+        "UVNativeLoopCount": 1920,
+        "UVShippingLoopCount": 1920,
+        "uvMaxNearestCorner": 0.00015266732340695822,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            18.5999755859375,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            18.5999755859375,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            18.5999755859375,
+            10.549999237060547
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks_sectors.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks_sectors"
+        ]
+      },
+      "plaza_sculpture_lod0": {
+        "nativeMeshDatablock": "plaza_sculpture_lod0.001",
+        "nativeVertexCount": 438,
+        "shippingVertexCount": 1008,
+        "nativeTriangleCount": 720,
+        "shippingTriangleCount": 720,
+        "nativeBounds": [
+          [
+            -7.0,
+            -7.0,
+            0.0
+          ],
+          [
+            7.0,
+            7.0,
+            15.072214126586914
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -6.9997687339782715,
+            -6.9997687339782715,
+            0.0
+          ],
+          [
+            6.9997687339782715,
+            6.9997687339782715,
+            15.072214126586914
+          ]
+        ],
+        "boundsError": 0.00023126602172851562,
+        "nativeMaxNearestVertexMetres": 0.000730175874195993,
+        "shippingMaxNearestVertexMetres": 0.000730175874195993,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 512.1070772032148,
+        "areaShipping": 512.0631132744292,
+        "UVNativeLoopCount": 2160,
+        "UVShippingLoopCount": 2160,
+        "uvMaxNearestCorner": 0.00018047282812355884,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            7.536107063293457,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            7.536107063293457,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            7.536107063293457,
+            7.536107063293457
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks"
+        ]
+      },
+      "plaza_sculpture_lod1": {
+        "nativeMeshDatablock": "plaza_sculpture_lod1",
+        "nativeVertexCount": 438,
+        "shippingVertexCount": 1008,
+        "nativeTriangleCount": 720,
+        "shippingTriangleCount": 720,
+        "nativeBounds": [
+          [
+            -7.0,
+            -7.0,
+            0.0
+          ],
+          [
+            7.0,
+            7.0,
+            15.072214126586914
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -6.9997687339782715,
+            -6.9997687339782715,
+            0.0
+          ],
+          [
+            6.9997687339782715,
+            6.9997687339782715,
+            15.072214126586914
+          ]
+        ],
+        "boundsError": 0.00023126602172851562,
+        "nativeMaxNearestVertexMetres": 0.000730175874195993,
+        "shippingMaxNearestVertexMetres": 0.000730175874195993,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 512.1070772032148,
+        "areaShipping": 512.0631132744292,
+        "UVNativeLoopCount": 2160,
+        "UVShippingLoopCount": 2160,
+        "uvMaxNearestCorner": 0.00018047282812355884,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            7.536107063293457,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            7.536107063293457,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            7.536107063293457,
+            7.536107063293457
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks"
+        ]
+      },
+      "rail_portal_lod0": {
+        "nativeMeshDatablock": "rail_portal_lod0.001",
+        "nativeVertexCount": 960,
+        "shippingVertexCount": 1936,
+        "nativeTriangleCount": 1032,
+        "shippingTriangleCount": 1032,
+        "nativeBounds": [
+          [
+            -22.0,
+            -8.08755111694336,
+            -0.4000000059604645
+          ],
+          [
+            22.0,
+            9.5,
+            10.680000305175781
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -22.0,
+            -8.08719539642334,
+            -0.4011235237121582
+          ],
+          [
+            22.0,
+            9.49964427947998,
+            10.681123733520508
+          ]
+        ],
+        "boundsError": 0.0011235177516937256,
+        "nativeMaxNearestVertexMetres": 0.00217207963578403,
+        "shippingMaxNearestVertexMetres": 0.00217207963578403,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 4272.049126084642,
+        "areaShipping": 4273.693881732903,
+        "UVNativeLoopCount": 3096,
+        "UVShippingLoopCount": 3096,
+        "uvMaxNearestCorner": 0.0001752636445813919,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            22.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            22.0,
+            0.0,
+            0.7062244415283203
+          ],
+          [
+            0.0,
+            0.0,
+            22.0,
+            5.140000343322754
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks"
+        ]
+      },
+      "rail_portal_lod1": {
+        "nativeMeshDatablock": "rail_portal_lod1.001",
+        "nativeVertexCount": 360,
+        "shippingVertexCount": 792,
+        "nativeTriangleCount": 436,
+        "shippingTriangleCount": 436,
+        "nativeBounds": [
+          [
+            -22.0,
+            -8.08755111694336,
+            -0.4000000059604645
+          ],
+          [
+            22.0,
+            9.5,
+            10.680000305175781
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -22.0,
+            -8.08719539642334,
+            -0.4011235237121582
+          ],
+          [
+            22.0,
+            9.49964427947998,
+            10.681123733520508
+          ]
+        ],
+        "boundsError": 0.0011235177516937256,
+        "nativeMaxNearestVertexMetres": 0.00217207963578403,
+        "shippingMaxNearestVertexMetres": 0.00217207963578403,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 4305.575663870243,
+        "areaShipping": 4305.774048670277,
+        "UVNativeLoopCount": 1308,
+        "UVShippingLoopCount": 1308,
+        "uvMaxNearestCorner": 0.0001752636445813919,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            22.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            22.0,
+            0.0,
+            0.7062244415283203
+          ],
+          [
+            0.0,
+            0.0,
+            22.0,
+            5.140000343322754
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks"
+        ]
+      },
+      "rail_segment_lod0": {
+        "nativeMeshDatablock": "rail_segment_lod0.001",
+        "nativeVertexCount": 228,
+        "shippingVertexCount": 454,
+        "nativeTriangleCount": 236,
+        "shippingTriangleCount": 236,
+        "nativeBounds": [
+          [
+            -14.899993896484375,
+            -6.0,
+            -0.4000000059604645
+          ],
+          [
+            14.899993896484375,
+            7.5,
+            7.300000190734863
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -14.899993896484375,
+            -6.000401496887207,
+            -0.39925241470336914
+          ],
+          [
+            14.899993896484375,
+            7.500401496887207,
+            7.299252510070801
+          ]
+        ],
+        "boundsError": 0.0007476806640625,
+        "nativeMaxNearestVertexMetres": 0.0012323505943641067,
+        "shippingMaxNearestVertexMetres": 0.0012323505943641067,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 1996.7690196176686,
+        "areaShipping": 1996.944919424236,
+        "UVNativeLoopCount": 708,
+        "UVShippingLoopCount": 708,
+        "uvMaxNearestCorner": 0.00017807186286433778,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            14.899993896484375,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            14.899993896484375,
+            0.0,
+            0.75
+          ],
+          [
+            0.0,
+            0.0,
+            14.899993896484375,
+            3.450000047683716
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks"
+        ]
+      },
+      "rail_segment_lod1": {
+        "nativeMeshDatablock": "rail_segment_lod1",
+        "nativeVertexCount": 228,
+        "shippingVertexCount": 454,
+        "nativeTriangleCount": 236,
+        "shippingTriangleCount": 236,
+        "nativeBounds": [
+          [
+            -14.899993896484375,
+            -6.0,
+            -0.4000000059604645
+          ],
+          [
+            14.899993896484375,
+            7.5,
+            7.300000190734863
+          ]
+        ],
+        "shippingBounds": [
+          [
+            -14.899993896484375,
+            -6.000401496887207,
+            -0.39925241470336914
+          ],
+          [
+            14.899993896484375,
+            7.500401496887207,
+            7.299252510070801
+          ]
+        ],
+        "boundsError": 0.0007476806640625,
+        "nativeMaxNearestVertexMetres": 0.0012323505943641067,
+        "shippingMaxNearestVertexMetres": 0.0012323505943641067,
+        "nativeToShippingUnmatchedTriangleCount": 0,
+        "shippingToNativeUnmatchedTriangleCount": 0,
+        "areaNative": 1996.7690196176686,
+        "areaShipping": 1996.944919424236,
+        "UVNativeLoopCount": 708,
+        "UVShippingLoopCount": 708,
+        "uvMaxNearestCorner": 0.00017807186286433778,
+        "uvOutsidePoint001": 0,
+        "nativeTransform": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "shippingTransform": [
+          [
+            14.899993896484375,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            14.899993896484375,
+            0.0,
+            0.75
+          ],
+          [
+            0.0,
+            0.0,
+            14.899993896484375,
+            3.450000047683716
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "nonmatchingSurfaceProbe": null,
+        "nativeMaterials": [
+          "neon_landmarks.001"
+        ],
+        "shippingMaterials": [
+          "neon_landmarks"
+        ]
+      }
+    }
+  }
+}

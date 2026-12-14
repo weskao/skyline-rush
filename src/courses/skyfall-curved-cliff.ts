@@ -1,4 +1,4 @@
-import { BufferGeometry, Color, Float32BufferAttribute, Mesh, type Group, type MeshStandardMaterial } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, MathUtils, Mesh, type Group, type MeshStandardMaterial } from 'three';
 import { skyfallFramePoint } from './skyfall-frame-point.ts';
 import { sampleSkyfallRoad } from './skyfall-archipelago.ts';
 
@@ -14,6 +14,10 @@ const PROFILE = [
   [-1,.36,0x777d73], [3,-.05,0x596561], [8,-.62,0x4e5c57], [16,-1.1,0x536263],
   [37,-.72,0x566560], [41,.26,0x687464],
 ] as const;
+
+// Exposed mineral beds below the return road: warm outcrop, pale fractured
+// silt, blue-slate recession and a damp lower ledge. Preserve crown and turf.
+const RETURN_BEDS = [0x958a78,0x807a6e,0x64717d,0x465660,0x647073].map(hex=>new Color(hex));
 
 /** A single tapering, opaque chunk-owned cliff face. Never used as road or collider. */
 export function addSkyfallCurvedCliff(group:Group, edgeId:string, start:number, end:number, material:MeshStandardMaterial) {
@@ -36,7 +40,14 @@ export function addSkyfallCurvedCliff(group:Group, edgeId:string, start:number, 
       const l=-(f.width/2+extra+shoulder*10+(1-taper)*19 + (depth+notch)*(.43+.57*taper));
       const y=-13+(level*height*shape+13)*taper+notch*.35*taper;
       skyfallFramePoint(f,l,y).toArray(positions,positions.length);
-      ink.setHex(tint).multiplyScalar(.77+.22*(.5+.5*Math.cos(s*.071+j*1.3))).toArray(colors,colors.length);
+      ink.setHex(tint);
+      const bed=edgeId==='descent' ? RETURN_BEDS[j-4] : undefined;
+      if(bed){
+        // Break the courses along real station lines, continuous at strip/chunk joins.
+        const fracture=Math.sin(s*.103+j*.16)+.28*Math.sin(s*.239-j*.4);
+        ink.lerp(bed,taper*(.57+.32*MathUtils.smoothstep(fracture,-.62,.53)));
+      }
+      ink.multiplyScalar(.77+.22*(.5+.5*Math.cos(s*.071+j*1.3))).toArray(colors,colors.length);
       if(i>0){
         const n=PROFILE.length,a=(i-1)*n+j,b=(i-1)*n+(j+1)%n;
         indices.push(a,b,a+n,b,b+n,a+n);

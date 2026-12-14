@@ -6,6 +6,7 @@ import { AURORA_GALLERY_BAYS } from './aurora-gallery.ts';
 import { AURORA_ROAD_MIRROR_EMISSION, AURORA_ROAD_MIRROR_GLSL } from './aurora-road-mirror.ts';
 import { RACE_TRACKS } from './race-tracks.ts';
 import { COSMIC_DOCK_APRON_SHEEN } from './cosmic-dock-apron-sheen.ts';
+import { releaseAtlasRoadSurface } from './atlas-road-surface-ownership.ts';
 
 type Profile = readonly [tint: string, grain: number, edge: number, seam: number, damp: number, paint?: number, tireWear?: number];
 const profiles: Readonly<Record<string, Profile>> = {
@@ -28,6 +29,7 @@ type HookState = {
   dust: { value: number };
   orbitalSheen: { value: number };
   orbitalDock: { value: Vector2 };
+  orbitalWorldTour: boolean;
   coastalWet: { value: Vector2 };
   id: string;
 };
@@ -327,16 +329,10 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
     state.dust.value=dust;state.ice.value.set(origin,ice ? 1 : 0);state.auroraClock.value.set(mirror ? visualTime : 0,mirror);
     state.coastalWet.value.set(coastal ? tourTile : 0,coastal ? 1 : 0);
     state.orbitalDock.value.set(orbital ? tourTile : 0,orbital ? 1 : 0);
+    state.orbitalWorldTour ||= orbital;
   }
   if (state?.id === trackId && profile) return false;
-  if (!profile) {
-    if (!state) return false;
-    material.onBeforeCompile = state.original;
-    material.customProgramCacheKey = state.key;
-    material.needsUpdate = true;
-    live.delete(material);
-    return true;
-  }
+  if (!profile) return releaseAtlasRoadSurface(material,state,live);
   const [color, grain, edge, seam, damp, paint = 0, tireWear = 0] = profile;
   if (state) {
     state.id = trackId;
@@ -353,6 +349,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
     ice:{value:new Vector2(origin,ice ? 1 : 0)},auroraClock:{value:new Vector2(mirror ? visualTime : 0,mirror)},orbitalSheen:{value:trackId==='cosmic' ? .49 : 0},
     coastalWet:{value:new Vector2(coastal ? tourTile : 0,coastal ? 1 : 0)},
     orbitalDock:{value:new Vector2(orbital ? tourTile : 0,orbital ? 1 : 0)},
+    orbitalWorldTour:orbital,
   };
   live.set(material,state);
   const hook = state;

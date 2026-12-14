@@ -56,7 +56,7 @@ export function resolveAtlasDepthMethod(raw, fullReplay, fixedChase) {
   return method;
 }
 
-const classicAtlasRunout = ['canyon','aurora'];
+const classicAtlasRunout = ['canyon','aurora','coast'];
 export function supportsAtlasFixedRunout(id) {
   return classicAtlasRunout.includes(id) || ['taipei','alpine','coastal','cosmic',
     'monsoon-ruins','volcanic-crown','stormline-megacity','frostbite-canyon','dune-tempest','skyfall-archipelago'].includes(id);

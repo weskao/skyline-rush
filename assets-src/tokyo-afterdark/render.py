@@ -335,7 +335,7 @@ def render(views, samples=18):
     scene.render.resolution_x, scene.render.resolution_y = 960, 576
     scene.camera = bpy.data.objects["05-tower"]
     bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "tokyo-night-scene.blend"))
+    bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "tokyo-night-scene.blend"), compress=True)
     REVIEW.mkdir(parents=True, exist_ok=True)
     for name in views:
         scene.camera = overview if name == "01-route" else bpy.data.objects[name]

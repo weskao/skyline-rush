@@ -48,5 +48,7 @@ export function alpineDeepValleyFloorDrop(distance:number){
   const s=MathUtils.smoothstep;
   const edge=s(distance,8430,8560)*(1-s(distance,10000,10200));
   const farDepth=27*(1-.42*s(distance,9160,9850))+55*(1-s(distance,8700,9100));
-  return edge*farDepth;
+  // Keep the visual fallback below the mountain cut through the finish coast-down.
+  const finishDepth=3*s(distance,10132,10158)*(1-s(distance,10185,10240));
+  return Math.max(edge*farDepth,finishDepth);
 }

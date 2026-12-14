@@ -121,3 +121,36 @@ export function taipeiMarketStall(material:THREE.MeshStandardMaterial) {
   mesh.name='Taipei timber stalls with amber lanterns';
   return mesh;
 }
+
+/** Reuse the market material on one recessed upper façade, behind the intact eave. */
+export function createTaipeiMarketRearFrontage() {
+  let variant:THREE.BufferGeometry | undefined;
+  function apply(building:THREE.Group,id:string,tier:string,finite:boolean,item:ExistingSlot & {side:number}) {
+    if(id!=='taipei'||!finite||tier==='low'||item.kind!=='market-stall'||item.side!==1||
+      item.slot!==0||Math.round(item.distance)!==5053)return;
+    const mesh=building.children[0];
+    if(!(mesh instanceof THREE.Mesh))return;
+    if(!variant){
+      const parts:THREE.BufferGeometry[]=[];
+      const box=(x:number,y:number,z:number,w:number,h:number,d:number,color:string)=>{
+        const g=new THREE.BoxGeometry(w,h,d).translate(x,y,z), rgb=new THREE.Color(color);
+        const n=g.getAttribute('position').count, values=new Float32Array(n*3);
+        for(let i=0;i<n;i++)rgb.toArray(values,i*3);
+        g.setAttribute('color',new THREE.BufferAttribute(values,3));
+        g.deleteAttribute('uv');g.clearGroups();parts.push(g);
+      };
+      box(7.85,4.9,0,5.36,9.76,11.3,'#99795e');
+      box(7.67,10.38,0,5.72,.58,11.92,'#51433b');
+      box(5.07,6.45,0,.43,.36,11.45,'#694d3f');
+      box(5.03,8.21,0,.36,3.42,.43,'#624437');
+      for(const z of [-2.73,2.73]){
+        box(5.07,8.29,z,.28,2.43,3.45,'#d4aa6d');
+        box(5.02,7.03,z,.38,.21,3.80,'#776050');
+      }
+      variant=mergeGeometries([mesh.geometry,...parts])??undefined;
+      for(const part of parts)part.dispose();
+    }
+    if(variant)mesh.geometry=variant;
+  }
+  return {apply,dispose(){variant?.dispose();variant=undefined;}};
+}

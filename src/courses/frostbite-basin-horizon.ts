@@ -13,7 +13,8 @@ const BANK=([
   [.02,1.0,'#f1faff'],[.46,.84,'#d1e8f2'],[.67,.31,'#a1c6d9'],[.45,-.16,'#b8d3e3'],
 ] as const).map(([side,lift,pigment])=>[side,lift,new Color(pigment)] as const);
 type Ground=(x:number,z:number,y:number)=>number;
-type Bucket={p:number[];colors:number[];i:number[]};
+type Bucket={p:number[];colors:number[];uv:number[];i:number[]};
+const RIDGE_EXPOSURE=[0,.46,.70,.28,0,0,0,0] as const;
 
 function frame(station:number) {
   if(station<=END)return frostbiteFrame(station);
@@ -28,13 +29,14 @@ export function buildFrostbiteBasinHorizon(tile:number,ground:Ground) {
   for(const [k,[s,side,inset,length,width,height]] of WALLS.entries()){
     const {point,right}=frame(s), cx=point.x+side*inset*right[0], cz=point.z+side*inset*right[2];
     const key=Math.floor(cx/tile)+','+Math.floor(cz/tile);
-    const b=buckets.get(key)??{p:[],colors:[],i:[]};
+    const b=buckets.get(key)??{p:[],colors:[],uv:[],i:[]};
     buckets.set(key,b);
     const first=b.p.length/3, rows=9;
     for(let j=0;j<rows;j++){
       const t=j/(rows-1), at=s+(t-.5)*length;
       const {point,right}=frame(at);
       const heightEnvelope=.19+.81*MathUtils.smoothstep(t,.03,.23)*(1-MathUtils.smoothstep(t,.76,.97));
+      const iceExposure=MathUtils.smoothstep(t,0,.24)*(1-MathUtils.smoothstep(t,.76,1));
       const variation=.95+.13*Math.sin(j*1.51+k*.81)+.075*Math.cos(j*2.8+k);
       for(const [a,[depth,lift,tint]] of BANK.entries()){
         const wedge=Math.sin(j*2.35+a*.82+k)*2.9;
@@ -42,6 +44,9 @@ export function buildFrostbiteBasinHorizon(tile:number,ground:Ground) {
         const x=point.x+right[0]*lateral,z=point.z+right[2]*lateral;
         const y=ground(x,z,point.y)-2.5+lift*height*heightEnvelope*variation;
         b.p.push(x,y,z);
+        // Existing frostbite strata interpret negative V as partially exposed ice.
+        // Keep U, snowcaps and the backs/buried ends at their original mask.
+        b.uv.push(0, RIDGE_EXPOSURE[a] && iceExposure ? -RIDGE_EXPOSURE[a]*iceExposure : 0);
         ink.copy(tint).multiplyScalar(.83+.18*(.5+.5*Math.cos(j*1.8+a*1.31+k))).toArray(b.colors,b.colors.length);
         // Left and right are mirrored; each exterior face must face out.
         if(j){
@@ -61,7 +66,7 @@ export function buildFrostbiteBasinHorizon(tile:number,ground:Ground) {
     const g=new BufferGeometry();
     g.setAttribute('position',new Float32BufferAttribute(b.p,3));
     g.setAttribute('color',new Float32BufferAttribute(b.colors,3));
-    g.setAttribute('uv',new Float32BufferAttribute(new Float32Array(b.p.length/3*2),2));
+    g.setAttribute('uv',new Float32BufferAttribute(b.uv,2));
     g.setIndex(b.i);
     g.computeVertexNormals();
     return [key,g] as const;
