@@ -158,3 +158,11 @@ Validation (it8 master): 9,266 triangles high, 6,292 low; GLB 1,461,140 bytes; c
 earlier it6 notes: every mesh UV'd. A raw export through `scripts/assets/export_glb.py` holds only the 64
 shipping nodes (43 meshes), the nine `roadster_*` materials, and the two atlas images, used only
 in the normalTexture and occlusionTexture slots. It contains no cameras, lights or bake helpers.
+
+Door hardware (2026-12-15): `build_dihedral_door` from `assets-src/cars/door_kit.py` with the `hardware` and
+`links` blocks of `door-fit.json` (bracket, leaf plate, two hinges on one tilted pin, link arm, gas strut, jambs
+and seals), all on `roadster_trim` and left out of the AO bake. The door now turns about that pin
+(`fixedAxis`); the open pose moved 14.1 cm rms (18.7 cm max) from the release-and-euler pose. check-glb PASS
+both LODs: high 16,350 triangles and 69 draws (12,366 and 59 without the hardware), low 9,656 and 69 (7,556 and
+59); shipped 1,361,032 B high and 569,596 B low after `promote-photo-trim.py`. The ten new draws are hidden
+while the doors are shut, so a race draws none of them.

@@ -83,6 +83,7 @@ for(const suffix of ['','-low'])test(`authored ${suffix?'Low':'High'} keeps the 
  const {createRoadsterDoorPreview}=await import('../src/roadster-doors.ts');
  const {createRoadsterRoofFrame}=await import('../src/roadster-roof-frame.ts');
  const {createRoadsterSideDetails}=await import('../src/roadster-side-details.ts');
+ const {isDoorHardware}=await import('../src/door-hardware.ts');
  const glb=await readFile(new URL(`../public/models/cars/roadster2/roadster2${suffix}.glb`,import.meta.url));
  const {scene}=await parseGlb(glb);
  const glass=scene.getObjectByName('glass_canopy'), body=scene.getObjectByName('body');
@@ -95,8 +96,11 @@ for(const suffix of ['','-low'])test(`authored ${suffix?'Low':'High'} keeps the 
  try{
   preview.update(root,[body,glass,frame],1);
   const open=root.getObjectByName('Roadster right dihedral door');
-  assert.equal(open.children.length,3);
-  assert.ok(open.children.every(m=>m.geometry.attributes.position.count>9));
+  // The door's three cut pieces, plus its door-side hinge leaf (door-hardware.ts rides it on the door while open).
+  const pieces=open.children.filter(m=>!isDoorHardware(m.name));
+  assert.equal(pieces.length,3);
+  assert.deepEqual(open.children.filter(m=>isDoorHardware(m.name)).map(m=>m.name),['door_hinge_leaf_r']);
+  assert.ok(pieces.every(m=>m.geometry.attributes.position.count>9));
   assert.ok(frame.geometry.attributes.position.count>25,'the front A-pillar and fixed frame stay on the car');
   assert.ok(glass.geometry.attributes.position.count>25,'central glass does not disappear');
   assert.equal(detail.visible,false);
