@@ -8,10 +8,10 @@ export const RIFTFIN_T2_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/cars/riftfin-t2/riftfin-t2.blend',
     script: 'assets-src/cars/riftfin-t2/build.py',
-    masterSha256: '669a4b03208c201be4c60d8136881b0841c8f49ead23e3035471236c1a9d55a9',
-    scriptSha256: '7385ba580e8143c034b26adc29bee997b6f89eec01eaf9183017490d7883ead4',
+    masterSha256: '7546113f84b2bfbf62d61b8ed6116e3993a79e620bc095ebfb9781003b7b073c',
+    scriptSha256: '14b96d01d8e56f7184d20c38a4218ffffeb749ca1fdad90ad9edae41056ddb54',
   },
-  glb: { sha256: '4435edf02bf8df8096931c475b751a8ebe85b182c6b07037724b114b08eab39d', bytes: 169_872 },
+  glb: { sha256: '1a4c4b37e0df12dd33b0f014fef743c84a831c796cfedcee3105420f9b78fd3a', bytes: 169_372 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',

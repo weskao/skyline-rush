@@ -527,7 +527,18 @@ def rig_nodes(c, wheel_me, mats):
 DOOR = json.load(open(os.path.join(HERE, "door-fit.json")))      # the apertures the game cuts the leaves with (src/roadster-door-aperture.ts)
 SHUT_INSET, SHUT_HALF, SHUT_LIFT, SHUT_STEP = .015, .0025, .003, .01
 SHUT_TOP = 1.24
-LEAF_Z = {"front": lambda y: DOOR["frontZ"] + DOOR["frontSlope"] * (y - DOOR["sillY"]) + SHUT_INSET,
+
+
+def front_z(y):
+    """The front shut line at height y: the lower line, or past frontBreakY the raked upper line (doorFrontZ in TS)."""
+    lower = DOOR["frontZ"] + DOOR["frontSlope"] * (y - DOOR["sillY"])
+    if "frontBreakY" not in DOOR:
+        return lower
+    y0 = DOOR["frontBreakY"]
+    return max(lower, DOOR["frontZ"] + DOOR["frontSlope"] * (y0 - DOOR["sillY"]) + DOOR["frontUpperSlope"] * (y - y0))
+
+
+LEAF_Z = {"front": lambda y: front_z(y) + SHUT_INSET,
           "rear": lambda y: DOOR["rearZ"] - DOOR["rearSlope"] * (y - DOOR["sillY"]) - SHUT_INSET}
 PULL = (.40, .57, .79, .815)   # flush pull on the shoulder: z0, z1, y0, y1 (game frame), inside the rear shut line at that height
 
@@ -584,7 +595,7 @@ def door_hardware(tree, side, tag, collection, material):
     fixed, leaf = [], []
     for y in (.51, .74):
         pin = (side * x, y, z)
-        fore = DOOR["frontZ"] + DOOR["frontSlope"] * (y - DOOR["sillY"])
+        fore = front_z(y)
         chassis_z, door_z = fore - .11, fore + .12
         chassis, _ = skin_point(tree, side, y + .035, chassis_z)
         panel, _ = skin_point(tree, side, y, door_z)
