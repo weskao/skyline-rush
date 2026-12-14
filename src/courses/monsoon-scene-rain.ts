@@ -30,7 +30,7 @@ export function makeMonsoonRain(group:Group,from:number,to:number,initial:VfxQua
   }));
   rain.name='monsoon-animated-rain';
   group.add(rain);
-  let drawn=0, uploaded=0, lastTime=Number.NaN;
+  let drawn=0, uploaded=0, initialized=0, lastTime=Number.NaN;
   return (t:number,reduced:boolean,quality:VfxQuality)=>{
     rain.visible=!reduced;
     if(reduced)return;
@@ -41,13 +41,20 @@ export function makeMonsoonRain(group:Group,from:number,to:number,initial:VfxQua
     }
     const start=t===lastTime?uploaded:0;
     if(start>=count)return;
+    // A tier increase may expose new drops, but their horizontal endpoints
+    // and slant never animate. Keep their values in the existing buffer.
+    for(let i=initialized;i<count;i++){
+      const origin=i*4, index=i*6;
+      const x=origins[origin]!,z=origins[origin+2]!;
+      data[index]=x;data[index+2]=z;
+      data[index+3]=x-DROP_SLANT_X;data[index+5]=z-DROP_SLANT_Z;
+    }
+    initialized=Math.max(initialized,count);
     const descent=t*14;
     for(let i=start;i<count;i++){
-      const origin=i*4, index=i*6;
-      const x=origins[origin]!, y=origins[origin+1]!, z=origins[origin+2]!;
+      const origin=i*4, index=i*6, y=origins[origin+1]!;
       const h=DROP_BOTTOM+((origins[origin+3]!-descent)%DROP_SPAN+DROP_SPAN)%DROP_SPAN;
-      data[index]=x;data[index+1]=y+h;data[index+2]=z;
-      data[index+3]=x-DROP_SLANT_X;data[index+4]=y+h-DROP_LENGTH;data[index+5]=z-DROP_SLANT_Z;
+      data[index+1]=y+h;data[index+4]=y+h-DROP_LENGTH;
     }
     lastTime=t; uploaded=count;
     positions.clearUpdateRanges();
