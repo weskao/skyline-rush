@@ -63,6 +63,16 @@ Dihedral doors (`style: "dihedral"`) set `fixedAxis: true` and `release: [0, 0]`
 - `mounts`: `{ <link node>: foot }`, a lug from the body up to that link's body end.
 - `strutR`: gas strut tube radius (the rod is half).
 
+Optional `hardware` fields for either style keep hidden parts inside a body whose paint is not where `skin_x` says. Leave them out and the kit builds the same geometry as before:
+
+- `inset`: how far the jambs and door returns stand in from `skin_x` (default 2 mm). A decimated Low LOD's paint can lie several mm inside it.
+- `draft`: how far the door's front and rear shut faces lean into the door at full depth. This keeps their inner edge clear of the fender as the door swings.
+- `frontStep`: how far the door box's front face stands behind the cut, clear of the fender lip.
+- `boxLoY`, `boxLoSlope`: the door box bottom, and how much it rises per metre of z, for a door sill that climbs toward the rear.
+- `jambMinY`: the rear jamb starts here instead of the sill, above a wheel arch the cut runs into.
+- `sillRearZ`: where the sill jamb ends.
+- `sillInset`, `sillDepth`: the sill jamb's inset and depth, to keep it off a hollow rocker's walls.
+
 Put a rigid link's body end on the pin axis so its length holds at every angle. Keep every arm, strut and plate clear of the fixed shell over the whole sweep; probe it before building.
 
 ### Adding a new car's doors

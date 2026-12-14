@@ -134,16 +134,24 @@ def _striker_x(fit, skin_x, rear):
     return skin_x(latch, rear(latch)) - fit["hardware"]["thickness"] * .5
 
 
+def _inset(fit):
+    """How far the jamb and door returns stand in from skin_x: a decimated LOD's paint lies a few mm inside it."""
+    return fit["hardware"].get("inset", .002)
+
+
 def _jambs(fit, skin_x):
     """Fixed rear and sill jamb returns (skin in by the door's depth, just behind the cut planes), a seal bead on
     each, and the striker on the rear jamb."""
-    hw, sill, gap = fit["hardware"], fit["sillY"], GAP
+    hw, sill, gap, inset = fit["hardware"], fit["sillY"], GAP, _inset(fit)
     front, rear, ys = _cut_lines(fit)
+    if "jambMinY" in hw:                               # the rear jamb stops above a wheel arch the cut runs into
+        ys = [_lerp(hw["jambMinY"], hw["beltY"], j / 8) for j in range(9)]
     depth = hw["thickness"] + .012
-    out = [_slab([[(skin_x(y, rear(y)) - .002 - depth * i / 2, y, rear(y) + gap) for i in range(3)] for y in ys],
+    out = [_slab([[(skin_x(y, rear(y)) - inset - depth * i / 2, y, rear(y) + gap) for i in range(3)] for y in ys],
                  (0, 0, .004))]
-    zs = [_lerp(front(sill), rear(sill), k / 12) for k in range(13)]
-    out.append(_slab([[(skin_x(sill, z) - .002 - depth * i / 2, sill - gap, z) for i in range(3)] for z in zs],
+    zs = [_lerp(front(sill), hw.get("sillRearZ", rear(sill)), k / 12) for k in range(13)]
+    s_in, s_depth = hw.get("sillInset", inset), hw.get("sillDepth", depth)
+    out.append(_slab([[(skin_x(sill, z) - s_in - s_depth * i / 2, sill - gap, z) for i in range(3)] for z in zs],
                      (0, -.004, 0)))
     seal = hw["seal"]
     out.append(_slab([[(skin_x(y, rear(y)) - depth * .55 + o, y, rear(y) + gap - .004) for o in (-seal, seal)]
@@ -158,18 +166,24 @@ def _jambs(fit, skin_x):
 def _door_box(fit, skin_x):
     """Door box: inner skin `thickness` inside the outer skin, closed by front, rear and bottom returns and a belt
     cap, and the latch on the rear face."""
-    hw, gap, t = fit["hardware"], GAP, fit["hardware"]["thickness"]
+    hw, gap, t, inset = fit["hardware"], GAP, fit["hardware"]["thickness"], _inset(fit)
     front, rear, _ = _cut_lines(fit)
-    lo, hi = fit["sillY"] + gap, hw["beltY"]
-    zrow = lambda y: [_lerp(front(y) + gap, rear(y) - gap, k / 12) for k in range(13)]
+    draft = hw.get("draft", 0.0)                       # shut faces lean into the door at depth, to clear the swing
+    step = hw.get("frontStep", 0.0)                    # the front face stands back of the cut, clear of the fender lip
+    lo, hi = hw.get("boxLoY", fit["sillY"] + gap), hw["beltY"]
+    zrow = lambda y, lean=0.0: [_lerp(front(y) + gap + step + lean, rear(y) - gap - lean, k / 12) for k in range(13)]
     rows = [_lerp(lo, hi, j / 8) for j in range(9)]
-    out = [_slab([[(skin_x(y, z) - t, y, z) for z in zrow(y)] for y in rows], (.004, 0, 0))]
-    for edge, d in ((lambda y: front(y) + gap, (0, 0, .004)), (lambda y: rear(y) - gap, (0, 0, -.004))):
-        out.append(_slab([[(skin_x(y, edge(y)) - .002 - (t - .002) * i / 2, y, edge(y)) for i in range(3)] for y in rows], d))
+    slope = hw.get("boxLoSlope", 0.0)                  # the bottom follows a door sill that rises along z; belt stays
+    at = lambda depth, y, z: (lambda ly: (skin_x(ly, z) - depth, ly, z))(y + slope * z * (hi - y) / (hi - lo))
+    out = [_slab([[at(t, y, z) for z in zrow(y, draft)] for y in rows], (.004, 0, 0))]
+    for edge, d, lean in ((lambda y: front(y) + gap + step, (0, 0, .004), draft), (lambda y: rear(y) - gap, (0, 0, -.004), -draft)):
+        out.append(_slab([[at(inset + (t - inset) * i / 2, y, edge(y) + lean * i / 2) for i in range(3)] for y in rows], d))
     for y, d in ((lo, (0, .004, 0)), (hi, (0, -.004, 0))):
-        out.append(_slab([[(skin_x(y, z) - .002 - (t - .002) * i / 2, y, z) for i in range(3)] for z in zrow(y)], d))
+        out.append(_slab([list(c) for c in zip(*[[at(inset + (t - inset) * i / 2, y, z) for z in zrow(y, draft * i / 2)]
+                                                  for i in range(3)])], d))
     latch, sx = hw["latchY"], _striker_x(fit, skin_x, rear)
-    out.append(_box((sx, latch, rear(latch) - gap), (sx, latch, rear(latch) - gap - .02), .009))
+    back = rear(latch) - gap - draft * .5               # on the rear face, which the draft leans in at mid-depth
+    out.append(_box((sx, latch, back), (sx, latch, back - .02), .009))
     return out
 
 
@@ -290,7 +304,7 @@ def dihedral_door(fit, skin_x):
     depth = hw["thickness"] + .012
 
     # Front jamb return and its seal (a dihedral door has no hinge pillar in the cut), then rear and sill jambs.
-    fixed = [_slab([[(skin_x(y, front(y)) - .002 - depth * i / 2, y, front(y) - gap) for i in range(3)] for y in ys],
+    fixed = [_slab([[(skin_x(y, front(y)) - _inset(fit) - depth * i / 2, y, front(y) - gap) for i in range(3)] for y in ys],
                    (0, 0, -.004)),
              _slab([[(skin_x(y, front(y)) - depth * .55 + o, y, front(y) - gap + .004) for o in (-hw["seal"], hw["seal"])]
                     for y in ys], (0, 0, .004))]
