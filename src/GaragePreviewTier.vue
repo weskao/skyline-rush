@@ -27,17 +27,14 @@ function pick(id: SprintTierId) {
 </template>
 
 <style scoped>
-/* Joined segments in the look of the pose and camera controls (garage-preview-controls.css). No motion to reduce. */
-.garage-tier { display: flex; margin: 0 0 6px; }
+/* Wrap controls at their label width instead of shrinking the text on short screens. */
+.garage-tier { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; }
 .garage-tier button {
-  flex: 1 1 auto; min-width: 44px; min-height: 44px; padding: 0 8px; position: relative;
-  border: 1px solid #43647b; background: #13283a; color: #e7f3fc;
-  font-size: 12px; font-weight: 800; letter-spacing: .04em; white-space: nowrap;
+  flex: 1 0 auto; min-width: 44px; max-width: 100%; min-height: 44px; padding: 0 8px; position: relative;
+  border: 1px solid #43647b; border-radius: 7px; background: #13283a; color: #e7f3fc;
+  font-size: 12px; font-weight: 800; letter-spacing: .04em; overflow-wrap: anywhere;
   cursor: pointer; touch-action: manipulation;
 }
-.garage-tier button + button { margin-left: -1px; }
-.garage-tier button:first-child { border-radius: 9px 0 0 9px; }
-.garage-tier button:last-child { border-radius: 0 9px 9px 0; }
 .garage-tier button[aria-pressed="true"] {
   z-index: 1; border-color: #79d9f4; color: #fff;
   background: linear-gradient(#24465d, #102637); box-shadow: inset 0 -3px #79d9f4;
