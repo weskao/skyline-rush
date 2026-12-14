@@ -1,5 +1,6 @@
 ---
 paths:
+  - "src/startup.css"
   - "src/startup-screen.ts"
   - "src/startup-progress.ts"
   - "tests/startup-screen.test.js"
@@ -27,6 +28,9 @@ The startup rail never draws behind a value it has shown, on any device or load 
 - **Changing stages.** Add or retime a stage in `STARTUP_PROGRESS` only. A new easing keeps both
   control points on or above the diagonal (`y1 >= x1`, `y2 >= x2`). Ceilings rise and stay below 1
   until the first frame completes the rail.
+- **Loading highlight.** Keep the amber sweep on the fill's pseudo-element so its motion
+  is independent of the fill's forward transform. Show the sweep only during loading
+  with motion enabled. The slow startup browser test checks both the sweep and the fill.
 - **Guards.** `tests/startup-progress.test.js` replays every handoff with first frames up to 6 s late
   and was RED on develop's handoff (0.0331 → 0.0300 with one frame of delay);
   `tests/startup-screen.test.js` checks the pinned start times.

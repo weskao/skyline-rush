@@ -1297,6 +1297,7 @@ Three sessions built it (design `docs/designs/nitro-flame/DESIGN.md`; their evid
 
 # Startup loading screen
 
+- [x] Restore the amber sweep during startup loading. The slow-startup Chrome test was RED with no sweep and GREEN with the original sweep. It covers readiness, reduced motion, effects off and forward progress. All 25 startup browser tests passed, and captures in `artifacts/startup-glow/` show the sweep on desktop and both phone orientations.
 - [x] Add a first-paint opening screen with responsive full-bleed artwork, bilingual wordmark and tagline, and a three-segment status tied to game bootstrap. Show Enter only after the first lobby render.
 - [x] Show the screen on every page load (reload, duplicated or new tab). Remembering entry per tab in `sessionStorage` skipped it and revealed the half-built lobby before its first 3D frame. Only test and perf tooling set `skyline-rush-startup-skip`. Guard: `tests/startup-screen.test.js` was RED on the old code (second load: `hidden` true) and is GREEN after the fix.
 - [ ] Browser regression for the reload expectation in `tests/startup-browser.spec.js` (not run: user asked to skip browser tests on 2026-11-19).
