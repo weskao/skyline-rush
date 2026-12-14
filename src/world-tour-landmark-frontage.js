@@ -55,7 +55,10 @@ export function useCoastalVerge(plan,solid){
     const bay=(inlandPier||item.kind==='palm')&&item.distance>=6650&&item.distance<10520;
     // Keep the dune sightline beyond the finish clear of generic inland walls and huts.
     const afterFinish=inland&&(item.kind==='sea-wall'||item.kind==='beach-hut')&&item.distance>=10020&&item.distance<10120;
-    if((lighthouse||headland||seawall||bay||afterFinish)&&!solid(item))continue;
+    // The exposed seawall crest is rocky terrain, not a beach-hut frontage.
+    const slipwayHut=inland&&item.kind==='beach-hut'&&item.slot===0&&item.offset===41
+      &&item.distance>=6381.4&&item.distance<6381.6;
+    if((lighthouse||headland||seawall||bay||afterFinish||slipwayHut)&&!solid(item))continue;
     // A seaward pier still belongs on the water; inland platforms use the same slot for low scrub.
     const onCape=inlandPier&&item.distance>=1165&&item.distance<1460;
     const onDune=inland&&item.kind==='beach-hut'&&item.distance>=8980&&item.distance<9180;
