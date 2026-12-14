@@ -1,6 +1,8 @@
 import { Color, type Mesh, type MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D } from 'three';
 
 const ignitionTint = new Color('#a6ebff');
+// The Cyan Widebody GLBs batch their front lenses into a single named mesh.
+const ignitionLens = /^(headlamp|roadster front light blade|roadster triangular headlamp|static_cyan_gt_lamp)$/i;
 
 /** One practical from the existing car. It allocates no GPU resource and never alters the user's paint. */
 export function createIgnitionPractical(hero: Object3D) {
@@ -18,7 +20,7 @@ export function createIgnitionPractical(hero: Object3D) {
         blade = undefined;
         const found = new Set<MeshStandardMaterial>();
         hero.traverseVisible(node => {
-          if (!/^(headlamp|roadster front light blade|roadster triangular headlamp)$/i.test(node.name)) return;
+          if (!ignitionLens.test(node.name)) return;
           const mesh = node as Mesh;
           if (!mesh.isMesh || !mesh.layers.isEnabled(0)) return;
           if (mesh.name === 'Roadster front light blade') blade = mesh;

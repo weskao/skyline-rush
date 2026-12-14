@@ -131,3 +131,23 @@ test('the flight softens specular hotspots on coated live materials only, easing
   assert.equal(paint.clearcoat, .9);
   assert.equal(wheel.envMapIntensity, .3);
 });
+
+test('the opening ramps up the Cyan Widebody front lamps without affecting its rear brake lights', () => {
+  const car = new Object3D();
+  const shape = new BoxGeometry();
+  const lampMaterial = new MeshStandardMaterial({ emissive: '#99ddff', emissiveIntensity: 2 });
+  const brakeMaterial = new MeshStandardMaterial({ emissive: '#ff1520', emissiveIntensity: 2.55 });
+  const front = new Mesh(shape, lampMaterial);
+  const brake = new Mesh(shape, brakeMaterial);
+  // The High and Low shipping GLBs batch both front lamps under this node.
+  front.name = 'static_cyan_gt_lamp';
+  brake.name = 'brake_bar';
+  car.add(front, brake);
+  const tint = lampMaterial.emissive.clone();
+  const practical = createIgnitionPractical(car);
+  const sample = () => [lampMaterial.emissiveIntensity, brakeMaterial.emissiveIntensity];
+  assert.deepEqual(practical.draw('01-awakening', 0, sample, true), [.1, 2.55]);
+  assert.deepEqual(practical.draw('01-awakening', .6, sample, true), [8.6, 2.55]);
+  assert.deepEqual(practical.draw('02-wheel-detail', 0, sample, true), [2, 2.55]);
+  assert.ok(lampMaterial.emissive.equals(tint), 'the original lamp tint returns between film frames');
+});
