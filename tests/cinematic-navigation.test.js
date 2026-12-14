@@ -5,8 +5,8 @@ import { createNavigationMotion } from '../src/cinematic-navigation.ts';
 test('only meaningful live menu cuts start a restrained camera move and the newest destination wins', () => {
   const motion = createNavigationMotion();
   assert.equal(motion.sample({ phase: 'ready', garage: false, trackId: 'coast' }, 0, true), null);
-  assert.equal(motion.sample({ phase: 'ready', garage: true, trackId: 'coast' }, 20, true)?.name, 'garage');
-  assert.equal(motion.sample({ phase: 'ready', garage: true, trackId: 'coast' }, 140, true)?.name, 'garage');
+  assert.equal(motion.sample({ phase: 'ready', garage: true, trackId: 'coast' }, 20, true), null);
+  assert.equal(motion.sample({ phase: 'ready', garage: true, trackId: 'coast' }, 140, true), null);
   assert.equal(motion.sample({ phase: 'ready', garage: false, trackId: 'coast' }, 160, true)?.name, 'home');
   assert.equal(motion.sample({ phase: 'ready', garage: false, trackId: 'tokyo' }, 180, true)?.name, 'track');
   assert.equal(motion.sample({ phase: 'ready', garage: false, trackId: 'tokyo' }, 800, true), null);
@@ -25,8 +25,8 @@ test('GO, off/reduced motion, and hidden presentation cannot leave an old move a
 test('vehicle changes are immediate even while an earlier camera move is active', () => {
   const motion = createNavigationMotion();
   const garage = { phase: 'ready', garage: true, trackId: 'coast', garagePage: 'home', garageSection: 'cars', vehicle: 'roadster' };
-  motion.sample({ phase: 'ready', garage: false, trackId: 'coast' }, 0, true);
-  assert.equal(motion.sample(garage, 16, true)?.name, 'garage');
+  motion.sample({ ...garage, garagePage: 'studio' }, 0, true);
+  assert.equal(motion.sample(garage, 16, true)?.name, 'garage-catalog');
   for (const [i, vehicle] of ['crimson-gt', 'riftfin-t2', 'cyan-widebody-gt', 'roadster'].entries()) {
     assert.equal(motion.sample({ ...garage, vehicle }, 32 + i * 16, true), null);
     assert.equal(motion.sample({ ...garage, vehicle }, 33 + i * 16, true), null);
@@ -52,7 +52,7 @@ test('inspection moves once; every catalog tab cuts directly and cancels an unfi
 
 test('the first camera move after Results uses its actual destination, while Replay has no menu move', () => {
   for (const [phase, garage, expected] of [
-    ['ready', true, 'garage'],
+    ['ready', true, null],
     ['ready', false, 'home'],
     ['countdown', false, null],
   ]) {

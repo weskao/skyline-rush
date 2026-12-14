@@ -372,7 +372,7 @@ rather than copy either game's footage or presentation timing.
 - **Audio:** Soft transition whoosh.
 - **Entry and exit:** Match body edge; Garage controls available immediately.
 - **Integration owner:** Garage stage and shared camera director.
-- **Implemented:** `garage` move (0.50 s, ease-in-out). It starts on the last presented Home camera, held relative to the car, and wraps on a sphere around the car centre. The arc is 0.34 rad of orbit (×0.45 on compact panes) plus a lift and dolly sized from the car length. It lands exactly on the Studio rig at 49°. Inside Garage, the same family covers `inspect` (0.50 s), `garage-catalog` (0.45 s), `paint` (0.50 s, to the flank preset) and `effects` (0.50 s). Effects frames the rear for exhaust, nitro and launch effects, and the low side (pitch 0.10) for drift trails and airflow. Scrolling a catalog does not move the camera.
+- **Implemented:** The entry cuts directly to the live Garage pose on its first frame. Inside Garage, `inspect` (0.50 s), `garage-catalog` (0.45 s) and `effects` (0.50 s) use directed camera moves. Effects frames the rear for exhaust, nitro and launch effects, and the low side (pitch 0.10) for drift trails and airflow. Scrolling a catalog does not move the camera.
 
 
 ### 14 Vehicle Selection

@@ -8045,3 +8045,11 @@ Original graphite/cyan GT concept: select an independent car in Garage, preserve
 - [x] 標準與解鎖 Vite 設定使用不同依賴快取。新增設定檢查，避免兩種伺服器互相使預先最佳化的依賴失效。
 - [x] Chrome 觸控橫向 844×390。車庫直接套用首款輪框、商城直接套用其餘四款，餘額與裝備存檔維持原狀。Coastal Horizon 比賽顯示最後選擇的輪框，重載後恢復原廠。商城和比賽截圖存於 `.artifacts/garage-unlocked-rims/`。
 - [ ] 完整 `make verify`、實體手機與推送提交的 GitHub `quality-gate`。
+
+# Garage entry camera
+
+- [x] RED on `9a4a1b13` with `node --test --test-name-pattern='first presented Garage frame' tests/cinematic-navigation-moves.test.js`. The first submitted position, rotation and field of view differ from the settled pose.
+- [x] GREEN for entry from Home or Results, including during a Home camera move and with reduced motion. The camera pose matches the settled pose on the first submitted frame.
+- [x] The settled Garage render has a maximum pixel delta of 0 against the baseline in all three Garage scenes in `scripts/final-report/visual-fidelity.mjs`.
+- [x] Production-preview Chrome verified Garage entry, car framing and Home focus restoration at 1440×900 desktop, 390×844 touch portrait and 844×390 touch landscape.
+- [ ] Complete `make verify` and check GitHub CI for the pushed commit.
