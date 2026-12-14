@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
-import {Scene,Vector3} from 'three';
+import {Matrix4,Scene,Vector3} from 'three';
 import {createCircuitScene} from '../../src/circuit-scene.ts';
 import {circuitFrame,CIRCUIT_RADIUS,CIRCUIT_HALF_WIDTH} from '../../src/circuit-track.ts';
 import {harborBoatPath} from '../../src/harbor-workboat.ts';
@@ -11,16 +11,23 @@ const start=circuitFrame(0).point;
 assert.deepEqual([start.x,start.y,Math.abs(start.z)],[0,0,0]);
 layer.update(0,'high',32,false);
 world.updateMatrixWorld(true);
-const [road,amber,pale,inner,outer,land,water,rocks,beacon,boat,berths]=root.children;
-assert.equal(root.children.length,11);
+const [road,amber,pale,rails,land,water,rocks,beacon,boat,berths]=root.children;
+assert.equal(root.children.length,10);
 assert.equal(beacon.name,'Harbor beacon');
 assert.equal(boat.name,'Harbor seaward utility workboat');
 assert.equal(berths.name,'Harbor service berth silhouettes');
-assert.equal(outer.geometry,inner.geometry);
-assert.ok(Math.abs(outer.scale.x-(CIRCUIT_RADIUS+CIRCUIT_HALF_WIDTH)/CIRCUIT_RADIUS)<1e-8);
-assert.ok(Math.abs(inner.scale.x-(CIRCUIT_RADIUS-CIRCUIT_HALF_WIDTH)/CIRCUIT_RADIUS)<1e-8);
+assert.equal(rails.name,'Harbor guardrail pair');
+assert.equal(rails.count,2);
+const railMatrix = (index, side) => {
+ const scale=(CIRCUIT_RADIUS+side*CIRCUIT_HALF_WIDTH)/CIRCUIT_RADIUS;
+ const exact=new Matrix4().makeScale(scale,scale,1), drawn=new Matrix4();
+ rails.getMatrixAt(index,drawn);
+ assert.deepEqual(drawn.elements,exact.elements.map(Math.fround));
+ // Preserve canonical dimensional precision of the editable model, not GPU rounding.
+ return rails.matrixWorld.clone().multiply(exact);
+};
 const vector=new Vector3();
-function surface(mesh,first=0,count=mesh.geometry.attributes.position.count) {
+function surface(mesh,first=0,count=mesh.geometry.attributes.position.count,matrix=mesh.matrixWorld) {
  const {geometry:g}=mesh, attrs=g.attributes;
  const index=Array.from(g.index?.array??Array.from({length:attrs.position.count},(_,i)=>i));
  const triangles=[];
@@ -35,7 +42,7 @@ function surface(mesh,first=0,count=mesh.geometry.attributes.position.count) {
  }
  return {
   positions:Array.from({length:count},(_,j)=>{
-    vector.fromBufferAttribute(attrs.position,j+first).applyMatrix4(mesh.matrixWorld);
+    vector.fromBufferAttribute(attrs.position,j+first).applyMatrix4(matrix);
     return [vector.x,-vector.z,vector.y];
   }),
   triangles,
@@ -47,10 +54,10 @@ function surface(mesh,first=0,count=mesh.geometry.attributes.position.count) {
 }
 const parts=Object.fromEntries([
  ['Race Road Ribbon',road],['Amber Edge Stripes',amber],['Pale Lane Stripes',pale],
- ['Outer Guardrail',outer],['Inner Guardrail',inner],['Shoreline Land',land],
+ ['Outer Guardrail',rails,railMatrix(1,1)],['Inner Guardrail',rails,railMatrix(0,-1)],['Shoreline Land',land],
  ['Harbor Sea',water],['Rocky Waterfront',rocks],['Lighthouse Column',beacon.children[0]],
  ['Lighthouse Lantern Crown',beacon.children[1]],['Harbor seaward utility workboat',boat]
-].map(([name,mesh])=>[name,surface(mesh)]));
+].map(([name,mesh,matrix])=>[name,surface(mesh,0,undefined,matrix)]));
 for(const [i,{name,anchor,first,count}] of berths.userData.wharfParts.entries()){
  const part='Berth '+(anchor<1300?'A':'B')+' | '+name+' | '+String(i+1).padStart(2,'0');
  parts[part]=surface(berths,first,count);

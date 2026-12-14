@@ -50,3 +50,5 @@ rm -f "$snapshot"
 The verifier checks every mesh, including all 37 movable berth parts, against the runtime at the grid and boat clock sample. It compares world-space vertices, every triangle's winding, UVs where present, the linear vertex and base colors, the common rail mesh, and the complete cyclic workboat path. Verified at 48 meshes and 23,602 triangles: maximum world-position deviation 0.066 mm; the 1,024-point route deviated by at most 0.022 mm.
 
 This certifies the current editable models against the current race renderer's geometry. It excludes original-art fidelity, unimplemented surf, animated lighting and atmospheric effects, and device performance. See the [Harbor visual checklist](../../docs/designs/3d-pipeline/track-profiles/harbor/TODO.md) for those separate items.
+
+The renderer batches both static guardrails in one instanced draw. The export validates both instance scales at the renderer's Float32 precision, then expands them into the original two editable rail objects at canonical dimensions. The pre-batch and batched exporter snapshots are byte-identical; no source model rebake is needed.
