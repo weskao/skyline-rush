@@ -140,7 +140,8 @@ export function createNeonScenery(scene: THREE.Object3D) {
       if (Math.abs(placement.offset) > FAR_OFFSET && route.offset(x, z, CLEAR) < CLEAR) return false;
       p.set(x, placement.y, z);
       q.setFromAxisAngle(up, placement.yaw - route.heading(distance));
-      s.setScalar(placement.scale ?? 1);
+      const baseScale = placement.scale ?? 1, footprint = baseScale * (placement.footprintScale ?? 1);
+      s.set(footprint, baseScale, footprint);
     }
     transform.compose(p, q, s);
     return true;
