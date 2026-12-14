@@ -19,6 +19,12 @@ export function alpineSupersededBankProp(kind:string,station:number):boolean {
 }
 const FACE = 17.6;
 const END_TAPER = 15;
+const TOE_FROST_COLOR=[3.1,3.3,3.78] as const;
+const frostToe = (station:number) => {
+  const edge=THREE.MathUtils.smoothstep(Math.min(station-892,1138-station),0,18);
+  const drift=.53+.26*Math.sin(station*.128)+.18*Math.sin(station*.301+.7);
+  return edge*.51*THREE.MathUtils.smoothstep(drift,.20,.88);
+};
 // Off-road coping and a recessed, shaded bed; rises are above the original slope.
 const DRAIN = [[16.36,.02,1.31],[16.51,.40,.92],[16.68,.15,.54],
   [17.21,.15,.84],[17.40,.40,1.24],[17.57,.02,1.19]] as const;
@@ -91,7 +97,7 @@ export function styleAlpineTerrain(vertices: number[], triangles: number[],
       f.point.y+f.right[1]*side*lateral+f.up[1]*up,
       f.point.z+f.right[2]*side*lateral+f.up[2]*up];
   };
-  const quad = (a: number[], b: number[], c: number[], d: number[], shade: number, mortar = false) => {
+  const quad = (a: number[], b: number[], c: number[], d: number[], shade: number, mortar = false, toe?:readonly [number,number]) => {
     const i = vertices.length/3;
     const first=litTriangle(a,b,c), second=litTriangle(b,d,c);
     if(!first&&!second)return;
@@ -102,7 +108,16 @@ export function styleAlpineTerrain(vertices: number[], triangles: number[],
       vertices.push(...(first?a:b),...(first?b:d),...c);
       triangles.push(i,i+1,i+2);
     }
-    for (let v=0;v<(first&&second?4:3);v++) colors.push(shade*1.22,shade*(mortar ? .99 : 1.03),shade*1.16);
+    if(!toe){
+      for(let v=0;v<(first&&second?4:3);v++) colors.push(shade*1.22,shade*(mortar ? .99 : 1.03),shade*1.16);
+      return;
+    }
+    const r=shade*1.22, g=shade*1.03, blue=shade*1.16;
+    for(const v of first&&second?[0,1,2,3]:first?[0,1,2]:[1,3,2]){
+      const weight=v<2?toe[v]!:0;
+      colors.push(THREE.MathUtils.lerp(r,TOE_FROST_COLOR[0],weight),
+        THREE.MathUtils.lerp(g,TOE_FROST_COLOR[1],weight),THREE.MathUtils.lerp(blue,TOE_FROST_COLOR[2],weight));
+    }
   };
   for (const [lead,tail,wallSide] of WALLS) {
     if (side!==wallSide || end<=lead || start>=tail) continue;
@@ -144,7 +159,9 @@ export function styleAlpineTerrain(vertices: number[], triangles: number[],
         const shade=1.04+((block*17+layer*11)%13)*.022;
         const rock=FACE+(block%4)*.012;
         quad(row(left,lead,tail,floor,rock),row(right,lead,tail,floor,rock),
-          row(left,lead,tail,ceiling,rock+.018),row(right,lead,tail,ceiling,rock+.018),shade);
+          row(left,lead,tail,ceiling,rock+.018),row(right,lead,tail,ceiling,rock+.018),shade,false,
+          finite&&!low&&lead===865&&layer===0&&right>892&&left<1138
+            ? [frostToe(left),frostToe(right)] : undefined);
       });
     }
   }

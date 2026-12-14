@@ -27,7 +27,9 @@ const [first,last]=windows[mode];
 const from=Math.floor(first/step),to=Math.ceil(last/step);
 const names={valley:'Distant Alpine valley',scree:'Chute scree',catenary:'Alpine rack catenary',rack:'Rack rail bed',gallery:'Rack rail snow canopy',portals:'Rack rail portal',granite:'Granite retaining walls',descent:'Descent parapet'};
 for(let chunk=from;chunk<to;chunk++){
-  const root=kit.terrain('alpine',chunk,false,true);
+  // Granite toe pigment is finite-only; opt in only at the three affected archival chunks.
+  const frostToe=mode==='granite'&&chunk>=7&&chunk<=9;
+  const root=kit.terrain('alpine',chunk,false,true,null,false,frostToe);
   for(const [side,bank] of root.children.entries()){
     const g=bank.geometry, m=bank.material.color.toArray();
     if(mode==='valley'){
