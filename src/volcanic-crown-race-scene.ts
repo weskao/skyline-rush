@@ -171,7 +171,7 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
         const visible = Math.hypot(dx, dz) < VIEW_RADIUS + chunk.radius &&
           dx * forward[0] + dz * forward[2] > -BEHIND - chunk.radius;
         chunk.group.visible = visible;
-        if (visible) chunk.update(time, reducedMotion, quality !== 'low');
+        if (visible) chunk.update(time, reducedMotion, quality !== 'low', quality);
         // The chunk updates obstacle visibility internally. Keep non-colliding hazards hidden.
         for (const hazard of chunk.decorativeHazards) hazard.visible = false;
       }
