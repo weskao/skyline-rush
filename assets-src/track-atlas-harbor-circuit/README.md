@@ -10,3 +10,20 @@ An independent Blender reopen verified the 49 previous objects are unchanged, th
 
 - Blender SHA-256: `4e6d13ca1e9d8820fe182d38319769c20962cae17504fdc58c842a56c81ccd19`
 - Workboat mesh and route export SHA-256: `e6ba63728f9890608a8e35d714dfba6f4df7e863618a0bb838c96daeada13f4d`
+
+## Verify against the current race code
+
+From the repository root, with the project dependencies installed, run the exporter using Node.js 24 and the checked-in snapshot using Blender 5.2.5 LTS. No game files or Blender data will be modified.
+
+```sh
+snapshot=$(mktemp)
+node --experimental-strip-types assets-src/track-atlas-harbor-circuit/export-runtime-verification.mjs "$snapshot"
+blender -b -t 1 --disable-autoexec --python-exit-code 71 \
+  assets-src/track-atlas-harbor-circuit/harbor-runtime-layout.blend \
+  -P assets-src/track-atlas-harbor-circuit/verify-native-layout.py -- "$snapshot"
+rm -f "$snapshot"
+```
+
+The verifier checks every mesh, including all 37 movable berth parts, against the runtime at the grid and boat clock sample. It compares world-space vertices, every triangle's winding, UVs where present, the linear vertex and base colors, the common rail mesh, and the complete cyclic workboat path. Verified at 48 meshes and 23,602 triangles: maximum world-position deviation 0.066 mm; the 1,024-point route deviated by at most 0.022 mm.
+
+This certifies the current editable models against the current race renderer's geometry. It excludes original-art fidelity, unimplemented surf, animated lighting and atmospheric effects, and device performance. See the [Harbor visual checklist](../../docs/designs/3d-pipeline/track-profiles/harbor/TODO.md) for those separate items.
