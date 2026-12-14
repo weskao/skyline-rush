@@ -1,7 +1,8 @@
 # Acceptance checklist — vehicle doors
 
 - [x] Confirmed the four car catalog entries, vehicle model IDs and current per-model door styles from develop.
-- [x] Generated and inspected all six PNG reference boards; two drafts flagged for structural inconsistencies.
+- [x] Generated and inspected six original PNG reference boards; two drafts flagged for structural inconsistencies.
+- [x] Supplemented Riftfin T2 with two dedicated hinge-jamb and closed shut-line boards and a focused implementation prompt.
 - [x] Saved model-specific reference paths and Blender implementation prompt.
 - [ ] Reproduce the floating hinge issue in Garage and Studio, all four vehicles; document actual mesh geometry and closed shutline.
 - [ ] Stratosway R2: connected upper A-pillar compound hinge and support mechanism, clean closed seam.
