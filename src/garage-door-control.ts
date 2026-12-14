@@ -1,27 +1,19 @@
 import { hasDoors } from './car-catalog.ts';
-/** Keep a Home landing preview mounted long enough to see the door close. */
-export function createGarageDoorControl(onRelease:()=>void,
-  later:(fn:()=>void)=>unknown = fn=>setTimeout(fn,1050),
-  cancel:(job:unknown)=>void = job=>clearTimeout(job as ReturnType<typeof setTimeout>),
-){
-  let car:string|undefined,allowed=false,open=false,homeStage=false,release:unknown;
-  const cancelRelease=()=>{ if(release!==undefined)cancel(release);release=undefined; };
-  const reset=()=>{cancelRelease();open=false;homeStage=false;};
+
+/** Door intent, not a camera state. Switching the car or leaving ground clears it. */
+export function createGarageDoorControl() {
+  let car: string | undefined, allowed = false, open = false;
   return {
-    get open(){return open;},
-    get homeStage(){return homeStage;},
-    reset,
-    enterHome(){if(open)homeStage=true;},
-    sync(nextCar:string,ground:boolean) {
-      if(car!==nextCar||!ground)reset();
-      car=nextCar;allowed=ground&&hasDoors(nextCar);
+    get open() { return open; },
+    reset() { open = false; },
+    sync(nextCar: string, ground: boolean) {
+      if (car !== nextCar || !ground) open = false;
+      car = nextCar;
+      allowed = ground && hasDoors(nextCar);
     },
-    toggle(home:boolean):boolean {
-      if(!allowed)return false;
-      cancelRelease();
-      open=!open;
-      if(home && open)homeStage=true;
-      if(!open&&homeStage)release=later(()=>{release=undefined;homeStage=false;onRelease();});
+    toggle(): boolean {
+      if (!allowed) return false;
+      open = !open;
       return true;
     },
   };

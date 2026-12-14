@@ -38,6 +38,7 @@ import { t, getLocale, onLocaleChange } from './i18n.ts';
 import { createRearLight } from './rear-light.ts';
 import { createRaceVisuals, blizzardLevel, weatherDrops } from './race-visuals.ts';
 import { createPreparedGarageStage, GARAGE_LIGHTING } from './garage-stage.ts';
+import { createGarageDoorPresentation } from './roadster-doors.ts';
 import { applyCarReflections, createCarEnvironment, outdoorCarRoughness } from './car-reflections.ts'; import { applyPaintFinish } from './appearance.ts';
 import { createDeepPerf } from './deep-perf.ts';
 import { createCarBounds } from './car-bounds.ts'; import { drawnTriangles } from './perf.ts';
@@ -285,6 +286,9 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const circuitScene = createCircuitScene(scene), courseScene = createCourseRaceScene(scene, courseModelLoader(renderer)), measuredScenes = createMeasuredCourseScenes(scene);
   const effects = createEffects(scene, (s) => trackId === CIRCUIT_ID ? 0 : framedRoad(trackId, endlessActive) ? trackPoint(trackId,s).x : trackId === 'spiral' ? skyPosition(s)[0] : roadCenter(s), { camera, renderer, pickupEnvironment: carEnvironment, player, roadShadow: shadow });
   const aero = createAeroVFX(scene, player, shadow), arrivalEffects = createHomeArrivalEffects(ids => { aero.setSkins(ids); effects.setDriftTrail(ids['drift-trail']); effects.setNitroTrail(ids); }), arrivalLayers = createHomeArrivalLayers(aero.worldEffects, effects.previewParticles, effects.previewMarks);
+  const garageDoorPresentation = createGarageDoorPresentation();
+  /** @type {{car: import('./car-catalog.ts').CarId, open:boolean} | null} */
+  let garageDoors = null;
   const garageModel = createWorldGarageModel(canvas, renderer, camera), homeModelHost = { name: 'home', car: player, keep: aero.group, scene, fitAirflow: aero.fitAirflow };
   const sprintVisual = createSprintVfx();
   const sprintInput = { phase: 'ready', nitro: false, chain: 0, boost: false, speed: 0, cap: 110, dt: 0, enabled: true, quality: 'high', reducedMotion: false };
@@ -368,6 +372,10 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   return {
     deepPerf,
     resize: sizing.resize, invalidateFrame() { frames.invalidate(); }, preloadTrackAssets(id) { coastAssets.prefetch(id, visual.quality, visual.ultra); void coastLook.preload(id, 'track', visual.quality); }, setUpcomingTrack(id) { return upcomingStage.setTrack(id); }, setGarageCamera(snapshot) { if (!!garageCamera !== !!snapshot) initialized = false; garageCamera = snapshot; if (snapshot) ensureGarageStage(); if (!snapshot) { renderPass.scene = scene; camera.updateProjectionMatrix(); } syncGarageLighting(); }, setCosmeticSkins(ids) { arrivalEffects.setEquipped(ids ?? {}); upcomingStage.setAirflowSkin(ids?.airflow); }, setGaragePose(pose) { garagePose = pose; syncGarageLighting(); }, setGarageLighting(level) { garageLighting = level; syncGarageLighting(); },
+    setGarageDoors(request) {
+      if (!request || garageDoors?.car !== request.car) garageDoorPresentation.reset();
+      garageDoors = request;
+    },
     setGarageSkinPreview(ids, home = false, visible = true) {
       garagePreviewSkins = ids;
       garageHomePreview = home && !garageCamera;
@@ -405,13 +413,17 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       if (opening && opening.venue !== 'home') { if (opening.studio) ensureGarageStage(); if (opening.road) race = opening.road; snapshot = true; }
       const modelPending = garageModel.frame(playerCarAssetQuality(visual.quality), race.phase, garageHomePreview || !!studioPose, studioPose ? garageStage?.modelHost ?? null : null, race.phase === 'ready' && !cinematicRoad ? upcomingStage.modelHost : null, homeModelHost, !frames.hasRaceFrame(race), !!opening);
       const preview = race.phase === 'ready', foldable = currentFoldableLayout(), recovery = recoveryView.update(race.phase, race.player.recovery);
+      const doorHost = !opening && preview && garageDoors
+        ? (studioPose ? garageStage?.modelHost.car : upcomingStage.modelHost?.car ?? player) ?? null
+        : null;
+      const doorTravel = garageDoorPresentation.update(doorHost, garageDoors, idleTime, motionPreference.matches || visual.comfortable);
       // Garage has a live procedural replacement while the selected model downloads. Only the regular Home/race first frame waits.
       const modelBlocksScene = modelPending && !(preview && garageHomePreview);
       // Rehearsal uses a ready-state race, but its authored road lens must not inherit the Home panel crop.
       const { homeStage, homeFit, heroPose, showroom, homeFov, portraitShift } = updateHomeCamera(race.trackId, visual, preview, !!(garageCamera || garageHomePreview), !!foldable, snapshot, !!upcomingStage.scene, upcomingStage.authoredShot || cinematicRoad);
       updateFoldableProjection(camera, garageCamera || photoView ? null : foldable, preview, !cinematicRoad && homeStage && !framedRoad(race.trackId), portraitShift);
       if (!showroom && !snapshot) homeShowroom.clear();
-      if (studioPose && garageStage && preview) { const stage = garageStage, drawStudio = () => { renderPass.scene = stage.scene; stage.update(camera, studioPose, idleTime, motionPreference.matches || visual.comfortable); lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0; const hdrPractical = configureStudioBloom(bloom, visual.quality, !!opening?.ignition && visual.enabled && !visual.comfortable && !motionPreference.matches); if (garageWarmupPending && !opening && !modelPending) { garageWarmupPending = false; warmupShaders(renderer, stage.scene, camera, composer.readBuffer); } if (!opening && !snapshot && !modelPending) garagePaintWarmup.prepare(stage.scene, stage.modelHost.car, composer.readBuffer, 'studio'); return drawFrame(race, dt, snapshot, null, opening ? { ...opening, actor: stage.modelHost.car, hdrPractical, onIgnition: stage.ignitionContour } : undefined); };
+      if (studioPose && garageStage && preview) { const stage = garageStage, drawStudio = () => { renderPass.scene = stage.scene; stage.update(camera, studioPose, idleTime, motionPreference.matches || visual.comfortable, doorTravel); lens.uniforms.boost.value = lens.uniforms.impact.value = lens.uniforms.pressure.value = 0; const hdrPractical = configureStudioBloom(bloom, visual.quality, !!opening?.ignition && visual.enabled && !visual.comfortable && !motionPreference.matches); if (garageWarmupPending && !opening && !modelPending) { garageWarmupPending = false; warmupShaders(renderer, stage.scene, camera, composer.readBuffer); } if (!opening && !snapshot && !modelPending) garagePaintWarmup.prepare(stage.scene, stage.modelHost.car, composer.readBuffer, 'studio'); return drawFrame(race, dt, snapshot, null, opening ? { ...opening, actor: stage.modelHost.car, hdrPractical, onIgnition: stage.ignitionContour } : undefined); };
         return opening ? preserveCameraView(camera, () => stage.drawOpeningStudio(drawStudio, opening.ignition === true)) : drawStudio(); } // Studio shares the renderer but an opening shot does not leave its camera behind.
       if (preview && upcomingStage.scene && (!opening || opening.venue === 'home')) {
         if (modelBlocksScene && !opening) return frames.wait(snapshot);
@@ -755,7 +767,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     inspectShowcase() { return inspectShowcase(camera, player, rivals, smoothLook, showroomClearShare, projectedCarBounds); },
     inspectLandmarks() { return inspectLandmarks(scene, camera, showcaseLandmarks()); },
     dispose() {
-      homeFraming.dispose(); homeShowroom.dispose(); sizing.dispose(); coastLook.dispose(); garageModel?.dispose(); upcomingStage.dispose(); garageStage?.dispose(); stopLocaleSigns(); // the GLB leaves the cars before their materials are disposed
+      homeFraming.dispose(); homeShowroom.dispose(); sizing.dispose(); coastLook.dispose(); garageDoorPresentation.reset(); garageModel?.dispose(); upcomingStage.dispose(); garageStage?.dispose(); stopLocaleSigns(); // the GLB leaves the cars before their materials are disposed
       canvas.removeEventListener('webglcontextrestored', restoreWarmup);
       atlasScene.dispose(); coastAssets.dispose(); circuitScene.dispose(); courseScene.dispose(); measuredScenes.dispose(); skyScene.dispose(); worldTourScene.dispose(); coastScenery.dispose(); classicScenery.dispose(); classicCliffs.dispose();
       effects.dispose(); fleet.dispose(); trafficFleet.dispose(); disposeInactiveMountainGeometry();
