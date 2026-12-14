@@ -53,7 +53,9 @@ export function useCoastalVerge(plan,solid){
     const headland=inlandPier&&item.distance>=2900&&item.distance<4700;
     const seawall=inland&&(inlandPier||item.kind==='buoy')&&item.distance>=4700&&item.distance<6650;
     const bay=(inlandPier||item.kind==='palm')&&item.distance>=6650&&item.distance<10520;
-    if((lighthouse||headland||seawall||bay)&&!solid(item))continue;
+    // Keep the dune sightline beyond the finish clear of generic inland walls and huts.
+    const afterFinish=inland&&(item.kind==='sea-wall'||item.kind==='beach-hut')&&item.distance>=10020&&item.distance<10120;
+    if((lighthouse||headland||seawall||bay||afterFinish)&&!solid(item))continue;
     // A seaward pier still belongs on the water; inland platforms use the same slot for low scrub.
     const onCape=inlandPier&&item.distance>=1165&&item.distance<1460;
     const onDune=inland&&item.kind==='beach-hut'&&item.distance>=8980&&item.distance<9180;
