@@ -136,7 +136,6 @@
 #garage-screen.studio-redesign .garage-car-options .garage-car-name { font-weight: 750; }
 #garage-screen.studio-redesign .garage-paints .paint-options > button,
 #garage-screen.studio-redesign #garage-vfx-catalog .garage-skin-card { border-radius: 4px 17px 4px 17px; }
-#garage-screen.studio-redesign .garage-paints .paint-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #garage-screen.studio-redesign .garage-layout[data-studio-workspace="full"] :is(.garage-coming, .garage-cosmetic) { display: none; }
 @media (orientation: portrait) and (width <= 1050px) {
   #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout:is([data-studio-workspace="feature"], [data-studio-workspace="inspect"]) {
@@ -319,6 +318,15 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
     grid-template-rows: minmax(208px, 47svh) minmax(0, 1fr);
   }
 }
+/* On tall phones leave room for the in-flow camera rail without shrinking the live preview. */
+@media (orientation: portrait) and (width <= 650px) and (height >= 780px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"]:not([data-garage-layout="segmented"]) .garage-layout[data-studio-workspace="inspect"][data-active-section="cars"] {
+    grid-template-rows: minmax(208px, 59svh) minmax(0, 1fr);
+  }
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"]:not([data-garage-layout="segmented"]) .garage-layout[data-studio-workspace="inspect"][data-active-section="cars"] .garage-car-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (orientation: landscape) and (height <= 525px) and (width <= 900px) {
   #garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-studio-heading {
     display: flex;
@@ -332,7 +340,7 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
   }
   #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout:is([data-studio-workspace="feature"], [data-studio-workspace="inspect"]) {
     padding-block-end: 6px;
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(132px, 25%);
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(132px, 23%);
   }
   /* Preserve the thumbnail inset and readable names in the narrower side rail. */
   #garage-screen.garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-layout[data-studio-workspace="feature"] .garage-car-options {
