@@ -5,6 +5,7 @@ import type { FoldableRect } from './foldable-layout.ts';
 type Rect = { left: number; top: number; right: number; bottom: number };
 type Crop = { scale: number; x: number; y: number };
 const HOME_LENS_HANDOFF_MS = 220;
+const GARAGE_ROAD_MAX_CROP = 3.6;
 const identity: Crop = { scale: 1, x: 0, y: 0 };
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const intersects = (a: Rect, b: Rect) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -97,6 +98,7 @@ export function createHomeFraming(
   let lastWidth = 0, lastHeight = 0, lastFov = 0;
   let lastStage = '', lastModel: string | undefined, lastSilhouette = 0, lastFold: FoldableRect | undefined;
   let crop: Crop = identity;
+  let garageRoadKey = '', garageRoadCrop: Crop = identity;
   let openingHome = false, lastOpeningHome = false;
   let handoff: { from: Crop; start: number } | undefined;
   const stageLook = camera.position.clone();
@@ -157,10 +159,29 @@ export function createHomeFraming(
     // A Coming Soon stage (host) draws its own scene: the parked track's landmark is not on screen.
     return fitHomeCar(car, pane, footprints, width, height, cap, host ? undefined : landmarkAnchor(fov, eye, look, width, height));
   }
+  // The Garage canvas already fits its fold pane. Use its own optics, not
+  // the full-screen Home fit. Cache the uncropped pose so opening doors
+  // never chases an animated panel or moves the backdrop.
+  function fitGarageRoad(
+    mode: string, stage: string, model: string | undefined, fov: number, eye: Vector3, look: Vector3, measure: Measure,
+  ): void {
+    const key = [mode, stage, model, fov, camera.aspect].join(':');
+    if (garageRoadKey !== key) {
+      const { minX, maxX, minY, maxY } = measure(eye, look, true, undefined, fov, true);
+      const width = maxX - minX, height = maxY - minY;
+      if (!Number.isFinite(width + height) || width <= 0 || height <= 0) return;
+      // Reserve a full safe margin for a raised wing or open doors, stable
+      // across motion. This only changes projection, not scene or draw calls.
+      const scale = clamp(Math.min(1.18 / width, 1.06 / height), 1, GARAGE_ROAD_MAX_CROP);
+      garageRoadKey = key;
+      garageRoadCrop = { scale, x: -scale * (maxX + minX) / 2, y: -.05 - scale * (maxY + minY) / 2 };
+    }
+    applyHomeCarCrop(camera, garageRoadCrop);
+  }
   function project(
     fov: number, smoothing: number, photoFov: number | undefined, eye: Vector3, look: Vector3, stage: string,
     model: string | undefined, silhouette: number, fold: FoldableRect | undefined, measure: Measure, snapshotFit?: boolean,
-    host?: Host,
+    host?: Host, garageRoadMode?: string,
   ): void {
     // A zero-dt swipe preview still needs the target lens, not the departing track's FOV.
     // Fit that frame against the current controls without consuming the live crop history.
@@ -175,7 +196,13 @@ export function createHomeFraming(
     }
     camera.fov = photoFov ?? (resizeCut ? fov : camera.fov + (fov - camera.fov) * smoothing);
     camera.updateProjectionMatrix();
-    if (!active) { lastFrame = lastOpeningHome = false; handoff = undefined; return; }
+    if (!active) {
+      lastFrame = lastOpeningHome = false;
+      handoff = undefined;
+      if (garageRoadMode) fitGarageRoad(garageRoadMode, stage, model, fov, eye, look, measure);
+      else garageRoadKey = '';
+      return;
+    }
     const width = innerWidth, height = innerHeight;
     const sameView = lastFrame && width === lastWidth && height === lastHeight && fov === lastFov
       && stage === lastStage && model === lastModel && fold === lastFold;

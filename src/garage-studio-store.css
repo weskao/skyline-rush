@@ -290,24 +290,19 @@
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   overflow: clip;
 }
-/* A separate inner lip follows keyboard focus, even on the equipped card.
-   The outer border and lower accent continue to mean selection. */
-@media (forced-colors: none) {
-  html:not([data-input="pointer"]) #garage-screen.studio-redesign .wave3-demo-store
-    .demo-item:has(.demo-item-preview:focus-visible) {
-    box-shadow: inset 0 2px #d6f5ffba, inset 0 0 16px #79cfff29;
-  }
-  html:not([data-input="pointer"]) #garage-screen.studio-redesign .wave3-demo-store
-    .demo-item:has(.demo-item-preview:focus-visible[aria-pressed="true"]) {
-    box-shadow: inset 0 2px #d6f5ffba, inset 0 -2px #57baee77, inset 0 0 16px #79cfff29;
-  }
+/* One outline per offer. Focus remains visible for keyboard users, on the full card. */
+#garage-screen.studio-redesign .wave3-demo-store .demo-item-preview:focus { outline: none; }
+#garage-screen.studio-redesign .wave3-demo-store .demo-item:has(.demo-item-preview:focus-visible) {
+  outline: 2px dashed #c5f1ff;
+  outline-offset: -3px;
 }
-/* Fine-pointer accents are local to the product art and inner lip. The card,
-   its target and the selected outline never lift or shift on hover. */
+@media (forced-colors: active) {
+  #garage-screen.studio-redesign .wave3-demo-store .demo-item:has(.demo-item-preview:focus-visible) { outline-color: Highlight; }
+}
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
-  #garage-screen.studio-redesign .demo-item:has(.demo-item-preview:hover):not(:has(.demo-item-preview[aria-pressed="true"])) {
-    border-color: #7ce8ff8c;
-    box-shadow: inset 0 1px #b5f1ff42, inset 0 0 18px #70bbef20;
+  #garage-screen.studio-redesign .wave3-demo-store .demo-item:hover:has(.demo-item-preview) {
+    border-color: #7ce8ff;
+    box-shadow: inset 0 -2px #5fd7ed85, inset 0 0 18px #70bbef20;
   }
   #garage-screen.studio-redesign .demo-item-preview:hover .garage-vfx-art {
     filter: brightness(1.13) saturate(1.06);

@@ -199,3 +199,30 @@ test('the landmark hold reaches its smallest scale from any bay size (Harbor por
     assert.ok(p.x >= margin - 1e-6 && p.x <= w - margin + 1e-6 && p.y >= margin - 1e-6 && p.y <= h - margin + 1e-6, JSON.stringify({ car, kept, p }));
   }
 });
+
+test('the tabletop Garage crop stays fixed during door travel and refits on vehicle change', t => {
+  stubBrowser(t);
+  const camera = new PerspectiveCamera(50, 4.8, .1, 100);
+  const framing = createHomeFraming({}, camera);
+  const fold = { axis: 'horizontal' };
+  let measurements = 0, opened = false;
+  const paint = (model, roadMode) => {
+    updateFoldableProjection(camera, fold, true);
+    framing.prepare(false, false);
+    framing.project(50, 1, undefined, new Vector3(), new Vector3(), 'coast', model, 0,
+      undefined, () => {
+        measurements++;
+        return { minX: -.21, maxX: .06, minY: -.53, maxY: opened ? .05 : -.15 };
+      }, undefined, undefined, roadMode);
+    return camera.projectionMatrix.toArray();
+  };
+  const closed = paint('car-a', 'ground:false');
+  assert.ok(camera.view.height < .5, 'the narrow bay receives a closer projection');
+  opened = true;
+  assert.deepEqual(paint('car-a', 'ground:false'), closed);
+  assert.equal(measurements, 1, 'door travel does not invalidate the lens');
+  assert.notDeepEqual(paint('car-b', 'ground:false'), closed);
+  assert.equal(measurements, 2);
+  paint('car-b', undefined);
+  assert.equal(camera.view.height, 1, 'leaving the Garage road view restores the ordinary fold lens');
+});
