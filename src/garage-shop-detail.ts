@@ -9,6 +9,7 @@ export function useGarageShopDetail(store: Ref<HTMLElement | null>, canOpen: () 
   const detailOpen = ref(false);
   const detailPanel = ref<HTMLElement | null>(null);
   let origin: HTMLElement | null = null;
+  let offerFallback: HTMLElement | null = null;
   let resize: ResizeObserver | undefined;
   let query: MediaQueryList | undefined;
   const sync = () => {
@@ -31,15 +32,27 @@ export function useGarageShopDetail(store: Ref<HTMLElement | null>, canOpen: () 
   function openDetail(event?: Event) {
     if (!canOpen() || !compact.value || detailOpen.value) return;
     origin = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    // The redeem button is replaced by Collection when ownership changes.
+    offerFallback = origin?.closest('[data-demo-offer]')?.querySelector<HTMLElement>('.demo-item-preview') ?? null;
     detailOpen.value = true;
-    void nextTick(() => detailPanel.value?.querySelector<HTMLButtonElement>('[data-studio-close-detail]')?.focus({ preventScroll: true }));
+    void nextTick(() => focusDetail());
   }
   function closeDetail(restoreFocus = true) {
     if (!detailOpen.value) return;
-    const trigger = origin;
+    const trigger = origin, fallback = offerFallback;
     detailOpen.value = false;
-    origin = null;
-    if (restoreFocus) void nextTick(() => trigger?.focus({ preventScroll: true }));
+    origin = offerFallback = null;
+    if (restoreFocus) void nextTick(() => {
+      (trigger?.isConnected && trigger.matches(FOCUSABLE) && trigger.checkVisibility() ? trigger : fallback)?.focus({ preventScroll: true });
+    });
+  }
+  function focusDetail(target?: HTMLElement | null) {
+    const panel = detailPanel.value;
+    if (!detailOpen.value || !panel) return false;
+    const isInside = target && panel.contains(target) && target.matches(FOCUSABLE) && target.checkVisibility();
+    const fallback = panel.querySelector<HTMLElement>('[data-studio-close-detail]:not(:disabled)') ?? panel;
+    (isInside ? target : fallback).focus({ preventScroll: true });
+    return true;
   }
   function holdDetailFocus(event: KeyboardEvent) {
     if (!detailOpen.value || !detailPanel.value) return;
@@ -47,10 +60,11 @@ export function useGarageShopDetail(store: Ref<HTMLElement | null>, canOpen: () 
       .filter(el => el.checkVisibility());
     const first = items[0], last = items.at(-1);
     if (!first || !last) { event.preventDefault(); detailPanel.value.focus(); return; }
-    if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+    if (document.activeElement === detailPanel.value ||
+        (event.shiftKey ? document.activeElement === first : document.activeElement === last)) {
       event.preventDefault();
       (event.shiftKey ? last : first).focus({ preventScroll: true });
     }
   }
-  return { compact, detailOpen, detailPanel, openDetail, closeDetail, holdDetailFocus };
+  return { compact, detailOpen, detailPanel, openDetail, closeDetail, focusDetail, holdDetailFocus };
 }
