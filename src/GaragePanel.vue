@@ -148,7 +148,7 @@ const isPreviewingPaint = (id: string): boolean =>
     </div>
     <div class="garage-layout" :data-active-section="section" :data-studio-workspace="studioWorkspace"  :data-demo-store="wave3DemoEnabled && section === 'store' ? '' : undefined"
       :data-demo-catalog="wave3DemoEnabled && (section === 'store' || section === 'collection') ? '' : undefined">
-      <section class="garage-visual" data-scroll-cue :aria-label="copy.showroom">
+      <section v-show="studioWorkspace !== 'full'" class="garage-visual" data-scroll-cue :aria-label="copy.showroom">
         <div id="garage-preview" class="garage-preview" tabindex="0" role="group" :aria-label="copy.hint"
           :aria-describedby="canPreviewDoors ? undefined : 'garage-door-availability'" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown + -">
           <p id="garage-door-availability" class="garage-door-availability" role="status">{{ doorAvailability }}</p>
