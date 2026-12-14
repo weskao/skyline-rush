@@ -21,6 +21,9 @@ Read AGENTS.md, CLAUDE.md and relevant rules including .claude/rules/3d-asset-pi
    - `assets-src/cars/crimson-gt/ref/side.png`, `assets-src/cars/crimson-gt/ref/front_three_quarter.png` — preserve current car identity.
 3. Riftfin T2 / 裂鰭 T2 (`riftfin-t2`):
    - `assets-src/cars/riftfin-t2/door-references/01-front-hinge-door-assembly.png` — PRIMARY.
+   - `assets-src/cars/riftfin-t2/door-references/02-front-hinge-jamb-closeup.png` — detailed mechanical connection and inner return.
+   - `assets-src/cars/riftfin-t2/door-references/03-closed-door-shutline-section.png` — curved cove/body shut line and closing fit.
+   - See [RIFTFIN-T2-HANDOFF.md](RIFTFIN-T2-HANDOFF.md) for supplemental instructions.
    - `assets-src/cars/riftfin-t2/matte-gray/03-left-profile.png`, `assets-src/cars/riftfin-t2/matte-gray/08-doors-open.png`, `assets-src/cars/riftfin-t2/04-cockpit.png`.
 4. Cyan Widebody GT / 蒼鋒 GT (`cyan-widebody-gt`):
    - `assets-src/cars/cyan-widebody-gt/door-references/01-front-hinge-door-assembly.png` — PRIMARY.
