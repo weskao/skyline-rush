@@ -84,11 +84,16 @@ export function createDoorTravelClock() {
   };
 }
 
-/** A short outward release, then an up-and-forward motion around the A-pillar / windshield edge. */
+/** A short outward release, then an up-and-forward motion around the A-pillar / windshield edge. With `fixedAxis` the
+ *  door turns about one hinge axis through the pivot instead: no release, the open pose reached by one rotation. */
 export function doorPose(side:number, amount:number, fit:DoorFit) {
-  const release=ease(amount,0,.34),lift=ease(amount,.12,1);
   const [x,y,z]=fit.pivot as [number,number,number], [dx,dy]=fit.release as [number,number];
   const [pitch,yaw,roll]=fit.euler as [number,number,number];
+  if(fit.fixedAxis){
+    const open=new T.Quaternion().setFromEuler(new T.Euler(pitch,side*yaw,side*roll,'YXZ'));
+    return {position:new T.Vector3(side*x,y,z),quaternion:new T.Quaternion().slerp(open,ease(amount,0,1))};
+  }
+  const release=ease(amount,0,.34),lift=ease(amount,.12,1);
   return {position:new T.Vector3(side*(x+dx*release),y+dy*release,z),
     quaternion:new T.Quaternion().setFromEuler(new T.Euler(pitch*lift,side*yaw*(fit.yawAfterRelease?lift:release),side*roll*lift,'YXZ'))};
 }
