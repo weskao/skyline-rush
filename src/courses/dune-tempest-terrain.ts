@@ -4,6 +4,7 @@ import { PLAYABLE_COURSE_GRAPH as graph, DUNE_TEMPEST_RUNTIME_METADATA as metada
 import { applyDuneBasinPatina, duneBasinRockLook } from './dune-basin-patina.ts';
 import { duneDescentRockLook, duneRockBeddingMask } from './dune-descent-strata.ts';
 import { createDuneBasinTalus } from './dune-basin-talus.ts';
+import { dustFrontCrownEdit } from './dune-dust-front-crown.ts';
 import { createDuneTileVisibility } from './dune-tile-visibility.ts';
 import { duneCrestBank, duneCrestQuality, duneCrestSpan } from './dune-crest-shale.ts';
 import type { VfxQuality } from '../vfx-settings.ts';
@@ -287,6 +288,8 @@ export function createDuneTerrain() {
   const untinted = new THREE.Float32BufferAttribute(new Float32Array((segments+1)**2*3).fill(1),3);
   const unmasked=new THREE.Uint8BufferAttribute(new Uint8Array((segments+1)**2),1,true);
   const profile: TerrainProfile = { crest: 0, windSand: 0, mesa: 0, sandstone: 0, front: 0, drift: 0, slip: 0, crust: 0, outcrop: 0 };
+  const crownEdits:((rich:boolean)=>void)[]=[];
+  let richCrown=false;
   for (const key of tiles) {
     const [tx, tz] = key.split(',').map(Number);
     const nearby: RoadSample[] = [];
@@ -330,6 +333,10 @@ export function createDuneTerrain() {
     geometry.setAttribute('duneDescentStrata',descentMask?new THREE.Uint8BufferAttribute(descentMask,1,true):unmasked);
     geometry.setAttribute('duneCrestWindSand',windSandMask?new THREE.Uint8BufferAttribute(windSandMask,1,true):unmasked);
     geometry.computeVertexNormals();
+    if(dustFrontCut&&z===-288&&(x===96||x===288)){
+      const cut=dustFrontCrownEdit(geometry,x,z);
+      if(cut)crownEdits.push(cut);
+    }
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = 'Dune sand terrain';
     if(dustFrontCut)mesh.userData.dustFrontCut=true;
@@ -368,6 +375,8 @@ export function createDuneTerrain() {
     group,
     update(x: number, z: number, quality: VfxQuality = 'low', frame?: Pick<ReturnType<typeof sampleRoute>, 'edgeId' | 'localS'>) {
       const station=stationAt(frame);
+      const rich=quality==='high'||quality==='medium';
+      if(rich!==richCrown){for(const edit of crownEdits)edit(rich);richCrown=rich;}
       basinRock.value = duneBasinRockLook(station, quality);
       crestLook.value = duneCrestQuality(quality);
       windSandLook.value = duneWindSandLook(station,quality);
