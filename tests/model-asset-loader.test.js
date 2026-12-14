@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { BufferGeometry, Material } from 'three';
 import { createModelCache } from '../src/asset-model-loader.ts';
 import { makeGlb, validEntry } from './model-fixtures.js';
 
@@ -368,4 +369,20 @@ test('GLB requiring KHR_texture_basisu while the entry does not enable ktx2 is "
   const result = await cacheWith(fetch, validEntry(), { loadKtx2: async () => ({}) }).load('probe-test');
   assert.equal(result.kind, 'fallback');
   assert.equal(result.reason, 'invalid');
+});
+
+test('a parsed model rejected by its manifest releases shared resources before fallback', async ({ mock }) => {
+  const geometryDisposals = mock.method(BufferGeometry.prototype, 'dispose');
+  const materialDisposals = mock.method(Material.prototype, 'dispose');
+  const base = validEntry();
+  const entry = { ...base, nodes: [...base.nodes, 'missing_landmark_anchor'] };
+  const cache = cacheWith(fakeFetch().fetch, entry);
+  const result = await cache.load(entry.id);
+  assert.equal(result.kind, 'fallback');
+  assert.equal(result.reason, 'missing-node:missing_landmark_anchor');
+  assert.equal(geometryDisposals.mock.callCount(), 1);
+  assert.equal(materialDisposals.mock.callCount(), 1);
+  cache.dispose();
+  assert.equal(geometryDisposals.mock.callCount(), 1);
+  assert.equal(materialDisposals.mock.callCount(), 1);
 });
