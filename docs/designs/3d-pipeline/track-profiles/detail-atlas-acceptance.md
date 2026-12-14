@@ -17,10 +17,10 @@
 | [霓虹暴雨都市](stormline-megacity/TODO.md) | 完成 | 驗收中 | 通過 | 通過 | 待實機 |
 | [極地冰原峽谷](frostbite-canyon/TODO.md) | 完成 | 驗收中 | 通過 | 通過 | 待實機 |
 | [東京夜行](tokyo/TODO.md) | 完成 | 驗收中 | 通過 | 通過 | 待 CI／實機 |
-| [海岸公路](../../../../assets-src/coastal-highway/README.md) | 驗收中 | 驗收中 | 通過 | 通過 | 待 CI／實機 |
+| [海岸公路](coast/TODO.md) | 驗收中 | 驗收中 | 通過 | 通過 | 待 CI／實機 |
 | [霓虹都會](neon-downtown/TODO.md) | 完成 | 驗收中 | 通過 | 通過 | 待 CI／實機 |
 | [天際螺旋](spiral/TODO.md) | 完成 | 驗收中 | 通過 | 通過 | 待 CI／實機 |
-| [港灣環道](../../../../assets-src/track-atlas-harbor-circuit/harbor-runtime-layout.blend) | 驗收中 | 驗收中 | 驗收中 | 通過 | 待 CI／實機 |
+| [港灣環道](harbor/TODO.md) | 驗收中 | 驗收中 | 驗收中 | 通過 | 待 CI／實機 |
 | 合計 | 15/17 | 0/17 | 16/17 | 17/17 | 0/17 |
 
 **全遊戲嚴格驗收：48/85（56.5%）。** 原圖集 12 張的基準仍是 36/60（60%）；兩個百分比的分母不同。這不是程式碼完成比例，也不是 TODO 勾選率。局部畫面或可重開的模型，不代表整圖動態與實機已通過。
