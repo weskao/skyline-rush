@@ -1,12 +1,12 @@
 {
   "innerX": 0.55,
   "sillY": 0.36,
-  "frontZ": -0.7,
-  "frontSlope": 0.2,
+  "frontZ": -0.69,
+  "frontSlope": 0.28,
   "rearZ": 0.62,
   "rearSlope": 0.5,
-  "pivot": [1.17, 0.62, -0.71],
-  "release": [0.03, 0],
+  "pivot": [1.095, 0.62, -0.76],
+  "release": [0, 0],
   "euler": [0, 1.15, 0],
   "style": "conventional front hinge",
   "yawAfterRelease": true,
@@ -14,5 +14,19 @@
   "label": "Cyan GT",
   "sideDetails": "Cyan GT side details",
   "cabin": { "sill": [1.36, -0.04], "bulkheadZ": 0.72 },
-  "hinges": ["Cyan GT left door hinge", "Cyan GT right door hinge"]
+  "hinges": ["Cyan GT left door hinge", "Cyan GT right door hinge"],
+  "hardware": {
+    "hingeY": [0.47, 0.70],
+    "knuckleR": 0.016,
+    "knuckleH": 0.029,
+    "thickness": 0.05,
+    "beltY": 0.75,
+    "latchY": 0.56,
+    "seal": 0.006,
+    "pillarGap": 0.012,
+    "pillarDepth": 0.14
+  },
+  "links": [
+    { "node": "door_check_strap", "body": [1.02, 0.585, -0.788], "door": [1.041, 0.585, -0.602] }
+  ]
 }

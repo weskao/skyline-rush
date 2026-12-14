@@ -13,7 +13,7 @@ import { isDoorHardware } from '../src/door-hardware.ts';
 
 // Cars whose GLB has not been rebuilt with assets-src/cars/door_kit.py yet. A car's door branch removes its own id;
 // integration leaves this empty.
-const PENDING = new Set(['roadster2', 'riftfin-t2', 'cyan-widebody-gt']);
+const PENDING = new Set(['roadster2', 'riftfin-t2']);
 const TRAVEL = [.1, .25, .5, .75, 1, .75, .5, .25, .1, 0];
 const SIDES = [['l', -1], ['r', 1]];
 

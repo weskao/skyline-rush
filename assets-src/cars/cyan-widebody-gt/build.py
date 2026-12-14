@@ -3,22 +3,26 @@ Game axes are X right, Y up, +Z rear; Blender maps them to X, -Z, Y.
 Run: blender -b --factory-startup --python build.py -- OUTPUT_DIRECTORY
 Garage doors: the game cuts each leaf from `body`, `glass_canopy` and the carbon/accent batches with the planes in
 door-fit.json (src/roadster-doors.ts); `door_handle_l/r` carry each side's shut lines (front, rear, sill, ray-cast onto
-the paint) and a flush pull, all inside the leaf. The B pillar follows the rear shut plane; the mirrors sit ahead of it.
+the paint) and a flush pull, all inside the leaf. The shared kit builds the hinges and jambs. The B pillar follows the
+rear shut plane and the mirrors sit ahead of the front one.
 """
 import bpy, json, math, sys
 from pathlib import Path
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from door_kit import build_conventional_door, front_z
+
 OUT = Path(sys.argv[sys.argv.index("--")+1]) if "--" in sys.argv else Path(__file__).parent
 OUT.mkdir(parents=True, exist_ok=True)
 ID = "cyan-widebody-gt"
 DOOR = json.loads((Path(__file__).parent/"door-fit.json").read_text())
-INSET, HALF, LIFT, STEP = .02, .003, .003, .02      # shut line: 2 cm inside the leaf, 6 mm wide, 3 mm proud, every 2 cm
+INSET, HALF, LIFT, STEP = .008, .003, .002, .02     # shut line: 8 mm inside the leaf, 6 mm wide, sampled every 2 cm
 PULL = (.18, .33, .74, .80)                          # flush pull: z0, z1, y0, y1, inside the rear shut line at that height
+TRIM_THICKNESS = .012
 
 def xyz(p): return (p[0], -p[2], p[1])
-def front_z(y): return DOOR["frontZ"]+DOOR["frontSlope"]*(y-DOOR["sillY"])
 def rear_z(y): return DOOR["rearZ"]-DOOR["rearSlope"]*(y-DOOR["sillY"])
 
 def skin(tree, side, y, z):
@@ -31,11 +35,11 @@ def skin(tree, side, y, z):
 def door_trim(tree, side):
     """Game-frame verts and quads: three shut-line ribbons that follow the flank, and a pull patch."""
     sill=DOOR["sillY"]+INSET; lines=[]
-    for edge in (lambda y: front_z(y)+INSET, lambda y: rear_z(y)-INSET):
+    for edge in (lambda y: front_z(DOOR,y)+INSET, lambda y: rear_z(y)-INSET):
         line=[]; y=sill
         while (h:=skin(tree,side,y,edge(y))): line.append(h); y+=STEP
         lines.append(line)
-    z0,z1=front_z(sill)+INSET,rear_z(sill)-INSET
+    z0,z1=front_z(DOOR,sill)+INSET,rear_z(sill)-INSET
     lines.append([h for i in range(int((z1-z0)/STEP)+1) if (h:=skin(tree,side,sill,z0+i*STEP))])
     verts,faces=[],[]
     for line in lines:
@@ -48,6 +52,11 @@ def door_trim(tree, side):
     base=len(verts); verts+=[tuple(h[0]) for row in grid for h in row]
     faces+=[(base+r*9+q,base+r*9+q+1,base+(r+1)*9+q+1,base+(r+1)*9+q) for r in range(2) for q in range(8)]
     return verts,faces
+
+def shut_edge(start, end, cut, gap):
+    start_z = start.z - cut(start.y)
+    end_z = end.z - cut(end.y)
+    return start.lerp(end, (gap - start_z) / (end_z - start_z))
 
 def mat(name, rgba, metal=0, rough=.4, emission=0):
     m=bpy.data.materials.new("cyan_gt_"+name); m.use_nodes=True
@@ -76,22 +85,25 @@ def build(low=False):
     white=mat("lamp",(.68,.85,1),0,.18,2)
     brake=mat("caliper",(.55,.035,.018),.4,.38)
     seg=20 if low else 40
+    collection=bpy.context.collection
 
     def mesh(name, verts, faces, material, parent=None, smooth=False):
         data=bpy.data.meshes.new(name); data.from_pydata([xyz(v) for v in verts],[],faces); data.update()
-        ob=bpy.data.objects.new(name,data); bpy.context.collection.objects.link(ob)
+        ob=bpy.data.objects.new(name,data); collection.objects.link(ob)
         if parent: ob.parent=parent
         if material: data.materials.append(material)
         for p in data.polygons: p.use_smooth=smooth
         return ob
 
     def pivot(name, pos=(0,0,0), parent=None):
-        ob=bpy.data.objects.new(name,None); bpy.context.collection.objects.link(ob); ob.parent=parent; ob.location=xyz(pos); return ob
+        ob=bpy.data.objects.new(name,None); collection.objects.link(ob); ob.parent=parent; ob.location=xyz(pos); return ob
 
-    def loft(name,rings,material,parent=None,smooth=True,cap=True):
+    def loft(name,rings,material,parent=None,smooth=True,cap=True,closed_ring=True):
         n=len(rings[0]); faces=[]
         for j in range(len(rings)-1):
-            for i in range(n): faces.append((j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i))
+            for i in range(n if closed_ring else n-1):
+                next_i = (i+1) % n
+                faces.append((j*n+i,j*n+next_i,(j+1)*n+next_i,(j+1)*n+i))
         if cap: faces.extend([tuple(reversed(range(n))),tuple((len(rings)-1)*n+i for i in range(n))])
         ob=mesh(name,[p for row in rings for p in row],faces,material,parent,smooth)
         # Ensure consistent outward normals for all lofts.
@@ -120,7 +132,7 @@ def build(low=False):
     def disk(name, radius, depth, material, pos, parent=None, axis="z"):
         return ring(name,[(-depth/2,.001),(-depth/2,radius),(depth/2,radius),(depth/2,.001)],material,parent,pos,axis)
 
-    def strip(name,points,material,parent=None,thick=.012):
+    def strip(name,points,material,parent=None,thick=TRIM_THICKNESS):
         # Narrow angular trim surfaces follow the body contour.
         verts=points+[(x,y+thick,z) for x,y,z in points]
         n=len(points)
@@ -155,7 +167,8 @@ def build(low=False):
     cabin_rings=[]
     for z,w,f,t,_ in sections([(z,w,f,t,f) for z,w,f,t in cabin_sections]):
         cabin_rings.append([(-w,f,z),(-.86*w,f+.48*(t-f),z),(-.66*w,t-.045,z),(-.35*w,t,z),(.35*w,t,z),(.66*w,t-.045,z),(.86*w,f+.48*(t-f),z),(w,f,z)])
-    loft("glass_canopy",cabin_rings,glass)
+    # The glass ends at the belt. A pane across the cabin would swing through the fixed rear glass.
+    loft("glass_canopy",cabin_rings,glass,closed_ring=False)
     roof_rings=[]
     for z,w,f,t,_ in sections([(z,w,f,t,f) for z,w,f,t in cabin_sections[1:-1]]):
         roof_rings.append([(-.68*w,t-.019,z),(-.36*w,t+.028,z),(.36*w,t+.028,z),(.68*w,t-.019,z),(.64*w,t-.07,z),(-.64*w,t-.07,z)])
@@ -168,7 +181,15 @@ def build(low=False):
             ("b",[(x*.775,.95,rear_z(.95)+.005),(x*.775,.95,rear_z(.95)+.085),(x*.554,1.58,rear_z(1.58)+.085),(x*.554,1.58,rear_z(1.58)+.005)]),
             ("c",[(x*.75,.97,1.24),(x*.68,.97,1.28),(x*.51,1.49,.74),(x*.58,1.49,.75)])]:
             strip("pillar_"+name+str(side),points,paint,thick=.016)
-        strip("window_belt_"+str(side),[(x*.73,.96,-1.02),(x*.79,.96,-.6),(x*.79,.98,.65),(x*.72,.99,1.20),(x*.70,1.02,1.20),(x*.77,1.01,.60),(x*.77,.99,-.59),(x*.71,.99,-1.02)],carbon)
+        a,b,c,d,e,f,g,h = [Vector((side*x,y,z)) for x,y,z in [
+            (.73,.96,-1.02), (.79,.96,-.6), (.79,.98,.65), (.72,.99,1.20),
+            (.70,1.02,1.20), (.77,1.01,.60), (.77,.99,-.59), (.71,.99,-1.02),
+        ]]
+        front = lambda y: front_z(DOOR, y)
+        gap = HALF + DOOR["frontSlope"] * TRIM_THICKNESS
+        # Keep both ends clear of the cut after extruding the trim vertically.
+        strip("window_belt_fixed_"+str(side),[a,b,shut_edge(b,c,front,-HALF),shut_edge(g,f,front,-HALF),g,h],carbon)
+        strip("window_belt_door_"+str(side),[shut_edge(b,c,front,gap),c,d,e,f,shut_edge(g,f,front,gap)],carbon)
         for zc in (-1.35,1.42):
             # One smooth arched widebody lip with a reinforced inner edge.
             verts=[]
@@ -183,7 +204,10 @@ def build(low=False):
         side="l" if s<0 else "r"
         box("skirt_"+side,(s*1.09,.27,.02),(.22,.13,2.75),carbon)
         box("cyan_sill_"+side,(s*1.215,.247,.02),(.025,.025,2.66),accent,bevel=.006)
-        strip("door_flash_"+side,[(s*1.065,.49,-.56),(s*1.04,.63,.22),(s*1.09,.65,.66),(s*1.09,.53,.66)],accent)
+        a,b,c,d = [Vector((s*x,y,z)) for x,y,z in [(1.065,.49,-.56),(1.04,.63,.22),(1.09,.65,.66),(1.09,.53,.66)]]
+        gap = HALF + DOOR["rearSlope"] * TRIM_THICKNESS
+        strip("door_flash_"+side,[a,b,shut_edge(b,c,rear_z,-gap),shut_edge(a,d,rear_z,-gap)],accent)
+        strip("quarter_flash_"+side,[shut_edge(b,c,rear_z,HALF),c,d,shut_edge(a,d,rear_z,HALF)],accent)
         box("side_intake_"+side,(s*1.10,.61,-.84),(.055,.34,.26),dark)
         box("mirror_"+side,(s*.94,1.16,-.80),(.27,.13,.24),carbon)
         box("mirror_edge_"+side,(s*1.067,1.16,-.80),(.018,.086,.20),accent)
@@ -258,6 +282,23 @@ def build(low=False):
         for o in objects: o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.convert(target="MESH")
         bpy.context.view_layer.objects.active=objects[0]; bpy.ops.object.join()
         objects[0].name=(parent.name if parent else "static")+"_"+material.name
+
+    def skin_x(y, z):
+        point, *_ = tree.ray_cast(Vector((1.6, -z, y)), Vector((-1, 0, 0)))
+        if point is None:
+            raise ValueError(f"No Cyan GT body skin at y={y:.3f}, z={z:.3f}")
+        return point.x
+
+    px, _, pz = DOOR["pivot"]
+    hardware = DOOR["hardware"]
+    for y in hardware["hingeY"]:
+        assert skin_x(y, pz) > px + hardware["knuckleR"], f"Hinge exposed at y={y}"
+    build_conventional_door(
+        collection, DOOR, skin_x, dark,
+        lambda name, _, verts, faces, material, parent=None: mesh(name, verts, faces, material, parent),
+        lambda name, _, pos: pivot(name, pos),
+    )
+
     bpy.ops.object.select_all(action="DESELECT")
     suffix="-low" if low else ""
     bpy.ops.export_scene.gltf(filepath=str(OUT/(ID+suffix+".glb")),export_format="GLB",export_apply=True,export_yup=True)
