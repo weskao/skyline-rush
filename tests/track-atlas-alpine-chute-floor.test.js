@@ -69,7 +69,15 @@ test('the descent fallback does not cover the existing deep Alpine valley floor 
     }
     assert.ok(y(8450)>y(8560),'blend in rather than abruptly clearing the backdrop');
     assert.ok(y(10080)>y(10000),'bring the plane back gradually after the finish');
-    assert.equal(y(10200),-6);
+    assert.equal(y(10180),-9,'the finite finish-bank apron clears the last painted bank');
+    assert.equal(y(10180,'medium'),-9);
+    assert.ok(y(10180)<y(10200)&&y(10200)<y(10220)&&y(10220)<-6,'the local apron fades without a step');
+    assert.equal(y(10240),-6);
+    assert.equal(y(10241),-6);
+    assert.equal(y(10180,'low'),-6);
+    assert.equal(y(10180,'high','alpine',true),-6);
+    assert.equal(y(10180,'high','alpine',false,'clear'),-6);
+    assert.equal(y(10180,'high','coastal'),-6);
   }finally{
     b.disposeInactiveMountainGeometry();
     scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.();});

@@ -15,7 +15,10 @@ test('Coastal seawall leaves buoys and decking on the water side, not inside the
     for(const quality of ['medium','high']){
       const original=detailPlan('coastal',chunk,quality,true,false);
       const finite=detailPlan('coastal',chunk,quality,true,true);
-      assert.deepEqual(finite,original.filter(item=>!inland(item)&&!other(item)));
+      // The slipway review cleared only this measured hut, not a row of shoreline scenery.
+      const clearedCrest=item=>item.side===-1&&item.kind==='beach-hut'&&item.slot===0
+        &&item.offset===41&&Math.round(item.distance)===6381&&!isSolidProp(item);
+      assert.deepEqual(finite,original.filter(item=>!inland(item)&&!other(item)&&!clearedCrest(item)));
       if(quality==='high')for(const item of original.filter(inland))removed[item.kind]++;
     }
     assert.deepEqual(detailPlan('coastal',chunk,'low',true,true),detailPlan('coastal',chunk,'low',true,false));

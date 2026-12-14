@@ -48,12 +48,16 @@ test('layered sandstone stays in one cached batch outside the flight path and th
     assert.equal(mesh.instanceMatrix.version, version, 'no upload within a bay');
     assert.notDeepEqual(mesh.position.toArray(), origin.toArray(), 'keep the camera origin continuous');
     const positions = mesh.geometry.getAttribute('position');
-    for (const distance of [75, 3672, 3810, 5900, 7850, 9980, 10100]) {
+    const ray = new THREE.Raycaster();
+    let measuredHairpinVertices = 0;
+    for (const distance of [75, 3672, 3810, 5200, 5900, 7850, 9980, 10100]) {
       cliffs.update(route, distance, 'medium');
       assert.equal(mesh.count, 30);
       const first = Math.max(0, Math.floor(distance / 75) - 2);
       for (let i=0;i<mesh.count;i++) {
-        const rock = canyonCliffAt(first+Math.floor(i/2), i%2 ? 1 : -1);
+        const side = i%2 ? 1 : -1;
+        const rock = canyonCliffAt(first+Math.floor(i/2), side);
+        const isCloserHairpin = side === 1 && rock.metres > 5025 && rock.metres < 6525;
         mesh.getMatrixAt(i, matrix);
         if (rock.metres >= 7550 && rock.lane > 0) assert.ok(rock.height < 24);
         const [ox,oz] = route.point(rock.metres);
@@ -61,12 +65,36 @@ test('layered sandstone stays in one cached batch outside the flight path and th
         for (let v=0;v<positions.count;v++) {
           point.fromBufferAttribute(positions,v).applyMatrix4(matrix);
           const away = (point.x-ox)*(ix-ox)+(point.z-oz)*(iz-oz);
-          assert.ok(away > (rock.metres>=3450&&rock.metres<=4100 ? 55 : 28), 'mesh stays behind the rock shelf');
+          if (isCloserHairpin) {
+            // The published right bank deliberately closes the visual gap.
+            // Check its actual nearest road offset, not the legacy distant shelf.
+            assert.ok(route.offset(point.x, point.z, 128) >= 13, 'inner cut stays beyond the road edge');
+            measuredHairpinVertices++;
+          } else {
+            assert.ok(away > (rock.metres>=3450&&rock.metres<=4100 ? 55 : 28), 'mesh stays behind the rock shelf');
+          }
+        }
+      }
+      if (distance === 5200 || distance === 5900) {
+        mesh.updateMatrixWorld(true);
+        const [x,z] = route.point(distance), y = route.elevation(distance);
+        const [from, to] = distance === 5200 ? [5025, 5700] : [5700, 6525];
+        for (let s = from; s <= to; s += 5) {
+          const [ax,az] = route.point(s,-10.2), [bx,bz] = route.point(s,10.2);
+          for (const height of [0,1,3,6,8]) {
+            const h = route.elevation(s)-y+height;
+            const start = new THREE.Vector3(ax-x,h,az-z), finish = new THREE.Vector3(bx-x,h,bz-z);
+            const delta = finish.sub(start);
+            ray.set(start, delta.clone().normalize());
+            ray.far = delta.length();
+            assert.equal(ray.intersectObject(mesh).length, 0, `inner cut enters road at ${s} m, height ${height}`);
+          }
         }
       }
       draws += scene.children.filter(x => x.visible).length;
     }
-    assert.equal(draws, 7);
+    assert.equal(draws, 8);
+    assert.ok(measuredHairpinVertices > 0, 'exercise the authored inner wall');
     cliffs.hide();
     assert.equal(mesh.visible, false);
   } finally { cliffs.dispose(); }
