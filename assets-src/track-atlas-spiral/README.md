@@ -32,3 +32,19 @@ blender -b -t 1 --factory-startup --python-exit-code 71 \
 - 原生地標庫 SHA-256：`2913e7a5e7e1b31a01f2f16afb66305ea655df960431fe883ca1d02dc0149ef5`
 - 遊戲地標 GLB SHA-256：`2488ff2b84a22d8cb75b6a99a69240f5d8bb0aaa848f6df441c49fff02bd919d`
 - 可重建的座標 JSON SHA-256：`d148681f930d3f382d990ed75ab13ae01e910ebaa346e7ea25250ca9327ed574`
+
+## 第一跳接橋下緣（獨立可編輯場景）
+
+[sky-spiral-first-landing-fascia.blend](sky-spiral-first-landing-fascia.blend) 只包含 4.880 km 接橋下方的裝飾橋緣，座標直接從遊戲同一個護欄實例讀取。物件上緣在原路面以下，接橋仍保留完全相同的缺口與碰撞。這份檔可以附加到原生路線檔，既有路線與地標庫未覆寫；遊戲中仍由 Three.js 共用原護欄批次及材質，不載入這份 `.blend`。
+
+```sh
+d=assets-src/track-atlas-spiral
+json=/tmp/sky-spiral-first-landing-fascia.json
+node --experimental-strip-types "$d/tools/export-first-landing-fascia.mjs" "$json"
+blender -b -t 1 --factory-startup --python-exit-code 71 \
+  -P "$d/tools/build-first-landing-fascia.py" -- \
+  "$json" /tmp/sky-spiral-first-landing-fascia.blend
+```
+
+目標網格開啟時驗證 8 頂點、6 四邊面及無碰撞標記。相同指令指定已建好的檔案並加 `--verify-only` 可重驗，不覆寫。
+

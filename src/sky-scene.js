@@ -29,6 +29,10 @@ const arrowYaw=Math.atan2(arrowHalfWidth,arrowHalfRun), arrowDepth=2*Math.hypot(
 const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
 /** Shared by the procedural and detailed scenery. */
 export const SPIRAL_TRIM = Object.freeze({ rails: '#b4bcc6', lanes: '#ffffff' });
+// Decorative only: keep the upper face and both ends behind the driveable boundary.
+export const SPIRAL_FIRST_LANDING_FASCIA = Object.freeze({
+  at: SKY_JUMPS[0].gapTo, inset: .42, rise: -1, width: 23.5, height: 1.55, depth: .7,
+});
 
 export function createSkyScene(scene) {
   const group = new THREE.Group();
@@ -274,6 +278,16 @@ export function createSkyScene(scene) {
           } else for (let lane = 0; lane < 3; lane++) {
             pose(laneLines, i * 3 + lane, mid, (lane - 1) * 5, 0.025 + hide, 0.14, 0.03, 4.0);
           }
+        }
+        // Reuse the first side of the parked rail slot in the last gap cell.
+        // The fascia is below/behind the deck edge: no new geometry, draw or collision.
+        const fascia = SPIRAL_FIRST_LANDING_FASCIA;
+        const lastGapBase = Math.round(fascia.at / STEP) * STEP - STEP;
+        const fasciaSlot = 2 * (lastGapBase - start) / STEP;
+        if (gapPaint && Number.isInteger(fasciaSlot) && fasciaSlot >= 0 && fasciaSlot + 1 < rails.count
+          && skyGapAt((lastGapBase + fascia.at) / 2, false)) {
+          pose(rails, fasciaSlot, rowFrame(fascia.at + fascia.inset, false), 0,
+            fascia.rise, fascia.width, fascia.height, fascia.depth);
         }
         for (const attribute of [geometry.attributes.position, geometry.attributes.normal, geometry.attributes.uv, geometry.index]) attribute.needsUpdate = true;
         for (const mesh of roadInstances) mesh.instanceMatrix.needsUpdate = true;
