@@ -175,7 +175,8 @@ test('the pending list only names cars that still lack the kit', () => {
 // nothing passes through a skin at any travel. The paint is the closed car's (body, glass and the meshes the door
 // is cut from), probed by rays from outside across (-x) and from above (-y) at each vertex. Body-fixed parts are
 // measured where they stand, door-side parts in the door's own frame, and each link must lie in the fender cavity
-// (ahead of the front shut plane, under the paint) or in the door box (behind it, under the door's paint).
+// (ahead of the front shut plane, under the paint) or in the door box (behind it, under the door's paint), or, on a
+// dihedral door, under both where the swung front plane leaves a wedge between them.
 const SKIN_TOLERANCE = .0005;
 /** The outermost paint along an axis-aligned line (axis 0: x at (y, z); 1: y at (x, z)), triangles bucketed on a
  * 2 cm grid of the other two axes; -Infinity where no paint crosses the line. */
@@ -214,7 +215,7 @@ function paintProbe(meshes, cell = .02) {
   };
 }
 for (const [model, profile] of GARAGE_DOOR_MODELS) {
-  const manifest = MODEL_MANIFEST[model], { fit } = profile;
+  const manifest = MODEL_MANIFEST[model], { fit } = profile, conventional = /conventional/.test(fit.style);
   for (const url of [manifest.url, ...manifest.lods.map(lod => lod.url)]) {
     test(`${url}: no door hardware stands outside the paint, from the shut car to full travel`,
       { todo: PENDING.has(model) && `${model} still waits for the shared door kit` }, async () => {
@@ -262,7 +263,11 @@ for (const [model, profile] of GARAGE_DOOR_MODELS) {
                 const door = toDoorFrame(p, side, amount);
                 const cavity = front(p) <= 0 ? outside(p, side) : Infinity;
                 const box = front(door) >= 0 ? outside(door, side) : Infinity;
-                return Math.min(cavity, box);
+                // A dihedral door turns about a tilted axis, so its front plane swings off the body's: a strut bolted
+                // to the door's front frame crosses the wedge between the two planes, and there it is under both paints.
+                const wedge = !conventional && front(p) > 0 && front(door) < 0
+                  ? Math.max(outside(p, side), outside(door, side)) : Infinity;
+                return Math.min(cavity, box, wedge);
               });
             }
           }
