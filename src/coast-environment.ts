@@ -31,7 +31,7 @@ function carSky(generator: PMREMGenerator, equirect: Texture, name: CoastEnvName
  * RoomEnvironment uses, so swapping `scene.environment` keeps every lit shader's program.
  */
 export function createCoastEnvironments(renderer: WebGLRenderer, baseUrl: string, cars?: Texture) {
-  const ready = new Map<CoastEnvName, Texture>(), skies = new Map<CoastEnvName, WebGLRenderTarget>();
+  const ready = new Map<CoastEnvName, WebGLRenderTarget>(), skies = new Map<CoastEnvName, WebGLRenderTarget>();
   let studio: Texture | null = null, painted: CoastEnvName | null = null; // the room as made, to copy back
   const pending = new Map<CoastEnvName, Promise<Texture | null>>();
   let generator: PMREMGenerator | null = null, disposed = false;
@@ -47,14 +47,14 @@ export function createCoastEnvironments(renderer: WebGLRenderer, baseUrl: string
       const target = generator.fromEquirectangular(equirect);
       if (cars && COAST_ENV_VARIANTS[name].carSky) skies.set(name, carSky(generator, equirect, name));
       equirect.dispose();
-      ready.set(name, target.texture);
+      ready.set(name, target);
       return target.texture;
     }, () => null); // load failure = keep the current (RoomEnvironment) path
     pending.set(name, task);
     return task;
   };
   return {
-    get: (name: CoastEnvName): Texture | undefined => ready.get(name),
+    get: (name: CoastEnvName): Texture | undefined => ready.get(name)?.texture,
     preload: (names: readonly CoastEnvName[]): Promise<unknown> => Promise.all(names.map(load)),
     /** A GPU copy into the map the cars already hold (same size and format), so no car program recompiles. */
     paintCars(name: CoastEnvName | null): void {
@@ -66,8 +66,8 @@ export function createCoastEnvironments(renderer: WebGLRenderer, baseUrl: string
     },
     dispose() {
       disposed = true;
-      generator?.dispose(); generator = null; for (const texture of ready.values()) texture.dispose(); ready.clear(); pending.clear();
-      for (const target of skies.values()) target.dispose(); skies.clear(); studio?.dispose(); studio = null;
+      generator?.dispose(); generator = null; for (const target of ready.values()) target.dispose(); ready.clear(); pending.clear();
+      for (const target of skies.values()) target.dispose(); skies.clear(); studio?.renderTarget?.dispose(); studio = null;
     },
   };
 }
