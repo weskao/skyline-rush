@@ -42,12 +42,12 @@ export function createSpiralLook({ parts, dome, home, scene, clock }: Deps) {
   const night = new Color(TRACK_PALETTES.spiral.fog), shared = fog.density; // what world.js sets on this track
   const dayBackground = new Color(SPIRAL_DAY.background), dayFog = new Color(SPIRAL_DAY.fog);
   let hung = false, kit: SpiralKit | null = null, dressed = false, clouds: SpiralClouds | null = null, billowed = false;
-  let life: SpiralSkyLife | null = null, day = false;
+  let life: SpiralSkyLife | null = null, day = false, dayApproach = false;
   const accent = parts.group.children.find((o): o is InstancedMesh =>
     (o as InstancedMesh).isInstancedMesh && (o as InstancedMesh).material === parts.trim?.accent);
   const edgeModules = accent ? createSpiralEdgeModules(accent) : undefined;
   const stream: SpiralKit['stream'] = (distance, endless) => {
-    kit?.stream(distance, endless); life?.stream(distance, endless);
+    kit?.stream(distance, endless, dayApproach); life?.stream(distance, endless);
     if (billowed) clouds?.stream(distance, endless);
     edgeModules?.stream(distance, endless);
   };
@@ -82,6 +82,7 @@ export function createSpiralLook({ parts, dome, home, scene, clock }: Deps) {
       dress(kitted && !!kit);
       const mine = trackId === TRACK;
       day = spiralDay(trackId, preset);
+      dayApproach = day && dressed && quality !== 'low';
       parts.setDay(day, dressed);
       edgeModules?.setEnabled(day && dressed && quality !== 'low');
       hang(day && quality !== 'low' && dome.visible);

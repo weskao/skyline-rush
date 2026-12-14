@@ -62,6 +62,20 @@ function stations(run: Run): SpiralPlacement[] {
   return Array.from({ length: 12 }, (_, k) => beside(run, 'station', 150 + 150 * k, (k % 2 ? 1 : -1) * mix(36, 60, hash(k)), -mix(3, 6, hash(k + 40)), 'along'));
 }
 
+/** Same finite scenic plan and station pool; only the two low tower-approach blocks move. */
+export function spiralDayApproachPlan(stock: readonly SpiralPlacement[]): SpiralPlacement[] {
+  const finite = runOf(0, false);
+  let slot = 0;
+  return stock.map(p => {
+    if (p.node !== 'station') return p;
+    switch (slot++) {
+      case 10: return beside(finite, 'station', 1755, -33, -2.5, 'along');
+      case 11: return beside(finite, 'station', 1800, 43, -2.5, 'along');
+      default: return p;
+    }
+  });
+}
+
 // Floating spire platforms beside the launches and the slalom: both sides, some above the road and some below.
 const PLATFORM_RUNS: readonly (readonly [number, number])[] = [[4650, 6500], [6800, 9000]], PLATFORM_PITCH = 170;
 function platforms(run: Run): SpiralPlacement[] {

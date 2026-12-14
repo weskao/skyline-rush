@@ -4,7 +4,7 @@
 // While it is shown it stands in for the procedural tower, skyline and fog banks. The course owns both palettes.
 import * as THREE from 'three';
 import { SKY_LENGTH, skyPoint } from './sky-track.ts';
-import { SPIRAL_NODES, SPIRAL_NODE_RADIUS, spiralSceneryPlan, type SpiralNode, type SpiralPlacement } from './spiral-scenery-plan.ts';
+import { SPIRAL_NODES, SPIRAL_NODE_RADIUS, spiralDayApproachPlan, spiralSceneryPlan, type SpiralNode, type SpiralPlacement } from './spiral-scenery-plan.ts';
 
 /** Pieces are placed out to RANGE from the car, re-chosen every SECTOR of travel (the camera's far plane is 3,000 m). */
 const RANGE = 2600, SECTOR = 200;
@@ -29,7 +29,8 @@ export function createSpiralKit(source: THREE.Object3D, { road, landmark, replac
   const root = new THREE.Group(), hero = new THREE.Group();
   root.name = 'Sky Spiral kit'; hero.name = 'Sky Spiral tower';
   root.visible = hero.visible = false;
-  let plan = spiralSceneryPlan(), run = 0, mode = false, sector = NaN;
+  const finite = spiralSceneryPlan(), dayApproach = spiralDayApproachPlan(finite);
+  let plan = finite, run = 0, mode = false, daylight = false, sector = NaN;
 
   function pool(node: string, capacity: number, parent: THREE.Object3D): THREE.InstancedMesh {
     const mesh = source.getObjectByName(node) as THREE.Mesh | undefined;
@@ -76,9 +77,14 @@ export function createSpiralKit(source: THREE.Object3D, { road, landmark, replac
     /** The kit's cloud mounds: off while the cloud sea stands in for them (spiral-clouds.ts, High and Ultra). */
     clouds(on: boolean): void { for (const mesh of mounds) mesh.visible = on; },
     /** Per frame while shown, after sky-scene.js has moved the road and the landmark for `distance`. */
-    stream(distance: number, endless: boolean): void {
+    stream(distance: number, endless: boolean, day = false): void {
       const lap = endless ? Math.floor(distance / SKY_LENGTH) : 0, here = Math.floor(distance / SECTOR);
-      if (lap !== run || endless !== mode) { plan = spiralSceneryPlan(run = lap, mode = endless); sector = NaN; }
+      const approach = day && !endless;
+      if (lap !== run || endless !== mode || approach !== daylight) {
+        run = lap; mode = endless; daylight = approach;
+        plan = endless ? spiralSceneryPlan(lap, true) : approach ? dayApproach : finite;
+        sector = NaN;
+      }
       if (here !== sector) {
         const origin = skyPoint(distance, endless);
         place(plan, origin.x, origin.z);

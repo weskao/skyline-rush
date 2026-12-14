@@ -72,3 +72,20 @@ blender -b -t 1 --factory-startup --python-exit-code 71 \
 [sky-spiral-third-landing-fascia.blend](sky-spiral-third-landing-fascia.blend) 只包含 6.600 km 接橋的內縮短梁。它以既有護欄批次中最後缺口一列的另一側停放實例定位；兩側橋肩保留原本外伸，碰撞、主布局和遊戲 GLB 不變。使用第一跳的同一組工具，匯出時加上 `--third`；已有的第一、第二跳用法不變。Blender 此檔獨立存檔及重開後都核對 8 頂點、6 四邊面及原執行時矩陣。
 
 傾斜螺旋橋的白天分段藍燈是遊戲串流效果，由 `src/spiral-edge-modules.ts` 調整既有發光實例，無新模型或貼圖；不是上述 Blender 靜態補件的一部分。
+
+## 白天塔前引道：兩個替代站體
+
+在原道路布局附加 [sky-spiral-day-approach-stations.blend](sky-spiral-day-approach-stations.blend) 中的 `Sky Spiral | daylight approach replacement stations` 收藏集，並隱藏原布局的 `Outlet 028 | station`、`Outlet 029 | station`，即可檢視有限賽事中高畫質的白天版本；不要把兩組站體疊放。可分別編輯兩個擺位，兩者共用原始地標庫的 `station` 網格。原布局、地標庫、遊戲 GLB、夜景、低畫質與無盡模式均未改。
+
+從包含這次變更的儲存庫根目錄重建；Blender 已在全新程序重新開啟，確認兩個座標與角度、同一個相對連結及共用網格：
+
+```sh
+d=assets-src/track-atlas-spiral
+json=/tmp/sky-spiral-day-approach.json
+node "$d/tools/export-day-approach.mjs" "$json"
+blender -b -t 1 --factory-startup --python-exit-code 71 \
+  -P "$d/tools/build-day-approach.py" -- \
+  "$json" "$d/sky-spiral-day-approach-stations.generated.blend"
+```
+
+在現有站體覆蓋檔執行相同指令並於最後加上 `--verify-only`，只重開驗證，不覆寫。
