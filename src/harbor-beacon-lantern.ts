@@ -4,7 +4,7 @@ import type { MeshStandardMaterial } from 'three';
 // No new geometry, map, lamp, spotlight or animated beam.
 export function applyHarborBeaconLantern(material: MeshStandardMaterial) {
   const strength={value:0};
-  material.customProgramCacheKey=()=>'harbor-beacon-lantern-static-1';
+  material.customProgramCacheKey=()=>'harbor-beacon-lantern-static-2';
   material.onBeforeCompile=shader=>{
     shader.uniforms.atlasHarborLantern=strength;
     shader.vertexShader=shader.vertexShader
@@ -17,6 +17,17 @@ export function applyHarborBeaconLantern(material: MeshStandardMaterial) {
         float harborGlass=0.;
         if (atlasHarborLantern>0.) {
           float y=vHarborLanternPosition.y;
+          if(y<8.){
+            vec2 shaft=vHarborLanternPosition.xz;
+            vec2 facing=shaft/max(length(shaft),.001);
+            float lower=smoothstep(.983,.996,dot(facing,vec2(.52,.854)))
+              *(1.-smoothstep(.58,1.04,abs(y+5.65)));
+            float upper=smoothstep(.986,.997,dot(facing,vec2(.224,.975)))
+              *(1.-smoothstep(.66,1.12,abs(y-1.55)));
+            float harborShaftRecess=max(lower,upper)*(1.-smoothstep(.22,1.,fwidth(y)));
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.088,.108,.116),
+              .64*atlasHarborLantern*harborShaftRecess);
+          }
           float room=smoothstep(11.,11.4,y);
           float pane=smoothstep(11.8,12.05,y)*(1.-smoothstep(15.45,15.65,y));
           if (pane>0.) {

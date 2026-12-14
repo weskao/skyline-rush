@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {BoxGeometry,Group,Mesh,MeshStandardMaterial,ShaderLib} from 'three';
+import {styleCosmicSolar} from '../src/cosmic-solar-material.ts';
+test('opaque access plate shares the solar finish program without new geometry or lights',()=>{
+ const cache=new Map(),group=new Group(),geometry=new BoxGeometry();
+ const original=['#50668a','#99a7b4','#64728a'].map(color=>new MeshStandardMaterial({color,roughness:.83,metalness:.36}));
+ const [cells,mount,pole]=original.map(m=>new Mesh(geometry,m));
+ group.add(cells,mount,pole);styleCosmicSolar(group,cache);
+ assert.equal(cache.size,2);
+ assert.equal(cells.geometry,geometry);assert.equal(mount.geometry,geometry);
+ assert.equal(pole.material,original[2]);assert.equal(mount.material.color.getHexString(),'536882');
+ assert.equal(cells.material.roughness,.70);assert.equal(cells.material.metalness,.20);
+ assert.equal(mount.material.roughness,.83);assert.equal(mount.material.metalness,.36);
+ assert.equal(cells.material.customProgramCacheKey(),mount.material.customProgramCacheKey());
+ assert.equal(mount.material.map,null);assert.equal(mount.material.emissive.getHex(),0);
+ const compile=material=>{
+  const s={uniforms:{},vertexShader:ShaderLib.standard.vertexShader,fragmentShader:ShaderLib.standard.fragmentShader};
+  material.onBeforeCompile(s,null);return s;
+ };
+ const cellShader=compile(cells.material),mountShader=compile(mount.material);
+ assert.equal(cellShader.vertexShader,mountShader.vertexShader);
+ assert.equal(cellShader.fragmentShader,mountShader.fragmentShader);
+ assert.equal(cellShader.uniforms.cosmicSolarCells.value,1);
+ assert.equal(mountShader.uniforms.cosmicSolarCells.value,0);
+ assert.match(mountShader.fragmentShader,/cosmicMountRecess/);
+ assert.match(cellShader.fragmentShader,/solarCellGrid=vCosmicSolarUV\*vec2\(8\.,5\.\)/);
+ const second=new Group();const nextMount=new Mesh(geometry,original[1]);second.add(nextMount);styleCosmicSolar(second,cache);
+ assert.equal(nextMount.material,mount.material);
+ [...original,...cache.values()].forEach(m=>m.dispose());geometry.dispose();
+});
