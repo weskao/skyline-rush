@@ -98,7 +98,7 @@ Low keeps the procedural scene; the course keeps its own in-race song; exact-HEA
 - [x] Route frozen against the 8–12 km art target and parity pinned before any asset. Evidence: 10,000 m measured,
   `node --test tests/sky-spiral-parity.test.js` 4 of 4 (a pin of shipped behaviour: GREEN from the start, no RED run).
 - [x] Look brief with owner decisions (time of day; cloud sea approach). Evidence:
-  [sky-spiral-look-brief.md](../../sky-spiral-look-brief.md), decisions recorded above.
+  [sky-spiral-look-brief.md](../sky-spiral-look-brief.md), decisions recorded above.
 - [x] Sky hook and helix road hook in new modules, RED first, Coast and Neon unchanged. Evidence: `src/spiral-look.ts`
   (`5d7710aa`), `node --test tests/spiral-look.test.js` 8 of 8 (RED before the module existed); `src/world.js` did not
   grow; `npm test` at `5fd333d7`: 3,464 pass, 0 fail, 4 skipped (Coast and Neon suites included).

@@ -1,38 +1,51 @@
 import { seedGtCareer } from './helpers/gt-progress.js';
 import { test, expect, openGarage } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
-import { mkdir } from 'node:fs/promises';
 
 for (const quality of ['low', 'medium', 'high']) {
-  test(`Garage paint collection has large true-color car previews at ${quality}`, async ({ page }) => {
+  test(`Garage paint collection has four-across true-color car swatches at ${quality}`, async ({ page }) => {
     await page.setViewportSize({width: 390, height: 844});
     await page.addInitScript(q => localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: q, enabled: true })), quality);
     await page.goto('/');
     await openGarage(page);
     await openGarageSection(page, 'paints');
     const options = page.locator('.garage-collection .paint-options button');
-    await expect(options).toHaveCount(7);
+    await expect(options).toHaveCount(8);
+    const rows = await options.evaluateAll(buttons => buttons.map(button => button.offsetTop));
+    expect(rows.slice(0, 4)).toEqual(Array(4).fill(rows[0]));
+    expect(rows.slice(4)).toEqual(Array(4).fill(rows[4]));
+    expect(rows[4]).toBeGreaterThan(rows[0]);
     await expect(page.locator('body')).toHaveAttribute('data-vfx-quality', quality);
-    const paints = ['pearl', 'crimson', 'aurora', 'glacier', 'coral', 'cobalt', 'obsidian'];
+    const paints = ['pearl', 'crimson', 'matte-gray', 'aurora', 'glacier', 'coral', 'cobalt', 'obsidian'];
     for (const id of paints) {
       const button = page.locator(`[data-paint="${id}"]`);
       const preview = button.locator('.garage-paint-preview');
       await expect(preview).toHaveAttribute('data-finish', id);
+      // The catalog is scrollable and previews are deliberately lazy loaded.
+      await preview.scrollIntoViewIfNeeded();
       const box = await preview.boundingBox();
-      expect(box?.height).toBeGreaterThanOrEqual(70);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeCloseTo(box.width * 510 / 960, 0);
+      expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
       await expect(preview.locator('img.garage-paint-image')).toBeVisible();
       await expect(preview.locator('img.garage-paint-image')).toHaveAttribute('src', new RegExp(id + '@3x\\.webp'));
-      expect(await preview.locator('img.garage-paint-image').evaluate(img => img.naturalWidth)).toBe(960);
-      expect(await preview.locator('img.garage-paint-image').evaluate(img => img.naturalHeight)).toBe(510);
+      await expect.poll(() => preview.locator('img.garage-paint-image').evaluate(img => [img.naturalWidth, img.naturalHeight])).toEqual([960, 510]);
     }
     const sweep = await page.locator('[data-paint="pearl"] .garage-paint-sheen').evaluate(node => getComputedStyle(node).animationName);
     expect(sweep === 'none').toBe(quality === 'low');
+    // Matte Gray keeps every VFX gate (same animation on/off) but sweeps wide and soft instead of a streak.
+    const sheen = id => page.locator(`[data-paint="${id}"] .garage-paint-sheen`).evaluate(node => ({ name: getComputedStyle(node).animationName, width: node.offsetWidth, blend: getComputedStyle(node).mixBlendMode }));
+    const [matte, glossy] = [await sheen('matte-gray'), await sheen('pearl')];
+    expect(matte.name === 'none').toBe(quality === 'low');
+    expect(matte.width).toBeGreaterThan(glossy.width * 1.8);
+    expect(matte.blend).toBe('normal');
+    await expect(page.locator('[data-paint="matte-gray"] .garage-paint-preview')).toHaveAttribute('data-matte', 'true');
+    await expect(page.locator('[data-paint="pearl"] .garage-paint-preview')).not.toHaveAttribute('data-matte');
     await page.locator('[data-paint="obsidian"]').click();
     await expect(page.locator('#garage-equip')).toBeDisabled();
     await expect(page.locator('[data-paint="obsidian"]')).toHaveAttribute('aria-pressed', 'true');
     // The existing foldable screenshot upload step preserves real responsive browser evidence.
-    await mkdir('test-results/garage', { recursive: true });
-    const shot = await page.locator('#garage-screen').screenshot({ path: `test-results/garage/foldable-garage-paints-${quality}.png` });
+    const shot = await page.locator('#garage-screen').screenshot({ path: test.info().outputPath(`foldable-garage-paints-${quality}.png`) });
     await test.info().attach(`garage-paints-${quality}-390x844.png`, {body: shot, contentType: 'image/png'});
   });
 }

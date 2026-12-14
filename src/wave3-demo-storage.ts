@@ -30,6 +30,11 @@ function validSnapshot(value: unknown, id: string, savedAt: number): value is Ex
     if (!validDemoEconomy(value.demoEconomy)) return false;
     keys.push('demoEconomy');
   }
+  if (Object.hasOwn(value, 'equippedWheelRims')) {
+    if (!isRecord(value.equippedWheelRims) || Object.keys(value.equippedWheelRims).length > 32 ||
+      !Object.values(value.equippedWheelRims).every(item => typeof item === 'string' && ITEM.test(item))) return false;
+    keys.push('equippedWheelRims');
+  }
   if (!exact(value, keys)) return false;
   if (value.version !== WAVE3_EXPERIENCE_VERSION || value.catalogVersion !== WAVE3_CATALOG_VERSION ||
     value.mode !== 'local-demo' || value.authority !== 'local' || value.syncState !== 'local-only' ||

@@ -14,3 +14,13 @@ test('Mission center reads its missions and trophies from the shared Wave 3 cata
     assert.ok(!board.includes(`'${item.name['zh-TW']}'`), `${item.id}: Chinese name hardcoded in the board`);
   }
 });
+
+// The concept review found mission cards without numeric rewards. Every connected mission card,
+// not only the daily/weekly rows, shows the exact demo reward it pays.
+test('every connected mission card shows its demo reward chips', () => {
+  const card = board.match(/<article v-for="item in missions"[\s\S]*?<\/article>/)?.[0] ?? '';
+  assert.match(card, /v-if="available" class="mission-reward"/);
+  assert.match(card, /v-for="chip in missionReward\(item\.id\)"/);
+  assert.match(card, /role="img" :aria-label="'\+' \+ chip\.amount \+ ' ' \+ chip\.name"/);
+  assert.match(board, /\.mission-reward\s*\{[^}]*display:\s*flex/);
+});

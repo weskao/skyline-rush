@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { test } from './helpers/gameplay-browser.js';
+import { captureHooks, test } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { gpuName, sampleFrameCost } from './helpers/frame-cost.js';
 import { pausedRace } from './helpers/traffic-browser.js';
@@ -30,6 +30,8 @@ for (const [name, [viewport, hasTouch]] of Object.entries(VIEWPORTS)) for (const
 for (const quality of ['low', 'high']) test(`frame cost: every rival on BOOST, ${quality}`, async ({ gameplayPage: page, gameplayURL }) => {
   test.setTimeout(ciTimeout(120000));
   await serveBefore(page);
+  // Keep the staged rivals frozen and submit real draws for the render-cost sampler.
+  await captureHooks(page, [['let drawn = false;', "let drawn = false; if (race.phase === 'paused') demand.invalidate();"]]);
   await onTier(page, quality);
   await pausedRace(page, gameplayURL, 'coast');
   await stage(page, true);

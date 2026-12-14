@@ -1,6 +1,6 @@
 import { openGarageSection } from './helpers/garage-browser.js';
 import { existsSync } from 'node:fs';
-import { test, expect, openGarage } from './helpers/test.js';
+import { test, expect, openGarage, settled } from './helpers/test.js';
 import { selectLocale } from './helpers/locale-browser.js';
 
 const screens = [
@@ -82,14 +82,14 @@ for (const viewport of screens) for (const locale of ['en', 'zh-TW']) {
     for (const id of missionIds) {
       const card = board.locator('[data-mission-id="' + id + '"]');
       await expect(card).toBeVisible();
-      await checkImage(card.locator('img'), 288, 96);
+      await checkImage(card.locator('img.artwork-img'), 288, 96);
     }
     for (const id of trophyIds) {
       const tile = board.locator('[data-trophy-id="' + id + '"]');
       await expect(tile).toHaveAttribute('data-trophy-state', 'display-only');
-      await checkImage(tile.locator('img'), 288, 96);
+      await checkImage(tile.locator('img.artwork-img'), 288, 96);
       const below = await tile.evaluate(el => {
-        const i = el.querySelector('img').getBoundingClientRect();
+        const i = el.querySelector('img.artwork-img').getBoundingClientRect();
         return el.querySelector('figcaption').getBoundingClientRect().top >= i.bottom;
       });
       expect(below, id + ': trophy caption must remain below image').toBe(true);
@@ -103,6 +103,8 @@ for (const viewport of screens) for (const locale of ['en', 'zh-TW']) {
     const store = page.locator('#garage-art-source-garage-store-readiness');
     await store.locator('summary').click();
     await expect(store.locator('[data-wave3-asset]')).toHaveCount(6);
+    // The panel expands over --dur-base; scroll tiles into view only once it has its full height.
+    await settled(store);
     for (const id of storeIds) {
       await checkStoreTile(store.locator('[data-wave3-asset="' + id + '"]'), id);
     }

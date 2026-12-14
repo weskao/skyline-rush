@@ -101,6 +101,26 @@ test('aurora and snow animate deterministically; Reduced Motion freezes them; lo
   dispose();
 });
 
+test('the front Home hero retains the same aurora curtains and an authored chase resets their heading', async () => {
+  const { COAST_HERO_POSES } = await import('../src/track-preview.ts');
+  const { group, update, dispose } = await makeEnvironment();
+  const aurora = group.getObjectByName('aurora'), original = aurora.children.slice();
+  const road = group.getObjectByName('ground-road');
+  for (const pose of Object.values(COAST_HERO_POSES)) {
+    update(4, 'low', true, true, pose);
+    const heading = new THREE.Vector3(0, 0, -1).applyEuler(aurora.rotation);
+    const gaze = new THREE.Vector3(pose.lookSide - pose.cameraSide, 0, -pose.lookAhead - pose.cameraBack).normalize();
+    assert.ok(heading.dot(gaze) > .999);
+    assert.deepEqual(aurora.children, original, 'reuse the original curtain layers');
+    assert.equal(down(group, 0, 0)[0]?.object, road, 'the hero stays on the authored approach');
+    assert.equal(aurora.children[0].material.uniforms.uTime.value, 0);
+  }
+  update(5, 'high', false, true);
+  assert.equal(aurora.rotation.y, 0, 'authored chase uses its original sky');
+  assert.equal(aurora.position.y, 0);
+  dispose();
+});
+
 test('dispose releases every owned geometry and material and clears scene fog', async () => {
   const { scene, group, dispose } = await makeEnvironment();
   assert.ok(scene.fog, 'cold atmospheric haze');

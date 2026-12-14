@@ -1,0 +1,64 @@
+{
+  "units": "metres",
+  "axes": "glTF Y-up, front +Z",
+  "pivot": "ground centre",
+  "sourceSha256": "7dd23c4fb92a1794d5739eb67a98649670455b85563360e1b785b83c2d07f03c",
+  "glbSha256": "3f5953530fd29fd7de3c9fcfe1ab4397e4b8bcfeffd8730330e0e67bf1c7447e",
+  "bytes": 48532,
+  "triangles": 3168,
+  "draws": 8,
+  "materials": [
+    "Street structure",
+    "Jade wayfinding",
+    "Amber fixtures"
+  ],
+  "budgets": {
+    "triangles": 8000,
+    "bytes": 350000,
+    "textureMaxPx": 0
+  },
+  "nodes": {
+    "station_stair_canopy": {
+      "min": [
+        -2.25,
+        0,
+        -2.6031
+      ],
+      "max": [
+        2.25,
+        3.511,
+        2.621
+      ],
+      "triangles": 960,
+      "draws": 3
+    },
+    "station_kiosk": {
+      "min": [
+        -2.075,
+        0,
+        -1.15
+      ],
+      "max": [
+        2.075,
+        3.0949,
+        1.75
+      ],
+      "triangles": 1472,
+      "draws": 3
+    },
+    "station_wayfinding_pylon": {
+      "min": [
+        -0.525,
+        0,
+        -0.34
+      ],
+      "max": [
+        0.525,
+        2.66,
+        0.34
+      ],
+      "triangles": 736,
+      "draws": 2
+    }
+  }
+}

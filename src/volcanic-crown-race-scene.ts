@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { VOLCANIC_ID, VOLCANIC_TRACK, volcanicFrame } from './courses/volcanic-crown-race.ts';
 import { VOLCANIC_CROWN_RUNTIME as runtime, PLAYABLE_COURSE_GRAPH as graph } from './courses/volcanic-crown-runtime-adapter.ts';
@@ -7,6 +8,10 @@ import { VOLCANIC_OBSTACLES } from './courses/volcanic-crown-obstacles.ts';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE, shortcutPylons } from './game.js';
 import { DECK_DEPTH } from './road-falls.ts';
 import { createRoadRunout } from './road-runout.ts';
+import { dressVolcanicFinishBank } from './courses/volcanic-finish-bank.ts';
+import { addVolcanicPylonLook } from './courses/volcanic-pylon-look.ts';
+import { createVolcanicHeatMaterial } from './courses/volcanic-atmosphere-look.ts';
+import type { VfxQuality } from './vfx-settings.ts';
 
 // Authored Volcanic chunks follow the very same unrounded CourseGraph arc lengths that
 // the shared 1D driver traverses. No extra renderer, camera or physics loop.
@@ -43,9 +48,12 @@ function bridge(from: number, to: number, lane: number, altitude: number): THREE
 export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
   const group = new THREE.Group();
   group.name = 'Volcanic Crown race'; group.visible = false;
+  const sharedHeatPlane = new THREE.PlaneGeometry(14,8);
+  const sharedHeatMaterial = createVolcanicHeatMaterial();
+  let disposed = false;
   const chunks: {
     group: THREE.Group; x: number; z: number; radius: number;
-    update: (time: number, reducedMotion?: boolean) => void; dispose: () => void;
+    update: ReturnType<typeof createVolcanicCrownChunk>['update']; dispose: () => void;
     decorativeHazards: THREE.Object3D[];
   }[] = [];
   const hazardNames = new Set(VOLCANIC_OBSTACLES.map(o => o.id));
@@ -59,7 +67,21 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
     const length = runtime.edgeLength(edgeId);
     const count = Math.ceil(length / VOLCANIC_CHUNK_METERS);
     for (let i = 0; i < count; i++) {
-      const chunk = createVolcanicCrownChunk(edgeId, i, 'medium');
+      const chunk = createVolcanicCrownChunk(edgeId, i, 'medium', false, sharedHeatPlane, sharedHeatMaterial);
+      if (edgeId === 'ground-2' && i === count-1 && chunk.group.getObjectByName('volcanic-gallery-steam')) {
+        // The exit vents can enter the camera before the old heat card would:
+        // pack both already world-positioned banks to free the draw they reuse.
+        const left = chunk.group.getObjectByName('left-terrain');
+        const right = chunk.group.getObjectByName('right-terrain');
+        if (left instanceof THREE.Mesh && right instanceof THREE.Mesh && left.material === right.material) {
+          const packed = mergeGeometries([left.geometry, right.geometry]);
+          if (packed) {
+            left.geometry.dispose(); right.geometry.dispose();
+            left.geometry = packed;
+            right.removeFromParent();
+          }
+        }
+      }
       const lava = chunk.group.getObjectByName('lava-reflection-light');
       if (lava instanceof THREE.PointLight) {
         lavaSources.push({ distance: offset + Math.min(length, (i + .5) * VOLCANIC_CHUNK_METERS),
@@ -84,6 +106,8 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
   const runout = createRoadRunout({ ...end, point: [end.point.x, end.point.y, end.point.z] },
     { width: last.width, length: VIEW_RADIUS, road: { color: '#342e32', roughness: .88, metalness: .07 },
       rail: '#ff8d4e', mark: '#d9c9b8', bed: '#1b1b20' });
+  const bed=runout.group.getObjectByName('road-runout-bed');
+  if(bed instanceof THREE.Mesh) dressVolcanicFinishBank(bed);
   chunks.push({ group: runout.group, x: runout.centre.x, z: runout.centre.z, radius: VIEW_RADIUS / 2,
     update() {}, dispose: runout.dispose, decorativeHazards: [] });
   group.add(runout.group);
@@ -102,7 +126,7 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
       emissiveIntensity: .14, transparent: true, opacity: .38, depthWrite: false }),
     pylons: new THREE.MeshStandardMaterial({ color: '#ff8d4e', emissive: '#ff642b', emissiveIntensity: .65 }),
   };
-  const extraGeometry: THREE.BufferGeometry[] = [];
+  const extraGeometry: THREE.BufferGeometry[] = [sharedHeatPlane];
   for (const s of VOLCANIC_TRACK.sections.filter(section => section.type === 'shortcut' && section.deck)) {
     const geo = bridge(s.from, s.to, s.x ?? 0, (s.altitude ?? 0) - SHORTCUT_TOLERANCE);
     const mesh = new THREE.Mesh(geo, materials.deck);
@@ -110,6 +134,9 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
   }
   const spots = VOLCANIC_TRACK.sections.filter(s => s.type === 'shortcut').flatMap(s => shortcutPylons(s));
   const pylonGeometry = new THREE.BoxGeometry(.4, SHORTCUT_TOLERANCE * 2, .4);
+  pylonGeometry.setAttribute('volcanicPylonStation',
+    new THREE.InstancedBufferAttribute(Float32Array.from(spots, p=>p.distance),1));
+  const updatePylonLook=addVolcanicPylonLook(materials.pylons, pylonGeometry.parameters.height);
   extraGeometry.push(pylonGeometry);
   const pylons = new THREE.InstancedMesh(pylonGeometry, materials.pylons, spots.length);
   const object = new THREE.Object3D();
@@ -124,7 +151,8 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
 
   return {
     group,
-    update(distance: number, time = 0, reducedMotion = false): void {
+    update(distance: number, time = 0, reducedMotion = false, quality: VfxQuality = 'medium'): void {
+      updatePylonLook(distance,quality!=='low');
       const { point, forward } = volcanicFrame(distance);
       group.visible = true;
       group.position.set(-point.x, -point.y, -point.z);
@@ -143,16 +171,19 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
         const visible = Math.hypot(dx, dz) < VIEW_RADIUS + chunk.radius &&
           dx * forward[0] + dz * forward[2] > -BEHIND - chunk.radius;
         chunk.group.visible = visible;
-        if (visible) chunk.update(time, reducedMotion);
+        if (visible) chunk.update(time, reducedMotion, quality !== 'low');
         // The chunk updates obstacle visibility internally. Keep non-colliding hazards hidden.
         for (const hazard of chunk.decorativeHazards) hazard.visible = false;
       }
     },
     hide(): void { group.visible = false; },
     dispose(): void {
+      if(disposed)return;
+      disposed=true;
       group.removeFromParent();
       chunks.forEach(chunk => chunk.dispose());
       extraGeometry.forEach(g => g.dispose());
+      sharedHeatMaterial.dispose();
       Object.values(materials).forEach(m => m.dispose());
     },
   };

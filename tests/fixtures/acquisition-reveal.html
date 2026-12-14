@@ -35,9 +35,12 @@
     createApp(AcquisitionReveal).provide('game-audio-cue', name => {
       window.revealCues.push([name, document.querySelector('#acquisition-reveal').open]);
     }).mount('#app');
-    const roadster = location.search === '?roadster';
+    const roadster = location.search === '?roadster', riftfin = location.search === '?riftfin';
+    const car = roadster ? { id: 'roadster', name: { en: 'Stratosway R2', 'zh-TW': '天航 R2' } }
+      : riftfin ? { id: 'riftfin-t2', name: { en: 'Riftfin T2', 'zh-TW': '裂鰭 T2' } }
+      : { id: 'crimson-gt', name: { en: 'Vantaire GT', 'zh-TW': '夜鋒 GT' } };
     const items = [
-      { id: roadster ? 'roadster' : 'crimson-gt', kind: 'car', status: 'unlocked', name: roadster ? { en: 'Stratosway R2', 'zh-TW': '天航 R2' } : { en: 'Vantaire GT', 'zh-TW': '夜鋒 GT' } },
+      { ...car, kind: 'car', status: 'unlocked' },
       { id: 'aurora', kind: 'paint', status: 'unlocked', name: { en: 'Aurora', 'zh-TW': '極光' },
         artwork: { src: 'feature-assets/garage-public/paint-cards/aurora@3x.webp', style: 'cover' } },
       { id: 'thruster-ion', kind: 'equipment', equipmentCategory: 'thruster', status: 'earned', name: { en: 'Ion thruster', 'zh-TW': '離子推進器' },

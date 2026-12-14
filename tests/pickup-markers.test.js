@@ -193,7 +193,8 @@ test('a short landscape phone compensates distant pickups more than desktop', ()
     for (const tier of tiers) {
       // Far enough that every tier is past its knee on both viewports.
       const wide = placeAhead(markers, desktop, 900, tier, 900), short = placeAhead(markers, phone, 393, tier, 900);
-      assert.ok(wide.scale > PICKUP_SIZES[tier] * 1.65, tier + ' reaches past the old cap on desktop');
+      assert.ok(wide.scale > PICKUP_SIZES[tier] && wide.scale <= PICKUP_SIZES[tier] * 1.5,
+        tier + ' grows within the desktop cap');
       assert.ok(short.scale > wide.scale && short.halo > wide.halo, tier + ' grows more on the short viewport');
     }
   } finally { markers.dispose(); }

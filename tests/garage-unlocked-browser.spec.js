@@ -4,6 +4,7 @@ import { openGarageSection } from './helpers/garage-browser.js';
 import { CARS } from '../src/car-catalog.ts';
 import { PAINTS } from '../src/appearance.ts';
 import { GARAGE_SKINS, SKIN_CATEGORIES } from '../src/garage-skin-catalog.ts';
+import { WHEEL_RIMS } from '../src/wheel-rim-catalog.ts';
 import { ciTimeout } from './helpers/ci.js';
 
 test.use({ unlockedAccess: true, reducedMotion: 'reduce', hasTouch: true });
@@ -36,7 +37,7 @@ test('unlocked phone garage equips all cars at zero stars and starts a race in t
     await expect(car).toHaveAttribute('aria-pressed', 'true');
     await expect(car).toHaveAttribute('data-car-preview', 'false');
   }
-  await expect(page.locator('[data-gt-trial]')).toHaveCount(0);
+  await expect(page.locator('[data-car-trial]')).toHaveCount(0);
   expect(await garagePreferences(page)).toEqual(before);
   const selected = Object.values(CARS).at(-1).model;
   await page.locator('#garage-close').click();
@@ -64,6 +65,49 @@ test('unlocked garage exposes all paints and effects and equips every category',
     await page.locator(`[data-skin="${id}"] .garage-skin-action`).click();
     await expect(page.locator('#garage-preview')).toHaveAttribute(`data-skin-equipped-${category}`, id);
   }
+  expect(await garagePreferences(page)).toEqual(before);
+});
+
+test('unlocked Garage and Store apply every rim directly and keep picks for the race only in this page', async ({ page, gameplayURL }) => {
+  test.setTimeout(ciTimeout(90_000));
+  await enterGarage(page, gameplayURL, { width: 844, height: 390 });
+  const before = await garagePreferences(page);
+  const world = page.locator('#world');
+  const garage = page.locator('[data-rim-panel="garage"]');
+  await page.locator('#garage-studio-open').click();
+  await garage.locator('summary').click();
+  const apply = async (panel, id) => {
+    const card = panel.locator(`[data-rim-style="${id}"]`);
+    await card.click();
+    await expect(panel.locator('[data-rim-review]')).toHaveCount(0);
+    await expect(panel.locator('[data-rim-confirm]')).toHaveCount(0);
+    await panel.locator('[data-rim-apply]').click();
+    await expect(card.locator('[data-state="equipped"]')).toBeVisible();
+    await expect(world).toHaveAttribute('data-wheel-rim-studio', id);
+  };
+  await apply(garage, WHEEL_RIMS[0].id);
+
+  await openGarageSection(page, 'store');
+  const store = page.locator('[data-wave3-demo-store]');
+  const balances = () => store.locator('[data-demo-balance] strong').allTextContents();
+  const originalBalances = await balances();
+  await page.locator('[data-rim-open-store]').click();
+  const storeRims = page.locator('[data-rim-panel="store"]');
+  await expect(storeRims.locator('[data-rim-style]')).toHaveCount(WHEEL_RIMS.length + 1);
+  for (const { id } of WHEEL_RIMS.slice(1)) await apply(storeRims, id);
+  const equipped = WHEEL_RIMS.at(-1).id;
+  await page.screenshot({ path: test.info().outputPath('unlocked-store-rims.png') });
+  expect(await balances()).toEqual(originalBalances);
+  expect(await garagePreferences(page)).toEqual(before);
+
+  await page.locator('#garage-close').click();
+  await page.locator('#start-button').click();
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(30_000) });
+  await expect(world).toHaveAttribute('data-wheel-rim-home', equipped);
+  await page.screenshot({ path: test.info().outputPath('unlocked-rim-race.png') });
+  await page.reload();
+  await expect(page.locator('#start-button')).toBeEnabled({ timeout: ciTimeout(20_000) });
+  await expect(world).toHaveAttribute('data-wheel-rim-home', 'factory');
   expect(await garagePreferences(page)).toEqual(before);
 });
 

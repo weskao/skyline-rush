@@ -261,7 +261,7 @@ test('a showcase camera spec loops over the tracks outside its tests', () => {
   const offenders = FILES.filter(file => file.startsWith('showcase-camera')).flatMap(file =>
     readFileSync(new URL(file, import.meta.url), 'utf8').split('\n').flatMap((line, i, lines) =>
       // A sweep that sets its own budget with test.setTimeout within the four lines above is deliberate.
-      /^\s+for \(const id of (?:CAMERA_)?TRACKS\)/.test(line) && !lines.slice(Math.max(0, i - 4), i).some(prev => prev.includes('test.setTimeout('))
+      /^\s+for \(const id of (?:(?:CAMERA_)?TRACKS|Object\.keys\(RACE_TRACKS\))\)/.test(line) && !lines.slice(Math.max(0, i - 4), i).some(prev => prev.includes('test.setTimeout('))
         ? [`tests/${file}:${i + 1}: ${line.trim()}`] : []));
   assert.deepEqual(offenders, [], 'Declare one test per track: for (const id of TRACKS) test(...) (.claude/rules/browser-test-stability.md)');
 });
@@ -660,6 +660,18 @@ test('a spec reads the setting toast straight after the action that raises it', 
       && !/\.(click|tap|press)\(/.test(lines[i - 1]) ? [`tests/${file}:${i + 1}`] : []);
   });
   assert.deepEqual(offenders, [], 'call expectToast on the line after the click/press, assert settled state after (.claude/rules/browser-test-stability.md)');
+});
+
+// Trap (2026-11-29, develop CI 46169737868): endless-highway seeded `steering: 1` beside the rail and only then held
+// ArrowRight. A CI frame between the two let the released lock unwind below .9, so the rail read a scrape, which arms
+// the rail, and the fifth hit never came (red on both attempts). Hold the steer key first, then seed the lock.
+test('a spec that seeds a steering lock holds its steer key before the seed, not after', () => {
+  const offenders = FILES.flatMap(file => {
+    const lines = readFileSync(new URL(file, import.meta.url), 'utf8').split('\n');
+    return lines.flatMap((line, i) => /\bsteering:\s*-?(?:[1-9]|0?\.\d*[1-9])/.test(line)
+      && lines.slice(i + 1, i + 4).some(next => /keyboard\.down\('Arrow/.test(next)) ? [`tests/${file}:${i + 1}`] : []);
+  });
+  assert.deepEqual(offenders, [], 'press the steer key before the evaluate that seeds steering (.claude/rules/browser-test-stability.md)');
 });
 
 // A relay-only test blocks service workers; real Startup requires a controlling track asset worker.

@@ -10,6 +10,10 @@ export type TutorialStep = typeof TUTORIAL_STEPS[number];
 export interface TutorialInput {
   throttle?: boolean; brake?: boolean; steer?: number;
   fly?: boolean; boost?: boolean; nitro?: boolean;
+  /** Marks throttle supplied by AUTO so stepRace can detect inactivity. */
+  autoThrottle?: boolean;
+  /** v0.33.0 flat-road lane assist; the simulation decides where it applies. */
+  laneAssist?: boolean;
 }
 
 // Success feedback stays on screen this long after a lesson clears.
@@ -26,9 +30,13 @@ const SPENT_RING_METERS = 60;
 // AUTO passes lesson 1 by itself, so its copy stays up this long first.
 const AUTO_READ_SECONDS = 3;
 
-/** The race's AUTO rule: an automatic throttle that never steers. */
-export function prepareTutorialInput(input: TutorialInput, autoOn: boolean): TutorialInput {
-  if (autoOn && !input.brake) input.throttle = true;
+/**
+ * The race's AUTO rule: an automatic throttle; a held throttle is the player's own. An ordinary race (not a lesson)
+ * also forwards AUTO as the v0.33.0 lane assist.
+ */
+export function prepareTutorialInput(input: TutorialInput, autoOn: boolean, ordinaryRace = false): TutorialInput {
+  if (autoOn && !input.brake && !input.throttle) input.throttle = input.autoThrottle = true;
+  if (ordinaryRace) input.laneAssist = autoOn;
   return input;
 }
 

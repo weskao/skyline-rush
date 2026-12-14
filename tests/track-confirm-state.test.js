@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { trackConfirmView } from '../src/track-confirm-state.ts';
+import { trackConfirmView, trackPackStateLabel } from '../src/track-confirm-state.ts';
 
 test('the main CTA advertises the download or update before any transfer starts', () => {
   for (const [state, key] of [['missing', 'track.confirmDownload'], ['update', 'track.confirmUpdate'], ['error', 'track.confirmRetry'], ['ready', 'track.confirm'], ['unavailable', 'track.confirm']]) {
@@ -22,4 +22,20 @@ test('batch prevents a second transfer but ready and preview actions remain avai
   assert.equal(trackConfirmView('missing', false, 0, false, true).disabled, true);
   assert.equal(trackConfirmView('ready', false, 100, false, true).disabled, false);
   assert.equal(trackConfirmView('missing', true, 0, false, true).disabled, false);
+});
+
+test('every download state has a distinct, accurate accessible label in both locales', () => {
+  const cases = [
+    ['checking', 'Checking assets', '檢查素材中'],
+    ['unavailable', 'Offline download unavailable', '離線下載不可用'],
+    ['missing', 'Download assets', '下載素材'],
+    ['ready', 'Downloaded', '已下載'],
+    ['update', 'Update assets', '更新素材'],
+    ['downloading', 'Downloading', '下載中'],
+    ['error', 'Retry download', '重新下載'],
+  ];
+  for (const [state, en, zh] of cases) {
+    assert.equal(trackPackStateLabel(state, false), en);
+    assert.equal(trackPackStateLabel(state, true), zh);
+  }
 });

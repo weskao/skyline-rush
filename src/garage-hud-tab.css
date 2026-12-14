@@ -1,0 +1,129 @@
+/* Project Hub's HUD tab paint and motion, scoped to existing Garage controls.
+   Source: https://github.com/weskao/project-hub/tree/9e17dd4736d1ed083b01a3d162adf78679126368/src/styles
+   License: docs/third-party/project-hub-MIT.txt. Compact padding, wrapping and
+   paint-only press feedback retain the host layout, icons and hit targets. */
+button.garage-hud-tab {
+  --tab-slant: clamp(8px, 1.7vw, 24px);
+  --tab-bevel: 4px;
+  --tab-shape: polygon(
+    var(--tab-slant) 0, calc(100% - var(--tab-bevel)) 0, 100% var(--tab-bevel),
+    calc(100% - var(--tab-slant)) 100%, var(--tab-bevel) 100%, 0 calc(100% - var(--tab-bevel))
+  );
+  --tab-rim-width: 1.5px;
+  --tab-accent: #7ce8ff;
+  --tab-edge: #9ed7ff3d;
+  --tab-edge-strong: #9ed7ff8f;
+  --tab-fill:
+    linear-gradient(152deg, #89cee52b, transparent 36%, #0009163b 68%, #2689ae32),
+    linear-gradient(#173144 0%, #0b1d2c 48%, #071624 58%, #0a2434 100%);
+  --tab-selected-face:
+    radial-gradient(ellipse at 14% 0%, #36c6ef39, transparent 52%),
+    radial-gradient(ellipse at 88% 100%, #3ee0ff38, transparent 62%),
+    var(--tab-fill);
+  --tab-rim-idle: linear-gradient(160deg, #b7e8ff75 0%, #263e50 26%, transparent 58%, #5ba7c87d 100%);
+  --tab-rim-lit: linear-gradient(165deg, #f2ffff 0%, #19d4f8 30%, #007995 72%, #64f7ff 92%, #f2ffff 100%);
+  --tab-sheen: linear-gradient(117deg, transparent 24%, #86e9ff33 45%, #ccf7ff52 52%, transparent 68%);
+  --tab-glow: radial-gradient(ellipse at 50% 108%, #27dcff55, transparent 65%);
+  --tab-underline: linear-gradient(90deg, transparent, #ffc47d 30%, #fff0c2 51%, #ffc47d 72%, transparent);
+  --tab-shadow: 0 0 .5rem #00cfff86;
+  --tab-focus: #d6eeff;
+  --tab-ease: cubic-bezier(.2, .75, .25, 1);
+  --tab-duration: 240ms;
+  --tab-press-duration: 160ms;
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #afbfcd;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+button.garage-hud-tab:disabled { opacity: .55; cursor: not-allowed; }
+button.garage-hud-tab:focus-visible { outline: 2px solid var(--tab-focus); outline-offset: -4px; }
+
+@media (forced-colors: none) {
+  button.garage-hud-tab:is([aria-pressed="true"], [aria-current="true"]) {
+    --tab-edge: var(--tab-accent);
+    --tab-rim: var(--tab-rim-lit);
+    --tab-face: var(--tab-selected-face);
+    color: #f2f7fd;
+    filter: drop-shadow(var(--tab-shadow));
+  }
+  button.garage-hud-tab::before,
+  button.garage-hud-tab::after,
+  .garage-hud-tab-light {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    clip-path: var(--tab-shape);
+  }
+  button.garage-hud-tab::before {
+    inset: -1px;
+    z-index: -3;
+    background: var(--tab-rim, var(--tab-rim-idle)), var(--tab-edge);
+  }
+  button.garage-hud-tab::after { inset: var(--tab-rim-width); z-index: -2; background: var(--tab-face, var(--tab-fill)); }
+  .garage-hud-tab-light { inset: var(--tab-rim-width); z-index: -1; }
+  .garage-hud-tab-light::before,
+  .garage-hud-tab-light::after { content: ""; position: absolute; inset: 0; }
+  .garage-hud-tab-light::before {
+    background: var(--tab-sheen);
+    opacity: 0;
+    transform: translateX(-38%);
+  }
+  .garage-hud-tab-light::after {
+    background: var(--tab-underline) center bottom / 82% 2px no-repeat, var(--tab-glow);
+    opacity: 0;
+  }
+  :is([aria-pressed="true"], [aria-current="true"]) > .garage-hud-tab-light::after { opacity: 1; }
+  html:not([data-input="pointer"]) button.garage-hud-tab:focus-visible {
+    outline: none;
+    --tab-rim: var(--tab-focus);
+  }
+  html:not([data-input="pointer"]) button.garage-hud-tab:focus-visible::after {
+    box-shadow: inset 0 2px var(--tab-focus);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  button.garage-hud-tab:hover:not(:disabled) {
+    color: #f2f7fd;
+    --tab-edge: var(--tab-edge-strong);
+    --tab-rim: var(--tab-rim-lit);
+  }
+  .garage-hud-tab:hover:not(:disabled) > .garage-hud-tab-light::before { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  body:not(.vfx-comfort, [data-vfx-enabled="false"]) {
+    & button.garage-hud-tab::before,
+    & button.garage-hud-tab::after,
+    & .garage-hud-tab-light { transition: transform var(--tab-duration) var(--tab-ease); }
+    & button.garage-hud-tab:active:not(:disabled)::before,
+    & button.garage-hud-tab:active:not(:disabled)::after,
+    & .garage-hud-tab:active:not(:disabled) > .garage-hud-tab-light {
+      transform: scale(.96);
+      transition-duration: var(--tab-press-duration);
+    }
+    & .garage-hud-tab-light::before { transition: opacity var(--tab-duration) var(--tab-ease), transform var(--tab-duration) var(--tab-ease); }
+    & .garage-hud-tab-light::after { transition: opacity var(--tab-duration) var(--tab-ease); }
+    @media (hover: hover) and (pointer: fine) {
+      & .garage-hud-tab:hover:not(:disabled) > .garage-hud-tab-light::before { transform: translateX(18%); }
+    }
+  }
+}
+@media (forced-colors: active) {
+  button.garage-hud-tab { border-color: ButtonText; background: ButtonFace; color: ButtonText; }
+  button.garage-hud-tab:is([aria-pressed="true"], [aria-current="true"]) { border-color: Highlight; background: Highlight; color: HighlightText; }
+  button.garage-hud-tab:focus-visible { outline-color: CanvasText; }
+  button.garage-hud-tab:is([aria-pressed="true"], [aria-current="true"]):focus-visible { outline-color: HighlightText; }
+}

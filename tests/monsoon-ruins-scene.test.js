@@ -56,7 +56,8 @@ test('guardian, falls and instanced tree roots sit on physical authored terrain'
   const falls = find(waterfall.chunk.group, 'monsoon-river-gorge-triple-waterfall');
   const roadAtFalls = sampleMonsoonRoute('ground', 6740).point[1];
   assert.ok(falls.position.y - roadAtFalls > 8, 'falls basin must rest on raised terrain');
-  assert.ok(Math.abs(falls.position.y - monsoonTerrainHeight(6740, 115)) < .01);
+  const fallsSpec = MONSOON_RUINS_COURSE.landmarks.find(x => x.id === 'triple-waterfall');
+  assert.ok(Math.abs(falls.position.y - monsoonTerrainHeight(fallsSpec.distance, fallsSpec.lateral)) < .01);
   waterfall.chunk.dispose();
 
   const from = 1050, to = 1300, forest = mount(from, to, 'ground', 'medium');
@@ -116,7 +117,8 @@ test('waterfall visuals occupy the actual river location and animate without new
   assert.ok(water.position.distanceTo(expected) < 40, 'animated falls must not be at origin');
   const before = water.position.y;
   chunk.update(10, false);
-  assert.notEqual(water.position.y, before, 'time-driven waterfall');
+  assert.equal(water.position.y, before, 'waterfall geometry stays attached to the rock');
+  assert.equal(water.material.uniforms.flowTime.value, 10, 'time-driven waterfall texture');
   chunk.dispose();
 });
 
@@ -216,19 +218,40 @@ test('rain/fern animation respects reduced motion and all scene-owned resources 
   chunk.update(3, false);
   assert.notEqual(dropArray[1], before);
   assert.ok(rain.visible);
-  // Twelve ferns per chunk are one instanced draw; each keeps its own sway phase.
+  // This detailed roadside chunk shares twenty ferns in one draw, with independent sway.
   assert.ok(fern.isInstancedMesh, 'ferns share one draw');
-  assert.equal(fern.count, 12);
-  const matrix = new THREE.Matrix4(), euler = new THREE.Euler();
-  const swayOf = i => { fern.getMatrixAt(i, matrix); return euler.setFromRotationMatrix(matrix).z; };
-  for (let i = 0; i < 12; i++) assert.ok(Math.abs(swayOf(i) - .12 * Math.sin(3 * .7 + i)) < 1e-6, `fern ${i} sway`);
+  assert.equal(fern.count, 20);
+  const matrix = new THREE.Matrix4(), rotation = new THREE.Matrix4();
+  // Extract rotation first: the rest forms are not scaled uniformly.
+  const swayOf = i => {
+    fern.getMatrixAt(i, matrix);
+    const {elements}=rotation.extractRotation(matrix);
+    // Yaw * roll keeps the y row in sin/cos without the Euler ambiguity.
+    return Math.atan2(elements[1],elements[5]);
+  };
+  for (let i = 0; i < fern.count; i++) assert.ok(Math.abs(swayOf(i) - .12 * Math.sin(3 * .7 + i)) < 1e-6, `fern ${i} sway`);
   chunk.update(8, true);
   assert.equal(rain.visible, false);
-  for (let i = 0; i < 12; i++) assert.equal(Math.abs(swayOf(i)), 0, `fern ${i} still under reduced motion`);
+  for (let i = 0; i < fern.count; i++) assert.equal(Math.abs(swayOf(i)), 0, `fern ${i} still under reduced motion`);
   const mesh = find(chunk.group, 'monsoon-course-mud-road');
   let disposed = 0;
   mesh.geometry.addEventListener('dispose', () => disposed++);
   chunk.dispose();
   assert.equal(disposed, 1);
   assert.equal(scene.children.length, 0);
+});
+
+test('the three jungle falls stay anchored and share a shader-driven cascade', () => {
+  const { chunk } = mount(6660, 6850);
+  const falls = [];
+  chunk.group.traverse(item => { if (item.name === 'animated-waterfall-cascade') falls.push(item); });
+  assert.equal(falls.length, 3);
+  const y = falls.map(f => f.position.y), { material } = falls[0];
+  assert.ok(falls.every(f => f.material === material));
+  chunk.update(4.1);
+  assert.deepEqual(falls.map(f => f.position.y), y);
+  assert.equal(material.uniforms.flowTime.value, 4.1);
+  chunk.update(9.2, true);
+  assert.equal(material.uniforms.flowTime.value, 0);
+  chunk.dispose();
 });

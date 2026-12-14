@@ -40,6 +40,12 @@ importers:
       '@vitejs/plugin-vue':
         specifier: ^6.0.10
         version: 6.0.10(vite@7.3.7(@types/node@26.6.5))(vue@3.5.44(typescript@5.9.3))
+      img2threejs:
+        specifier: https://api.github.com/repos/img2threejs/img2threejs/tarball/0c0c49bc168e648dbaf9c8c080474de0b3a941b6
+        version: https://api.github.com/repos/img2threejs/img2threejs/tarball/0c0c49bc168e648dbaf9c8c080474de0b3a941b6
+      three-live:
+        specifier: 1.5.1
+        version: 1.5.1
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -1228,6 +1234,12 @@ packages:
   idb@7.1.1:
     resolution: {integrity: sha512-gchesWBzyvGHRO9W8tzUWFDycow5gwjvFKfyV9FF32Y7F50yZMp7mP+T2mJIWFx49zicqyC4uefHM17o6xKIVQ==}
 
+  img2threejs@https://api.github.com/repos/img2threejs/img2threejs/tarball/0c0c49bc168e648dbaf9c8c080474de0b3a941b6:
+    resolution: {integrity: sha512-YacFwkspnqb+aFXLQpB1Veh2EizvhLvymuZiGLF69I/c6F3/Z+UMpwEpZsb4axDg7JR8tltJXJSWJGlv3yRWlw==, tarball: https://api.github.com/repos/img2threejs/img2threejs/tarball/0c0c49bc168e648dbaf9c8c080474de0b3a941b6}
+    version: 0.2.0
+    engines: {node: '>=18'}
+    hasBin: true
+
   inherits@2.0.4:
     resolution: {integrity: sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ==}
 
@@ -1544,6 +1556,10 @@ packages:
 
   text-hex@1.0.0:
     resolution: {integrity: sha512-uuVGNWzgJ4yhRaNSiubPY7OjISw4sw4E5Uv0wbjp+OzcbmVU/rsT8ujgcXJhn9ypzsgr5vlzpPqP+MBBKcGvbg==}
+
+  three-live@1.5.1:
+    resolution: {integrity: sha512-aR3fibLW1Jd5euON+xwfBVGJSvqlFancLpFjki3esGG2PdWFS3eXcFt4ej99e+J7q2yj0BdYSZWQDSBJVDpoTg==}
+    hasBin: true
 
   three@0.186.1:
     resolution: {integrity: sha512-blFeqb49wRCSGUGj7gtpfnSGHy2lwDk94RhUmS1c/hTby70kvChbWpkJ4Pm1390LqzzvTmzgXKHPEafJwCb8jA==}
@@ -2828,6 +2844,8 @@ snapshots:
 
   idb@7.1.1: {}
 
+  img2threejs@https://api.github.com/repos/img2threejs/img2threejs/tarball/0c0c49bc168e648dbaf9c8c080474de0b3a941b6: {}
+
   inherits@2.0.4: {}
 
   iota-array@1.0.0: {}
@@ -3184,6 +3202,8 @@ snapshots:
       string-width: 3.1.0
 
   text-hex@1.0.0: {}
+
+  three-live@1.5.1: {}
 
   three@0.186.1: {}
 

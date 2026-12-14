@@ -69,8 +69,7 @@ test('paused races, covers and translucent dialogs draw only when the picture ca
     await settlesToZero(page);
     await page.mouse.move(200, 200);
     await page.mouse.move(260, 240);
-    expect(await drawsDuring(page, 300)).toBeGreaterThan(0);
-    await settlesToZero(page);
+    expect(await drawsDuring(page, 300), 'hover leaves the settled pause idle').toBe(0);
     expect(await page.evaluate(() => window.gameplay.race.elapsed), 'the race clock stays frozen').toBe(frozen);
   });
 

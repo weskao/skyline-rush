@@ -18,7 +18,7 @@ function navigation(initialPhase, practicing = false) {
   };
   let phase = initialPhase, returns = 0;
   setupRaceNavigation({ phase: () => phase, pause: () => { phase = phase === 'paused' ? 'racing' : 'paused'; },
-    clearControls() {}, chooseTrack() { returns++; phase = 'ready'; }, isPracticing: () => practicing, requestVehicleReset: () => false });
+    start() {}, restart() {}, clearControls() {}, chooseTrack() { returns++; phase = 'ready'; }, isPracticing: () => practicing, requestVehicleReset: () => false });
   return {
     click(selector) { return !node(selector).dispatchEvent(new Event('click', { cancelable: true })); },
     state: () => ({ phase, returns, open: node('#leave-screen').open }),

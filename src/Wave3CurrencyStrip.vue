@@ -155,7 +155,7 @@ const currencyArt = (kind: string) => {
       :title="label('This device could not save this session’s progress.', '此裝置未能儲存本次進度。')"
       :aria-label="label('This device could not save this session’s progress.', '此裝置未能儲存本次進度。')">⚠</span>
     <Teleport to="body">
-      <section v-if="activeRow" :id="cardId" ref="card" class="wallet-detail"
+      <section v-if="activeRow" :id="cardId" ref="card" class="wallet-detail" data-scroll-cue
         :aria-label="activeRow.label" :data-kind="activeRow.id" :style="cardStyle"
         @pointerleave="leaveWallet">
         <header class="wallet-detail-heading">

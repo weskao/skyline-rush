@@ -36,7 +36,7 @@ test('new content frame time, draw calls and triangles against Classic', async (
     await page.goto(`${gameplayURL}?perf`);
     for (let i = 0; i < 3 && await page.locator('dialog[open]').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(400); }
     if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
-    await page.locator(`button[data-race-mode="${s.mode}"]`).click(); // <body> mirrors the selected mode in the same attribute
+    await clickLobbyOption(page, `button[data-race-mode="${s.mode}"]`);
     // Native selects sit behind the custom dropdowns: set and announce them as obstacle-gauntlet-browser.spec.js does.
     const choose = async (panel, select, value, key) => {
       await page.locator(`${panel} > summary`).click();

@@ -1,6 +1,6 @@
 import { clickLobbyOption } from './helpers/home-lobby.js';
 import { test } from './helpers/gameplay-browser.js';
-import { openLobbyModes } from './helpers/home-lobby.js';
+import { openLobbyModes, closeLobbyModes } from './helpers/home-lobby.js';
 import { expect } from '@playwright/test';
 import { selectLocale } from './helpers/locale-browser.js';
 
@@ -16,6 +16,7 @@ for (const [name, viewport, hasTouch] of [
     await page.reload();
     await openLobbyModes(page);
     await page.locator('button[data-race-mode="cup"]').click();
+    await closeLobbyModes(page);
     await page.locator('#start-button').click();
     await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
     const finish = async () => {
@@ -68,10 +69,12 @@ test('a saved Cup becomes available after Classic unlocks its last required cour
   await page.reload();
   await openLobbyModes(page);
   await page.locator('button[data-race-mode="cup"]').click();
+  await closeLobbyModes(page);
   await page.locator('#cup-rules > summary').click();
   await expect(page.locator('#cup-recovery')).toHaveCount(0);
   await openLobbyModes(page);
   await page.locator('button[data-race-mode="classic"]').click();
+  await closeLobbyModes(page);
   await clickLobbyOption(page, '[data-track="neon"]');
   await page.locator('#start-button').click();
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
@@ -85,5 +88,6 @@ test('a saved Cup becomes available after Classic unlocks its last required cour
   await page.locator('#choose-track').click();
   await openLobbyModes(page);
   await page.locator('button[data-race-mode="cup"]').click();
+  await closeLobbyModes(page);
   await expect(page.locator('#cup-resume')).toBeVisible();
 });

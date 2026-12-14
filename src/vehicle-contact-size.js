@@ -12,7 +12,11 @@ const RIVALS = {
 const TRAFFIC = [size(1.15, 2.29, 2.19), size(1.15, 2.22, 2.18), size(1.15, 1.89, 1.82)];
 export const TRAFFIC_DISPLAY_SCALE = 0.96;
 export const trafficBodyIndex = index => index % TRAFFIC.length;
+// car.body: a traffic vehicle with a model of its own size (tokyo-traffic-vehicles.ts).
 export const vehicleContactSize = (race, car) => car === race.player ? PLAYER :
-  RIVALS[car.name] ?? TRAFFIC[trafficBodyIndex(Math.max(0, race.traffic.indexOf(car)))];
+  car.body ?? RIVALS[car.name] ?? TRAFFIC[trafficBodyIndex(Math.max(0, race.traffic.indexOf(car)))];
 
-export const bodiesShareHeight = (a, b) => Math.abs((a.altitude || 0) - (b.altitude || 0)) < 1.8;
+// Vertical overlap of two bodies: 1.8 m tall each unless a car's body has a measured height (a Tokyo bus: 3.3 m).
+const BODY_HEIGHT = 1.8;
+export const bodiesShareHeight = (a, b) => (a.altitude || 0) < (b.altitude || 0) + (b.body?.height ?? BODY_HEIGHT) &&
+  (b.altitude || 0) < (a.altitude || 0) + (a.body?.height ?? BODY_HEIGHT);

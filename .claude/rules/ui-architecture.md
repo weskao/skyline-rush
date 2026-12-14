@@ -44,13 +44,15 @@ controls. Move the event-driven UI to Vue gradually; keep the hot paths plain JS
 - Not Vue reactive state: a reactive write per frame re-renders every frame.
 - Look up HUD elements once at startup, never `$()` / `querySelector` inside `updateUI` or any
   per-frame path.
-- Write `textContent`, `hidden`, `dataset` only when the value changed.
+- Write `textContent`, `hidden`, `dataset` only when the value changed. ResizeObserver publishers of rounded CSS geometry also skip equal values to avoid root style invalidation; guard `tests/hud-progress-offset.test.js`.
 - A HUD change follows `performance-review.md`: measure frame cost before and after.
 
 ## Preview Studio camera gestures
 
 - Read the camera's active orbit state when the first pointer starts a gesture. When the last pointer is released, restore that state and keep the adjusted pose. Fixed presets and keyboard rotation can both disable orbit independently of the orbit button. Guard: `tests/garage-studio-browser.spec.js`.
 - When an orbit stops or manual rotation takes over, start from the renderer's current angle. Keep orbit, zoom and camera reset visible without horizontal scrolling. Camera reset restores framing while preserving the displayed vehicle pose.
+
+- Garage Studio input is session-scoped: attach pointer/wheel/keyboard listeners only on Studio entry, abort them on Home/close, release owned pointer captures and clear contacts. Repeated visits must not accumulate listeners; preserve the last-contact orbit restore. Guard: `tests/garage-studio-gestures.test.js`. The Garage framing inspection uses a cancellable two-frame queue and observes the shared camera dock only while Garage is open; close cancels pending RAF and disconnects the observer. Guard: `tests/garage-frame-queue.test.js`.
 
 ## Types
 
@@ -73,3 +75,11 @@ controls. Move the event-driven UI to Vue gradually; keep the hot paths plain JS
 → Read `docs/ui-change-checklist.md` before adding, redesigning or modifying any UI element,
 screen, overlay, interaction or player feedback (audio, quality tiers, iPhone touch, post-race
 clickability).
+
+- Garage category selection is idempotent: selecting the already pressed category preserves catalog
+  scroll and the manual Studio camera. The delegated camera handler reads the previous
+  `aria-pressed` state during click capture, before Vue can render the newly pressed state.
+  A real close resets the catalog. A queued close notification must not reset an already reopened dialog. Guards: `tests/motorsport-garage-track-state.test.js`
+  and `tests/garage-studio-browser.spec.js`.
+
+- A selected Garage category and its nested demo page are separate state: Back to demo menu keeps the selected Store/Collection category, so pressing it again must reconcile the child page. The child navigation is idempotent when already on the target; preserve scroll and camera for a genuinely unchanged selection. Guards: `tests/motorsport-garage-track-state.test.js` and `tests/wave3-early-access-browser.spec.js`.

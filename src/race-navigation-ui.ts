@@ -7,12 +7,22 @@ export function focusRace(): void {
 
 export function setupRaceNavigation(deps: {
   phase(): string;
+  start(): void;
+  restart(trackId?: string): void;
   pause(): void;
   clearControls(): void;
   chooseTrack(): void;
   isPracticing(): boolean;
   requestVehicleReset(): boolean;
 }) {
+  const button = (id: string) => document.querySelector<HTMLButtonElement>(`#${id}`)!;
+  button('start-button').addEventListener('click', () => deps.start());
+  button('restart-button').addEventListener('click', () => deps.restart());
+  const nextTrack = button('next-button');
+  nextTrack.addEventListener('click', () => deps.restart(nextTrack.dataset.next));
+  button('choose-track').addEventListener('click', () => deps.chooseTrack());
+  button('pause-button').addEventListener('click', () => deps.pause());
+  button('resume-button').addEventListener('click', () => deps.pause());
   const resetButton = document.querySelector<HTMLButtonElement>('#vehicle-reset-button')!;
   function resetVehicle(): void {
     if (deps.isPracticing() || deps.phase() !== 'racing' || document.querySelector('dialog[open]')) return;

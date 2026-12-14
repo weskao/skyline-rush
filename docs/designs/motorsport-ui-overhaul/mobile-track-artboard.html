@@ -1,0 +1,54 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skyline Rush：手機選擇賽道構圖</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#080f18;color:#eef8ff;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1140px;margin:auto;padding:24px 16px 48px}h1,h2,h3,p{margin:0}a{color:#97dff6}
+.intro{display:grid;gap:8px;margin:12px 0 22px}.intro p,.note{color:#b1c8d9}.section{margin:28px 0}.viewport{max-width:100%;overflow:auto;padding:12px 0;align-content:start}
+.frame{margin:auto;display:grid;position:relative;isolation:isolate;overflow:hidden;border:1px solid #385a70;background:linear-gradient(#07101d80,#07101de6),url(../../../public/track-teasers/neon.jpg) center/cover;border-radius:16px}
+.portrait{width:390px;height:844px;align-items:end}.landscape{width:844px;height:390px;place-items:center}
+.sheet{display:grid;overflow:hidden;border:1px solid #638ba5;background:#0e1d2b;box-shadow:0 12px 34px #030811e6;border-radius:13px}
+.portrait .sheet{grid-template-rows:55px minmax(0,1fr) 143px;height:650px;border-radius:15px 15px 0 0}
+.landscape .sheet{grid-template:51px minmax(0,1fr)/minmax(0,1fr) 211px;width:820px;height:326px}
+.bar{display:flex;grid-column:1/-1;gap:12px;align-items:center;padding:5px 10px;border-bottom:1px solid #6593b475;background:linear-gradient(112deg,#233b51,#132638 65%,#102131);box-shadow:inset 3px 0 #e5a46d}
+.bar small,.brief small{display:block;color:#a4dcf1;letter-spacing:.12em;font:800 10px/1.25 system-ui,sans-serif}
+.bar h3{font-size:20px;line-height:1.2;font-weight:850}.back{display:grid;place-items:center;width:44px;height:44px;border:1px solid #6d91a8;border-radius:7px 3px 7px 3px;background:linear-gradient(#2e506a,#122435);font-size:19px}
+.list{display:grid;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:9px;overflow:hidden}
+.landscape .list{grid-template-columns:repeat(3,minmax(0,1fr));padding:8px}
+.card{display:grid;grid-template-rows:1fr auto auto 44px;min-height:132px;padding:6px 8px 3px;overflow:hidden;border:1px solid #58748a;border-radius:8px 4px 8px 4px;background:linear-gradient(0deg,#081622 3%,#0a1725ed 51%,#07101d00 100%),var(--img) center / cover}
+.landscape .card{min-height:109px}.card.selected{border-color:#ffbf85;box-shadow:inset 0 2px #ffc59099,0 2px 7px #b15b3144}
+.card strong{grid-row:2;font-size:14px;line-height:1.3;min-width:0}.card p{grid-row:3;font-size:10px;color:#b3d1e5}.card p span{border:1px solid #7ceab4;border-radius:4px;color:#7ceab4;padding:1px 4px}.card.selected p span{border-color:#ffd38e;color:#ffd38e}.card.locked p span{border-color:#ffb8a4;color:#ffb8a4}
+.sibling{grid-row:4;display:flex;align-items:center;justify-content:space-between}.token{border:1px solid #64869c;background:#101f2d;border-radius:6px;padding:2px 7px;color:#bee4f7}
+.coast{--img:url(../../../public/track-teasers/coast.jpg)}.neon{--img:url(../../../public/track-teasers/neon.jpg)}.canyon{--img:url(../../../public/track-teasers/canyon.jpg)}.alpine{--img:url(../../../public/track-teasers/alpine.jpg)}.tokyo{--img:url(../../../public/track-teasers/tokyo.jpg)}.taipei{--img:url(../../../public/track-teasers/taipei.jpg)}
+.dock{display:grid;gap:5px;align-items:stretch;padding:7px 9px;background:linear-gradient(135deg,#1a354b,#102134 61%,#14273b);border-top:1px solid #618da8}
+.portrait .dock{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto minmax(44px,auto)}
+.portrait .dock .brief,.portrait .dock .status{grid-column:1/-1}
+.landscape .dock{grid-template-rows:minmax(58px,1fr) auto 44px 44px;border-top:0;border-left:1px solid #618da8}
+.brief{display:flex;align-items:center;gap:8px;padding:4px 7px;border:1px solid #6892a8;border-radius:7px;background:linear-gradient(90deg,#0a1b2eea 54%,#08142290),url(../../../public/track-teasers/neon.jpg) center/cover}
+.brief .token{display:grid;place-items:center;min-width:44px;min-height:44px;font-size:20px}.brief b{display:block;font-size:13px}.brief span:not(.token){font-size:10px;color:#ffd38d}.status{font-size:11px;text-align:right;color:#b9d9eb}
+.action{display:grid;place-items:center;text-align:center;min-height:44px;border-radius:7px 3px 7px 3px;border:1px solid #82aec8;background:linear-gradient(#2a4d64,#102537);font-size:12px;font-weight:800}
+.primary{background:linear-gradient(160deg,#cb6d35,#92360f 85%);color:#fff5e8;border-color:#ffc99a}
+.note{margin:8px 0}.labels{color:#92d2eb;font-size:12px}.status:before{content:"● ";color:#8cccdf}
+</style><main>
+<a href="visual-overhaul-preview.html">← 設計總覽</a>
+<header class="intro"><small class="labels">MOTORSPORT · TRACK CHOOSER · TOUCH</small><h1>手機選擇賽道構圖</h1><p>以既有原始賽道預覽繪製：鐵藍色表面、切角按鈕、清楚區分目前賽道與待確認選擇。此圖是排版稿，不是遊戲截圖；數量、名稱、鎖定與下載狀態以實際遊戲為準。</p></header>
+<section class="section"><h2>直向 · 390 × 844</h2><p class="note">下拉式賽道列表和固定底部簡報各自獨立。卡片上方保留照片，底部文字與地圖／下載各有專屬區域。</p><div class="viewport"><div class="frame portrait"><div class="sheet">
+<header class="bar"><span class="back"><img src="../../../public/feature-assets/motorsport-icons/back@3x.webp" width="24" height="24" alt="返回"></span><div><small>TRACK ATLAS</small><h3>選擇賽道</h3></div></header>
+<div class="list">
+  <div class="card coast"><strong>海岸天際</strong><p>5 KM · <span>可選擇</span></p><div class="sibling"><i class="token">∿</i><i class="token">↓</i></div></div>
+  <div class="card neon selected"><strong>霓虹都會</strong><p>10 KM · <span>已選擇</span></p><div class="sibling"><i class="token">∿</i></div></div>
+  <div class="card canyon locked"><strong>峽谷天路</strong><p>10 KM · <span>未解鎖</span></p><div class="sibling"><i class="token">∿</i><i class="token">↓</i></div></div>
+  <div class="card alpine"><strong>山岳鐵道</strong><p>10 KM · <span>可選擇</span></p><div class="sibling"><i class="token">∿</i><i class="token">↓</i></div></div>
+  <div class="card tokyo"><strong>東京夜行</strong><p>10 KM · <span>可選擇</span></p><div class="sibling"><i class="token">∿</i><i class="token">↓</i></div></div>
+  <div class="card taipei"><strong>台北古都</strong><p>10 KM · <span>可選擇</span></p><div class="sibling"><i class="token">∿</i><i class="token">↓</i></div></div>
+</div><footer class="dock"><div class="brief"><span class="token">∿</span><div><small>ROUTE BRIEF</small><b>霓虹都會</b><span>已選擇</span></div></div><p class="status">素材下載狀態</p><span class="action">下載全部</span><span class="action primary">確認賽道 →</span></footer></div></div></div></section>
+<section class="section"><h2>橫向 · 844 × 390</h2><p class="note">左側可持續捲動；右側固定顯示所選賽道、素材狀態及下一步。窄橫向依寬度減少欄位，特短橫向維持既有安全底部位置。</p><div class="viewport"><div class="frame landscape"><div class="sheet">
+<header class="bar"><span class="back"><img src="../../../public/feature-assets/motorsport-icons/back@3x.webp" width="24" height="24" alt="返回"></span><div><small>TRACK ATLAS</small><h3>選擇賽道</h3></div></header>
+<div class="list">
+  <div class="card coast"><strong>海岸天際</strong><p>5 KM · <span>可選擇</span></p><div class="sibling"><i class="token">∿</i><i class="token">↓</i></div></div>
+  <div class="card neon selected"><strong>霓虹都會</strong><p>10 KM · <span>已選擇</span></p><div class="sibling"><i class="token">∿</i></div></div>
+  <div class="card canyon locked"><strong>峽谷天路</strong><p>10 KM · <span>未解鎖</span></p><div class="sibling"><i class="token">∿</i><i class="token">↓</i></div></div>
+  <div class="card alpine"><strong>山岳鐵道</strong><p>10 KM · <span>可選擇</span></p><div class="sibling"><i class="token">∿</i><i class="token">↓</i></div></div>
+  <div class="card tokyo"><strong>東京夜行</strong><p>10 KM · <span>可選擇</span></p><div class="sibling"><i class="token">∿</i><i class="token">↓</i></div></div>
+  <div class="card taipei"><strong>台北古都</strong><p>10 KM · <span>可選擇</span></p><div class="sibling"><i class="token">∿</i><i class="token">↓</i></div></div>
+</div><footer class="dock"><div class="brief"><span class="token">∿</span><div><small>ROUTE BRIEF</small><b>霓虹都會</b><span>已選擇</span></div></div><p class="status">素材下載狀態</p><span class="action">下載全部</span><span class="action primary">確認賽道 →</span></footer></div></div></div></section>
+</main></html>

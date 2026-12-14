@@ -1,0 +1,166 @@
+/* Touch artboard: use the existing stage/map/pack controls, not cloned actions. */
+.track-chooser-title-group { display: contents; }
+.track-mobile-kicker { display: none; }
+
+@media (orientation: portrait) and (max-width: 760px), (orientation: landscape) and (max-width: 1000px) and (max-height: 500px) and (pointer: coarse) {
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-heading {
+    justify-content: flex-start; gap: 10px;
+    padding-block: max(6px, var(--safe-top)) 6px;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-title-group {
+    display: grid; gap: 2px; min-inline-size: 0;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-mobile-kicker {
+    display: block; color: #a4d9ec; font: 800 10px/1.15 system-ui, sans-serif;
+    letter-spacing: .1em;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-heading h2 { font-size: clamp(19px, 4.9vw, 23px); }
+  body:not([data-fold-axis]) #track-chooser[open] #track-choose-map { width: 44px; height: 44px; }
+  body:not([data-fold-axis]) #track-chooser[open] #track-choose-map::before { content: none; }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select { border-radius: 8px 4px 8px 4px; }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select > strong {
+    font-size: clamp(13px, 3.65vw, 15px); line-height: 1.15;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer .track-mobile-kicker {
+    margin-block-end: 3px;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] :is(#track-choose-confirm, #track-choose-download-all) {
+    min-block-size: 44px; border-radius: 8px 3px 8px 3px;
+  }
+
+  @media (forced-colors: none) {
+    body:not([data-fold-axis]) #track-chooser[open] {
+      background: linear-gradient(145deg,#152839,#0b1622 65%,#101f2d);
+    }
+    body:not([data-fold-axis]) #track-chooser[open] .track-chooser-heading {
+      border-color: #79aec087; box-shadow: inset 3px 0 #e7a56f;
+      background: linear-gradient(112deg,#263f53,#152b3e 60%,#102131);
+    }
+    body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer {
+      border-color: #6facc483; background: linear-gradient(135deg,#1d384e,#102134 61%,#172b3d);
+    }
+    body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"] {
+      border-color: #ffb77d; box-shadow: inset 0 2px #ffbb8a88, 0 2px 7px #b4602a37;
+    }
+    body:not([data-fold-axis]) #track-chooser[open] #track-choose-download-all {
+      border-color: #8ab7ca; background: linear-gradient(158deg,#274b65,#102638 80%);
+      box-shadow: inset 0 1px #d9f5ff3b;
+    }
+  }
+}
+
+/* A very tight portrait keeps the existing small controls and list height. */
+@media (orientation: portrait) and (max-width: 359px), (orientation: landscape) and (max-height: 309px) {
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer .track-mobile-kicker { display: none; }
+}
+
+/* Roomy phone landscape has room for a fixed completion rail rather than a bottom bar.
+   Cover/foldable and the shortest landscape viewports keep their proven independent layouts. */
+@media (orientation: landscape) and (max-width: 1000px) and (310px <= height <= 500px) and (pointer: coarse) {
+  body:not([data-fold-axis]) #track-chooser[open] {
+    grid-template: auto minmax(0,1fr) / minmax(0,1fr) clamp(166px,27vw,214px);
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-heading { grid-area: 1 / 1 / 2 / -1; }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select {
+    grid-area: 2 / 1;
+    grid-template-columns: repeat(auto-fill,minmax(min(100%,152px),1fr));
+    gap: 7px; padding: 8px 8px 8px max(8px, var(--safe-left));
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select {
+    grid-template: minmax(13px,1fr) auto auto minmax(44px,1fr) / minmax(0,1fr);
+    align-items: start; padding: 6px var(--ui-label-inline);
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select > strong { grid-area: 2 / 1; }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select > span:last-child {
+    grid-area: 3 / 1; padding-inline-end: 0; white-space: nowrap;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select > .track-route-map {
+    grid-area: 4 / 1; align-self: end;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer {
+    grid-area: 2 / 2; min-block-size: 0; min-inline-size: 0; overflow: auto;
+    grid-template: minmax(62px,1fr) minmax(0,max-content) auto auto / minmax(0,1fr);
+    align-items: stretch; gap: 5px; padding: 7px max(7px, var(--safe-right)) max(7px, var(--safe-bottom)) 7px;
+    border-block-start: 0; border-inline-start: 1px solid var(--track-divider);
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer > :is(div, #track-choose-pack-summary, #track-choose-download-all, #track-choose-confirm) {
+    grid-column: 1; min-inline-size: 0;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer > div {
+    position: relative; isolation: isolate; gap: 5px;
+    min-block-size: 0; padding: var(--ui-label-block) var(--ui-label-inline);
+    border: 1px solid var(--track-divider); border-radius: 7px 4px 7px 4px;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] #track-choose-selection {
+    display: block; font-size: 14px; line-height: 1.14;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] #track-choose-map { width: 44px; height: 44px; }
+  body:not([data-fold-axis]) #track-chooser[open] #track-choose-pack-version { font-size: 10px; }
+  body:not([data-fold-axis]) #track-chooser[open] #track-choose-pack-summary { text-align: start; align-self: center; }
+  body:not([data-fold-axis]) #track-chooser[open] :is(#track-choose-confirm, #track-choose-download-all) {
+    inline-size: 100%; min-block-size: 44px; padding: var(--ui-label-block) var(--ui-label-inline);
+  }
+  body:not([data-fold-axis]) #track-chooser[open] #track-choose-download-all .track-bulk-icon { flex: none; inline-size: 20px; }
+
+  @media (forced-colors: none) {
+    body:not([data-fold-axis]) #track-chooser[open] #track-choose-art[src] {
+      display: block; position: absolute; inset: 0; z-index: -2;
+      width: 100%; height: 100%; object-fit: cover; border-radius: inherit;
+    }
+  }
+}
+
+/* Keep the entire busy message and briefing readable when the short rail is
+   tight. Only the redundant decorative heading yields room. */
+@media (orientation: landscape) and (max-width: 1000px) and (310px <= height <= 350px) and (pointer: coarse) {
+  body:not([data-fold-axis]) #track-chooser[open][data-selection-downloading] .track-chooser-footer .track-mobile-kicker {
+    display: none;
+  }
+}
+
+/* Keep the desktop's blue-at-the-foot composition, with a shorter,
+   lighter transition on compact cards. The photo's upper area stays unshaded. */
+@media (max-width: 1000px), (max-width: 1180px) and (pointer: coarse) {
+  @media (forced-colors: none) {
+    #track-chooser .track-select .track-card-select .track-preview {
+      opacity: 1; max-width: none; max-height: none;
+    }
+    #track-chooser .track-select .track-card-select .track-preview::after {
+      background: linear-gradient(to top, rgb(var(--track-art-shade) / .78),
+        rgb(var(--track-art-shade) / .48) 37%, rgb(var(--track-art-shade) / .20) 53%, transparent 67%);
+    }
+    #track-chooser .track-card-select > :is(strong, span:last-child),
+    #track-chooser .track-chooser-footer > div:has(#track-choose-art[src]) .track-brief-copy {
+      min-inline-size: 0;
+      text-shadow: 0 1px 2px #091621, 0 0 6px #091621;
+    }
+    #track-chooser .track-card-select[aria-pressed="true"] > strong { padding-inline-end: 24px; }
+    #track-chooser .track-chooser-footer > div:has(#track-choose-art[src]) .track-brief-copy {
+      position: relative; isolation: isolate;
+      padding: 2px 4px;
+    }
+    #track-chooser .track-chooser-footer > div:has(#track-choose-art[src]) .track-brief-copy::before {
+      content: ''; position: absolute; z-index: -1; pointer-events: none;
+      inset: -2px -10px -2px -4px; border-radius: 5px;
+      background: linear-gradient(90deg, #091621d9, #091621aa 73%, transparent);
+    }
+  }
+}
+
+/* Give the card actions their own soft backing without shortening the card.
+   With the existing 1.095 overscan, the 124px photo stays below the 136.67px
+   3× height budget of the shared 410px panorama. Fold covers and desktop
+   stay independent; preserve the wider view above the native actions. */
+@media (orientation: portrait) and (360px <= width <= 540px) and (min-height: 700px),
+       (orientation: landscape) and (max-width: 1000px) and (310px <= height <= 500px) and (pointer: coarse) {
+  @media (forced-colors: none) {
+    body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select .track-preview {
+      background: linear-gradient(180deg, #183143, #102232);
+    }
+    body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select .track-preview img {
+      block-size: min(100%, 124px);
+      transform-origin: center top;
+      mask-image: linear-gradient(black calc(100% - 9px), transparent);
+    }
+  }
+}

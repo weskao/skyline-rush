@@ -19,6 +19,15 @@ export const PICKUP_COLLECTION_STYLES = Object.freeze({
 export const pickupCueSource = (cue, pickups) =>
   pickups.find(item => item.tier === cue.item && item.distance === cue.distance && item.x === cue.x) ?? cue;
 
+/** Cap only the model that is already being collected, not the approach marker or reward. */
+export function absorbingPickupScale(size, tier, closeTank, closeCosmic, distance, cross, altitude, flightTankSightline = false) {
+  const cap = flightTankSightline && tier === 'tank' ? .045
+    : closeTank && tier === 'tank' ? .115
+    : closeCosmic && (tier === 'can' || tier === 'cell') ? .055 : 1;
+  const nearChase = cap < 1 && Math.abs(distance) < 12 && Math.abs(cross) < 2.8 && Math.abs(altitude) < 2.1;
+  return Math.max(.04, nearChase ? Math.min(size, cap) : size);
+}
+
 const TIERS = Object.keys(PICKUP_COLLECTION_STYLES);
 const CONTACT_SPANS = [.22, 0, .36, .43], CONTACT_RADII = [1.8, 0, 2.75, 3.4];
 // The can is warm white-yellow (its flash keeps an orange rim, CAN_RIM): the crash burst owns plain orange.
@@ -163,7 +172,7 @@ export function createPickupCollectVfx(scene, player, camera) {
   }
 
   /** `follow`: the effect rides the player's car instead of staying at the item the car has already passed. */
-  function spawn(tier, event, { quality = 'high', reducedMotion = false, rival = false, follow = false, markerTime } = {}) {
+  function spawn(tier, event, { quality = 'high', reducedMotion = false, rival = false, follow = false, markerTime, groundContact = true } = {}) {
     if (!slots[tier] || !event || !Number.isFinite(event.distance) || !Number.isFinite(event.x)) return false;
     const slot = slots[tier][next[tier]++ % slots[tier].length];
     if (follow && !rival) {
@@ -173,7 +182,7 @@ export function createPickupCollectVfx(scene, player, camera) {
     else if (bodySlot === slot) bodySlot = null;
     slot.event = event;
     slot.contact.visible = false;
-    slot.contactEnabled = follow && !rival && quality !== 'low';
+    slot.contactEnabled = groundContact && follow && !rival && quality !== 'low';
     slot.quality = quality;
     slot.follow = follow;
     slot.age = 0;
@@ -266,7 +275,7 @@ export function createPickupCollectVfx(scene, player, camera) {
         if (!slot.canFromSet) slot.canFromSet = !!group.worldToLocal(itemPoint(slot.event, frame, slot.canFrom));
         slot.flash.material.opacity = 0;
         canEmbers(slot, slot.age / slot.delay, flight.copy(slot.canFrom).sub(shards.position));
-      } else MOTIONS[slot.style.motion](slot, age, progress);
+      } else MOTIONS[slot.style.motion](slot, age, progress, frame);
       if (shards.count) shards.instanceMatrix.needsUpdate = true;
       if (streaks) {
         streaks.update(slot, camera, vehicleFit.sections(frame.pose));
@@ -290,7 +299,12 @@ export function createPickupCollectVfx(scene, player, camera) {
       const q = age / span, pull = q * q * (2.3 - 1.3 * q);
       marker.position.lerp(target, pull);
       marker.position.y += Math.sin(Math.PI * pull) * .22;
-      marker.scale.multiplyScalar(Math.max(.04, 1 - pull * .98));
+      // The visual-only model crosses these chase cameras as it follows
+      // the car. Shrink it sooner without changing the approach cue or path.
+      const size = frame.clearChaseView ? (1 - q) ** 4 : 1 - pull * .98;
+      marker.scale.multiplyScalar(absorbingPickupScale(size, tier, frame.clearCloseTank, frame.clearCosmicAbsorb,
+        frame.distance - event.distance, frame.car?.x - event.x, frame.car?.altitude - event.altitude,
+        frame.clearFlightTank && event.altitude > .2));
       marker.rotation.y += q * q * (tier === 'overcharge' ? 6.2 : 4.5);
       marker.updateMatrix();
       pool.add(tier, marker.matrix);

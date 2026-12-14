@@ -43,7 +43,12 @@ for (const quality of ['low', 'high']) {
       expect(frames.samples.some(frame => frame.phase === 'return' && frame.y > .2 && frame.distance === frames.seat && frame.opacity < .7)).toBe(true);
       await expect(feedback).toBeHidden();
 
-      const before = await page.evaluate(() => ({ elapsed: window.gameplay.race.elapsed, distance: window.gameplay.race.player.distance }));
+      const before = await page.evaluate(() => {
+        const { race } = window.gameplay;
+        // Start the manual reset on solid road, clear of the gap's recovery seat and its nearby hazards.
+        Object.assign(race.player, { distance: 500, speed: 0, altitude: 0 });
+        return { elapsed: race.elapsed, distance: race.player.distance };
+      });
       await page.keyboard.down('r');
       await expect(feedback).toHaveAttribute('data-stage', 'return', { timeout: ciTimeout(10_000) });
       await page.keyboard.down('r'); // OS repeat while held

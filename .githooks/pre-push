@@ -11,9 +11,11 @@ if ! node --test tests/module-size.test.js >&2; then
   exit 1
 fi
 
-# Files the pushed commits change (stdin is read once and shared by both gates below).
+# git sends the pushed refs on stdin once: keep them for the file gates and the LFS upload below.
+refs=$(cat)
+# Files the pushed commits change.
 zero=0000000000000000000000000000000000000000
-files=$(while read -r local_ref local_sha remote_ref remote_sha; do
+files=$(printf '%s\n' "$refs" | while read -r local_ref local_sha remote_ref remote_sha; do
   [ "$local_sha" = "$zero" ] && continue
   base=$remote_sha
   [ "$base" = "$zero" ] && base=$(git merge-base origin/main "$local_sha" 2>/dev/null)
@@ -33,6 +35,11 @@ if printf '%s\n' "$files" | grep -Eq '^(src|tests|scripts)/|^package\.json$|^pnp
     exit 1
   fi
 fi
+
+# core.hooksPath replaces the pre-push hook git-lfs installs, so upload LFS objects here; without it GitHub rejects
+# a push that adds LFS files (GH008, 2026-12-13). Guard: tests/pre-push-unit-gate.test.js.
+command -v git-lfs >/dev/null 2>&1 || { echo "pre-push: BLOCKED - git-lfs is not installed (brew install git-lfs)." >&2; exit 2; }
+[ -z "$refs" ] || printf '%s\n' "$refs" | git lfs pre-push "$@" || exit 1
 
 # Run home-screen layout browser tests on relevant UI changes.
 # SKIP_LAYOUT_GATE bypasses only the layout gate, not the module-size or unit-test checks.

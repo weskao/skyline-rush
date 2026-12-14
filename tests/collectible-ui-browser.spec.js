@@ -89,18 +89,26 @@ test('Garage and Store icons fit their controls and change with the selected tab
   await expect.poll(() => cars.locator('.collectible-icon').evaluate(icon => getComputedStyle(icon).filter)).not.toBe(before);
   const filter = garage.locator('.demo-filters button').first();
   await expect(filter.locator('img')).toHaveJSProperty('naturalWidth', 72);
-  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
+  const rims = garage.getByRole('button', { name: 'Wheel rims', exact: true });
+  await expect(rims).toHaveCount(1);
+  await expect(rims.locator('img')).toHaveJSProperty('naturalWidth', 72);
+  // The Studio dock and Store filters use separate art sizes; every target remains at least 44px.
+  for (const [width, height, dockIconSize, storeIconSize] of [[1440, 900, 24, 24], [390, 844, 19, 20], [320, 740, 19, 16], [844, 390, 24, 24]]) {
+    const viewport = { width, height };
     await page.setViewportSize(viewport);
     await expect(store).toBeInViewport();
     await expect(filter.locator('img')).toBeInViewport();
     const controls = await garage.locator('.garage-section-nav button:visible, .demo-filters button:visible')
-      .evaluateAll(buttons => buttons.map(button => {
+      .evaluateAll((buttons, { dockIconSize, storeIconSize }) => buttons.map(button => {
         const rect = button.getBoundingClientRect();
         const icon = button.querySelector('.collectible-icon')?.getBoundingClientRect();
-        return !!icon && icon.width === 24 && icon.height === 24 && rect.height >= 44
-          && icon.left >= rect.left && icon.right <= rect.right && icon.top >= rect.top && icon.bottom <= rect.bottom;
-      }));
-    expect(controls).toContain(true);
-    expect(controls.every(Boolean)).toBe(true);
+        const size = button.closest('.garage-section-nav') ? dockIconSize : storeIconSize;
+        return { label: button.textContent.trim(), expectedIcon: size,
+          button: [rect.x, rect.y, rect.width, rect.height], icon: icon && [icon.x, icon.y, icon.width, icon.height],
+          fits: !!icon && icon.width === size && icon.height === size && rect.width >= 44 && rect.height >= 44
+            && icon.left >= rect.left && icon.right <= rect.right && icon.top >= rect.top && icon.bottom <= rect.bottom };
+      }), { dockIconSize, storeIconSize });
+    expect(controls.length).toBeGreaterThan(0);
+    expect(controls.filter(item => !item.fits), `${viewport.width}×${viewport.height} icon geometry`).toEqual([]);
   }
 });

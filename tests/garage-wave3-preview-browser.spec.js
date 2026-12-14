@@ -212,8 +212,12 @@ test('the actual Garage Store entrance directly renders native WebP, without rem
     if (/garage-store-readiness\/raster\/.*\.png(?:\?|$)/.test(request.url())) pngRequests.push(request.url());
   });
   await page.goto('/');
-  await page.locator('#garage-button').click();
+  await openGarage(page);
   const image = page.locator('[data-garage-store-entry] img.artwork-img');
+  await expect(image).toBeHidden();
+  await expect(image).toHaveAttribute('loading', 'lazy');
+  await openGarageSection(page, 'store');
+  await expect(image).toBeVisible();
   await expect(image).toHaveAttribute('src', /collectible-ui\/cart-panel@3x\.webp$/);
   await expect(image).toHaveJSProperty('naturalWidth', 156);
   expect(pngRequests).toEqual([]);

@@ -17,20 +17,23 @@ export function setupPhotoUI({ getRace, getWorld, cue }: PhotoOptions): void {
   const $ = <T extends Element = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
   const photoDialog = $<HTMLDialogElement>('#photo-screen');
   const status = $('#photo-status');
-  const opener = $('#photo-open');
+  const opener = $('#photo-open'), saveButton = $<HTMLButtonElement>('#photo-save');
+  let photoWorld: PhotoWorld | null = null, visit = 0;
   const navigation = dialogNavigation(photoDialog, restoreScene);
   const tools = $('.photo-tools');
   const advanced = $<HTMLDetailsElement>('#photo-advanced');
-  const updatePhotoView = (): void => getWorld()?.setPhotoView({
+  const updatePhotoView = (): void => photoWorld?.setPhotoView({
     angle: Number($<HTMLInputElement>('#photo-orbit').value), fov: Number($<HTMLInputElement>('#photo-fov').value),
     sky: $<HTMLSelectElement>('#photo-sky').value,
   });
   opener.addEventListener('click', () => {
-    const race = getRace();
-    if (race.mode !== 'free' || race.phase !== 'paused' || !getWorld()) return;
-    updatePhotoView();
+    const race = getRace(), world = getWorld();
+    if (race.mode !== 'free' || race.phase !== 'paused' || !world || photoDialog.open) return;
+    restoreScene(); // Native close events may still be queued.
+    photoWorld = world; visit++;
     advanced.open = false;
     navigation.open();
+    updatePhotoView();
     document.body.classList.add('photo-studio');
     $('#photo-orbit').focus({ preventScroll: true });
     tools.scrollTop = 0;
@@ -39,28 +42,42 @@ export function setupPhotoUI({ getRace, getWorld, cue }: PhotoOptions): void {
   });
   for (const id of ['photo-orbit', 'photo-fov', 'photo-sky']) $('#' + id).addEventListener('input', updatePhotoView);
   function restoreScene() {
+    const world = photoWorld;
+    if (!world) return;
+    photoWorld = null;
     document.body.classList.remove('photo-studio');
-    getWorld()?.setPhotoView(null);
+    saveButton.disabled = false;
+    world.setPhotoView(null);
   }
   $('#photo-close').addEventListener('click', () => navigation.close());
   photoDialog.addEventListener('cancel', event => { event.preventDefault(); navigation.close(); });
   photoDialog.addEventListener('close', () => {
+    if (photoDialog.open) return;
+    restoreScene();
     opener.focus({ preventScroll: true });
     cue('ui');
   });
-  $<HTMLButtonElement>('#photo-save').addEventListener('click', async ({ currentTarget }) => {
-    const button = currentTarget as HTMLButtonElement, track = getRace().trackId;
-    button.disabled = true;
+  saveButton.addEventListener('click', async () => {
+    const world = photoWorld, token = visit, track = getRace().trackId;
+    const current = () => photoDialog.open && photoWorld === world && visit === token;
+    if (!world || !current() || saveButton.disabled) return;
+    saveButton.disabled = true;
+    let url: string | undefined;
     try {
-      const blob = await getWorld()!.capturePhoto();
-      const url = URL.createObjectURL(blob);
+      const blob = await world.capturePhoto();
+      if (!current()) return;
+      url = URL.createObjectURL(blob);
       const download = document.createElement('a');
       download.href = url; download.download = photoFilename(track);
       download.click();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      const exported = url;
+      setTimeout(() => URL.revokeObjectURL(exported), 5000);
+      url = undefined;
       status.textContent = t('photo.ready');
       cue('photo');
-    } catch { status.textContent = t('photo.error'); }
-    finally { button.disabled = false; }
+    } catch {
+      if (url) URL.revokeObjectURL(url);
+      if (current()) status.textContent = t('photo.error');
+    } finally { if (current()) saveButton.disabled = false; }
   });
 }

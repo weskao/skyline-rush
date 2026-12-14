@@ -15,7 +15,7 @@ const { createSprintPlume, PLUME, plumeRadius } = plumeModule;
 const JET_UNIFORMS = ['time', 'power', 'brightness', 'diamonds', 'extreme', 'nitroMix', 'tail', 'skinTint', 'skinPattern', 'trailAccent'];
 /** One frame as src/aero-vfx.js fills it: a full-power sprint on High, racing on the road. */
 const frame = (over = {}) => ({ time: 2, power: 1, nitroMix: 0, reach: 5, brightness: 1, diamonds: 0.5, extreme: 0, tail: 0,
-  quality: 1, enabled: true, calm: false, voidPulse: false, racing: true, grounded: true, ...over });
+  quality: 1, enabled: true, calm: false, racing: true, grounded: true, ...over });
 const jetsOf = parent => parent.children.filter(child => child.name.startsWith('Cold gas nozzle'));
 
 test('the rear exhaust lives in its own module', () => {
@@ -101,11 +101,7 @@ test('the real jets carry the profile on every tier, preset and thruster skin', 
     assert.equal(jets.length, 4);
     assert.ok(flare?.visible, `${name}: the nozzle flare shows on every tier and skin`);
     assert.equal(glow?.visible, quality !== 'low', `${name}: the road glow is Medium and High only`);
-    if (id === 'thruster-void') {
-      assert.ok(jets.every(jet => !jet.visible), `${name}: the void beams replace the jets`);
-      continue;
-    }
-    for (const jet of jets) {
+    for (const jet of jets) { // Void too: its rays draw over the jets, never instead of them
       assert.ok(jet.visible, `${name}: jet visible`);
       assert.equal(jet.scale.x, 1, name); assert.equal(jet.scale.y, 1, name);
       assert.ok(jet.scale.z > 0 && jet.material.uniforms.reach.value === jet.scale.z, `${name}: reach is the jet length`);
@@ -134,11 +130,10 @@ function rig({ roll = 0, pitch = 0, ground = true } = {}) {
 /** [jets, flare, road glow] */
 const shown = ({ jets, flare, glow }) => [jets.some(jet => jet.visible), flare.visible, glow.visible];
 
-test('modes: which parts show on each tier, off the road, on the void skin and with VFX Off', () => {
+test('modes: which parts show on each tier, off the road and with VFX Off (Void keeps its jets: tests/propulsion-optics.test.js)', () => {
   const cases = [['VFX Off', { enabled: false }, [false, false, false]], ['no sprint', { power: 0 }, [false, false, false]],
     ['Low', { quality: 0.25 }, [true, true, false]], ['Medium', { quality: 0.5 }, [true, true, true]], ['High', {}, [true, true, true]],
-    ['airborne', { grounded: false }, [true, true, false]], ['not racing', { racing: false }, [true, true, false]],
-    ['void skin', { voidPulse: true }, [false, true, true]]];
+    ['airborne', { grounded: false }, [true, true, false]], ['not racing', { racing: false }, [true, true, false]]];
   for (const [name, over, expected] of cases) {
     const parts = rig();
     parts.plume.update(frame(over));

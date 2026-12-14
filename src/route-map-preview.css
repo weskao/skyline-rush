@@ -1,0 +1,24 @@
+#route-map-preview > header { justify-content: flex-start; padding: 4px 4px 8px; }
+#route-map-preview .route-preview-close { margin-inline-start: auto; }
+#route-map-preview .route-preview-heading { min-width: 0; flex: 1; }
+#route-map-preview .route-preview-art {
+  object-fit: cover;
+  inline-size: clamp(62px, 18vw, 115px);
+  block-size: clamp(42px, 13dvh, 64px);
+  flex: none;
+  border: 1px solid #6ba9c4;
+  border-radius: 7px 13px 7px 13px;
+  box-shadow: 0 3px 12px #020c158c;
+}
+#route-map-preview :is(.route-preview-kicker, .route-preview-distance) {
+  margin: 0;
+  font-weight: 700;
+  font-size: clamp(12px, 2.2vw, 14px);
+  line-height: 1.2;
+}
+#route-map-preview .route-preview-kicker { color: #94e6fb; }
+#route-map-preview .route-preview-distance { color: #cbe4ee; font-variant-numeric: tabular-nums; }
+#route-map-preview .route-preview-map { border: 1px solid #41677a; }
+@media (forced-colors: active) {
+  #route-map-preview :is(.route-preview-art, .route-preview-map) { border-color: CanvasText; }
+}

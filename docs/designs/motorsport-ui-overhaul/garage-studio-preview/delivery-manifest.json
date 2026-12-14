@@ -1,0 +1,3403 @@
+{
+  "scope": "Skyline Studio design refresh; not game captures or acceptance",
+  "sourceCatalogCommit": "018d7dd5e3b6923012752a2e9a7d89c27cc90646",
+  "density": "Native Chromium screenshots at documented DPR; gallery maximum <= 1/3 native pixel width, no upscaling.",
+  "authoredPlates": [
+    "source/showroom.png",
+    "source/store.png"
+  ],
+  "artworkModelVersion": null,
+  "completeLegacyCoverage": 113,
+  "newSubpages": 4,
+  "baselineBoards": 67,
+  "distinctWebP": 106,
+  "masterArchive": "Skyline Rush - Studio Native PNG Masters.zip",
+  "entries": [
+    {
+      "id": "overview/garage-overview",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/overview/garage-overview.webp",
+      "title": "車庫與試玩商城",
+      "viewport": [
+        1440,
+        900
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "garage-overview",
+      "device": "overview",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/overview/garage-overview.png",
+      "route": "index.html?tab=overview&device=overview&title=%E8%BB%8A%E5%BA%AB%E8%88%87%E8%A9%A6%E7%8E%A9%E5%95%86%E5%9F%8E&state=garage-overview",
+      "nativePx": [
+        1872,
+        1170
+      ],
+      "maxDisplayCssPx": [
+        624,
+        390
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/overview/garage-overview.webp",
+      "sharedBoard": null,
+      "masterSha256": "2330df38c6fb9d36ecb70139ffa90582268fc7fe6526d3283e68d6ef9dbf439e",
+      "webpSha256": "224e4263af8c482dbd33517fb23696efee39adcc5192cee04c601723451e4b13"
+    },
+    {
+      "id": "overview/responsive-overview",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/overview/responsive-overview.webp",
+      "title": "跨裝置佈局",
+      "viewport": [
+        1440,
+        900
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "responsive-overview",
+      "device": "overview",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/overview/responsive-overview.png",
+      "route": "index.html?tab=overview&device=overview&title=%E8%B7%A8%E8%A3%9D%E7%BD%AE%E4%BD%88%E5%B1%80&state=responsive-overview",
+      "nativePx": [
+        1872,
+        1170
+      ],
+      "maxDisplayCssPx": [
+        624,
+        390
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/overview/responsive-overview.webp",
+      "sharedBoard": null,
+      "masterSha256": "c3e1c6308dd3c2e72ae8db1ba03b2fcd0a4135076c2b271a6137d3eb922e123a",
+      "webpSha256": "bb80281941a0f1d6324a72f270dd9f6659554d4007fbc55909754f1c400c0c9a"
+    },
+    {
+      "id": "overview/component-system",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/overview/component-system.webp",
+      "title": "共用組件系統",
+      "viewport": [
+        1440,
+        900
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "component-system",
+      "device": "overview",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/overview/component-system.png",
+      "route": "index.html?tab=overview&device=overview&title=%E5%85%B1%E7%94%A8%E7%B5%84%E4%BB%B6%E7%B3%BB%E7%B5%B1&state=component-system",
+      "nativePx": [
+        1872,
+        1170
+      ],
+      "maxDisplayCssPx": [
+        624,
+        390
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/overview/component-system.webp",
+      "sharedBoard": null,
+      "masterSha256": "b5035a042dc2f76b09ee8b1d678b45d98a80dbcc3e1141d483439a9993376544",
+      "webpSha256": "32e7cf56a4d7738a331801bd4992025d055841cdaa7c57f2e8f91073b683591c"
+    },
+    {
+      "id": "overview/brand-color-system",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/overview/brand-color-system.webp",
+      "title": "品牌色彩",
+      "viewport": [
+        1440,
+        900
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "brand-color-system",
+      "device": "overview",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/overview/brand-color-system.png",
+      "route": "index.html?tab=overview&device=overview&title=%E5%93%81%E7%89%8C%E8%89%B2%E5%BD%A9&state=brand-color-system",
+      "nativePx": [
+        1872,
+        1170
+      ],
+      "maxDisplayCssPx": [
+        624,
+        390
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/overview/brand-color-system.webp",
+      "sharedBoard": null,
+      "masterSha256": "ac0242b653081cca9abab6f98b129817625babb087d2fae1e4467e35974c8848",
+      "webpSha256": "7ab4780433fa3357b5e10e12614184e08aedc82bf5097f35e02f70bea42a2e9e"
+    },
+    {
+      "id": "overview/product-card-states",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/overview/product-card-states.webp",
+      "title": "商品卡片狀態",
+      "viewport": [
+        1440,
+        900
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "product-card-states",
+      "device": "overview",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/overview/product-card-states.png",
+      "route": "index.html?tab=overview&device=overview&title=%E5%95%86%E5%93%81%E5%8D%A1%E7%89%87%E7%8B%80%E6%85%8B&state=product-card-states",
+      "nativePx": [
+        1872,
+        1170
+      ],
+      "maxDisplayCssPx": [
+        624,
+        390
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/overview/product-card-states.webp",
+      "sharedBoard": null,
+      "masterSha256": "e7277a8359cf8c9ac2baf9dbc1fcbefa89848e219c4a1f24b663bfd92e348920",
+      "webpSha256": "6e3c35a328fc47997358b8663c9f72b35eb3eda85c2220bcf2ca07dd4e1e81f5"
+    },
+    {
+      "id": "overview/navigation-preview-controls",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/overview/navigation-preview-controls.webp",
+      "title": "導覽與預覽控制",
+      "viewport": [
+        1440,
+        900
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "navigation-preview-controls",
+      "device": "overview",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/overview/navigation-preview-controls.png",
+      "route": "index.html?tab=overview&device=overview&title=%E5%B0%8E%E8%A6%BD%E8%88%87%E9%A0%90%E8%A6%BD%E6%8E%A7%E5%88%B6&state=navigation-preview-controls",
+      "nativePx": [
+        1872,
+        1170
+      ],
+      "maxDisplayCssPx": [
+        624,
+        390
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/overview/navigation-preview-controls.webp",
+      "sharedBoard": null,
+      "masterSha256": "ac86860b1c724c060a9f1a54661f1d0bf5557a48be5f7fd402f4852809ff2c88",
+      "webpSha256": "2286b3101b834e4d74f12dad5d144f7eea5c13132055e1862b50f4486907116d"
+    },
+    {
+      "id": "desktop/cars",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/cars.webp",
+      "title": "車款",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "cars",
+      "category": null,
+      "state": null,
+      "device": "desktop",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/desktop/cars.png",
+      "route": "index.html?tab=cars&device=desktop&title=%E8%BB%8A%E6%AC%BE",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/desktop/cars.webp",
+      "sharedBoard": null,
+      "masterSha256": "dbfbd1c3f34c6f9f41fa19b7188b081efee396b1cee8c68f86ff3c179d369791",
+      "webpSha256": "3453557313ee73df3e8182b54b94969cecc51600e56cc060d8953a2f35be99dd"
+    },
+    {
+      "id": "desktop/paints",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/paints.webp",
+      "title": "車漆",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "paints",
+      "category": null,
+      "state": null,
+      "device": "desktop",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/desktop/paints.png",
+      "route": "index.html?tab=paints&device=desktop&title=%E8%BB%8A%E6%BC%86",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/desktop/paints.webp",
+      "sharedBoard": null,
+      "masterSha256": "e59b5292a5066daf6477fa185c272ed743963cb35b593cb15270563288c20abf",
+      "webpSha256": "4c8f70cc1332bfd2db6556a635227ddfd3bc055638fb4180e7867c9099282c64"
+    },
+    {
+      "id": "desktop/effects",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/effects.webp",
+      "title": "特效",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "effects",
+      "category": null,
+      "state": null,
+      "device": "desktop",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/desktop/effects.png",
+      "route": "index.html?tab=effects&device=desktop&title=%E7%89%B9%E6%95%88",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/desktop/effects.webp",
+      "sharedBoard": null,
+      "masterSha256": "a177919082ad84efc297fcc61e4d922e7854e2547299feb1596e052b218cd2e5",
+      "webpSha256": "ef3fb7800bee980e996de8350567a414ce25a698a6e698c2b4f2caab89b6d515"
+    },
+    {
+      "id": "desktop/missions",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/missions.webp",
+      "title": "任務",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "missions",
+      "category": null,
+      "state": null,
+      "device": "desktop",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/desktop/missions.png",
+      "route": "index.html?tab=missions&device=desktop&title=%E4%BB%BB%E5%8B%99",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/desktop/missions.webp",
+      "sharedBoard": null,
+      "masterSha256": "6820227024559a9d2192cda1cfdab25b7f6ddb8ed8fa5cbe68df7e09ce0d7d58",
+      "webpSha256": "4f448624b3e62bb26f4b1ae6934e1027e5bf7cfe6c410b6bd22a6056f52524f7"
+    },
+    {
+      "id": "desktop/store",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/store.webp",
+      "title": "試玩商城",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": null,
+      "state": null,
+      "device": "desktop",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/desktop/store.png",
+      "route": "index.html?tab=store&device=desktop&title=%E8%A9%A6%E7%8E%A9%E5%95%86%E5%9F%8E",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/desktop/store.webp",
+      "sharedBoard": null,
+      "masterSha256": "a84f96171cdf31066f66ee74fd5820bc62c53c9516def29c8903645a9941e050",
+      "webpSha256": "eab4162eef39992dd660e407cd81b0409e46af7b4a1baca6a4c4822b54c3bcfd"
+    },
+    {
+      "id": "desktop/collection",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/desktop/collection.webp",
+      "title": "試玩收藏",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "collection",
+      "category": null,
+      "state": null,
+      "device": "desktop",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/desktop/collection.png",
+      "route": "index.html?tab=collection&device=desktop&title=%E8%A9%A6%E7%8E%A9%E6%94%B6%E8%97%8F",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/desktop/collection.webp",
+      "sharedBoard": null,
+      "masterSha256": "c83754615a34d8c27e7875613d7748a4e306b25d23f4bfd20ef5a8cde0653f62",
+      "webpSha256": "1de4000251385b5e5853dc9a0aea2fce9936570dfe76ae2da82b6d6d8b336992"
+    },
+    {
+      "id": "ultrawide/cars",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/ultrawide/cars.webp",
+      "title": "車款",
+      "viewport": [
+        2100,
+        900
+      ],
+      "tab": "cars",
+      "category": null,
+      "state": null,
+      "device": "ultrawide",
+      "supplement": false,
+      "captureDpr": 1,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/ultrawide/cars.png",
+      "route": "index.html?tab=cars&device=ultrawide&title=%E8%BB%8A%E6%AC%BE",
+      "nativePx": [
+        2100,
+        900
+      ],
+      "maxDisplayCssPx": [
+        700,
+        300
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/ultrawide/cars.webp",
+      "sharedBoard": null,
+      "masterSha256": "5db256614a4e6867b56824e666ac0e9eb59dd91a914a0b701aa1b209a44af5ec",
+      "webpSha256": "9ec777630e846126b5b092dec68011d27f4fd65399f6cf5c72cdbeeca849ffd6"
+    },
+    {
+      "id": "ultrawide/paints",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/ultrawide/paints.webp",
+      "title": "車漆",
+      "viewport": [
+        2100,
+        900
+      ],
+      "tab": "paints",
+      "category": null,
+      "state": null,
+      "device": "ultrawide",
+      "supplement": false,
+      "captureDpr": 1,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/ultrawide/paints.png",
+      "route": "index.html?tab=paints&device=ultrawide&title=%E8%BB%8A%E6%BC%86",
+      "nativePx": [
+        2100,
+        900
+      ],
+      "maxDisplayCssPx": [
+        700,
+        300
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/ultrawide/paints.webp",
+      "sharedBoard": null,
+      "masterSha256": "e4eee67b38797105059f0b016f9863f308cda8aa6b442cb86f0d623c94aeabf6",
+      "webpSha256": "41eb77179be8a4a9071f275dcd40544c591baacc8f8cf69ce447313d9c6f0a91"
+    },
+    {
+      "id": "ultrawide/effects",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/ultrawide/effects.webp",
+      "title": "特效",
+      "viewport": [
+        2100,
+        900
+      ],
+      "tab": "effects",
+      "category": null,
+      "state": null,
+      "device": "ultrawide",
+      "supplement": false,
+      "captureDpr": 1,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/ultrawide/effects.png",
+      "route": "index.html?tab=effects&device=ultrawide&title=%E7%89%B9%E6%95%88",
+      "nativePx": [
+        2100,
+        900
+      ],
+      "maxDisplayCssPx": [
+        700,
+        300
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/ultrawide/effects.webp",
+      "sharedBoard": null,
+      "masterSha256": "26ebe3cfc33433901799e2bd4f92caf5c22766c04f71d3185e4c07255d04fd17",
+      "webpSha256": "8b3df59d34f87c917bd9850e4a6851d2c6dd402941e44b14818da7c7257f21e4"
+    },
+    {
+      "id": "ultrawide/missions",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/ultrawide/missions.webp",
+      "title": "任務",
+      "viewport": [
+        2100,
+        900
+      ],
+      "tab": "missions",
+      "category": null,
+      "state": null,
+      "device": "ultrawide",
+      "supplement": false,
+      "captureDpr": 1,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/ultrawide/missions.png",
+      "route": "index.html?tab=missions&device=ultrawide&title=%E4%BB%BB%E5%8B%99",
+      "nativePx": [
+        2100,
+        900
+      ],
+      "maxDisplayCssPx": [
+        700,
+        300
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/ultrawide/missions.webp",
+      "sharedBoard": null,
+      "masterSha256": "a2c1bf046a2a99bc9c3771637c8c30e6bae819385c8c31bdf5d84f472df46116",
+      "webpSha256": "543ae1235ea5abd1cffb7a8de6ae2028a0ad32ddf36767cfca81804e66efa41a"
+    },
+    {
+      "id": "ultrawide/store",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/ultrawide/store.webp",
+      "title": "試玩商城",
+      "viewport": [
+        2100,
+        900
+      ],
+      "tab": "store",
+      "category": null,
+      "state": null,
+      "device": "ultrawide",
+      "supplement": false,
+      "captureDpr": 1,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/ultrawide/store.png",
+      "route": "index.html?tab=store&device=ultrawide&title=%E8%A9%A6%E7%8E%A9%E5%95%86%E5%9F%8E",
+      "nativePx": [
+        2100,
+        900
+      ],
+      "maxDisplayCssPx": [
+        700,
+        300
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/ultrawide/store.webp",
+      "sharedBoard": null,
+      "masterSha256": "4c20c5f92d4568d7d7b2617bf9fc1825c6375a00848f1e2a60916ba3dd821af6",
+      "webpSha256": "798861a3f8f90e8b934c44bd0e2d1e8b16f553dc414b62134c31bb32fb5cc96b"
+    },
+    {
+      "id": "ultrawide/collection",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/ultrawide/collection.webp",
+      "title": "試玩收藏",
+      "viewport": [
+        2100,
+        900
+      ],
+      "tab": "collection",
+      "category": null,
+      "state": null,
+      "device": "ultrawide",
+      "supplement": false,
+      "captureDpr": 1,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/ultrawide/collection.png",
+      "route": "index.html?tab=collection&device=ultrawide&title=%E8%A9%A6%E7%8E%A9%E6%94%B6%E8%97%8F",
+      "nativePx": [
+        2100,
+        900
+      ],
+      "maxDisplayCssPx": [
+        700,
+        300
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/ultrawide/collection.webp",
+      "sharedBoard": null,
+      "masterSha256": "79a44b424937fd90097a7d79013d2eee37f793e7afebba1041b6f5e313b0722e",
+      "webpSha256": "93dacdf3d892ce37c95bd9e290ef034579f8a7fdf3bd1ede8a4d9145812c031d"
+    },
+    {
+      "id": "mobile-portrait/cars",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-portrait/cars.webp",
+      "title": "車款",
+      "viewport": [
+        390,
+        844
+      ],
+      "tab": "cars",
+      "category": null,
+      "state": null,
+      "device": "mobile-portrait",
+      "supplement": false,
+      "captureDpr": 3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/mobile-portrait/cars.png",
+      "route": "index.html?tab=cars&device=mobile-portrait&title=%E8%BB%8A%E6%AC%BE",
+      "nativePx": [
+        1170,
+        2532
+      ],
+      "maxDisplayCssPx": [
+        390,
+        844
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/mobile-portrait/cars.webp",
+      "sharedBoard": null,
+      "masterSha256": "0153705f7c1e7022036eb1660296b65aa347b65c22ebaf2224777fa48091a152",
+      "webpSha256": "e0c3ea11bee00694df06dfea6500866785a08bcdf50e764fe967fcb37e7f7d27"
+    },
+    {
+      "id": "mobile-portrait/paints",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-portrait/paints.webp",
+      "title": "車漆",
+      "viewport": [
+        390,
+        844
+      ],
+      "tab": "paints",
+      "category": null,
+      "state": null,
+      "device": "mobile-portrait",
+      "supplement": false,
+      "captureDpr": 3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/mobile-portrait/paints.png",
+      "route": "index.html?tab=paints&device=mobile-portrait&title=%E8%BB%8A%E6%BC%86",
+      "nativePx": [
+        1170,
+        2532
+      ],
+      "maxDisplayCssPx": [
+        390,
+        844
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/mobile-portrait/paints.webp",
+      "sharedBoard": null,
+      "masterSha256": "cce266916912cb6f7c29114088f88d199ca24ad4c8f948a83294706663d6900f",
+      "webpSha256": "69691b53445d23df1ef35c6e2006860af96765654e351c41487278eb7a85298b"
+    },
+    {
+      "id": "mobile-portrait/effects",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-portrait/effects.webp",
+      "title": "特效",
+      "viewport": [
+        390,
+        844
+      ],
+      "tab": "effects",
+      "category": null,
+      "state": null,
+      "device": "mobile-portrait",
+      "supplement": false,
+      "captureDpr": 3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/mobile-portrait/effects.png",
+      "route": "index.html?tab=effects&device=mobile-portrait&title=%E7%89%B9%E6%95%88",
+      "nativePx": [
+        1170,
+        2532
+      ],
+      "maxDisplayCssPx": [
+        390,
+        844
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/mobile-portrait/effects.webp",
+      "sharedBoard": null,
+      "masterSha256": "7bc1133837a66f88c4ae1cd23e438764ee6b93cc2903882372aa0ece9ac80368",
+      "webpSha256": "2ff63ede23f5bd89c2894394731b8a62552855771e87ed3be209960886f157a7"
+    },
+    {
+      "id": "mobile-portrait/missions",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-portrait/missions.webp",
+      "title": "任務",
+      "viewport": [
+        390,
+        844
+      ],
+      "tab": "missions",
+      "category": null,
+      "state": null,
+      "device": "mobile-portrait",
+      "supplement": false,
+      "captureDpr": 3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/mobile-portrait/missions.png",
+      "route": "index.html?tab=missions&device=mobile-portrait&title=%E4%BB%BB%E5%8B%99",
+      "nativePx": [
+        1170,
+        2532
+      ],
+      "maxDisplayCssPx": [
+        390,
+        844
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/mobile-portrait/missions.webp",
+      "sharedBoard": null,
+      "masterSha256": "35cb3f7552ef687b5de3f660fa23bfe751e20cdb88939825758cbb8b83956e05",
+      "webpSha256": "578c5e6bb742f57f69cb5602aea71b0453c14a234abd6621d9e130a14bae9c77"
+    },
+    {
+      "id": "mobile-portrait/store",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-portrait/store.webp",
+      "title": "試玩商城",
+      "viewport": [
+        390,
+        844
+      ],
+      "tab": "store",
+      "category": null,
+      "state": null,
+      "device": "mobile-portrait",
+      "supplement": false,
+      "captureDpr": 3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/mobile-portrait/store.png",
+      "route": "index.html?tab=store&device=mobile-portrait&title=%E8%A9%A6%E7%8E%A9%E5%95%86%E5%9F%8E",
+      "nativePx": [
+        1170,
+        2532
+      ],
+      "maxDisplayCssPx": [
+        390,
+        844
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/mobile-portrait/store.webp",
+      "sharedBoard": null,
+      "masterSha256": "95badc0340f093a995884f95e172beb62c7fc268848719f9d215d63557ef7cdc",
+      "webpSha256": "b1dafd8d9254239340e1b31e8647c7b6619f464c91a3d976de7de4ab8b43b38c"
+    },
+    {
+      "id": "mobile-portrait/collection",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-portrait/collection.webp",
+      "title": "試玩收藏",
+      "viewport": [
+        390,
+        844
+      ],
+      "tab": "collection",
+      "category": null,
+      "state": null,
+      "device": "mobile-portrait",
+      "supplement": false,
+      "captureDpr": 3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/mobile-portrait/collection.png",
+      "route": "index.html?tab=collection&device=mobile-portrait&title=%E8%A9%A6%E7%8E%A9%E6%94%B6%E8%97%8F",
+      "nativePx": [
+        1170,
+        2532
+      ],
+      "maxDisplayCssPx": [
+        390,
+        844
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/mobile-portrait/collection.webp",
+      "sharedBoard": null,
+      "masterSha256": "cf7aebc54f5ae78dc35a602b46183228084c03a70de0b612136d2eb51d754224",
+      "webpSha256": "26f7a0f5ee18e485f38e6953874a4f618ad4437b70a20caa02e487a5136a5362"
+    },
+    {
+      "id": "mobile-landscape/cars",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-landscape/cars.webp",
+      "title": "車款",
+      "viewport": [
+        844,
+        390
+      ],
+      "tab": "cars",
+      "category": null,
+      "state": null,
+      "device": "mobile-landscape",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/mobile-landscape/cars.png",
+      "route": "index.html?tab=cars&device=mobile-landscape&title=%E8%BB%8A%E6%AC%BE",
+      "nativePx": [
+        1688,
+        780
+      ],
+      "maxDisplayCssPx": [
+        562,
+        260
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/mobile-landscape/cars.webp",
+      "sharedBoard": null,
+      "masterSha256": "7a20138dbbc912e0be0e4f5fe7ce06df5096a00a9ba1712f76b3f0c168137e58",
+      "webpSha256": "d19c8c50f062f74beb3c39413ccc740393b6219df4af270175e55a4d18c4f86b"
+    },
+    {
+      "id": "mobile-landscape/paints",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-landscape/paints.webp",
+      "title": "車漆",
+      "viewport": [
+        844,
+        390
+      ],
+      "tab": "paints",
+      "category": null,
+      "state": null,
+      "device": "mobile-landscape",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/mobile-landscape/paints.png",
+      "route": "index.html?tab=paints&device=mobile-landscape&title=%E8%BB%8A%E6%BC%86",
+      "nativePx": [
+        1688,
+        780
+      ],
+      "maxDisplayCssPx": [
+        562,
+        260
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/mobile-landscape/paints.webp",
+      "sharedBoard": null,
+      "masterSha256": "f97df66cf45a01dcf16566d7cd87cc810371e85bc72fab417982a63a12f0b4dd",
+      "webpSha256": "f0a357ef527b598dfd3298d671b3d4bcca37688e56e01a2b6b35b41a582d8cf7"
+    },
+    {
+      "id": "mobile-landscape/effects",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-landscape/effects.webp",
+      "title": "特效",
+      "viewport": [
+        844,
+        390
+      ],
+      "tab": "effects",
+      "category": null,
+      "state": null,
+      "device": "mobile-landscape",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/mobile-landscape/effects.png",
+      "route": "index.html?tab=effects&device=mobile-landscape&title=%E7%89%B9%E6%95%88",
+      "nativePx": [
+        1688,
+        780
+      ],
+      "maxDisplayCssPx": [
+        562,
+        260
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/mobile-landscape/effects.webp",
+      "sharedBoard": null,
+      "masterSha256": "b084f999aa53644884d1a200a1b0b88836affa2c5d89c1ca6d4e92c9fab6318e",
+      "webpSha256": "b550cfd4b5e78f298a2268ebf5e75f7dedd2f5a57be74a11df7388e6f49958f3"
+    },
+    {
+      "id": "mobile-landscape/missions",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-landscape/missions.webp",
+      "title": "任務",
+      "viewport": [
+        844,
+        390
+      ],
+      "tab": "missions",
+      "category": null,
+      "state": null,
+      "device": "mobile-landscape",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/mobile-landscape/missions.png",
+      "route": "index.html?tab=missions&device=mobile-landscape&title=%E4%BB%BB%E5%8B%99",
+      "nativePx": [
+        1688,
+        780
+      ],
+      "maxDisplayCssPx": [
+        562,
+        260
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/mobile-landscape/missions.webp",
+      "sharedBoard": null,
+      "masterSha256": "52fffb1d60f3a25ff47c511cff679c2dff0470f0d2c422d3815ac9c68ae27f48",
+      "webpSha256": "abf166f8871420b1b8b5800a281d4e7d12ec75da47219ba58b3f86dec57486d4"
+    },
+    {
+      "id": "mobile-landscape/store",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-landscape/store.webp",
+      "title": "試玩商城",
+      "viewport": [
+        844,
+        390
+      ],
+      "tab": "store",
+      "category": null,
+      "state": null,
+      "device": "mobile-landscape",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/mobile-landscape/store.png",
+      "route": "index.html?tab=store&device=mobile-landscape&title=%E8%A9%A6%E7%8E%A9%E5%95%86%E5%9F%8E",
+      "nativePx": [
+        1688,
+        780
+      ],
+      "maxDisplayCssPx": [
+        562,
+        260
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/mobile-landscape/store.webp",
+      "sharedBoard": null,
+      "masterSha256": "f41d699cde9d9e6998bb073329cf60d03a6de9256de981c55cdbc9f318a5d36e",
+      "webpSha256": "fe8d62b92ac3b9ddec6ec9926d2372d8e572546ad56e36609d38abd269eee17f"
+    },
+    {
+      "id": "mobile-landscape/collection",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/mobile-landscape/collection.webp",
+      "title": "試玩收藏",
+      "viewport": [
+        844,
+        390
+      ],
+      "tab": "collection",
+      "category": null,
+      "state": null,
+      "device": "mobile-landscape",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/mobile-landscape/collection.png",
+      "route": "index.html?tab=collection&device=mobile-landscape&title=%E8%A9%A6%E7%8E%A9%E6%94%B6%E8%97%8F",
+      "nativePx": [
+        1688,
+        780
+      ],
+      "maxDisplayCssPx": [
+        562,
+        260
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/mobile-landscape/collection.webp",
+      "sharedBoard": null,
+      "masterSha256": "421a222809a21fb189637e3195309b413d16c99e7993e9d9894d12bfc479b6c0",
+      "webpSha256": "e523f3803d54e584df91a56ddc58275fdd8ac1d4cda51d43af48663dce47736e"
+    },
+    {
+      "id": "tablet-portrait/cars",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-portrait/cars.webp",
+      "title": "車款",
+      "viewport": [
+        820,
+        1180
+      ],
+      "tab": "cars",
+      "category": null,
+      "state": null,
+      "device": "tablet-portrait",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/tablet-portrait/cars.png",
+      "route": "index.html?tab=cars&device=tablet-portrait&title=%E8%BB%8A%E6%AC%BE",
+      "nativePx": [
+        1640,
+        2360
+      ],
+      "maxDisplayCssPx": [
+        546,
+        786
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/tablet-portrait/cars.webp",
+      "sharedBoard": null,
+      "masterSha256": "78c50e80e83583cd9242a838e249ab1a87a5524eeeac8478c3b80fe5dd2f4f53",
+      "webpSha256": "59ce8f1ffea676571ce4a939e9d60a0028f979cdfc67abda2d0c50aead7352b0"
+    },
+    {
+      "id": "tablet-portrait/paints",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-portrait/paints.webp",
+      "title": "車漆",
+      "viewport": [
+        820,
+        1180
+      ],
+      "tab": "paints",
+      "category": null,
+      "state": null,
+      "device": "tablet-portrait",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/tablet-portrait/paints.png",
+      "route": "index.html?tab=paints&device=tablet-portrait&title=%E8%BB%8A%E6%BC%86",
+      "nativePx": [
+        1640,
+        2360
+      ],
+      "maxDisplayCssPx": [
+        546,
+        786
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/tablet-portrait/paints.webp",
+      "sharedBoard": null,
+      "masterSha256": "1aeef8ebd3cc75e5e0c64374197f97b71f31b354cfd4d723ce958b66a975bbf3",
+      "webpSha256": "41ef057e2f0f4c5eadf77da4df26c96fd9480813f0e47c36ceb997f8a3adf1a5"
+    },
+    {
+      "id": "tablet-portrait/effects",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-portrait/effects.webp",
+      "title": "特效",
+      "viewport": [
+        820,
+        1180
+      ],
+      "tab": "effects",
+      "category": null,
+      "state": null,
+      "device": "tablet-portrait",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/tablet-portrait/effects.png",
+      "route": "index.html?tab=effects&device=tablet-portrait&title=%E7%89%B9%E6%95%88",
+      "nativePx": [
+        1640,
+        2360
+      ],
+      "maxDisplayCssPx": [
+        546,
+        786
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/tablet-portrait/effects.webp",
+      "sharedBoard": null,
+      "masterSha256": "73d5673d3da89e2d928a9d6f9f04e80017c74df517990b3946c56900d2c7289f",
+      "webpSha256": "b57288e14510f38ba9901783bd6b332c608ffa3fb00af4f2884b1a8f2f274e41"
+    },
+    {
+      "id": "tablet-portrait/missions",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-portrait/missions.webp",
+      "title": "任務",
+      "viewport": [
+        820,
+        1180
+      ],
+      "tab": "missions",
+      "category": null,
+      "state": null,
+      "device": "tablet-portrait",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/tablet-portrait/missions.png",
+      "route": "index.html?tab=missions&device=tablet-portrait&title=%E4%BB%BB%E5%8B%99",
+      "nativePx": [
+        1640,
+        2360
+      ],
+      "maxDisplayCssPx": [
+        546,
+        786
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/tablet-portrait/missions.webp",
+      "sharedBoard": null,
+      "masterSha256": "12d90635737d3b51a1f2bd1712619a97217272a5ecf18e15ac0cdeb78949344b",
+      "webpSha256": "104bd707519506c607a206f16b3284bda47d1926501e1e99dba3613e30c93f6f"
+    },
+    {
+      "id": "tablet-portrait/store",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-portrait/store.webp",
+      "title": "試玩商城",
+      "viewport": [
+        820,
+        1180
+      ],
+      "tab": "store",
+      "category": null,
+      "state": null,
+      "device": "tablet-portrait",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/tablet-portrait/store.png",
+      "route": "index.html?tab=store&device=tablet-portrait&title=%E8%A9%A6%E7%8E%A9%E5%95%86%E5%9F%8E",
+      "nativePx": [
+        1640,
+        2360
+      ],
+      "maxDisplayCssPx": [
+        546,
+        786
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/tablet-portrait/store.webp",
+      "sharedBoard": null,
+      "masterSha256": "f97fcfac261b811d5541a195c968b027c54cbd6fdfceb95e81860cc24a45a9a1",
+      "webpSha256": "57839cbcce2c106d8cab4727af0a1b6388323a36e8124ada7076df9bb291043a"
+    },
+    {
+      "id": "tablet-portrait/collection",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-portrait/collection.webp",
+      "title": "試玩收藏",
+      "viewport": [
+        820,
+        1180
+      ],
+      "tab": "collection",
+      "category": null,
+      "state": null,
+      "device": "tablet-portrait",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/tablet-portrait/collection.png",
+      "route": "index.html?tab=collection&device=tablet-portrait&title=%E8%A9%A6%E7%8E%A9%E6%94%B6%E8%97%8F",
+      "nativePx": [
+        1640,
+        2360
+      ],
+      "maxDisplayCssPx": [
+        546,
+        786
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/tablet-portrait/collection.webp",
+      "sharedBoard": null,
+      "masterSha256": "96bf99eb3ca49f517e251d21e487c4fb84cca32ffb750ef129315065d06bd698",
+      "webpSha256": "0fa22cacf878df7b5d5ad8b43fb96a14f9c21abbfe6af309bb177bacab8f5c5c"
+    },
+    {
+      "id": "tablet-landscape/cars",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-landscape/cars.webp",
+      "title": "車款",
+      "viewport": [
+        1180,
+        820
+      ],
+      "tab": "cars",
+      "category": null,
+      "state": null,
+      "device": "tablet-landscape",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/tablet-landscape/cars.png",
+      "route": "index.html?tab=cars&device=tablet-landscape&title=%E8%BB%8A%E6%AC%BE",
+      "nativePx": [
+        1534,
+        1066
+      ],
+      "maxDisplayCssPx": [
+        511,
+        355
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/tablet-landscape/cars.webp",
+      "sharedBoard": null,
+      "masterSha256": "fb46ca45e11d767648487d386fa818b1a5bbb4f3bdfbc8ef72cfc8fb60057e64",
+      "webpSha256": "a90e4098f914cf1bcf711cbd4b478d934a9fd561ab9157fc9ae08f12d3a9f16e"
+    },
+    {
+      "id": "tablet-landscape/paints",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-landscape/paints.webp",
+      "title": "車漆",
+      "viewport": [
+        1180,
+        820
+      ],
+      "tab": "paints",
+      "category": null,
+      "state": null,
+      "device": "tablet-landscape",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/tablet-landscape/paints.png",
+      "route": "index.html?tab=paints&device=tablet-landscape&title=%E8%BB%8A%E6%BC%86",
+      "nativePx": [
+        1534,
+        1066
+      ],
+      "maxDisplayCssPx": [
+        511,
+        355
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/tablet-landscape/paints.webp",
+      "sharedBoard": null,
+      "masterSha256": "95e5b41853ed5ac8d81c2bf9ee9dcc649277e55f6be60a75f02ac28b835d2254",
+      "webpSha256": "ae1c2569fb86114448facc6918ac0f20e6c154dbe079ade567278fc6bf2f3bb1"
+    },
+    {
+      "id": "tablet-landscape/effects",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-landscape/effects.webp",
+      "title": "特效",
+      "viewport": [
+        1180,
+        820
+      ],
+      "tab": "effects",
+      "category": null,
+      "state": null,
+      "device": "tablet-landscape",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/tablet-landscape/effects.png",
+      "route": "index.html?tab=effects&device=tablet-landscape&title=%E7%89%B9%E6%95%88",
+      "nativePx": [
+        1534,
+        1066
+      ],
+      "maxDisplayCssPx": [
+        511,
+        355
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/tablet-landscape/effects.webp",
+      "sharedBoard": null,
+      "masterSha256": "694b80e902efe5e5d5ff489e5530376f771d1df0ef2e97bc75cde25bd8afb54e",
+      "webpSha256": "ca3de24cf1205063899b89b147d5165b97bac5b7a6881022707f5cbe2d968e74"
+    },
+    {
+      "id": "tablet-landscape/missions",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-landscape/missions.webp",
+      "title": "任務",
+      "viewport": [
+        1180,
+        820
+      ],
+      "tab": "missions",
+      "category": null,
+      "state": null,
+      "device": "tablet-landscape",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/tablet-landscape/missions.png",
+      "route": "index.html?tab=missions&device=tablet-landscape&title=%E4%BB%BB%E5%8B%99",
+      "nativePx": [
+        1534,
+        1066
+      ],
+      "maxDisplayCssPx": [
+        511,
+        355
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/tablet-landscape/missions.webp",
+      "sharedBoard": null,
+      "masterSha256": "79bedbc8c66bb4b113934de76da3849ef392067d6073463dff5c71a0d75667cc",
+      "webpSha256": "c220ee1db0d0859d2f6edde895fd5fb2af213459268054361f9cdb8362e57972"
+    },
+    {
+      "id": "tablet-landscape/store",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-landscape/store.webp",
+      "title": "試玩商城",
+      "viewport": [
+        1180,
+        820
+      ],
+      "tab": "store",
+      "category": null,
+      "state": null,
+      "device": "tablet-landscape",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/tablet-landscape/store.png",
+      "route": "index.html?tab=store&device=tablet-landscape&title=%E8%A9%A6%E7%8E%A9%E5%95%86%E5%9F%8E",
+      "nativePx": [
+        1534,
+        1066
+      ],
+      "maxDisplayCssPx": [
+        511,
+        355
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/tablet-landscape/store.webp",
+      "sharedBoard": null,
+      "masterSha256": "ee4bdd5fd4a91c6732b51852d88073f81f8380e167a8611ab5ea1787786e41ff",
+      "webpSha256": "3a4b87d0ddc8d540661ec62b34f119f29b9c962d7696035129c990e80874ba89"
+    },
+    {
+      "id": "tablet-landscape/collection",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/tablet-landscape/collection.webp",
+      "title": "試玩收藏",
+      "viewport": [
+        1180,
+        820
+      ],
+      "tab": "collection",
+      "category": null,
+      "state": null,
+      "device": "tablet-landscape",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/tablet-landscape/collection.png",
+      "route": "index.html?tab=collection&device=tablet-landscape&title=%E8%A9%A6%E7%8E%A9%E6%94%B6%E8%97%8F",
+      "nativePx": [
+        1534,
+        1066
+      ],
+      "maxDisplayCssPx": [
+        511,
+        355
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/tablet-landscape/collection.webp",
+      "sharedBoard": null,
+      "masterSha256": "d52ac9f4e50dba702a6b18020795e3a6bd62dd99809bff7c8616cf2a020e5266",
+      "webpSha256": "9cdc1078d50b3b2b10a868e9fb69ec4fb3808788ed9b4107471125355c4332b2"
+    },
+    {
+      "id": "foldable-folded/cars",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-folded/cars.webp",
+      "title": "車款",
+      "viewport": [
+        360,
+        800
+      ],
+      "tab": "cars",
+      "category": null,
+      "state": null,
+      "device": "foldable-folded",
+      "supplement": false,
+      "captureDpr": 3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-folded/cars.png",
+      "route": "index.html?tab=cars&device=foldable-folded&title=%E8%BB%8A%E6%AC%BE",
+      "nativePx": [
+        1080,
+        2400
+      ],
+      "maxDisplayCssPx": [
+        360,
+        800
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-folded/cars.webp",
+      "sharedBoard": null,
+      "masterSha256": "a23facd3db8a0c725056c281932a77a899a5ecab50d4dd7bb81578ddb1b49c17",
+      "webpSha256": "568e8e400478441d40786f2652ac0e54ad1025ab3cd0e6b9942d815cd62e01dc"
+    },
+    {
+      "id": "foldable-folded/paints",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-folded/paints.webp",
+      "title": "車漆",
+      "viewport": [
+        360,
+        800
+      ],
+      "tab": "paints",
+      "category": null,
+      "state": null,
+      "device": "foldable-folded",
+      "supplement": false,
+      "captureDpr": 3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-folded/paints.png",
+      "route": "index.html?tab=paints&device=foldable-folded&title=%E8%BB%8A%E6%BC%86",
+      "nativePx": [
+        1080,
+        2400
+      ],
+      "maxDisplayCssPx": [
+        360,
+        800
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-folded/paints.webp",
+      "sharedBoard": null,
+      "masterSha256": "627c6a3954e830b3d16bd9b3429bd2a589784c846f4f1559614097da029604c1",
+      "webpSha256": "b65f4018473273859f9e0de16f176729f42442cc87c47160909eff04849545dd"
+    },
+    {
+      "id": "foldable-folded/effects",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-folded/effects.webp",
+      "title": "特效",
+      "viewport": [
+        360,
+        800
+      ],
+      "tab": "effects",
+      "category": null,
+      "state": null,
+      "device": "foldable-folded",
+      "supplement": false,
+      "captureDpr": 3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-folded/effects.png",
+      "route": "index.html?tab=effects&device=foldable-folded&title=%E7%89%B9%E6%95%88",
+      "nativePx": [
+        1080,
+        2400
+      ],
+      "maxDisplayCssPx": [
+        360,
+        800
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-folded/effects.webp",
+      "sharedBoard": null,
+      "masterSha256": "fb18957ae49bb22a9a78373bf027082b524aeae1b5dbe59dcc830cb8889a9e6f",
+      "webpSha256": "795cf339eb8ec056e1561a3e0cda76eb97e6e1cf9ede63f2837b693a81b8245c"
+    },
+    {
+      "id": "foldable-folded/missions",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-folded/missions.webp",
+      "title": "任務",
+      "viewport": [
+        360,
+        800
+      ],
+      "tab": "missions",
+      "category": null,
+      "state": null,
+      "device": "foldable-folded",
+      "supplement": false,
+      "captureDpr": 3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-folded/missions.png",
+      "route": "index.html?tab=missions&device=foldable-folded&title=%E4%BB%BB%E5%8B%99",
+      "nativePx": [
+        1080,
+        2400
+      ],
+      "maxDisplayCssPx": [
+        360,
+        800
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-folded/missions.webp",
+      "sharedBoard": null,
+      "masterSha256": "37bc5ca48a63c2347765ac97d7f7793c054edf9786c47ac822c2026114ea1696",
+      "webpSha256": "9cae8a1a90d77fd9f26a5b8d20ba79e1f01b23fb9088aeec47200942fb306d9d"
+    },
+    {
+      "id": "foldable-folded/store",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-folded/store.webp",
+      "title": "試玩商城",
+      "viewport": [
+        360,
+        800
+      ],
+      "tab": "store",
+      "category": null,
+      "state": null,
+      "device": "foldable-folded",
+      "supplement": false,
+      "captureDpr": 3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-folded/store.png",
+      "route": "index.html?tab=store&device=foldable-folded&title=%E8%A9%A6%E7%8E%A9%E5%95%86%E5%9F%8E",
+      "nativePx": [
+        1080,
+        2400
+      ],
+      "maxDisplayCssPx": [
+        360,
+        800
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-folded/store.webp",
+      "sharedBoard": null,
+      "masterSha256": "1d64283f490a350ff0134c048059a3671409b581249631451af4374fed07f15b",
+      "webpSha256": "11287f9d7412f59ce6f07f7d3d2c6b3774695ab000f77237e00f275702d2899c"
+    },
+    {
+      "id": "foldable-folded/collection",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-folded/collection.webp",
+      "title": "試玩收藏",
+      "viewport": [
+        360,
+        800
+      ],
+      "tab": "collection",
+      "category": null,
+      "state": null,
+      "device": "foldable-folded",
+      "supplement": false,
+      "captureDpr": 3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-folded/collection.png",
+      "route": "index.html?tab=collection&device=foldable-folded&title=%E8%A9%A6%E7%8E%A9%E6%94%B6%E8%97%8F",
+      "nativePx": [
+        1080,
+        2400
+      ],
+      "maxDisplayCssPx": [
+        360,
+        800
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-folded/collection.webp",
+      "sharedBoard": null,
+      "masterSha256": "f8d2a6d0b8752f9e1d9e7d84fa568de4d69306de44d6506c539ea053f8a1bc72",
+      "webpSha256": "e02380fb342a284602798e0601abc083e94dc20a0d7d62c93129e83dbf8bde5a"
+    },
+    {
+      "id": "foldable-unfolded/cars",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-unfolded/cars.webp",
+      "title": "車款",
+      "viewport": [
+        884,
+        780
+      ],
+      "tab": "cars",
+      "category": null,
+      "state": null,
+      "device": "foldable-unfolded",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-unfolded/cars.png",
+      "route": "index.html?tab=cars&device=foldable-unfolded&title=%E8%BB%8A%E6%AC%BE",
+      "nativePx": [
+        1768,
+        1560
+      ],
+      "maxDisplayCssPx": [
+        589,
+        520
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-unfolded/cars.webp",
+      "sharedBoard": null,
+      "masterSha256": "ef563d7b56890eadfb133ee98dac72aec7b980b61957c87e565bff2f42f99927",
+      "webpSha256": "19967274f1100c75b440f56a897a67e55ffb5641680ebee76a07df901eb5fd69"
+    },
+    {
+      "id": "foldable-unfolded/paints",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-unfolded/paints.webp",
+      "title": "車漆",
+      "viewport": [
+        884,
+        780
+      ],
+      "tab": "paints",
+      "category": null,
+      "state": null,
+      "device": "foldable-unfolded",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-unfolded/paints.png",
+      "route": "index.html?tab=paints&device=foldable-unfolded&title=%E8%BB%8A%E6%BC%86",
+      "nativePx": [
+        1768,
+        1560
+      ],
+      "maxDisplayCssPx": [
+        589,
+        520
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-unfolded/paints.webp",
+      "sharedBoard": null,
+      "masterSha256": "7db599439536c49d82272365517ad9d39c04ed2456ecefd0793a0d33a9022773",
+      "webpSha256": "65cf59c1537fe728ca3fcb0a0a82bdf38e9bcd3af6a4c7b30c2dbc332bddcd42"
+    },
+    {
+      "id": "foldable-unfolded/effects",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-unfolded/effects.webp",
+      "title": "特效",
+      "viewport": [
+        884,
+        780
+      ],
+      "tab": "effects",
+      "category": null,
+      "state": null,
+      "device": "foldable-unfolded",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-unfolded/effects.png",
+      "route": "index.html?tab=effects&device=foldable-unfolded&title=%E7%89%B9%E6%95%88",
+      "nativePx": [
+        1768,
+        1560
+      ],
+      "maxDisplayCssPx": [
+        589,
+        520
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-unfolded/effects.webp",
+      "sharedBoard": null,
+      "masterSha256": "273bbdea84f4419bbf26299a2c81454d2557f8246a5ac2b2b402d7808523647c",
+      "webpSha256": "62d54bf18157982a1bacd0e1ead713c3df4b9000d533a009e38ef44135cd9b84"
+    },
+    {
+      "id": "foldable-unfolded/missions",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-unfolded/missions.webp",
+      "title": "任務",
+      "viewport": [
+        884,
+        780
+      ],
+      "tab": "missions",
+      "category": null,
+      "state": null,
+      "device": "foldable-unfolded",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-unfolded/missions.png",
+      "route": "index.html?tab=missions&device=foldable-unfolded&title=%E4%BB%BB%E5%8B%99",
+      "nativePx": [
+        1768,
+        1560
+      ],
+      "maxDisplayCssPx": [
+        589,
+        520
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-unfolded/missions.webp",
+      "sharedBoard": null,
+      "masterSha256": "32759657f92dbc02c7791a86f81ebac686bb9073466ed6499fef4c5f66ad4a46",
+      "webpSha256": "537150456e30260093d6818dd1a55adf3d12895b67ced3d43557ef20dec1fdfe"
+    },
+    {
+      "id": "foldable-unfolded/store",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-unfolded/store.webp",
+      "title": "試玩商城",
+      "viewport": [
+        884,
+        780
+      ],
+      "tab": "store",
+      "category": null,
+      "state": null,
+      "device": "foldable-unfolded",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-unfolded/store.png",
+      "route": "index.html?tab=store&device=foldable-unfolded&title=%E8%A9%A6%E7%8E%A9%E5%95%86%E5%9F%8E",
+      "nativePx": [
+        1768,
+        1560
+      ],
+      "maxDisplayCssPx": [
+        589,
+        520
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-unfolded/store.webp",
+      "sharedBoard": null,
+      "masterSha256": "757bdc6c64694f3e8f640242475908b8df8aa8fa736a88783973ded8b4827524",
+      "webpSha256": "6aa806629067ecfb6350dd1fb6e213c1e401501619e19c87722f5ca5fce006ec"
+    },
+    {
+      "id": "foldable-unfolded/collection",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-unfolded/collection.webp",
+      "title": "試玩收藏",
+      "viewport": [
+        884,
+        780
+      ],
+      "tab": "collection",
+      "category": null,
+      "state": null,
+      "device": "foldable-unfolded",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-unfolded/collection.png",
+      "route": "index.html?tab=collection&device=foldable-unfolded&title=%E8%A9%A6%E7%8E%A9%E6%94%B6%E8%97%8F",
+      "nativePx": [
+        1768,
+        1560
+      ],
+      "maxDisplayCssPx": [
+        589,
+        520
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-unfolded/collection.webp",
+      "sharedBoard": null,
+      "masterSha256": "cd7f333bff2eccac143121c66bff09e56c9f1d4c742b338890a8bf43b7a65c47",
+      "webpSha256": "19a7db69ccfe66e88056155159bf6fcd15039e31d6364b25664eda176b3ff2ea"
+    },
+    {
+      "id": "foldable-segmented/cars",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/cars.webp",
+      "title": "車款",
+      "viewport": [
+        884,
+        720
+      ],
+      "tab": "cars",
+      "category": null,
+      "state": null,
+      "device": "foldable-segmented",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-segmented/cars.png",
+      "route": "index.html?tab=cars&device=foldable-segmented&title=%E8%BB%8A%E6%AC%BE",
+      "nativePx": [
+        1768,
+        1440
+      ],
+      "maxDisplayCssPx": [
+        589,
+        480
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-segmented/cars.webp",
+      "sharedBoard": null,
+      "masterSha256": "d8e27047bf029b438b08872b417e8b448048e9d8f34a3e22a3a39bce6844184d",
+      "webpSha256": "123fefc1c2fd85a8d275e4eded3fc9ac19b0b8c868a762fc2ce674eb8bba7146"
+    },
+    {
+      "id": "foldable-segmented/paints",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/paints.webp",
+      "title": "車漆",
+      "viewport": [
+        884,
+        720
+      ],
+      "tab": "paints",
+      "category": null,
+      "state": null,
+      "device": "foldable-segmented",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-segmented/paints.png",
+      "route": "index.html?tab=paints&device=foldable-segmented&title=%E8%BB%8A%E6%BC%86",
+      "nativePx": [
+        1768,
+        1440
+      ],
+      "maxDisplayCssPx": [
+        589,
+        480
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-segmented/paints.webp",
+      "sharedBoard": null,
+      "masterSha256": "e3c822f7ca783624523728524482c23aadd02a1885048c835a1858939c536996",
+      "webpSha256": "8b9b5a5ec3438eec89a16da068efd7fee8e1e29361f7490398ed395cfcf5697f"
+    },
+    {
+      "id": "foldable-segmented/effects",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/effects.webp",
+      "title": "特效",
+      "viewport": [
+        884,
+        720
+      ],
+      "tab": "effects",
+      "category": null,
+      "state": null,
+      "device": "foldable-segmented",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-segmented/effects.png",
+      "route": "index.html?tab=effects&device=foldable-segmented&title=%E7%89%B9%E6%95%88",
+      "nativePx": [
+        1768,
+        1440
+      ],
+      "maxDisplayCssPx": [
+        589,
+        480
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-segmented/effects.webp",
+      "sharedBoard": null,
+      "masterSha256": "93b562b3fd4083260aa1264aa1912788e65210cc351dad0b91b74ed281e96c49",
+      "webpSha256": "c0d93afd340a755943e76d080de883b9a7288e08446f9f89b6d0d4459667c432"
+    },
+    {
+      "id": "foldable-segmented/missions",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/missions.webp",
+      "title": "任務",
+      "viewport": [
+        884,
+        720
+      ],
+      "tab": "missions",
+      "category": null,
+      "state": null,
+      "device": "foldable-segmented",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-segmented/missions.png",
+      "route": "index.html?tab=missions&device=foldable-segmented&title=%E4%BB%BB%E5%8B%99",
+      "nativePx": [
+        1768,
+        1440
+      ],
+      "maxDisplayCssPx": [
+        589,
+        480
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-segmented/missions.webp",
+      "sharedBoard": null,
+      "masterSha256": "bab002b3169688d2230ba40317e94d61b833964fb998db7e8ff12d665a80499d",
+      "webpSha256": "0932de8632145d36e6e66312b3fd5d7bd27b28166ab5ca8694d6b058a2617410"
+    },
+    {
+      "id": "foldable-segmented/store",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/store.webp",
+      "title": "試玩商城",
+      "viewport": [
+        884,
+        720
+      ],
+      "tab": "store",
+      "category": null,
+      "state": null,
+      "device": "foldable-segmented",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-segmented/store.png",
+      "route": "index.html?tab=store&device=foldable-segmented&title=%E8%A9%A6%E7%8E%A9%E5%95%86%E5%9F%8E",
+      "nativePx": [
+        1768,
+        1440
+      ],
+      "maxDisplayCssPx": [
+        589,
+        480
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-segmented/store.webp",
+      "sharedBoard": null,
+      "masterSha256": "89cc82b8d580ee9936a0c41c19099b79796d66e2c33f639af230028850af6b20",
+      "webpSha256": "516aab55b255a97e3e311c1188f851f2f9c34e7d1321cc28256882db74ab3cd5"
+    },
+    {
+      "id": "foldable-segmented/collection",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-segmented/collection.webp",
+      "title": "試玩收藏",
+      "viewport": [
+        884,
+        720
+      ],
+      "tab": "collection",
+      "category": null,
+      "state": null,
+      "device": "foldable-segmented",
+      "supplement": false,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-segmented/collection.png",
+      "route": "index.html?tab=collection&device=foldable-segmented&title=%E8%A9%A6%E7%8E%A9%E6%94%B6%E8%97%8F",
+      "nativePx": [
+        1768,
+        1440
+      ],
+      "maxDisplayCssPx": [
+        589,
+        480
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-segmented/collection.webp",
+      "sharedBoard": null,
+      "masterSha256": "095695fe578fa55e01960cb951dc96d0bac823a0460a413b5e0b4de0cb40a620",
+      "webpSha256": "3dd6e841dfc6c298c0574ef658ebf9c0fadd87663266d75e0808c85aabfb7725"
+    },
+    {
+      "id": "shop-categories/all",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/all.webp",
+      "title": "試玩商城／全部",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": "all",
+      "state": null,
+      "device": "shop-categories",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/shop-categories/all.png",
+      "route": "index.html?tab=store&device=shop-categories&title=%E8%A9%A6%E7%8E%A9%E5%95%86%E5%9F%8E%EF%BC%8F%E5%85%A8%E9%83%A8&category=all",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/desktop/store.webp",
+      "sharedBoard": "desktop/store",
+      "masterSha256": "a84f96171cdf31066f66ee74fd5820bc62c53c9516def29c8903645a9941e050",
+      "webpSha256": "eab4162eef39992dd660e407cd81b0409e46af7b4a1baca6a4c4822b54c3bcfd"
+    },
+    {
+      "id": "shop-categories/thrusters",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/thrusters.webp",
+      "title": "試玩商城／推進器",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": "thruster",
+      "state": null,
+      "device": "shop-categories",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/shop-categories/thrusters.png",
+      "route": "index.html?tab=store&device=shop-categories&title=%E8%A9%A6%E7%8E%A9%E5%95%86%E5%9F%8E%EF%BC%8F%E6%8E%A8%E9%80%B2%E5%99%A8&category=thruster",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/shop-categories/thrusters.webp",
+      "sharedBoard": null,
+      "masterSha256": "652d45806e6cbcb20fa86ebdf379be26ed60d20847b1a54db6a127772a997405",
+      "webpSha256": "24d55a090afd5b44b588005d9643b224ed839e42b21bb240a5649375eaabbc50"
+    },
+    {
+      "id": "shop-categories/airflow",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/airflow.webp",
+      "title": "試玩商城／氣流",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": "airflow",
+      "state": null,
+      "device": "shop-categories",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/shop-categories/airflow.png",
+      "route": "index.html?tab=store&device=shop-categories&title=%E8%A9%A6%E7%8E%A9%E5%95%86%E5%9F%8E%EF%BC%8F%E6%B0%A3%E6%B5%81&category=airflow",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/shop-categories/airflow.webp",
+      "sharedBoard": null,
+      "masterSha256": "ca36df67a9aca1f114a7c27e4aa9f710a678e8830f0d52306953ac2a33dbff5a",
+      "webpSha256": "38dc67912a0cb3adf976e647e34e3c928bc654114535913855c5abf24d2c19ca"
+    },
+    {
+      "id": "shop-categories/nitro-trails",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/nitro-trails.webp",
+      "title": "試玩商城／氮氣尾跡",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": "nitro-trail",
+      "state": null,
+      "device": "shop-categories",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/shop-categories/nitro-trails.png",
+      "route": "index.html?tab=store&device=shop-categories&title=%E8%A9%A6%E7%8E%A9%E5%95%86%E5%9F%8E%EF%BC%8F%E6%B0%AE%E6%B0%A3%E5%B0%BE%E8%B7%A1&category=nitro-trail",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/shop-categories/nitro-trails.webp",
+      "sharedBoard": null,
+      "masterSha256": "564e62fa30e43a1f832d81add9b9203410c9619633685d5484ed81ee20f575e0",
+      "webpSha256": "29a270d4bd64b274d766dbcee1959c811dfcf50f030a0c4a035cabd2131e8053"
+    },
+    {
+      "id": "shop-categories/launch-flares",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/launch-flares.webp",
+      "title": "試玩商城／起跑閃焰",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": "launch-flare",
+      "state": null,
+      "device": "shop-categories",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/shop-categories/launch-flares.png",
+      "route": "index.html?tab=store&device=shop-categories&title=%E8%A9%A6%E7%8E%A9%E5%95%86%E5%9F%8E%EF%BC%8F%E8%B5%B7%E8%B7%91%E9%96%83%E7%84%B0&category=launch-flare",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/shop-categories/launch-flares.webp",
+      "sharedBoard": null,
+      "masterSha256": "c81a9ad19da1fe62fbc70012278b7ee423ed254fa19992c2d197de9cfc0be5ff",
+      "webpSha256": "1d654f66934128260c9deece84deaac36a167341e76455544d9579e5f759e849"
+    },
+    {
+      "id": "shop-categories/drift-trails",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/drift-trails.webp",
+      "title": "試玩商城／甩尾痕跡",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": "drift-trail",
+      "state": null,
+      "device": "shop-categories",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/shop-categories/drift-trails.png",
+      "route": "index.html?tab=store&device=shop-categories&title=%E8%A9%A6%E7%8E%A9%E5%95%86%E5%9F%8E%EF%BC%8F%E7%94%A9%E5%B0%BE%E7%97%95%E8%B7%A1&category=drift-trail",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/shop-categories/drift-trails.webp",
+      "sharedBoard": null,
+      "masterSha256": "68f3d3c9a6b1e78335664d54b52f8dfceeeb78202adc3030457495ef560a91eb",
+      "webpSha256": "4c1b09004a828188bf63ab1bd742edff1ec9f8b460d1b35f61aebbb401880e99"
+    },
+    {
+      "id": "shop-categories/wheel-rims",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/shop-categories/wheel-rims.webp",
+      "title": "輪框",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": "rims",
+      "state": null,
+      "device": "shop-categories",
+      "supplement": false,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/shop-categories/wheel-rims.png",
+      "route": "index.html?tab=store&device=shop-categories&title=%E8%BC%AA%E6%A1%86&category=rims",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/shop-categories/wheel-rims.webp",
+      "sharedBoard": null,
+      "masterSha256": "7d6635d61db36ed7bdd29b4c999b0c66744d5b1b6fcd8d57d345473823bc81c6",
+      "webpSha256": "7105f4075d90a3fc5ce2c9ba043b6f9b3b4fa06bf08211efdc330eaf0552fbb4"
+    },
+    {
+      "id": "interaction-states/foldable-horizontal-hinge",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/foldable-horizontal-hinge.webp",
+      "title": "橫向摺痕／車庫特效",
+      "viewport": [
+        840,
+        630
+      ],
+      "tab": "effects",
+      "category": null,
+      "state": "foldable-horizontal-hinge",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/foldable-horizontal-hinge.png",
+      "route": "index.html?tab=effects&device=interaction-states&title=%E6%A9%AB%E5%90%91%E6%91%BA%E7%97%95%EF%BC%8F%E8%BB%8A%E5%BA%AB%E7%89%B9%E6%95%88&state=foldable-horizontal-hinge",
+      "nativePx": [
+        1680,
+        1260
+      ],
+      "maxDisplayCssPx": [
+        560,
+        420
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/foldable-horizontal-hinge.webp",
+      "sharedBoard": null,
+      "masterSha256": "bb1f2d2f34b212c201021bb7171fb860b2fc2ffc99663c156c473ab9bbba2b78",
+      "webpSha256": "f6e12df2a896a59b596f1e736557d7178736697b5b321b9de036c0fd58091643"
+    },
+    {
+      "id": "icon-review/contact-sheet",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/icon-review/contact-sheet.webp",
+      "title": "車庫圖示覆核",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "contact-sheet",
+      "device": "icon-review",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/icon-review/contact-sheet.png",
+      "route": "index.html?tab=overview&device=icon-review&title=%E8%BB%8A%E5%BA%AB%E5%9C%96%E7%A4%BA%E8%A6%86%E6%A0%B8&state=contact-sheet",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/icon-review/contact-sheet.webp",
+      "sharedBoard": null,
+      "masterSha256": "09680d9123cbba289de362bf48e9afecd3a60a9028f165ea37c4d8e462750554",
+      "webpSha256": "a6574a95740162ca2751b436168181e58b7dd0daa5b2b892ece56d8013566a03"
+    },
+    {
+      "id": "icon-review/navigation-icons",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/icon-review/navigation-icons.webp",
+      "title": "六分頁導航圖示",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "navigation-icons",
+      "device": "icon-review",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/icon-review/navigation-icons.png",
+      "route": "index.html?tab=overview&device=icon-review&title=%E5%85%AD%E5%88%86%E9%A0%81%E5%B0%8E%E8%88%AA%E5%9C%96%E7%A4%BA&state=navigation-icons",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/icon-review/navigation-icons.webp",
+      "sharedBoard": null,
+      "masterSha256": "0ccb86106d0c314ae3f326c26a363eff9f12f50f3a12cf489bbd5fc5be699986",
+      "webpSha256": "846573ff9834e238afb40540fc5bcaa7214ddbb3fa307a8d1ca0ad9cec563e63"
+    },
+    {
+      "id": "icon-review/shop-category-icons",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/icon-review/shop-category-icons.webp",
+      "title": "商城分類與具象對照",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "shop-category-icons",
+      "device": "icon-review",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/icon-review/shop-category-icons.png",
+      "route": "index.html?tab=overview&device=icon-review&title=%E5%95%86%E5%9F%8E%E5%88%86%E9%A1%9E%E8%88%87%E5%85%B7%E8%B1%A1%E5%B0%8D%E7%85%A7&state=shop-category-icons",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/icon-review/shop-category-icons.webp",
+      "sharedBoard": null,
+      "masterSha256": "d31927c72d666b83953d1e36ec5d0560cb04f0169b877f5da079e53b853667a0",
+      "webpSha256": "5f68b2b19b7b8d7b9f8e5245bdce192f3b8f5ab01777c68fd46fd4fe3a6fb3e0"
+    },
+    {
+      "id": "icon-review/currency-icons",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/icon-review/currency-icons.webp",
+      "title": "試玩錢包圖示",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "currency-icons",
+      "device": "icon-review",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/icon-review/currency-icons.png",
+      "route": "index.html?tab=overview&device=icon-review&title=%E8%A9%A6%E7%8E%A9%E9%8C%A2%E5%8C%85%E5%9C%96%E7%A4%BA&state=currency-icons",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/icon-review/currency-icons.webp",
+      "sharedBoard": null,
+      "masterSha256": "7ad0b65a0b590890fdf6c15a196e05844acb9cfdc3a44f9053d4d6821f103c0f",
+      "webpSha256": "78460e252aebe6304ee2ab2ed50c9188033d4ff498054912a4a5bf8377c72fc1"
+    },
+    {
+      "id": "icon-review/interaction-state-icons",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/icon-review/interaction-state-icons.webp",
+      "title": "操作狀態圖示",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "interaction-state-icons",
+      "device": "icon-review",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/icon-review/interaction-state-icons.png",
+      "route": "index.html?tab=overview&device=icon-review&title=%E6%93%8D%E4%BD%9C%E7%8B%80%E6%85%8B%E5%9C%96%E7%A4%BA&state=interaction-state-icons",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/icon-review/interaction-state-icons.webp",
+      "sharedBoard": null,
+      "masterSha256": "f6ebb604332c82c83fe6edcbad209e81c9dc66f5feb8df0c13ad2a7af6e662a6",
+      "webpSha256": "ce9dd650e3b3b446b1c9af7c73a3f04be0a64f23026db9f44950f62409ea34ec"
+    },
+    {
+      "id": "vehicle-review/vehicle-thumbnail-contact-sheet",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/vehicle-review/vehicle-thumbnail-contact-sheet.webp",
+      "title": "四車官方縮圖對照",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "vehicle-thumbnail-contact-sheet",
+      "device": "vehicle-review",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/vehicle-review/vehicle-thumbnail-contact-sheet.png",
+      "route": "index.html?tab=overview&device=vehicle-review&title=%E5%9B%9B%E8%BB%8A%E5%AE%98%E6%96%B9%E7%B8%AE%E5%9C%96%E5%B0%8D%E7%85%A7&state=vehicle-thumbnail-contact-sheet",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/vehicle-review/vehicle-thumbnail-contact-sheet.webp",
+      "sharedBoard": null,
+      "masterSha256": "9087260ddde6cea65c37c4d93a3a92c045995fd2359f424eb1d12fa285241f79",
+      "webpSha256": "2fa012c59c9092987a9a139d81ef54986d127996f4dc61baed064e90a62a2247"
+    },
+    {
+      "id": "vehicle-review/vehicle-framing-comparison",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/vehicle-review/vehicle-framing-comparison.webp",
+      "title": "四車實際 3D 取景比較",
+      "viewport": [
+        390,
+        844
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "vehicle-framing-comparison",
+      "device": "vehicle-review",
+      "supplement": true,
+      "captureDpr": 3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/vehicle-review/vehicle-framing-comparison.png",
+      "route": "index.html?tab=overview&device=vehicle-review&title=%E5%9B%9B%E8%BB%8A%E5%AF%A6%E9%9A%9B+3D+%E5%8F%96%E6%99%AF%E6%AF%94%E8%BC%83&state=vehicle-framing-comparison",
+      "nativePx": [
+        1170,
+        2532
+      ],
+      "maxDisplayCssPx": [
+        390,
+        844
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/vehicle-review/vehicle-framing-comparison.webp",
+      "sharedBoard": null,
+      "masterSha256": "9c20c4b6adf722c4096006d2e4dc10029c1106089c5b1fb50bfd08c54f1a4d5d",
+      "webpSha256": "138b8e3be78ab49a3c764fb018c7c14c8ae2965d8ecf8f45a174d609bebc9fa3"
+    },
+    {
+      "id": "interaction-states/wheel-rim-complete-catalog",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/wheel-rim-complete-catalog.webp",
+      "title": "原廠與五款實際輪框",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": "rims",
+      "state": "wheel-rim-complete-catalog",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/wheel-rim-complete-catalog.png",
+      "route": "index.html?tab=store&device=interaction-states&title=%E5%8E%9F%E5%BB%A0%E8%88%87%E4%BA%94%E6%AC%BE%E5%AF%A6%E9%9A%9B%E8%BC%AA%E6%A1%86&category=rims&state=wheel-rim-complete-catalog",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/wheel-rim-complete-catalog.webp",
+      "sharedBoard": null,
+      "masterSha256": "82c184b0c701d50ab506236fd3b42c0ff86b67385219f1a29322432c9e9cbf93",
+      "webpSha256": "6b1f134abb21122154f0f63996ec0ad6df72eb527193c7109cdf69627e9351c0"
+    },
+    {
+      "id": "interaction-states/wheel-rim-preview",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/wheel-rim-preview.webp",
+      "title": "蒼鋒 GT｜輪框預覽",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": "rims",
+      "state": "wheel-rim-preview",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/wheel-rim-preview.png",
+      "route": "index.html?tab=store&device=interaction-states&title=%E8%92%BC%E9%8B%92+GT%EF%BD%9C%E8%BC%AA%E6%A1%86%E9%A0%90%E8%A6%BD&category=rims&state=wheel-rim-preview",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/shop-categories/wheel-rims.webp",
+      "sharedBoard": "shop-categories/wheel-rims",
+      "masterSha256": "7d6635d61db36ed7bdd29b4c999b0c66744d5b1b6fcd8d57d345473823bc81c6",
+      "webpSha256": "7105f4075d90a3fc5ce2c9ba043b6f9b3b4fa06bf08211efdc330eaf0552fbb4"
+    },
+    {
+      "id": "interaction-states/wheel-rim-equipped",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/wheel-rim-equipped.webp",
+      "title": "蒼鋒 GT｜已裝備輪框",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": "rims",
+      "state": "wheel-rim-equipped",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/wheel-rim-equipped.png",
+      "route": "index.html?tab=store&device=interaction-states&title=%E8%92%BC%E9%8B%92+GT%EF%BD%9C%E5%B7%B2%E8%A3%9D%E5%82%99%E8%BC%AA%E6%A1%86&category=rims&state=wheel-rim-equipped",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/wheel-rim-equipped.webp",
+      "sharedBoard": null,
+      "masterSha256": "d98d9e9b4ba010328f9a360b5759c220d7609470d846e6c6d90b40a4259e6445",
+      "webpSha256": "24e60c808007d1850f1f0bb3ce6998a6696ea12cb6521ee285907c04eaa0761a"
+    },
+    {
+      "id": "interaction-states/wallet-desktop",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/wallet-desktop.webp",
+      "title": "試玩錢包｜桌面",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": "all",
+      "state": "wallet-desktop",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/wallet-desktop.png",
+      "route": "index.html?tab=store&device=interaction-states&title=%E8%A9%A6%E7%8E%A9%E9%8C%A2%E5%8C%85%EF%BD%9C%E6%A1%8C%E9%9D%A2&category=all&state=wallet-desktop",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/desktop/store.webp",
+      "sharedBoard": "desktop/store",
+      "masterSha256": "a84f96171cdf31066f66ee74fd5820bc62c53c9516def29c8903645a9941e050",
+      "webpSha256": "eab4162eef39992dd660e407cd81b0409e46af7b4a1baca6a4c4822b54c3bcfd"
+    },
+    {
+      "id": "interaction-states/wallet-mobile-portrait",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/wallet-mobile-portrait.webp",
+      "title": "試玩錢包｜手機直向",
+      "viewport": [
+        390,
+        844
+      ],
+      "tab": "store",
+      "category": "all",
+      "state": "wallet-mobile-portrait",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/wallet-mobile-portrait.png",
+      "route": "index.html?tab=store&device=interaction-states&title=%E8%A9%A6%E7%8E%A9%E9%8C%A2%E5%8C%85%EF%BD%9C%E6%89%8B%E6%A9%9F%E7%9B%B4%E5%90%91&category=all&state=wallet-mobile-portrait",
+      "nativePx": [
+        1170,
+        2532
+      ],
+      "maxDisplayCssPx": [
+        390,
+        844
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/mobile-portrait/store.webp",
+      "sharedBoard": "mobile-portrait/store",
+      "masterSha256": "95badc0340f093a995884f95e172beb62c7fc268848719f9d215d63557ef7cdc",
+      "webpSha256": "b1dafd8d9254239340e1b31e8647c7b6619f464c91a3d976de7de4ab8b43b38c"
+    },
+    {
+      "id": "interaction-states/wallet-mobile-landscape",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/wallet-mobile-landscape.webp",
+      "title": "試玩錢包｜手機橫向",
+      "viewport": [
+        844,
+        390
+      ],
+      "tab": "store",
+      "category": "all",
+      "state": "wallet-mobile-landscape",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/wallet-mobile-landscape.png",
+      "route": "index.html?tab=store&device=interaction-states&title=%E8%A9%A6%E7%8E%A9%E9%8C%A2%E5%8C%85%EF%BD%9C%E6%89%8B%E6%A9%9F%E6%A9%AB%E5%90%91&category=all&state=wallet-mobile-landscape",
+      "nativePx": [
+        1688,
+        780
+      ],
+      "maxDisplayCssPx": [
+        562,
+        260
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/mobile-landscape/store.webp",
+      "sharedBoard": "mobile-landscape/store",
+      "masterSha256": "f41d699cde9d9e6998bb073329cf60d03a6de9256de981c55cdbc9f318a5d36e",
+      "webpSha256": "fe8d62b92ac3b9ddec6ec9926d2372d8e572546ad56e36609d38abd269eee17f"
+    },
+    {
+      "id": "interaction-states/wallet-tablet",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/wallet-tablet.webp",
+      "title": "試玩錢包｜平板",
+      "viewport": [
+        820,
+        1180
+      ],
+      "tab": "store",
+      "category": "all",
+      "state": "wallet-tablet",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/wallet-tablet.png",
+      "route": "index.html?tab=store&device=interaction-states&title=%E8%A9%A6%E7%8E%A9%E9%8C%A2%E5%8C%85%EF%BD%9C%E5%B9%B3%E6%9D%BF&category=all&state=wallet-tablet",
+      "nativePx": [
+        1640,
+        2360
+      ],
+      "maxDisplayCssPx": [
+        546,
+        786
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/tablet-portrait/store.webp",
+      "sharedBoard": "tablet-portrait/store",
+      "masterSha256": "f97fcfac261b811d5541a195c968b027c54cbd6fdfceb95e81860cc24a45a9a1",
+      "webpSha256": "57839cbcce2c106d8cab4727af0a1b6388323a36e8124ada7076df9bb291043a"
+    },
+    {
+      "id": "interaction-states/wallet-foldable",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/wallet-foldable.webp",
+      "title": "試玩錢包｜摺疊螢幕",
+      "viewport": [
+        884,
+        720
+      ],
+      "tab": "store",
+      "category": "all",
+      "state": "wallet-foldable",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/wallet-foldable.png",
+      "route": "index.html?tab=store&device=interaction-states&title=%E8%A9%A6%E7%8E%A9%E9%8C%A2%E5%8C%85%EF%BD%9C%E6%91%BA%E7%96%8A%E8%9E%A2%E5%B9%95&category=all&state=wallet-foldable",
+      "nativePx": [
+        1768,
+        1440
+      ],
+      "maxDisplayCssPx": [
+        589,
+        480
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/wallet-foldable.webp",
+      "sharedBoard": null,
+      "masterSha256": "ab9ceed1b9a8d099a190f5a8c23ac8f90b4da1458764a1277b5c71e561852210",
+      "webpSha256": "fab0616fd486963af9baf8aa0dba8407ac0009168775af9484490685fa96e256"
+    },
+    {
+      "id": "foldable-horizontal-hinge/cars",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-horizontal-hinge/cars.webp",
+      "title": "橫向摺痕／車款",
+      "viewport": [
+        840,
+        630
+      ],
+      "tab": "cars",
+      "category": null,
+      "state": null,
+      "device": "foldable-horizontal-hinge",
+      "supplement": true,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-horizontal-hinge/cars.png",
+      "route": "index.html?tab=cars&device=foldable-horizontal-hinge&title=%E6%A9%AB%E5%90%91%E6%91%BA%E7%97%95%EF%BC%8F%E8%BB%8A%E6%AC%BE",
+      "nativePx": [
+        1680,
+        1260
+      ],
+      "maxDisplayCssPx": [
+        560,
+        420
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-horizontal-hinge/cars.webp",
+      "sharedBoard": null,
+      "masterSha256": "ae883b1fad0246559b3b0943657cc1b9c0f945e5c28818d178547f8708995547",
+      "webpSha256": "4c04d559c3e56fea89e515f7ea18ab9412e039d54dc9650db67572cc7f40d130"
+    },
+    {
+      "id": "foldable-horizontal-hinge/paints",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-horizontal-hinge/paints.webp",
+      "title": "橫向摺痕／車漆",
+      "viewport": [
+        840,
+        630
+      ],
+      "tab": "paints",
+      "category": null,
+      "state": null,
+      "device": "foldable-horizontal-hinge",
+      "supplement": true,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-horizontal-hinge/paints.png",
+      "route": "index.html?tab=paints&device=foldable-horizontal-hinge&title=%E6%A9%AB%E5%90%91%E6%91%BA%E7%97%95%EF%BC%8F%E8%BB%8A%E6%BC%86",
+      "nativePx": [
+        1680,
+        1260
+      ],
+      "maxDisplayCssPx": [
+        560,
+        420
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-horizontal-hinge/paints.webp",
+      "sharedBoard": null,
+      "masterSha256": "f9505878dce25cc57559dfa54d84f27719d68bd02928ed0aa8320f286adf3d1f",
+      "webpSha256": "ced50e4b72d1ae62e1e70dfd9815e44ecc37460590d905ce6eb1b0ccc25fc4fd"
+    },
+    {
+      "id": "foldable-horizontal-hinge/effects",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-horizontal-hinge/effects.webp",
+      "title": "橫向摺痕／特效",
+      "viewport": [
+        840,
+        630
+      ],
+      "tab": "effects",
+      "category": null,
+      "state": null,
+      "device": "foldable-horizontal-hinge",
+      "supplement": true,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-horizontal-hinge/effects.png",
+      "route": "index.html?tab=effects&device=foldable-horizontal-hinge&title=%E6%A9%AB%E5%90%91%E6%91%BA%E7%97%95%EF%BC%8F%E7%89%B9%E6%95%88",
+      "nativePx": [
+        1680,
+        1260
+      ],
+      "maxDisplayCssPx": [
+        560,
+        420
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-horizontal-hinge/effects.webp",
+      "sharedBoard": null,
+      "masterSha256": "8d617f507238cae548f234f4baec046bbcea2f703332be88b084d734ffc1ab5e",
+      "webpSha256": "60b6846806edccae3f5f280bcb2fd8027ab806798f7e81b1f304fb1a5bdfc093"
+    },
+    {
+      "id": "foldable-horizontal-hinge/missions",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-horizontal-hinge/missions.webp",
+      "title": "橫向摺痕／任務",
+      "viewport": [
+        840,
+        630
+      ],
+      "tab": "missions",
+      "category": null,
+      "state": null,
+      "device": "foldable-horizontal-hinge",
+      "supplement": true,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-horizontal-hinge/missions.png",
+      "route": "index.html?tab=missions&device=foldable-horizontal-hinge&title=%E6%A9%AB%E5%90%91%E6%91%BA%E7%97%95%EF%BC%8F%E4%BB%BB%E5%8B%99",
+      "nativePx": [
+        1680,
+        1260
+      ],
+      "maxDisplayCssPx": [
+        560,
+        420
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-horizontal-hinge/missions.webp",
+      "sharedBoard": null,
+      "masterSha256": "fb3dd607d2a4bf775250bcc1de6d15efc8c477b3234fd13449b6d010e6d5b28d",
+      "webpSha256": "995995f17b30b93ed1172cb2986b999b9270091213684ae3a2906b97ee1b61cd"
+    },
+    {
+      "id": "foldable-horizontal-hinge/store",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-horizontal-hinge/store.webp",
+      "title": "橫向摺痕／試玩商城",
+      "viewport": [
+        840,
+        630
+      ],
+      "tab": "store",
+      "category": null,
+      "state": null,
+      "device": "foldable-horizontal-hinge",
+      "supplement": true,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-horizontal-hinge/store.png",
+      "route": "index.html?tab=store&device=foldable-horizontal-hinge&title=%E6%A9%AB%E5%90%91%E6%91%BA%E7%97%95%EF%BC%8F%E8%A9%A6%E7%8E%A9%E5%95%86%E5%9F%8E",
+      "nativePx": [
+        1680,
+        1260
+      ],
+      "maxDisplayCssPx": [
+        560,
+        420
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-horizontal-hinge/store.webp",
+      "sharedBoard": null,
+      "masterSha256": "ce8fad4e8e41178aa223f6b06daf718d45667e7bcddd0c76907fcdd262d1d4cc",
+      "webpSha256": "d0b21635a9fe35fdfcfa99368f11bb9cb90d6626307fb8d49390a53d4252b6bd"
+    },
+    {
+      "id": "foldable-horizontal-hinge/collection",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/foldable-horizontal-hinge/collection.webp",
+      "title": "橫向摺痕／試玩收藏",
+      "viewport": [
+        840,
+        630
+      ],
+      "tab": "collection",
+      "category": null,
+      "state": null,
+      "device": "foldable-horizontal-hinge",
+      "supplement": true,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/foldable-horizontal-hinge/collection.png",
+      "route": "index.html?tab=collection&device=foldable-horizontal-hinge&title=%E6%A9%AB%E5%90%91%E6%91%BA%E7%97%95%EF%BC%8F%E8%A9%A6%E7%8E%A9%E6%94%B6%E8%97%8F",
+      "nativePx": [
+        1680,
+        1260
+      ],
+      "maxDisplayCssPx": [
+        560,
+        420
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/foldable-horizontal-hinge/collection.webp",
+      "sharedBoard": null,
+      "masterSha256": "4b3d3dad210b4046a5ae8aacb67afdf7b6d356b38e77ba0931d49f4037ae52df",
+      "webpSha256": "d08291c8766847ba473b13eaaa048b7bb0057ebdf3bbf304662e72d559ae7125"
+    },
+    {
+      "id": "interaction-states/store-purchase-confirmation",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/store-purchase-confirmation.webp",
+      "title": "確認兌換",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": "thruster",
+      "state": "store-purchase-confirmation",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/store-purchase-confirmation.png",
+      "route": "index.html?tab=store&device=interaction-states&title=%E7%A2%BA%E8%AA%8D%E5%85%8C%E6%8F%9B&category=thruster&state=store-purchase-confirmation",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/store-purchase-confirmation.webp",
+      "sharedBoard": null,
+      "masterSha256": "4f08cc90fd8733f55a5faeb503ed1ffd0330673ef70d9c846a7e6bead67a819c",
+      "webpSha256": "9133649b05319ebc4f8faac4fb02c14885e471cab41c5e36df0206cfc8f27a2c"
+    },
+    {
+      "id": "interaction-states/store-insufficient-funds",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/store-insufficient-funds.webp",
+      "title": "試玩餘額不足",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": "thruster",
+      "state": "store-insufficient-funds",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/store-insufficient-funds.png",
+      "route": "index.html?tab=store&device=interaction-states&title=%E8%A9%A6%E7%8E%A9%E9%A4%98%E9%A1%8D%E4%B8%8D%E8%B6%B3&category=thruster&state=store-insufficient-funds",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/shop-categories/thrusters.webp",
+      "sharedBoard": "shop-categories/thrusters",
+      "masterSha256": "652d45806e6cbcb20fa86ebdf379be26ed60d20847b1a54db6a127772a997405",
+      "webpSha256": "24d55a090afd5b44b588005d9643b224ed839e42b21bb240a5649375eaabbc50"
+    },
+    {
+      "id": "interaction-states/store-purchase-success",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/store-purchase-success.webp",
+      "title": "兌換成功",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": "thruster",
+      "state": "store-purchase-success",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/store-purchase-success.png",
+      "route": "index.html?tab=store&device=interaction-states&title=%E5%85%8C%E6%8F%9B%E6%88%90%E5%8A%9F&category=thruster&state=store-purchase-success",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/store-purchase-success.webp",
+      "sharedBoard": null,
+      "masterSha256": "c9d7b2c43a93f99fda993c4c941fe6263d96945976bcf11368dfbca142b3bf32",
+      "webpSha256": "653858040fcf177770bb939de831fce9f536255e7c8f2da20c4987e66c42a88a"
+    },
+    {
+      "id": "interaction-states/store-purchase-failure",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/store-purchase-failure.webp",
+      "title": "兌換失敗",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": "thruster",
+      "state": "store-purchase-failure",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/store-purchase-failure.png",
+      "route": "index.html?tab=store&device=interaction-states&title=%E5%85%8C%E6%8F%9B%E5%A4%B1%E6%95%97&category=thruster&state=store-purchase-failure",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/store-purchase-failure.webp",
+      "sharedBoard": null,
+      "masterSha256": "014ddb22843c919cd4b53d7014739cc81d11b9f2a6ed434ac872b90262954459",
+      "webpSha256": "1f464c405d48ac5753be9f50e7eeb4339363095a6687eb4208c80aed48d2107c"
+    },
+    {
+      "id": "interaction-states/store-item-preview",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/store-item-preview.webp",
+      "title": "商城商品預覽",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": "thruster",
+      "state": "store-item-preview",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/store-item-preview.png",
+      "route": "index.html?tab=store&device=interaction-states&title=%E5%95%86%E5%9F%8E%E5%95%86%E5%93%81%E9%A0%90%E8%A6%BD&category=thruster&state=store-item-preview",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/store-item-preview.webp",
+      "sharedBoard": null,
+      "masterSha256": "1229beb3535623cc1daaabebf23ff59a94a38c6d2f96c9a8f64a1e90394bd4c9",
+      "webpSha256": "4cdb984b0ecd8c63d590dd41055305e3b2e132cf2f1161763ccd913a79440212"
+    },
+    {
+      "id": "interaction-states/store-item-owned",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/store-item-owned.webp",
+      "title": "商城已有商品",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": "thruster",
+      "state": "store-item-owned",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/store-item-owned.png",
+      "route": "index.html?tab=store&device=interaction-states&title=%E5%95%86%E5%9F%8E%E5%B7%B2%E6%9C%89%E5%95%86%E5%93%81&category=thruster&state=store-item-owned",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/store-item-owned.webp",
+      "sharedBoard": null,
+      "masterSha256": "9c25237f05648a7172cf36341b5de14c87688a4b12e694d72b60f302a80b4d53",
+      "webpSha256": "32305bd1d14fe322edb5cf1602c2c17f27bd9144425b14507692fecbd7eabaea"
+    },
+    {
+      "id": "interaction-states/store-item-equipped",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/store-item-equipped.webp",
+      "title": "輪框已裝備",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "store",
+      "category": "rims",
+      "state": "store-item-equipped",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/store-item-equipped.png",
+      "route": "index.html?tab=store&device=interaction-states&title=%E8%BC%AA%E6%A1%86%E5%B7%B2%E8%A3%9D%E5%82%99&category=rims&state=store-item-equipped",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/wheel-rim-equipped.webp",
+      "sharedBoard": "interaction-states/wheel-rim-equipped",
+      "masterSha256": "d98d9e9b4ba010328f9a360b5759c220d7609470d846e6c6d90b40a4259e6445",
+      "webpSha256": "24e60c808007d1850f1f0bb3ce6998a6696ea12cb6521ee285907c04eaa0761a"
+    },
+    {
+      "id": "interaction-states/collection-empty",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/collection-empty.webp",
+      "title": "收藏空清單",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "collection",
+      "category": null,
+      "state": "collection-empty",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/collection-empty.png",
+      "route": "index.html?tab=collection&device=interaction-states&title=%E6%94%B6%E8%97%8F%E7%A9%BA%E6%B8%85%E5%96%AE&state=collection-empty",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/collection-empty.webp",
+      "sharedBoard": null,
+      "masterSha256": "133c7e8bf9d75e1026d6fb8eef60d5ca9661a487d1269ab184ccb544c179eaf0",
+      "webpSha256": "c673f5fa3ac19aa75234c477e0f8850ec619b0b400a8affe7128a13e5607d62e"
+    },
+    {
+      "id": "interaction-states/collection-item-preview",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/collection-item-preview.webp",
+      "title": "收藏商品預覽",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "collection",
+      "category": null,
+      "state": "collection-item-preview",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/collection-item-preview.png",
+      "route": "index.html?tab=collection&device=interaction-states&title=%E6%94%B6%E8%97%8F%E5%95%86%E5%93%81%E9%A0%90%E8%A6%BD&state=collection-item-preview",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/collection-item-preview.webp",
+      "sharedBoard": null,
+      "masterSha256": "801814c7ea24ad1febcb2cf7f87496c858c90887376bef53c9b85af78c8cabe9",
+      "webpSha256": "e44ce1306c80240bf5676dde58c557d7ba539a934c8607d9de636d084e275fde"
+    },
+    {
+      "id": "interaction-states/collection-item-equipped",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/collection-item-equipped.webp",
+      "title": "收藏商品已裝備",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "collection",
+      "category": "rims",
+      "state": "collection-item-equipped",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/collection-item-equipped.png",
+      "route": "index.html?tab=collection&device=interaction-states&title=%E6%94%B6%E8%97%8F%E5%95%86%E5%93%81%E5%B7%B2%E8%A3%9D%E5%82%99&category=rims&state=collection-item-equipped",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/collection-item-equipped.webp",
+      "sharedBoard": null,
+      "masterSha256": "a482e0db7581a4b30ae6f4fa3ff2906a52a3c7898eb0aa855a02c7feec0fc619",
+      "webpSha256": "f42841dd98b049c34f7d53ecff54ac0d634abb415187d300580f64fdb192b61b"
+    },
+    {
+      "id": "interaction-states/navigation-states",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/navigation-states.webp",
+      "title": "共用導覽狀態",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "navigation-states",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/navigation-states.png",
+      "route": "index.html?tab=overview&device=interaction-states&title=%E5%85%B1%E7%94%A8%E5%B0%8E%E8%A6%BD%E7%8B%80%E6%85%8B&state=navigation-states",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/navigation-states.webp",
+      "sharedBoard": null,
+      "masterSha256": "6589a90175722002aeabd542f0f77a1620a50a161dc382591e8887f531a24b79",
+      "webpSha256": "dc011b7c2dfcc6d7580f6c428f05129ed4f4c194bd79d9b4bdd2d12e7d011be0"
+    },
+    {
+      "id": "interaction-states/product-selection-states",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/product-selection-states.webp",
+      "title": "商品選取與擁有狀態",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "product-selection-states",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/product-selection-states.png",
+      "route": "index.html?tab=overview&device=interaction-states&title=%E5%95%86%E5%93%81%E9%81%B8%E5%8F%96%E8%88%87%E6%93%81%E6%9C%89%E7%8B%80%E6%85%8B&state=product-selection-states",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/product-selection-states.webp",
+      "sharedBoard": null,
+      "masterSha256": "89c8cb4b756479967a9abda98b727eb5f11b4f893d3f32491061dbd126957b00",
+      "webpSha256": "87abbd81642ca48074a750fc0824e32a22d330f1d34ef20e3151c29c74a70046"
+    },
+    {
+      "id": "interaction-states/button-states",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/button-states.webp",
+      "title": "按鈕狀態",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "button-states",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/button-states.png",
+      "route": "index.html?tab=overview&device=interaction-states&title=%E6%8C%89%E9%88%95%E7%8B%80%E6%85%8B&state=button-states",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/button-states.webp",
+      "sharedBoard": null,
+      "masterSha256": "0f855f70c24f16c6a064479d14ebae92a79775ecf653032828321cc4e023dae9",
+      "webpSha256": "c675f4ce175044843fee12d0ab75bf1465b46e5bce2ec233849b5c67bc51f31e"
+    },
+    {
+      "id": "interaction-states/keyboard-focus-states",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/keyboard-focus-states.webp",
+      "title": "鍵盤焦點",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "keyboard-focus-states",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/keyboard-focus-states.png",
+      "route": "index.html?tab=overview&device=interaction-states&title=%E9%8D%B5%E7%9B%A4%E7%84%A6%E9%BB%9E&state=keyboard-focus-states",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/keyboard-focus-states.webp",
+      "sharedBoard": null,
+      "masterSha256": "23a6667f13342f53f6398878e7a8a3f42dca7ef6e476f9591496695ed6692562",
+      "webpSha256": "d10994181c7aeb059df56126eda9283f7a718cb7dd55abb46da63aa2ead6d03b"
+    },
+    {
+      "id": "interaction-states/mission-claimable",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/mission-claimable.webp",
+      "title": "每日競速挑戰 · 可領取",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "missions",
+      "category": null,
+      "state": "mission-claimable",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/mission-claimable.png",
+      "route": "index.html?tab=missions&device=interaction-states&title=%E6%AF%8F%E6%97%A5%E7%AB%B6%E9%80%9F%E6%8C%91%E6%88%B0+%C2%B7+%E5%8F%AF%E9%A0%98%E5%8F%96&state=mission-claimable",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/mission-claimable.webp",
+      "sharedBoard": null,
+      "masterSha256": "31e062276694a5cde1c6f41824b7a7c08d0a7671008326b5b5583012fb7cb1fe",
+      "webpSha256": "659f050d37dd915607cbe15d919dda8623ec8156618c2cac5c1379ee1346addb"
+    },
+    {
+      "id": "interaction-states/mission-claimed",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/mission-claimed.webp",
+      "title": "每日競速挑戰 · 已領取",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "missions",
+      "category": null,
+      "state": "mission-claimed",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/mission-claimed.png",
+      "route": "index.html?tab=missions&device=interaction-states&title=%E6%AF%8F%E6%97%A5%E7%AB%B6%E9%80%9F%E6%8C%91%E6%88%B0+%C2%B7+%E5%B7%B2%E9%A0%98%E5%8F%96&state=mission-claimed",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/mission-claimed.webp",
+      "sharedBoard": null,
+      "masterSha256": "2147ead2555a2e226b242468c3442ddee8d7ca97f67189f690ac7d68e9c6158d",
+      "webpSha256": "7ade3543a6c3062b863632367d5492e9cc9aade51d7cf0d2d686555351bf6dfd"
+    },
+    {
+      "id": "interaction-states/mission-reward",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/mission-reward.webp",
+      "title": "每日競速挑戰 · 試玩獎勵",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "missions",
+      "category": null,
+      "state": "mission-reward",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/mission-reward.png",
+      "route": "index.html?tab=missions&device=interaction-states&title=%E6%AF%8F%E6%97%A5%E7%AB%B6%E9%80%9F%E6%8C%91%E6%88%B0+%C2%B7+%E8%A9%A6%E7%8E%A9%E7%8D%8E%E5%8B%B5&state=mission-reward",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/mission-reward.webp",
+      "sharedBoard": null,
+      "masterSha256": "9d6133f36e23444ad3d89a48dc80fee96c9919525b67576c265a09da34c1f2e3",
+      "webpSha256": "25c67952a3108d98d1333435ed5e4aaf45e690cf57544289f59c11e50cfdf74f"
+    },
+    {
+      "id": "interaction-states/paint-material-contact-sheet",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/paint-material-contact-sheet.webp",
+      "title": "八款原遊戲車漆材質",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "paint-material-contact-sheet",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/paint-material-contact-sheet.png",
+      "route": "index.html?tab=overview&device=interaction-states&title=%E5%85%AB%E6%AC%BE%E5%8E%9F%E9%81%8A%E6%88%B2%E8%BB%8A%E6%BC%86%E6%9D%90%E8%B3%AA&state=paint-material-contact-sheet",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/paint-material-contact-sheet.webp",
+      "sharedBoard": null,
+      "masterSha256": "e13da8e5a52fbada28c9a7610fd2914d935524c7bf99af8717e1e1824c6a24f4",
+      "webpSha256": "9d2a462f9552fbe49977f702ca8e422bd96b54c76acc0eee4e2be49a2f532b17"
+    },
+    {
+      "id": "interaction-states/effects-category-contact-sheet",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/effects-category-contact-sheet.webp",
+      "title": "五種特效對照",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "overview",
+      "category": null,
+      "state": "effects-category-contact-sheet",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/effects-category-contact-sheet.png",
+      "route": "index.html?tab=overview&device=interaction-states&title=%E4%BA%94%E7%A8%AE%E7%89%B9%E6%95%88%E5%B0%8D%E7%85%A7&state=effects-category-contact-sheet",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/effects-category-contact-sheet.webp",
+      "sharedBoard": null,
+      "masterSha256": "e4c40555ade6452ba50193d5ba876b77d1fb33888be6bded9c266f08f5cc9d37",
+      "webpSha256": "e65ccb3f71bd48f8786b41b5c34c1095da9df1168d434dfb46bc326cb4f65d91"
+    },
+    {
+      "id": "interaction-states/paint-live-preview",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/paint-live-preview.webp",
+      "title": "珍珠白車漆 · 即時預覽",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "paints",
+      "category": null,
+      "state": "paint-live-preview",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/paint-live-preview.png",
+      "route": "index.html?tab=paints&device=interaction-states&title=%E7%8F%8D%E7%8F%A0%E7%99%BD%E8%BB%8A%E6%BC%86+%C2%B7+%E5%8D%B3%E6%99%82%E9%A0%90%E8%A6%BD&state=paint-live-preview",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/desktop/paints.webp",
+      "sharedBoard": "desktop/paints",
+      "masterSha256": "e59b5292a5066daf6477fa185c272ed743963cb35b593cb15270563288c20abf",
+      "webpSha256": "4c8f70cc1332bfd2db6556a635227ddfd3bc055638fb4180e7867c9099282c64"
+    },
+    {
+      "id": "interaction-states/paint-selected-applied",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/paint-selected-applied.webp",
+      "title": "珍珠白車漆 · 已套用",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "paints",
+      "category": null,
+      "state": "paint-selected-applied",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/paint-selected-applied.png",
+      "route": "index.html?tab=paints&device=interaction-states&title=%E7%8F%8D%E7%8F%A0%E7%99%BD%E8%BB%8A%E6%BC%86+%C2%B7+%E5%B7%B2%E5%A5%97%E7%94%A8&state=paint-selected-applied",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/paint-selected-applied.webp",
+      "sharedBoard": null,
+      "masterSha256": "abdd5d241725fc1d7d956f632b782c54e0a967195e49610a3aecd68c55a0b27f",
+      "webpSha256": "d7ebbf4d571d7ea771624a4587bb2e87ff48ea315470db075f25944489297c80"
+    },
+    {
+      "id": "interaction-states/effects-preview-active",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/effects-preview-active.webp",
+      "title": "離子推進器預覽 · 已開啟",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "effects",
+      "category": null,
+      "state": "effects-preview-active",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/effects-preview-active.png",
+      "route": "index.html?tab=effects&device=interaction-states&title=%E9%9B%A2%E5%AD%90%E6%8E%A8%E9%80%B2%E5%99%A8%E9%A0%90%E8%A6%BD+%C2%B7+%E5%B7%B2%E9%96%8B%E5%95%9F&state=effects-preview-active",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/desktop/effects.webp",
+      "sharedBoard": "desktop/effects",
+      "masterSha256": "a177919082ad84efc297fcc61e4d922e7854e2547299feb1596e052b218cd2e5",
+      "webpSha256": "ef3fb7800bee980e996de8350567a414ce25a698a6e698c2b4f2caab89b6d515"
+    },
+    {
+      "id": "interaction-states/effects-preview-disabled",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/effects-preview-disabled.webp",
+      "title": "離子推進器預覽 · 已隱藏",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "effects",
+      "category": null,
+      "state": "effects-preview-disabled",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/effects-preview-disabled.png",
+      "route": "index.html?tab=effects&device=interaction-states&title=%E9%9B%A2%E5%AD%90%E6%8E%A8%E9%80%B2%E5%99%A8%E9%A0%90%E8%A6%BD+%C2%B7+%E5%B7%B2%E9%9A%B1%E8%97%8F&state=effects-preview-disabled",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/effects-preview-disabled.webp",
+      "sharedBoard": null,
+      "masterSha256": "ae8ea07f1dfe8033b37498c3ff796941379c751186ea6cf73aa57b9539fdbd19",
+      "webpSha256": "567e9207ef3521e6d0cd98fdcfb0bd63580a78081528222ef735250f8c3c2cd8"
+    },
+    {
+      "id": "interaction-states/collection-status-comparison",
+      "legacy": "docs/designs/motorsport-ui-overhaul/concept-art/garage-brand-consistent-overhaul/interaction-states/collection-status-comparison.webp",
+      "title": "試玩收藏篩選與狀態",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "collection",
+      "category": null,
+      "state": "collection-status-comparison",
+      "device": "interaction-states",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/interaction-states/collection-status-comparison.png",
+      "route": "index.html?tab=collection&device=interaction-states&title=%E8%A9%A6%E7%8E%A9%E6%94%B6%E8%97%8F%E7%AF%A9%E9%81%B8%E8%88%87%E7%8B%80%E6%85%8B&state=collection-status-comparison",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/interaction-states/collection-item-preview.webp",
+      "sharedBoard": "interaction-states/collection-item-preview",
+      "masterSha256": "801814c7ea24ad1febcb2cf7f87496c858c90887376bef53c9b85af78c8cabe9",
+      "webpSha256": "e44ce1306c80240bf5676dde58c557d7ba539a934c8607d9de636d084e275fde"
+    },
+    {
+      "id": "desktop/inspection",
+      "title": "車輛檢視模式",
+      "viewport": [
+        1440,
+        810
+      ],
+      "tab": "cars",
+      "state": "inspection",
+      "device": "desktop",
+      "supplement": true,
+      "captureDpr": 1.3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/desktop/inspection.png",
+      "route": "index.html?tab=cars&device=desktop&title=%E8%BB%8A%E8%BC%9B%E6%AA%A2%E8%A6%96%E6%A8%A1%E5%BC%8F&state=inspection",
+      "nativePx": [
+        1872,
+        1053
+      ],
+      "maxDisplayCssPx": [
+        624,
+        351
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/desktop/inspection.webp",
+      "sharedBoard": null,
+      "masterSha256": "b12bbae4f14fc6cc2a57e135a20d1a8de24b49915c05c1b4de9d319b4bef7181",
+      "webpSha256": "64c4f7ff1e2cdebe7e0c3dca1a7e715c2c8758d6f592fb7c7d7da6efd42d26d5"
+    },
+    {
+      "id": "mobile-portrait/inspection",
+      "title": "車輛檢視模式",
+      "viewport": [
+        390,
+        844
+      ],
+      "tab": "cars",
+      "state": "inspection",
+      "device": "mobile-portrait",
+      "supplement": true,
+      "captureDpr": 3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/mobile-portrait/inspection.png",
+      "route": "index.html?tab=cars&device=mobile-portrait&title=%E8%BB%8A%E8%BC%9B%E6%AA%A2%E8%A6%96%E6%A8%A1%E5%BC%8F&state=inspection",
+      "nativePx": [
+        1170,
+        2532
+      ],
+      "maxDisplayCssPx": [
+        390,
+        844
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/mobile-portrait/inspection.webp",
+      "sharedBoard": null,
+      "masterSha256": "19119e170dcc413bf66d58c81d90bb4706d5a98b0d9592adb03f9eba24769132",
+      "webpSha256": "1a3a448adfedad9f46ba807f7f83e7bd99a9bc3d8032672edc788052b41dd423"
+    },
+    {
+      "id": "mobile-portrait/item-detail",
+      "title": "輪框商品詳情",
+      "viewport": [
+        390,
+        844
+      ],
+      "tab": "store",
+      "category": "rims",
+      "state": "mobile-item-detail",
+      "device": "mobile-portrait",
+      "supplement": true,
+      "captureDpr": 3,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/mobile-portrait/item-detail.png",
+      "route": "index.html?tab=store&device=mobile-portrait&title=%E8%BC%AA%E6%A1%86%E5%95%86%E5%93%81%E8%A9%B3%E6%83%85&category=rims&state=mobile-item-detail",
+      "nativePx": [
+        1170,
+        2532
+      ],
+      "maxDisplayCssPx": [
+        390,
+        844
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/mobile-portrait/item-detail.webp",
+      "sharedBoard": null,
+      "masterSha256": "4f6983859b4c4dd031e25a45ad6b2afcf39c520783e37afeb3ce9fce15f79b89",
+      "webpSha256": "73010a1e33dc4121126c91f6b2c07fb9430c5c34f1cb22703999393abcacdd30"
+    },
+    {
+      "id": "tablet-portrait/inspection",
+      "title": "車輛檢視模式",
+      "viewport": [
+        820,
+        1180
+      ],
+      "tab": "cars",
+      "state": "inspection",
+      "device": "tablet-portrait",
+      "supplement": true,
+      "captureDpr": 2,
+      "png": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/masters/tablet-portrait/inspection.png",
+      "route": "index.html?tab=cars&device=tablet-portrait&title=%E8%BB%8A%E8%BC%9B%E6%AA%A2%E8%A6%96%E6%A8%A1%E5%BC%8F&state=inspection",
+      "nativePx": [
+        1640,
+        2360
+      ],
+      "maxDisplayCssPx": [
+        546,
+        786
+      ],
+      "webp": "docs/designs/motorsport-ui-overhaul/garage-studio-preview/screens/tablet-portrait/inspection.webp",
+      "sharedBoard": null,
+      "masterSha256": "8ae6549418b7969a48be8d897f4fe81c4df0003e0bd4ae6214ec5bfa09122fd0",
+      "webpSha256": "4e95587bfa245aaa6d03c12313e85d10062b2409632b1c1315a6da4a2f19eb66"
+    }
+  ]
+}

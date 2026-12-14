@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 930" width="1600" height="930" role="img"><title>TIANHANG R2 / LONGITUDINAL CUTS</title><desc>Side silhouette registered to 14. Center plane and off-center shoulder sections synthesized; not a mechanical cutaway.</desc><defs><pattern id="g" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M 24 0 H 0 V 24" fill="none" stroke="#e8edf0" stroke-width="1"/></pattern></defs><rect width="1600" height="930" fill="#fcfdfe"/><rect x="28" y="105" width="1544" height="784" rx="8" fill="url(#g)" stroke="#cfdae3"/>
+<text x="55" y="53" fill="#283d50" font-family="DejaVu Sans, sans-serif" font-size="33" font-weight="700" text-anchor="start">TIANHANG R2 / LONGITUDINAL CUTS</text>
+<text x="56" y="83" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">Side silhouette registered to 14. Center plane and off-center shoulder sections synthesized; not a mechanical cutaway.</text>
+<text x="54" y="142" fill="#283d50" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="700" text-anchor="start">G   CENTER PLANE / w = 0</text>
+<text x="54" y="480" fill="#283d50" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="700" text-anchor="start">H   SHOULDER PLANE / w = +0.270</text>
+<path d="M184.35 159.00 L184.35 785.00" stroke="#007c91" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 8"/>
+<text x="184.35000000000002" y="816" fill="#007c91" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle">A</text>
+<path d="M370.00 159.00 L370.00 785.00" stroke="#007c91" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 8"/>
+<text x="370" y="816" fill="#007c91" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle">B</text>
+<path d="M555.65 159.00 L555.65 785.00" stroke="#007c91" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 8"/>
+<text x="555.65" y="816" fill="#007c91" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle">C</text>
+<path d="M780.80 159.00 L780.80 785.00" stroke="#007c91" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 8"/>
+<text x="780.8" y="816" fill="#007c91" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle">D</text>
+<path d="M1160.00 159.00 L1160.00 785.00" stroke="#007c91" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 8"/>
+<text x="1160" y="816" fill="#007c91" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle">E</text>
+<path d="M1318.00 159.00 L1318.00 785.00" stroke="#007c91" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 8"/>
+<text x="1318.0" y="816" fill="#007c91" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle">F</text>
+<path d="M70.00 405.00 L1530.00 405.00" stroke="#607487" stroke-width="1.0" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="184.350" cy="290.305" r="4.200" fill="#d8e9ef" stroke="#007c91" stroke-width="2"/>
+<circle cx="370.000" cy="262.055" r="4.200" fill="#d8e9ef" stroke="#007c91" stroke-width="2"/>
+<circle cx="555.650" cy="234.370" r="4.200" fill="#d8e9ef" stroke="#007c91" stroke-width="2"/>
+<circle cx="780.800" cy="182.955" r="4.200" fill="#d8e9ef" stroke="#007c91" stroke-width="2"/>
+<circle cx="1160.000" cy="217.420" r="4.200" fill="#d8e9ef" stroke="#007c91" stroke-width="2"/>
+<circle cx="1318.000" cy="239.455" r="4.200" fill="#d8e9ef" stroke="#007c91" stroke-width="2"/>
+<path d="M184.35000000000002 290.305 C215.29 285.60 308.12 271.38 370.00 262.06 C431.88 252.73 487.18 247.55 555.65 234.37 C624.12 221.19 680.07 185.78 780.80 182.95 C881.52 182.95 1070.47 208.00 1160.00 217.42 C1249.53 226.84 1291.67 235.78 1318.00 239.46" stroke="#283d50" stroke-width="3.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M184.35000000000002 363.19 C215.29 362.15 308.12 358.01 370.00 356.98 C431.88 356.98 487.18 356.98 555.65 356.98 C624.12 356.32 680.07 353.30 780.80 353.02 C881.52 353.02 1070.47 353.02 1160.00 355.28 C1249.53 358.10 1291.67 367.52 1318.00 369.97" stroke="#007c91" stroke-width="2.1" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5"/>
+<path d="M370.00 398.00 L370.00 412.00" stroke="#283d50" stroke-width="2.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1160.00 398.00 L1160.00 412.00" stroke="#283d50" stroke-width="2.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M70.00 735.00 L1530.00 735.00" stroke="#607487" stroke-width="1.0" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="184.350" cy="638.385" r="4.200" fill="#d8e9ef" stroke="#007c91" stroke-width="2"/>
+<circle cx="370.000" cy="579.060" r="4.200" fill="#d8e9ef" stroke="#007c91" stroke-width="2"/>
+<circle cx="555.650" cy="580.755" r="4.200" fill="#d8e9ef" stroke="#007c91" stroke-width="2"/>
+<circle cx="780.800" cy="575.670" r="4.200" fill="#d8e9ef" stroke="#007c91" stroke-width="2"/>
+<circle cx="1160.000" cy="559.850" r="4.200" fill="#d8e9ef" stroke="#007c91" stroke-width="2"/>
+<circle cx="1318.000" cy="572.280" r="4.200" fill="#d8e9ef" stroke="#007c91" stroke-width="2"/>
+<path d="M184.35000000000002 638.385 C215.29 628.50 308.12 588.66 370.00 579.06 C431.88 579.06 487.18 580.75 555.65 580.75 C624.12 580.19 680.07 579.15 780.80 575.67 C881.52 572.19 1070.47 560.42 1160.00 559.85 C1249.53 559.85 1291.67 570.21 1318.00 572.28" stroke="#283d50" stroke-width="3.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M184.35000000000002 693.19 C215.29 692.15 308.12 688.01 370.00 686.98 C431.88 686.98 487.18 686.98 555.65 686.98 C624.12 686.32 680.07 683.30 780.80 683.02 C881.52 683.02 1070.47 683.02 1160.00 685.28 C1249.53 688.11 1291.67 697.52 1318.00 699.97" stroke="#007c91" stroke-width="2.1" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5"/>
+<path d="M370.00 728.00 L370.00 742.00" stroke="#283d50" stroke-width="2.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1160.00 728.00 L1160.00 742.00" stroke="#283d50" stroke-width="2.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="55" y="865" fill="#607487" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Compare C/D/E to verify that the hood rises into the glass, the roof peaks once, and the shoulder continues toward the tail.</text>
+</svg>

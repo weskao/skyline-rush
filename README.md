@@ -1,8 +1,31 @@
-# Skyline Rush
+<p align="center">
+  <img src="public/icons/icon-512.png" alt="Skyline Rush App Icon" width="200" height="200" />
+</p>
+
+<h1 align="center">Skyline Rush</h1>
+
+<p align="center"><em><strong>Fly a rocket-boosted sports car over traffic, outdrive AI rivals and chase records on coastal, neon-city and mountain tracks, right in your browser.</strong></em></p>
+
+<p align="center">
+  <a href="https://skyline-rush-prod.vercel.app/"><strong>Play Skyline Rush</strong></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/platform-Web%20%C2%B7%20PWA-lightgrey" alt="Web · PWA">
+  <img src="https://img.shields.io/badge/Three.js-0.186-000000?logo=threedotjs&amp;logoColor=white" alt="Three.js 0.186">
+  <img src="https://img.shields.io/badge/Vue-3-42b883?logo=vuedotjs&amp;logoColor=white" alt="Vue 3">
+  <img src="https://img.shields.io/badge/Vite-646CFF?logo=vite&amp;logoColor=white" alt="Vite">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&amp;logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/languages-English%20%2F%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-64748b" alt="English / 繁體中文">
+</p>
+
+<p align="center">
+  <img src="public/og-image.jpeg" alt="Skyline Rush social preview: a white sports car speeding along a glowing highway toward a futuristic city skyline at dusk" width="800" />
+</p>
+
+---
 
 **English** · [繁體中文](README.zh-TW.md)
-
-[**Play Skyline Rush**](https://weskao.github.io/skyline-rush/)
 
 A single-player 3D arcade racer where the road is only half the adventure. Race AI rivals, drift through corners, boost past traffic and fly over obstacles in a rocket-powered sports car. Play directly in your desktop or mobile browser.
 

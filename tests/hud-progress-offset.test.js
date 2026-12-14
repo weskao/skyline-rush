@@ -27,3 +27,16 @@ test('mode HUD rows growing the progress block publish its bottom edge for block
 test('without ResizeObserver the pinned blocks keep their fixed positions', () => {
   assert.doesNotThrow(() => offset.trackProgressBottom({ getBoundingClientRect: () => ({ bottom: 0 }) }, { style: { setProperty() { throw new Error('no writes'); } } }));
 });
+
+test('unchanged rounded progress edge does not invalidate the document CSS', t => {
+  let callback;
+  globalThis.ResizeObserver = class { constructor(fn) { callback = fn; } observe() {} };
+  t.after(() => { delete globalThis.ResizeObserver; });
+  let bottom = 262.2;
+  const writes = [];
+  offset.trackProgressBottom({ getBoundingClientRect: () => ({ bottom }) }, { style: { setProperty: (name, value) => writes.push([name, value]) } });
+  callback();
+  for (let i = 0; i < 100; i++) { bottom = 262.1 + (i % 2) * .3; callback(); }
+  bottom = 318.6; callback(); callback();
+  assert.deepEqual(writes, [['--race-progress-bottom', '263px'], ['--race-progress-bottom', '319px']]);
+});

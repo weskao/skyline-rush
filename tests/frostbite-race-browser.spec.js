@@ -34,10 +34,12 @@ for (const [name, viewport, hasTouch] of [
     await expect(page.locator('#upcoming-scene')).toBeHidden();
     await page.waitForTimeout(1200);
     const ready = await page.evaluate(() => {
-      const course = window.gameScene.scene.getObjectByName('Frostbite Canyon race');
-      return { trackId: window.gameplay.race.trackId, visible: course.visible, sentinels: !!course.getObjectByName('crystal-sentinels') };
+      const copies = window.gameScene.scene.children.filter(node => node.name === 'Frostbite Canyon race');
+      const [course] = copies;
+      return { trackId: window.gameplay.race.trackId, copies: copies.length,
+        visible: course?.visible === true, sentinels: !!course?.getObjectByName('crystal-sentinels') };
     });
-    expect(ready).toEqual({ trackId: 'frostbite-canyon', visible: true, sentinels: true });
+    expect(ready).toEqual({ trackId: 'frostbite-canyon', copies: 1, visible: true, sentinels: true });
     await capture(page, `${name}-ready`);
 
     await page.locator('#start-button').click();

@@ -5,6 +5,7 @@ import { onUserActivation } from './user-activation.ts';
 import { watchAudioPage } from './audio-page-lifecycle.ts';
 import { showSettingToast } from './toast-view-state.ts';
 import { icons } from './icons.ts';
+import { setupMenuClickAudio } from './ui-click-audio.ts';
 
 type Channel = 'music' | 'sfx';
 type AudioSettings = Record<Channel, boolean>;
@@ -14,6 +15,7 @@ interface SoundEngine {
   setMusic(on: boolean, level: number): boolean;
   setEnabled(on: boolean, level: number): boolean;
   cue(name: string): void;
+  cueRevision(): number;
   running(): boolean;
   setHidden(hidden: boolean): void;
 }
@@ -93,6 +95,7 @@ export function setupAudioUI({ audio, volume, sound }: AudioDependencies) {
   document.querySelector('#mute-all')!.addEventListener('click', toggleSound);
   // Any tap, drag, click or key starts audio, so blocked autoplay never waits on a prompt.
   onUserActivation(unlockAudio);
+  setupMenuClickAudio(sound, () => audio.sfx);
   watchAudioPage(sound.setHidden);
   showAudio();
   // Opening music can already be playing on the shared context before the lobby mounts.

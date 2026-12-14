@@ -1,4 +1,4 @@
-import { clickLobbyOption } from './helpers/home-lobby.js';
+import { clickLobbyOption, openLobbyModes, closeLobbyModes } from './helpers/home-lobby.js';
 import { expect, test, settled } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 
@@ -25,7 +25,8 @@ for (const [name, viewport, locale] of [
         await expect(track).toBeHidden();
         await expect(page.locator('#lobby-race-distance')).toBeVisible();
         await modes.click();
-        await expect(page.locator('button[data-race-mode="classic"] > svg')).toBeVisible();
+        await expect(page.locator('button[data-race-mode="classic"] .mode-glyph')).toBeVisible();
+        await closeLobbyModes(page);
         await tracks.click();
         await expect(modes).toHaveAttribute('aria-expanded', 'false');
       } else await tracks.click();
@@ -35,6 +36,54 @@ for (const [name, viewport, locale] of [
       await expect(page.locator('#lobby-hero-track')).toHaveText(locale === 'zh-TW' ? '霓虹都會' : 'Neon Downtown');
       await expect(page.locator('#start-button')).toBeDisabled();
       await clickLobbyOption(page, '[data-track="coast"]');
+      const freeMode = page.locator('button[data-race-mode="free"]');
+      const classicMode = page.locator('button[data-race-mode="classic"]');
+      await openLobbyModes(page);
+      await freeMode.click();
+      await expect(freeMode).toHaveAttribute('aria-pressed', 'true');
+      await expect(freeMode).toHaveCSS('color', 'rgb(255, 235, 203)');
+      const freePaint = () => freeMode.evaluate(button => {
+        const face = getComputedStyle(button, '::after');
+        return {background: face.backgroundImage, cut: face.clipPath, hit: face.pointerEvents};
+      });
+      const selectedFinish = await freePaint();
+      expect(selectedFinish.background).toMatch(/linear-gradient/);
+      expect(selectedFinish.cut).toMatch(/^polygon/);
+      expect(selectedFinish.hit).toBe('none');
+      await expect(classicMode).toHaveAttribute('aria-pressed', 'false');
+      const classicPaint = () => classicMode.evaluate(button => {
+        const rim = getComputedStyle(button, '::before');
+        const art = getComputedStyle(button, '::after');
+        const firstStop = rim.backgroundImage.match(/rgb\((\d+), (\d+), (\d+)\)/)?.slice(1).map(Number);
+        return { rim: rim.backgroundImage, art: art.backgroundImage, cut: art.clipPath,
+          hits: [rim.pointerEvents, art.pointerEvents], firstStop };
+      });
+      const classicNeutral = name === 'desktop' ? await classicPaint() : null;
+      await classicMode.click();
+      await expect(classicMode).toHaveAttribute('aria-pressed', 'true');
+      if (name === 'desktop') {
+        // Selection warms the existing clipped rim while keeping the real
+        // poster and hit target, regardless of the exact design-token RGB.
+        const selected = await classicPaint();
+        expect(selected.rim).toMatch(/^linear-gradient/);
+        expect(selected.rim).not.toEqual(classicNeutral.rim);
+        expect(selected.firstStop).toHaveLength(3);
+        expect(selected.firstStop[0] - selected.firstStop[2]).toBeGreaterThan(35);
+        expect(classicNeutral.firstStop).toHaveLength(3);
+        expect(classicNeutral.firstStop[2]).toBeGreaterThan(classicNeutral.firstStop[0]);
+        expect(selected.art).toContain('featured-classic@3x.webp');
+        expect(selected.art).toEqual(classicNeutral.art);
+        expect(selected.cut).toMatch(/^polygon/);
+        expect(selected.cut).toBe(classicNeutral.cut);
+        expect(selected.hits).toEqual(['none', 'none']);
+      } else expect(await classicMode.evaluate(el => getComputedStyle(el, '::after').backgroundImage)).toMatch(/linear-gradient/);
+      await expect(freeMode).toHaveAttribute('aria-pressed', 'false');
+      const neutralFinish = await freePaint();
+      expect(neutralFinish.background).not.toBe(selectedFinish.background);
+      expect(neutralFinish.background).toMatch(/rgb\(44, 72, 95\)/);
+      expect(neutralFinish.cut).toBe(selectedFinish.cut);
+      expect(neutralFinish.hit).toBe('none');
+      await closeLobbyModes(page);
       await expect(page.locator('.toolbar #settings-button')).toHaveCount(1);
       await expect(page.locator('#controls-button, #airflow-toggle, #settings-language .custom-select')).not.toHaveCount(0);
       for (const id of ['controls-button', 'airflow-toggle', 'settings-language'])

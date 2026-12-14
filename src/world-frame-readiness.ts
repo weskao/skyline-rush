@@ -1,4 +1,28 @@
-interface DrawableRace { phase: string; trackId: string }
+import { createWorldCinematicFrames, type WorldCinematicCamera, type OpeningDrawFrame } from './world-cinematic-frames.ts';
+import type { CinematicRaceClock } from './cinematic-race-clock.ts';
+import { isOpeningRoad } from './cinematic-locations.ts';
+import { createCinematicRehearsal } from './cinematic-rehearsal.ts';
+import { currentFoldableLayout, foldScenePane } from './foldable-viewport.ts';
+
+export const noGarageCinematicView: NonNullable<WorldCinematicCamera['getGarageView']> = () => null;
+
+export function worldCinematicLayout(canvas: HTMLCanvasElement, getGarageView?: WorldCinematicCamera['getGarageView']): Pick<WorldCinematicCamera, 'getGarageView' | 'getScenePane' | 'reportNavigation'> {
+  return {
+    getGarageView,
+    getScenePane: () => {
+      const fold = currentFoldableLayout(), pane = fold && foldScenePane(fold);
+      if (pane) return { x: pane.left / window.innerWidth, y: pane.top / window.innerHeight, width: pane.width / window.innerWidth, height: pane.height / window.innerHeight };
+    },
+    reportNavigation: move => {
+      if (move) canvas.dataset.cinematicNavigation = move;
+      else delete canvas.dataset.cinematicNavigation;
+    },
+  };
+}
+
+export { createHomeArrivalEffects, createHomeArrivalLayers } from './cinematic-home-arrival.ts';
+
+interface DrawableRace extends CinematicRaceClock { trackId: string }
 
 /** Tracks presented frames. Trial renders may use the same canvas without publishing them. */
 export function createWorldFrameReadiness(canvas: HTMLCanvasElement) {
@@ -32,6 +56,7 @@ export function createWorldFrameReadiness(canvas: HTMLCanvasElement) {
         canvas.dispatchEvent(new CustomEvent('skyline:race-grid-frame', { detail: race.trackId }));
       }
     },
+    hasRaceFrame: (race: DrawableRace): boolean => gridRace === race,
     racePending: (race: DrawableRace): boolean => gridRace !== race || loading,
   };
 }
@@ -42,12 +67,39 @@ export function createWorldFrameDraw(
   composer: Pick<import('three/addons/postprocessing/EffectComposer.js').EffectComposer, 'render'>,
   frames: Pick<ReturnType<typeof createWorldFrameReadiness>, 'wait' | 'presented'>,
   deepPerf: { draw(dt: number): void } | null,
+  cinematicCamera?: WorldCinematicCamera,
 ) {
-  return (race: DrawableRace, dt: number, snapshot = false, showcaseId: string | null = race.trackId): boolean => {
+  const cinematic = cinematicCamera && createWorldCinematicFrames(cinematicCamera);
+  function draw(race: DrawableRace, dt: number, snapshot = false, showcaseId: string | null = race.trackId, opening?: OpeningDrawFrame, finishMs?: number | null, preRaceMs?: number | null): boolean {
     renderer.info.reset(); // Exclude shader warmup draws and previous frames from the counters.
-    if (deepPerf && !snapshot) deepPerf.draw(dt); else composer.render(dt);
+    if (cinematic && (!snapshot || opening) && cinematic.needsFrame(race, finishMs)) {
+      cinematic(race, () => { if (deepPerf && !snapshot) deepPerf.draw(dt); else composer.render(dt); }, opening, finishMs, preRaceMs, showcaseId);
+    } else if (deepPerf && !snapshot) deepPerf.draw(dt);
+    else composer.render(dt);
     if (renderer.getContext().isContextLost()) return frames.wait(snapshot);
+    if (opening && cinematicCamera) cinematicCamera.canvas.dataset.openingVenue = opening.venue;
     if (!snapshot) frames.presented(race, showcaseId);
     return true;
-  };
+  }
+  const rehearsal = createCinematicRehearsal();
+  let onLocation = false, onArrival = false;
+  return Object.assign(draw, {
+    prepareOpening(race: DrawableRace, snapshot: boolean, now: number) {
+      if (snapshot || race.phase !== 'ready') return null;
+      const step = cinematic?.openingAt(now);
+      if (!step?.location) {
+        if (onLocation) {
+          rehearsal.clear();
+          if (cinematicCamera) delete cinematicCamera.canvas.dataset.openingVenue;
+          if (onArrival) cinematicCamera?.onHomeArrivalEnd?.();
+        }
+        onLocation = onArrival = false;
+        return null;
+      }
+      onLocation = true;
+      const { location } = step;
+      onArrival = location.venue === 'home';
+      return { now: step.now, venue: location.venue, ignition: location.venue === 'garage' && location.ignition, protectHighlights: isOpeningRoad(location) && !!location.protectHighlights, road: rehearsal.road(location), sceneTime: isOpeningRoad(location) ? location.sceneTime : 0, rivals: rehearsal.stagedRivals(location), studio: location.venue === 'garage' ? rehearsal.studio : null };
+    },
+  });
 }

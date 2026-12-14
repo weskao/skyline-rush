@@ -26,7 +26,11 @@ for (const car of ['roadster', 'crimson-gt']) test(`NITRO on High leaves the ${c
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
   if (car === 'crimson-gt') await expect(page.locator('#world')).toHaveAttribute('data-garage-model', 'model', { timeout: ciTimeout(20000) });
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(15000) });
+  await expect(page.locator('#race-status')).toHaveText('COUNTDOWN');
+  // Loading and the pre-race film both report COUNTDOWN. The film hides the numeral
+  // and may consume the first polling window on CPU WebGL. Keep the combined budget
+  // and wait for actual RACING before sampling the live plume, not an intermediate HUD step.
+  await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(30000) });
   await installPlumeProbes(page);
   await page.keyboard.down('w');
   const contrast = await page.evaluate(async () => {

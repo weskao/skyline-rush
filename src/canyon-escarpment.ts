@@ -1,0 +1,112 @@
+import * as THREE from 'three';
+import { applyCanyonLithicPatina, canyonRockDetail } from './canyon-rock-patina.ts';
+import type { ClassicRoad } from './classic-road-routes.ts';
+import { putInstance } from './geometry.ts';
+import { CANYON_GAP } from './track-profile-road.ts';
+import type { VfxQuality } from './vfx-settings.ts';
+
+const BAY = 75, CAPACITY = 40;
+const BEND_START = 5830, BEND_END = 6340;
+const FOOTPRINT = [[.54,-.34],[.48,.39],[.04,.57],[-.53,.26],[-.46,-.41],[.04,-.54]] as const;
+const STRATA = [
+  [-.15,1.00,.00,'#89513d'],
+  [.17,.95,.03,'#a86848'],
+  [.21,.91,.02,'#724534'],
+  [.53,.83,-.03,'#c5865e'],
+  [.57,.77,-.055,'#8a4f3b'],
+  [.86,.75,-.10,'#b8744f'],
+  [.98,.66,-.12,'#d29873'],
+] as const;
+
+/** An opaque, weathered sandstone template; every bay can share the same vertices. */
+export function createCanyonCliffGeometry() {
+  const xyz: number[] = [], rgb: number[] = [], ix: number[] = [];
+  const n = FOOTPRINT.length, tint = new THREE.Color();
+  for (const [r,[height, radius, shift, color]] of STRATA.entries()) {
+    for (const [i,[x,z]] of FOOTPRINT.entries()) {
+      const erosion = 1 + .055 * Math.sin(i * 2.03 + r * .83);
+      xyz.push(x * radius * erosion + shift, height + (i % 3 - 1) * .024,
+        z * radius * erosion + shift * .45);
+      tint.set(color).multiplyScalar(.90 + .10 * Math.sin(i * 1.65 + .7));
+      rgb.push(tint.r,tint.g,tint.b);
+      if (!r) continue;
+      const a = (r-1)*n+i, b = (r-1)*n+(i+1)%n;
+      ix.push(a,a+n,b,b,a+n,b+n);
+    }
+  }
+  const cap=(STRATA.length-1)*n;
+  for (let i=1;i<n-1;i++) ix.push(0,i,i+1,cap,cap+i+1,cap+i);
+  const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(xyz,3));
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3)).setIndex(ix).computeVertexNormals();
+  return geometry;
+}
+
+export function canyonCliffAt(bay: number, side: -1 | 1, refine = true) {
+  const metres = bay * BAY, acrossGap = metres > CANYON_GAP.from - 300 && metres < CANYON_GAP.to + 300;
+  const texture = .5+.5*Math.sin(bay*1.97+side*.4);
+  const lowOutside = side > 0 && metres >= 7550;
+  // Taper the outboard skyline across the entry cuts. Keep the inland wall,
+  // the broken bridge's lip and the distant finish mesas at their prior poses.
+  const vista = side > 0 ? THREE.MathUtils.smoothstep(metres,390,590) *
+    (1-THREE.MathUtils.smoothstep(metres,2670,3010)) : 0;
+  const height = lowOutside ? 12 + texture*11 : 33 + texture*27;
+  const bend = refine && side>0 ? THREE.MathUtils.smoothstep(metres,BEND_START,5990) *
+    (1-THREE.MathUtils.smoothstep(metres,6175,BEND_END)) : 0;
+  const lane = side * ((acrossGap ? 90 : lowOutside ? 75 : 62) + bay % 4 * 4) + vista*27;
+  return {
+    metres, lane: bend>0 ? Math.max(54,lane-11*bend) : lane,
+    base: (acrossGap ? -26 : -14) - vista*9 - 2.2*bend,
+    height: THREE.MathUtils.lerp(height,11+texture*16,vista) + 12*bend,
+    width: 23 + texture*7 + vista*12 + 2*bend, length: 31 + texture*13 + vista*7 + 8*bend, yaw: .16*Math.sin(bay*1.19),
+  };
+}
+
+/** One visible batch replaces the finite route's old ConeGeometry. */
+export function createCanyonEscarpment(scene: THREE.Scene) {
+  let mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
+  const sandstone = { value: 0 };
+  let previous: ClassicRoad | undefined, previousBay = -1, previousCount = -1, previousRefine = false;
+  return {
+    update(route: ClassicRoad, distance: number, quality: VfxQuality, surfaceQuality = quality): void {
+      const elevation = route.elevation;
+      if (!elevation) return;
+      sandstone.value = canyonRockDetail(surfaceQuality);
+      if (!mesh) {
+        const material = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,flatShading:true});
+        applyCanyonLithicPatina(material, sandstone);
+        mesh = new THREE.InstancedMesh(createCanyonCliffGeometry(), material, CAPACITY);
+        mesh.name = 'Canyon layered sandstone escarpment';
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        mesh.frustumCulled = false;
+        scene.add(mesh);
+      }
+      const bay = Math.max(0,Math.floor(distance/BAY)-2);
+      const count = quality === 'low' ? 20 : quality === 'medium' ? 30 : CAPACITY;
+      const [x,z] = route.point(distance);
+      mesh.position.set(-x,-elevation(distance),-z);
+      mesh.visible = true;
+      // A shading-only tier change outside this streamed cut needs no matrix upload.
+      const lastBay = bay + count/2 - 1;
+      const refine = surfaceQuality !== 'low' && bay*BAY<BEND_END && lastBay*BAY>BEND_START;
+      if (route === previous && bay === previousBay && count === previousCount && refine === previousRefine) return;
+      previous = route; previousBay = bay; previousCount = count; previousRefine = refine;
+      mesh.count = count;
+      for (let i=0;i<count;i++) {
+        const rock = canyonCliffAt(bay+Math.floor(i/2),i%2 ? 1 : -1,refine);
+        const [wx,wz] = route.point(rock.metres,rock.lane);
+        putInstance(mesh,i,wx,elevation(rock.metres)+rock.base,wz,rock.width,rock.height,rock.length,
+          -route.heading(rock.metres)+rock.yaw);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+    hide(): void { if (mesh) mesh.visible = false; },
+    dispose(): void {
+      if (!mesh) return;
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+      mesh.dispose();
+      mesh = undefined; previous = undefined;
+    },
+  };
+}

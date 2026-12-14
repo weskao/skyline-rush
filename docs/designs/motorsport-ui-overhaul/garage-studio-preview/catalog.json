@@ -1,0 +1,301 @@
+{
+  "items": [
+    {
+      "id": "thruster-ion",
+      "category": "thruster",
+      "name": {
+        "en": "Ion thruster",
+        "zh-TW": "離子推進器"
+      },
+      "demoPrice": 25,
+      "currency": "points"
+    },
+    {
+      "id": "thruster-plasma",
+      "category": "thruster",
+      "name": {
+        "en": "Plasma helix",
+        "zh-TW": "電漿螺旋"
+      },
+      "demoPrice": 100,
+      "currency": "points"
+    },
+    {
+      "id": "thruster-void",
+      "category": "thruster",
+      "name": {
+        "en": "Void pulse",
+        "zh-TW": "虛空脈衝"
+      },
+      "demoPrice": 15,
+      "currency": "diamonds"
+    },
+    {
+      "id": "airflow-slipstream",
+      "category": "airflow",
+      "name": {
+        "en": "Slipstream",
+        "zh-TW": "流線氣流"
+      },
+      "demoPrice": 350,
+      "currency": "coins"
+    },
+    {
+      "id": "airflow-vortex",
+      "category": "airflow",
+      "name": {
+        "en": "Vortex spiral",
+        "zh-TW": "渦旋氣流"
+      },
+      "demoPrice": 520,
+      "currency": "coins"
+    },
+    {
+      "id": "airflow-prism",
+      "category": "airflow",
+      "name": {
+        "en": "Prism lattice",
+        "zh-TW": "稜鏡氣流"
+      },
+      "demoPrice": 15,
+      "currency": "diamonds"
+    },
+    {
+      "id": "nitro-trail-cyan",
+      "category": "nitro-trail",
+      "name": {
+        "en": "Cyan trail",
+        "zh-TW": "青色尾跡"
+      },
+      "demoPrice": 150,
+      "currency": "coins"
+    },
+    {
+      "id": "nitro-trail-gold",
+      "category": "nitro-trail",
+      "name": {
+        "en": "Golden pulse trail",
+        "zh-TW": "金色脈衝尾跡"
+      },
+      "demoPrice": 650,
+      "currency": "coins"
+    },
+    {
+      "id": "nitro-trail-red",
+      "category": "nitro-trail",
+      "name": {
+        "en": "Crimson dash trail",
+        "zh-TW": "赤紅斷續尾跡"
+      },
+      "demoPrice": 470,
+      "currency": "coins"
+    },
+    {
+      "id": "nitro-trail-purple",
+      "category": "nitro-trail",
+      "name": {
+        "en": "Nebula ribbon",
+        "zh-TW": "星雲紫光尾跡"
+      },
+      "demoPrice": 10,
+      "currency": "diamonds"
+    },
+    {
+      "id": "launch-flare-blue",
+      "category": "launch-flare",
+      "name": {
+        "en": "Blue flare",
+        "zh-TW": "藍色閃焰"
+      },
+      "demoPrice": 45,
+      "currency": "points"
+    },
+    {
+      "id": "launch-flare-ring",
+      "category": "launch-flare",
+      "name": {
+        "en": "Shock ring flare",
+        "zh-TW": "衝擊環閃焰"
+      },
+      "demoPrice": 220,
+      "currency": "coins"
+    },
+    {
+      "id": "launch-flare-pulse",
+      "category": "launch-flare",
+      "name": {
+        "en": "Pulse flare",
+        "zh-TW": "脈衝閃焰"
+      },
+      "demoPrice": 80,
+      "currency": "points"
+    },
+    {
+      "id": "launch-flare-gold",
+      "category": "launch-flare",
+      "name": {
+        "en": "Solar corona",
+        "zh-TW": "日冕金焰"
+      },
+      "demoPrice": 590,
+      "currency": "coins"
+    },
+    {
+      "id": "launch-flare-red",
+      "category": "launch-flare",
+      "name": {
+        "en": "Crimson shock",
+        "zh-TW": "赤紅衝擊"
+      },
+      "demoPrice": 420,
+      "currency": "coins"
+    },
+    {
+      "id": "launch-flare-cyan",
+      "category": "launch-flare",
+      "name": {
+        "en": "Arctic nova",
+        "zh-TW": "極光新星"
+      },
+      "demoPrice": 320,
+      "currency": "coins"
+    },
+    {
+      "id": "launch-flare-magenta",
+      "category": "launch-flare",
+      "name": {
+        "en": "Magenta vortex",
+        "zh-TW": "洋紅旋渦"
+      },
+      "demoPrice": 5,
+      "currency": "diamonds"
+    },
+    {
+      "id": "launch-flare-white",
+      "category": "launch-flare",
+      "name": {
+        "en": "White supernova",
+        "zh-TW": "白耀超新星"
+      },
+      "demoPrice": 15,
+      "currency": "diamonds"
+    },
+    {
+      "id": "drift-trail-flame",
+      "category": "drift-trail",
+      "name": {
+        "en": "Embercut",
+        "zh-TW": "熾焰"
+      },
+      "demoPrice": 260,
+      "currency": "coins"
+    },
+    {
+      "id": "drift-trail-rainbow",
+      "category": "drift-trail",
+      "name": {
+        "en": "Prism Ribbon",
+        "zh-TW": "虹光流帶"
+      },
+      "demoPrice": 5,
+      "currency": "diamonds"
+    },
+    {
+      "id": "drift-trail-ice",
+      "category": "drift-trail",
+      "name": {
+        "en": "Glacier Fracture",
+        "zh-TW": "裂冰晶痕"
+      },
+      "demoPrice": 380,
+      "currency": "coins"
+    },
+    {
+      "id": "drift-trail-arc",
+      "category": "drift-trail",
+      "name": {
+        "en": "Voltage Arc",
+        "zh-TW": "霓電弧"
+      },
+      "demoPrice": 520,
+      "currency": "coins"
+    },
+    {
+      "id": "drift-trail-stardust",
+      "category": "drift-trail",
+      "name": {
+        "en": "Nebula Dust",
+        "zh-TW": "星雲微塵"
+      },
+      "demoPrice": 10,
+      "currency": "diamonds"
+    }
+  ],
+  "rims": [
+    {
+      "id": "rim-arc-3",
+      "file": "arc-3",
+      "name": {
+        "en": "Crescent Arc",
+        "zh-TW": "裂月三孔"
+      },
+      "finish": {
+        "en": "Blue titanium",
+        "zh-TW": "藍鈦切削"
+      },
+      "cost": 160
+    },
+    {
+      "id": "rim-fork-6",
+      "file": "fork-6",
+      "name": {
+        "en": "Champagne Fork",
+        "zh-TW": "六組分叉輻"
+      },
+      "finish": {
+        "en": "Satin champagne",
+        "zh-TW": "香檳緞金"
+      },
+      "cost": 260
+    },
+    {
+      "id": "rim-bridge-5",
+      "file": "bridge-5",
+      "name": {
+        "en": "Silver Bridge",
+        "zh-TW": "五橋式肋"
+      },
+      "finish": {
+        "en": "Diamond-cut silver",
+        "zh-TW": "鑽石切削銀"
+      },
+      "cost": 340
+    },
+    {
+      "id": "rim-lattice",
+      "file": "lattice",
+      "name": {
+        "en": "Cross Lattice",
+        "zh-TW": "雙層網格"
+      },
+      "finish": {
+        "en": "Two-tone tungsten",
+        "zh-TW": "雙色鎢灰"
+      },
+      "cost": 460
+    },
+    {
+      "id": "rim-slot-8",
+      "file": "slot-8",
+      "name": {
+        "en": "Octane Eight",
+        "zh-TW": "八窗厚盤"
+      },
+      "finish": {
+        "en": "Graphite with copper",
+        "zh-TW": "石墨灰・銅色細節"
+      },
+      "cost": 580
+    }
+  ]
+}

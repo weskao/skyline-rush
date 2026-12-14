@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import CollectibleIcon from './CollectibleIcon.vue';
 import GarageArtworkImage from './GarageArtworkImage.vue';
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue';
 import Wave3DemoArt from './Wave3DemoArt.vue';
 import { formatDate, getLocale, onLocaleChange } from './i18n.ts';
 import { WAVE3_PREVIEW_CATALOG, filterWave3PreviewItems } from './garage-wave3-preview-catalog.ts';
@@ -19,6 +19,7 @@ import { sameDemoScope } from './wave3-experience-contract.ts';
 const props = defineProps<{ experience?: Wave3ExperiencePort | null }>();
 const locale = ref(getLocale());
 const emit = defineEmits<{ claimable: [count: number] }>();
+const cue = inject<(name: string) => void>('game-audio-cue', () => {});
 const snapshot = ref<ExperienceSnapshot | null>(null);
 const now = ref(Date.now());
 const feedback = ref('');
@@ -81,6 +82,7 @@ async function claim(id: string): Promise<void> {
   const result = await port.claimMission(id, missionPeriodId(id, snapshot.value!.updatedAt), scope);
   if (port !== props.experience || !sameDemoScope(scope, port.getOperationScope())) return;
   snapshot.value = result.snapshot;
+  if (result.status !== 'completed') cue('action-unavailable');
   if (result.status === 'completed' && result.operationId) {
     const trophy = missionTrophy(id, result.snapshot);
     presentAcquisition({ id: demoAcquisitionId('mission', scope, result.operationId),
@@ -141,6 +143,12 @@ onUnmounted(() => { stopLocale?.(); stopExperience?.(); clearInterval(minuteTime
           <progress :value="progressValue(item.id)" :max="goalValue(item.id)"
             :aria-label="title(item) + ': ' + progressValue(item.id) + ' / ' + goalValue(item.id)" />
           <small>{{ label('Demo progress', '試玩進度') }} {{ progressValue(item.id) }} / {{ goalValue(item.id) }}</small>
+          <small v-if="available" class="mission-reward">
+            <span v-for="chip in missionReward(item.id)" :key="chip.currency" class="period-chip" :data-currency="chip.currency"
+              role="img" :aria-label="'+' + chip.amount + ' ' + chip.name">
+              +{{ chip.amount }}<CollectibleIcon :name="chip.icon" />
+            </span>
+          </small>
           <button v-if="stateOf(item.id) === 'claimable'" class="garage-mission-claim" type="button"
             :aria-label="label('Claim demo reward', '領取試玩獎勵') + ': ' + title(item)" @click="claim(item.id)">
             <Wave3DemoArt id="demo-claim" control-art="gift-panel" />
@@ -205,36 +213,44 @@ onUnmounted(() => { stopLocale?.(); stopExperience?.(); clearInterval(minuteTime
 </template>
 
 <style scoped>
-.garage-mission-board { box-sizing:border-box; min-width:0; margin:16px 0; padding:12px; border:1px solid #405c85;
-  border-radius:14px; color:#e7f5ff; background:linear-gradient(140deg,#142742,#0a1525); }
+.garage-mission-board { box-sizing:border-box; min-width:0; margin:16px 0; padding:12px; border:1px solid var(--garage-surface-edge);
+  border-radius:14px 6px 14px 6px; color:#e7f5ff; background:var(--garage-surface-panel); box-shadow:var(--garage-surface-glow); }
 .garage-mission-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
-.garage-mission-heading h3 { margin:0; font-size:16px; }
-.garage-mission-coming { padding:4px 9px; border-radius:30px; font-size:11px; background:#373057; color:#f0d1ff; }
+.garage-mission-heading h3 { display:flex; align-items:center; gap:8px; margin:0; font-size:16px; }
+.garage-mission-heading h3::before { content:''; inline-size:4px; block-size:16px; flex:none; border-radius:1px;
+  background:var(--garage-action); transform:skewX(-18deg); box-shadow:0 0 6px #ff824880; }
+.garage-mission-coming { padding:4px 9px; border-radius:30px; font-size:11px; background:var(--garage-surface-card); color:var(--garage-hover-ink); border:1px solid var(--garage-surface-edge); }
 .garage-mission-notice { margin:8px 0 12px; font-size:12px; line-height:1.55; color:#b7cee7; }
-.garage-mission-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr)); gap:10px; }
+.garage-mission-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; container-type:inline-size; }
 .garage-mission-card { display:flex; gap:9px; align-items:center; min-width:0; padding:10px;
-  border:1px solid #385375; border-radius:12px; background:#12223a; }
+  border:1px solid var(--garage-surface-edge); border-radius:4px 12px 4px 12px; background:var(--garage-surface-card); }
 .garage-mission-card :deep(.artwork-img) { flex:0 0 96px; object-fit:contain; }
 .garage-mission-meta { flex:1; min-width:0; display:flex; flex-direction:column; gap:5px; }
 .garage-mission-meta h4 { margin:0; font-size:13px; overflow-wrap:anywhere; }
 .garage-mission-status, .garage-mission-meta small { color:#abbfd5; font-size:11px; }
- .garage-mission-progress { height:7px; border:1px dashed #60718b; border-radius:8px; background:#213047; }
+ .garage-mission-progress { height:7px; border:1px dashed #4f7184; border-radius:8px; background:#10222f; }
 .garage-trophy-heading { margin-top:16px; }
 .garage-trophy-heading h4 { margin:0; font-size:15px; }
 /* Four trophies as a 2x2 block; 3px side padding keeps the 96px art whole in the 214px tablet column. */
 .garage-trophy-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:8px; }
 .garage-trophy-card { min-width:0; margin:0; padding:7px 3px 8px; display:flex; flex-direction:column; align-items:center; gap:4px;
-  border:1px solid #536184; border-radius:12px; background:radial-gradient(circle at 50% 30%,#33476b,#121f37 74%); }
+  border:1px solid var(--garage-surface-edge); border-radius:4px 12px 4px 12px; background:radial-gradient(circle at 50% 30%,#24465a,#0c1a26 74%); }
 .garage-trophy-card :deep(.artwork-img) { object-fit:contain; max-width:100%; }
 .garage-trophy-card figcaption { display:grid; gap:1px; min-width:0; line-height:1.25; text-align:center; overflow-wrap:anywhere; }
 .garage-trophy-card strong { font-size:12px; }
 .garage-trophy-card small { font-size:11px; color:#afc5dc; }
-@media (max-width:420px) { .garage-mission-grid { grid-template-columns:1fr; } }
+/* Concept board: a roomy row puts the claim button or claimed mark at the row's end. */
+@container (min-width: 440px) {
+  .garage-mission-meta { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:12px; row-gap:5px; align-items:center; }
+  .garage-mission-meta > * { grid-column:1; }
+  .garage-mission-meta > :is(.garage-mission-claim, .wave3-demo-art) { grid-column:2; grid-row:1 / span 6; align-self:center; }
+}
 @media (prefers-reduced-motion:reduce) { .garage-mission-card, .garage-mission-card * { animation:none!important; transition:none!important; } }
 
-.garage-mission-card progress,.garage-period-card progress {display:block;width:100%;height:10px;accent-color:#6ce2f6}
-.garage-mission-claim {display:flex;flex-direction:column;align-items:center;gap:3px;min-height:44px;border:1px solid #7fe4ff;border-radius:8px;background:#155574;color:white;cursor:pointer;padding:8px}
-.garage-mission-claim:focus-visible{outline:3px solid white;outline-offset:2px}
+.garage-mission-card progress,.garage-period-card progress {display:block;width:100%;height:10px;accent-color:var(--garage-selection)}
+.garage-mission-claim {display:flex;flex-direction:column;align-items:center;gap:3px;min-height:44px;border:1px solid var(--garage-action-button-edge);border-radius:4px 10px 4px 10px;background:var(--garage-action-button-face);color:var(--garage-action-button-ink);box-shadow:var(--garage-action-button-glow);font-weight:800;cursor:pointer;padding:8px}
+.garage-mission-claim:disabled{border-color:#4a6273;background:#13212d;color:#bdcadd;box-shadow:none;cursor:not-allowed}
+.garage-mission-claim:focus-visible{outline:3px solid #ffd0b4;outline-offset:2px}
 .garage-mission-feedback {font-size:12px;min-height:1em;color:#a6f5d8;font-weight:750;font-variant-numeric:tabular-nums}
 .garage-period-heading {margin-top:16px}
 .garage-period-reset { display:flex; flex-wrap:wrap; gap:2px 12px; margin:4px 0 8px; }
@@ -245,7 +261,7 @@ onUnmounted(() => { stopLocale?.(); stopExperience?.(); clearInterval(minuteTime
    Each part takes its columns from its own class and its row from document order: never place a part by
    sibling position or a fixed row, or a line added later lands on another (the reward sat on the title). */
 .garage-period-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:7px}
-.garage-period-card{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;align-content:start;gap:4px 8px;min-width:0;border:1px solid #385375;border-radius:10px;background:#14253d;padding:7px 9px}
+.garage-period-card{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;align-content:start;gap:4px 8px;min-width:0;border:1px solid var(--garage-surface-edge);border-radius:4px 10px 4px 10px;background:var(--garage-surface-card);padding:7px 9px}
 /* Three tracks so the long status only narrows the bar, and the short count only narrows the title. */
 .period-title{grid-column:1/3;font-size:12px;line-height:1.3;overflow-wrap:anywhere}
 .period-count,.period-status,.period-reward{color:#abbfd5;font-size:11px;font-variant-numeric:tabular-nums}
@@ -255,6 +271,8 @@ onUnmounted(() => { stopLocale?.(); stopExperience?.(); clearInterval(minuteTime
 .period-status{grid-column:2/4}
 .period-reward,.period-claim{grid-column:1/-1;min-width:0}
 .period-reward{display:flex;flex-wrap:wrap;gap:2px 8px}
+.mission-reward { display: flex; flex-wrap: wrap; gap: 2px 8px; color: #abbfd5; font-size: 11px; font-variant-numeric: tabular-nums; }
+.mission-reward .period-chip :deep(.collectible-icon) { inline-size: 16px; block-size: 16px; flex-basis: 16px; }
 .period-chip{display:inline-flex;align-items:center;gap:3px}
 /* Chips and the claimed check keep the 16 px art size so period cards stay compact. */
 .period-chip :deep(.collectible-icon),.period-status :deep(.collectible-icon){inline-size:16px;block-size:16px;flex-basis:16px}
@@ -263,7 +281,7 @@ onUnmounted(() => { stopLocale?.(); stopExperience?.(); clearInterval(minuteTime
 /* The 72px claim art would fill a 150px card; same downsizing as the wallet strip. */
 .period-claim :deep(.wave3-demo-art){width:32px;min-width:32px;height:32px;padding:0}
 .period-claim :deep(.artwork-img){width:32px!important;height:32px!important}
-.garage-period-card[data-mission-state="claimable"]{border-color:#7fe4ff;background:#16324c}
+.garage-period-card[data-mission-state="claimable"]{border-color:var(--garage-action);box-shadow:0 0 10px #ff824840}
 .garage-period-card[data-mission-state="claimable"] .period-status{color:#ffd76a}
 .garage-period-card[data-mission-state="claimed"] .period-status{color:#a6f5d8}
 
@@ -317,3 +335,4 @@ onUnmounted(() => { stopLocale?.(); stopExperience?.(); clearInterval(minuteTime
 :global(body[data-vfx-enabled="false"] .garage-mission-board .garage-trophy-card .artwork-img){animation:none!important}
 
 </style>
+<style src="./garage-design-tokens.css"></style>

@@ -700,3 +700,225 @@ test('a can never emits road debris at cruising or sprint speed, even alongside 
     }
   } finally { delete globalThis.devicePixelRatio; }
 });
+
+test('verified finite tracks shrink the collected model below a sixth of its usual size through the chase sightline',()=>{
+  globalThis.devicePixelRatio=1;
+  try{
+    const sample=(track,endless=false)=>{
+      const scene=new THREE.Scene(), pose=new THREE.Object3D();
+      scene.add(pose);
+      const effects=createEffects(scene,()=>0), race=createRace(track);
+      race.phase='racing';race.endless=endless;race.rings=[];race.player.distance=20;
+      race.pickups=[{tier:'can',distance:16,x:0,altitude:0}];
+      const tick=dt=>effects.update(race,dt,0,false,false,[pose]);
+      tick(.01);
+      Object.assign(race.pickups[0],{taken:true,downUntil:3});
+      tick(.083);
+      const [model]=drawnMarkers(scene.getObjectByName('Nitro pickups'));
+      effects.dispose();
+      return model;
+    };
+    const coast=sample('coast'), canyon=sample('canyon'), aurora=sample('aurora'), endless=sample('canyon',true);
+    assert.ok(canyon.scale.x>0&&canyon.scale.x<=coast.scale.x / 6);
+    assert.deepEqual(canyon.position.toArray(),coast.position.toArray(),'absorbing path unchanged');
+    assert.equal(aurora.scale.x,canyon.scale.x,'Aurora uses the same sightline protection');
+    assert.equal(sample('alpine').scale.x,canyon.scale.x,'Alpine uses the same sightline protection');
+    const cosmic=sample('cosmic');
+    assert.ok(cosmic.scale.x>0&&cosmic.scale.x<canyon.scale.x,'Cosmic uses the stricter close-absorption cap');
+    assert.deepEqual(cosmic.position.toArray(),coast.position.toArray(),'the stricter cap does not move the absorption path');
+    assert.equal(sample('cosmic',true).scale.x,coast.scale.x,'Cosmic Endless retains the standard absorption');
+    const taipei=sample('taipei');
+    assert.ok(taipei.scale.x>0&&taipei.scale.x<=coast.scale.x/6,'Taipei keeps its collected can below the chase sightline');
+    assert.deepEqual(taipei.position.toArray(),coast.position.toArray(),'Taipei keeps the same absorption trajectory');
+    assert.equal(sample('taipei',true).scale.x,coast.scale.x,'Taipei Endless retains the standard absorption');
+    assert.equal(sample('coastal').scale.x,canyon.scale.x,'Coastal Horizon uses the same sightline protection without changing Coast');
+    for(const id of ['monsoon-ruins','frostbite-canyon','dune-tempest','skyfall-archipelago','volcanic-crown','stormline-megacity'])assert.equal(sample(id).scale.x,canyon.scale.x,id+' keeps pickups below the rear chase sightline');
+    assert.equal(endless.scale.x,coast.scale.x,'legacy Canyon Endless behavior unchanged');
+  }finally{delete globalThis.devicePixelRatio;}
+});
+
+test('Monsoon tank scales down only in the last metres of the same flight lane and immediately after the take',()=>{
+  globalThis.devicePixelRatio=1;
+  try{
+    const sample=(track,distance,x=0,altitude=6,cleared=false,endless=false)=>{
+      const scene=new THREE.Scene(), pose=new THREE.Object3D(), race=createRace(track), effects=createEffects(scene,()=>0);
+      scene.add(pose); race.phase='racing';race.endless=endless;race.rings=[];
+      Object.assign(race.player,{distance:20,x:0,altitude:6});
+      race.pickups=[{tier:'tank',distance,x,altitude}];
+      const tick=()=>effects.update(race,.016,0,false,false,[pose]);
+      tick();
+      if(cleared){Object.assign(race.pickups[0],{taken:true,downUntil:3});tick();}
+      const [m]=drawnMarkers(scene.getObjectByName('Nitro pickups'));
+      effects.dispose();
+      return m;
+    };
+    const near=sample('monsoon-ruins',20.3), normal=sample('canyon',20.3);
+    assert.ok(near.scale.x<normal.scale.x*.25);
+    assert.deepEqual(near.position.toArray(),normal.position.toArray());
+    assert.equal(sample('monsoon-ruins',28).scale.x,sample('canyon',28).scale.x);
+    assert.equal(sample('monsoon-ruins',20.3,5).scale.x,sample('canyon',20.3,5).scale.x);
+    assert.equal(sample('monsoon-ruins',20.3,0,0).scale.x,sample('canyon',20.3,0,0).scale.x);
+    assert.equal(sample('monsoon-ruins',20.3,0,6,false,true).scale.x,normal.scale.x);
+    const taken=sample('monsoon-ruins',18,0,6,true), takenNormal=sample('canyon',18,0,6,true);
+    assert.ok(taken.scale.x<takenNormal.scale.x*.23);
+    assert.deepEqual(taken.position.toArray(),takenNormal.position.toArray());
+  }finally{delete globalThis.devicePixelRatio;}
+});
+
+
+test('finite Coastal and Volcanic flights shrink collected tanks without touching approach cues',()=>{
+  globalThis.devicePixelRatio=1;
+  try {
+    const sample=(track,inShortcut=true,endless=false,taken=true,shift=0)=>{
+      const scene=new THREE.Scene(),pose=new THREE.Object3D(),race=createRace(track);
+      scene.add(pose);
+      const effects=createEffects(scene,()=>0);
+      race.phase='racing';race.endless=endless;race.rings=[];
+      Object.assign(race.player,{distance:taken?4503.813333333:4498,x:7.4993,altitude:6.0183,inShortcut});
+      const item={tier:'tank',distance:4500,x:7.5+shift,altitude:6};
+      race.pickups=[item];
+      const tick=dt=>effects.update(race,dt,0,false,false,[pose],{quality:'medium'});
+      tick(.016);
+      if(taken){Object.assign(item,{taken:true,downUntil:55.65});tick(5/60);}
+      const [model]=drawnMarkers(scene.getObjectByName('Nitro pickups'));
+      effects.dispose();return model;
+    };
+    const air=sample('coastal'),ground=sample('coastal',false);
+    assert.ok(air.scale.x>0&&air.scale.x<=ground.scale.x*.41,'collected tank clears the camera during finite Coastal flight');
+    assert.deepEqual(air.position.toArray(),ground.position.toArray(),'the absorption path is identical');
+    assert.equal(sample('coastal',true,false,false).scale.x,sample('coastal',false,false,false).scale.x);
+    assert.equal(sample('coastal',true,true).scale.x,sample('coastal',false,true).scale.x);
+    assert.equal(sample('coastal',true,false,true,4).scale.x,sample('coastal',false,false,true,4).scale.x);
+    const lava='volcanic-crown', lavaAir=sample(lava), lavaGround=sample(lava,false);
+    assert.ok(lavaAir.scale.x>0&&lavaAir.scale.x<=lavaGround.scale.x*.41,
+      'collected airborne Volcanic tank clears the chase camera');
+    assert.deepEqual(lavaAir.position.toArray(),lavaGround.position.toArray());
+    assert.equal(sample(lava,true,false,false).scale.x,sample(lava,false,false,false).scale.x);
+    assert.equal(sample(lava,true,true).scale.x,sample(lava,false,true).scale.x);
+    assert.equal(sample(lava,true,false,true,4).scale.x,sample(lava,false,false,true,4).scale.x);
+    assert.equal(sample('coast',true).scale.x,sample('coast',false).scale.x);
+  }finally{delete globalThis.devicePixelRatio;}
+});
+
+
+test('verified airborne shortcuts omit only the displaced pickup contact pulse',()=>{
+  globalThis.devicePixelRatio=1;
+  try {
+    const sample=({track='coastal',altitude=6,inShortcut=true,endless=false,tier='tank'}={})=>{
+      const scene=new THREE.Scene(),pose=new THREE.Object3D(),race=createRace(track);
+      const effects=createEffects(scene,()=>0);
+      scene.add(pose);
+      race.phase='racing';race.endless=endless;race.rings=[];
+      Object.assign(race.player,{distance:4503.81,x:7.5,altitude:altitude+.0183,inShortcut});
+      const item={tier,distance:4500,x:7.5,altitude};race.pickups=[item];
+      const tick=dt=>effects.update(race,dt,0,false,false,[pose],{quality:'medium'});
+      tick(.016);Object.assign(item,{taken:true,downUntil:55.65});tick(5/60);
+      const active=scene.getObjectByName('Pickup collect VFX').children.find(o=>o.visible&&o.userData.tier===tier);
+      assert.ok(active);
+      const seen=name=>active.getObjectByName(name)?.visible??false;
+      const evidence={pulse:seen('Pickup contact pulse'),ring:seen('energy shockwave 0'),groundGlow:seen('Pickup tank ground glow'),shards:seen('energy shards')};
+      effects.dispose();
+      return evidence;
+    };
+    const flight=sample(),ground=sample({inShortcut:false});
+    assert.equal(flight.pulse,false,'no floating ground contact decal at the collected airborne marker');
+    assert.equal(ground.pulse,true);
+    assert.equal(flight.ring,true);
+    assert.equal(flight.groundGlow,true);
+    assert.equal(flight.shards,true);
+    assert.equal(sample({track:'coast'}).pulse,true);
+    assert.equal(sample({endless:true}).pulse,true);
+    assert.equal(sample({altitude:0}).pulse,true);
+    assert.equal(sample({tier:'cell'}).pulse,true);
+    for (const tier of ['tank','cell']) {
+      const track='stormline-megacity';
+      const storm=sample({track,tier});
+      assert.equal(storm.pulse,false,`no floating road contact decal for a Stormline ${tier}`);
+      assert.equal(storm.ring,true);
+      assert.equal(storm.shards,true);
+      assert.equal(sample({track,tier,inShortcut:false}).pulse,true);
+      assert.equal(sample({track,tier,altitude:0}).pulse,true);
+      assert.equal(sample({track,tier,endless:true}).pulse,true);
+    }
+    const snow='frostbite-canyon';
+    for (const tier of ['cell','tank','overcharge']) {
+      const airborne=sample({track:snow,tier});
+      assert.equal(airborne.pulse,false,`no floating road mark on a Frostbite ${tier}`);
+      assert.equal(airborne.ring,true);
+      assert.equal(airborne.shards,true);
+      assert.equal(sample({track:snow,tier,altitude:0}).pulse,true);
+      assert.equal(sample({track:snow,tier,inShortcut:false}).pulse,true);
+      assert.equal(sample({track:snow,tier,endless:true}).pulse,true);
+    }
+    assert.deepEqual(sample({track:snow,tier:'can'}),sample({track:snow,tier:'can',inShortcut:false}));
+    for (const tier of ['cell','tank','overcharge']) {
+      const track='volcanic-crown', lava=sample({track,tier});
+      assert.equal(lava.pulse,false,`no floating road mark on a Volcanic ${tier}`);
+      assert.equal(lava.ring,true);
+      assert.equal(lava.shards,true);
+      assert.equal(sample({track,tier,altitude:0}).pulse,true);
+      assert.equal(sample({track,tier,inShortcut:false}).pulse,true);
+      assert.equal(sample({track,tier,endless:true}).pulse,true);
+    }
+    assert.equal(sample({track:'stormline-megacity',tier:'overcharge'}).pulse,true);
+    for (const tier of ['cell','tank','overcharge']) {
+      const track='monsoon-ruins', rain=sample({track,tier});
+      assert.equal(rain.pulse,false,`no floating road mark on a Monsoon ${tier}`);
+      assert.equal(rain.ring,true);
+      assert.equal(rain.shards,true);
+      assert.equal(sample({track,tier,altitude:0}).pulse,true);
+      assert.equal(sample({track,tier,inShortcut:false}).pulse,true);
+      assert.equal(sample({track,tier,endless:true}).pulse,true);
+    }
+    for(const tier of ['cell','tank','overcharge']){
+      const track='cosmic', orbital=sample({track,tier});
+      assert.equal(orbital.pulse,false,`no floating road mark on a Cosmic ${tier}`);
+      assert.equal(orbital.ring,true);
+      assert.equal(orbital.shards,true);
+      assert.equal(sample({track,tier,altitude:0}).pulse,true);
+      assert.equal(sample({track,tier,inShortcut:false}).pulse,true);
+      assert.equal(sample({track,tier,endless:true}).pulse,true);
+    }
+    assert.equal(sample({track:'skyfall-archipelago'}).pulse,true);
+  }finally{delete globalThis.devicePixelRatio;}
+});
+
+test('Aurora finishing tanks keep gold hoops, ground flash and particles without overpainting the chase car',()=>{
+  globalThis.devicePixelRatio=1;
+  const sample=({track='aurora',distance=9695,endless=false,altitude=0,reduced=false,tier='tank',markerDistance=distance,markerAltitude=altitude}={})=>{
+    const scene=new THREE.Scene(),pose=new THREE.Object3D(),race=createRace(track),effects=createEffects(scene,()=>0);
+    scene.add(pose);race.phase='racing';race.endless=endless;race.rings=[];
+    Object.assign(race.player,{distance:distance+3,x:0,altitude,inShortcut:altitude>0});
+    const marker={distance:markerDistance,x:0,altitude:markerAltitude,tier};race.pickups=[marker];
+    const render=dt=>effects.update(race,dt,0,false,reduced,[pose],{quality:'medium'});
+    render(.016);Object.assign(marker,{taken:true,downUntil:99});render(.18);
+    const active=scene.getObjectByName('Pickup collect VFX').children.find(n=>n.visible&&n.userData.tier===tier);
+    assert.ok(active);
+    const r=active.getObjectByName('energy shockwave 0');
+    const glow=active.getObjectByName('Pickup tank ground glow');
+    const flash=active.getObjectByName('energy flash');
+    const shards=active.getObjectByName('energy shards');
+    const v={ring:r.visible,power:r.material.uniforms?.power?.value??r.material.opacity,groundGlow:glow?.material.opacity,
+      flash:flash.material.opacity,shards:shards.count};
+    effects.dispose();return v;
+  };
+  try{
+    const ground=sample({distance:9250}),fade=sample();
+    assert.ok(fade.ring&&fade.power>0&&fade.power<=ground.power*.20,'use a restrained gold ring on the last Aurora straight');
+    assert.equal(fade.groundGlow,ground.groundGlow);
+    assert.equal(fade.flash,ground.flash);
+    assert.equal(fade.shards,ground.shards);
+    assert.equal(sample({track:'canyon'}).power,ground.power);
+    assert.equal(sample({distance:9466}).power,ground.power);
+    assert.equal(sample({distance:9469}).power,fade.power);
+    assert.equal(sample({distance:9951}).power,ground.power);
+    assert.equal(sample({endless:true}).power,ground.power);
+    assert.equal(sample({altitude:6}).power,ground.power);
+    assert.equal(sample({markerDistance:9450,markerAltitude:6}).power,fade.power,
+      'the followed tank hoop uses the current grounded race camera, not where the player took it');
+    assert.equal(sample({altitude:6,markerAltitude:0}).power,ground.power);
+
+    assert.deepEqual(sample({reduced:true}),sample({distance:9250,reduced:true}));
+    assert.deepEqual(sample({tier:'cell'}),sample({distance:9250,tier:'cell'}));
+  }finally{delete globalThis.devicePixelRatio;}
+});

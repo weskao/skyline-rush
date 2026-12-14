@@ -2,6 +2,7 @@
 // (wheels, active wing, lift fans, paint, rear LED). GLB pivots sit at the procedural pivots, so each bound node
 // copies its partner's local TRS. Per frame: copies only, no allocation.
 import type { Color, Material, Mesh, Object3D, ShaderMaterial, Vector4 } from 'three';
+import { setMatte } from './appearance.ts';
 
 interface Tinted extends Material { color?: Color; emissive?: Color; emissiveIntensity?: number; metalness?: number; roughness?: number }
 interface CarParts {
@@ -46,7 +47,7 @@ function boundPairs(car: Object3D, instance: Object3D): [Object3D, Object3D][] {
   return pairs;
 }
 
-/** Gives `instance` its own paint/light materials (named `<x>_paint` / `<x>_light`) and binds them and its nodes to `car`. */
+/** Gives `instance` its own paint/light/shut-line materials (named `<x>_paint` / `<x>_light` / `<x>_shutline`) and binds them and its nodes to `car`. */
 export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = false): GarageRig {
   const parts = car.userData as CarParts;
   const pairs = boundPairs(car, instance);
@@ -55,7 +56,7 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
   const fades = finish?.transparent === true;
   const owned = new Map<Material, Tinted>(); // per instance; all of them when fading or adjusting the whole finish
   const own = (material: Material): Material => {
-    if (!(fades || ownFinish || /_(paint|light)$/.test(material.name))) return material;
+    if (!(fades || ownFinish || /_(paint|light|shutline)$/.test(material.name))) return material;
     let copy = owned.get(material);
     if (!copy) {
       copy = material.clone() as Tinted;
@@ -107,6 +108,7 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
         paint.color?.copy(body.color);
         paint.metalness = body.metalness;
         paint.roughness = body.roughness;
+        setMatte(paint, body.userData.matte === true);
       }
       if (led?.emissive) for (const light of lights) { light.emissive?.copy(led.emissive); light.emissiveIntensity = led.emissiveIntensity; }
       if (faded.length && finish!.opacity / solid !== fade) {

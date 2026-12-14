@@ -74,7 +74,9 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto(url);
     const category = page.getByRole('navigation', { name: 'Filter cosmetic categories' });
-    await expect(category.getByRole('button')).toHaveCount(6);
+    await expect(category.getByRole('button')).toHaveText([
+      'All', 'Thrusters', 'Airflow', 'NITRO trails', 'Launch flares', 'Drift trails', 'Wheel rims',
+    ]);
     await expect.poll(() => category.evaluate(nav => {
       const bounds = nav.getBoundingClientRect();
       return [...nav.querySelectorAll('button')].every(button => {
@@ -82,6 +84,61 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
         return rect.x >= bounds.x && rect.right <= bounds.right + 1 && rect.height >= 44;
       });
     })).toBe(true);
+    const rims = category.getByRole('button', { name: 'Wheel rims' });
+    await rims.click();
+    await expect(rims).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-rim-panel="store"] [data-rim-style="factory"]')).toBeVisible();
+  });
+
+  test('wheel display bays keep real controls readable with pointer, keyboard and narrow touch layouts', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(url);
+    await page.getByRole('button', { name: 'Wheel rims', exact: true }).click();
+    const shop = page.locator('[data-rim-panel="store"]');
+    const cards = shop.locator('[data-rim-style]');
+    const factory = cards.first();
+    const crescent = cards.nth(1);
+    await expect(shop.locator('.rim-pit-label')).toHaveText('Wheel collection');
+    await expect(cards).toHaveCount(6);
+    await expect(crescent.locator('.rim-card-art img')).toHaveJSProperty('naturalWidth', 216);
+    await expect(crescent.locator('.rim-card-art img')).toHaveAttribute('loading', 'eager');
+    await expect(crescent).toHaveAccessibleName(/Crescent Arc.*160/);
+    await expect(factory).toHaveAttribute('aria-pressed', 'true');
+    await expect(factory.locator('.rim-card-state')).toHaveText('Applied');
+    await crescent.focus();
+    await page.keyboard.press('Space');
+    await expect(crescent).toHaveAttribute('aria-pressed', 'true');
+    await expect(factory).toHaveAttribute('aria-pressed', 'false');
+    await expect(crescent.locator('.rim-card-art')).toHaveCSS('position', 'relative');
+    await expect(shop.locator('[data-rim-finish] strong')).toHaveText('Blue titanium');
+    for (const [width, height] of [[1440,900],[820,1180],[390,844],[320,568],[667,320]]) {
+      await page.setViewportSize({width,height});
+      await expect.poll(() => shop.evaluate(el => {
+        const bounds = el.getBoundingClientRect();
+        return [...el.querySelectorAll('[data-rim-style]')].every(card => {
+          const box = card.getBoundingClientRect();
+          return box.width >= 44 && box.height >= 44 && box.left >= bounds.left && box.right <= bounds.right + 1 &&
+            card.scrollWidth <= card.clientWidth + 1;
+        });
+      })).toBe(true);
+      await expect(crescent).toHaveAttribute('aria-pressed', 'true');
+    }
+    await page.emulateMedia({forcedColors:'active', reducedMotion:'reduce'});
+    await expect(crescent).toHaveCSS('outline-style', 'solid');
+    await expect(crescent).toHaveCSS('transition-duration', '0s');
+    await page.evaluate(() => window.__wave3DemoFixture.fundRimTest(500));
+    const buy = shop.getByRole('button', { name: /Buy rim.*160/ });
+    await buy.click();
+    const confirm = shop.getByRole('button', { name: 'Confirm purchase', exact: true });
+    await expect(confirm).toBeFocused();
+    await confirm.click();
+    await expect(crescent.locator('.rim-card-state')).toHaveText('Purchased');
+    await shop.getByRole('button', { name: 'Apply to this car', exact: true }).click();
+    await expect(crescent.locator('.rim-card-state')).toHaveText('Applied');
+    const saved = await page.evaluate(() => window.__wave3DemoFixture.snapshot());
+    expect(saved.demoEconomy.coins).toBe(340);
+    expect(saved.equippedWheelRims).toEqual({roadster:'rim-arc-3'});
+
   });
 
   test('wide preview aligns the primary action above the paired secondary actions', async ({ page }) => {
@@ -180,6 +237,20 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     await collection.locator('[data-demo-id="nitro-trail-cyan"]').click();
     await collection.getByRole('button', { name: 'Equip demo preview' }).click();
     await expect(collection.locator('[data-demo-id="nitro-trail-cyan"]')).toContainText('Demo equipped');
+  });
+
+  test('a locked collection item links back to its own Trial Shop card and category', async ({ page }) => {
+    await page.goto(url);
+    const store = page.locator('[data-wave3-demo-store]');
+    await store.getByRole('button', { name: 'Demo Collection' }).click();
+    const collection = page.locator('[data-wave3-demo-collection]');
+    await collection.locator('[data-demo-id="nitro-trail-cyan"]').click();
+    await expect(collection.locator('.collection-detail [data-garage-state="locked"]')).toHaveText('Locked');
+    await collection.getByRole('button', { name: 'View in Trial Shop' }).click();
+    await expect(store.locator('[data-shop-category="nitro-trail"]')).toHaveAttribute('aria-pressed', 'true');
+    const card = store.locator('[data-demo-offer="nitro-trail-cyan"]');
+    await expect(card.locator('.demo-item-preview')).toHaveAttribute('aria-pressed', 'true');
+    await expect(card.locator('.demo-item-preview')).toBeFocused();
   });
 
   test('redemption audio distinguishes review, cancel, failure, and actual unlock', async ({ page }) => {
@@ -370,7 +441,7 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     await store.getByRole('button', { name: 'Inspect preview' }).click();
     await expect(store.locator('[data-drift-preview="drift-trail-flame"]')).toBeVisible();
     await store.getByRole('button', { name: 'Demo Collection' }).click();
-    const collectionArt = page.locator('[data-wave3-demo-collection] [data-demo-id="thruster-ion"] img');
+    const collectionArt = page.locator('[data-wave3-demo-collection] [data-demo-id="thruster-ion"] img.artwork-img');
     await expect(collectionArt).toHaveAttribute('data-animated-src', /garage-animated\/thruster-ion@3x\.gif$/);
     await expect(collectionArt).toHaveAttribute('data-animation-active', 'false');
   });
@@ -391,6 +462,21 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     await expect(store).toContainText('試玩商城');
     await expect(store.locator('[data-demo-id="thruster-ion"]')).toContainText('未解鎖');
     expect(await page.evaluate(() => window.__wave3DemoFixture.snapshot().demoInventory)).toEqual([]);
+  });
+
+  test('a timed trial in the collection shows when it ends and drops back to locked after expiry', async ({ page }) => {
+    await page.goto(url);
+    await page.evaluate(() => window.__wave3DemoFixture.enableTrial());
+    await page.locator('[data-wave3-demo-store]').getByRole('button', { name: 'Demo Collection' }).click();
+    const collection = page.locator('[data-wave3-demo-collection]');
+    await collection.locator('[data-demo-id="airflow-vortex"]').click();
+    const ends = collection.locator('.collection-trial-ends time');
+    await expect(ends).toHaveText(/^Trial ends /);
+    const datetime = await ends.getAttribute('datetime');
+    expect(Math.abs(Date.parse(datetime) - Date.now() - 60_000)).toBeLessThan(10_000);
+    await page.evaluate(() => window.__wave3DemoFixture.expireTrial());
+    await expect(collection.locator('.collection-detail [data-garage-state="locked"]')).toBeVisible();
+    await expect(ends).toHaveCount(0);
   });
 
   test('prices in cards, detail and confirmation share Home currency icons', async ({ page }) => {

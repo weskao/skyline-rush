@@ -12,7 +12,7 @@ test('phone Studio entry text and shine stay inside the button in both locales',
     const entry = page.locator('#garage-studio-open');
     await expect(entry).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    for (const time of [0, 1200, 2400, 3200]) {
+    for (const time of [0, 240, 440, 600, 1200]) {
       const size = await entry.evaluate((el, time) => {
         for (const animation of el.getAnimations({ subtree: true })) { animation.pause(); animation.currentTime = time; }
         return { width: el.clientWidth, content: el.scrollWidth };
@@ -111,7 +111,7 @@ test('Studio drag preserves the selected orbit mode when released', async ({ pag
   }
 });
 
-for (const size of [{ width: 320, height: 740 }, { width: 667, height: 375 }]) {
+for (const size of [{ width: 320, height: 740 }, { width: 667, height: 375 }, { width: 568, height: 320 }]) {
   test(`Studio exposes the primary camera controls without scrolling at ${size.width}×${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.addInitScript(locale => {
@@ -121,12 +121,16 @@ for (const size of [{ width: 320, height: 740 }, { width: 667, height: 375 }]) {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await openGarage(page);
     await page.locator('#garage-studio-open').click();
-    for (const control of ['garage-auto-rotate', 'garage-zoom-in', 'garage-zoom-out', 'garage-reset']) {
+    for (const control of ['garage-auto-rotate', 'garage-zoom-in', 'garage-zoom-out', 'garage-reset', 'garage-angle-prev', 'garage-angle-next', 'garage-pose-action', 'garage-wing']) {
       const button = page.locator('#' + control);
       await expect(button).toBeInViewport({ ratio: .99 });
       const box = await button.boundingBox();
       expect(box.width).toBeGreaterThanOrEqual(44);
       expect(box.height).toBeGreaterThanOrEqual(44);
+      await expect.poll(() => button.evaluate(element => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      }), { message: control + ' is not covered by the toolbar or tab dock' }).toBe(true);
     }
     await page.locator('[data-garage-mode="flight"]').click();
     await page.locator('#garage-wing').click();
@@ -272,13 +276,15 @@ test('camera remains in frame across all preset angles and zoom boundaries', asy
   }
 });
 
-test('Studio entry advertises itself with a sheen and glow, and stills under Reduced Motion', async ({ page }) => {
+test('Studio entry has one sheen and a steady accent, and stills under Reduced Motion', async ({ page }) => {
   await page.goto('/');
   await page.locator('#garage-button').click();
   const entry = page.locator('#garage-studio-open');
   await expect(entry).toBeVisible();
   const animations = () => entry.evaluate(node => [getComputedStyle(node).animationName, getComputedStyle(node, '::after').animationName]);
-  await expect.poll(animations).toEqual(['garage-entry-glow', 'garage-entry-sheen']);
+  await expect.poll(animations).toEqual(['none', 'garage-entry-sheen']);
+  expect(await entry.evaluate(node => getComputedStyle(node, '::after').animationIterationCount)).toBe('1');
+  expect(await entry.evaluate(node => getComputedStyle(node).boxShadow)).not.toBe('none');
   // The shared heading-button rule once repainted it flat #1b3044 over the accent gradient.
   expect(await entry.evaluate(node => getComputedStyle(node).backgroundImage)).toContain('linear-gradient'); // settled: static stylesheet
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -319,3 +325,23 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
     }
   });
 }
+
+
+test('reselecting or changing the Studio category keeps a manually chosen angle', async ({ page }) => {
+  await page.goto('/');
+  await openGarage(page);
+  await page.locator('#garage-studio-open').click();
+  await openGarageSection(page, 'paints');
+  const preview = page.locator('#garage-preview');
+  const angle = page.locator('#garage-angle-name');
+  await page.locator('#garage-rotate-left').click();
+  const yaw = await preview.getAttribute('data-camera-yaw');
+  const selected = page.locator('[data-garage-section="paints"]');
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  await selected.click();
+  await expect(preview).toHaveAttribute('data-camera-yaw', yaw);
+  await openGarageSection(page, 'effects');
+  await expect(page.locator('[data-garage-section="effects"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(angle).not.toHaveAttribute('data-angle');
+  await expect(preview).toHaveAttribute('data-camera-yaw', yaw);
+});

@@ -1,12 +1,20 @@
 <script setup lang="ts">
+import GarageHudTab from './GarageHudTab.vue';
 import CollectibleIcon from './CollectibleIcon.vue';
+import GarageStatePill from './GarageStatePill.vue';
 import { inject, computed, nextTick, ref, shallowRef, useId, watch } from 'vue';
 import GaragePlaytestEquip from '#garage-playtest-equip';
-import GarageArtworkImage from './GarageArtworkImage.vue';
+import GarageStoreConceptArtwork from './GarageStoreConceptArtwork.vue';
+import GarageWheelRims from './GarageWheelRims.vue';
 import GarageDriftPreview from './GarageDriftPreview.vue';
 import GarageSkinCardFace from './GarageSkinCardFace.vue';
-import Wave3DemoArt from './Wave3DemoArt.vue';
-import { currencyIcon, skinCategoryIcon } from './collectible-icons.ts';
+import GarageStoreWallet from './GarageStoreWallet.vue';
+import GarageStudioDetailHost from './GarageStudioDetailHost.vue';
+import GarageStoreQuickDetails from './GarageStoreQuickDetails.vue';
+import { useGarageShopDetail } from './garage-shop-detail.ts';
+import GarageSemanticIcon from './GarageSemanticIcon.vue';
+import { GARAGE_SHOP_CATEGORIES, shopCategoryIcon, shopCategoryLabel } from './garage-shop-categories.ts';
+import { GARAGE_ICONS } from './garage-icon-map.ts';
 import Wave3CurrencyAmount from './Wave3CurrencyAmount.vue';
 import Wave3DemoShortfall from './Wave3DemoShortfall.vue';
 import StoreActionButton from './StoreActionButton.vue';
@@ -15,12 +23,13 @@ import type { SkinId } from './garage-skin-catalog.ts';
 import { DEMO_QUOTE_LIFETIME_MS, sameDemoScope } from './wave3-experience-contract.ts';
 import type { DemoCurrency, DemoRedemptionQuote, ExperienceResult, ExperienceSnapshot, Wave3ExperiencePort, Wave3Status } from './wave3-experience-contract.ts';
 import {
-  WAVE3_DEMO_ITEMS, WAVE3_DEMO_STORE_ART, demoItemStatus, demoItemStatusText,
+  WAVE3_DEMO_ITEMS, demoItemStatus,
   demoRedemptionState,
 } from './wave3-demo-catalog.ts';
 import type { DemoTrialAccess, DemoRedeemState, Wave3DemoItem } from './wave3-demo-catalog.ts';
 import { demoBalance } from './wave3-demo-settlement.ts';
 import { demoCurrencyLabel, demoPersistenceLabel } from './wave3-currency-view.ts';
+import { demoShortfall, storeEntryFor } from './wave3-demo-store-view.ts';
 import { garageStudioView } from './garage-view-state.ts';
 
 import { presentAcquisition } from './acquisition-reveal.ts';
@@ -34,6 +43,7 @@ const props = withDefaults(defineProps<{
   skinRevision?: number;
   active?: boolean;
   embedded?: boolean;
+  initialItemId?: SkinId;
 }>(), { locale: 'en', active: true });
 const emit = defineEmits<{
   (event: 'preview', itemId: SkinId): void;
@@ -45,10 +55,12 @@ const snapshot = ref<ExperienceSnapshot>(props.port.getSnapshot());
 const categories = ['all', ...SKIN_CATEGORIES] as const;
 type StoreCategory = (typeof categories)[number];
 const filter = ref<StoreCategory>('all');
+const showRims = ref(false);
 const selectedId = ref<SkinId>(WAVE3_DEMO_ITEMS[0]!.id);
 const confirmationId = ref<SkinId | null>(null);
 const quote = shallowRef<DemoRedemptionQuote | null>(null);
 const store = ref<HTMLElement | null>(null);
+const { detailOpen, detailPanel, openDetail, closeDetail, holdDetailFocus } = useGarageShopDetail(() => !!props.embedded);
 const submitting = ref(false);
 const retry = ref(false);
 const confirmationButton = ref<InstanceType<typeof StoreActionButton> | null>(null);
@@ -87,8 +99,12 @@ watch(() => props.port, (port, _, onCleanup) => {
   onCleanup(stop);
 }, { immediate: true });
 watch(() => props.active, active => {
-  if (!active) previewingDrift.value = false;
+  if (!active) { previewingDrift.value = false; showRims.value = false; closeDetail(false); }
 });
+watch(() => props.initialItemId, id => {
+  const entry = storeEntryFor(id);
+  if (entry) { showRims.value = false; filter.value = entry.category; selectItem(entry.id); void nextTick(() => focusOffer(entry.id)); }
+}, { immediate: true });
 
 const items = computed(() => WAVE3_DEMO_ITEMS.filter(item => filter.value === 'all' || item.category === filter.value));
 const selected = computed(() => WAVE3_DEMO_ITEMS.find(item => item.id === selectedId.value));
@@ -96,10 +112,6 @@ const redeemStates = computed(() => new Map(WAVE3_DEMO_ITEMS.map(({ id }) => [id
 const redemptionState = (id: SkinId) => redeemStates.value.get(id) ?? 'invalid';
 const redeemState = computed(() => selected.value ? redemptionState(selected.value.id) : 'invalid');
 const hasActionReason = (state: DemoRedeemState) => state === 'unavailable' || state.startsWith('insufficient-demo-');
-const secondaryWallet = computed(() => (['coins', 'diamonds'] as const).map(currency => ({
-  currency, value: demoBalance(snapshot.value, currency), label: currencyLabel(currency),
-  art: currency === 'coins' ? 'wallet-coin' as const : 'wallet-diamond' as const,
-})));
 const selectedBalance = computed(() => selected.value?.currency ? demoBalance(snapshot.value, selected.value.currency) : null);
 const statusFor = (id: SkinId) => {
   void props.skinRevision; // Re-render when the integration owner's trial session changes.
@@ -107,31 +119,22 @@ const statusFor = (id: SkinId) => {
 };
 const driftPoster = computed(() => selected.value && previewingDrift.value
   ? skinArtwork(selected.value.id, import.meta.env.BASE_URL)?.src ?? '' : '');
-const storeArt = (id: string) =>
-  `${import.meta.env.BASE_URL}feature-assets/garage-store-readiness/raster/${id}@3x.webp`;
-const categoryLabel = (value: StoreCategory): string => ({
-  all: tr('All', '全部'), thruster: tr('Thrusters', '推進器'),
-  airflow: tr('Airflow', '氣流'), 'nitro-trail': tr('NITRO trails', '氮氣尾跡'),
-  'launch-flare': tr('Launch flares', '起跑閃焰'), 'drift-trail': tr('Drift trails', '甩尾痕跡'),
-})[value];
 
 function selectCategory(category: StoreCategory): void {
   filter.value = category;
   const first = items.value[0];
   if (first) selectItem(first.id);
 }
-function selectItem(id: SkinId): void {
+function selectItem(id: SkinId, event?: Event): void {
   if (selectedId.value !== id) {
     selectedId.value = id;
     previewingDrift.value = false;
     message.value = '';
   }
   cancelRedemption();
+  if (event) openDetail(event);
 }
-function shortfall(item: Wave3DemoItem): number {
-  return item.currency && item.demoPrice !== null
-    ? Math.max(0, item.demoPrice - demoBalance(snapshot.value, item.currency)) : 0;
-}
+const shortfall = (item: Wave3DemoItem) => demoShortfall(item, snapshot.value);
 function inspectPreview(item: Wave3DemoItem): void {
   emit('preview', item.id);
   previewingDrift.value = item.category === 'drift-trail';
@@ -173,6 +176,7 @@ function requestRedemption(item: Wave3DemoItem, event: MouseEvent): void {
     }
     return;
   }
+  openDetail(event);
   redemptionTrigger = event.currentTarget as HTMLElement | null;
   message.value = '';
   cue('redeem-review');
@@ -185,8 +189,10 @@ function cancelRedemption(): void {
   retry.value = false;
   redemptionTrigger = null;
 }
-function dismissRedemption(): void {
-  if (!confirmationId.value || submitting.value) return;
+function dismissRedemption(event?: Event): void {
+  if (event instanceof KeyboardEvent && (confirmationId.value || detailOpen.value)) { event.preventDefault(); event.stopPropagation(); }
+  if (submitting.value) return;
+  if (!confirmationId.value) { closeDetail(); return; }
   const trigger = redemptionTrigger;
   cancelRedemption();
   cue('redeem-cancelled');
@@ -257,7 +263,7 @@ async function confirmRedemption(): Promise<void> {
 
 <template>
   <section ref="store" class="wave3-demo-store" data-wave3-demo-store data-authority="local-demo"
-    :aria-label="tr('Demo Store', '試玩商城')" @keydown.esc.stop="dismissRedemption">
+    :aria-label="tr('Demo Store', '試玩商城')">
     <header class="demo-header">
       <div class="demo-title">
         <span class="demo-kicker">{{ tr('DEMO · NO PAYMENT', '試玩 · 無付款') }}</span>
@@ -266,26 +272,29 @@ async function confirmRedemption(): Promise<void> {
           '取得可重設的試玩獎勵，兌換暫時外觀。') }}</p>
       </div>
       <slot name="navigation" />
-      <div class="demo-wallet-grid" role="status" aria-live="polite">
-        <div class="demo-wallet demo-wallet-cell" data-demo-balance="points">
-          <Wave3DemoArt id="demo-points" :size="26" />
-          <span><strong>{{ snapshot.demoPoints.toLocaleString(locale) }}</strong> {{ currencyLabel('points') }}</span>
-        </div>
-        <div v-for="row in secondaryWallet" :key="row.currency" class="demo-wallet-cell" :data-demo-balance="row.currency">
-          <Wave3DemoArt :id="row.art" :size="26" />
-          <span><strong>{{ row.value.toLocaleString(locale) }}</strong> {{ row.label }}</span>
-        </div>
-      </div>
+      <GarageStoreWallet :snapshot="snapshot" :locale="locale" />
     </header>
 
-    <div class="demo-showroom">
+    <div class="demo-showroom" :data-rim-store="showRims || undefined">
       <nav class="demo-filters" :aria-label="tr('Filter cosmetic categories', '篩選外觀類別')">
-        <button v-for="category in categories" :key="category" type="button"
-          :aria-pressed="filter === category" :disabled="submitting" @click="selectCategory(category)">
-          <CollectibleIcon :name="skinCategoryIcon[category]" />{{ categoryLabel(category) }}
-        </button>
+        <template v-for="category in GARAGE_SHOP_CATEGORIES" :key="category.id">
+          <GarageHudTab v-if="category.kind === 'skins'" :data-shop-category="category.id" :data-demo-filter="category.id"
+            :aria-pressed="!showRims && filter === category.id" :disabled="submitting"
+            @click="showRims = false; selectCategory(category.id as StoreCategory)">
+            <GarageSemanticIcon :icon="shopCategoryIcon(category.id)" /><span>{{ shopCategoryLabel(category.id, locale) }}</span>
+          </GarageHudTab>
+          <GarageHudTab v-else data-rim-open-store :data-shop-category="category.id" :aria-pressed="showRims"
+            :disabled="submitting || !!confirmationId" @click="showRims = true">
+            <GarageSemanticIcon :icon="shopCategoryIcon(category.id)" /><span>{{ shopCategoryLabel(category.id, locale) }}</span>
+          </GarageHudTab>
+        </template>
       </nav>
-      <div class="demo-checkout">
+      <GarageWheelRims v-if="showRims" class="demo-checkout" :port="port" :locale="locale" :active="active" store />
+      <GarageStudioDetailHost v-else :active="detailOpen" @dismiss="dismissRedemption">
+      <div ref="detailPanel" class="demo-checkout" :role="detailOpen ? 'dialog' : undefined"
+        :tabindex="detailOpen ? -1 : undefined" :aria-modal="detailOpen || undefined" :aria-label="detailOpen ? tr('Cosmetic preview', '外觀預覽') : undefined" @keydown.esc="dismissRedemption" @keydown.tab="holdDetailFocus">
+        <button v-if="detailOpen" type="button" data-studio-close-detail :disabled="submitting"
+          @click="confirmationId ? dismissRedemption() : closeDetail()">{{ tr('Back to offers', '返回商品') }}</button>
         <span class="demo-sr-only" role="status">{{ submitting ? tr('Redeeming…', '兌換中…') : '' }}</span>
         <section v-if="selected" class="demo-detail" :aria-label="tr('Cosmetic preview', '外觀預覽')">
           <div v-if="!driftPoster" class="demo-detail-art" aria-hidden="true">
@@ -294,7 +303,7 @@ async function confirmRedemption(): Promise<void> {
           <div class="demo-detail-copy">
             <h4>{{ selected.name[locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</h4>
             <p>
-              {{ demoItemStatusText(statusFor(selected.id), locale) }}
+              <GarageStatePill :state="statusFor(selected.id)" :locale="locale" />
               <Wave3CurrencyAmount v-if="selected.currency && selected.demoPrice !== null && !snapshot.demoInventory.includes(selected.id)"
                 class="demo-price" :currency="selected.currency" :amount="selected.demoPrice" :locale="locale" />
             </p>
@@ -314,7 +323,7 @@ async function confirmRedemption(): Promise<void> {
               :aria-describedby="hasActionReason(redeemState) ? actionId + '-detail' : undefined"
               @click="requestRedemption(selected, $event)">{{ tr('Demo redeem', '兌換') }}</StoreActionButton>
             <button type="button" :disabled="submitting" @click="inspectPreview(selected)"><CollectibleIcon name="inspect" />{{ tr('Inspect preview', '檢視預覽') }}</button>
-            <button type="button" :disabled="submitting" @click="emit('open-collection')"><CollectibleIcon name="collection" />{{ tr('Demo Collection', '試玩收藏') }}</button>
+            <button type="button" :disabled="submitting" @click="emit('open-collection')"><GarageSemanticIcon :icon="GARAGE_ICONS['shop:open-collection']" />{{ tr('Demo Collection', '試玩收藏') }}</button>
           </div>
           <GarageDriftPreview v-if="active && driftPoster" :key="garageStudioView.car" :skin="selected.id"
             :locale="locale" :label="selected.name[locale === 'zh-TW' ? 'zh-TW' : 'en']" :poster="driftPoster" />
@@ -346,12 +355,13 @@ async function confirmRedemption(): Promise<void> {
         </p>
         <p v-if="!confirmationId" ref="statusMessage" class="demo-message" role="status" aria-live="polite">{{ message }}</p>
       </div>
-      <div class="demo-catalog">
+      </GarageStudioDetailHost>
+      <div v-if="!showRims" class="demo-catalog" :data-studio-category-label="shopCategoryLabel(filter, locale)">
         <div v-for="item in items" :key="item.id" class="demo-item" :data-demo-offer="item.id">
           <button type="button" class="demo-item-preview" :data-demo-id="item.id" :data-demo-status="statusFor(item.id)"
-            :aria-pressed="selectedId === item.id" :disabled="submitting" @click="selectItem(item.id)">
+            :aria-pressed="selectedId === item.id" :disabled="submitting" @click="selectItem(item.id, $event)">
             <GarageSkinCardFace :skin-id="item.id" :locale="locale" />
-            <span class="demo-state">{{ demoItemStatusText(statusFor(item.id), locale) }}</span>
+            <GarageStatePill class="demo-state" :state="statusFor(item.id)" :locale="locale" />
             <small v-if="item.currency && item.demoPrice !== null && !snapshot.demoInventory.includes(item.id)">
               <Wave3CurrencyAmount class="demo-price" :currency="item.currency" :amount="item.demoPrice" :locale="locale" />
             </small>
@@ -368,21 +378,15 @@ async function confirmRedemption(): Promise<void> {
           </template>
           <button v-else-if="snapshot.demoInventory.includes(item.id)" type="button"
             class="demo-item-collection" :disabled="submitting" @click="emit('open-collection', item.id)">
-            <CollectibleIcon name="collection" />{{ tr('View in collection', '前往收藏') }}
+            <GarageSemanticIcon :icon="GARAGE_ICONS['shop:open-collection']" />{{ tr('View in collection', '前往收藏') }}
           </button>
         </div>
       </div>
     </div>
 
+    <GarageStoreQuickDetails v-if="selected && !showRims" :item="selected" :locale="locale" @open="openDetail" />
     <p class="demo-disclaimer">{{ demoPersistenceLabel(snapshot.persistence, locale) }} · {{ tr('Resettable', '可重設') }}</p>
-    <div v-if="!embedded" class="demo-concept-art" :aria-label="tr('Existing Store source illustrations', '現有商店素材圖示')">
-      <div v-for="icon in WAVE3_DEMO_STORE_ART" :key="icon" class="demo-concept-icon"
-        :title="tr('Store concept art only', '僅供商店素材展示')">
-        <GarageArtworkImage :src="storeArt(icon)"
-          :size="72" :alt="tr('Store concept illustration', '商店概念圖示')"
-          :fallback-text="tr('Store art', '商店圖示')" />
-      </div>
-    </div>
+    <GarageStoreConceptArtwork v-if="!embedded" :locale="locale" />
   </section>
 </template>
 

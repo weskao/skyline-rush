@@ -8,6 +8,7 @@ import { SKIN_CATEGORIES } from '../src/garage-skin-catalog.ts';
 // shortcut: local copies of COMPACT_VIEWPORTS/measureCards from garage-vfx-catalog-browser.spec.js;
 // merge both into one shared helper once the parallel mission-card branch has landed.
 // Before: loadout 178, badge 156-165, trophy 160-162px; after 167-182, 126-146, 147px (a few px of CI font slack).
+test.use({ reducedMotion: 'reduce' }); // Layout evidence should not depend on the trophy animation frame.
 const LOADOUT_MAX = 186, BADGE_MAX = 150, TROPHY_MAX = 152;
 const COMPACT_VIEWPORTS = [[320, 568], [360, 740], [390, 844], [430, 932], [768, 1024], [844, 390], [1024, 768], [1440, 900]];
 const measureCards = cards => cards.evaluateAll(els => {
@@ -35,13 +36,23 @@ for (const locale of ['en', 'zh-TW']) for (const [width, height] of COMPACT_VIEW
     for (const key of Object.keys(sections)) {
       await openGarageSection(page, key === 'trophy' ? 'missions' : 'effects');
       const section = page.locator(sections[key]);
-      await section.evaluate(el => el.scrollIntoView({ block: 'center' }));
-      // Lazy art decodes once scrolled in; wait for it so the screenshot shows the real tiles.
-      await expect.poll(() => section.locator('img').evaluateAll(imgs => imgs.every(i => i.complete && i.naturalWidth > 0)),
-        { message: `${key} art decoded` }).toBe(true);
-      m[key] = await measureCards(section.locator(tiles[key]));
+      // A single section can be taller than the catalog's own scroller, so centering
+      // it cannot trigger the lazy images on every row. Visit each tile like a player.
+      const cards = section.locator(tiles[key]);
+      await expect(cards.first()).toBeVisible();
+      for (const card of await cards.all()) {
+        await card.evaluate(el => el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }));
+        const art = card.locator('img');
+        await expect.poll(() => art.evaluate(img => img.complete && img.naturalWidth > 0),
+          { message: `${key} tile art decoded` }).toBe(true);
+      }
+      await section.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+      await expect(section).toBeInViewport();
+      m[key] = await measureCards(cards);
       const shot = test.info().outputPath(`${key}-${width}x${height}-${locale}.png`);
-      await section.screenshot({ path: shot });
+      // Record what the player can see. A locator screenshot scrolls and waits for
+      // the full section again, even though the Garage clips it in its own scroller.
+      await page.screenshot({ path: shot });
       await test.info().attach(`${key}-${width}x${height}-${locale}.png`, { path: shot, contentType: 'image/png' });
     }
     const { loadout, badge, trophy } = m;

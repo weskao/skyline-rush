@@ -75,6 +75,10 @@ test('History shows awarded medals and today’s daily board; the daily run star
   await expect(page.locator('[data-medal="first-win"]')).toHaveClass(/is-awarded/);
   await expect(page.locator('[data-medal="clean-run"]')).toContainText('Not awarded');
   await expect(page.locator('#achievement-status')).toContainText('1 of 4 medals awarded');
+  const rail = page.locator('#history-panel-medals progress');
+  await expect(rail).toHaveAccessibleName('1 of 4 medals awarded.');
+  await expect(rail).toHaveJSProperty('max', 4);
+  await expect(rail).toHaveJSProperty('value', 1);
   await page.locator('#history-tab-daily').click();
   await expect(page.locator('#history-panel-daily')).toBeVisible();
   await expect(page.locator('#daily-status')).toContainText(/Today:.*Gold rings only/i);

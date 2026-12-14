@@ -108,3 +108,15 @@ test('returning to a single segment restores normal body layout selectors', () =
     delete globalThis.document;
   }
 });
+
+test('the close phone camera shifts the ready view without affecting the race projection', () => {
+  const camera = new PerspectiveCamera(50, 390 / 844, 0.1, 100);
+  const point = new Vector3(0, 0, -5);
+  updateFoldableProjection(camera, null, true, true);
+  const standardY = point.clone().project(camera).y;
+  updateFoldableProjection(camera, null, true, true, .145);
+  assert.ok(Math.abs((standardY - point.clone().project(camera).y) / 2 - .035) < 1e-9);
+  assert.equal(camera.aspect, 390 / 844);
+  updateFoldableProjection(camera, null, false, false, .145);
+  assert.equal(point.clone().project(camera).y, 0);
+});

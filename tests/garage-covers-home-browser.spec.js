@@ -19,14 +19,20 @@ const coveredPainters = page => page.evaluate(() => {
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) {
   test(`Garage and Preview Studio never render the covered home screen ${viewport.width}×${viewport.height}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.setViewportSize(viewport);
     await page.goto('/');
     await expect(page.locator('#start-button')).toBeVisible();
+    const startSweep = () => page.locator('#start-button').evaluate(button => getComputedStyle(button, '::after').animationName);
+    const initialSweep = await startSweep();
     await page.locator('#garage-button').click();
     await expect(page.locator('#garage-screen')).toHaveAttribute('data-page', 'home');
     // The START sheen starts after a 1.4 s delay; wait past it so a running animation is caught.
     await page.waitForTimeout(1600);
     expect(await coveredPainters(page)).toEqual({ animated: [], home: [] });
+    expect(await startSweep()).toBe('none');
+    await expect(page.locator('#garage-button')).toHaveCSS('animation-name', 'none');
+    await expect(page.locator('.garage-new-tag')).toHaveCSS('animation-name', 'none');
     await expect(page.locator('#garage-preview #world')).toBeVisible();
 
     await page.locator('#garage-studio-open').click();
@@ -41,6 +47,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
     await expect(page.locator('#garage-screen')).not.toHaveAttribute('open');
     await expect(page.locator('#start-button')).toBeVisible();
     await expect(page.locator('#garage-button')).toBeFocused();
+    expect(await startSweep()).toBe(initialSweep);
     await page.locator('#start-button').click();
     await expect(page.locator('body')).not.toHaveAttribute('data-phase', 'ready');
   });

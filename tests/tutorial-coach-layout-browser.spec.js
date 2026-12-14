@@ -1,6 +1,34 @@
 import { test, expect } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 import { toggleSettingsSection } from './helpers/settings-browser.js';
+import { expectStableSpeedCaption } from './helpers/speed-caption-layout.js';
+
+for (const [width, height] of [[320, 568], [743, 340], [1024, 768], [1440, 900]]) {
+  test(`BOOST keyboard cue fits at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(() => localStorage.setItem('skyline-rush-locale', 'zh-TW'));
+    await page.goto('/');
+    await toggleSettingsSection(page, 'driving');
+    await page.locator('#tutorial-open').click();
+    for (const step of ['left', 'right', 'brake', 'drift', 'fly', 'boost']) {
+      await page.locator('#tutorial-skip-step').click();
+      await expect(page.locator('#tutorial-coach')).toHaveAttribute('data-step', step);
+    }
+    // Both the approaching and timed BOOST cues say Shift, but Vue replaces the toast between them.
+    // Find and measure one live mounted cue in the same tick so a detached chip cannot report zero lines.
+    const fit = await page.waitForFunction(() => {
+      const cue = document.querySelector('#tutorial-cue[data-cue="tutorial.cue.boostGo"]');
+      const key = cue?.querySelector('kbd');
+      if (!key || key.textContent?.trim() !== 'Shift' || !key.clientWidth || !cue.clientWidth
+        || getComputedStyle(cue).visibility !== 'visible') return false;
+      const range = document.createRange();
+      range.selectNodeContents(key);
+      return { lines: range.getClientRects().length, keyFits: key.scrollWidth <= key.clientWidth,
+        cueFits: cue.scrollWidth <= cue.clientWidth };
+    }, null, { timeout: ciTimeout(20000) });
+    expect(await fit.jsonValue()).toEqual({ lines: 1, keyFits: true, cueFits: true });
+  });
+}
 
 // Layout contract: the same live lesson, controls and readable toast on every device class.
 const viewports = [
@@ -28,6 +56,7 @@ for (const { width, height, mobile } of viewports) {
       await page.locator('#tutorial-open').click();
       await expect(page.locator('#tutorial-coach')).toBeVisible();
       await expect(page.locator('#tutorial-cue')).toBeVisible({ timeout: ciTimeout(20000) });
+      await expectStableSpeedCaption(page);
       for (const id of ['#tutorial-title', '#tutorial-assist']) await expect(page.locator(id)).toBeVisible();
       // Phones fold the card to its title row while a toast is up (one prompt at a time); desktop keeps it whole.
       const folded = await page.locator('.tutorial-copy').evaluate(el => el.getBoundingClientRect().height <= 1);

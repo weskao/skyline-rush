@@ -100,3 +100,34 @@ test('coastline spray surges and skyline beacons blink through one shared glow e
   assert.notEqual(colour(.1),colour(1),'beacons blink while racing');
   assert.equal(colour(.1,true),colour(1,true),'reduced motion holds the beacons steady');
 });
+
+test('streaming the next Tokyo chunk reuses the neighbourhood already planned for the chunks before it', () => {
+  const scene=new THREE.Scene(),tour=createWorldTourScene(scene),track=RACE_TRACKS.tokyo,length=track.length;
+  tour.update('tokyo',2400,'high');
+  // Every street and detail plan reads the track length once, so the reads count the plans made.
+  let plans=0;
+  Object.defineProperty(track,'length',{configurable:true,enumerable:true,get(){plans++;return length;}});
+  try{for(const metres of [2520,2640,2760])tour.update('tokyo',metres,'high');}
+  finally{Object.defineProperty(track,'length',{configurable:true,enumerable:true,writable:true,value:length});}
+  assert.ok(plans<=PLAN_BUDGET,`three new chunks made ${plans} plan reads`);
+});
+const PLAN_BUDGET=3000; // 2,669 with one blocker per chunk set; 5,172 when each chunk built its own
+
+test('Cosmic reduced motion returns to the same starfield pose after a live toggle', () => {
+  const scene = new THREE.Scene(), tour = createWorldTourScene(scene);
+  const stars = scene.getObjectsByProperty('isPoints',true)[0];
+  const frame = (time, reduce) => tour.update('cosmic',1213,'high',RACE_TRACKS.cosmic.sections,time,reduce);
+  try {
+    frame(0,true);
+    const still = stars.rotation.y;
+    assert.ok(stars.visible);
+    frame(60,false);
+    assert.notEqual(stars.rotation.y,still,'sky normally drifts');
+    frame(60,true);
+    assert.equal(stars.rotation.y,still,'live toggle uses the neutral pose, not the last animated frame');
+    frame(105,true);
+    assert.equal(stars.rotation.y,still);
+    frame(105,false);
+    assert.notEqual(stars.rotation.y,still,'motion resumes when enabled');
+  } finally { tour.dispose(); }
+});

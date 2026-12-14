@@ -4,6 +4,7 @@
 // Entries listing the `ktx2` decoder then get KTX2 textures (needs KTX-Software `ktx` on PATH):
 // UASTC for linear data maps (normal/AO/metal-rough keep detail), ETC1S for sRGB colour maps.
 import { fileURLToPath } from 'node:url';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const KTX2_PASSES = [
   ['uastc', 'normalTexture', '--level=2', '--zstd=18'],
@@ -18,8 +19,7 @@ const KTX2_PASSES = [
 // neon-landmarks: two 2048 px occlusion-roughness atlases; a stronger UASTC RDO (lambda 12) keeps the GLB under 4 MB.
 const KTX2_SLOT_OVERRIDES = {
   'neon-landmarks': { occlusionTexture: ['uastc', 'occlusionTexture', '--level=2', '--zstd=18', '--rdo', '--rdo-lambda=12'] },
-  'coast-scenery': { occlusionTexture: ['etc1s', 'occlusionTexture'], metallicRoughnessTexture: ['etc1s', 'metallicRoughnessTexture'] },
-};
+  'coast-scenery': { occlusionTexture: ['etc1s', 'occlusionTexture'], metallicRoughnessTexture: ['etc1s', 'metallicRoughnessTexture'] },};
 
 /** gltf-transform argv lists, in order; each step reads the previous step's output. */
 export function optimizeSteps(entry, raw, out, { lod } = {}) {
@@ -32,7 +32,9 @@ export function optimizeSteps(entry, raw, out, { lod } = {}) {
   let input = raw;
   if (lod === 'low') {
     // Low LOD: fewer triangles per mesh (nodes/pivots untouched; borders locked so atlas seams hold), half-size textures.
-    steps.push(['simplify', input, `${out}.simplify.glb`, '--ratio=0.5', '--error=0.01', '--lock-border']);
+    // The bus's new window seams and small cabin pieces leave fewer collapsible edges.
+    const error = entry.id === 'tokyo-bus' ? 0.025 : 0.01;
+    steps.push(['simplify', input, `${out}.simplify.glb`, '--ratio=0.5', `--error=${error}`, '--lock-border']);
     steps.push(['resize', `${out}.simplify.glb`, `${out}.resize.glb`, '--width=512', '--height=512']);
     input = `${out}.resize.glb`;
   }
@@ -54,6 +56,12 @@ async function main() {
   requireFile(raw, `Run: node scripts/assets/export-glb.mjs ${entry.id}`);
   const out = optGlbPath(lod ? `${entry.id}-${lod}` : entry.id);
   for (const step of optimizeSteps(entry, raw, out, { lod })) run('pnpm', ['exec', 'gltf-transform', ...step]);
+  if (entry.id === 'tokyo-shops' || entry.id === 'tokyo-yatai') {
+    const { packMeshoptViews } = await import('./pack-meshopt-views.mjs');
+    const original = readFileSync(out);
+    const packed = await packMeshoptViews(original);
+    if (packed.length < original.length) writeFileSync(out, packed);
+  }
   console.log(`optimized GLB -> ${out}`);
 }
 

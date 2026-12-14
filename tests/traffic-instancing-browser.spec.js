@@ -9,6 +9,8 @@ import { pausedRace, place } from './helpers/traffic-browser.js';
 const TRAFFIC_CALLS = 21, MIRROR_CALLS = 6, POOL = 108; // 108: Neon with the double-traffic daily modifier
 
 test('Neon traffic costs a fixed number of draw calls at any car count', async ({ gameplayPage: page, gameplayURL }) => {
+  // Like the wet-road case below, High on SwiftShader needs time to settle the real chase camera.
+  test.setTimeout(ciTimeout(120000));
   await pausedRace(page, gameplayURL, 'neon');
   const none = await place(page, 0, POOL);
   const calls = [];
@@ -23,10 +25,29 @@ test.describe('High quality wet road', () => {
   test('the mirror pass draws traffic lamps instanced too', async ({ gameplayPage: page, gameplayURL }) => {
     test.setTimeout(ciTimeout(120000));
     await pausedRace(page, gameplayURL, 'coast');
-    await expect.poll(() => page.locator('#world').getAttribute('data-coast-road'), { timeout: ciTimeout(60000) }).not.toBe('procedural');
-    await page.evaluate(() => { const race = window.gameplay.race; race.mode = 'free'; race.session = { ...race.session, presentation: { visualPreset: 'rain' } }; });
-    await page.waitForTimeout(ciTimeout(1500)); // the wet look fades in
-    const none = await place(page, 0, 72);
-    for (const shown of [6, 72]) expect(await place(page, shown, 72) - none, `${shown} cars in view`).toBe(TRAFFIC_CALLS + MIRROR_CALLS);
+    await expect(page.locator('#world')).toHaveAttribute('data-coast-road', 'high', { timeout: ciTimeout(60000) });
+    await page.evaluate(() => {
+      const { camera, composer, renderer, scene } = window.gameScene;
+      const fleet = scene.getObjectByName('Traffic'), draw = renderer.renderBufferDirect, render = composer.render;
+      // Scope the counters to traffic in one frame so unrelated rain and scenery draws cannot change the baseline.
+      let counts;
+      composer.render = function (...args) {
+        counts = { main: 0, mirror: 0 };
+        render.apply(this, args);
+        window.trafficDraws = counts;
+      };
+      renderer.renderBufferDirect = function (view, scene, geometry, material, object, group) {
+        if (counts && object.parent === fleet) counts[view === camera ? 'main' : 'mirror']++;
+        return draw.call(this, view, scene, geometry, material, object, group);
+      };
+      const race = window.gameplay.race;
+      race.mode = 'free';
+      race.session = { ...race.session, presentation: { visualPreset: 'rain' } };
+    });
+    for (const shown of [0, 6, 72]) {
+      await place(page, shown, 72);
+      await expect.poll(() => page.evaluate(() => window.trafficDraws), { message: `${shown} cars in view` })
+        .toEqual(shown ? { main: TRAFFIC_CALLS, mirror: MIRROR_CALLS } : { main: 0, mirror: 0 });
+    }
   });
 });

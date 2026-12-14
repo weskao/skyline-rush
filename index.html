@@ -37,7 +37,7 @@
     <meta property="og:title" content="Skyline Rush — Beyond the road" />
     <meta property="og:description" content="A 3D coastal highway racer. Drive fast, fire your thrusters and take the race into the sky." />
     <!-- One static English cover (crawlers cannot switch language): the startup screen from scripts/capture-og-images.mjs og; ?v= busts social-card caches when it changes -->
-    <meta property="og:image" content="https://weskao.github.io/skyline-rush/og-image.jpeg?v=20261121a" />
+    <meta property="og:image" content="https://skyline-rush-prod.vercel.app/og-image.jpeg?v=20261121a" />
     <meta property="og:image:width" content="1440" />
     <meta property="og:image:height" content="900" />
     <meta property="og:image:alt" content="Skyline Rush startup screen: a white supercar racing toward a futuristic skyline" />
@@ -54,7 +54,10 @@
       <div class="startup-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="startup-layout">
         <header class="startup-brand">
-          <h1 id="startup-title" lang="en" aria-label="Skyline Rush"><span>Skyline</span> <strong>Rush</strong></h1>
+          <h1 id="startup-title" lang="en" aria-label="Skyline Rush">
+            <img class="startup-wordmark-art" src="%BASE_URL%feature-assets/brand/skyline-rush-stacked.svg" width="239" height="70" alt="Skyline Rush" draggable="false" />
+            <span class="startup-wordmark-copy" aria-hidden="true"><span>Skyline</span> <strong>Rush</strong></span>
+          </h1>
           <p id="startup-tagline"><span class="startup-copy" lang="en">Beyond the road</span><span class="startup-copy" lang="zh-TW">駛出公路，飛向天際</span></p>
         </header>
         <div class="startup-dock">
