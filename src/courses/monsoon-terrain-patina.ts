@@ -6,7 +6,7 @@ export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMo
   const active = { value: 0 };
   const original = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
-  material.customProgramCacheKey = () => key + '|monsoon-ground-v1' + (ridgeMortar ? '|ridge-mortar-verge' : '') + (courtyard ? '|courtyard-weathering' : '');
+  material.customProgramCacheKey = () => key + '|monsoon-ground-v1' + (ridgeMortar ? '|ridge-mortar-verge' : '') + (courtyard ? '|courtyard-weathering-v2' : '');
   material.onBeforeCompile = function (shader, renderer) {
     original.call(this, shader, renderer);
     shader.uniforms.monsoonGroundMix = active;
@@ -40,7 +40,10 @@ export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMo
               float courtyardMoss=smoothstep(-.34,.71,.64*monsoonPatch+.40*runnels+.23*vMonsoonGroundUp);
               vec3 washed=diffuseColor.rgb*mix(vec3(.57,.66,.58),vec3(.98,1.04,.91),wet);
               vec3 moss=vec3(.071,.133,.052)*(.65+.26*wet+.12*fine);
-              diffuseColor.rgb=mix(washed,moss,courtyardMoss*.80);
+              // 148→224 grades up the road-facing sides of the step blocks; 224 and 255 get no contact darkening.
+              float stairContact=smoothstep(.588,.683,vMonsoonCourtyardWeathering)
+                *(1.-smoothstep(.735,.828,vMonsoonCourtyardWeathering));
+              diffuseColor.rgb=mix(washed,moss,courtyardMoss*.80)*(1.-.28*stairContact);
             }
           ` : ''}
 

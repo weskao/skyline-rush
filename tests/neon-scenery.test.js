@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { WebGLAttributes } from 'three/src/renderers/webgl/WebGLAttributes.js';
 import { createNeonScenery } from '../src/neon-scenery.ts';
 import { NEON_CHUNK_METRES, NEON_GROUND, NEON_PIECES, neonChunkPlan, neonChunkWindow } from '../src/neon-scenery-plan.ts';
 import { classicRoadRoute } from '../src/classic-road-routes.ts';
@@ -319,4 +320,70 @@ test('Neon rail landmark instances keep their original uniform scale at medium a
     }
   }
   kit.dispose();
+});
+
+
+test('native Neon GLB instances upload only the touched prefix and preserve unflushed parks',()=>{
+  const { kit, pools, pool } = rig(), calls = [];
+  // Run Three's real buffer-update adapter against a CPU mirror of WebGL,
+  // including first initialization, ranges, and successive updates before draw.
+  let bound;
+  const gl={
+    FLOAT:0x1406,ARRAY_BUFFER:0x8892,
+    createBuffer:()=>({data:null}),
+    bindBuffer(_target,buffer){bound=buffer;},
+    bufferData(_target,array){bound.data=array.slice();calls.push({initial:true,size:array.length});},
+    bufferSubData(_target,offset,array,start=0,length=array.length){
+      bound.data.set(array.subarray(start,start+length),offset/array.BYTES_PER_ELEMENT);
+      calls.push({initial:false,offset,start,length});
+    },
+  };
+  const gpu=WebGLAttributes(gl), l=pool('shop_market_a:near'), idle=pool('cargo_ship:near');
+  assert.ok(l&&idle);
+  try{
+    kit.update(route,1520,'high');
+    assert.ok(l.count>0);
+    assert.deepEqual(l.instanceMatrix.updateRanges,[{start:0,count:l.count*16}],'range was queued before first WebGL buffer allocation');
+    for(const o of pools())gpu.update(o.instanceMatrix,gl.ARRAY_BUFFER);
+    assert.ok(calls.every(c=>c.initial));
+    assert.equal(gpu.get(l.instanceMatrix).buffer.data.length,l.instanceMatrix.array.length);
+    assert.deepEqual(l.instanceMatrix.updateRanges,[],'first full allocation consumed its pending prefix');
+    const idleVersion=idle.instanceMatrix.version, initialCount=l.count;
+    calls.length=0;
+    kit.update(route,1750,'high');
+    const smaller=l.count, touched=Math.max(initialCount,smaller);
+    assert.ok(smaller>0&&smaller<initialCount&&touched*16<l.instanceMatrix.array.length);
+    assert.equal(idle.count,0);assert.equal(idle.instanceMatrix.version,idleVersion);
+    assert.deepEqual(l.instanceMatrix.updateRanges,[{start:0,count:touched*16}]);
+    kit.update(route,5100,'high');
+    assert.equal(l.count,0,'other sector parks all former shop slots');
+    assert.deepEqual(l.instanceMatrix.updateRanges,[{start:0,count:touched*16}]);
+    kit.update(route,6500,'medium');
+    assert.equal(l.count,0);
+    assert.deepEqual(l.instanceMatrix.updateRanges,[{start:0,count:touched*16}]);
+    gpu.update(l.instanceMatrix,gl.ARRAY_BUFFER);
+    assert.deepEqual(calls,[{initial:false,offset:0,start:0,length:touched*16}]);
+    assert.deepEqual(gpu.get(l.instanceMatrix).buffer.data,l.instanceMatrix.array,'unused slots remain bitwise parked, including a skipped draw');
+    const before=l.instanceMatrix.version;
+    kit.update(route,5900,'high');
+    assert.equal(l.count,0);assert.equal(l.instanceMatrix.version,before);
+    kit.update(route,5900,'low');
+    assert.equal(l.instanceMatrix.version,before);
+    assert.equal(kit.group.visible,false);
+    kit.update(route,1520,'medium');
+    assert.equal(kit.group.visible,true);
+    assert.equal(pool('shop_market_a:near'),l,'restore quality on the same object');
+    const expanded=l.count;
+    assert.ok(expanded>0);
+    kit.update(route,5900,'medium'); // expansion and shrink before the next render
+    const lifecycleVersion=l.instanceMatrix.version;
+    kit.update(route,5901,'low'); // preserve the pending park while hidden
+    assert.equal(l.instanceMatrix.version,lifecycleVersion);
+    assert.deepEqual(l.instanceMatrix.updateRanges,[{start:0,count:expanded*16}]);
+    calls.length=0;gpu.update(l.instanceMatrix,gl.ARRAY_BUFFER);
+    assert.deepEqual(calls,[{initial:false,offset:0,start:0,length:expanded*16}]);
+    assert.deepEqual(gpu.get(l.instanceMatrix).buffer.data,l.instanceMatrix.array);
+    assert.deepEqual(l.instanceMatrix.updateRanges,[]);
+
+  }finally{kit.dispose();}
 });

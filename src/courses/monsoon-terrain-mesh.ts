@@ -118,7 +118,15 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
   if (hasMonsoonCourtyardAshlar(from,to) || hasMonsoonCourtyardStair(from,to)) {
     const stone=new Uint8Array(positions.length/3);
     for(const range of courtyard)stone.fill(255,range.firstVertex,range.firstVertex+range.vertices);
-    for(const range of geometry.userData.courtyardStairs??[])stone.fill(224,range.firstVertex,range.firstVertex+range.vertices);
+    for(const range of geometry.userData.courtyardStairs??[]){
+      stone.fill(224,range.firstVertex,range.firstVertex+range.vertices);
+      // Twenty vertices per step block. Only the lower pair of its road-facing quad
+      // grades toward a contact shadow; pillars, tread tops, and masonry retain their tags.
+      for(let i=0;i<range.treadCount;i++){
+        const foot=range.firstVertex+20*i+12;
+        stone.fill(148,foot,foot+2);
+      }
+    }
     geometry.setAttribute('monsoonCourtyardWeathering',new THREE.Uint8BufferAttribute(stone,1,true));
   }
   geometry.setIndex(indices);

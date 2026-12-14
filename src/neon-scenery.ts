@@ -44,6 +44,10 @@ function createKitPools(source: THREE.Object3D, kit: NeonKit) {
     // Step 4: what glows beside the car shows in the wet road (the lights-only pass of wet-reflection.ts).
     if (mirrored) mesh.layers.enable(REFLECT_LAYER);
     for (let i = 0; i < capacity; i++) mesh.setMatrixAt(i, PARKED);
+    // First WebGL allocation uploads the full array without removing ranges.
+    // It already consumed every queued slot, so don't carry a stale prefix forward.
+    mesh.instanceMatrix.onUpload(() => mesh.instanceMatrix.clearUpdateRanges());
+
     mesh.count = 0;
     meshes.push(mesh);
     return { mesh, local: rootInverse.clone().multiply(lodMesh.matrixWorld) };
@@ -151,9 +155,17 @@ export function createNeonScenery(scene: THREE.Object3D) {
       if (mesh.userData.used < mesh.instanceMatrix.count) mesh.setMatrixAt(mesh.userData.used++, matrix.multiplyMatrices(transform, local));
     }
     for (const kit of Object.values(kits)) for (const mesh of kit.meshes) {
-      for (let i = mesh.userData.used; i < mesh.count; i++) mesh.setMatrixAt(i, PARKED);
-      mesh.count = mesh.userData.used;
-      mesh.instanceMatrix.needsUpdate = true;
+      const used: number = mesh.userData.used;
+      const written = Math.max(used, mesh.count) * 16;
+      for (let i = used; i < mesh.count; i++) mesh.setMatrixAt(i, PARKED);
+      mesh.count = used;
+      if (!written) continue;
+      // Preserve the union of any prior writes not consumed by WebGL yet.
+      // Every write starts at zero and the still-unused backing slots are untouched.
+      const attr = mesh.instanceMatrix, pending = attr.updateRanges[0];
+      if (pending) pending.count = Math.max(pending.count, written);
+      else attr.addUpdateRange(0, written);
+      attr.needsUpdate = true;
     }
   }
 

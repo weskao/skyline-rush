@@ -45,6 +45,7 @@ export function appendMonsoonCourtyardStair(from:number,to:number,side:-1|1,
       block(s,offset,width,2.58,-1.18,rise-(stone===0?0:step*.10),step*3+stone+1);
     }
   }
+  const treadCount=(positions.length/3-firstVertex)/20;
   for(const side of [-1,1]){
     const s=STATION+side*8.2;
     block(s,38.2,3.9,3.6,-1.15,8.1,2);
@@ -53,5 +54,5 @@ export function appendMonsoonCourtyardStair(from:number,to:number,side:-1|1,
   }
   // Half a lintel survives; the gap frames the trees beyond the ruined stair.
   block(STATION-4.4,38.42,9.5,3.1,13.34,15.6,2);
-  return {station:STATION,firstVertex,vertices:positions.length/3-firstVertex,firstFace,faces:indices.length/3-firstFace};
+  return {station:STATION,firstVertex,treadCount,vertices:positions.length/3-firstVertex,firstFace,faces:indices.length/3-firstFace};
 }
