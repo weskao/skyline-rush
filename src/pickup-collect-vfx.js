@@ -1,7 +1,7 @@
 // Shared GPU-pooled pickup collection effects: one home for every current and future track. Each tier plays its
 // own choreography (MOTIONS) on the same pooled meshes, with quality-aware shader and draw budgets.
 import * as THREE from 'three';
-import { useTokyoAirbornePickupCap } from './pickup-chase-visibility.ts';
+import { useSpiralCanAbsorptionCap, useTokyoAirbornePickupCap } from './pickup-chase-visibility.ts';
 import { animatePickup, PICKUP_GROUND_LIFT } from './pickup-art.js';
 import { CONTACT_FRAGMENT, CONTACT_VERTEX } from './pickup-collect-shaders.js';
 import { createPickupVehicleFit } from './pickup-vehicle-fit.js';
@@ -304,7 +304,8 @@ export function createPickupCollectVfx(scene, player, camera) {
       // The visual-only model crosses these chase cameras as it follows
       // the car. Shrink it sooner without changing the approach cue or path.
       const size = frame.clearChaseView ? (1 - q) ** 4 : 1 - pull * .98;
-      marker.scale.multiplyScalar(absorbingPickupScale(size, tier, frame.clearCloseTank, frame.clearCosmicAbsorb,
+      marker.scale.multiplyScalar(absorbingPickupScale(size, tier, frame.clearCloseTank,
+        frame.clearCosmicAbsorb || useSpiralCanAbsorptionCap(frame.trackId, frame.endless, tier),
         frame.distance - event.distance, frame.car?.x - event.x, frame.car?.altitude - event.altitude,
         frame.clearFlightTank && event.altitude > .2,
         useTokyoAirbornePickupCap(frame.trackId, frame.endless, !!frame.car?.inShortcut, event.altitude)));

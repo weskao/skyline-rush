@@ -37,3 +37,8 @@ export function pickupTankHoopStrength(trackId:string,endless:boolean,distance:n
 export function useTokyoAirbornePickupCap(trackId:string,endless:boolean,inShortcut:boolean,eventAltitude:number):boolean {
   return trackId==='tokyo'&&!endless&&inShortcut&&eventAltitude>.2;
 }
+
+/** Apply an absorbing-model cap only to the already collected Sky Spiral CAN. */
+export function useSpiralCanAbsorptionCap(trackId:string,endless:boolean,tier:string):boolean {
+  return trackId==='spiral'&&!endless&&tier==='can';
+}
