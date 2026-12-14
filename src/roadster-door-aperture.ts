@@ -1,11 +1,14 @@
 import type { Vector3 } from 'three';
+import type { DoorLink } from './door-hardware.ts';
 import roadsterFit from '../assets-src/cars/roadster2/door-fit.json' with { type: 'json' };
 import gtFit from '../assets-src/cars/crimson-gt/door-fit.json' with { type: 'json' };
 import riftfinFit from '../assets-src/cars/riftfin-t2/door-fit.json' with { type: 'json' };
 import cyanFit from '../assets-src/cars/cyan-widebody-gt/door-fit.json' with { type: 'json' };
 
 export {roadsterFit,gtFit,riftfinFit,cyanFit};
-export type DoorFit=typeof gtFit & { canopyInnerX?: number; seatCenterX?: number;
+export type DoorFit=Omit<typeof gtFit,'links'|'hardware'> & { canopyInnerX?: number; seatCenterX?: number;
+  /** Body-to-door links aimed by the shared rig (src/door-hardware.ts); `hardware` is read by the Blender kit only. */
+  links?: DoorLink[]; hardware?: Record<string, unknown>;
   /** Interior backdrop for a door longer than the Roadster's: sill [length, centre z] and the rear bulkhead's z. */
   cabin?: { sill: number[]; bulkheadZ: number } };
 export type DoorPlane=(p:Vector3)=>number;

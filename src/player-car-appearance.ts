@@ -1,5 +1,6 @@
 import { MeshStandardMaterial, type Material, type Mesh, type Object3D } from 'three';
 import type { ModelQuality } from './model-manifest.ts';
+import { setDoorHardwareVisible } from './door-hardware.ts';
 import { createCrimsonGtSideDetails } from './crimson-gt-side-details.ts';
 import { createRoadsterSideDetails } from './roadster-side-details.ts';
 import { refineAuthoredRoadsterRear } from './roadster-rear-profile.js';
@@ -36,6 +37,8 @@ function tonePaintedShutLines(instance: Object3D, body: Mesh, id: string): void 
 export function addPlayerCarTrim(instance: Object3D, id: string): void {
   const body = instance.getObjectByName('body') as Mesh | undefined;
   if (!body?.isMesh || !body.parent) return;
+  // Door hardware sits inside the shut doors: draw none of it until the Garage opens one.
+  setDoorHardwareVisible(instance, false);
   if (id !== 'roadster2') tonePaintedShutLines(instance, body, id);
   if (id !== 'roadster2' && id !== 'crimson-gt') return;
   if (id === 'crimson-gt') {

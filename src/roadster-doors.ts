@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { createDoorLinkSolver, movingDoorParts, setDoorHardwareVisible } from './door-hardware.ts';
 import { doorAperture, roadsterFit, gtFit, riftfinFit, cyanFit, type DoorFit, type DoorPlane } from './roadster-door-aperture.ts';
 
 // Model-space apertures traced from the displayed prototype; not factory hinge dimensions.
@@ -153,10 +154,8 @@ function createDoorPreview(fit:DoorFit) {
   const parts: Array<{source: T.Mesh; original: T.BufferGeometry; split:ReturnType<typeof partitionRoadsterDoor>}>=[];
   let target:T.Object3D|undefined;
   let mounted=false;
-  const movingTrim = (parent:T.Object3D, index:number) => {
-    const side = index === 0 ? 'l' : 'r';
-    return parent.children.filter(child => child.name === `door_handle_${side}` || child.name === `door_hinge_leaf_${side}`);
-  };
+  const movingTrim = movingDoorParts;
+  const links = createDoorLinkSolver(fit.links);
   function detach() {
     for(const {source,original} of parts)source.geometry=original;
     sides.forEach((hinge, index) => {
@@ -168,6 +167,8 @@ function createDoorPreview(fit:DoorFit) {
       }
       hinge.removeFromParent();
     });
+    links.release();
+    if (target) setDoorHardwareVisible(target, false);
     interior.removeFromParent();
     const lines=target?.getObjectByName(sideDetails);if(lines)lines.visible=true;
     mounted=false;
@@ -210,6 +211,8 @@ function createDoorPreview(fit:DoorFit) {
           hinge.quaternion.copy(closed.quaternion);
           for (const part of movingTrim(model, index)) hinge.attach(part);
         });
+        links.bind(model, sides);
+        setDoorHardwareVisible(model, true);
         const lines=model.getObjectByName(sideDetails);if(lines)lines.visible=false;
         for(const {source,split} of parts)source.geometry=split.shell;
         mounted=true;
@@ -218,6 +221,7 @@ function createDoorPreview(fit:DoorFit) {
         const pose=doorPose(i===0?-1:1,amount,fit);
         p.position.copy(pose.position);p.quaternion.copy(pose.quaternion);
       });
+      links.update(sides);
     },
     dispose() {clear();cabinGeometry.forEach(g=>g.dispose());[finish,floor,seam].forEach(m=>m.dispose());},
   };
