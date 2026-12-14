@@ -1,4 +1,4 @@
-<!-- source-sha256: 57cdbd838badba0a365ed09c02c78dec59c43cd5e5ff59597cebfcdaa1d6982d generated from README.md by scripts/readme-zh.mjs; edit README.md, then run the script -->
+<!-- source-sha256: fa712f632f533b69aef96b3ae0990cdbff364aa9b1f2fca5e33bc85f5006d6fd generated from README.md by scripts/readme-zh.mjs; edit README.md, then run the script -->
 <p align="center">
   <img src="public/icons/icon-512.png" alt="Skyline Rush 應用程式圖示" width="200" height="200" />
 </p>
@@ -8,7 +8,7 @@
 <p align="center"><em><strong>駕駛火箭推進跑車飛越車流、甩開 AI 對手，在海岸、霓虹城市與山路賽道刷新紀錄，打開瀏覽器就能玩。</strong></em></p>
 
 <p align="center">
-  <a href="https://skyline-rush.netlify.app/"><strong>在 Netlify 遊玩 Skyline Rush</strong></a>
+  <a href="https://skyline-rush-prod.vercel.app/"><strong>遊玩 Skyline Rush</strong></a>
 </p>
 
 <p align="center">
@@ -18,6 +18,10 @@
   <img src="https://img.shields.io/badge/Vite-646CFF?logo=vite&amp;logoColor=white" alt="Vite">
   <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&amp;logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/languages-English%20%2F%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-64748b" alt="English / 繁體中文">
+</p>
+
+<p align="center">
+  <img src="public/og-image.jpeg" alt="Skyline Rush 社群分享預覽：白色跑車在發光公路上奔馳，駛向黃昏中的未來城市天際線" width="800" />
 </p>
 
 ---
