@@ -18,12 +18,17 @@
   "cabin": { "sill": [1.77, 0.065], "bulkheadZ": 1.02 },
   "hinges": ["Riftfin T2 left door hinge", "Riftfin T2 right door hinge"],
   "hardware": {
-    "hingeY": [0.48, 0.76],
-    "knuckleR": 0.018,
+    "hingeY": [0.585, 0.79],
+    "knuckleR": 0.015,
+    "knuckleH": 0.025,
     "thickness": 0.07,
     "beltY": 0.85,
-    "sealWidth": 0.012,
+    "latchY": 0.6,
+    "seal": 0.006,
     "pillarGap": 0.006,
     "pillarDepth": 0.08
-  }
+  },
+  "links": [
+    { "node": "door_check_strap", "body": [0.95, 0.62, -0.806], "door": [0.92, 0.62, -0.667] }
+  ]
 }
