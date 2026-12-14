@@ -77,12 +77,12 @@
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
-#garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-layout[data-studio-workspace="full"] .garage-visual { display: none; }
 #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout > :is(.garage-visual, .garage-collection) {
   grid-column: auto;
   grid-row: auto;
   margin: 0;
 }
+#garage-screen.garage-screen.studio-redesign[open][data-page] > .garage-layout[data-studio-workspace="full"] .garage-collection,
 #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout .garage-collection {
   background: transparent;
   border: none;
@@ -248,11 +248,21 @@ body:not([data-fold-axis]) #garage-screen.garage-screen.studio-redesign[data-sho
 @media (width <= 610px), (height <= 525px) and (orientation: landscape) {
   body:not([data-fold-axis]) #garage-screen.garage-screen.studio-redesign[data-showroom="true"] .garage-visual > .garage-showroom-brief { inset: 7px auto auto 9px; }
 }
-/* The embedded collection already has a heading. On a horizontal fold
-   the extra Studio header takes almost half of the active pane. */
-body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-layout[data-demo-catalog]) .garage-studio-heading {
-  display: none;
+/* A tabletop pane is short even on a wide screen. Keep its heading and tabs compact. */
+body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-layout[data-studio-workspace="full"]) .garage-heading { min-height: 54px; }
+body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-layout[data-studio-workspace="full"]) .garage-studio-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-block: 6px;
 }
+body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-layout[data-studio-workspace="full"]) .garage-studio-heading h3 { margin: 0; font-size: 23px; }
+body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-layout[data-studio-workspace="full"]) .garage-studio-heading p { margin: 0; }
+body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .garage-layout[data-studio-workspace="full"] .garage-section-nav {
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+}
+/* Trial Shop and Collection already have their own headings. */
+body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-layout[data-demo-catalog]) .garage-studio-heading { display: none; }
 #garage-studio-page-actions { display: contents; }
 #garage-screen.studio-redesign .garage-heading .wave3-store-back { border-radius: 999px; }
 @media (min-height: 560px) {
