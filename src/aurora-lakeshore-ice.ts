@@ -51,8 +51,12 @@ export const AURORA_ICE_COLOR = `
         iceX = mix(shoreA.x, shoreB.x, clamp((iceAt.y - shoreA.y) / (shoreB.y - shoreA.y), 0., 1.));
     }
     float acrossIce = iceAt.x - iceX;
+    // Mirror the editable lake review's endpoints: 65 m at each cap,
+    // opening to 1,155 m over 245 m. Low retains the stock offshore fade.
+    float iceEnd = clamp(min(iceNear - iceAt.y, iceAt.y - iceFar) / 245., 0., 1.);
+    float iceWidth = mix(1., mix(65. / 1155., 1., iceEnd * iceEnd * (3. - 2. * iceEnd)), auroraIceDetail);
     float lakeMask = smoothstep(1., 11., acrossIce)
-      * (1. - smoothstep(800., 1500., acrossIce))
+      * (1. - smoothstep(800. * iceWidth, 1500. * iceWidth, acrossIce))
       * (1. - smoothstep(iceNear, iceNear + 130., iceAt.y))
       * smoothstep(iceFar - 65., iceFar + 55., iceAt.y);
     snowOutsideLake = 1. - lakeMask;

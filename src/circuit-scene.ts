@@ -1,4 +1,6 @@
+import { prepareHarborRockyWaterfront } from './harbor-rocky-waterfront.ts';
 import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import { roadRibbon } from './geometry.ts';
 import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { CIRCUIT_BEACON, CIRCUIT_HALF_WIDTH, CIRCUIT_LENGTH, CIRCUIT_RADIUS, circuitFrame } from './circuit-track.ts';
@@ -17,15 +19,17 @@ function circuitRibbon(halfWidth = CIRCUIT_HALF_WIDTH, height = 0, rows = 1000):
   geometry.computeBoundingSphere();
   return geometry;
 }
-export function createCircuitScene(scene: THREE.Scene) {
-  const group = new THREE.Group(); group.name = 'Harbor Circuit'; group.visible = false;
+function buildCircuitScenery(group: THREE.Group): THREE.Group {
   const road = new THREE.Mesh(circuitRibbon(), new THREE.MeshStandardMaterial({ color: '#263941', roughness: .88 }));
   group.add(road);
-  // Thin, unbroken edge strips follow the analytic radius; lanes and finish share the same frame.
-  for (const lateral of [-11.6, -2.5, 2.5, 11.6]) {
-    const mesh = new THREE.Mesh(new THREE.RingGeometry(CIRCUIT_RADIUS - lateral - .08, CIRCUIT_RADIUS - lateral + .08, 1000),
-      new THREE.MeshBasicMaterial({ color: Math.abs(lateral) > 10 ? '#eea966' : '#bdcaca', side: THREE.DoubleSide }));
-    mesh.rotation.x = -Math.PI / 2; mesh.position.set(CIRCUIT_RADIUS, .012, 0); group.add(mesh);
+  // Preserve both colors with one static submission each.
+  for (const [laterals,color] of [[[-11.6,11.6],'#eea966'],[[-2.5,2.5],'#bdcaca']] as const) {
+    const parts=laterals.map(lateral=>new THREE.RingGeometry(CIRCUIT_RADIUS-lateral-.08,CIRCUIT_RADIUS-lateral+.08,1000));
+    const stripes=mergeGeometries(parts)!;
+    for(const part of parts)part.dispose();
+    const mesh=new THREE.Mesh(stripes,new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));
+    // Keep the common original model matrix so the subpixel stripe edges rasterize unchanged.
+    mesh.rotation.x=-Math.PI/2;mesh.position.set(CIRCUIT_RADIUS,.012,0);group.add(mesh);
   }
   const railGeometry = new THREE.TorusGeometry(CIRCUIT_RADIUS, .16, 4, 640);
   for (const side of [-1, 1]) {
@@ -37,6 +41,7 @@ export function createCircuitScene(scene: THREE.Scene) {
   const ground = new THREE.Mesh(new THREE.CircleGeometry(CIRCUIT_RADIUS + 160, 96),
     new THREE.MeshStandardMaterial({ color: '#537d70', roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(CIRCUIT_RADIUS, -.08, 0); group.add(ground);
+  const {sea,rocks}=prepareHarborRockyWaterfront(ground.geometry);group.add(sea,rocks);
   // A tall beacon gives the new venue a distinct, visible home landmark clear of the road.
   const beacon = new THREE.Group(); beacon.name = 'Harbor beacon';
   const beaconFrame = circuitFrame(CIRCUIT_BEACON.at);
@@ -46,19 +51,38 @@ export function createCircuitScene(scene: THREE.Scene) {
     new THREE.MeshStandardMaterial({ color: '#c6d9d5', roughness: .8 }));
   column.position.y = 16; beacon.add(column);
   const crown = new THREE.Mesh(new THREE.ConeGeometry(4, 8, 12), new THREE.MeshStandardMaterial({ color: '#ed9959' }));
-  crown.position.y = 36; beacon.add(crown); group.add(beacon); scene.add(skipHiddenMatrixWork(group)); // parked on every other track
+  crown.position.y = 36; beacon.add(crown); group.add(beacon);
+  return beacon;
+}
+
+export function createCircuitScene(scene: THREE.Scene) {
+  const group = new THREE.Group(); group.name = 'Harbor Circuit'; group.visible = false;
+  scene.add(skipHiddenMatrixWork(group)); // Other tracks park an empty root.
+  let beacon: THREE.Group | undefined, disposed = false;
+  const ensureScenery = () => beacon ??= buildCircuitScenery(group);
   return {
-    update(distance: number): void { const p = circuitFrame(distance).point; group.visible = true; group.position.set(-p.x, -p.y, -p.z); },
+    update(distance: number): void {
+      if(disposed)return;
+      ensureScenery();
+      const p = circuitFrame(distance).point;
+      group.visible = true;
+      group.position.set(-p.x, -p.y, -p.z);
+    },
     hide(): void { group.visible = false; },
-    landmarks: (): THREE.Object3D[] => [beacon],
+    // The selected course preview can load its beacon before gameplay's first update.
+    landmarks: (): THREE.Object3D[] => disposed?[]:[ensureScenery()],
     dispose(): void {
+      if(disposed)return;
+      disposed=true;
       group.removeFromParent();
       const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>();
       group.traverse(object => {
-        if (object instanceof THREE.Mesh) { geometries.add(object.geometry); for (const material of [object.material].flat()) materials.add(material); }
+          if (object instanceof THREE.Mesh) { geometries.add(object.geometry); for (const material of [object.material].flat()) materials.add(material); }
       });
       for (const geometry of geometries) geometry.dispose();
       for (const material of materials) material.dispose();
+      group.clear();
+      beacon=undefined;
     },
   };
 }

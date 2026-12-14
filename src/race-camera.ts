@@ -1,4 +1,5 @@
-import type { Vector3 } from 'three';
+import { MathUtils, type Vector3 } from 'three';
+import { tokyoRailBridges, type TokyoRailBridge } from './tokyo-rail-bridge.ts';
 import type { TrackSection } from './game-types.ts';
 // In-race camera rig: one tunable table plus the pure math that reads it. src/world.js owns the Three.js camera
 // and only applies these numbers; the ready-screen showcase views live in src/track-preview.ts.
@@ -212,4 +213,97 @@ export function rigKick(view: RaceCameraView, age: number, strength: number, pic
   if (!swing) return 0;
   const pitch = Math.min(KICK_LIMIT, unit(strength) * view.kick) * swing;
   return Math.max(-KICK_LIMIT, Math.min(KICK_LIMIT, pitch));
+}
+
+
+let tokyoFlightRails: readonly TokyoRailBridge[] | undefined;
+/** Ease around the actual lower rail spans, not the flight route or train mesh. */
+export function tokyoFlightRailWeight(
+  shortcut: TrackSection | undefined, distance: number, aspect: number, inFlight: boolean, altitude: number,
+): number {
+  if (!shortcut || !inFlight || !(altitude > .6) || !(aspect > 0) || !(distance >= shortcut.from && distance <= shortcut.to)) return 0;
+  tokyoFlightRails ??= tokyoRailBridges().filter(row => row.solid && row.across && row.under < 9.3
+    && row.at >= shortcut.from && row.at <= shortcut.to);
+  let strength=0;
+  for (const rail of tokyoFlightRails) {
+    if (aspect >= .8 && rail.under >= 7.2) continue;
+    const approach=MathUtils.smoothstep(distance,rail.from-20,rail.from-5);
+    const release=1-MathUtils.smoothstep(distance,rail.to+8,rail.to+32);
+    strength=Math.max(strength,approach*release);
+  }
+  return strength;
+}
+
+/** Bias the current chase rig, leaving the authored road and camera mode untouched. */
+export function applyTokyoFlightSideEye(
+  eye: Vector3, look: Vector3, car: Vector3, right: readonly number[], strength: number,
+): void {
+  if (!(strength>0)) return;
+  const follow=1-.8*strength;
+  eye.x=car.x+(eye.x-car.x)*follow+right[0]!*9*strength;
+  eye.y-=2*strength;
+  eye.z=car.z+(eye.z-car.z)*follow+right[2]!*9*strength;
+  look.lerp(car,strength);
+}
+
+
+/** Preserve the two unframed stock camera rigs away from profiled routes. */
+export function frameFlatRaceCamera(
+  eye: Vector3, target: Vector3, x: number, altitude: number, lookCenter: number, center: number, view: RaceCameraView,
+  back: number, height: number, look: number, swing: number, first: boolean,
+): void {
+  if (first) {
+    eye.set(x*view.follow,altitude+height,back);
+    target.set(x+lookCenter-center,altitude+look,-view.ahead);
+  } else {
+    eye.set(x*view.follow+Math.sin(swing)*back,altitude*.85+height,Math.cos(swing)*back);
+    target.set(x*.7+(lookCenter-center)*.35,altitude*.85+look,-25);
+  }
+}
+
+let tokyoApproachRail: TokyoRailBridge | null | undefined;
+export function orientTokyoRailChase(
+  eye: Vector3, look: Vector3, car: Vector3, right: readonly number[],
+  sections: readonly TrackSection[], distance: number, altitude: number, aspect: number,
+  forward: readonly number[] = [0,0,-1], inShortcut = true, launching = false, lateral = 0, verticalFov = 64,
+): number {
+  const shortcut=sections.find(s=>s.type==='shortcut'&&distance>=s.from-155&&distance<=s.to);
+  if (!shortcut) return 0;
+  if (!inShortcut) {
+    if (!launching || !(aspect > 0) || distance>=shortcut.from) return 0;
+    if (tokyoApproachRail===undefined) tokyoApproachRail=tokyoRailBridges().find(row =>
+      row.solid&&row.across&&row.side>0&&row.at>=shortcut.from-155&&row.at<shortcut.from&&row.under<8)??null;
+    const rail=tokyoApproachRail;
+    if (!rail || lateral<rail.near-2) return 0;
+    // The authored approach support can occlude either chase lens before lift-off.
+    const strength=MathUtils.smoothstep(distance,rail.from-26,rail.from-8)*(1-MathUtils.smoothstep(distance,rail.to+5,rail.to+21));
+    if (!(strength>0)) return 0;
+    eye.x=MathUtils.lerp(eye.x,car.x-right[0]!*8-forward[0]!*4,strength);
+    eye.y=MathUtils.lerp(eye.y,car.y+1.7,strength);
+    eye.z=MathUtils.lerp(eye.z,car.z-right[2]!*8-forward[2]!*4,strength);
+    look.lerp(car,strength);
+    return strength;
+  }
+  const strength=tokyoFlightRailWeight(shortcut,distance,aspect,true,altitude);
+  if (!(strength>0)) return 0;
+  applyTokyoFlightSideEye(eye,look,car,right,strength);
+  for (const rail of tokyoFlightRails??[]) {
+    if (rail.under<7.2) {
+      const below=MathUtils.smoothstep(distance,rail.at-9,rail.at-4)*(1-MathUtils.smoothstep(distance,rail.at+3,rail.at+9));
+      eye.y-=.6*below;
+    } else if(aspect<.8) {
+      // The higher first deck briefly needs a deeper view from its approach side.
+      const below=MathUtils.smoothstep(distance,rail.from-7,rail.from-1)*(1-MathUtils.smoothstep(distance,rail.from+1,rail.from+9));
+      const lensClearance=below*MathUtils.smoothstep(Math.abs(verticalFov-64),0,5);
+      eye.x+=forward[0]!*4*below+right[0]!*lensClearance;
+      eye.y-=2.9*below;
+      eye.z+=forward[2]!*4*below+right[2]!*lensClearance;
+    }
+  }
+  return strength;
+}
+
+/** The eased sightline owns the rig at the rail, where ordinary camera lag would put the eye behind the deck again. */
+export function tokyoFlightRailFollow(ordinary: number, sightline: number): number {
+  return MathUtils.lerp(ordinary,1,sightline);
 }

@@ -1,3 +1,5 @@
+import { coastalShelteredSky, coastalSeawallCrest } from './coastal-skyline.ts';
+export { coastalShelteredSky } from './coastal-skyline.ts';
 import { canyonFinishFloorDrop } from './canyon-finish-shelf.ts';
 import { alpineDeepValleyFloorDrop } from './alpine-descent-valley.ts';
 import { auroraLakeSnowmassStrength, createAuroraFarRidge } from './aurora-far-ridge.ts';
@@ -20,12 +22,6 @@ const ATLAS_CLOUD_STYLE = new Map<string, number>([
 ]);
 export const atlasCloudStructure = (id: string, preset: string, endless: boolean, quality: string) =>
   preset === 'track' && !endless && quality !== 'low' ? ATLAS_CLOUD_STYLE.get(id) ?? 0 : 0;
-
-/** A gradual golden-hour shelf, separate from Coastal Highway and manually picked weather. */
-export function coastalShelteredSky(id: string, preset: string, endless: boolean, quality: string, distance: number) {
-  return id === 'coastal' && preset === 'track' && !endless && quality !== 'low' && Number.isFinite(distance)
-    ? THREE.MathUtils.smoothstep(distance,6650,7440) : 0;
-}
 
 export function useAlpineDistantValley(id: string, preset: string, endless: boolean, quality: string) {
   return id==='alpine' && preset==='track' && !endless && (quality==='medium'||quality==='high');
@@ -351,8 +347,9 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     canyonFloorOrigin.value.set(floorStrength ? origin!.x : 0,floorStrength ? origin!.z : 0,floorStrength);
     const skyStyle=atlasCloudStructure(id,preset,endless,quality);
     sky.material.uniforms.time.value=time;
-    coastalHeadlandMix.value=coastalShelteredSky(id,preset,endless,quality,distance);
-    sky.material.uniforms.coastalBayLight.value=coastalHeadlandMix.value;
+    const bayLight=coastalShelteredSky(id,preset,endless,quality,distance);
+    coastalHeadlandMix.value=Math.max(bayLight,coastalSeawallCrest(id,preset,endless,quality,distance));
+    sky.material.uniforms.coastalBayLight.value=bayLight;
     sky.material.uniforms.coastalMarineCloud.value=coastalMarineCloudDetail(id,preset,endless,quality);
     sky.material.uniforms.cloudStructure.value=skyStyle;
     sky.material.uniforms.skyfallBridgeBlue.value=skyStyle===1 && Number.isFinite(distance)

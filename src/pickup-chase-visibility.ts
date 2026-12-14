@@ -32,3 +32,8 @@ export function pickupHasGroundContact(trackId:string,endless:boolean,inShortcut
 export function pickupTankHoopStrength(trackId:string,endless:boolean,distance:number,altitude:number):number {
   return trackId==='aurora'&&!endless&&altitude<=.2&&distance>=9470&&distance<=9950?.16:1;
 }
+
+/** Low flight camera: only pickups collected airborne on finite Tokyo routes. */
+export function useTokyoAirbornePickupCap(trackId:string,endless:boolean,inShortcut:boolean,eventAltitude:number):boolean {
+  return trackId==='tokyo'&&!endless&&inShortcut&&eventAltitude>.2;
+}

@@ -12,6 +12,10 @@ const rowDistance = (distance, endless) => endless ? distance : boundaries.get(d
 // Past the finish the ribbon follows the route's Endless continuation, so the road runs on ahead of a parked car
 // instead of ending in the air under it (.claude/rules/road-runout.md).
 const rowFrame = (s, endless) => skyFrame(s, endless || s > SKY_LENGTH);
+// Mark the last two launch rows and the first two landing rows, entirely inside solid decks.
+const markedGapDecks = SKY_JUMPS.flatMap(({gapFrom, gapTo}) => [[gapFrom-20, gapFrom], [gapTo, gapTo+20]]);
+const arrowHalfWidth=1.55, arrowHalfRun=1.1;
+const arrowYaw=Math.atan2(arrowHalfWidth,arrowHalfRun), arrowDepth=2*Math.hypot(arrowHalfWidth,arrowHalfRun);
 const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
 /** Shared by the procedural and detailed scenery. */
 export const SPIRAL_TRIM = Object.freeze({ rails: '#b4bcc6', lanes: '#ffffff' });
@@ -48,7 +52,7 @@ export function createSkyScene(scene) {
   const rightVector = new THREE.Vector3();
   const upVector = new THREE.Vector3();
   const backVector = new THREE.Vector3();
-  function pose(instance, index, frame, lateral, rise, width, height, depth) {
+  function pose(instance, index, frame, lateral, rise, width, height, depth, yaw = 0) {
     const { point } = frame;
     rightVector.fromArray(frame.right);
     upVector.fromArray(frame.up);
@@ -56,6 +60,7 @@ export function createSkyScene(scene) {
     basis.makeBasis(rightVector, upVector, backVector);
     object.position.set(point.x, point.y, point.z).addScaledVector(rightVector, lateral).addScaledVector(upVector, rise);
     object.quaternion.setFromRotationMatrix(basis);
+    if (yaw) object.rotateY(yaw);
     object.scale.set(width, height, depth);
     object.updateMatrix();
     instance.setMatrixAt(index, object.matrix);
@@ -174,7 +179,7 @@ export function createSkyScene(scene) {
     fogBanks.add(cloud);
   }
   group.visible = false;
-  let lastRoadStart = null, lastEndless = false;
+  let lastRoadStart = null, lastEndless = false, lastGapPaint = false;
   const roadInstances = [borders, rails, beacons, laneLines];
 
   const landmarks = [landmark];
@@ -225,7 +230,8 @@ export function createSkyScene(scene) {
       // Geometry and matrices change only when a 10m stream sector changes.
       road.position.set(-origin.x, -origin.y, -origin.z);
       for (const mesh of roadInstances) mesh.position.copy(road.position);
-      if (start !== lastRoadStart || endless !== lastEndless) {
+      const gapPaint = quality !== 'low' && !endless;
+      if (start !== lastRoadStart || endless !== lastEndless || gapPaint !== lastGapPaint) {
         // v restarts by whole repeats only, so it stays small for float32 on endless and the texture never jumps.
         const uvBase = Math.floor(start / ROAD_UV_PERIOD) * ROAD_UV_PERIOD;
         for (let i = 0; i <= ROWS; i++) {
@@ -249,7 +255,11 @@ export function createSkyScene(scene) {
             pose(rails, i * 2 + side, mid, side ? 12.9 : -12.9, 0.60 + hide, 0.38, 1.1, length || STEP);
             pose(beacons, i * 2 + side, mid, side ? 12.75 : -12.75, 1.12 + hide, 0.08, 0.09, length || STEP);
           }
-          for (let lane = 0; lane < 3; lane++) {
+          if (gapPaint && !gap && markedGapDecks.some(([from,to])=>s>=from && s+length<=to)) {
+            for (const side of [-1,1])
+              pose(laneLines, i*3+(side+1)/2, mid, side*arrowHalfWidth, .025, .65, .03, arrowDepth, side*arrowYaw);
+            pose(laneLines, i*3+2, mid, 0, -1000, .14, .03, 4);
+          } else for (let lane = 0; lane < 3; lane++) {
             pose(laneLines, i * 3 + lane, mid, (lane - 1) * 5, 0.025 + hide, 0.14, 0.03, 4.0);
           }
         }
@@ -257,6 +267,7 @@ export function createSkyScene(scene) {
         for (const mesh of roadInstances) mesh.instanceMatrix.needsUpdate = true;
         lastRoadStart = start;
         lastEndless = endless;
+        lastGapPaint = gapPaint;
       }
       parts.stream?.(distance, endless);
     },

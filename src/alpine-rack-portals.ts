@@ -91,13 +91,22 @@ export function appendAlpineRackPortals(vertices:number[],triangles:number[],col
       for(let n=0;n<BORE.length-1;n++)
         polygon(DEEP,bend(BORE,n,back,0),bend(BORE,n,back,1),centre);
       polygon(DEEP,at(back,27.10,-.75),at(back,21.15,-.75),centre);
-      const rock=at(back+leading*.12,24.1,1.35);
-      for(let n=0;n<FACADE.length-1;n++)
-        polygon(END_ROCK,bend(FACADE,n,back+leading*.12,0),bend(FACADE,n,back+leading*.12,1),rock);
-      polygon(END_ROCK,at(back+leading*.12,30.1,-.95),at(back+leading*.12,18.65,-.95),rock);
+      const heel=back+leading*.12, rock=at(heel,24.1,1.35);
+      // Carry the reference's brighter crown and darker, grounded granite
+      // down the existing opaque rear cap. Shared-edge colors stay continuous.
+      const crownTones=[.87,.98,1.13,1.11,.96,.86];
+      for(let n=0;n<FACADE.length;n++){
+        const next=(n+1)%FACADE.length,a=FACADE[n]!,b=FACADE[next]!;
+        polygon(END_ROCK,at(heel,...a),at(heel,...b),rock);
+        if(!low){
+          const tone=[crownTones[n]!,crownTones[next]!,.94];
+          for(let corner=0;corner<3;corner++)for(let channel=0;channel<3;channel++)
+            colors[colors.length-9+corner*3+channel]=END_ROCK[channel]!*tone[corner]!;
+        }
+      }
       // Plant the rear granite cheeks into the actual slope; the lower
       // shoulder can be several metres below the raised rack floor here.
-      const heel=back+leading*.12, toe=back+leading*4.75;
+      const toe=back+leading*4.75;
       const ground=(s:number,x:number)=>terrainHeight('alpine',s,-1,x)!-alpineRackHeight(s);
       for(const [left,right] of [[18.65,22.1],[26.55,30.1]] as const){
         const rim=(s:number,x:number,atHeel:boolean)=>at(s,x,
