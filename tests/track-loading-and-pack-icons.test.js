@@ -35,8 +35,16 @@ test('quick, initial and same-map loads never flash the overlay; slow routes use
   };
   remember('document', { querySelector: selector => ({ '#track-loading': root, '#world': canvas, '#startup[hidden]': {} })[selector] });
   remember('HTMLElement', class {});
-  remember('matchMedia', () => ({ matches: true }));
-  remember('getComputedStyle', () => ({ transform: 'matrix(.6, 0, 0, 1, 0, 0)' }));
+  const motion = { matches: false };
+  const fill = root.querySelector('.track-loading-fill');
+  let running;
+  fill.animate = frames => running = {
+    frames, scale: Number(frames[0].transform.slice(7, -1)),
+    cancel() { if (running === this) running = undefined; },
+  };
+  const scale = () => running?.scale ?? Number((fill.style.transform || 'scaleX(.06)').slice(7, -1));
+  remember('matchMedia', () => motion);
+  remember('getComputedStyle', () => ({ transform: `matrix(${scale()}, 0, 0, 1, 0, 0)` }));
   const loading = setupTrackLoading();
   const paint = id => canvas.dispatchEvent(new CustomEvent('skyline:showcase-frame', { detail: id }));
 
@@ -59,16 +67,37 @@ test('quick, initial and same-map loads never flash the overlay; slow routes use
   assert.match(text.get('--track-loading-art'), /canyon\.jpg/);
   paint('canyon');
   t.mock.timers.tick(1000);
+  assert.equal(scale(), 1, 'the full fill is in place when the successful cover starts fading');
   t.mock.timers.tick(250);
   assert.equal(root.hidden, true);
 
+  loading.cover('neon');
+  running.scale = .75;
+  loading.cover('harbor-circuit');
+  assert.ok(scale() >= .75, 'reusing a visible cover must keep the rendered fill');
+  motion.matches = true;
+  loading.cover('coast');
+  assert.ok(scale() >= .75, 'enabling reduced motion must keep the rendered fill');
+  assert.equal(running, undefined, 'reduced motion holds the fill without animation');
+  paint('harbor-circuit');
+  t.mock.timers.tick(1000);
+  assert.ok(scale() < 1, 'the superseded frame cannot finish the visible fill');
+  paint('coast');
+  t.mock.timers.tick(700);
+  assert.equal(scale(), 1, 'the matching frame completes the fill');
+  t.mock.timers.tick(250);
+  assert.equal(root.hidden, true);
+
+  motion.matches = false;
   loading.observe('harbor-circuit', true);
   t.mock.timers.tick(141);
   assert.equal(root.hidden, false);
   assert.match(text.get('.track-loading-meta').textContent, / KM$/);
   assert.equal(text.get('--track-loading-art'), 'none', 'no broken or unrelated Circuit poster');
+  running.scale = .7;
   t.mock.timers.tick(5200);
   t.mock.timers.tick(700);
+  assert.equal(scale(), .7, 'a timeout retains the visible fill while the cover fades');
   t.mock.timers.tick(250);
   assert.equal(root.hidden, true, 'a missing frame never holds Home forever');
   assert.notEqual(text.get('.track-loading-status').textContent, 'Ready', 'timeout does not report success');
@@ -84,6 +113,9 @@ test('quick, initial and same-map loads never flash the overlay; slow routes use
     assert.ok(existsSync(new URL(`../public/${asset}`, import.meta.url)), id + ' has its own teaser');
     paint(id);
   }
+  t.mock.timers.tick(700);
+  t.mock.timers.tick(250);
+  assert.equal(root.hidden, true);
   loading.observe('coast', true, { complete: true, naturalWidth: 10 });
   t.mock.timers.tick(1000);
   assert.equal(root.hidden, true, 'an already decoded poster is an instant hand-off');

@@ -5,6 +5,7 @@ import { readInitialDeviceVisuals } from './device-quality.ts';
 import { resolveInitialLocale } from './locale-preference.ts';
 import { refreshFoldableViewport } from './foldable-viewport.ts';
 import { prepareHomeArrival } from './home-arrival.ts';
+import { createLoadingRail } from './loading-progress.ts';
 import type { StartupTrackReport } from './startup-track-pack.ts';
 
 // These are visual ceilings. Only a successful first frame can complete the rail.
@@ -42,6 +43,7 @@ function setupStartup() {
   const root = document.querySelector<HTMLElement>('#startup')!;
   const progress = root.querySelector<HTMLElement>('#startup-progress')!;
   const fill = root.querySelector<HTMLElement>('#startup-fill')!;
+  const rail = createLoadingRail(fill, .03);
   const status = root.querySelector<HTMLElement>('#startup-status')!;
   const error = root.querySelector<HTMLElement>('#startup-error')!;
   const enter = root.querySelector<HTMLButtonElement>('#startup-enter')!;
@@ -58,25 +60,16 @@ function setupStartup() {
   let failed = false;
   let preparingTrack = false;
   let exit: Animation | undefined;
-  let progressAnimation: Animation | undefined;
-  let progressStage = -1, progressTarget = .03;
+  let progressStage = -1;
   let readyHold: Animation | undefined;
   const canAnimate = () => root.dataset.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function advanceProgress(stage: 0 | 1 | 2 | 3) {
-    if (stage <= progressStage) return progressAnimation;
     progressStage = stage;
     const [ceiling, duration, milestone] = PROGRESS[stage];
-    const motion = canAnimate();
-    const transform = getComputedStyle(fill).transform;
-    const rendered = parseFloat(transform.slice(transform.indexOf('(') + 1));
-    const from = Number.isFinite(rendered) ? Math.max(.03, Math.min(1, rendered)) : progressTarget;
-    progressTarget = Math.max(from, motion ? ceiling : milestone);
-    progressAnimation?.cancel();
-    fill.style.transform = `scaleX(${progressTarget})`;
-    progressAnimation = motion ? fill.animate([{ transform: `scaleX(${from})` }, { transform: fill.style.transform }],
-      { id: 'startup-progress-fill', duration, fill: 'backwards', easing: stage === 3 ? 'ease-out' : 'cubic-bezier(.24,.65,.45,1)' }) : undefined;
-    return progressAnimation;
+    if (!canAnimate()) return rail.advance(milestone);
+    return rail.advance(ceiling, { id: 'startup-progress-fill', duration,
+      easing: stage === 3 ? 'ease-out' : 'cubic-bezier(.24,.65,.45,1)' });
   }
 
   // Every page load shows the screen: skipping it revealed the half-built lobby. Only test/perf tooling sets this key.
@@ -212,13 +205,13 @@ function setupStartup() {
       delete root.dataset.entering;
       root.dataset.stage = 'failed';
       finishAudio(false);
-      progressAnimation?.cancel();
       readyHold?.cancel();
       exit?.cancel();
       entered = false;
       app.inert = true;
       root.hidden = false;
       progress.hidden = true;
+      rail.reset();
       enter.hidden = true;
       error.textContent = copy[reason];
       error.hidden = false;

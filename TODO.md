@@ -8045,3 +8045,10 @@ Original graphite/cyan GT concept: select an independent car in Garage, preserve
 - [x] 標準與解鎖 Vite 設定使用不同依賴快取。新增設定檢查，避免兩種伺服器互相使預先最佳化的依賴失效。
 - [x] Chrome 觸控橫向 844×390。車庫直接套用首款輪框、商城直接套用其餘四款，餘額與裝備存檔維持原狀。Coastal Horizon 比賽顯示最後選擇的輪框，重載後恢復原廠。商城和比賽截圖存於 `.artifacts/garage-unlocked-rims/`。
 - [ ] 完整 `make verify`、實體手機與推送提交的 GitHub `quality-gate`。
+
+## Monotonic startup and track loading progress (2026-12-14)
+
+- [x] RED on `d47eea85`: a startup stage hand-off fell from 60% to 30%, a growing pack total and retry reported 50% → 25% → 0%, and a reused visible route cover restarted below 75%.
+- [x] GREEN: 27 focused Node checks cover the boot stages, variable pack totals, retries, cached routes, reuse, timeout and reduced motion. TypeScript, Vue and legacy JS type checks and the locked production build passed.
+- [x] Chrome passed 28 startup and route-loading cases and three Results-to-Next-Track cases on desktop, phone portrait and phone landscape. The successful route fills before its cover begins fading.
+- [ ] Complete `make verify`, the GitHub quality gate, and physical-phone checks.

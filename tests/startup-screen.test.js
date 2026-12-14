@@ -217,6 +217,21 @@ test('motion preference changes and invalid computed transforms never rewind the
   assert.equal(nodes['startup-fill'].style.transform, 'scaleX(1)');
 });
 
+test('a startup stage handoff never restarts from an earlier reported transform', async () => {
+  const { nodes, startup } = await openPage(memoryStorage());
+  globalThis.matchMedia = () => ({ matches: false });
+  const starts = [];
+  nodes['startup-fill'].animate = frames => {
+    starts.push(Number(frames[0].transform.slice(7, -1)));
+    return { cancel() {}, finished: Promise.resolve() };
+  };
+  globalThis.getComputedStyle = () => ({ transform: 'matrix(.6, 0, 0, 1, 0, 0)' });
+  startup.step(1);
+  globalThis.getComputedStyle = () => ({ transform: 'matrix(.3, 0, 0, 1, 0, 0)' });
+  startup.step(2);
+  assert.ok(starts[1] >= starts[0], `rail rewound from ${starts[0]} to ${starts[1]}`);
+});
+
 test('the first frame is queued after the opening music refill and retains its RAF id', async t => {
   const { startup } = await openPage(memoryStorage());
   const calls = [];
