@@ -1,3 +1,4 @@
+import { createTaipeiMarketRearFrontage } from './taipei-market-stall.ts';
 import { appendCoastalScrubToBank } from './coastal-verge-props.js';
 import { makeWorldTourHero, placeWorldTourLandmarks, syncWorldTourHeroLook } from './world-tour-landmark-placement.js';
 import { filterTourDetailPlan, useAuthoredStaticProp } from './world-tour-detail-plan.js';
@@ -131,6 +132,7 @@ export function createWorldTourScene(scene,vehicles){
     tokyo = null;
   }
   const kit=createSceneryKit(),tunnelKit=createTunnelKit(kit),chunks=new Map(),motion=createWorldTourMotion(kit,group,sceneryLayer,vehicles);
+  const marketRearFrontage=createTaipeiMarketRearFrontage();
   let sceneryTrack=null,sceneryDetail=null,rack=null,pooled=null,detailBlocks=null; // detailBlocks: one per chunk set, it keeps the neighbourhood plans
   function clearChunks(){releaseStaticPool(pooled);pooled=detailBlocks=null;for(const node of chunks.values())releaseChunk(node);chunks.clear();}
   function streamScenery(id,distance,quality,sections){
@@ -160,6 +162,7 @@ export function createWorldTourScene(scene,vehicles){
           : tokyoStreamedProp(kit, tokyo?.active ? tokyo : undefined, id, item, level, !endlessActive);
         kit.place(prop,id,item.distance,item.side*item.offset,
           terrainHeight(id,item.distance,item.side,item.offset,level==='low'&&!endlessActive),!endlessActive);
+        if(id==='taipei'&&level!=='low'&&!endlessActive)marketRearFrontage.apply(prop,id,level,true,item);
         if(item.kind==='coastal-scrub')rooted.push(prop);else chunk.add(prop);
       }
       const earth=kit.terrain(id,index,level==='low',true,tokyo?.active ? (level==='medium'?'medium':'high')+(tokyo.roadsideKitted&&!endlessActive?'-kit':'') : null,true,!endlessActive,level);
@@ -401,7 +404,7 @@ export function createWorldTourScene(scene,vehicles){
     landmarks(){return tokyo?.active ? [tokyo.tower] : heroGroup.children;},
     hide(){group.visible=false;motion.parkAlpineTrain();},
     dispose(){
-      branchRoad?.dispose();detachTokyo();motion.dispose();clearHeroes();clearChunks();kit.dispose();tunnelKit.dispose();group.removeFromParent();
+      branchRoad?.dispose();detachTokyo();motion.dispose();clearHeroes();clearChunks();marketRearFrontage.dispose();kit.dispose();tunnelKit.dispose();group.removeFromParent();
       geometry.dispose();roadMat.dispose();glowMat.dispose();architectureMat.dispose();windowMat.dispose();terrainMat.dispose();stripeMat.dispose();shoulderMat.dispose();
       taipeiPavingTile?.dispose();
       pavingTile?.dispose();paintAtlas?.dispose();crosswalk.dispose();tokyoPaint.dispose();roadEdges.dispose();shoulders.dispose();laneMarks.dispose();skyline.dispose();windows.dispose();terrain.dispose();asteroids.dispose();
