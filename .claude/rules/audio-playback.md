@@ -1,6 +1,9 @@
 ---
 paths:
   - "src/audio.js"
+  - "src/audio-tone.ts"
+  - "src/music-playback.ts"
+  - "src/music-arrangement.ts"
   - "src/audio-noise.ts"
   - "src/audio-engine-mix.ts"
   - "src/race-audio-events.ts"
@@ -55,9 +58,14 @@ separate causes, each now removed in `src/audio.js` / `src/audio-ui.ts`:
 
 ## Rules
 
-- The prelude only queues the shared intro (song `intro` or no race yet). A song change calls
-  `cutMusic()` (stops notes queued after now, resets `nextStep`) so the race song starts at once and
-  never overlaps the prelude. Muting cuts the bus to 0 and drops queued notes immediately.
+- The live prelude queues the opening score or shared intro before rendering starts. Keep this immediate start
+  while the track's offline graph is built in short batches. Once the rendered buffer is ready, `music-playback.ts`
+  aligns a native `AudioBufferSourceNode` loop to the playing beat. The audio thread repeats it through map setup,
+  shader compilation and long render stalls. Keep the live lookahead bounded and retain it if offline rendering fails.
+  Guard: `tests/music-loading-browser.spec.js` reads actual PCM during a blocked main thread with the map cover visible
+  and in a live race.
+- Retire the old loop and cancel queued live notes on a song change. The shared Home intro plays across course selections.
+  Muting cuts the bus to zero and cancels playback immediately. A page suspension keeps the loop position.
 - **A unit-test mock `AudioContext` freezes wall time with its clock.** Its `currentTime` never moves, so
   500 ms of real time (`CLOCK_STALL_MS`, `src/audio-context-health.ts`) reads as a stalled clock and every
   later cue is dropped. Trap (2026-11-28, pre-push): synthesizing the car-hero buffer took 521 ms under the
