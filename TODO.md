@@ -24,6 +24,21 @@
 - [ ] 實機：慢速網路與低階手機冷啟動，直向與橫向各看一次載入條，確認全程不回退。
 - [ ] `src/track-loading-ui.ts`（地圖載入畫面）仍以同樣方式讀取 `getComputedStyle` 並以未釘選的動畫收尾，可能有相同的回退，尚未處理。
 
+# Cyan Widebody GT hidden hinge hardware (2026-12-15)
+
+- [x] RED on shipped High and Low assets for hardware crossing the paint. GREEN on rebuilt assets for both sides at 41 travel positions, including closed and fully open. The closer pin, narrower jamb and tapered rear return stay behind the paint. The straight check strap crossed the fender and was removed.
+- [x] Both LODs pass `check-glb` before and after rebuilding. The closed car retains 55 visible draws and the same visible triangle counts. The shared hardware contract exits zero with the existing Roadster2 and Riftfin cases marked TODO.
+- [x] Reviewed whole-car, front three-quarter, side, top and hinge-detail WebGL frames at 1440×900, 390×844 and 844×390. No hinge poke-through seen. The Cyan Garage-to-race browser regression passed. Captures are in `.artifacts/cyan-doors/hidden-captures/`.
+- [ ] Run the exact-commit remote quality gate after an approved push.
+
+# Cyan Widebody GT front-hinged doors (2026-12-14)
+
+- [x] RED on both old GLBs: the upper front edge ran 6 mm under the fixed skin at 5% travel, and the hardware contract failed on missing hinges. GREEN on both rebuilt GLBs, including the Riftfin branch's denser sweep with Cyan enabled. A 3 cm scratch pivot shift makes both hardware checks fail again.
+- [x] Verified the shared hinges and check straps on both sides at 0/10/25/50/75/100% and back. Confirmed the fixed mirrors, B pillars and rear quarter glass, plus the original 55 draws with the doors closed. Both LODs pass `check-glb`.
+- [x] Type checking, the focused door and model suites, and the production browser build passed. Reviewed High and Low WebGL whole-car, hinge and jamb views, plus Chromium Studio captures on desktop and at 390×844 and 844×390.
+- [ ] Clear the existing unit failures in `module-size.test.js` (GaragePanel.vue at 414/400 lines), `garage-studio-source.test.js` and `motorsport-control-art.test.js`.
+- [ ] Verify the integration commit's GitHub quality gate and physical-device coverage.
+
 # 開場分鏡：隔離車庫插畫背景（2026-12-14）
 
 - [x] 修正車庫改版合併後開場第 03 鏡在插畫載入時改用平面背景的問題。開場保留原本的 3D 展台、輪框特寫與車身拉遠；互動車庫仍保留新背景。

@@ -14,7 +14,7 @@ import { isDoorHardware } from '../src/door-hardware.ts';
 
 // Cars whose GLB has not been rebuilt with assets-src/cars/door_kit.py yet. A car's door branch removes its own id;
 // integration leaves this empty.
-const PENDING = new Set(['cyan-widebody-gt']);
+const PENDING = new Set();
 const TRAVEL = [.1, .25, .5, .75, 1, .75, .5, .25, .1, 0];
 const SIDES = [['l', -1], ['r', 1]];
 
@@ -81,7 +81,8 @@ for (const [model, profile] of GARAGE_DOOR_MODELS) {
         const knuckles = SIDES.map(([, side], i) => stations.map(s => {
           const band = (p, lo, hi) => { const t = along(p, i); return t >= lo - .001 && t <= hi + .001 && axisGap(p, i) <= hw.knuckleR + .001; };
           const body = worldPoints(fixed[i]).filter(p => band(p, s - hw.knuckleH, s));
-          const door = worldPoints(leaves[i]).map((p, k) => [k, p]).filter(([, p]) => band(p, s, s + hw.knuckleH))
+          const leafPoints = worldPoints(leaves[i]);
+          const door = leafPoints.map((p, k) => [k, p]).filter(([, p]) => band(p, s, s + hw.knuckleH))
             .map(([k, p]) => [k, axisGap(p, i)]);
           assert.ok(body.length >= 6 && door.length >= 6, `${url} ${side < 0 ? 'left' : 'right'} hinge at station ${s} has both knuckles on the pin axis`);
           // Each knuckle is a cylinder round that axis, not stray hardware inside the radius: the rig turns about the same
@@ -89,6 +90,12 @@ for (const [model, profile] of GARAGE_DOOR_MODELS) {
           const rim = gaps => gaps.filter(g => Math.abs(g - hw.knuckleR) <= .001).length;
           assert.ok(rim(body.map(p => axisGap(p, i))) >= 8 && rim(door.map(([, g]) => g)) >= 8,
             `${url} ${side < 0 ? 'left' : 'right'} hinge at station ${s}: both knuckles are cylinders of knuckleR on the pin axis`);
+          // ...and wraps the pin: vertices on both sides of the axis along two directions across it.
+          const across = [new T.Vector3(1, 0, 0), new T.Vector3(0, 0, 1)].map(u => u.addScaledVector(axes[i], -u.dot(axes[i])).normalize());
+          const surroundsPin = points => across.every(u => { const off = points.map(p => p.clone().sub(origins[i]).dot(u));
+            return off.some(o => o < -hw.knuckleR / 2) && off.some(o => o > hw.knuckleR / 2); });
+          assert.ok(surroundsPin(body) && surroundsPin(door.map(([k]) => leafPoints[k])),
+            `${url} ${side < 0 ? 'left' : 'right'} hinge at station ${s} has both knuckles around the pin axis`);
           return door;
         }));
         const linkRest = links.map(side => side.map(n => n.quaternion.clone()));
