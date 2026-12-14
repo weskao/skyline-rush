@@ -51,7 +51,10 @@ test('the car in use wears the same equipped fill and the selected frame uses th
   const rule = selector => picker.match(new RegExp(`${selector.replace(/[[\]().*"]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? '';
   const frame = rule('#garage-screen .garage-car-options button[aria-pressed="true"]');
   assert.match(frame, /border-color: var\(--garage-select-edge\)/);
-  const badge = rule('#garage-screen .garage-car-options button[aria-pressed="true"] .garage-car-badge');
+  // Previewing a locked car selects its frame without moving the equipped badge.
+  assert.match(picker, /:aria-pressed="id === \(garageCars\.previewCar \?\? garageStudioView\.car\)"/);
+  assert.match(picker, /:data-car-equipped="id === garageStudioView\.car"/);
+  const badge = rule('#garage-screen .garage-car-options button[data-car-equipped="true"] .garage-car-badge');
   assert.match(badge, /color: var\(--garage-state-equipped-ink\)/);
   assert.match(badge, /border-color: var\(--garage-state-equipped-edge\)/);
   assert.match(badge, /background: var\(--garage-state-equipped-fill\)/);
