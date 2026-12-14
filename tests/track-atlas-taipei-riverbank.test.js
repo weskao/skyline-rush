@@ -65,7 +65,7 @@ test('Taipei warms only the quay shader before start, then reuses its material o
     assert.equal(warm.visible,false);
     assert.ok(warm.geometry.attributes.position.count<=4);
     assert.ok(warm.geometry.hasAttribute('riverCode'));
-    assert.equal(warm.material.customProgramCacheKey(),'taipei-quay-ripple-v5');
+    assert.equal(warm.material.customProgramCacheKey(),'taipei-quay-ripple-v6');
     let disposed=0;
     warm.geometry.addEventListener('dispose',()=>disposed++);
     river.update('taipei',9400,'low',1,false,false);
