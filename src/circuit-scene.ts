@@ -1,3 +1,4 @@
+import {applyHarborBeaconLantern} from './harbor-beacon-lantern.ts';
 import { createHarborServiceBerths, showHarborServiceBerths } from './harbor-service-berths.ts';
 import { createHarborWorkboat } from './harbor-workboat.ts';
 import { prepareHarborRockyWaterfront } from './harbor-rocky-waterfront.ts';
@@ -53,10 +54,11 @@ function buildCircuitScenery(group: THREE.Group) {
   beacon.scale.setScalar(CIRCUIT_BEACON.scale);
   const column = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 3, 32, 12),
     new THREE.MeshStandardMaterial({ color: '#c6d9d5', roughness: .8 }));
+  const setLanternQuality=applyHarborBeaconLantern(column.material);
   column.position.y = 16; beacon.add(column);
   const crown = new THREE.Mesh(new THREE.ConeGeometry(4, 8, 12), new THREE.MeshStandardMaterial({ color: '#ed9959' }));
   crown.position.y = 36; beacon.add(crown); group.add(beacon);
-  return {beacon,land:ground.material};
+  return {beacon,land:ground.material,setLanternQuality};
 }
 
 export function createCircuitScene(scene: THREE.Scene) {
@@ -65,12 +67,14 @@ export function createCircuitScene(scene: THREE.Scene) {
   let workboat:ReturnType<typeof createHarborWorkboat>|undefined;
   let serviceBerths:ReturnType<typeof createHarborServiceBerths>|undefined;
   let scenery: ReturnType<typeof buildCircuitScenery> | undefined, disposed = false;
+  let lanternTier='low';
   let landTier: keyof typeof LAND_COLOR = 'low';
   const ensureScenery = () => scenery ??= buildCircuitScenery(group);
   return {
     update(distance: number,quality:string='low',time=0,reduced=false): void {
       if(disposed)return;
-      const {land}=ensureScenery(), nextLandTier=quality==='low'?'low':'detailed';
+      const {land,setLanternQuality}=ensureScenery(), nextLandTier=quality==='low'?'low':'detailed';
+      if(quality!==lanternTier){setLanternQuality(quality);lanternTier=quality;}
       if(nextLandTier!==landTier){land.color.set(LAND_COLOR[nextLandTier]);landTier=nextLandTier;}
       if(quality!=='low'&&!workboat){workboat=createHarborWorkboat();group.add(workboat.mesh);}
       workboat?.update(time,reduced,quality);

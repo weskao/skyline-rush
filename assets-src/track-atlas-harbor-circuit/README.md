@@ -8,8 +8,31 @@ The workboat is one 254-triangle vertex-colored runtime mesh with no textures or
 
 An independent Blender reopen verified the 49 previous objects are unchanged, the new boat's windings and colors match its runtime export, and its sampled world positions differ by less than 0.031 mm. The guide reproduces the sampled route points. Game lighting and original-image fidelity are separate checks.
 
-- Blender SHA-256: `6767cd62ffbabc8a0ce76842f96a0bc3a4b27684ee3123d1a142785ff1eedffc`
+- Blender SHA-256: `3cb26c8931a470463c6c347a7db8ded35a9262e9f7416e934e83ee8232c53d97`
 - Workboat mesh and route export SHA-256: `e6ba63728f9890608a8e35d714dfba6f4df7e863618a0bb838c96daeada13f4d`
+
+## Lighthouse lantern preview
+
+The existing lighthouse cylinder and orange crown are unchanged; the native
+column material has an editable static High-quality glazing/sill node graph.
+It matches the game effect's local band, azimuth and linear palette, but Blender
+lighting and tone mapping are not a pixel match. Use **Material Preview** or
+**Rendered** view to see it. Only the live runtime
+[lantern shader](../../src/harbor-beacon-lantern.ts) controls quality; Low still
+uses the original plain shaft. There is no animated beam, transparency, extra
+light, model, texture or collider. The native material's original diffuse
+metadata is unchanged.
+
+To rebuild the static preview from the unpatched parent snapshot, run from the
+repo root. This writes a separate preview and does not overwrite the canonical
+model:
+
+```sh
+work=$(mktemp -d)
+git show e216afa4aaf7c2c8ff5fb5226833f1ae5f348a9b:assets-src/track-atlas-harbor-circuit/harbor-runtime-layout.blend > "$work/harbor-stock.blend"
+blender -b -t 1 --disable-autoexec --python-exit-code 71 "$work/harbor-stock.blend" \
+  -P assets-src/track-atlas-harbor-circuit/preview-beacon-lantern.py -- "$work/harbor-preview.blend"
+```
 
 ## Verify against the current race code
 
