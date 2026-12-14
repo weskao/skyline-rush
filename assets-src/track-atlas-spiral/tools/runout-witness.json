@@ -1,0 +1,56 @@
+{
+  "revision": "e3726e8e0511cda93e1c81cdcc4a5b22492d05f0",
+  "rows": [
+    {
+      "metres": 10030,
+      "lane": 0,
+      "altitude": 0,
+      "actual": [
+        -18.46343107554485,
+        -0.019124254311485345,
+        -23.645320266955423
+      ],
+      "deckDistance": 0.9999989227756245,
+      "runoutMetres": 30,
+      "wheels": {
+        "wheels": 4,
+        "surfaces": 1,
+        "hits": []
+      }
+    },
+    {
+      "metres": 10095,
+      "lane": 0,
+      "altitude": 0,
+      "actual": [
+        -58.29360705585036,
+        -0.1815142701740342,
+        -75.01176792371734
+      ],
+      "deckDistance": 1.0003862923096065,
+      "runoutMetres": 95,
+      "wheels": {
+        "wheels": 4,
+        "surfaces": 1,
+        "hits": []
+      }
+    },
+    {
+      "metres": 10180,
+      "lane": 0,
+      "altitude": 0,
+      "actual": [
+        -109.56531171743616,
+        -0.6034764693845744,
+        -142.80439928232772
+      ],
+      "deckDistance": 1.0000009539307868,
+      "runoutMetres": 180,
+      "wheels": {
+        "wheels": 4,
+        "surfaces": 1,
+        "hits": []
+      }
+    }
+  ]
+}

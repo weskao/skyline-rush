@@ -1,0 +1,34 @@
+# Sky Spiral 天際螺旋：可編輯賽道路線
+
+用 Blender 5.2.5 LTS 開啟 **sky-spiral-route-layout.blend**。路線檔以相對連結 **//../spiral-landmarks/spiral-landmarks.blend** 讀取同一儲存庫中的原始地標庫。解壓時請保留兩個子目錄的位置；地標庫未修改，也沒有複製進路線檔。174 個 outlet 的位置、角度、比例可在路線檔中編輯，網格資料仍來自獨立的原始地標庫。遠塔 LOD 與雲群參考另分收藏集，預設不和近景重疊。
+
+| 內容 | 可編輯快照 |
+| --- | --- |
+| 主線 pavement | 遊戲里程 10,000 m、寬 24 m。1.850–3.250 km 的螺旋升高 104 m，最高傾角約 6.30°。保留 218c3d4 實際串流道路的三角面、法線與里程 UV。 |
+| 三處斷橋 | 4.720–4.880、5.625–5.790、6.430–6.600 km。缺口沒有鋪面，只有獨立、不渲染的定位參考線。 |
+| 選用飛行捷徑 | 7.220–7.720 km，中心車道 −7.5 m，高度 +6 m，容許範圍左右各 3 m、上下各 2.5 m。只有參考曲線，不是額外路面。相同遊戲物理重跑捕捉 303 個飛行點，累計 500.300 m。 |
+| 終點後 runout | 匯出至 +180 m，與先前實際遊戲的 +30、+95、+180 m 採樣核對。快照在此結束，不代表遊戲道路在此中止。 |
+
+以公尺為單位，Three.js (x, y, z) 轉為 Blender (x, −z, y)，保留手性。Blender 獨立重開及移到另一個資料夾重開都通過：1,938 片鋪面、頂點與源法線、飛行導引與 174 個真正連結的模型出口均核對過。16 種原生模型和已解碼遊戲 GLB 的外框最多差 1.57 公分（大型雲塊），不代表材質或最終畫面完全相同。
+
+**Scope / 範圍**：原始概念圖 01–05 是畫面參考，不是道路幾何資料。道路漆線、護欄著色、KTX2 路面、高畫質雲海、天光/霧、飛鳥/飛艇、遊戲相機、碰撞/競速邏輯及 HUD 仍由遊戲處理，未烘烤成可編輯場景。這補的是可編輯道路與地標來源，不是全圖美術、效能或實機驗收。
+
+## Regenerate / 重建與驗證
+
+From the repository root, use a checkout with the 218c3d4 route/asset inputs (the exporter checks exact hashes), Node 24 and the installed project dependencies. Keep the generated JSON outside the repo if all you need is the published layout.
+
+```sh
+d=assets-src/track-atlas-spiral
+json=/tmp/sky-spiral-route-layout-runtime.json
+ATLAS_SPIRAL_OUTPUT_FILE="$json" node --experimental-strip-types "$d/tools/export-layout.mjs"
+blender -b -t 1 --factory-startup --python-exit-code 71 \
+  -P "$d/tools/build-route-native.py" -- \
+  "$json" "$d/sky-spiral-route-layout.generated.blend"
+```
+
+使用同一 Blender 指令、改選現有 Blender 檔並在最後加上 `--verify-only`，可單獨驗證，不會覆寫。擺放位置取自實際遊戲，未從概念圖描路。
+
+- 道路布局 SHA-256：`9e4b5a14535f10f336c40725dd6c4ef9aecd77526c74e2512e448e8b46aa1755`
+- 原生地標庫 SHA-256：`2913e7a5e7e1b31a01f2f16afb66305ea655df960431fe883ca1d02dc0149ef5`
+- 遊戲地標 GLB SHA-256：`2488ff2b84a22d8cb75b6a99a69240f5d8bb0aaa848f6df441c49fff02bd919d`
+- 可重建的座標 JSON SHA-256：`d148681f930d3f382d990ed75ab13ae01e910ebaa346e7ea25250ca9327ed574`
