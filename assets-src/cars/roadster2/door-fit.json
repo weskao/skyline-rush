@@ -18,7 +18,7 @@
   "sideDetails": "Roadster side details",
   "hinges": ["Roadster left dihedral door", "Roadster right dihedral door"],
   "hardware": {
-    "hingeS": [0.07, 0.13],
+    "hingeS": [0.08, 0.14],
     "knuckleR": 0.012,
     "knuckleH": 0.022,
     "thickness": 0.05,
@@ -26,12 +26,20 @@
     "latchY": 0.56,
     "seal": 0.006,
     "strutR": 0.009,
-    "bracketFeet": [[0.7458, 0.931, -0.6515], [0.711, 0.932, -0.612]],
-    "leafEdge": [[0.6, 0.9321, -0.546], [0.72, 0.9414, -0.546]],
-    "mounts": {"door_gas_strut": [0.6, 0.921, -0.68]}
+    "bracketFeet": [[0.68, 0.9537, -0.645], [0.6452, 0.9829, -0.6058]],
+    "leafEdge": [[0.56, 1.0712, -0.4496], [0.59, 1.0712, -0.4496]],
+    "mounts": {"door_gas_strut": [0.5662, 0.9737, -0.5882]},
+    "inset": 0.015,
+    "draft": 0.1,
+    "frontStep": 0.01,
+    "jambMinY": 0.52,
+    "sillRearZ": 0.86,
+    "boxLoY": 0.413,
+    "boxLoSlope": 0.054,
+    "sillInset": 0.04,
+    "sillDepth": 0.03
   },
   "links": [
-    {"node": "door_link_arm", "body": [0.722, 0.9688, -0.6247], "door": [0.66, 0.937, -0.546]},
-    {"node": "door_gas_strut", "body": [0.6, 0.933, -0.68], "door": [0.6, 0.934, -0.546], "rod": "door_gas_strut_rod"}
+    {"node": "door_gas_strut", "body": [0.5962, 0.9737, -0.5882], "door": [0.56, 1.0712, -0.4496], "rod": "door_gas_strut_rod"}
   ]
 }
