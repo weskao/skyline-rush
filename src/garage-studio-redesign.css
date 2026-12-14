@@ -179,6 +179,29 @@
   #garage-screen.studio-redesign .garage-collection .garage-car-options button { min-height: 65px; padding: 4px 6px; }
   #garage-screen.studio-redesign .garage-car-options .garage-car-art { height: 47px; }
 }
+/* Keep the six touch targets unchanged. Center the text inside the
+   usable face of the angled plate rather than on its rectangular hitbox. */
+@media (width <= 430px) and (orientation: portrait) {
+  #garage-screen.studio-redesign #garage-portrait-nav .garage-section-nav button {
+    --tab-slant: 6px;
+  }
+  #garage-screen.studio-redesign #garage-portrait-nav .garage-section-label {
+    font: 700 10px/1.05 Arial, sans-serif;
+    letter-spacing: -.025em;
+    padding-inline-end: 0;
+    transform: translateX(-2px);
+  }
+  #garage-screen.studio-redesign #garage-portrait-nav [data-garage-section="store"] .garage-section-label {
+    max-inline-size: 4.25em;
+  }
+}
+@media (width <= 360px) and (orientation: portrait) {
+  /* Condense only the longer unbroken captions on the smallest screens;
+     retain the full names and the same icon and button dimensions. */
+  #garage-screen.studio-redesign #garage-portrait-nav :is([data-garage-section="missions"], [data-garage-section="collection"], [data-garage-section="store"]:lang(zh)) .garage-section-label {
+    transform: translateX(-2px) scaleX(.82);
+  }
+}
 @media (height <= 525px) and (orientation: landscape) {
   #garage-screen.studio-redesign .garage-heading { min-height: calc(45px + env(safe-area-inset-top)); }
   .garage-studio-brand img { width: 118px; }
@@ -224,6 +247,11 @@ body:not([data-fold-axis]) #garage-screen.garage-screen.studio-redesign[data-sho
 }
 @media (width <= 610px), (height <= 525px) and (orientation: landscape) {
   body:not([data-fold-axis]) #garage-screen.garage-screen.studio-redesign[data-showroom="true"] .garage-visual > .garage-showroom-brief { inset: 7px auto auto 9px; }
+}
+/* The embedded collection already has a heading. On a horizontal fold
+   the extra Studio header takes almost half of the active pane. */
+body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-layout[data-demo-catalog]) .garage-studio-heading {
+  display: none;
 }
 #garage-studio-page-actions { display: contents; }
 #garage-screen.studio-redesign .garage-heading .wave3-store-back { border-radius: 999px; }

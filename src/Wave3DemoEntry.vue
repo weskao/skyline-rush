@@ -85,7 +85,7 @@ const returnToRace = () => document.querySelector<HTMLButtonElement>('#garage-cl
         @preview="previewItem" @open-collection="openCollection">
         <template v-if="embedded" #navigation>
           <Teleport to="#garage-studio-page-actions" defer>
-            <PanelNavButton kind="back" :label="backLabel" class="wave3-store-back" @click="navigate('home')">
+            <PanelNavButton kind="back" glyph="menu" :label="backLabel" class="wave3-store-back" @click="navigate('home')">
               <template #text>
                 <span class="wave3-store-back-full">{{ backLabel }}</span>
                 <span class="wave3-store-back-short">{{ locale === 'zh-TW' ? '選單' : 'Menu' }}</span>

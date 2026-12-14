@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
 
-withDefaults(defineProps<{ label: string; kind?: 'close' | 'back' | 'adaptive' }>(), {
+withDefaults(defineProps<{ label: string; kind?: 'close' | 'back' | 'adaptive'; glyph?: 'finish' | 'menu' }>(), {
   kind: 'close',
 });
 </script>
@@ -9,7 +9,12 @@ withDefaults(defineProps<{ label: string; kind?: 'close' | 'back' | 'adaptive' }
 <template>
   <button type="button" class="panel-nav-button" :class="[`panel-nav-button--${kind}`, { 'panel-nav-button--labelled': $slots.text }]" :aria-label="label">
     <slot>
-      <MotorsportArtIcon v-if="kind !== 'close'" class="panel-nav-button__back" name="back" fallback="←" />
+      <svg v-if="glyph" class="panel-nav-button__back panel-nav-button__glyph" :data-panel-glyph="glyph"
+        width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path :d="glyph === 'finish' ? 'm6 12 4 4 8-8' : 'M5 7h14M5 12h14M5 17h14'" />
+      </svg>
+      <MotorsportArtIcon v-else-if="kind !== 'close'" class="panel-nav-button__back" name="back" fallback="←" />
       <MotorsportArtIcon v-if="kind !== 'back'" class="panel-nav-button__close" name="close" fallback="×" />
     </slot>
     <slot name="text" />
@@ -40,6 +45,7 @@ withDefaults(defineProps<{ label: string; kind?: 'close' | 'back' | 'adaptive' }
 }
 .panel-nav-button[hidden] { display: none; }
 .panel-nav-button--back { --panel-nav-shape: var(--panel-nav-back-shape); }
+.panel-nav-button__glyph { flex: none; color: #a5e7f7; }
 .panel-nav-button--adaptive > .panel-nav-button__back { display: none; }
 .panel-nav-button--labelled { inline-size: auto; padding-inline: 10px; }
 .panel-nav-button:focus-visible { outline: 2px solid #a1edff; outline-offset: -3px; }
@@ -59,5 +65,6 @@ withDefaults(defineProps<{ label: string; kind?: 'close' | 'back' | 'adaptive' }
 @media (forced-colors: active) {
   .panel-nav-button { border-color: ButtonText; background: ButtonFace; color: ButtonText; box-shadow: none; }
   .panel-nav-button:focus-visible { outline-color: Highlight; }
+  .panel-nav-button__glyph { color: ButtonText; }
 }
 </style>
