@@ -1,21 +1,31 @@
 import { expect } from '@playwright/test';
 import { ciTimeout } from './ci.js';
 
-// Records, from the page's first script on: every AudioContext made, every music note (a non-sine oscillator started
-// at a time; cues are sine tones and the engine hum starts without one), every animation frame and the frames that
-// drew WebGL. Works on the minified production build, which has no test hooks.
+// Records live music notes, long native score loops, and WebGL frames in the locked production build.
+// Cues use sine tones and the engine hum starts without a time.
 export async function installMusicProbe(page) {
   await page.addInitScript(() => {
-    const m = window.__music = { ctxs: [], notes: [], effects: [], frames: [], rafs: 0, taps: [] };
+    const m = window.__music = { ctxs: [], notes: [], loops: [], effects: [], frames: [], rafs: 0, taps: [] };
     const AC = window.AudioContext;
     window.AudioContext = class extends AC { constructor(...args) { super(...args); m.ctxs.push(this); } };
     const start = OscillatorNode.prototype.start;
     OscillatorNode.prototype.start = function (when) {
-      if (typeof when === 'number') {
+      const ctx = m.ctxs.indexOf(this.context);
+      if (ctx >= 0 && typeof when === 'number') {
         const events = this.type === 'sine' ? m.effects : m.notes;
-        events.push({ ctx: m.ctxs.indexOf(this.context), when, raf: m.rafs });
+        events.push({ ctx, when, raf: m.rafs });
       }
       return start.apply(this, arguments);
+    };
+    const startBuffer = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (when) {
+      const ctx = m.ctxs.indexOf(this.context);
+      if (ctx >= 0 && this.loop && this.buffer?.duration > 10) {
+        const event = { ctx, when, raf: m.rafs, duration: this.buffer.duration, ended: false };
+        m.loops.push(event);
+        this.addEventListener('ended', () => { event.ended = true; }, { once: true });
+      }
+      return startBuffer.apply(this, arguments);
     };
     let drew = false;
     for (const proto of [WebGL2RenderingContext.prototype, WebGLRenderingContext.prototype])
@@ -52,13 +62,14 @@ const liveClock = page => page.evaluate(() => {
   return { state: ctx?.state ?? 'none', time: ctx?.currentTime ?? 0 };
 });
 
-// Music is playing: the newest context runs, its clock moves, and notes are queued at the moment being heard.
+// The newest context has an advancing clock and either its native loop or live notes are playing.
 export async function expectMusicPlaying(page) {
   await expect.poll(async () => (await liveClock(page)).state, { timeout: ciTimeout(5000) }).toBe('running');
   const { time } = await liveClock(page);
   await expect.poll(async () => (await liveClock(page)).time, { timeout: ciTimeout(5000) }).toBeGreaterThan(time + 0.3);
   await expect.poll(() => page.evaluate(() => {
     const m = window.__music, index = m.ctxs.length - 1, now = m.ctxs[index].currentTime;
-    return m.notes.some(note => note.ctx === index && note.when >= now - 0.5 && note.when <= now + 1);
+    return m.loops.some(loop => loop.ctx === index && !loop.ended && loop.when <= now) ||
+      m.notes.some(note => note.ctx === index && note.when >= now - 0.5 && note.when <= now + 1);
   }), { timeout: ciTimeout(5000) }).toBe(true);
 }

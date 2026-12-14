@@ -21,6 +21,24 @@ test('current verified pack never downloads again', async () => {
     install: async () => assert.fail('unexpected transfer') }), 'ready');
 });
 
+test('adding startup assets and retrying an asset only redistributes remaining progress', async () => {
+  let status = 'missing';
+  const percentages = [];
+  let verify = false;
+  await ensureStartupTrackPack({ status: async () => status, updateRequired: async () => false,
+    install: async report => {
+      for (const [done, total] of [[1, 2], [1, 4], [0, 4], [1, 4], [2, 4], [4, 4]]) report({ done, total });
+      assert.deepEqual(percentages, [0, 50, 50, 50, 50, 67, 99]);
+      assert.equal(verify, false, 'verification starts after installation resolves');
+      status = 'ready';
+    },
+  }, (phase, percent) => {
+    if (phase === 'downloading') percentages.push(percent);
+    if (phase === 'verifying') verify = true;
+  });
+  assert.equal(verify, true);
+});
+
 test('stale other tier is updated even when current tier is ready', async () => {
   let stale = true;
   assert.equal(await ensureStartupTrackPack({ status: async () => 'ready', updateRequired: async () => stale,

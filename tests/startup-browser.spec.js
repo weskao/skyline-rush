@@ -441,14 +441,18 @@ test('the landscape home lifts its controls without animating the fixed-rail anc
 });
 
 test('slow startup fills continuously, the Enter hover changes appearance, and desktop starts off-screen', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
       const animation = animate.call(this, frames, options);
       if (options?.id === 'startup-progress-fill' && frames.at(-1).transform === 'scaleX(1)') {
-        animation.pause();
-        animation.currentTime = 100;
-        window.finalFill = animation;
+        // After the caller pins its start time, which would otherwise resume it.
+        queueMicrotask(() => {
+          animation.pause();
+          animation.currentTime = 100;
+          window.finalFill = animation;
+        });
       }
       if (options?.id === 'startup-ready-hold') {
         animation.pause();
@@ -463,6 +467,7 @@ test('slow startup fills continuously, the Enter hover changes appearance, and d
   await page.route('**/assets/main-*.js', async route => { await blocked; await route.continue(); });
   await page.goto('/', { waitUntil: 'commit' });
   const fill = page.locator('#startup-fill');
+  const sweep = () => fill.evaluate(el => getComputedStyle(el, '::after').animationName);
   const scaleAt = time => fill.evaluate((element, ms) => {
     const animation = element.getAnimations().find(animation => animation.id === 'startup-progress-fill');
     animation.pause();
@@ -472,7 +477,13 @@ test('slow startup fills continuously, the Enter hover changes appearance, and d
   try {
     await expect(page.locator('#startup')).toHaveAttribute('data-motion', 'low');
     const first = await scaleAt(1000);
-    await expect.poll(() => fill.evaluate(el => getComputedStyle(el, '::after').animationName)).toBe('none');
+    expect(await sweep()).toBe('startup-ignition');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await sweep()).toBe('none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.locator('#startup').evaluate(el => { el.dataset.motion = 'off'; });
+    expect(await sweep()).toBe('none');
+    await page.locator('#startup').evaluate(el => { el.dataset.motion = 'low'; });
     const later = await scaleAt(4500);
     expect(first).toBeGreaterThan(.03);
     expect(later).toBeGreaterThan(first);
@@ -487,6 +498,7 @@ test('slow startup fills continuously, the Enter hover changes appearance, and d
   expect(await fill.evaluate(element => new DOMMatrixReadOnly(getComputedStyle(element).transform).a)).toBeLessThan(1);
   await page.evaluate(() => window.finalFill.finish());
   await expect(page.locator('#startup-status')).toHaveText('Ready to race');
+  expect(await sweep()).toBe('none');
   await expect(fill).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
   await expect(enter(page)).toBeHidden();
   await page.evaluate(() => window.readyHold.finish());

@@ -179,29 +179,23 @@
   #garage-screen .garage-layout[data-demo-store] .garage-collection { flex: 1 1 0; }
 }
 
-body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #garage-screen.garage-screen:has([data-demo-catalog]) {
+/* Catalog-only tabs use one complete pane rather than leaving an empty preview split. */
+body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #garage-screen.garage-screen:has(.garage-layout[data-studio-workspace="full"]) {
   inset: calc(var(--fold-home-top) + var(--fold-gap-top)) calc(var(--fold-home-right) + var(--fold-gap-right))
     calc(var(--fold-home-bottom) + var(--fold-gap-bottom)) calc(var(--fold-home-left) + var(--fold-gap-left));
   width: calc(var(--fold-home-width) - var(--fold-gap-left) - var(--fold-gap-right));
   height: calc(var(--fold-home-height) - var(--fold-gap-top) - var(--fold-gap-bottom));
+  padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
   border-radius: 12px;
 }
-body[data-fold-axis="vertical"] #garage-screen .garage-layout[data-demo-catalog] {
+body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #garage-screen .garage-layout[data-studio-workspace="full"] {
   display: flex;
   flex-direction: column;
-  gap: 5px;
 }
-body[data-fold-axis="vertical"] #garage-screen:has([data-demo-catalog]) .garage-heading { width: auto; }
-body[data-fold-axis="vertical"] #garage-screen:has([data-demo-catalog]) #garage-close { position: static; flex-shrink: 0; }
-/* Give the preview the compact height and let its wrapping controls take their own space. */
-body[data-fold-axis="vertical"] #garage-screen .garage-layout[data-demo-catalog] .garage-visual { flex: none; }
-body[data-fold-axis="vertical"] #garage-screen .garage-layout[data-demo-catalog] .garage-preview { flex: 0 0 78px; min-height: 0; }
-body[data-fold-axis="vertical"] #garage-screen .garage-layout[data-demo-catalog] .garage-collection { flex: 1 1 0; }
-body[data-fold-axis="horizontal"] #garage-screen .garage-layout[data-demo-catalog] {
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 65%);
-  gap: 8px;
-}
+body[data-fold-axis="vertical"] #garage-screen:has(.garage-layout[data-studio-workspace="full"]) .garage-heading { width: auto; }
+body[data-fold-axis="vertical"] #garage-screen:has(.garage-layout[data-studio-workspace="full"]) #garage-close { position: static; flex-shrink: 0; }
+body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #garage-screen .garage-layout[data-studio-workspace="full"] .garage-collection { flex: 1 1 0; }
+
 
 
 @media (prefers-reduced-motion: reduce) {
