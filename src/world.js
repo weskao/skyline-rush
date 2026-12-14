@@ -411,7 +411,8 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const opening = drawFrame.prepareOpening(race, snapshot, performance.now()), studioPose = garageCamera ?? opening?.studio, cinematicRoad = !!opening?.road;
       if (opening?.venue !== 'tokyo') openingTokyoRoadLights.clear();
       if (opening && opening.venue !== 'home') { if (opening.studio) ensureGarageStage(); if (opening.road) race = opening.road; snapshot = true; }
-      const modelPending = garageModel.frame(playerCarAssetQuality(visual.quality), race.phase, garageHomePreview || !!studioPose, studioPose ? garageStage?.modelHost ?? null : null, race.phase === 'ready' && !cinematicRoad ? upcomingStage.modelHost : null, homeModelHost, !frames.hasRaceFrame(race), !!opening);
+      const modelPending = garageModel.frame(playerCarAssetQuality(visual.quality), race.phase, garageHomePreview || !!studioPose, studioPose ? garageStage?.modelHost ?? null : null, race.phase === 'ready' && !cinematicRoad ? upcomingStage.modelHost : null, homeModelHost, !frames.hasRaceFrame(race), !!opening,
+        { time: idleTime, animate: visual.enabled && visual.quality !== 'low' && !visual.comfortable && !motionPreference.matches });
       const preview = race.phase === 'ready', foldable = currentFoldableLayout(), recovery = recoveryView.update(race.phase, race.player.recovery);
       const doorHost = !opening && preview && garageDoors
         ? (studioPose ? garageStage?.modelHost.car : upcomingStage.modelHost?.car ?? player) ?? null

@@ -9,6 +9,7 @@ import { applyCarReflections } from './car-reflections.ts';
 import { CARS, equippedCarModel, garagePreviewModel } from './car-catalog.ts';
 import { REAR_PORTS, pivotOf } from './rear-ports.ts';
 import { fitToRoadsterSize } from './car-display-size.ts';
+import { createGarageCarShimmer } from './garage-car-shimmer.ts';
 
 const EQUIPPED_MODELS = new Set(Object.values(CARS).map(car => car.model));
 const HIDDEN_LAYER = 31; // no camera enables it; the frame loop rewrites `visible` on car parts, never `layers`
@@ -43,11 +44,12 @@ export interface GarageModelDeps {
   /** QA state target, e.g. the canvas dataset: garageModel, garageModelInstances, garageModelWarmups. */
   dataset: Record<string, string | undefined>;
   rims?: Pick<ReturnType<typeof createWheelRimRenderer>, 'frame' | 'clear' | 'prepare'>;
+  beforeDress?(host: GarageModelHost): void;
 }
 
 interface Dressing { instance: Object3D; rig: GarageRig; masks: Map<Object3D, number> }
 
-export function createGarageModel({ id, cache, compile, dataset, rims }: GarageModelDeps) {
+export function createGarageModel({ id, cache, compile, dataset, rims, beforeDress }: GarageModelDeps) {
   let open = false, quality: ModelQuality | null = null, handle: ModelHandle | null = null;
   let controller: AbortController | null = null, warmups = 0, status = 'off', held = false, rimsHeld = false;
   const dressed = new Map<GarageModelHost, Dressing>();
@@ -113,6 +115,7 @@ export function createGarageModel({ id, cache, compile, dataset, rims }: GarageM
     }
     warmups++;
     if (handle !== from || !open || held || !wanted.has(host)) { rig.dispose(); return; } // closed, swapped, released or GO while compiling
+    beforeDress?.(host);
     const old = dressed.get(host);
     const masks = old?.masks ?? new Map<Object3D, number>();
     if (old) rims?.clear(host);
@@ -246,6 +249,7 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
   const probe = garageModelId(search);
   const compile: GarageModelDeps['compile'] = (object, scene) => renderer.compileAsync(object, camera, scene);
   const rims = createWheelRimRenderer(baseUrl, compile, canvas.dataset);
+  const shimmer = createGarageCarShimmer();
   const loadKtx2 = createKtx2Provider(renderer, baseUrl);
   let cache: Promise<ModelCache> | undefined;
   let id: string | null = null, model: ReturnType<typeof createGarageModel> | null = null;
@@ -257,12 +261,13 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
     },
   };
   function use(next: string | null): void {
+    shimmer.release();
     rims.prime(next);
     model?.dispose(); // the cars are procedural again before another model dresses them
     id = next;
     model = next === null ? null : createGarageModel({
       id: next, dataset: canvas.dataset,
-      cache: modelCache, compile, rims,
+      cache: modelCache, compile, rims, beforeDress: shimmer.release,
     });
   }
   // Show the selected car's artwork until the active host can draw its actual GLB.
@@ -277,13 +282,13 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
   return {
     /** Per frame, before posing: dresses the car on screen. `studio` only while the Preview Studio camera is on;
      *  `showcase` only while the Coming Soon stage renders the Home preview; `home` is the Home/race player car. */
-    frame(quality: ModelQuality, phase: string, garageOpen: boolean, studio: GarageModelHost | null, showcase: GarageModelHost | null, home: GarageModelHost, startingRace = false, opening = false): boolean {
+    frame(quality: ModelQuality, phase: string, garageOpen: boolean, studio: GarageModelHost | null, showcase: GarageModelHost | null, home: GarageModelHost, startingRace = false, opening = false, presentation?: { time: number; animate: boolean }): boolean {
       const inGarage = garageOpen && phase === 'ready';
       const held = phase === 'racing' && !startingRace;
       const equipped = (inGarage && !opening ? garagePreviewModel() : undefined) ?? carModel();
       const wanted = equipped === CARS.roadster.model ? (proceduralRoadster ? null : phase === 'ready' && probe ? probe : equipped) : equipped;
       if (wanted !== id && !held) use(wanted); // never rebuild after a race frame has started
-      if (!model || id === null) { showArrival(); return false; }
+      if (!model || id === null) { shimmer.release(); showArrival(); return false; }
       const everywhere = dressesRaceCar(id);
       // Get the road player dressed while the real Studio shot runs. A Coming Soon Home
       // keeps its fitted original host until the film returns; no temporary procedural swap.
@@ -291,15 +296,22 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
       const shown = (inGarage ? studio : null) ?? (phase === 'ready' ? showcase : null) ?? (inGarage || everywhere ? home : null);
       const pending = model.sync(inGarage || everywhere, quality, shown, inGarage || opening ? 'garage' : held ? 'race' : 'drive',
         held || phase === 'paused' || phase === 'finished');
-      showArrival(inGarage && !opening && shown && !model.instanceKey(shown)
-        ? canvas.dataset.garageModel?.startsWith('fallback:') && !pending ? 'unavailable' : 'loading'
-        : undefined);
+      const placeholder = inGarage && !opening && shown && !model.instanceKey(shown);
+      const failed = !!canvas.dataset.garageModel?.startsWith('fallback:') && !pending;
+      if (placeholder && shown) {
+        shimmer.show(shown, id, presentation?.time ?? 0, !failed && presentation?.animate === true);
+        showArrival(failed ? 'unavailable' : 'loading');
+      } else {
+        shimmer.release();
+        showArrival();
+      }
       return pending;
     },
     instanceKey: (host: GarageModelHost): string | undefined => model?.instanceKey(host),
-    release(host: GarageModelHost): void { model?.release(host); rims.release(host); },
+    release(host: GarageModelHost): void { shimmer.release(host); model?.release(host); rims.release(host); },
     dispose() {
       showArrival();
+      shimmer.dispose();
       canvas.removeEventListener('webglcontextrestored', restored);
       model?.dispose();
       rims.dispose();

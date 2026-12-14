@@ -74,9 +74,13 @@ for (const view of ['road', 'studio']) {
       await expect(selected).toHaveAttribute('aria-pressed', 'true');
       const arrival = garage.locator('[data-garage-car-arrival="crimson-gt"]');
       await expect(arrival).toBeVisible({ timeout: ciTimeout(3_000) });
-      const artwork = arrival.locator('img');
-      await expect(artwork).toHaveAttribute('src', /crimson-gt/);
-      await expect.poll(() => artwork.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+      await expect.poll(() => page.evaluate(() => {
+        const proxies = [];
+        window.gameScene.composer.passes[0].scene.traverse(node => {
+          if (node.userData.garageShimmer) proxies.push(node.userData.garageShimmer);
+        });
+        return proxies;
+      })).toEqual(['crimson-gt']);
       await expect(garage.locator('[data-car="roadster"]')).toHaveAttribute('aria-pressed', 'false');
       await expect(world).not.toHaveAttribute('data-frame-loading', /.*/, { timeout: ciTimeout(3_000) });
       const current = (await stats()).frames;
