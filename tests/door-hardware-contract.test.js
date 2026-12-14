@@ -14,7 +14,7 @@ import { isDoorHardware } from '../src/door-hardware.ts';
 
 // Cars whose GLB has not been rebuilt with assets-src/cars/door_kit.py yet. A car's door branch removes its own id;
 // integration leaves this empty.
-const PENDING = new Set(['roadster2', 'riftfin-t2', 'cyan-widebody-gt']);
+const PENDING = new Set(['roadster2', 'cyan-widebody-gt']);
 const TRAVEL = [.1, .25, .5, .75, 1, .75, .5, .25, .1, 0];
 const SIDES = [['l', -1], ['r', 1]];
 
@@ -73,6 +73,11 @@ for (const [model, profile] of GARAGE_DOOR_MODELS) {
           const door = worldPoints(leaves[i]).map((p, k) => [k, p]).filter(([, p]) => band(p, y, y + hw.knuckleH))
             .map(([k, p]) => [k, axisGap(p, side)]);
           assert.ok(body.length >= 6 && door.length >= 6, `${url} ${side < 0 ? 'left' : 'right'} hinge at y ${y} has both knuckles on the pin axis`);
+          // Each knuckle is a cylinder round that axis, not stray hardware inside the radius: the rig turns about the same
+          // fit pivot, so a mesh built on another axis would otherwise pass the drift check trivially.
+          const rim = gaps => gaps.filter(g => Math.abs(g - hw.knuckleR) <= .001).length;
+          assert.ok(rim(body.map(p => axisGap(p, side))) >= 8 && rim(door.map(([, g]) => g)) >= 8,
+            `${url} ${side < 0 ? 'left' : 'right'} hinge at y ${y}: both knuckles are cylinders of knuckleR on the pin axis`);
           return door;
         }));
         const linkRest = links.map(side => side.map(n => n.quaternion.clone()));
