@@ -24,7 +24,7 @@ test('Roadster Studio shows two real openings, then restores a closed vehicle be
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const { scene, camera } = window.gameScene.composer.passes[0];
     return { scene: scene.uuid, backdrop: scene.background?.uuid ?? scene.background?.getHexString?.(),
-      camera: [...camera.position.toArray(), ...camera.quaternion.toArray(), camera.fov].map(n => Number(n.toFixed(3))) };
+      camera: [...camera.position.toArray(), ...camera.quaternion.toArray(), camera.fov, ...camera.projectionMatrix.elements].map(n => Number(n.toFixed(3))) };
   });
   const inHome=()=>page.evaluate(()=>!!window.gameScene.composer.passes[0].scene.getObjectByName('Roadster right dihedral door'));
   const showroom = page.locator('#garage-showroom-switch');

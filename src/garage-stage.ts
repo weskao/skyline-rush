@@ -10,6 +10,8 @@ import type { VfxSettings } from './vfx-settings.ts';
 import type { SkinCategory, SkinId } from './garage-skin-catalog.ts';
 import type { GarageCamera } from './garage-camera.ts';
 import { garageFramedDistance } from './garage-camera.ts';
+import { CARS } from './car-catalog.ts';
+import { GARAGE_DOOR_MODELS } from './roadster-doors.ts';
 import { applyPaintFinish, type PaintPreset } from './appearance.ts';
 import { createGaragePaintSweep } from './garage-paint-shader.ts';
 import { applyCarReflections } from './car-reflections.ts';
@@ -155,9 +157,15 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     const sprint = previewTierInputs();
     previewDriver.boosting = sprint.boost;
     previewDriver.nitroTime = sprint.nitro ? 1 : 0;
+    // Reserve the door's full clearance from the first frame, not in response to the switch.
+    // The current angle, zoom, and backdrop then stay still as the panels move.
+    const clearance = !flying && state.car ? GARAGE_DOOR_MODELS.get(CARS[state.car].model)?.fit.framing : undefined;
     look.copy(flying ? flightCenter : carCenter);
-    look.y += hover;
-    const distance = garageFramedDistance(camera.aspect, state.zoom, flying ? flightHalf : carHalf, yaw, state.pitch);
+    look.y += hover + (clearance?.[2] ?? 0);
+    const dimensions = flying ? flightHalf : clearance
+      ? { x: carHalf.x + (clearance[0] ?? 0), y: carHalf.y + (clearance[1] ?? 0), z: carHalf.z }
+      : carHalf;
+    const distance = garageFramedDistance(camera.aspect, state.zoom, dimensions, yaw, state.pitch);
     // Zoomed-out views (up to ~44 m, top view) keep the car and trail clear of the fog.
     fog.near = Math.max(24, distance + 8);
     fog.far = fog.near + 30;

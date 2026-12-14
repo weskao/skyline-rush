@@ -148,13 +148,14 @@ export function setupGarageUI({
   }
   function syncWorldCamera(): void {
     const studio = garageStudioView.page === 'studio';
+    const car = garageCars.previewCar ?? garageStudioView.car;
     const showroom = !studio && eligibleShowroom() && (showroomPreference ?? defaultShowroom());
     showroomButton.hidden = studio || !eligibleShowroom();
     showroomButton.setAttribute('aria-pressed', String(showroom));
     if (showroom) garageScreen.dataset.showroom = 'true';
     else delete garageScreen.dataset.showroom;
-    getWorld()?.setGarageCamera(studio ? { ...camera } : showroom ? {
-      ...camera, yaw: -Math.PI * .74, pitch: .22, zoom: .82, autoRotate: false, showroom: true,
+    getWorld()?.setGarageCamera(studio ? { ...camera, car } : showroom ? {
+      ...camera, car, yaw: -Math.PI * .74, pitch: .22, zoom: .82, autoRotate: false, showroom: true,
     } : null);
     getWorld()?.setGaragePose?.(studio || showroom ? null : { mode: camera.mode, wing: camera.wing });
     syncGarageDoors();
