@@ -1,3 +1,12 @@
+# 啟動畫面載入條只往右走（2026-12-14）
+
+- [x] 根因：換階段時以 `getComputedStyle` 讀取填充值並從該值重新起跑。主執行緒忙碌（`main.js` 評估）時，合成器上的舊動畫仍在前進，但主執行緒的時間軸停在上一個畫格；新動畫又在下一個畫格才開始，所以載入條會先往回退再前進。舊流程在主執行緒忙 0.6 秒時最多倒退約十分之一。
+- [x] 修正：`src/startup-progress.ts` 以模型計算每段起點並將換段動畫的 `startTime` 釘在取樣時間；換段曲線位於對角線之上，時長夾在追得上舊填充最大剩餘速度的範圍內，任何延遲的首個畫格都不會低於舊值。減少動態效果時直接跳到不低於前一個上限的值。規則：`.claude/rules/startup-loading-rail.md`。
+- [x] RED：`tests/startup-progress.test.js` 以 develop 的換段方式執行，延遲一個畫格即從 0.0331 退回 0.0300（2/5 失敗）。GREEN：5/5。`tests/startup-screen.test.js` 加上釘選起始時間的檢查；在未安裝套件、以替身模組執行時 7/9 通過，另 2 項在 develop 以相同方式也失敗（`cinematic-opening.ts` 的 `matchMedia` 替身）。`node --test tests/module-size.test.js` 3/3。
+- [ ] 安裝套件後執行完整 `pnpm test`、型別檢查、`pnpm run build` 與 `tests/startup-browser.spec.js`（已改為在呼叫端釘選後才暫停最後一段填充），以及此提交的 GitHub quality-gate。
+- [ ] 實機：慢速網路與低階手機冷啟動，直向與橫向各看一次載入條，確認全程不回退。
+- [ ] `src/track-loading-ui.ts`（地圖載入畫面）仍以同樣方式讀取 `getComputedStyle` 並以未釘選的動畫收尾，可能有相同的回退，尚未處理。
+
 # 開場分鏡：隔離車庫插畫背景（2026-12-14）
 
 - [x] 修正車庫改版合併後開場第 03 鏡在插畫載入時改用平面背景的問題。開場保留原本的 3D 展台、輪框特寫與車身拉遠；互動車庫仍保留新背景。
