@@ -6,6 +6,7 @@ import { tokyoRoadDecalMesh } from './tokyo-road-decals.ts';
 import { tokyoRoadMarkingMesh } from './tokyo-road-markings.ts';
 import { DETAIL_KINDS, SCENERY_CHUNK_METRES, SCENERY_KINDS } from './world-tour-scenery.js';
 import { batchStaticChunk } from './world-tour-batching.ts';
+import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 
 interface SceneryKit {
   build(id: string, kind: string, size?:number, detailedStaticProp?:boolean): Object3D;
@@ -20,6 +21,7 @@ interface TunnelKit {
 export function buildShaderRack(id: string, kit: SceneryKit, tunnelKit: TunnelKit, decals: MeshStandardMaterial | null = null,
   paint: MeshStandardMaterial | null = null, mount?: { parent: Group; extra?: Object3D }): Group {
   const sample = new Group();
+  if (id === 'taipei') skipHiddenMatrixWork(sample); // Warmup still reveals all variants in its pre-render.
   sample.name = 'shader rack ' + id;
   sample.visible = false;
   const kinds: string[] = [...(SCENERY_KINDS as Record<string, string[]>)[id]!,
