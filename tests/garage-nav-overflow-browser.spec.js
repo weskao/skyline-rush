@@ -58,31 +58,72 @@ for (const [width, height, hasTouch, locale] of [
   });
 }
 
-test('the Garage header distinguishes finish inspection, demo menu and close', async ({ page }, info) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await gotoHome(page);
-  await openGarage(page);
-  await openGarageSection(page, 'store');
-  const garage = page.locator('#garage-screen');
-  const menu = garage.getByRole('button', { name: 'Back to demo menu', exact: true });
-  const done = garage.getByRole('button', { name: 'Done', exact: true });
-  await expect.soft(menu.locator('svg[data-panel-glyph="menu"]')).toBeVisible();
-  await garage.locator('button[data-demo-id="thruster-ion"]').click();
-  await garage.getByRole('button', { name: 'Inspect preview', exact: true }).click();
-  await expect(garage).toHaveAttribute('data-page', 'studio');
-  await openGarageSection(page, 'store');
-  await expect.soft(done.locator('svg[data-panel-glyph="finish"]')).toBeVisible();
-  await expect(menu).toBeVisible();
-  const header = garage.locator('.garage-heading');
-  const boxes = await Promise.all([done, menu, garage.locator('#garage-close')].map(button => button.boundingBox()));
-  for (let i = 0; i < boxes.length; i++) {
-    expect(boxes[i].width).toBeGreaterThanOrEqual(43.99);
-    expect(boxes[i].height).toBeGreaterThanOrEqual(43.99);
-    if (i > 0) expect(boxes[i].x).toBeGreaterThanOrEqual(boxes[i - 1].x + boxes[i - 1].width - 0.25);
-  }
-  if (process.env.MOTORSPORT_VISUAL) await header.screenshot({ path: info.outputPath('garage-header.png'), scale: 'css' });
-  await done.click();
-  await expect(garage).toHaveAttribute('data-page', 'home');
-  await menu.click();
-  await expect(menu).toBeHidden();
-});
+async function expectHeaderArtwork(button, glyph, cssSize) {
+  const icon = button.locator(`[data-panel-glyph="${glyph}"]`);
+  const art = icon.locator('img');
+  await expect(art).toHaveAttribute('data-loaded', 'true');
+  await expect(art).toBeVisible();
+  const geometry = await art.evaluate(async image => {
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    const width = canvas.width = image.naturalWidth;
+    const height = canvas.height = image.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    let left = width, right = -1, top = height, bottom = -1;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      if (pixels[(y * width + x) * 4 + 3] <= 16) continue;
+      left = Math.min(left, x); right = Math.max(right, x);
+      top = Math.min(top, y); bottom = Math.max(bottom, y);
+    }
+    const bounds = image.getBoundingClientRect();
+    return {
+      width, height, cssWidth: bounds.width, cssHeight: bounds.height,
+      inkWidth: right - left + 1, edgePadding: Math.min(left, top, width - 1 - right, height - 1 - bottom),
+    };
+  });
+  expect(geometry).toMatchObject({ width: 72, height: 72, cssWidth: cssSize, cssHeight: cssSize });
+  expect(geometry.inkWidth).toBeGreaterThan(36);
+  expect(geometry.edgePadding).toBeGreaterThanOrEqual(5);
+  return icon;
+}
+
+for (const [width, height, menuIconSize] of [[390, 844, 16], [844, 390, 24], [1440, 900, 24]]) {
+  test(`Garage header artwork distinguishes the menu and finish at ${width}×${height}`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await gotoHome(page);
+    await openGarage(page);
+    await openGarageSection(page, 'store');
+    const garage = page.locator('#garage-screen');
+    const menu = garage.getByRole('button', { name: 'Back to demo menu', exact: true });
+    const done = garage.getByRole('button', { name: 'Done', exact: true });
+    const menuIcon = await expectHeaderArtwork(menu, 'menu', menuIconSize);
+    await garage.locator('button[data-demo-id="thruster-ion"]').click();
+    await garage.getByRole('button', { name: 'Inspect preview', exact: true }).click();
+    await expect(garage).toHaveAttribute('data-page', 'studio');
+    await openGarageSection(page, 'store');
+    const doneIcon = await expectHeaderArtwork(done, 'finish', 24);
+    const header = garage.locator('.garage-heading');
+    const buttons = [done, menu, garage.locator('#garage-close')];
+    const boxes = await Promise.all(buttons.map(button => button.boundingBox()));
+    for (let i = 0; i < boxes.length; i++) {
+      expect(boxes[i].width).toBeGreaterThanOrEqual(43.99);
+      expect(boxes[i].height).toBeGreaterThanOrEqual(43.99);
+      if (i > 0) expect(boxes[i].x).toBeGreaterThanOrEqual(boxes[i - 1].x + boxes[i - 1].width - 0.25);
+    }
+    if (process.env.MOTORSPORT_VISUAL) await header.screenshot({ path: info.outputPath('garage-header.png'), scale: 'css' });
+    if (width === 390) {
+      await page.emulateMedia({ forcedColors: 'active' });
+      for (const icon of [menuIcon, doneIcon]) {
+        await expect(icon.locator('img')).toBeHidden();
+        await expect(icon.locator('.motorsport-art-fallback')).toBeVisible();
+      }
+      await page.emulateMedia({ forcedColors: 'none' });
+    }
+    await done.click();
+    await expect(garage).toHaveAttribute('data-page', 'home');
+    await menu.click();
+    await expect(menu).toBeHidden();
+  });
+}
