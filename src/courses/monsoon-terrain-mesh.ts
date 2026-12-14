@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { dressMonsoonGorge } from './monsoon-gorge.ts';
+import { dressMonsoonGorge, monsoonFallsYaw } from './monsoon-gorge.ts';
 import { appendMonsoonCourtyardApproach } from './monsoon-courtyard-approach.ts';
 import { appendMonsoonCourtyardAshlar, hasMonsoonCourtyardAshlar } from './monsoon-courtyard-ashlar.ts';
 import { appendMonsoonCourtyardStair, hasMonsoonCourtyardStair } from './monsoon-courtyard-stair.ts';
@@ -12,6 +12,45 @@ import { dressMonsoonRidge, hasMonsoonRidgeMortar } from './monsoon-ridge-dressi
 import { appendMonsoonVergeDrain } from './monsoon-verge-drain.ts';
 import { appendMonsoonSkybridgeOutcrops } from './monsoon-skybridge-outcrops.ts';
 import { monsoonTerrainOffset, sampleMonsoonRoute } from './monsoon-ruins.ts';
+
+// Existing basalt batch only. Keep basin contact, all three water sheets,
+// crest lip meshes, the opposite face, foot, UV/material and Low untouched.
+const dryGorgeEdges=new WeakMap<THREE.BufferGeometry,(show:boolean)=>void>();
+function rememberDryGorgeEdge(g:THREE.BufferGeometry,first:number,count:number) {
+  const rows=7,width=10,sheet=rows*width;
+  if(count!==sheet*2)return; // do not reinterpret an updated owner mesh
+  const p=g.attributes.position as THREE.BufferAttribute,n=g.attributes.normal as THREE.BufferAttribute;
+  const yaw=monsoonFallsYaw(),c=Math.cos(yaw),s=Math.sin(yaw);
+  const shape=[
+    [1.0,.4,-.2,1.25],[.9,.1,-.9,2.0],[2.9,1.4,-.35,3.5],[1.9,.5,-1.15,2.3],[3.6,3.0,-.45,4.9],
+  ] as const; // cut across, lower, front ripple, back bevel, for existing upper rows
+  const points:{i:number;original:readonly [number,number,number];cut:readonly [number,number,number]}[]=[];
+  for(const back of [false,true])for(const [r,[dx,dy,front,rear]] of shape.entries()){
+    const i=first+(back?sheet:0)+(r+2)*width+width-1,dz=back?rear:front;
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    const cut=[x-dx*c+dz*s,y-dy,z+dx*s+dz*c] as const;
+    points.push({i,original:[x,y,z],cut});p.setXYZ(i,...cut);
+  }
+  const plain=n.array.slice();
+  g.computeVertexNormals();
+  const shade:{i:number;a:number;b:number}[]=[];
+  for(let i=0;i<n.array.length;i++)if(plain[i]!==n.array[i])shade.push({i,a:plain[i]!,b:n.array[i]!});
+  for(const {i,original} of points)p.setXYZ(i,...original);
+  n.array.set(plain);
+  const record=(a:THREE.BufferAttribute,start:number,count:number)=>{
+    if(!a.updateRanges.some(r=>r.start===start&&r.count===count))a.addUpdateRange(start,count);
+  };
+  let visible=false;
+  dryGorgeEdges.set(g,show=>{
+    if(show===visible)return;
+    visible=show;
+    for(const {i,original,cut} of points)p.setXYZ(i,...(show?cut:original));
+    for(const {i,a,b} of shade)n.array[i]=show?b:a;
+    record(p,points[0]!.i*3,((points.at(-1)!.i-points[0]!.i)+1)*3);
+    if(shade.length)record(n,shade[0]!.i,shade.at(-1)!.i-shade[0]!.i+1);
+    p.needsUpdate=n.needsUpdate=true;
+  });
+}
 
 export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
   material: THREE.Material, palette: { mud: string; jungle: string }, drainage: boolean): THREE.Mesh {
@@ -49,7 +88,9 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
   const courtyard=appendMonsoonCourtyardAshlar(from,to,side,positions,colors,indices,earthy);
   if(courtyard.length)geometry.userData.courtyardAshlar=courtyard;
   dressMonsoonRidge(from, to, side, positions, colors, indices, mortar);
+  const gorgeStart=positions.length/3;
   dressMonsoonGorge(from, to, side, positions, colors, indices);
+  const gorgeCount=positions.length/3-gorgeStart;
   const skybridgeOutcrops=appendMonsoonSkybridgeOutcrops(from,to,side,positions,colors,indices);
   if(skybridgeOutcrops)geometry.userData.skybridgeOutcrops=skybridgeOutcrops;
   if (drainage) {
@@ -82,6 +123,7 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
   }
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
+  if(gorgeCount)rememberDryGorgeEdge(geometry,gorgeStart,gorgeCount);
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'monsoon-jungle-river-valley-terrain';
   mesh.receiveShadow = true;
@@ -89,6 +131,7 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
 }
 export function setMonsoonDrainQuality(terrain: readonly THREE.Mesh[], include: boolean, near = true) {
   for (const { geometry } of terrain) {
+    dryGorgeEdges.get(geometry)?.(include);
     const first = geometry.userData.drainFirstIndex;
     if (first === undefined) continue;
     const count = include ? (near ? Infinity : (geometry.userData.accentFirstIndex ?? Infinity)) : first;
