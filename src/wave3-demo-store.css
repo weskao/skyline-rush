@@ -208,9 +208,10 @@ button:not(.store-action-button):disabled { cursor: not-allowed; opacity: .55; }
 }
 
 /* Concept board (portrait phone): categories in a left column, offers as rows beside them; the
-   selected offer's checkout stays above both, so its action is still the first thing on screen. */
+   selected offer's checkout stays above both, so its action is still the first thing on screen.
+   Include a 320px phone after the Garage and Store padding are deducted. */
 @media (max-width: 600px) and (orientation: portrait) {
-  @container (min-width: 280px) {
+  @container (min-width: 260px) {
     .demo-showroom { grid-template-columns: minmax(88px, 30%) minmax(0, 1fr); grid-template-areas: 'checkout checkout' 'filters catalog'; align-items: start; }
     .demo-showroom[data-rim-store] { grid-template-columns: minmax(88px, 30%) minmax(0, 1fr); grid-template-areas: 'filters checkout'; }
     .demo-filters, .demo-filters:has(> [data-rim-open-store]) { grid-template-columns: minmax(0, 1fr); gap: 4px; }

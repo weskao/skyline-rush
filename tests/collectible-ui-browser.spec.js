@@ -97,17 +97,18 @@ test('Garage and Store icons fit their controls and change with the selected tab
     await expect(store).toBeInViewport();
     await expect(filter.locator('img')).toBeInViewport();
     const controls = await garage.locator('.garage-section-nav button:visible, .demo-filters button:visible')
-      .evaluateAll((buttons, compact) => buttons.map(button => {
+      .evaluateAll((buttons, { compact, portrait }) => buttons.map(button => {
         const rect = button.getBoundingClientRect();
         const icon = button.querySelector('.collectible-icon')?.getBoundingClientRect();
         // The existing Garage navigation uses 16px icons on the smallest phones.
-        // Store category icons remain full size, including the new Wheel rims control.
-        const size = compact && button.closest('.garage-section-nav') ? 16 : 24;
+        // The portrait Store column uses 20px art with the same 44px targets.
+        const size = button.closest('.demo-filters') ? (portrait ? 20 : 24)
+          : (compact ? 16 : 24);
         return { label: button.textContent.trim(), expectedIcon: size,
           button: [rect.x, rect.y, rect.width, rect.height], icon: icon && [icon.x, icon.y, icon.width, icon.height],
           fits: !!icon && icon.width === size && icon.height === size && rect.height >= 44
             && icon.left >= rect.left && icon.right <= rect.right && icon.top >= rect.top && icon.bottom <= rect.bottom };
-      }), viewport.width <= 360);
+      }), { compact: viewport.width <= 360, portrait: viewport.width < viewport.height });
     expect(controls.length).toBeGreaterThan(0);
     expect(controls.filter(item => !item.fits), `${viewport.width}×${viewport.height} icon geometry`).toEqual([]);
   }

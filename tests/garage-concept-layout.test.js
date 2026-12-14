@@ -35,7 +35,7 @@ test('the wheel-rim shelf sits beside the landscape category column, not under i
 test('portrait phones follow the concept: category column on the left, offers as rows beside it', () => {
   const portrait = store.slice(store.indexOf('/* Concept board (portrait phone)'));
   assert.ok(portrait.length > 40, 'portrait concept block exists');
-  assert.match(portrait, /@media \(max-width: 600px\) and \(orientation: portrait\) \{\s*@container \(min-width: 280px\) \{/);
+  assert.match(portrait, /@media \(max-width: 600px\) and \(orientation: portrait\) \{\s*@container \(min-width: 260px\) \{/);
   assert.match(portrait, /\.demo-showroom \{ grid-template-columns: minmax\(88px, 30%\) minmax\(0, 1fr\); grid-template-areas: 'checkout checkout' 'filters catalog';/);
   assert.match(portrait, /\.demo-showroom\[data-rim-store\] \{[^}]*grid-template-areas: 'filters checkout';/);
   assert.match(portrait, /\.demo-filters:has\(> \[data-rim-open-store\]\) \{ grid-template-columns: minmax\(0, 1fr\);/, 'beats the two-row rim grid');
