@@ -26,8 +26,10 @@ for (const device of devices) {
         await expect(garage).toHaveAttribute('data-page', view);
         await expect(scene.locator('canvas#world')).toBeAttached();
         const measurement = await stage.evaluate(el => {
-          const preview = el.querySelector('#garage-preview').getBoundingClientRect();
-          const name = el.querySelector('.garage-showroom-brief h3').getBoundingClientRect();
+          const canvasArea = el.querySelector('#garage-preview');
+          const preview = canvasArea.getBoundingClientRect();
+          const name = el.querySelector('.garage-stage-header .garage-showroom-brief h3').getBoundingClientRect();
+          const hint = el.querySelector('.garage-hint');
           const rectsOverlap = (a, b) =>
             Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
             Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
@@ -39,10 +41,18 @@ for (const device of devices) {
           });
           return { obstruction, stageOverflow: el.scrollWidth - el.clientWidth, nameInside: name.width > 0 &&
             name.left >= el.getBoundingClientRect().left - 1 && name.right <= el.getBoundingClientRect().right + 1,
+          nameAbovePreview: name.bottom <= preview.top + 1,
+          hintBelowPreview: hint.checkVisibility() ? hint.getBoundingClientRect().top >= preview.bottom - 1 : null,
+          previewLabel: canvasArea.getAttribute('aria-label'), hintText: hint.textContent.trim(),
           previewHeight: preview.height, stageHeight: el.clientHeight };
         });
         expect(measurement.obstruction, view).toEqual([]);
         expect(measurement.nameInside, view).toBe(true);
+        expect(measurement.nameAbovePreview, view).toBe(true);
+        expect(measurement.hintText, view).not.toBe('');
+        expect(measurement.previewLabel, view).toBe(measurement.hintText);
+        const compactLandscape = device.width > device.height && device.height <= 420;
+        expect(measurement.hintBelowPreview, view).toBe(view === 'studio' && !compactLandscape ? true : null);
         expect(measurement.stageOverflow, view).toBeLessThanOrEqual(1);
         expect(measurement.previewHeight, view).toBeGreaterThanOrEqual(100);
         if (!device.touch) expect(measurement.previewHeight / measurement.stageHeight, view).toBeGreaterThan(.65);
