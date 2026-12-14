@@ -18,7 +18,7 @@ import { createTokyoCrosswalk, createTokyoPavingTile } from './tokyo-street.ts';
 import { createTokyoLanePaint } from './tokyo-lane-paint.ts';
 import { appendWorldTourDetailMarks, placeWorldTourLaneMarks, placeWorldTourRoadEdges, WORLD_TOUR_DETAIL_MARK_SLOTS } from './world-tour-details.js'; import { setAtlasRoadSurface } from './track-atlas-surface.ts';
 import { updateWorldTourHeroVisibility } from './world-tour-hero-visibility.js';
-import { createSceneryKit, sceneryPlan, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, clearOfRoad, DETAIL_KINDS, detailSetPlan, tokyoPropsApart } from './world-tour-scenery.js';
+import { createSceneryKit, SCENERY_KINDS, SCENERY_CHUNK_METRES, ROAD_CHARACTER, terrainHeight, blocksTokyoBranch, DETAIL_KINDS, detailSetPlan } from './world-tour-scenery.js';
 import { solidParts } from './world-tour-solid-parts.js';
 import { createTunnelKit } from './world-tour-tunnels.js'; import { createWorldTourMotion } from './world-tour-motion.js';
 import { batchStaticChunk, poolStaticChunks, releaseStaticPool, taipeiOpeningPoolBucket, releaseStaticChunk as releaseChunk } from './world-tour-batching.ts';
@@ -26,7 +26,7 @@ import { buildShaderRack } from './world-tour-shader-rack.ts'; import { tokyoRoa
 import { createTokyoRoadMarkingMaterial, tokyoRoadMarkingMesh } from './tokyo-road-markings.ts';
 import { createEndlessObstacleWindow } from './endless-world-tour-window.js'; import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { WORLD_THEMES } from './world-tour-themes.js'; import { tokyoDetailBlocker, tokyoKitBlocks } from './tokyo-clearance.ts'; import { tokyoStreamedProp } from './tokyo-rail-line.js';
-import { blocksLandmark as blocksFrontage, relocateTaipeiShelter } from './world-tour-landmark-frontage.js';
+import { blocksLandmark as blocksFrontage, planLandmarkFrontage } from './world-tour-landmark-frontage.js';
 export { WORLD_THEMES };
 const ROWS=138, STEP=12, HALF=12;
 const cube=new THREE.BoxGeometry(1,1,1);
@@ -39,35 +39,9 @@ let endlessActive=false;
 const clamped=(id,s)=>Math.max(0,endlessActive?s:Math.min(RACE_TRACKS[id].length,s));
 const drawnFrame=(id,s)=>trackFrame(id,Math.max(0,s),true); // drawing only: road runs on past the finish (rules/road-runout.md)
 export const blocksLandmark=(id,l,item)=>blocksFrontage(id,l,item,endlessActive);
-// Props that would block a landmark move instead of vanishing, so the approach
-// keeps its original density: one plot farther out, the other kerb, or further
-// out still. Only a prop with no clear slot stays put, shrunk to street scale.
-// shortcut: clear slots are checked against unblocked neighbours and this
-// chunk's moved props, not props moved in adjacent chunks.
 const landmarkBlocker=id=>item=>WORLD_THEMES[id].landmarks.some(l=>blocksLandmark(id,l,item));
-// Only full-size shelters interrupt these Taipei approaches; the surrounding
-// stalls and street furniture belong in the foreground.
-const taipeiShelterFrontage=WORLD_THEMES.taipei.landmarks.filter(l=>l.shelterOnly);
-export function landmarkSafePlan(id,chunk,low=false,endless=false){
-  const blocks=landmarkBlocker(id);
-  const items=sceneryPlan(id,chunk,low,endless);
-  if(!items.some(blocks))return items;
-  const placed=[chunk-1,chunk,chunk+1].flatMap(c=>sceneryPlan(id,c,low,endless)).filter(i=>!blocks(i));
-  const clear=c=>!blocks(c)&&placed.every(p=>(p.side!==c.side||Math.abs(p.distance-c.distance)>=9||
-    Math.abs(p.offset-c.offset)>=14)&&(id!=='tokyo'||tokyoPropsApart(p,c)));
-  return items.map(item=>{
-    if(!blocks(item))return item;
-    if(id==='taipei'&&taipeiShelterFrontage.some(l=>blocksLandmark(id,l,item))){
-      const moved=relocateTaipeiShelter(item,placed,blocks);
-      if(moved!==item){placed.push(moved);return moved;}
-      // If that sidewalk has no room, keep the generic frontage fallback.
-    }
-    const across={...item,side:-item.side},out=o=>({...item,offset:item.offset+o});
-    const moved=[out(24),across,out(40),{...across,distance:item.distance+13},out(60)].map(clearOfRoad).find(clear);
-    if(moved)placed.push(moved);
-    return moved||{...item,size:item.size*.45};
-  });
-}
+export const landmarkSafePlan=(id,chunk,low=false,endless=false)=>
+  planLandmarkFrontage(id,chunk,low,endless,landmarkBlocker(id),blocksLandmark);
 
 export function detailPlan(id,chunk,quality=false,endless=false,finiteVisual=!endless){
   return filterTourDetailPlan(id,landmarkSafePlan(id,chunk,false,endless),quality,finiteVisual,solidParts);
@@ -136,6 +110,13 @@ export function createWorldTourScene(scene,vehicles){
   const marketRearFrontage=createTaipeiMarketRearFrontage();
   let sceneryTrack=null,sceneryDetail=null,rack=null,pooled=null,detailBlocks=null; // detailBlocks: one per chunk set, it keeps the neighbourhood plans
   function clearChunks(){releaseStaticPool(pooled);pooled=detailBlocks=null;for(const node of chunks.values())releaseChunk(node);chunks.clear();}
+  function clearShaderRack(){if(rack){releaseChunk(rack);rack=null;}}
+  function invalidateTokyoMaterials(){
+    if(active!=='tokyo')return;
+    // A hidden rack is drawn during the next track's shader warmup. Remove
+    // its old material references before the asset host frees the textures.
+    active=null; clearChunks(); clearShaderRack();
+  }
   function streamScenery(id,distance,quality,sections){
     let changed=false;
     const level=quality==='low'?'low':quality==='medium'?'medium':'high';
@@ -243,7 +224,7 @@ export function createWorldTourScene(scene,vehicles){
     if(id===active)return;
     clearHeroes();clearChunks();sceneryTrack=null;active=id;
     if (id === 'tokyo') paintAtlas ??= createTokyoRoadMarkingMaterial();
-    if (rack) releaseChunk(rack);
+    clearShaderRack();
     rack = buildShaderRack(id, kit, tunnelKit, marks, paintAtlas, {parent:sceneryLayer,extra:id==='taipei'?taipeiRiverbank.shaderSample():undefined});
     cachedOrigin=null;cachedQuality=null; // theme switch must invalidate world geometry
     const theme=WORLD_THEMES[id];
@@ -292,7 +273,8 @@ export function createWorldTourScene(scene,vehicles){
         if (previous !== tokyo.active) { clearChunks(); cachedOrigin = null; }
       },
       // The concrete set joined or left (outside a race): rebuild the lined chunks and the rack that warms them.
-      line(material) { tunnelKit.line(material); tokyo?.surface(); active = null; }, marks(material) { marks = material; active = null; },
+      line(material) { invalidateTokyoMaterials(); tunnelKit.line(material); tokyo?.surface(); },
+      marks(material) { invalidateTokyoMaterials(); marks = material; },
       pave(material) {
         if (material) { material.side = THREE.DoubleSide; material.envMap = roadEnvironment; material.envMapIntensity = .12; material.color.set('#8993a1'); material.name = 'tokyo_asphalt'; }
         road.material = material ?? roadMat; branchRoad?.pave(road.material);
@@ -410,7 +392,7 @@ export function createWorldTourScene(scene,vehicles){
       geometry.dispose();roadMat.dispose();glowMat.dispose();architectureMat.dispose();windowMat.dispose();terrainMat.dispose();stripeMat.dispose();shoulderMat.dispose();
       taipeiPavingTile?.dispose();
       pavingTile?.dispose();paintAtlas?.dispose();crosswalk.dispose();tokyoPaint.dispose();roadEdges.dispose();shoulders.dispose();laneMarks.dispose();skyline.dispose();windows.dispose();terrain.dispose();asteroids.dispose();
-      if(rack)releaseChunk(rack);
+      clearShaderRack();
       taipeiRiverbank.dispose();water.geometry.dispose();water.material.dispose();starGeo.dispose();stars.material.dispose();portalGeo.dispose();portalMat.dispose();portalSecondary.dispose();glassMat.dispose();sideGlass.dispose();ceilingGlass.dispose();
     },
   };

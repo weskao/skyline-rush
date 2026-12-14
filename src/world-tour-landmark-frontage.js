@@ -2,7 +2,8 @@ import { useTaipeiHeritageArcades } from './taipei-heritage-arcade.ts';
 import { useTaipeiMarketApproach, useTaipeiTempleLowFrontages } from './taipei-market-stall.ts';
 import { Box3 } from 'three';
 import { trackFrame, trackPoint } from './track-paths.ts';
-import { createSceneryKit, isSolidProp } from './world-tour-scenery.js';
+import { createSceneryKit, clearOfRoad, isSolidProp, sceneryPlan, tokyoPropsApart } from './world-tour-scenery.js';
+import { WORLD_THEMES } from './world-tour-themes.js';
 
 // An authored plaza keeps the approach sightline to a hero landmark open: a
 // roadside item drops out only if, seen from some road point of the approach,
@@ -41,6 +42,34 @@ export function relocateTaipeiShelter(item, placed, blocks) {
     }
     return item;
   } finally { kit.dispose(); }
+}
+
+// Props that would block a landmark move instead of vanishing, so the approach
+// keeps its original density: one plot farther out, the other kerb, or further
+// out still. Only a prop with no clear slot stays put, shrunk to street scale.
+// shortcut: clear slots are checked against unblocked neighbours and this
+// chunk's moved props, not props moved in adjacent chunks.
+// Only full-size shelters interrupt these Taipei approaches; the surrounding
+// stalls and street furniture belong in the foreground.
+const taipeiShelterFrontage=WORLD_THEMES.taipei.landmarks.filter(l=>l.shelterOnly);
+export function planLandmarkFrontage(id,chunk,low,endless,blocks,blockedLandmark){
+  const items=sceneryPlan(id,chunk,low,endless);
+  if(!items.some(blocks))return items;
+  const placed=[chunk-1,chunk,chunk+1].flatMap(c=>sceneryPlan(id,c,low,endless)).filter(i=>!blocks(i));
+  const clear=c=>!blocks(c)&&placed.every(p=>(p.side!==c.side||Math.abs(p.distance-c.distance)>=9||
+    Math.abs(p.offset-c.offset)>=14)&&(id!=='tokyo'||tokyoPropsApart(p,c)));
+  return items.map(item=>{
+    if(!blocks(item))return item;
+    if(id==='taipei'&&taipeiShelterFrontage.some(l=>blockedLandmark(id,l,item))){
+      const moved=relocateTaipeiShelter(item,placed,blocks);
+      if(moved!==item){placed.push(moved);return moved;}
+      // If that sidewalk has no room, keep the generic frontage fallback.
+    }
+    const across={...item,side:-item.side},out=o=>({...item,offset:item.offset+o});
+    const moved=[out(24),across,out(40),{...across,distance:item.distance+13},out(60)].map(clearOfRoad).find(clear);
+    if(moved)placed.push(moved);
+    return moved||{...item,size:item.size*.45};
+  });
 }
 
 /** Keep the exposed cliff, seawall and dunes clear of mismatched roadside props. */
