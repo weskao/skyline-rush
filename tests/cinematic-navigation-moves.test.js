@@ -18,9 +18,9 @@ function aim(camera, x, y, z, target = new Vector3(0, .3, 0)) {
   camera.updateMatrixWorld();
 }
 /** One menu frame: the live rig pose, then the presented pose captured during submit. */
-function frame(motion, camera, surface, now, actor, live, hinged = false) {
+function frame(motion, camera, surface, now, actor, live, hinged = false, enabled = true) {
   live(camera);
-  const move = motion.sample(surface, now, true);
+  const move = motion.sample(surface, now, enabled);
   let seen;
   motion.present(camera, actor, move, () => { seen = { p: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov }; }, hinged);
   return { move, seen };
@@ -32,25 +32,24 @@ test('every directed menu move lasts 0.4-0.6 s', () => {
   }
 });
 
-test('Home to Garage starts on the last presented Home pose, wraps around the car and settles on the studio rig', () => {
-  const motion = createNavigationMotion(), actor = car(), camera = new PerspectiveCamera(43, 16 / 9);
+test('the first presented Garage frame matches the settled camera pose', () => {
   const homeRig = c => { aim(c, -7, 2.2, -6); c.fov = 43; };
-  const studioRig = c => { aim(c, 6, 3, 7.5); c.fov = 49; };
-  const before = frame(motion, camera, home, 0, actor, homeRig).seen;
-  let last = before, maxStep = 0;
-  for (let now = 16; now <= 640; now += 16) {
-    const { move, seen } = frame(motion, camera, studio, now, actor, studioRig);
-    if (now === 16) assert.equal(move?.name, 'garage');
-    maxStep = Math.max(maxStep, seen.p.distanceTo(last.p));
-    // The car stays in front of the lens during the wrap.
-    const toCar = new Vector3(0, .3, 0).sub(seen.p).normalize();
-    assert.ok(new Vector3(0, 0, -1).applyQuaternion(seen.q).dot(toCar) > .8, `car leaves the lens at ${now}`);
-    last = seen;
+  const garageRig = c => { aim(c, 6, 3, 7.5); c.fov = 49; };
+  const garage = { ...studio, garagePage: 'home' };
+  for (const [entry, origin, trackMove, enabled] of [
+    ['Home', home, false, true],
+    ['Home during a track camera move', home, true, true],
+    ['Results', { ...home, phase: 'finished' }, false, true],
+    ['Home with reduced motion', home, false, false],
+  ]) {
+    const motion = createNavigationMotion(), actor = car(), camera = new PerspectiveCamera(43, 16 / 9);
+    frame(motion, camera, origin, 0, actor, homeRig);
+    if (trackMove) assert.equal(frame(motion, camera, { ...home, trackId: 'tokyo' }, 16, actor, homeRig).move?.name, 'track');
+    const first = frame(motion, camera, garage, 32, actor, garageRig, false, enabled);
+    const settled = frame(motion, camera, garage, 800, actor, garageRig, false, enabled);
+    assert.deepEqual(first.seen, settled.seen, entry);
+    assert.equal(first.move, null, entry);
   }
-  assert.ok(maxStep < 1.6, `no jump between frames (max ${maxStep.toFixed(2)} m)`);
-  assert.ok(last.p.distanceTo(new Vector3(6, 3, 7.5)) < 1e-6, 'settles exactly on the live studio rig');
-  assert.equal(last.fov, 49);
-  assert.equal(camera.fov, 49, 'live camera restored after the draw');
 });
 
 test('a second navigation mid-move retargets from the current presented pose without a snap', () => {

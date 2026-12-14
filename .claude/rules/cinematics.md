@@ -26,6 +26,9 @@ paths:
   advance physics, change timings, generate placements or suppress rewards. Give the live camera
   ownership back before the first racing frame. Respect VFX Off, Comfort, reduced motion and
   unsupported scenes. Keep the normal game reachable when an optional cinematic resource fails.
+- Garage entry from Home or Results submits the destination camera pose on the first frame.
+  Cancel any unfinished Home move at entry. Inspection, catalog return and Home return keep
+  their own moves. Guard: `tests/cinematic-navigation-moves.test.js` (first presented Garage frame).
 - Keep Skip keyboard and touch reachable from the first shot, including safe areas and folds.
   Do not request a new audio context to play it. Follow the active sound settings and unlock path.
   Skip, graphics-context loss and page changes must restore the controls and stop the cue stream.

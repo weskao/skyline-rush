@@ -35,6 +35,12 @@ A bare colour left the Studio drift preview glossy for Matte Gray, and the premi
 whatever the GLB had baked. A new car or screen never relies on the GLB's baked finish.
 Guard: `tests/car-paint-every-surface.test.js`.
 
+The drift preview's WebGL context links shaders independently of the showroom. Wait for
+`compileAsync` and the completion of both transparent material passes before drawing its
+procedural scene or swapping in a GLB. Keep the poster or procedural scene visible during
+linking. First-use diagnostics can block the click frame if either draw starts early.
+Guard: `tests/garage-drift-trail-browser.spec.js`.
+
 Verify each changed item on every selectable car. Check the Garage preview and the equipped
 appearance after switching cars, including the home showcase and races where the item appears.
 

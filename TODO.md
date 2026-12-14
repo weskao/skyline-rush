@@ -1,3 +1,14 @@
+# Garage drift-trail preview (2026-12-15)
+
+- [x] Reproduce the hitch on `9a4a1b13` in local Chrome. The CPU profile attributes 81.7 ms to `getProgramInfoLog` in the 1.8 s click window. The WebGL trace measures 83.0 ms across 16 calls and an 83.3 ms maximum frame interval. Context creation took 11.2 ms. The guard fails on 16 program reads before a completion check.
+- [x] Reproduce the desktop layout regression. The canvas ended 80.6 CSS px before the usable catalog edge.
+- [x] The panel and canvas reach the usable edge on 320 px portrait, phone landscape, a hinged foldable, tablet and desktop. Both locales passed, including playback hit testing and keyboard activation.
+- [x] The Garage scenes in the visual-fidelity harness returned max pixel delta 0 at mobile High, mobile Ultra and desktop Ultra.
+- [x] The final shader guard passes after checking both transparent passes, keeping the same materials and draw order.
+- [x] Three alternating trials per build on Chrome 159 / Apple M4 Metal, 1440×900, DPR 1 and fixed 60 FPS. Median program-diagnostics time across the 1.8 s click window fell from 90.6 ms (71.9–116.2) to 7.0 ms (6.5–54.3). The click-window p95 frame interval stayed at 16.8 ms (median across runs). The shared host remained busy and the worst frame interval varied, so this establishes the shader-path reduction and leaves total hitch elimination unverified.
+- [x] At identical 396×210 dimensions and the reduced-motion pose, the live drift canvas pixels matched exactly in all three A/B pairs inside the rounded CSS frame.
+- [ ] Confirm full local verification and exact-commit CI.
+
 # make verify：World Tour 與 develop 瀏覽器失敗排查（2026-12-14）
 
 - [x] World Tour 沒跑的原因：`make verify` 以 `&&` 串接主瀏覽器套件與 World Tour，前者一失敗或被中止，後者就不會開始。改為兩段都跑、任一失敗仍回報失敗並列出失敗階段。RED：`tests/make-verify-stages.test.js` 在舊 Makefile 上 1 項失敗（主套件失敗時沒有呼叫 World Tour）；GREEN 3/3。
@@ -8051,3 +8062,11 @@ Original graphite/cyan GT concept: select an independent car in Garage, preserve
 - [x] 標準與解鎖 Vite 設定使用不同依賴快取。新增設定檢查，避免兩種伺服器互相使預先最佳化的依賴失效。
 - [x] Chrome 觸控橫向 844×390。車庫直接套用首款輪框、商城直接套用其餘四款，餘額與裝備存檔維持原狀。Coastal Horizon 比賽顯示最後選擇的輪框，重載後恢復原廠。商城和比賽截圖存於 `.artifacts/garage-unlocked-rims/`。
 - [ ] 完整 `make verify`、實體手機與推送提交的 GitHub `quality-gate`。
+
+# Garage entry camera
+
+- [x] RED on `9a4a1b13` with `node --test --test-name-pattern='first presented Garage frame' tests/cinematic-navigation-moves.test.js`. The first submitted position, rotation and field of view differ from the settled pose.
+- [x] GREEN for entry from Home or Results, including during a Home camera move and with reduced motion. The camera pose matches the settled pose on the first submitted frame.
+- [x] The settled Garage render has a maximum pixel delta of 0 against the baseline in all three Garage scenes in `scripts/final-report/visual-fidelity.mjs`.
+- [x] Production-preview Chrome verified Garage entry, car framing and Home focus restoration at 1440×900 desktop, 390×844 touch portrait and 844×390 touch landscape.
+- [ ] Complete `make verify` and check GitHub CI for the pushed commit.
