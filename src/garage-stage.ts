@@ -126,10 +126,10 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   const portraitComposition = globalThis.matchMedia?.(PORTRAIT_GARAGE_SHOWROOM);
   const posterComposition = globalThis.matchMedia?.('(min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none)');
 
-  let wasShowroom = false;
+  let wasShowroom = false, filmingOpening = false;
   function update(camera: THREE.PerspectiveCamera, state: GarageCamera, time: number, reducedMotion: boolean) {
     const showroom = state.showroom === true;
-    studioBackdrop.show(showroom, camera.aspect);
+    studioBackdrop.show(showroom && !filmingOpening, camera.aspect);
     if (showroom !== wasShowroom) {
       wasShowroom = showroom;
       // The landing preview uses dark metal; keep the existing bright paint
@@ -297,7 +297,11 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     aero.setVisible(displayedEffects);
   }
   function drawOpeningStudio<T>(draw: () => T, ignition: boolean): T {
-    const original = effectsVisible;
+    const original = effectsVisible, wasFilming = filmingOpening;
+    filmingOpening = true;
+    // The menu plate can decode mid-shot and hide the physical set. Remove any
+    // previously applied plate before saving the ignition rim visibility.
+    studioBackdrop.show(false, 0);
     // The practical headlamp is the brightest cue in the close-up, not the lit platform rim.
     const savedRims = ignition ? stageRims.map(rim => rim.visible) : null;
     if (savedRims) for (const rim of stageRims) rim.visible = false;
@@ -305,6 +309,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     try {
       return draw();
     } finally {
+      filmingOpening = wasFilming;
       if (savedRims) stageRims.forEach((rim, i) => { rim.visible = savedRims[i]!; });
       setEffectsVisible(original);
     }
