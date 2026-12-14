@@ -1,3 +1,14 @@
+# Garage drift-trail preview (2026-12-15)
+
+- [x] Reproduce the hitch on `9a4a1b13` in local Chrome. The CPU profile attributes 81.7 ms to `getProgramInfoLog` in the 1.8 s click window. The WebGL trace measures 83.0 ms across 16 calls and an 83.3 ms maximum frame interval. Context creation took 11.2 ms. The guard fails on 16 program reads before a completion check.
+- [x] Reproduce the desktop layout regression. The canvas ended 80.6 CSS px before the usable catalog edge.
+- [x] The panel and canvas reach the usable edge on 320 px portrait, phone landscape, a hinged foldable, tablet and desktop. Both locales passed, including playback hit testing and keyboard activation.
+- [x] The Garage scenes in the visual-fidelity harness returned max pixel delta 0 at mobile High, mobile Ultra and desktop Ultra.
+- [x] The final shader guard passes after checking both transparent passes, keeping the same materials and draw order.
+- [x] Three alternating trials per build on Chrome 159 / Apple M4 Metal, 1440×900, DPR 1 and fixed 60 FPS. Median program-diagnostics time across the 1.8 s click window fell from 90.6 ms (71.9–116.2) to 7.0 ms (6.5–54.3). The click-window p95 frame interval stayed at 16.8 ms (median across runs). The shared host remained busy and the worst frame interval varied, so this establishes the shader-path reduction and leaves total hitch elimination unverified.
+- [x] At identical 396×210 dimensions and the reduced-motion pose, the live drift canvas pixels matched exactly in all three A/B pairs inside the rounded CSS frame.
+- [ ] Confirm full local verification and exact-commit CI.
+
 # 開場分鏡：隔離車庫插畫背景（2026-12-14）
 
 - [x] 修正車庫改版合併後開場第 03 鏡在插畫載入時改用平面背景的問題。開場保留原本的 3D 展台、輪框特寫與車身拉遠；互動車庫仍保留新背景。
