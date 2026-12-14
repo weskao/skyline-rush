@@ -15,9 +15,18 @@ export async function ensureStartupTrackPack(pack: {
   if (status === 'ready' && !update) return status;
   const phase = update ? 'updating' : 'downloading';
   report(phase, 0);
-  await pack.install(({ done, total }) => {
-    const percent = Math.min(100, Math.round(100 * done / Math.max(1, total)));
-    report(percent === 100 ? 'verifying' : phase, percent);
+  let completed = 0, total = 0, fraction = 0;
+  let anchorDone = 0, anchorFraction = 0;
+  await pack.install(({ done, total: nextTotal }) => {
+    if (nextTotal !== total) {
+      anchorDone = completed;
+      anchorFraction = fraction;
+      total = nextTotal;
+    }
+    completed = Math.max(completed, done);
+    const remaining = (completed - anchorDone) / Math.max(1, total - anchorDone);
+    fraction = anchorFraction + (1 - anchorFraction) * Math.min(.99, remaining);
+    report(phase, Math.min(99, Math.round(100 * fraction)));
   });
   report('verifying', 100);
   if (await pack.status() !== 'ready' || await pack.updateRequired()) throw Error('Startup track pack incomplete');

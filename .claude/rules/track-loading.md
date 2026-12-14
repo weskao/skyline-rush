@@ -1,6 +1,9 @@
 ---
 paths:
   - "src/track-loading-ui.ts"
+  - "src/loading-progress.ts"
+  - "src/startup-screen.ts"
+  - "src/startup-track-pack.ts"
   - "src/track-loading.css"
   - "src/TrackLoadingScreen.vue"
   - "src/race-select-ui.ts"
@@ -15,5 +18,6 @@ paths:
 - A Choose track confirmation of a different map raises the overlay at once (`trackLoading.cover`), before the chooser's exit animation, so the closing chooser reveals the loading screen and never Home with the old map (owner, 2026-12-10). The overlay has no fade-in: scrim, copy and rail paint on its first frame; the teaser may arrive later over the neutral base on a slow network. A cover whose route does not change is released. Guards: `tests/track-loading-browser.spec.js` (*covered at close*, first-frame opacity 1), `tests/track-loading-and-pack-icons.test.js`.
 - Swipes and mode changes (nothing closes over Home): a route that is ready in under 140 ms, the already applied route, and initial startup do not show the Home loading overlay. Startup retains its own asset checks and explicit offline downloads retain their own actionable progress and retry UI.
 - Finish only on the matching first presented Home frame, or on the matching image decode for a poster-only preview. Ignore older frames. Keep the rail below 100% until readiness; a timeout releases the UI without reporting success. Preserve Reduced Motion and forced-color behavior.
+- Use the shared rail controller for startup and route changes. Replacing a pending route, changing motion preference, or timing out must preserve the visible fill. When the startup pack total changes, apply it only to remaining progress. Set a successful route's fill to 100% before fading the cover. Reset a rail after its load is hidden.
 - Results → Next Track raises the same opaque cover after asset preflight, before building the new race or hiding Results. Once covered, stop submitting the outgoing track. A sliding restart wipe can expose that track, and a Home preview frame cannot release a race load. Release the race cover on the matching `skyline:race-grid-frame`, with the normal scenery fallback or WebGL recovery paths. Guard: `tests/result-actions-browser.spec.js` (*NEXT covers Results before closing and waits for the new grid*).
 - Verify quick/same-route and delayed routes, a mode-specific map, and both phone orientations. Do not add per-map overlays, per-map timers, or an arbitrary wait to make the animation visible.

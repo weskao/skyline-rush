@@ -99,48 +99,53 @@
   }
   #garage-screen.studio-redesign .wave3-demo-store .demo-catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 }
-@media (width <= 610px) and (orientation: portrait) {
-  #garage-screen.studio-redesign .wave3-demo-store .demo-header { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 10px 0 7px; }
-  #garage-screen.studio-redesign .wave3-demo-store .demo-wallet-grid { grid-column: 1; grid-row: auto; }
-  #garage-screen.studio-redesign .wave3-demo-store .demo-title h3 { font-size: 29px; }
-  #garage-screen.studio-redesign .wave3-demo-store .demo-showroom:not([data-rim-store]) { grid-template: 'filters' 'catalog' / minmax(0, 1fr); gap: 5px; }
-  #garage-screen.studio-redesign .wave3-demo-store .demo-filters { scrollbar-width: none; padding-block-end: 4px; }
-  #garage-screen.studio-redesign .wave3-demo-store .demo-filters button { padding-inline: 9px; font-size: 11px; }
-  #garage-screen.studio-redesign .wave3-demo-store .demo-filters .collectible-icon { display: inline-block; margin: 0 4px 0 0; }
-  #garage-screen.studio-redesign .wave3-demo-store .demo-showroom:not([data-rim-store]) .demo-checkout { display: none; }
-  #garage-screen.studio-redesign .wave3-demo-store .demo-studio-summary {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    display: flex;
-    min-height: 48px;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 5px 2px;
-    border-top: 1px solid var(--studio-line);
-    background: #0b1723f5;
-  }
-  .demo-studio-summary > div { display: grid; gap: 2px; min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
-  .demo-studio-details-action {
-    min-height: 44px;
-    padding-inline: 14px;
-    border: 0;
-    background: #ffc47d;
-    color: #13202b;
-    font-size: 12px;
-    font-weight: 800;
-    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 10px);
-  }
-  .demo-studio-scrim { position: fixed; inset: 0; z-index: 8; background: #030a11b8; }
-  [data-studio-close-detail] {
-    align-self: flex-end;
-    min-height: 44px;
-    padding-inline: 12px;
-    border: 1px solid var(--studio-line);
-    border-radius: 999px;
-    background: transparent;
-  }
+/* This also fits the active pane of a vertical fold, regardless of window width. */
+#garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-header { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 10px 0 7px; }
+#garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-wallet-grid { grid-column: 1; grid-row: auto; }
+#garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-title h3 { font-size: 29px; }
+#garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-showroom:not([data-rim-store]) { grid-template: 'filters' 'catalog' / minmax(0, 1fr); gap: 5px; }
+#garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-filters {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+  padding-block-end: 4px;
+}
+#garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-filters button { flex: none; white-space: nowrap; padding-inline: 9px; font-size: 11px; }
+#garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-filters .collectible-icon { display: inline-block; margin: 0 4px 0 0; }
+#garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-showroom:not([data-rim-store]) .demo-checkout { display: none; }
+#garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-studio-summary {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 2px;
+  border-top: 1px solid var(--studio-line);
+  background: #0b1723f5;
+}
+.wave3-demo-store[data-shop-compact] .demo-studio-summary > div { display: grid; gap: 2px; min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
+.demo-studio-details-action {
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 0;
+  background: #ffc47d;
+  color: #13202b;
+  font-size: 12px;
+  font-weight: 800;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 10px);
+}
+.demo-studio-scrim { position: fixed; inset: 0; z-index: 8; background: #030a11b8; }
+[data-studio-close-detail] {
+  align-self: flex-end;
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--studio-line);
+  border-radius: 999px;
+  background: transparent;
 }
 /* The Studio's 320px horizontal filters stay compact independently of the
    embedded Store's portrait-column container breakpoint. */
@@ -224,7 +229,7 @@
   flex-direction: column;
   inset: auto max(10px, env(safe-area-inset-right))
     max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-  max-height: 86dvh;
+  max-height: min(86dvh, calc(100% - 20px));
   overflow: auto;
   overscroll-behavior: contain;
   pointer-events: auto;
@@ -249,22 +254,32 @@
   width: 88%;
   height: 88%;
 }
-#garage-studio-overlay .demo-detail-copy h4 { font-size: 22px; }
+/* The price and title must stay visible in the teleported detail, even
+   where the in-grid compact checkout hides its repeated labels. */
+#garage-studio-overlay .demo-detail-copy,
+#garage-studio-overlay .demo-action-reason { display: block; }
+#garage-studio-overlay .demo-detail-copy h4 { font-size: 22px; overflow-wrap: anywhere; }
+#garage-studio-overlay .demo-detail-copy p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-block-end: 6px;
+}
+#garage-studio-overlay .demo-detail-copy .demo-price { margin-inline-start: 0; color: var(--studio-warm); }
 #garage-screen.studio-redesign .wave3-demo-store .demo-catalog .demo-price,
 #garage-screen.studio-redesign .wave3-demo-store .demo-detail .demo-price { color: var(--studio-warm); }
-@media (width <= 610px) and (orientation: portrait) {
-  #garage-screen.studio-redesign .wave3-demo-store .demo-catalog .demo-item-preview {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-  }
-  #garage-screen.studio-redesign .wave3-demo-store .demo-catalog .demo-item-preview .garage-vfx-art {
-    width: 100%;
-    height: 70px;
-    padding: 3px;
-    flex: none;
-  }
+#garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-catalog .demo-item-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+#garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-catalog .demo-item-preview .garage-vfx-art {
+  width: 100%;
+  height: 70px;
+  padding: 3px;
+  flex: none;
 }
 
 /* A grid auto track can grow to the image's intrinsic size even when its
@@ -308,4 +323,38 @@
     & .demo-item-preview .garage-vfx-art { transition: filter 180ms var(--studio-ease), transform 180ms var(--studio-ease); }
     & .demo-item-preview:hover .garage-vfx-art { transform: translateY(-2px); }
   }
+}
+
+/* A tabletop storefront sees one short pane even when the whole viewport is tall. */
+body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-header { padding-block: 6px; }
+body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-title h3 { font-size: 23px; }
+body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-title p { display: none; }
+body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-showroom:not([data-rim-store]) {
+  grid-template: 'filters filters' 'catalog checkout' / minmax(0, 1fr) minmax(145px, 31%);
+  gap: 5px;
+}
+body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-filters {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-filters button { flex: none; white-space: nowrap; }
+body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store :is(.demo-detail-art, .demo-kicker) { display: none; }
+/* The active filter already names the category; reclaim this row for price and art. */
+body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-catalog::before { display: none; }
+body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-catalog .demo-item-preview {
+  display: grid;
+  grid-template-columns: minmax(42px, 32%) minmax(0, 1fr);
+  gap: 2px 5px;
+  align-items: center;
+}
+body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-item-preview .garage-vfx-art {
+  grid-row: 1 / span 3;
+  width: 100%;
+  height: 64px;
+}
+body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-item-preview .garage-skin-card-name {
+  min-block-size: 0;
+  overflow-wrap: anywhere;
 }

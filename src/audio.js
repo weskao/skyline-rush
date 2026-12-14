@@ -6,13 +6,14 @@ import { FEEDBACK_SOUNDS, FEEDBACK_TEXTURES, STINGERS, playTrainCrash } from './
 import { musicForMode } from './mode-audio.ts'; import { driftTier } from './drive-rules.ts';
 import { createRaceAudioEvents } from './race-audio-events.ts';
 import { createParamMixer, writeEngineParams } from './audio-engine-mix.ts';
-import { TRACKS, LOOP_STEPS, sprintFactor } from './music-tracks.ts';
-import { playMusicStep } from './music-arrangement.ts';
+import { sprintFactor } from './music-tracks.ts';
+import { startTone } from './audio-tone.ts';
+import { createMusicPlayback } from './music-playback.ts';
 
 /** @param {(race: any) => number | null} gapWarning */
 export function createSound(gapWarning = () => null) {
   let context, oscillator, gain, filter, master, noiseBuffer, thrustGain, windGain, skidGain, train;
-  let music, warm, hats, snares, song = null, step = 0, nextStep = 0;
+  let music, musicPlayback;
   let opening = false;
   let enabled = false, musicOn = false, hidden = false, current = null;
   // Slider levels map to gain on a squared curve so the lower half of the slider stays audibly useful.
@@ -20,11 +21,9 @@ export function createSound(gapWarning = () => null) {
   const voices = new Set();
   const acquisitionVoices = new Map();
   const acquisitionBuffers = new Map();
-  const notes = new Map(); // queued music sources → start time, so a song change or mute can drop the ones not yet heard
   const contextHealth = createAudioContextHealth();
   const ignore = () => {};
-  // Loading stalls the main thread (shader warm-up ≈ 0.6 s desktop, 1.5 s at 6× CPU) but not the audio thread, so the
-  // intro is queued this far ahead before the 3D world exists; update() then continues from nextStep.
+  // The live fallback starts before the 3D world and bridges startup until the native music loop is ready.
   const PRELUDE = 8;
   // The film can enter an unwarmed scene well after the initial queue. Keep enough score on the audio thread
   // to cover that transition without scheduling shot accents early or changing the race scheduler.
@@ -37,9 +36,9 @@ export function createSound(gapWarning = () => null) {
   const raceEvents = createRaceAudioEvents(), mixer = createParamMixer();
   let engine; // the continuous nodes of the current context, for writeEngineParams
 
-  function track(source, nodes, end, cue = true, at = 0) {
-    if (cue) voices.add(source); else notes.set(source, at);
-    source.onended = () => { voices.delete(source); acquisitionVoices.delete(source); notes.delete(source); source.disconnect(); nodes.forEach(node => node.disconnect()); };
+  function track(source, nodes, end) {
+    voices.add(source);
+    source.onended = () => { voices.delete(source); acquisitionVoices.delete(source); source.disconnect(); nodes.forEach(node => node.disconnect()); };
     source.stop(end);
   }
   function silenceCues() {
@@ -49,57 +48,23 @@ export function createSound(gapWarning = () => null) {
     duckUntil = 0;
     acquisitionDuck = false;
   }
-  function voice(type, frequency, endFrequency, time, duration, volume, attack, destination, cue = true) {
-    const source = context.createOscillator();
-    const envelope = context.createGain();
-    source.type = type;
-    source.frequency.setValueAtTime(frequency, time);
-    source.frequency.exponentialRampToValueAtTime(endFrequency, time + duration);
-    envelope.gain.setValueAtTime(0, time);
-    envelope.gain.linearRampToValueAtTime(volume, time + attack);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, time + duration);
-    source.connect(envelope).connect(destination);
-    source.start(time);
-    track(source, [envelope], time + duration + 0.02, cue, time);
+  function voice(type, frequency, endFrequency, time, duration, volume, attack, destination) {
+    const { source, envelope } = startTone(context, type, frequency, endFrequency, time, duration, volume, attack, destination);
+    track(source, [envelope], time + duration + .02);
     return source;
   }
   function tone(frequency, endFrequency, duration, delay = 0, volume = 0.045, type = 'sine') {
     if (!enabled || voices.size >= 24) return;
     return voice(type, frequency, endFrequency, context.currentTime + delay, duration, volume, 0.008, master);
   }
-  function hit(destination, time, duration, volume) {
-    const source = context.createBufferSource();
-    const envelope = context.createGain();
-    source.buffer = noiseBuffer;
-    envelope.gain.setValueAtTime(volume, time);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, time + duration);
-    source.connect(envelope).connect(destination);
-    source.start(time, Math.random() * 0.5);
-    track(source, [envelope], time + duration + 0.02, false, time);
-  }
-  // Drops queued notes not yet started (a stale prelude or the old song) so the next one starts now; sounding ones ring out.
-  function cutMusic(replaceSong = false) {
-    const now = context.currentTime;
-    for (const [note, at] of notes) {
-      if (at > now || replaceSong) { note.stop(at > now ? undefined : now + .035); notes.delete(note); }
-    }
-    nextStep = 0;
-  }
-  // Queues the current song `ahead` seconds; after a stalled frame it resumes from now instead of bursting.
-  function schedule(ahead, sprint = 1) {
-    const now = context.currentTime, tune = TRACKS[song];
-    for (nextStep = Math.max(nextStep, now + 0.03); nextStep < now + ahead; nextStep += 15 / (tune.bpm * sprint), step = (step + 1) % LOOP_STEPS) {
-      playMusicStep(tune, step, nextStep, voice, hit, music, warm, hats, snares);
-    }
-  }
   // Opening and lobby music can play through a shader-loading stall.
   function prelude() {
     if (!musicOn || (!opening && current && musicForMode(current) !== 'intro')) return;
     const name = opening ? 'opening' : 'intro';
-    if (song !== name) { song = name; step = 0; cutMusic(); }
+    musicPlayback.select(name);
     music.gain.setTargetAtTime(musicLevel * (opening ? .32 : .65), context.currentTime, 0.1);
     mixer.forget(music.gain); // written outside the mixer
-    schedule(PRELUDE);
+    musicPlayback.schedule(PRELUDE);
   }
   // Ring chimes: short and a bit quieter than 'pickup'; a quick train climbs a major scale (up to 5 steps) so six in a row stay musical, not a repeated blip.
   const RING_CLIMB = [0, 2, 4, 5, 7, 9];
@@ -256,23 +221,15 @@ export function createSound(gapWarning = () => null) {
     track(source, [lowpass, envelope], now + 0.38);
     tone(landing ? 75 : 130, 38, 0.22, 0, intensity * 0.07);
   }
-  function filtered(type, frequency) {
-    const node = context.createBiquadFilter();
-    node.type = type;
-    node.frequency.value = frequency;
-    node.connect(music);
-    return node;
-  }
   function open() {
     const tap = navigator.userActivation?.isActive ?? true;
     if (context && tap && !pageHidden() && contextHealth.canRebuild(context)) {
       silenceCues();
+      musicPlayback.select(null);
       context.close().catch(() => {});
       context = null;
     }
     if (!context) {
-      nextStep = 0;
-      notes.clear(); // the old context's sources never end
       // iOS mutes web audio while the silent switch is on unless the page asks for media playback.
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* Keep the browser's default session. */ }
       context = new AudioContext();
@@ -300,9 +257,7 @@ export function createSound(gapWarning = () => null) {
       windGain = createLoopingNoiseGain(context, noiseBuffer, master, 400, 'lowpass');
       skidGain = createLoopingNoiseGain(context, noiseBuffer, master, 2300, 'bandpass');
       train = createTrainVoice(context, noiseBuffer, master);
-      warm = filtered('lowpass', 1800);
-      hats = filtered('highpass', 7000);
-      snares = filtered('bandpass', 1800);
+      musicPlayback = createMusicPlayback(context, music, noiseBuffer);
       engine = { oscillator, filter, gain, thrustGain, windGain, skidGain, train, music };
     }
     setHidden(pageHidden(), tap);
@@ -318,6 +273,7 @@ export function createSound(gapWarning = () => null) {
   function fail() {
     enabled = musicOn = false;
     if (master) master.gain.value = 0;
+    musicPlayback?.select(null);
     context?.close().catch(() => {});
     context = null;
   }
@@ -338,7 +294,7 @@ export function createSound(gapWarning = () => null) {
     try {
       if (next) open();
       musicOn = next && !!context;
-      if (context && !musicOn) { music.gain.cancelScheduledValues(0); music.gain.setValueAtTime(0, context.currentTime); mixer.forget(music.gain); cutMusic(); }
+      if (context && !musicOn) { music.gain.cancelScheduledValues(0); music.gain.setValueAtTime(0, context.currentTime); mixer.forget(music.gain); musicPlayback.select(null); }
       if (musicOn) prelude();
     } catch { fail(); }
     return musicOn;
@@ -349,7 +305,7 @@ export function createSound(gapWarning = () => null) {
     setOpening(next) {
       if (opening === next) return;
       opening = next;
-      if (context && musicOn) { cutMusic(true); song = null; prelude(); }
+      if (context && musicOn) { musicPlayback.select(null, true); prelude(); }
     },
     // Refill the existing bounded lookahead before the first drawing frame.
     // World setup may already have used part of the initial buffer. Do not
@@ -388,13 +344,13 @@ export function createSound(gapWarning = () => null) {
         if (enabled || musicOn) writeEngineParams(mixer, engine, car, active, boosting,
           musicOn ? musicLevel * musicMix * (now >= duckFrom && now < duckUntil ? duckRatio : 1) : 0, car.drift ? driftTier(car.drift.time) : 0, now, race);
         const name = !musicOn ? null : opening ? 'opening' : musicForMode(race);
-        if (name !== song) { song = name; step = 0; cutMusic(); }
+        musicPlayback.select(name);
         const urgency = race.mode === 'checkpoint' && race.checkpoint?.timeLeft < 10 ? 1.1 :
           race.mode === 'stunt' && race.stuntLimit - race.elapsed < 20 ? 1.08 : 1;
-        const sprint = active && song && song !== 'intro' ? sprintFactor(car.distance, race.length) * urgency : 1;
-        if (song) schedule(opening ? OPENING_LOOKAHEAD : 0.2, sprint);
+        const sprint = active && name && name !== 'intro' ? sprintFactor(car.distance, race.length) * urgency : 1;
+        musicPlayback.schedule(opening ? OPENING_LOOKAHEAD : undefined, sprint);
       }
     },
-    dispose() { silenceCues(); context?.close().catch(ignore); context = null; },
+    dispose() { silenceCues(); musicPlayback?.select(null); context?.close().catch(ignore); context = musicPlayback = null; },
   };
 }

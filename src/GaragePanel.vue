@@ -27,6 +27,7 @@ import GarageSkinCatalog from '#garage-skin-ui';
 import { GARAGE_RELEASE_MODE } from '#garage-release-config';
 import { useGarageLayout } from './garage-layout-observer.ts';
 import { studioChapter } from './garage-studio-copy.ts';
+import { useGarageCatalogInspection } from './garage-catalog-inspection.ts';
 const wave3DemoEnabled = wave3DemoExperience !== null;
 const locale = ref(getLocale());
 const storeCatalog = ref<{ openStore: () => void } | null>(null);
@@ -44,36 +45,14 @@ const studioWorkspace = computed(() => ['missions', 'store', 'collection'].inclu
   ? 'full' : isInspect.value ? 'inspect' : 'feature');
 const studioHeading = computed(() => studioChapter(section.value, studioWorkspace.value === 'inspect', locale.value === 'zh-TW'));
 const garageDialog = ref<HTMLDialogElement>();
-let inspectionReturn: { section: 'store' | 'collection'; scrollTop: number; trigger: HTMLElement | null } | null = null;
-function openCatalogInspection() {
-  const source = section.value;
-  const active = document.activeElement;
-  // Store previews may start from a sheet that closes when its tab is hidden.
-  // Anchor the return on the selected offer rather than that temporary button.
-  const trigger = source === 'store'
-    ? catalog.value?.querySelector<HTMLElement>('button.demo-item-preview[aria-pressed="true"]') ?? null
-    : active instanceof HTMLElement && catalog.value?.contains(active) ? active : null;
-  const scrollTop = catalog.value?.scrollTop ?? 0;
-  selectSection('effects');
-  if (source === 'store' || source === 'collection') inspectionReturn = { section: source, scrollTop, trigger };
-  garageDialog.value?.dispatchEvent(new Event('garage-preview-inspection'));
-}
-watch(() => garageStudioView.page, (page, previous) => {
-  if (page !== 'home' || previous !== 'studio' || !inspectionReturn || !garageDialog.value?.open) return;
-  const { section: origin, scrollTop, trigger } = inspectionReturn;
-  selectSection(origin);
-  void nextTick(() => {
-    if (!garageDialog.value?.open || section.value !== origin || garageStudioView.page !== 'home') return;
-    if (catalog.value) catalog.value.scrollTop = scrollTop;
-    const target = trigger?.checkVisibility() ? trigger
-      : nav.value?.querySelector<HTMLElement>(`[data-garage-section="${origin}"]`);
-    target?.focus({ preventScroll: true });
-  });
-});
-const brandLogo = `${import.meta.env.BASE_URL}feature-assets/brand/skyline-rush-wide.svg`;
+const artworkBase = import.meta.env.BASE_URL;
+const brandLogo = `${artworkBase}feature-assets/brand/skyline-rush-wide.svg`;
 const nav = ref<HTMLElement>();
+const { open: openCatalogInspection, clear: clearCatalogInspection } = useGarageCatalogInspection({
+  dialog: garageDialog, catalog, nav, selectSection,
+});
 function selectSection(next: typeof section.value, force = false): void {
-  inspectionReturn = null;
+  clearCatalogInspection();
   if (section.value !== next) {
     section.value = next;
     resetCatalogScroll();
@@ -94,7 +73,7 @@ function resetGarage(event: Event): void {
 // An embedded return may change the Garage section without a tab click.
 function followEmbeddedNavigation(page: 'home' | 'store' | 'collection') {
   if (page === 'home' || section.value === page) return;
-  inspectionReturn = null;
+  clearCatalogInspection();
   section.value = page;
   resetCatalogScroll();
 }
@@ -111,7 +90,7 @@ onMounted(() => {
 });
 onUnmounted(() => unsubscribe?.());
 const copy = computed(() => locale.value === 'zh-TW' ? {
-  showroomShort: '展示間', vehicle: '展示車輛', shown: '目前顯示', showroom: '3D 車輛展示間', title: '車庫', open: '檢視模式', back: '結束檢視',
+  showroomShort: '展示間', studioLabel: '展示區 / 01', vehicle: '展示車輛', shown: '目前顯示', showroom: '3D 車輛展示間', title: '車庫', open: '檢視模式', back: '結束檢視',
   trial: '試用中', finish: '目前車漆', access: '車款資格', included: '標準配備', starGate: (need: number) => `${need} 顆星解鎖`,
   doorUnavailable: '此車款不支援開門展示',
   hint: '拖曳旋轉，雙指或滾輪縮放', angles: ['車頭', '車尾', '側面', '俯視', '斜後方'], free: '自由視角', angle: '鏡頭角度', prevAngle: '上一個角度', nextAngle: '下一個角度',
@@ -122,7 +101,7 @@ const copy = computed(() => locale.value === 'zh-TW' ? {
   preview: '試看', previewing: '試看中', cars: '車款', paints: '車漆', effects: '特效', missions: '任務',
   store: wave3DemoEnabled ? '試玩商城' : '商店展示', collectionTab: '試玩收藏', claimReady: (count: number) => `${count} 項可領取`,
 } : {
-  showroomShort: 'Showroom', vehicle: 'Showcase vehicle', shown: 'On display', showroom: '3D vehicle showroom', title: 'Garage', open: 'Inspect', back: 'Done',
+  showroomShort: 'Showroom', studioLabel: 'ATELIER / 01', vehicle: 'Showcase vehicle', shown: 'On display', showroom: '3D vehicle showroom', title: 'Garage', open: 'Inspect', back: 'Done',
   trial: 'On trial', finish: 'Current finish', access: 'Vehicle access', included: 'Standard issue', starGate: (need: number) => `${need} stars to unlock`,
   doorUnavailable: 'Door preview unavailable',
   hint: 'Drag to rotate. Pinch or scroll to zoom.', angles: ['Front', 'Rear', 'Side', 'Top', '3/4 view'], free: 'Free view', angle: 'Camera angle', prevAngle: 'Previous angle', nextAngle: 'Next angle',
@@ -134,6 +113,7 @@ const copy = computed(() => locale.value === 'zh-TW' ? {
   store: wave3DemoEnabled ? 'Demo Store' : 'Store Preview', collectionTab: 'Collection', claimReady: (count: number) => `${count} ready to claim`,
 });
 const shownCar = computed(() => garageCars.previewCar ?? garageStudioView.car);
+const shownCarName = computed(() => t('car.' + shownCar.value, undefined, locale.value));
 const canPreviewDoors = computed(() => hasDoors(shownCar.value));
 const doorAvailability = computed(() => canPreviewDoors.value ? '' : copy.value.doorUnavailable);
 const shownPaint = computed(() => garageCars.previewCar
@@ -170,28 +150,36 @@ const isPreviewingPaint = (id: string): boolean =>
     </div>
     <div class="garage-layout" :data-active-section="section" :data-studio-workspace="studioWorkspace"  :data-demo-store="wave3DemoEnabled && section === 'store' ? '' : undefined"
       :data-demo-catalog="wave3DemoEnabled && (section === 'store' || section === 'collection') ? '' : undefined">
-      <section class="garage-visual" data-scroll-cue :aria-label="copy.showroom">
+      <section v-show="studioWorkspace !== 'full'" class="garage-visual" data-scroll-cue :aria-label="copy.showroom">
+        <header class="garage-stage-header">
+          <aside class="garage-showroom-brief" :aria-label="copy.vehicle">
+            <span>{{ copy.studioLabel }}</span>
+            <h3>{{ shownCarName }}</h3>
+            <p>{{ t(garageCars.previewCar ? 'car.preview' : 'car.inUse', undefined, locale) }}</p>
+            <dl>
+              <div><dt>{{ copy.finish }}</dt><dd>{{ shownFinish }}</dd></div>
+              <div><dt>{{ copy.access }}</dt><dd>{{ starGate === 0 ? copy.included : copy[garageCars.access[shownCar]] }}</dd></div>
+            </dl>
+            <progress v-if="showStarGate" :value="Math.min(garageCars.stars, starGate)" :max="starGate" :aria-label="copy.starGate(starGate)" />
+            <small v-if="showStarGate">{{ copy.starGate(starGate) }} · {{ Math.min(garageCars.stars, starGate) }}/{{ starGate }}</small>
+            <small>{{ copy.cosmetic }}</small>
+          </aside>
+          <div class="garage-stage-switches">
+            <button type="button" id="garage-showroom-switch" aria-pressed="false" aria-controls="garage-preview" hidden>{{ copy.showroomShort }}</button>
+            <GarageEffectsToggle :locale="locale" />
+          </div>
+        </header>
         <div id="garage-preview" class="garage-preview" tabindex="0" role="group" :aria-label="copy.hint"
           :aria-describedby="canPreviewDoors ? undefined : 'garage-door-availability'" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown + -">
-          <p id="garage-door-availability" class="garage-door-availability" role="status">{{ doorAvailability }}</p>
-          <p v-show="garageStudioView.page === 'studio'" class="garage-hint">{{ copy.hint }}</p>
+          <div class="garage-car-arrival" :key="shownCar" :data-garage-car-arrival="shownCar" role="status">
+            <span class="garage-car-arrival-loading">{{ t('car.loading', { name: shownCarName }, locale) }}</span>
+            <span class="garage-car-arrival-error">{{ t('car.modelUnavailable', { name: shownCarName }, locale) }}</span>
+          </div>
         </div>
-        <aside class="garage-showroom-brief" :aria-label="copy.vehicle">
-          <span>ATELIER / 01</span>
-          <h3>{{ t('car.' + shownCar, undefined, locale) }}</h3>
-          <p>{{ t(garageCars.previewCar ? 'car.preview' : 'car.inUse', undefined, locale) }}</p>
-          <dl>
-            <div><dt>{{ copy.finish }}</dt><dd>{{ shownFinish }}</dd></div>
-            <div><dt>{{ copy.access }}</dt><dd>{{ starGate === 0 ? copy.included : copy[garageCars.access[shownCar]] }}</dd></div>
-          </dl>
-          <progress v-if="showStarGate" :value="Math.min(garageCars.stars, starGate)" :max="starGate" :aria-label="copy.starGate(starGate)" />
-          <small v-if="showStarGate">{{ copy.starGate(starGate) }} · {{ Math.min(garageCars.stars, starGate) }}/{{ starGate }}</small>
-          <small>{{ copy.cosmetic }}</small>
-        </aside>
-        <GarageEffectsToggle :locale="locale" />
+        <p id="garage-door-availability" class="garage-door-availability" role="status">{{ doorAvailability }}</p>
+        <p v-show="garageStudioView.page === 'studio'" class="garage-hint">{{ copy.hint }}</p>
         <div class="garage-preview-controls">
           <div class="garage-mode-controls">
-            <button type="button" id="garage-showroom-switch" aria-pressed="false" aria-controls="garage-preview" hidden>{{ copy.showroomShort }}</button>
             <button id="garage-pose-action" type="button" role="switch" :aria-label="copy.flight"
               :aria-checked="garageStudioView.mode === 'flight'" :data-garage-mode="nextPose">
               <span v-for="pose in (['ground', 'flight'] as const)" :key="pose" :data-active="pose === garageStudioView.mode" aria-hidden="true">
@@ -322,17 +310,10 @@ const isPreviewingPaint = (id: string): boolean =>
 #garage-screen .garage-visual { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
 #garage-screen .garage-preview { flex: 1; position: relative; min-height: 110px; height: auto; margin: 0; border: 1px solid #42596c; border-radius: 12px; overflow: hidden; touch-action: none; background: #081c2e; }
 #garage-screen #world { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-#garage-screen .garage-hint { position: absolute; z-index: 2; bottom: 8px; left: 8px; max-width: calc(100% - 16px); margin: 0; padding: 4px 8px; border-radius: 6px; background: #071725b8; color: #c2d4e3; font-size: 11px; pointer-events: none; }
 #garage-screen .garage-camera-controls { display: flex; flex: none; gap: 6px; white-space: nowrap; }
-#garage-screen :is(.garage-camera-actions, .garage-camera-angles) { display: flex; gap: 4px; }
 #garage-screen .garage-camera-actions { flex: none; }
-#garage-screen .garage-camera-angles { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin; overscroll-behavior-inline: contain; }
 #garage-screen .garage-camera-controls button { min-width: 44px; flex: none; }
 #garage-screen .garage-camera-controls button[aria-pressed="true"] { border-color: var(--accent); background: #35485d; }
-/* Studio angle: ‹ name › like the Home/Garage camera dock; the name keeps one width so the arrows never jump. */
-#garage-screen .garage-angle-stepper { display: flex; flex: none; align-items: center; gap: 4px; }
-#garage-screen .garage-camera-controls .garage-angle-stepper > button { width: 44px; padding: 0; font-size: 22px; line-height: 1; }
-#garage-angle-name { min-width: 6.5em; text-align: center; font-size: 13px; font-weight: 700; color: #dfeef7; }
 #garage-screen .garage-collection { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 6px; }
 #garage-screen .garage-collection h3 { margin: 2px 0 7px; font-size: 14px; letter-spacing: .1em; }
 #garage-screen .paint-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -412,3 +393,5 @@ const isPreviewingPaint = (id: string): boolean =>
 <style src="./garage-paint-swatches.css"></style>
 <style src="./garage-car-rows.css"></style>
 <style src="./garage-interaction-feedback.css"></style>
+
+<style src="./garage-car-arrival.css"></style>

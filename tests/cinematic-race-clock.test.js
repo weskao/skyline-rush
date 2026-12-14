@@ -62,7 +62,7 @@ test('ordinary green-flag frames skip the cinematic wrapper without skipping pha
   assert.equal(runtime.needsFrame({ phase: 'ready', trackId: 'coast' }), true);
 });
 
-test('world camera uses semantic Garage state and cuts directly on tab and car selection', async () => {
+test('world camera uses semantic Garage state and cuts directly on entry, tab and car selection', async () => {
   const { PerspectiveCamera, Object3D } = await import('three');
   const { createWorldCinematicFrames } = await import('../src/world-cinematic-frames.ts');
   const canvas = { closest() { throw Error('renderer inspected UI markup'); } };
@@ -77,7 +77,7 @@ test('world camera uses semantic Garage state and cuts directly on tab and car s
   const submit = () => camera.position.clone();
   assert.ok(draw(race, submit).equals(baseline));
   view = { page: 'home', section: 'cars', vehicle: 'roadster' };
-  assert.ok(!draw(race, submit).equals(baseline));
+  assert.ok(draw(race, submit).equals(baseline));
   view = { ...view, page: 'studio' };
   draw(race, submit);
   view = { ...view, section: 'paints' };
@@ -93,5 +93,5 @@ test('world camera uses semantic Garage state and cuts directly on tab and car s
   enabled = false;
   assert.ok(draw(race, submit).equals(baseline));
   assert.ok(camera.position.equals(baseline));
-  assert.deepEqual(moves, ['garage', 'inspect', null, 'effects', null, 'home', null]);
+  assert.deepEqual(moves, ['inspect', null, 'effects', null, 'home', null]);
 });

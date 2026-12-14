@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { capturePhoto } from '../src/photo-capture.ts';
+import { capturePhoto, createPhotoCaptureQueue } from '../src/photo-capture.ts';
 
 for (const mode of ['success', 'no-context', 'put-error', 'blob-null', 'blob-error']) {
   test('photo readback releases its owned canvas: ' + mode, async t => {
@@ -48,3 +48,22 @@ for (const mode of ['success', 'no-context', 'put-error', 'blob-null', 'blob-err
     assert.deepEqual([canvas.width, canvas.height], [0, 0], 'release temporary canvas on every terminal path');
   });
 }
+
+test('photo queue captures once after a complete frame and rejects a duplicate pending request', async () => {
+  const renderer = {};
+  const blob = new Blob(['png'], { type: 'image/png' });
+  let calls = 0;
+  const queue = createPhotoCaptureQueue(renderer, async candidate => {
+    assert.equal(candidate, renderer);
+    calls++;
+    return blob;
+  });
+  queue.flush();
+  const waiting = queue.capture();
+  await assert.rejects(queue.capture(), /already in progress/);
+  assert.equal(calls, 0);
+  queue.flush();
+  queue.flush();
+  assert.equal(await waiting, blob);
+  assert.equal(calls, 1);
+});

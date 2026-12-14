@@ -16,7 +16,7 @@ const action = computed(() => props.locale === 'zh-TW' ? (paused.value ? '播放
 let stage: ReturnType<typeof createGarageDriftPreview> | undefined;
 let media: MediaQueryList, seen: IntersectionObserver, sized: ResizeObserver, settings: MutationObserver;
 const quality = ref<QualityTier>('high');
-let live = true, visible = false, frame = 0, last = 0, elapsed = 0;
+let live = true, warmed = false, visible = false, frame = 0, last = 0, elapsed = 0;
 
 function draw(now: number) {
   frame = 0;
@@ -30,7 +30,7 @@ function draw(now: number) {
   if (!paused.value && !reduced.value) schedule();
 }
 function schedule() {
-  if (!frame && (visible || !ready.value) && stage) frame = requestAnimationFrame(draw);
+  if (!frame && warmed && (visible || !ready.value)) frame = requestAnimationFrame(draw);
 }
 function sync() {
   allowed.value = document.body.dataset.vfxEnabled !== 'false';
@@ -65,6 +65,9 @@ onMounted(async () => {
     const { createGarageDriftPreview } = await import('./garage-drift-preview.ts');
     if (!live || !canvas.value) return;
     stage = createGarageDriftPreview(canvas.value, garageStudioView.car, PAINTS[garageView.selected] ?? PAINTS.pearl);
+    await stage.warmed;
+    if (!live) return;
+    warmed = true;
     void stage.loaded.then(id => { if (live) { model.value = id; schedule(); } });
     restart();
     resize();
@@ -106,16 +109,27 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .garage-drift-preview {
-  overflow: hidden; margin: 0 0 12px; border: 1px solid #45647a;
-  border-radius: 12px; color: #ecf5ff; background: #101b2a;
+  margin: 0 0 12px; border-radius: 12px; color: #ecf5ff;
+  background: linear-gradient(145deg, #192e40, #101b2a);
+  box-shadow: inset 0 0 0 1px #45647a;
 }
-.garage-drift-stage { position: relative; aspect-ratio: 1.88; min-height: 108px; max-height: 222px; }
-.garage-drift-stage canvas { display: block; width: 100%; height: 100%; }
+.garage-drift-stage {
+  position: relative; inline-size: 100%; aspect-ratio: 1.88;
+  min-block-size: 108px; max-block-size: min(222px, 42dvh);
+  border-radius: 12px 12px 0 0; background: #121b28;
+}
+.garage-drift-stage canvas {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: inherit;
+}
 .garage-drift-stage canvas.hidden { opacity: 0; }
 .garage-drift-stage img { position: absolute; inset: 0; margin: auto; }
-figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 54px; padding: 5px 8px 5px 12px; }
-figcaption span { display: grid; gap: 2px; }
-figcaption small { color: #a7becf; font-size: .72rem; }
+figcaption {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 54px; padding: 5px 8px 5px 12px; border-top: 1px solid #45647a;
+}
+figcaption span { display: grid; gap: 2px; min-inline-size: 0; overflow-wrap: anywhere; }
+figcaption small { color: #b6cfdf; font-size: .75rem; }
+figcaption strong { line-height: 1.2; }
 .drift-playback {
   --rim: #66859b; --face: #254f67; --edge: #93d9ed;
   position: relative; display: grid; place-items: center; flex: 0 0 44px;
