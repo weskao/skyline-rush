@@ -27,7 +27,7 @@ Each car has one door set, built by the shared kit and moved by the shared rig. 
 
 | Layer | File | Owns |
 | --- | --- | --- |
-| Blender kit | `assets-src/cars/door_kit.py` | Hinge pillar, fender liner, jamb returns, seals, striker, knuckles and pins, door inner skin, edge returns, latch, link bars. |
+| Blender kit | `assets-src/cars/door_kit.py` | Conventional: hinge pillar, fender liner, knuckles and pins. Dihedral: body bracket, door leaf plate, knuckles and pin on the tilted axis, link arm, gas strut. Both: jamb returns, seals, striker, door inner skin, edge returns, latch, link bars. |
 | Runtime rig | `src/door-hardware.ts`, called by `createDoorPreview` in `src/roadster-doors.ts` | Hides hardware while the doors are shut, carries the door-side parts with the door and re-aims each link every frame (allocation-free). |
 | Contract test | `tests/door-hardware-contract.test.js` | Every packaged GLB, High and Low, both doors, at travel .1/.25/.5/.75/1 and back to 0. |
 
@@ -37,7 +37,7 @@ All nodes sit at the model root, one per side `<s>` (`l` or `r`):
 
 - `door_hinge_fixed_<s>`: body-side hardware. It never moves and sits on the body skin (within 5 mm).
 - `door_hinge_leaf_<s>`: door-side hardware. It is reparented into the door hinge group while open and sits on the door skin (within 5 mm).
-- `<link.node>_<s>`: an empty on the link's body anchor. Its bar child (`<link.node>_bar_<s>`) points at the door anchor; the rig turns the empty so the bar keeps pointing there.
+- `<link.node>_<s>`: an empty on the link's body anchor. Its bar child (`<link.node>_bar_<s>`) points at the door anchor; the rig turns the empty so the bar keeps pointing there. A gas strut also has a rod child (`<link.rod>_<s>`) that the rig slides out of the tube as the anchors part.
 - Every `door_<part>_<s>` except `door_handle_<s>` is hardware. A car with no open door draws none of it, so race and closed-Garage cost is zero.
 
 ### door-fit.json fields read by the kit
@@ -53,7 +53,17 @@ All nodes sit at the model root, one per side `<s>` (`l` or `r`):
   - `latchY`: latch height.
   - `seal`: seal bead size.
   - `pillarGap`, `pillarDepth`: position and depth of the hinge-pillar face ahead of the knuckles.
-- `links[]`: `{ node, body: [x, y, z], door: [x, y, z] }` right-side anchors, for example a check strap. The kit builds the bar; the rig aims it.
+- `links[]`: `{ node, body: [x, y, z], door: [x, y, z], rod? }` right-side anchors, for example a check strap. The kit builds the bar; the rig aims it. With `rod` the link is a gas strut, its tube and rod sized from the stroke over the full turn.
+
+Dihedral doors (`style: "dihedral"`) set `fixedAxis: true` and `release: [0, 0]`: the door turns about one tilted pin axis through `pivot`, the axis of `euler` taken as one rotation (`doorPose`, `hinge_axis()` in the kit). Their `hardware` block replaces `hingeY` and the pillar fields with:
+
+- `hingeS`: hinge stations along that axis from the pivot (axis pointing up). The fixed knuckle ends at each station, the door knuckle starts there.
+- `bracketFeet`: one point per station on the body skin; a leg runs from each fixed knuckle to its foot and a base plate joins the feet.
+- `leafEdge` [a, b]: the door-side plate along the door's front edge; each door knuckle's gooseneck meets it.
+- `mounts`: `{ <link node>: foot }`, a lug from the body up to that link's body end.
+- `strutR`: gas strut tube radius (the rod is half).
+
+Put a rigid link's body end on the pin axis so its length holds at every angle. Keep every arm, strut and plate clear of the fixed shell over the whole sweep; probe it before building.
 
 ### Adding a new car's doors
 
@@ -64,11 +74,12 @@ All nodes sit at the model root, one per side `<s>` (`l` or `r`):
    - Check that `skin - (pivotX + knuckleR) > 0` at each `hingeY`, so the knuckles stay inside the skin.
 3. In the car's build script:
    - Add `assets-src/cars` to `sys.path`.
-   - Call `build_conventional_door(collection, fit, skin_x, material, part, node)`. `skin_x(y, z)` is the body's outer half-width there.
+   - Call `build_conventional_door(collection, fit, skin_x, material, part, node)`, or `build_dihedral_door` with the same arguments. `skin_x(y, z)` is the body's outer half-width there.
+   - Leave the hardware out of the AO bake (`ao_hidden`): it is hidden while the doors are shut.
 4. Rebuild the car (build, bake, export, optimize, `check-glb --promote`, for High and Low), then re-pin the manifest hashes. The manifest `nodes` list is the shared rig contract; do not add hardware nodes to it.
 5. Remove the car from `PENDING` in `tests/door-hardware-contract.test.js` and run it.
    - It must pass on both LODs.
    - Shift the pivot by 3 cm in a scratch copy and check that the test fails.
 6. Capture closed and open WebGL frames on desktop and both phone orientations: whole car, hinge close-up, jamb close-up.
 
-Dihedral sets (Stratosway R2) extend `door_kit.py` with a fixed bracket, a moving leaf, links and a gas strut under the same node names. They never get a per-car copy.
+Dihedral sets (Stratosway R2, `assets-src/cars/roadster2/door-fit.json`) use the kit's `dihedral_door` under the same node names. No car gets its own copy of the kit.
