@@ -17,4 +17,14 @@
 - [ ] 正常和減少動態分開檢查船隻與環境。對照普通追車與設施近景，不能以側面補拍替代玩家看到的畫面。
 - [ ] 同提交 CI、桌面和手機低中高畫質幀時間、重進資源與溫升。
 
+## 重跑終點後固定鏡頭
+
+在已安裝依賴的專案根目錄，以遊戲的現有計時門定位：
+
+```sh
+ATLAS_FIXED_RUNOUT=1 ATLAS_FIXED_M=5030,5095,5180 ATLAS_QUALITY=high ATLAS_DEPTH_METHOD=direct node scripts/verify-track-atlas-browser.mjs coast
+```
+
+同一工具仍拒絕把 Coast 的普通路段或 Harbor 環道當作原 12 張 Atlas 地標取樣。高／中畫質會先等海岸地景、船和鋪面載入，避免以程序備援截圖冒充現況。
+
 [返回全地圖驗收清單](../detail-atlas-acceptance.md)。

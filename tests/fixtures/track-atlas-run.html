@@ -546,5 +546,22 @@ window.atlasDriveClassic=async (id,quality,full=false,route='road',driveBudget=f
     ...(photoMetres.length?{photos}:{}),
     ...(full?{finished:race.phase==='finished'&&(graphCar?graphCar.travel.finished:car.distance===race.length),distance:car.distance,stations:[...stations].sort(),wheelChecks,collisions,ghostFrames,shortcutMetres:Math.round(shortcutMetres),shortcutChecks:markedShortcut,flightGaps:[...flightChecks.values()],rejections:race.course?.rejections??0}:{})};
 };
+// Coast is not an Atlas landmark kit. Prime the actual stock scenery in a
+// non-racing phase, where the normal loader can mount it, before fixed views.
+window.atlasWarmCoastFixedRunout=async quality=>{
+  prepareRace('coast',quality);
+  race.phase='ready';
+  world.preloadTrackAssets('coast');
+  const dataset=document.querySelector('canvas').dataset, until=performance.now()+90000;
+  while(performance.now()<until){
+    world.render(race,1/60,0,{});
+    const {coastScenery,coastBoats,coastRoad}=dataset;
+    if(coastScenery==='attached'&&coastBoats==='attached'&&coastRoad===quality)return;
+    if([coastScenery,coastBoats,coastRoad].some(v=>v?.startsWith('fallback')))
+      throw Error('Coastal Highway fixed-runout assets fell back: '+JSON.stringify({coastScenery,coastBoats,coastRoad}));
+    await new Promise(r=>setTimeout(r,35));
+  }
+  throw Error('Coastal Highway fixed-runout scenery did not mount');
+};
 window.atlasReady=true;
 </script>
