@@ -1,4 +1,4 @@
-import {Vector3,type BufferGeometry} from 'three';
+import {BufferAttribute,Vector3,type BufferGeometry} from 'three';
 
 type Rib = {first:number;rest:Float32Array};
 const a=new Vector3(),b=new Vector3(),c=new Vector3(),n=new Vector3(),leg=new Vector3();
@@ -24,7 +24,9 @@ function difference(source:Uint32Array,first:number,other:Float32Array) {
 export function attachVolcanicRibFootTier(geometry:BufferGeometry, ribs:readonly Rib[]) {
   if(!ribs.length)return;
   const positions=geometry.getAttribute('position'),normals=geometry.getAttribute('normal');
-  const pos=words(positions.array as Float32Array),num=words(normals.array as Float32Array);
+  if(!(positions instanceof BufferAttribute)||!(normals instanceof BufferAttribute)||
+    !(positions.array instanceof Float32Array)||!(normals.array instanceof Float32Array))return;
+  const pos=words(positions.array),num=words(normals.array);
   const runs=ribs.map(({first,rest})=>({
     first,positionMask:difference(pos,first,rest), normalMask:difference(num,first,flatNormals(rest)),
   }));
