@@ -7,7 +7,7 @@
 <p align="center"><em><strong>Fly a rocket-boosted sports car over traffic, outdrive AI rivals and chase records on coastal, neon-city and mountain tracks, right in your browser.</strong></em></p>
 
 <p align="center">
-  <a href="https://skyline-rush.netlify.app/"><strong>Play Skyline Rush on Netlify</strong></a>
+  <a href="https://skyline-rush-prod.vercel.app/"><strong>Play Skyline Rush</strong></a>
 </p>
 
 <p align="center">

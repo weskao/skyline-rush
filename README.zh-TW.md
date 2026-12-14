@@ -1,4 +1,4 @@
-<!-- source-sha256: 385b42b11efbbf55e5ae47fa1f0022ccb0a043a61265c2cc85147b533e213722 generated from README.md by scripts/readme-zh.mjs; edit README.md, then run the script -->
+<!-- source-sha256: fa712f632f533b69aef96b3ae0990cdbff364aa9b1f2fca5e33bc85f5006d6fd generated from README.md by scripts/readme-zh.mjs; edit README.md, then run the script -->
 <p align="center">
   <img src="public/icons/icon-512.png" alt="Skyline Rush 應用程式圖示" width="200" height="200" />
 </p>
@@ -8,7 +8,7 @@
 <p align="center"><em><strong>駕駛火箭推進跑車飛越車流、甩開 AI 對手，在海岸、霓虹城市與山路賽道刷新紀錄，打開瀏覽器就能玩。</strong></em></p>
 
 <p align="center">
-  <a href="https://skyline-rush.netlify.app/"><strong>在 Netlify 遊玩 Skyline Rush</strong></a>
+  <a href="https://skyline-rush-prod.vercel.app/"><strong>遊玩 Skyline Rush</strong></a>
 </p>
 
 <p align="center">
