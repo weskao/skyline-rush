@@ -24,9 +24,9 @@ test('Garage repeat navigation preserves the catalog scroll and ignores an old c
     demoPage = next;
     if (interactive) navigations++;
   } } };
-  const fixture = new Function('section', 'catalog', 'demo', 'wave3DemoEnabled',
+  const fixture = new Function('section', 'catalog', 'demo', 'wave3DemoEnabled', 'clearCatalogInspection',
     source('GaragePanel.vue', 'function selectSection(', 'const storeIcon') + '\nreturn {selectSection,resetGarage};')
-    (section, catalog, demo, true);
+    (section, catalog, demo, true, () => {});
   fixture.selectSection('store');
   assert.equal(navigations, 0);
   assert.equal(catalog.value.scrollTop, 123);
@@ -52,9 +52,9 @@ for (const category of ['store', 'collection']) test('Garage reopens ' + categor
     (page, collectionItem, storeItem, (_, next) => { if (next !== 'home') section.value = next; },
       { embedded: true }, cb => cb(), screen, () => cues++);
   const demo = { value: { navigate } };
-  const select = new Function('section', 'catalog', 'demo', 'wave3DemoEnabled',
+  const select = new Function('section', 'catalog', 'demo', 'wave3DemoEnabled', 'clearCatalogInspection',
     source('GaragePanel.vue', 'function selectSection(', 'function resetGarage') + '\nreturn selectSection;')
-    (section, catalog, demo, true);
+    (section, catalog, demo, true, () => {});
   select(category);
   assert.deepEqual([page.value, catalog.value.scrollTop, cues], [category, 123, 0]);
   navigate('home');
@@ -75,9 +75,9 @@ test('Garage category selection preserves the Studio camera until explicit effec
   const screen = { open: true }, studio = { page: 'studio' };
   const adjusted = dragGarageCamera(defaultGarageCamera(), 75, 15);
   let applied = 0;
-  const selectSection = new Function('section', 'catalog', 'demo', 'wave3DemoEnabled',
+  const selectSection = new Function('section', 'catalog', 'demo', 'wave3DemoEnabled', 'clearCatalogInspection',
     source('GaragePanel.vue', 'function selectSection(', 'function resetGarage') + '\nreturn selectSection;')
-    (section, catalog, { value: null }, false);
+    (section, catalog, { value: null }, false, () => {});
   try {
     const camera = scope.run(() => new Function('garageSectionView', 'garageScreen', 'garageStudioView',
       'garageSectionCamera', 'followGarageEffect', 'initial', 'onApply',
