@@ -20,3 +20,56 @@ Priority is connection geometry, not exact resizing of bodies to the artwork. Ri
 - [RIFTFIN-T2-HANDOFF.md](RIFTFIN-T2-HANDOFF.md) — focused Riftfin door-to-body connection and curved shut-line supplement.
 - [TODO.md](TODO.md) — evidence gates; only the source images and handoff are complete here.
 - [REFERENCE-MANIFEST.md](REFERENCE-MANIFEST.md) — exact image paths, pixel sizes, checksums and source references.
+
+## Shared door-hardware contract
+
+Each car has one door set, built by the shared kit and moved by the shared rig. Both read the car's
+`assets-src/cars/<id>/door-fit.json`, so the hinge axis in the mesh is the axis the door turns about.
+
+| Layer | File | Owns |
+| --- | --- | --- |
+| Blender kit | `assets-src/cars/door_kit.py` | Hinge pillar, fender liner, jamb returns, seals, striker, knuckles and pins, door inner skin, edge returns, latch, link bars. |
+| Runtime rig | `src/door-hardware.ts`, called by `createDoorPreview` in `src/roadster-doors.ts` | Hides hardware while the doors are shut, carries the door-side parts with the door and re-aims each link every frame (allocation-free). |
+| Contract test | `tests/door-hardware-contract.test.js` | Every packaged GLB, High and Low, both doors, at travel .1/.25/.5/.75/1 and back to 0. |
+
+### Node names
+
+All nodes sit at the model root, one per side `<s>` (`l` or `r`):
+
+- `door_hinge_fixed_<s>`: body-side hardware. It never moves and sits on the body skin (within 5 mm).
+- `door_hinge_leaf_<s>`: door-side hardware. It is reparented into the door hinge group while open and sits on the door skin (within 5 mm).
+- `<link.node>_<s>`: an empty on the link's body anchor. Its bar child (`<link.node>_bar_<s>`) points at the door anchor; the rig turns the empty so the bar keeps pointing there.
+- Every `door_<part>_<s>` except `door_handle_<s>` is hardware. A car with no open door draws none of it, so race and closed-Garage cost is zero.
+
+### door-fit.json fields read by the kit
+
+- `pivot` [x, y, z]: right-side pin axis. The kit builds conventional cars around a vertical axis. Conventional cars use `release: [0, 0]`, so the door turns purely about the pins.
+- `frontZ`, `frontSlope`, `rearZ`, `rearSlope`, `sillY`: the runtime cut planes. Every return follows them.
+- `frontBreakY`, `frontUpperSlope` (optional): a bent front shut line. `front_z()` in the kit matches `doorFrontZ` in the runtime.
+- `hardware`:
+  - `hingeY`: hinge heights.
+  - `knuckleR`, `knuckleH`: knuckle radius and half height. The fixed half sits below `hingeY` and the door half above it.
+  - `thickness`: door depth.
+  - `beltY`: top of the door box.
+  - `latchY`: latch height.
+  - `seal`: seal bead size.
+  - `pillarGap`, `pillarDepth`: position and depth of the hinge-pillar face ahead of the knuckles.
+- `links[]`: `{ node, body: [x, y, z], door: [x, y, z] }` right-side anchors, for example a check strap. The kit builds the bar; the rig aims it.
+
+### Adding a new car's doors
+
+1. Fit the runtime cut and pivot in `door-fit.json`:
+   - Put the pivot near the skin, ahead of the front shut line, so every door point lies behind the axis.
+   - A pivot further inboard moves the lower front corner into the fender.
+2. Add the `hardware` block and `links`.
+   - Check that `skin - (pivotX + knuckleR) > 0` at each `hingeY`, so the knuckles stay inside the skin.
+3. In the car's build script:
+   - Add `assets-src/cars` to `sys.path`.
+   - Call `build_conventional_door(collection, fit, skin_x, material, part, node)`. `skin_x(y, z)` is the body's outer half-width there.
+4. Rebuild the car (build, bake, export, optimize, `check-glb --promote`, for High and Low), then re-pin the manifest hashes. The manifest `nodes` list is the shared rig contract; do not add hardware nodes to it.
+5. Remove the car from `PENDING` in `tests/door-hardware-contract.test.js` and run it.
+   - It must pass on both LODs.
+   - Shift the pivot by 3 cm in a scratch copy and check that the test fails.
+6. Capture closed and open WebGL frames on desktop and both phone orientations: whole car, hinge close-up, jamb close-up.
+
+Dihedral sets (Stratosway R2) extend `door_kit.py` with a fixed bracket, a moving leaf, links and a gas strut under the same node names. They never get a per-car copy.

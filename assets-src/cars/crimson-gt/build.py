@@ -16,7 +16,7 @@ import sys
 import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, "build"), os.path.join(HERE, "..", "roadster2", "build")]
+sys.path[:0] = [os.path.join(HERE, "build"), os.path.join(HERE, "..", "roadster2", "build"), os.path.join(HERE, "..")]
 
 from gt_parts import build_car  # noqa: E402
 from roadster_materials import make_materials  # noqa: E402
