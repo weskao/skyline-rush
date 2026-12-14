@@ -89,7 +89,9 @@ perf-modes: node_modules ## `make perf-modes [RATE=6] [ROUNDS=3] [VIEWPORT=deskt
 	$(PNPM) run build
 	PERF_MODES=1 RATE=$(or $(RATE),6) ROUNDS=$(or $(ROUNDS),3) $(if $(RACE_SECONDS),RACE_SECONDS=$(RACE_SECONDS)) $(if $(VIEWPORT),VIEWPORT=$(VIEWPORT)) pnpm exec playwright test tests/perf-modes-browser.spec.js --reporter=line
 
-perf-phone: node_modules ## `make perf-phone [BASE=main] [VIA=tailscale|wifi|auto] [TG=0]`: like `make phone` for ?perf builds, plus phone temperatures
+perf-phone: export SKYLINE_PERF_METRICS = $(PERF_METRICS)
+perf-phone: export SKYLINE_PERF_SEED = $(PERF_SEED)
+perf-phone: node_modules ## `make perf-phone [BASE=main] [VIA=tailscale|wifi|auto] [TG=0] [PERF_METRICS=deep] [PERF_SEED=12345]`: device frame metrics and available phone sensors
 	$(PNPM) run build
 	node scripts/perf.mjs phone $(PERF_ARGS)
 
