@@ -183,7 +183,7 @@ export function createWorldTourScene(scene,vehicles){
     }
     if(changed)pooled=poolStaticChunks(sceneryLayer,chunks.values(),pooled,
       id==='taipei'&&level==='high'&&!endlessActive ? taipeiOpeningPoolBucket : 2,
-      id==='taipei' ? 60 : Infinity,id==='taipei'||(id==='alpine'&&level!=='low'&&!endlessActive));
+      id==='taipei' ? 60 : Infinity,id==='taipei'||((id==='alpine'||id==='coastal')&&level!=='low'&&!endlessActive));
   }
   const boostGroup=new THREE.Group();boostGroup.name='Playable speed tunnel';group.add(boostGroup);
   const portalGeo=new THREE.TorusGeometry(13,0.36,8,48);
