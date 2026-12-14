@@ -66,3 +66,9 @@ blender -b -t 1 --factory-startup --python-exit-code 71 \
 ```
 
 省略 `--second` 仍會匯出第一跳。驗證既有檔案時，將最後路徑換成對應的 Blender 檔並加上 `--verify-only`，不會覆寫檔案。
+
+## 第三跳內縮接橋梁（獨立可編輯場景）
+
+[sky-spiral-third-landing-fascia.blend](sky-spiral-third-landing-fascia.blend) 只包含 6.600 km 接橋的內縮短梁。它以既有護欄批次中最後缺口一列的另一側停放實例定位；兩側橋肩保留原本外伸，碰撞、主布局和遊戲 GLB 不變。使用第一跳的同一組工具，匯出時加上 `--third`；已有的第一、第二跳用法不變。Blender 此檔獨立存檔及重開後都核對 8 頂點、6 四邊面及原執行時矩陣。
+
+傾斜螺旋橋的白天分段藍燈是遊戲串流效果，由 `src/spiral-edge-modules.ts` 調整既有發光實例，無新模型或貼圖；不是上述 Blender 靜態補件的一部分。

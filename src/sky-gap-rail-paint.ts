@@ -1,13 +1,15 @@
 import { Vector2, type MeshStandardMaterial } from 'three';
 
 /** Paint only the lower sides of the existing instanced rail faces. */
-export function installSkyGapRailPaint(rail: MeshStandardMaterial, rowRanges: readonly (readonly number[])[], matteRow?: number) {
+export function installSkyGapRailPaint(rail: MeshStandardMaterial, rowRanges: readonly (readonly number[])[], mattePositions: readonly (readonly [number, 0 | 1])[] = []) {
   const stream = { value: new Vector2(0, 0) };
   const marked = rowRanges.map(([start,end])=>`(skyRailRow >= ${start}.0 && skyRailRow < ${end}.0)`).join(' || ');
-  const matteSlot = matteRow === undefined ? '' : `
-        // Match only the repurposed left slot of this otherwise parked row.
-        if (skyRailRow == ${matteRow}.0 && gl_InstanceID % 2 == 0) vSkyRailPaint.w = -1.0;`;
-  rail.customProgramCacheKey = () => matteSlot ? `sky-gap-rail-paint-v1-matte-${matteRow}` : 'sky-gap-rail-paint-v1';
+  const matteMatch = mattePositions.map(([row, side]) =>
+    `(skyRailRow == ${row}.0 && gl_InstanceID % 2 == ${side})`).join(' || ');
+  const matteSlot = matteMatch ? `
+        // Match only the repurposed parked slots; normal rails keep their finish.
+        if (${matteMatch}) vSkyRailPaint.w = -1.0;` : '';
+  rail.customProgramCacheKey = () => matteSlot ? `sky-gap-rail-paint-v1-matte-${mattePositions}` : 'sky-gap-rail-paint-v1';
   rail.onBeforeCompile = shader => {
     shader.uniforms.skyGapRailStream = stream;
     shader.vertexShader = `uniform vec2 skyGapRailStream; varying vec4 vSkyRailPaint;\n${shader.vertexShader}`.replace('#include <begin_vertex>', `

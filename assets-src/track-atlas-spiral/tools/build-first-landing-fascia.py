@@ -12,7 +12,7 @@ if len(argv) not in (2, 3) or (len(argv) == 3 and argv[2] != "--verify-only"):
 data = json.loads(pathlib.Path(argv[0]).read_text())
 out = pathlib.Path(argv[1]).resolve()
 station = data["fascia"]["at"]
-variant = {4880: "first", 5790: "second"}.get(station)
+variant = {4880: "first", 5790: "second", 6600: "third"}.get(station)
 assert variant is not None, f"Unknown receiving station: {station}"
 name = f"{variant.capitalize()} receiving fascia | decorative only"
 assert data["units"] == "metres" and data["collision"] is False
@@ -31,7 +31,8 @@ if len(argv) == 2:
     group.objects.link(part)
     part["collision"] = False
     part["receiving_station_m"] = float(data["fascia"]["at"])
-    part["runtime_owner"] = "Existing rails batch, first parked slot of final gap row"
+    side = "second" if data["fascia"].get("slotSide", 0) == 1 else "first"
+    part["runtime_owner"] = f"Existing rails batch, {side} parked slot of final gap row"
     bpy.ops.wm.save_as_mainfile(filepath=str(out))
 
 bpy.ops.wm.open_mainfile(filepath=str(out))

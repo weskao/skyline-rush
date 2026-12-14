@@ -37,7 +37,11 @@ export const SPIRAL_FIRST_LANDING_FASCIA = Object.freeze({
 export const SPIRAL_SECOND_LANDING_FASCIA = Object.freeze({
   at: SKY_JUMPS[1].gapTo, inset: .39, rise: -.86, width: 23.15, height: 1.18, depth: .56,
 });
-const LANDING_FASCIAS=[SPIRAL_FIRST_LANDING_FASCIA, SPIRAL_SECOND_LANDING_FASCIA];
+// Inset crossmember on the last span: leave the two shoulders as overhangs.
+export const SPIRAL_THIRD_LANDING_FASCIA = Object.freeze({
+  at: SKY_JUMPS[2].gapTo, inset: .84, rise: -.94, width: 17.4, height: .96, depth: 1.36, slotSide: 1,
+});
+const LANDING_FASCIAS = [SPIRAL_FIRST_LANDING_FASCIA, SPIRAL_SECOND_LANDING_FASCIA, SPIRAL_THIRD_LANDING_FASCIA];
 
 export function createSkyScene(scene) {
   const group = new THREE.Group();
@@ -56,8 +60,10 @@ export function createSkyScene(scene) {
   const magenta = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.16, 1.25) });
   const stripes = new THREE.MeshBasicMaterial({ color: '#9ac4dc' });
   const concrete = new THREE.MeshStandardMaterial({ color: '#394363', metalness: 0.5, roughness: 0.55 });
-  const updateGapRailPaint = installSkyGapRailPaint(concrete, gapRailRows,
-    Math.round(SPIRAL_SECOND_LANDING_FASCIA.at/STEP)-1);
+  const updateGapRailPaint = installSkyGapRailPaint(concrete, gapRailRows, [
+    [Math.round(SPIRAL_SECOND_LANDING_FASCIA.at/STEP)-1, 0],
+    [Math.round(SPIRAL_THIRD_LANDING_FASCIA.at/STEP)-1, 1],
+  ]);
   const borders = new THREE.InstancedMesh(boxGeometry, cyan, ROWS * 2);
   const laneLines = new THREE.InstancedMesh(boxGeometry, stripes, ROWS * 3);
   const rails = new THREE.InstancedMesh(boxGeometry, concrete, ROWS * 2);
@@ -285,14 +291,14 @@ export function createSkyScene(scene) {
             pose(laneLines, i * 3 + lane, mid, (lane - 1) * 5, 0.025 + hide, 0.14, 0.03, 4.0);
           }
         }
-        // Reuse the first side of the parked rail slot in the last gap cell.
+        // Reuse a parked rail slot in the final cell of the gap.
         // The fascia is below/behind the deck edge: no new geometry, draw or collision.
         if(gapPaint)for(const fascia of LANDING_FASCIAS){
           const lastGapBase = Math.round(fascia.at / STEP) * STEP - STEP;
           const fasciaSlot = 2 * (lastGapBase - start) / STEP;
           if (Number.isInteger(fasciaSlot) && fasciaSlot >= 0 && fasciaSlot + 1 < rails.count
             && skyGapAt((lastGapBase + fascia.at) / 2, false)) {
-            pose(rails, fasciaSlot, rowFrame(fascia.at + fascia.inset, false), 0,
+            pose(rails, fasciaSlot + (fascia.slotSide ?? 0), rowFrame(fascia.at + fascia.inset, false), 0,
               fascia.rise, fascia.width, fascia.height, fascia.depth);
           }
         }

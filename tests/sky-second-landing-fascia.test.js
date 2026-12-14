@@ -32,8 +32,7 @@ test('second receiving edge supports one decorative fascia inside the solid deck
     scene.update(5750,'low',false);rail.getMatrixAt(slot(5750,end),mat);
     assert.ok(world.setFromMatrixPosition(mat).y<point.y-100);
     scene.update(5750,'high',true);rail.getMatrixAt(slot(5750,end),mat);assert.notDeepEqual(mat.elements,baseline);
-    const third=SKY_JUMPS[2].gapTo;
-    scene.update(6560,'high',false);rail.getMatrixAt(slot(6560,third),mat);
-    assert.ok(world.setFromMatrixPosition(mat).y<skyFrame(third,false).point.y-100,'third control still parked');
+    scene.update(6560,'high',false);
+    assert.ok(slot(6560,end)<0,'second slot is out of the stream at the third control');
   }finally{scene.dispose();}
 });
