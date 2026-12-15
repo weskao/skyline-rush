@@ -164,6 +164,7 @@ export function createAeroVFX(scene, vehicle, ground, roadsterStudio = false) { 
       flow.geometry.dispose();
       flow.geometry = streamGeometry(profile);
       trailHalfWidth = placeAirflow(profile);
+      return profile.bounds;
     },
     inspectCosmetics() {
       return { effectsVisible: local.visible, voidBeams: voidBeams.mesh.visible, launchPattern,

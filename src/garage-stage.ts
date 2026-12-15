@@ -8,8 +8,8 @@ import { SHOWROOM } from './sprint-plume.ts';
 import { vfxSettings } from './vfx-settings.ts';
 import type { VfxSettings } from './vfx-settings.ts';
 import type { SkinCategory, SkinId } from './garage-skin-catalog.ts';
-import type { GarageCamera } from './garage-camera.ts';
-import { garageFramedDistance } from './garage-camera.ts';
+import type { GarageCamera, GarageDoorEnvelope } from './garage-camera.ts';
+import { createGarageInspectionLens, GARAGE_CAMERA_FOV, garageFramedDistance } from './garage-camera.ts';
 import { CARS } from './car-catalog.ts';
 import { GARAGE_DOOR_MODELS } from './roadster-doors.ts';
 import { applyPaintFinish, type PaintPreset } from './appearance.ts';
@@ -59,6 +59,10 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   // Flight folds the wheels out and lifts the wing, so it is framed by its own extent around the same centre.
   poseCar(true);
   const flightBounds = new THREE.Box3().setFromObject(car);
+  poseCar(true, 1);
+  const flightInspectionBounds = new THREE.Box3().setFromObject(car).union(flightBounds);
+  const flightInspectionCenter = flightInspectionBounds.getCenter(new THREE.Vector3());
+  const flightInspectionHalf = flightInspectionBounds.getSize(new THREE.Vector3()).multiplyScalar(.56);
   poseCar(false);
   const flightCenter = flightBounds.getCenter(new THREE.Vector3());
   const flightHalf = flightBounds.getSize(new THREE.Vector3()).multiplyScalar(.53); // 6% roll/hover headroom
@@ -77,7 +81,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   let renderedYaw: number | undefined;
   // Airbrake travel 0..1 eased toward the Studio toggle; the same open/close times as racing.
   let wingTilt = 0;
-  let doorTravel = 0, effectsVisible = true, displayedEffects = true;
+  let doorTravel = 0, articulated = false, effectsVisible = true, displayedEffects = true;
   const platform = new THREE.Mesh(
     new THREE.CylinderGeometry(5.65, 5.65, 0.18, 64),
     new THREE.MeshStandardMaterial({ color: '#172a36', metalness: 0.7, roughness: 0.36 }),
@@ -119,6 +123,20 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   scene.add(ambient, key, rimLight);
   const ignitionContour = createRiftfinContour(car, key);
   const look = carCenter.clone();
+  const neutralCenter = carCenter.clone(), neutralHalf = carHalf.clone();
+  const inspectionLens = createGarageInspectionLens();
+  const doorEnvelope: GarageDoorEnvelope = { width: 0, bottom: 0, top: 0, front: 0, rear: 0 };
+  const turntable = [platform, ...stageRims];
+  function fitVehicle(model?: THREE.Object3D) {
+    const bounds = aero.fitAirflow(model);
+    if (model) {
+      bounds.getCenter(neutralCenter);
+      neutralCenter.y += .06; // profile is in car space
+      bounds.getSize(neutralHalf).multiplyScalar(.5);
+    } else {
+      neutralCenter.copy(carCenter); neutralHalf.copy(carHalf);
+    }
+  }
   const portraitComposition = globalThis.matchMedia?.(PORTRAIT_GARAGE_SHOWROOM);
   const posterComposition = globalThis.matchMedia?.('(min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none)');
 
@@ -151,6 +169,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     car.rotation.z = flying && !reducedMotion ? Math.sin(time * .9) * .035 : 0;
     poseCar(flying, wingTilt);
     doorTravel = doors;
+    articulated = doors > 0 || flying || wingTilt > 0;
     const nextEffects = effectsVisible && doorTravel === 0;
     if (nextEffects !== displayedEffects) { aero.setVisible(nextEffects); displayedEffects = nextEffects; }
     previewDriver.altitude = flying ? 2 : 0;
@@ -159,23 +178,49 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     previewDriver.nitroTime = sprint.nitro ? 1 : 0;
     // Reserve the door's full clearance from the first frame, not in response to the switch.
     // The current angle, zoom, and backdrop then stay still as the panels move.
-    const clearance = !flying && state.car ? GARAGE_DOOR_MODELS.get(CARS[state.car].model)?.fit.framing : undefined;
-    look.copy(flying ? flightCenter : carCenter);
-    look.y += hover + (clearance?.[2] ?? 0);
-    const dimensions = flying ? flightHalf : clearance
-      ? { x: carHalf.x + (clearance[0] ?? 0), y: carHalf.y + (clearance[1] ?? 0), z: carHalf.z }
-      : carHalf;
-    const distance = garageFramedDistance(camera.aspect, state.zoom, dimensions, yaw, state.pitch);
+    const door = !flying && state.car ? GARAGE_DOOR_MODELS.get(CARS[state.car].model)?.fit : undefined;
+    const clearance = door?.framing;
+    const interactive = !showroom && !filmingOpening;
+    const half = interactive ? neutralHalf : carHalf;
+    const centre = interactive ? neutralCenter : carCenter;
+    look.copy(flying ? interactive ? flightInspectionCenter : flightCenter : centre);
+    look.y += hover + (interactive ? 0 : clearance?.[2] ?? 0);
+    if (interactive && flying) { look.x = centre.x; look.z = centre.z; }
+    // The platform follows the neutral footprint, never the opening door or the exhaust.
+    for (const piece of turntable) {
+      piece.position.x = interactive ? centre.x : 0;
+      piece.position.z = interactive ? centre.z : 0;
+    }
+    if (interactive && door && clearance) {
+      // Door travel occupies the middle of the car, not a second full-width bumper box.
+      doorEnvelope.width = half.x + (clearance[0] ?? 0);
+      doorEnvelope.bottom = Math.max(-half.y, door.sillY - centre.y - .15);
+      doorEnvelope.top = half.y + (clearance[1] ?? 0) + (clearance[2] ?? 0);
+      doorEnvelope.front = Math.min(door.frontZ, door.pivot[2] ?? 0) - .65 - centre.z;
+      doorEnvelope.rear = door.rearZ + .35 - centre.z;
+    }
+    const fit = interactive
+      ? inspectionLens(camera.aspect, state.zoom, flying ? flightInspectionHalf : half, yaw, state.pitch, clearance ? doorEnvelope : undefined)
+      : null;
+    const dimensions = flying ? flightHalf : clearance && !interactive
+      ? { x: half.x + (clearance[0] ?? 0), y: half.y + (clearance[1] ?? 0), z: half.z }
+      : half;
+    const distance = fit?.distance ?? garageFramedDistance(camera.aspect, state.zoom, dimensions, yaw, state.pitch);
     // Zoomed-out views (up to ~44 m, top view) keep the car and trail clear of the fog.
     fog.near = Math.max(24, distance + 8);
     fog.far = fog.near + 30;
-    camera.fov = 49;
+    camera.fov = GARAGE_CAMERA_FOV;
     camera.position.set(look.x + Math.sin(yaw) * Math.cos(state.pitch) * distance,
       look.y + Math.sin(state.pitch) * distance,
       look.z + Math.cos(yaw) * Math.cos(state.pitch) * distance);
     camera.lookAt(look);
     camera.updateProjectionMatrix();
-    if (state.showroom) {
+    if (fit) {
+      // A lens shift recentres the projected silhouette without tilting the view or turning the car.
+      camera.projectionMatrix.elements[8]! += fit.shiftX;
+      camera.projectionMatrix.elements[9]! += fit.shiftY;
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    } else if (state.showroom) {
       // Keep the optical shift local to this draw: the road/Studio use their
       // normal frusta. The Studio information rail is now outside the car bay.
       const lens = camera.projectionMatrix.elements;
@@ -209,25 +254,56 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   function inspectBounds(camera: THREE.PerspectiveCamera) {
     const bounds = new THREE.Box3().makeEmpty();
     const scratch = new THREE.Box3();
+    const point = new THREE.Vector3();
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    function addPoint() {
+      minX = Math.min(minX, point.x); maxX = Math.max(maxX, point.x);
+      minY = Math.min(minY, point.y); maxY = Math.max(maxY, point.y);
+    }
+    function project(box: THREE.Box3, transform?: THREE.Matrix4) {
+      for (const x of [box.min.x, box.max.x])
+        for (const y of [box.min.y, box.max.y])
+          for (const z of [box.min.z, box.max.z]) {
+            point.set(x, y, z);
+            if (transform) point.applyMatrix4(transform);
+            point.project(camera);
+            addPoint();
+          }
+    }
+    const inFrame = () => minX > -0.94 && maxX < 0.94 && minY > -0.94 && maxY < 0.94;
+    const visibleMeshes: THREE.Mesh[] = [];
     car.updateWorldMatrix(true, true);
     for (const part of car.children) if (part !== aero.group) part.traverseVisible(object => {
       // The live GLB hides the procedural body by camera layer. Measuring its
       // invisible fallback would report the same framing for different cars.
       if (!(object instanceof THREE.Mesh) || !object.layers.test(camera.layers)) return;
       if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
-      if (object.geometry.boundingBox) bounds.union(scratch.copy(object.geometry.boundingBox).applyMatrix4(object.matrixWorld));
+      const box = object.geometry.boundingBox;
+      if (!box || box.isEmpty()) return;
+      // An opened door or wing does not extend across the full car length.
+      // Project each oriented part, rather than counting the empty corners of their combined box.
+      if (articulated) {
+        visibleMeshes.push(object);
+        project(box, object.matrixWorld);
+      } else bounds.union(scratch.copy(box).applyMatrix4(object.matrixWorld));
     });
-    if (bounds.isEmpty()) return { minX: 0, maxX: 0, minY: 0, maxY: 0, inFrame: false };
-    const point = new THREE.Vector3();
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (const x of [bounds.min.x, bounds.max.x])
-      for (const y of [bounds.min.y, bounds.max.y])
-        for (const z of [bounds.min.z, bounds.max.z]) {
-          point.set(x, y, z).project(camera);
-          minX = Math.min(minX, point.x); maxX = Math.max(maxX, point.x);
-          minY = Math.min(minY, point.y); maxY = Math.max(maxY, point.y);
+    if (!bounds.isEmpty()) project(bounds);
+    if (!Number.isFinite(minX)) return { minX: 0, maxX: 0, minY: 0, maxY: 0, inFrame: false };
+    if (articulated && !inFrame()) {
+      // If a loose mesh box touches the margin, sample its visible vertices before reporting clipping.
+      minX = minY = Infinity; maxX = maxY = -Infinity;
+      const viewProjection = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      const worldProjection = new THREE.Matrix4();
+      for (const mesh of visibleMeshes) {
+        const positions = mesh.geometry.getAttribute('position');
+        worldProjection.multiplyMatrices(viewProjection, mesh.matrixWorld);
+        for (let i = 0; i < positions.count; i++) {
+          point.fromBufferAttribute(positions, i).applyMatrix4(worldProjection);
+          addPoint();
         }
-    return { minX, maxX, minY, maxY, inFrame: minX > -0.94 && maxX < 0.94 && minY > -0.94 && maxY < 0.94 };
+      }
+    }
+    return { minX, maxX, minY, maxY, inFrame: inFrame() };
   }
 
   function setPaint(paint: PaintPreset) {
@@ -296,7 +372,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   return {
     scene, update, inspectBounds, setPaint, dispose, drawOpeningStudio, ignitionContour, setEffectsVisible,
     getCameraYaw: () => renderedYaw,
-    modelHost: { name: 'studio' as const, car, keep: aero.group as THREE.Object3D, scene, fitAirflow: aero.fitAirflow }, // ?model=probe (garage-model.ts)
+    modelHost: { name: 'studio' as const, car, keep: aero.group as THREE.Object3D, scene, fitAirflow: fitVehicle }, // ?model=probe (garage-model.ts)
     inspectCosmetics: aero.inspectCosmetics,
     setSkins(ids: Partial<Record<SkinCategory, SkinId>>) { aero.setSkins(ids); },
     configureVFX(settings: VfxSettings) { previewSettings = { ...settings, airflow: settings.enabled }; },
