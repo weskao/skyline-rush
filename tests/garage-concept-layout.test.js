@@ -161,21 +161,6 @@ test('portrait phones list cars as the concept plates: one car per row, slashed 
   assert.doesNotMatch(css, /aria-pressed|data-car-preview|:hover|background:(?!\s*none)|box-shadow|border-color/);
 });
 
-test('desktop side rail lists paints as the concept one-column rows: swatch on the left, name beside it', () => {
-  const css = readFileSync(new URL('../src/garage-paint-swatches.css', import.meta.url), 'utf8');
-  const marker = '@media (min-width: 980px) and (orientation: landscape) {';
-  const wide = css.slice(css.indexOf(marker), css.indexOf('\n}\n', css.indexOf(marker)));
-  assert.ok(wide.length > 40, 'desktop block exists');
-  const row = '#garage-screen .garage-paints .paint-options > button[data-paint]';
-  const rule = sel => wide.slice(wide.indexOf(sel + ' {'), wide.indexOf('}', wide.indexOf(sel + ' {')));
-  assert.match(rule('#garage-screen .garage-paints .paint-options'), /grid-template-columns: minmax\(0, 1fr\);/);
-  assert.match(rule(row), /display: grid;[^}]*grid-template-columns: minmax\(96px, 42%\) minmax\(0, 1fr\);[^}]*min-height: 64px;[^}]*text-align: start;/);
-  assert.match(rule(`${row} .garage-paint-preview`), /grid-column: 1;[^}]*min-height: 0;/);
-  assert.match(rule(`${row} .garage-paint-meta`), /grid-column: 2;[^}]*flex-direction: column;[^}]*align-items: flex-start;/);
-  // The previewing tag sits on the swatch so it never covers a long paint name.
-  assert.match(rule(`${row} .garage-preview-badge`), /left: 6px;[^}]*right: auto;/);
-});
-
 test('desktop Cars board keeps the live car name in the stage header and the inventory cards chamfered', () => {
   const panel = readFileSync(new URL('../src/GaragePanel.vue', import.meta.url), 'utf8');
   const header = panel.match(/<header class="garage-stage-header">([^]*?)<\/header>\s*<div id="garage-preview"/)?.[1] ?? '';
@@ -195,16 +180,17 @@ const block = (file, marker) => {
 };
 const ruleIn = (css, sel) => css.slice(css.indexOf(sel + ' {'), css.indexOf('}', css.indexOf(sel + ' {')));
 
-test('portrait tablets list paints as the concept two-column rows: swatch on the left, name beside it', () => {
-  const tab = block('garage-paint-swatches.css', TABLET_PORTRAIT);
-  assert.ok(tab.length > 40, 'tablet portrait block exists');
-  const row = 'body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options > button[data-paint]';
-  assert.match(ruleIn(tab, 'body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options'), /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
-  assert.match(ruleIn(tab, row), /display: grid;[^}]*grid-template-columns: minmax\(72px, 40%\) minmax\(0, 1fr\);[^}]*min-height: 56px;[^}]*text-align: start;/);
-  assert.match(ruleIn(tab, `${row} .garage-paint-preview`), /grid-column: 1;[^}]*min-height: 0;/);
-  assert.match(ruleIn(tab, `${row} .garage-paint-meta`), /grid-column: 2;[^}]*flex-direction: column;[^}]*align-items: flex-start;/);
-  assert.match(ruleIn(tab, `${row} .garage-preview-badge`), /left: 4px;[^}]*right: auto;/);
-  assert.doesNotMatch(tab, /aria-pressed|:hover|background:(?!\s*none)|box-shadow|border-color/, 'selection and hover paint stay with the shared tokens');
+test('desktop and portrait tablet paint cards share a near-square stacked tile', () => {
+  const marker = '@media (min-width: 980px) and (orientation: landscape), (min-width: 651px) and (max-width: 979px) and (orientation: portrait) {';
+  const tiles = block('garage-paint-swatches.css', marker);
+  assert.ok(tiles.length > 40, 'one rule covers both roomy layouts and excludes folds');
+  const grid = 'body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options';
+  const card = `${grid} > button[data-paint]`;
+  assert.match(ruleIn(tiles, grid), /grid-template-columns: repeat\(auto-fill, minmax\(min\(100%, 144px\), 1fr\)\)/);
+  assert.match(ruleIn(tiles, card), /grid-template: minmax\(0, 1fr\) auto \/ minmax\(0, 1fr\);[^}]*aspect-ratio: 1;[^}]*min-height: 44px;/);
+  assert.match(ruleIn(tiles, `${card} .garage-paint-preview`), /height: 100%;[^}]*aspect-ratio: auto;/);
+  assert.match(ruleIn(tiles, `${card} .garage-paint-name`), /text-align: center;[^}]*overflow-wrap: anywhere;/);
+  assert.doesNotMatch(tiles, /aria-pressed|:hover|background:(?!\s*none)|box-shadow|border-color/, 'selection and hover paint stay with the shared tokens');
 });
 
 test('portrait tablets show cars as the concept two-column cards: slashed name on top, art below, status under it', () => {

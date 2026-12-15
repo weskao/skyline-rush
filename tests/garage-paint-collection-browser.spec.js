@@ -117,3 +117,41 @@ test('Garage can undo an owned paint after switching cars and still preview a lo
   await expect(page.locator('[data-paint="obsidian"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-paint="pearl"]')).toHaveAttribute('data-state', 'equipped');
 });
+
+for (const [width, height, locale] of [[1680, 900, 'zh-TW'], [820, 1180, 'en-US']]) {
+  test.describe(`Paint tiles at ${width}×${height} (${locale})`, () => {
+    test.use({ viewport: { width, height }, locale, reducedMotion: 'reduce', deviceScaleFactor: 1 });
+    test('the car art sits above the finish name in a near-square tile', async ({ page }, info) => {
+      await page.addInitScript(() => localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', enabled: false })));
+      await page.goto('/');
+      await openGarage(page);
+      await openGarageSection(page, 'paints');
+      const tiles = page.locator('.paint-options > button[data-paint]');
+      await expect(tiles).toHaveCount(8);
+      const layout = await tiles.evaluateAll(buttons => buttons.map(button => {
+        const card = button.getBoundingClientRect();
+        const art = button.querySelector('.garage-paint-preview').getBoundingClientRect();
+        const meta = button.querySelector('.garage-paint-meta').getBoundingClientRect();
+        const name = button.querySelector('.garage-paint-name');
+        return { top: card.top, width: card.width, height: card.height,
+          artBottom: art.bottom, artWidth: art.width, metaTop: meta.top, metaBottom: meta.bottom, cardBottom: card.bottom,
+          nameWidth: name.clientWidth, nameScroll: name.scrollWidth };
+      }));
+      expect(layout[1].top).toBe(layout[0].top);
+      for (const tile of layout) {
+        expect(tile.width / tile.height).toBeGreaterThanOrEqual(.9);
+        expect(tile.width / tile.height).toBeLessThanOrEqual(1.1);
+        expect(tile.artWidth).toBeGreaterThan(tile.width * .85);
+        expect(tile.artBottom).toBeLessThanOrEqual(tile.metaTop + 1);
+        expect(tile.metaBottom).toBeLessThanOrEqual(tile.cardBottom + 1);
+        expect(tile.nameScroll).toBeLessThanOrEqual(tile.nameWidth + 1);
+      }
+      const crimson = tiles.filter({ has: page.locator('[data-finish="crimson"]') });
+      await crimson.click();
+      await expect(crimson).toHaveAttribute('aria-pressed', 'true');
+      await expect(tiles.filter({ has: page.locator('[data-finish="pearl"]') })).toHaveAttribute('data-state', 'equipped');
+      await expect(page.locator('#garage-equip')).toBeInViewport({ ratio: .99 });
+      if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath(`garage-paints-${width}x${height}.png`) });
+    });
+  });
+}
