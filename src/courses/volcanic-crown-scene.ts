@@ -199,6 +199,7 @@ export function createVolcanicCrownChunk(
   let riverMaterial: THREE.ShaderMaterial | undefined;
   let setRoadGleam: ((active:boolean)=>void) | undefined;
   let setGalleryStone: ((active:boolean)=>void) | undefined;
+  let setGalleryCurb: ((detailed:boolean)=>void) | undefined;
   let setGalleryRibFeet: ((detailed:boolean)=>void) | undefined;
   if(edge.mode!=='flight'){
     const route=VOLCANIC_CROWN_COURSE_GRAPH.groundRoute;
@@ -235,7 +236,10 @@ export function createVolcanicCrownChunk(
       }
       const terrain = new THREE.Mesh(dressed, shoulderMaterial);
       terrain.name=side===1?'right-terrain':'left-terrain';group.add(terrain);
-      if(gallery&&side===1)setGalleryRibFeet=dressed.userData.setVolcanicRibFootTier;
+      if (gallery && side === 1) {
+        setGalleryRibFeet = dressed.userData.setVolcanicRibFootTier;
+        setGalleryCurb = dressed.userData.setVolcanicGalleryCurbTier;
+      }
     }
     riverMaterial = new THREE.ShaderMaterial({
       defines:{ATLAS_MOLTEN_RIVER:''},
@@ -327,6 +331,7 @@ export function createVolcanicCrownChunk(
   function update(timeSeconds:number,reduce=reducedMotion,atmosphereEnabled=true,renderTier=quality):void {
     if(disposed)return;
     setGalleryRibFeet?.(renderTier!=='low');
+    setGalleryCurb?.(renderTier!=='low');
     const time=Number.isFinite(timeSeconds)?timeSeconds:0;
     lavaClock.value=reduce?0:time;
     const showAtmosphere = !reduce && atmosphereEnabled;
