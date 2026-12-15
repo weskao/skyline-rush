@@ -1,3 +1,4 @@
+import { setAlpineSlopeMask } from './alpine-granite-relief.ts';
 import { appendAlpineDescentValley } from './alpine-descent-valley.ts';
 import { ALPINE_SCREE_RANGE, appendAlpineChuteScree } from './alpine-chute-scree.ts';
 import * as THREE from 'three';
@@ -174,4 +175,12 @@ export function styleAlpineTerrain(vertices: number[], triangles: number[],
   appendAlpineRackGallery(vertices,triangles,colors,start,end,side,low,finite);
   appendAlpineRackPortals(vertices,triangles,colors,start,end,side,low);
   return new THREE.Float32BufferAttribute(colors,3);
+}
+
+/** The packed relief shader needs the authored facade stations after the mesh positions exist. */
+export function buildAlpineBankStyle(geometry: THREE.BufferGeometry, vertices: number[], triangles: number[],
+  start: number, end: number, side: number, packed: boolean, low: boolean, finite: boolean, medium: boolean) {
+  const fascia: AlpineRackFascia[] | undefined = packed && !low && finite ? [] : undefined;
+  geometry.setAttribute('color', styleAlpineTerrain(vertices, triangles, start, end, side, low, finite, medium, fascia));
+  return fascia ? () => setAlpineSlopeMask(geometry, fascia) : null;
 }

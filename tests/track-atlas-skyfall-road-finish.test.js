@@ -46,8 +46,14 @@ test('Skyfall paints the approach pavement and guides with the shared opaque roa
         assert.ok(uv.getY(k+2)>uv.getY(k));
       }
     }
-    assert.equal(highRoads[0].geometry.getAttribute('uv').array.at(-1),
-      highRoads[1].geometry.getAttribute('uv').getY(0),'the painted deck pattern meets at streamed chunk boundaries');
+    const firstUv = highRoads[0].geometry.getAttribute('uv');
+    const secondUv = highRoads[1].geometry.getAttribute('uv');
+    const firstStations = [...Array(firstUv.count).keys()].map(i => firstUv.getY(i));
+    assert.equal(Math.max(...firstStations), secondUv.getY(0),
+      'the playable deck pattern meets at streamed chunk boundaries');
+    const apron = firstStations.filter(s => s < 0);
+    assert.ok(apron.length > 0, 'only the start mesh includes an apron before station zero');
+    assert.ok(firstStations.includes(0) && firstUv.array.at(-1) === 0, 'apron UV meets the start line');
     high.setFocus([{edgeId:'a-air',localS:988}]);
     const flightRoad=high.group.getObjectByName('Skyfall a-air banked playable road');
     assert.ok(flightRoad?.material);

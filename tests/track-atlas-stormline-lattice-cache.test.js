@@ -23,11 +23,17 @@ test('a Stormline race shares original tower and road buffers without sharing mu
   const facades=towers.map(g=>g.getAttribute('atlasStormFacade')).filter(Boolean);
   assert.equal(new Set(facades).size,facades.length);
   const grid=new Map();
-  for(const g of roads){
-    const count=g.index.count;
-    const before=grid.get(count);
-    if(before)assert.equal(before,g.index);
-    else grid.set(count,g.index);
+  for(const [n,g] of roads.entries()){
+    const count=g.index.count-(n===0?6:0);
+    if(n===0){
+      const gridRow=g.getAttribute('position').count-2;
+      assert.deepEqual(Array.from(g.index.array.slice(-6)),[gridRow,gridRow+1,0,gridRow+1,1,0], 'apron joins the initial authored row');
+    }
+    if(n!==0){
+      const before=grid.get(count);
+      if(before)assert.equal(before,g.index);
+      else grid.set(count,g.index);
+    }
     for(let row=0;row<count/6;row++){
       const i=row*2;
       assert.deepEqual(Array.from(g.index.array.slice(row*6,row*6+6)),[i,i+1,i+2,i+1,i+3,i+2]);

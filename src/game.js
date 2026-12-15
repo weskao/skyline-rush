@@ -1,3 +1,4 @@
+import { createPickups } from './race-pickup-layout.js';
 import { chooseTokyoRailSeat, tokyoRailResetAnchor } from './tokyo-layer-recovery.ts';
 import { advanceTokyoCar } from './tokyo-shortcuts.ts';
 import { advanceCountdown } from './frame-pacing.ts';
@@ -6,12 +7,12 @@ export { startRace } from './frame-pacing.ts';
 import { prepareEndless, streamEndless } from './endless-highway.ts';
 import { playerLateralPosition, playerRoadLimit } from './player-lateral.js';
 import { earnsAirChain } from './air-chain.ts';
-import { NITRO_FUEL_BONUS, fuelAfterNitro, createRings, pickupRun, spreadDistances, ITEMS_PER_CAR, RING_RADIUS, RING_FUEL, RING_NITRO, SLIPSTREAM_BOOST, PERFECT_LINE_NITRO, MYSTERY_EFFECTS, EFFECT_TIMES, NITRO_MAX } from './ring-layout.ts';
+import { NITRO_FUEL_BONUS, fuelAfterNitro, createRings, ITEMS_PER_CAR, RING_RADIUS, RING_FUEL, RING_NITRO, SLIPSTREAM_BOOST, PERFECT_LINE_NITRO, MYSTERY_EFFECTS, EFFECT_TIMES, NITRO_MAX } from './ring-layout.ts';
 export { RING_RADIUS, RISK_RING_RADIUS, ITEMS_PER_CAR, RING_FUEL, SLIPSTREAM_BOOST, RISK_SCORE, PERFECT_LINE_NITRO, MYSTERY_EFFECTS, EFFECT_TIMES, NITRO_MAX, NITRO_PICKUPS } from './ring-layout.ts';
 import { createCircuit, lapItems, reanchorCircuitPlayer } from './circuit-laps.ts';
 import { attachCourse, stepCoursePlayer, carGap, courseGapWarning, courseResetSeat, placeCourseRecovery } from './course-race-step.ts'; import { finishRaceFrame, finishRecoveryFrame } from './race-finish.js';
 import { stepRaceWorld } from './race-rivals.js';
-import { seededRng, RACE_STREAMS } from './rng.ts';
+import { seededRng } from './rng.ts';
 import { createHazards } from './hazards.ts'; import { crossesRamp, launchImpulse, LAUNCH_MIN_SPEED, SKY_GAP_LAUNCH_MIN_SPEED, SKY_GAP_RECOVERY_RUNUP } from './launch-ramps.ts';
 import { stepPlayerHazards } from './hazard-race.ts';
 import { contact, resolvePlayerContacts, scoreNearMisses, trackPhaseExit, clearRecoveryContacts } from './player-contacts.js';
@@ -89,31 +90,6 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 let layoutSeed = track => track.seed;
 export function setLayoutSeed(next = track => track.seed) { layoutSeed = next; }
 
-// `count` single pickups from the 'pickups' stream of `seed`, plus one overcharge and each shortcut's reward line.
-function createPickups(track, count, seed) {
-  const random = seededRng(seed, RACE_STREAMS.pickups), runs = seededRng(seed, RACE_STREAMS.pickupRuns);
-  const pick = list => list[Math.floor(random() * list.length)];
-  // Ground pickups would sit over a gap's hole; air pickups would be stuck in a tunnel roof.
-  const blocked = pickup => track.sections.some(s => s.type === (pickup.altitude === 0 ? 'gap' : 'tunnel') && pickup.distance >= s.from - 10 && pickup.distance < s.to + 10);
-  const pickups = spreadDistances(count, 300, track.length - 300, random).flatMap(distance => {
-    const roll = random(), air = Math.round(30 + random() * 40) / 10;
-    const pickup = roll < 0.6 ? { distance, x: pick(LANES), altitude: 0, tier: 'cell' }
-      : roll < 0.85 ? { distance, x: pick([-5, 0, 5]), altitude: 0, tier: 'can' } // between lanes
-        : { distance, x: pick(LANES), altitude: air, tier: 'tank' };
-    // Blocked: over a gap it flies, in a tunnel it sits on the road.
-    return pickupRun(!blocked(pickup) ? pickup : pickup.altitude === 0 ? { ...pickup, altitude: air, tier: 'tank' } : { ...pickup, altitude: 0, tier: 'can' }, runs, blocked);
-  });
-  let overcharge; // high-risk: near the flight ceiling over an edge lane; bounded retries so a tunnel-heavy track cannot hang
-  for (let tries = 0; tries < 50 && (!overcharge || blocked(overcharge)); tries++) {
-    overcharge = { distance: Math.round(track.length * (0.5 + random() * 0.3)), x: pick([LANES[0], LANES[3]]), altitude: 10, tier: 'overcharge' };
-  }
-  for (const s of track.sections) if (s.type === 'shortcut') { // the corridor's reward line: cells down the centre, a tank halfway
-    for (let distance = s.from + 30; distance < s.to; distance += 60) pickups.push({ distance, x: s.x, altitude: s.altitude, tier: 'cell' });
-    pickups.push({ distance: (s.from + s.to) / 2, x: s.x, altitude: s.altitude, tier: 'tank' });
-  }
-  return [...pickups, overcharge].sort((a, b) => a.distance - b.distance);
-}
-
 // Charges cap at NITRO_MAX; the excess becomes fuel so nothing is wasted. Banked charge also refills flight fuel.
 function addNitro(car, amount, fuelBonus = NITRO_FUEL_BONUS) {
   const fuel = fuelAfterNitro(car.fuel, car.nitro, amount, fuelBonus);
@@ -156,7 +132,7 @@ export function createRace(trackId = 'coast', modifier = null, presentation = {}
   if (dailyModifier === 'gold-rings') for (const ring of rings) Object.assign(ring, { type: 'nitro', radius: RING_RADIUS });
   const race = {
     trackId, modifier: dailyModifier, mode: config.mode, config, grid, session, objective: session.objective, seed: track.seed, layoutSeed: seed, length: track.length * (config.laps ?? 1), sections: (themed?.sections.length ? [...track.sections, ...themed.sections].sort((a, b) => a.from - b.from) : track.sections).map(section => ({ ...section })),
-    phase: 'ready', countdown: 3, elapsed: 0, result: null, rivalPace: track.rivalPace ?? 1, rivalSpread: track.rivalSpread, pickups: config.items ? perLap(createPickups(track, count, seed), 'pickup') : [], rings,
+    phase: 'ready', countdown: 3, elapsed: 0, result: null, rivalPace: track.rivalPace ?? 1, rivalSpread: track.rivalSpread, pickups: config.items ? perLap(createPickups(track, count, seed, LANES), 'pickup') : [], rings,
     circuit: config.mode === 'circuit' ? createCircuit(config.laps, grid) : null,
     props: [], risk, ...(themed && { ramps: themed.ramps }), // props: solid World Tour scenery parts; main.js fills them from roadObstacles()
     hazards: raceHazards(trackId, track, LANES, config, course),

@@ -80,11 +80,18 @@ test('Frostbite uses static ice colour in the same road mesh with matching chunk
   assert.equal(a.material,b.material);
   assert.equal(a.material.vertexColors,true);
   assert.equal(c.count,a.geometry.getAttribute('position').count);
-  assert.notEqual(c.getZ(0),c.getZ(c.count-2), 'ice tone is layered rather than uniform');
+  const finishRow = 100 * 2; // the two start-apron vertices are appended after the authored rows
+  assert.equal(c.count, finishRow + 4);
+  assert.notEqual(c.getZ(0),c.getZ(finishRow), 'ice tone is layered rather than uniform');
   for (const k of ['getX','getY','getZ']){
-    assert.equal(c[k](c.count-2),d[k](0));
-    assert.equal(c[k](c.count-1),d[k](1));
+    assert.equal(c[k](finishRow),d[k](0));
+    assert.equal(c[k](finishRow+1),d[k](1));
   }
-  assert.equal(a.geometry.index.count,100*6);
+  assert.equal(a.geometry.index.count, (100 + 1) * 6);
+  assert.equal(b.geometry.index.count, 100 * 6);
+  for (const k of ['getX','getY','getZ']) {
+    assert.equal(c[k](finishRow+2),c[k](0));
+    assert.equal(c[k](finishRow+3),c[k](1));
+  }
   f.dispose();
 });

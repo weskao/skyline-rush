@@ -11,7 +11,7 @@ import { normalizePhotoView, preserveCameraView } from './world-photo-view.ts';
 import { createPhotoCaptureQueue } from './photo-capture.ts';
 import { createRoomEnvironment } from './room-environment.ts';
 import { createWeatherPoints, centerWeatherOn } from './weather-points.ts';
-import { createSectionSignMaterials } from './section-sign-materials.ts';
+import { createSectionSignMaterials } from './section-sign-materials.ts'; import { createSectionSign } from './section-sign-fleet.ts';
 import { createCoastLook } from './coast-look.ts';
 import { createTourBoreLighting, tokyoSunny, updateWorldTourLamps } from './world-tour-lighting.ts';
 import { applyTrackLighting, configureBloom, configureCanyonAtlasKeyDirection, configureStormlineAtlasKey, configureRaceFilmBloom, configureStudioBloom, upcomingRaceLighting, UPCOMING_BLOOM_THRESHOLD, UPCOMING_HOME_BLOOM } from './upcoming-lighting.ts'; import { configureRaceLookBloom, createTrackDetailLook } from './track-detail-look.ts'; import { createTrackAtlasScene } from './track-atlas-scene.ts';
@@ -50,7 +50,7 @@ import { createRaceFinishVisual } from './race-finish-visual.ts'; import { fitTe
 import { courseModelLoader, createCourseRaceScene } from './course-race-scene.ts'; import { graphOrigin, graphCarVisual, graphLookAhead, graphFinishVisual, graphRenderTravel } from './course-render-pose.ts'; import { courseItemVisualFrame, courseItemVisualPoint } from './course-items.ts'; import { isCourseRuntime } from './course-runtimes.ts';
 import { FROSTBITE_ID, FROSTBITE_SPAN, frostbiteObjectSpan } from './courses/frostbite-race.ts';
 import { CIRCUIT_ID, physicalGap } from './circuit-track.ts';
-import { instances, material, block, CAR_STYLES, makeCar, stepWing } from './car-model.js';
+import { instances, material, CAR_STYLES, makeCar, stepWing } from './car-model.js';
 import { createTrafficFleet } from './traffic-fleet.ts';
 import { installShortcutPylonPaint, updateFallbackShortcutPylons } from './shortcut-pylon-render.ts';
 import { createCoastScenery } from './coast-visuals.ts';
@@ -179,12 +179,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const { animate: animateWeather, geometry: weatherGeometry, points: weather } = createWeatherPoints();
   scene.add(weather);
   const { signs, signTextures, signPaints } = createSectionSignMaterials();
-  const sectionSigns = Array.from({ length: Math.max(...Object.values(RACE_TRACKS).map(track => track.sections.length)) }, () => {
-    const group = new THREE.Group();
-    block(group, material('#637282'), 0, 2.5, 0, .2, 5, .2);
-    const panel = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.5), signs.gap); panel.position.y = 5; group.add(panel); scene.add(group);
-    return { group, panel };
-  });
+  const sectionSigns = Array.from({ length: Math.max(...Object.values(RACE_TRACKS).map(track => track.sections.length)) }, () => createSectionSign(scene, signs.gap));
   const towers = createBridgeTowers(scene);
   const { finish, updateFinishClearance, disposeFinishTexture } = createRaceFinishVisual(scene);
   const redrawSectionSigns = locale => signPaints.forEach(paint => paint(locale));

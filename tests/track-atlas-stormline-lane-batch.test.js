@@ -38,13 +38,14 @@ test('Stormline uploads only the changed suffix of its real lane-guide window',(
     const {index}=geometry;
     race.update(38,1,false,'high');
     const initial=index.array.slice();
-    assert.equal(geometry.drawRange.count,1182);
+    const firstCount = 1182 + 4 * 6; // Four approach guide stations share the original batch.
+    assert.equal(geometry.drawRange.count,firstCount);
     index.clearUpdateRanges(); // renderer has consumed the initial values
     const before=index.version;
     race.update(40,2,false,'high');
-    assert.equal(geometry.drawRange.count,1260);
-    assert.deepEqual(index.updateRanges,[{start:1182,count:78}]);
-    assert.deepEqual(index.array.slice(0,1182),initial.slice(0,1182));
+    assert.equal(geometry.drawRange.count,firstCount + 78);
+    assert.deepEqual(index.updateRanges,[{start:firstCount,count:78}]);
+    assert.deepEqual(index.array.slice(0,firstCount),initial.slice(0,firstCount));
     assert.equal(index.version,before+1);
 
     index.clearUpdateRanges();

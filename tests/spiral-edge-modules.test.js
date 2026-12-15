@@ -135,7 +135,8 @@ test('steady helix sector uploads fold into the stock single buffer-subdata tran
   for(const d of [2520,2522,2530,2531,2540,2549,2550,2558,2560,2580]){k.state(d,'high',false);sync();}
   assert.deepEqual(a.calls,b.calls);
   assert.equal(b.calls.filter(c=>c[0]==='upload').length,5);
-  assert.equal(b.calls.at(-1)[1],23040);
+  assert.equal(b.calls.at(-1)[1], (180 + 15) * 2 * 16 * Float32Array.BYTES_PER_ELEMENT,
+    'one upload covers both the 180 racing rows and 15 reserved approach rows');
   k.state(2580,'high',false,false);sync();
   assert.equal(a.calls.length+1,b.calls.length,'same-sector campaign exit needs one exact restore upload');
   assert.equal(k.pair(),0);
