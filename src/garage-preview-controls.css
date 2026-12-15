@@ -171,7 +171,7 @@
   #garage-screen[data-page="studio"] .garage-visual .garage-camera-actions { display: contents; }
   #garage-screen[data-page="studio"] .garage-visual .garage-camera-actions button { flex: 0 0 44px; inline-size: 44px; padding-inline: 0; }
   #garage-screen[data-page="studio"] .garage-visual .garage-camera-angles { flex: 1 1 auto; justify-content: center; }
-  #garage-screen[data-page="studio"] .garage-visual #garage-angle-name { white-space: nowrap; }
+  #garage-screen[data-page="studio"] .garage-visual .garage-camera-controls .garage-angle-stepper > #garage-angle-name { inline-size: auto; min-inline-size: 4.5em; white-space: nowrap; }
   #garage-screen[data-page="studio"] .garage-visual #garage-zoom-out { order: -1; }
   #garage-screen[data-page="studio"] .garage-visual #garage-zoom-in { order: 1; }
 }

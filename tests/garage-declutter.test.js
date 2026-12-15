@@ -125,7 +125,9 @@ test('wide stages show every switch inline and narrow Inspect stages use the pan
   assert.match(narrow, /#garage-zoom-out \{ order: -1; \}/);
   assert.match(narrow, /#garage-zoom-in \{ order: 1; \}/, 'zoom brackets the angle: − ‹ angle › +');
   assert.match(narrow, /\.garage-camera-actions button \{ flex: 0 0 44px; inline-size: 44px;/, 'zoom keeps a 44px square');
-  assert.match(narrow, /#garage-angle-name \{ white-space: nowrap; \}/, 'the angle name never wraps');
+  // Outranks the tall-phone rule in garage-studio-redesign.css that squeezes the name to 55px for the old crowded row.
+  assert.match(narrow, /\.garage-visual \.garage-camera-controls \.garage-angle-stepper > #garage-angle-name \{ inline-size: auto; min-inline-size: 4\.5em; white-space: nowrap; \}/,
+    'the angle name never wraps');
   assert.match(narrow, /\.garage-mode-controls \{[^}]*inline-size: 100%;/, 'the panel spans the stage width');
 });
 
