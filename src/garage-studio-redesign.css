@@ -449,7 +449,6 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
   border-radius: 4px 22px 4px 17px;
   background: linear-gradient(127deg, #1d3a529e, #0a1827e0 72%);
 }
-#garage-screen.studio-redesign .collection-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 #garage-screen.studio-redesign .collection-empty {
   border-radius: 4px 22px;
   background: radial-gradient(ellipse at 50% 25%, #244e6a60, transparent 62%);
@@ -457,7 +456,7 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
 }
 #garage-screen.studio-redesign .collection-actions button { border-radius: 999px; }
 @media (width <= 1050px) {
-  #garage-screen.studio-redesign :is(.garage-mission-grid, .collection-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #garage-screen.studio-redesign .garage-mission-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (width <= 380px) {
   #garage-screen.studio-redesign .garage-mission-grid { grid-template-columns: minmax(0, 1fr); }

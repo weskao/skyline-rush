@@ -48,22 +48,18 @@ test('portrait phones follow the concept: category column on the left, offers as
   assert.match(portrait, /:deep\(\.garage-vfx-art\) \{ grid-area: art; width: 64px; height: 64px;/);
 });
 
-test('Trial Collection follows the concept: one chip row of filters and items as rows with art on the left', () => {
+test('Trial Collection uses pane-width density and keeps the artwork centered in a bounded well', () => {
   const vue = readFileSync(new URL('../src/Wave3DemoCollection.vue', import.meta.url), 'utf8');
   const style = vue.slice(vue.indexOf('<style scoped>'));
-  const rule = selector => style.match(new RegExp(`\\n${selector.replace(/[[\]().*"]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? '';
-  assert.match(rule('.collection-filters'), /display: grid;[^]*grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, 96px\), 1fr\)\);/);
-  assert.match(rule('.collection-grid'), /grid-template-columns: repeat\(auto-fill, minmax\(min\(100%, 300px\), 1fr\)\);/);
-  const row = rule('.collection-item');
-  assert.match(row, /display: grid;/);
-  assert.match(row, /grid-template-columns: 72px auto minmax\(0, 1fr\);/);
-  assert.match(row, /grid-template-areas: 'art name name' 'art state equipped';/);
-  assert.match(row, /text-align: start;/);
-  assert.match(style, /\.collection-item :deep\(\.garage-vfx-art\) \{ grid-area: art; width: 72px; height: 72px;/);
-  assert.match(style, /\.collection-item :deep\(\.garage-skin-card-name\) \{ grid-area: name;/);
-  assert.match(style, /\.collection-item > \.collection-state \{ grid-area: state;/);
-  assert.match(style, /\.collection-item > \.collection-equipped \{ grid-area: equipped;/);
-  assert.doesNotMatch(style, /\.collection-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/, 'no two-card grid on narrow phones');
+  assert.match(style, /\.collection-filters \{[^}]*repeat\(auto-fit, minmax\(min\(100%, 96px\), 1fr\)\)/);
+  assert.match(style, /\.collection-grid \{[^}]*repeat\(auto-fill, minmax\(min\(100%, 205px\), 1fr\)\)/);
+  assert.match(style, /\.collection-item :deep\(\.garage-vfx-art\) \{[^}]*grid-template: minmax\(0, 1fr\) \/ minmax\(0, 1fr\); place-items: center; overflow: hidden;/);
+  assert.match(style, /\.collection-item-status \{[^}]*grid-area: status;[^}]*flex-wrap: wrap;/);
+  assert.match(style, /@container \(width < 440px\) \{[^]*?\.collection-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
+  assert.match(style, /\.collection-filter-label \{ overflow-wrap: normal; \}/);
+  assert.match(style, /grid-template-areas: 'art' 'name' 'status'; justify-items: center;/);
+  const studio = readFileSync(new URL('../src/garage-studio-redesign.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(studio, /\.collection-grid/, 'the collection component owns its grid at every pane width');
 });
 
 test('Effects category tiles carry the shared category icon and light up the category in focus', () => {

@@ -143,7 +143,7 @@ function closePreview(): void {
     <nav class="collection-filters" :aria-label="tr('Filter collection statuses', '篩選收藏狀態')">
       <GarageHudTab v-for="state in filters" :key="state"
         :aria-pressed="filter === state" @click="filter = state; closePreview()">
-        <CollectibleIcon :name="filterIcon[state]" /><span>{{ filterLabel(state) }}</span>
+        <CollectibleIcon :name="filterIcon[state]" /><span class="collection-filter-label">{{ filterLabel(state) }}</span>
       </GarageHudTab>
     </nav>
 
@@ -155,8 +155,10 @@ function closePreview(): void {
         :data-demo-id="item.id" :data-demo-status="statusFor(item.id)"
         :aria-pressed="selectedId === item.id" @click="selectItem(item.id)">
         <GarageSkinCardFace :skin-id="item.id" :locale="locale" />
-        <GarageStatePill class="collection-state" :state="statusFor(item.id)" :locale="locale" />
-        <GarageStatePill v-if="equipped === item.id" class="collection-equipped" state="equipped" :locale="locale" />
+        <span class="collection-item-status">
+          <GarageStatePill class="collection-state" :state="statusFor(item.id)" :locale="locale" />
+          <GarageStatePill v-if="equipped === item.id" class="collection-equipped" state="equipped" :locale="locale" />
+        </span>
       </button>
     </div>
 
@@ -189,7 +191,7 @@ function closePreview(): void {
 </template>
 
 <style scoped>
-.wave3-demo-collection { box-sizing: border-box; min-width: 0; padding: 14px; border: 1px solid var(--garage-surface-edge);
+.wave3-demo-collection { box-sizing: border-box; min-width: 0; container-type: inline-size; padding: 14px; border: 1px solid var(--garage-surface-edge);
   border-radius: 16px 6px 16px 6px; background: var(--garage-surface-panel); box-shadow: var(--garage-surface-glow); color: #eaf5ff; }
 .collection-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .collection-head > div:first-child { flex: 1 1 200px; min-width: 0; }
@@ -210,17 +212,32 @@ button { box-sizing: border-box; min-height: 44px; cursor: pointer; touch-action
 .collection-filters button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
 button:not(.garage-hud-tab):focus-visible { outline: 3px solid #9ef3ff; outline-offset: 2px; }
 button:disabled { cursor: not-allowed; opacity: .55; }
-/* Concept board: each cosmetic is a row, art on the left, name over its state. */
-.collection-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
-.collection-item { min-width: 0; display: grid; grid-template-columns: 72px auto minmax(0, 1fr);
-  grid-template-areas: 'art name name' 'art state equipped'; align-items: center; column-gap: 12px; row-gap: 6px; padding: 8px 10px;
+/* Fit rows to the collection pane, rather than stretching four cards across any display. */
+.collection-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr)); gap: 8px; }
+.collection-item {
+  min-width: 0; display: grid; grid-template-columns: 60px minmax(0, 1fr);
+  grid-template-areas: 'art name' 'art status'; align-items: center; column-gap: 9px; row-gap: 4px; padding: 7px 8px;
   text-align: start; background: radial-gradient(ellipse at 50% 18%, #6de6f41c, transparent 62%), var(--garage-surface-card);
-  border: 1px solid var(--garage-surface-edge); border-radius: 4px 14px 4px 14px; }
-.collection-item :deep(.garage-vfx-art) { grid-area: art; width: 72px; height: 72px; padding: 4px;
-  border: 1px solid #2f5a7099; border-radius: 4px 10px 4px 10px; }
-.collection-item :deep(.garage-skin-card-name) { grid-area: name; align-self: end; padding: 0; font-size: 14px; }
-.collection-item > .collection-state { grid-area: state; justify-self: start; align-self: start; }
-.collection-item > .collection-equipped { grid-area: equipped; justify-self: start; align-self: start; }
+  border: 1px solid var(--garage-surface-edge); border-radius: 4px 14px 4px 14px;
+}
+.collection-item :deep(.garage-vfx-art) {
+  grid-area: art; width: 60px; height: 60px; padding: 4px;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; overflow: hidden;
+  border: 1px solid #2f5a7099; border-radius: 4px 10px 4px 10px;
+}
+.collection-item :deep(.garage-vfx-art .artwork-img) { place-self: center; object-position: center; }
+.collection-item :deep(.garage-skin-card-name) { grid-area: name; align-self: end; min-width: 0; padding: 0; font-size: 13px; }
+.collection-item-status { grid-area: status; display: flex; flex-wrap: wrap; align-self: start; gap: 4px; min-width: 0; }
+@container (width < 440px) {
+  .collection-filters button { --tab-slant: 6px; flex-direction: column; gap: 2px; padding: 4px 6px; }
+  .collection-filter-label { overflow-wrap: normal; }
+  .collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .collection-item {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'art' 'name' 'status'; justify-items: center; align-content: start; text-align: center;
+  }
+  .collection-item-status { justify-content: center; }
+}
 .collection-item[aria-pressed="true"] { border-color: var(--garage-select-edge); box-shadow: 0 0 0 1px #6de6f499, 0 0 14px #6de6f44d; }
 .collection-empty { margin: 14px 0; padding: 12px; background: #0f2130; border-radius: 10px;
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12px; line-height: 1.6; }
@@ -250,6 +267,6 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 :global(body[data-vfx-enabled="false"] .collection-empty-scan),
 :global(body[data-vfx-quality="low"] .collection-empty-scan),
 :global(body.vfx-comfort .collection-empty-scan) { display: none; }
-@media (max-width: 440px) { .wave3-demo-collection { padding: 9px; } .collection-item { grid-template-columns: 64px auto minmax(0, 1fr); } .collection-item :deep(.garage-vfx-art) { width: 64px; height: 64px; } }
+@media (max-width: 440px) { .wave3-demo-collection { padding: 9px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
 </style>
