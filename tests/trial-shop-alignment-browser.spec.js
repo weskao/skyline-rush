@@ -80,7 +80,7 @@ test.describe('Garage pose switch', () => {
     await gotoHome(page);
     await openGarage(page);
     const pose = page.locator('#garage-pose-action');
-    await expect(pose).toHaveCSS('-webkit-tap-highlight-color', 'rgba(0, 0, 0, 0)', { timeout: 2000 });
+    await expect(pose).toHaveCSS('-webkit-tap-highlight-color', 'rgba(0, 0, 0, 0)', { timeout: ciTimeout(2000) });
     await expect(pose).toHaveAttribute('aria-checked', 'false');
     await pose.tap();
     await expect(pose).toHaveAttribute('aria-checked', 'true');

@@ -163,7 +163,7 @@ const statusText = (id: SkinId, locale: string) => {
               <span class="garage-skin-equipped-mark" aria-hidden="true">✓</span>
               <span>{{ locale === 'zh-TW' ? '已裝備' : 'Equipped' }}</span>
             </span>
-            <GarageEquipButton v-else :disabled="!view(skin.id)?.canEquip"
+            <GarageEquipButton v-else :tone="isPreviewOnly(skin.id, skin.category) ? 'preview' : undefined" :disabled="!view(skin.id)?.canEquip"
               @click.stop="equipSkin(skin.id, $event)">
               <CollectibleIcon :name="view(skin.id)?.canEquip ? 'tools' : 'locked'" />
               {{ view(skin.id)?.owned ? (locale === 'zh-TW' ? '裝備' : 'Equip') : GARAGE_RELEASE_MODE === 'trial' ? (locale === 'zh-TW' ? '免費試用' : 'Try free') : (locale === 'zh-TW' ? '未解鎖' : 'Locked') }}
@@ -297,6 +297,9 @@ const statusText = (id: SkinId, locale: string) => {
   pointer-events: none;
 }
 /* An empty pill keeps its row, so starting a preview never moves the cards below. */
+.garage-skin-card[data-state="equipped"] .garage-skin-status {
+  color: var(--garage-state-equipped-ink); border-color: var(--garage-state-equipped-edge); background: var(--garage-state-equipped-fill);
+}
 .garage-skin-status:empty { visibility: hidden; }
 .garage-skin-preview-label { display: none; font-weight: 750; color: #bdefff; }
 .garage-skin-card[data-preview-only="true"] .garage-skin-preview-label { display: block; }
@@ -326,9 +329,6 @@ const statusText = (id: SkinId, locale: string) => {
 #garage-vfx-catalog .garage-vfx-category li.garage-skin-card[data-preview-active="true"] {
   border-color: var(--garage-select-edge);
   box-shadow: var(--garage-select-rail), var(--garage-select-glow);
-}
-.garage-skin-card[data-preview-only="true"] .garage-skin-action:enabled {
-  background: linear-gradient(128deg, hsl(var(--card-hue) 70% 34%), hsl(var(--card-hue) 48% 21%));
 }
 @media (hover: hover) and (pointer: fine) {
   .garage-vfx-category li.garage-skin-card:not([data-preview-active="true"]):hover {

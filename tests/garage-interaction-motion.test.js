@@ -13,16 +13,20 @@ test('Garage press, selection and equip motion only plays behind the reduced-mot
   assert.ok(motion.includes(gate));
   assert.match(gated, /body:not\(\.vfx-comfort, \[data-vfx-enabled="false"\]\) #garage-screen \{/);
   for (const rule of [
-    /button:not\(:disabled, \.garage-hud-tab, \.garage-skin-preview-hitarea, \.demo-item-preview, \.rim-card\):active \{[^}]*filter: brightness\(/,
+    /button:not\(:disabled, \.garage-hud-tab, \.garage-skin-preview-hitarea, \.garage-skin-action, \.demo-item-preview, \.rim-card\):active \{[^}]*filter: brightness\(/,
     /:is\(\.store-action-button:enabled, \.garage-mission-claim\):active \{[^}]*box-shadow: [^}]*#ff8248/,
     /\[aria-pressed="true"\]:not\([^{]*\.demo-item-preview[^{]*\{[^}]*animation: garage-select-pop var\(--dur-slow\) var\(--ease-out\)/,
     /\.garage-skin-card\[data-preview-active="true"\][^{]*\{[^}]*animation: garage-select-pop/,
-    /\.rim-card-state\[data-state="equipped"\][^{]*\{[^}]*animation: garage-equip-in var\(--dur-slow\)/,
     /\.garage-state-pill\[data-garage-tone="equipped"\] \{[^}]*animation: garage-equip-in var\(--dur-slow\)/,
   ]) {
     assert.match(gated, rule);
     assert.doesNotMatch(motion.slice(0, motion.indexOf(gate)), rule, 'motion must not run outside the gate');
   }
+});
+
+test('wheel rim cards and equipped badges do not play the Garage flare', () => {
+  assert.match(gated, /\[aria-pressed="true"\]:not\([^)]*\.rim-card/);
+  assert.doesNotMatch(gated, /\.rim-card-state\[data-state="equipped"\][^{]*\{[^}]*animation:/);
 });
 
 test('Garage press, selection and equip keyframes move paint only, never layout or hit boxes', () => {
