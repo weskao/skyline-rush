@@ -59,9 +59,9 @@
   body:not([data-fold-axis]) #track-chooser[open] .track-chooser-footer .track-mobile-kicker { display: none; }
 }
 
-/* Roomy phone landscape has room for a fixed completion rail rather than a bottom bar.
-   Cover/foldable and the shortest landscape viewports keep their proven independent layouts. */
-@media (orientation: landscape) and (max-width: 1000px) and (310px <= height <= 500px) and (pointer: coarse) {
+/* A short phone landscape uses the side rail only below the poster shelf's
+   height floor. The hinge and ultra-short layouts stay independent. */
+@media (orientation: landscape) and (max-width: 1000px) and (310px <= height < 350px) and (pointer: coarse) {
   body:not([data-fold-axis]) #track-chooser[open] {
     grid-template: auto minmax(0,1fr) / minmax(0,1fr) clamp(166px,27vw,214px);
   }

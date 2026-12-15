@@ -1,6 +1,6 @@
 /* Count actual catalog entries, not unlocks. Keep amber for the staged track
    and cyan for the view filter so changing view never reads as selecting a route. */
-@media (min-width: 1200px) and (min-height: 701px) {
+@media (min-width: 1200px) and (min-height: 701px), (pointer: coarse) and (min-width: 320px) and (min-height: 350px) {
   #track-chooser .track-gallery-filters button {
     display: inline-flex;
     align-items: center;
@@ -64,7 +64,7 @@
   /* The existing edge briefly tightens its gradient and settles, without
      moving the image or adding a travelling shine. A second name replays on
      repeated taps/Enter without a timer, unmounting the card or a layout flush. */
-  @media (min-width: 1200px) and (min-height: 701px) {
+  @media (min-width: 1200px) and (min-height: 701px), (pointer: coarse) and (min-width: 320px) and (min-height: 350px) {
     body:not(.vfx-comfort, [data-vfx-enabled="false"], [data-fold-axis]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"][data-track-rim] {
       animation: none;
     }

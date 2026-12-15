@@ -27,3 +27,16 @@ test('compact art keeps the desktop hue, a transparent upper photo and contrast 
   assert.match(mobile, /\.track-brief-copy::before\s*\{[^}]*pointer-events:\s*none;[^}]*linear-gradient\(90deg,[^}]*transparent\)/s);
   assert.doesNotMatch(source('track-chooser.css') + mobile, /\.track-chooser-footer[^{}]*:has\(#track-choose-art\[src\]\)::before/);
 });
+
+test('touch layouts share the desktop poster structure and artwork without changing the modal or fold overlay', () => {
+  const policy = source('track-gallery-layout.ts');
+  const query = '(pointer: coarse) and (min-width: 320px) and (min-height: 350px)';
+  assert.ok(policy.includes(query));
+  assert.match(source('TrackChooser.vue'), /:media="TRACK_POSTER_SHELF"/);
+  assert.match(source('race-lobby-ui.ts'), /matchMedia\(TRACK_POSTER_SHELF\)/);
+  for (const name of ['motorsport-surfaces.css', 'motorsport-reference-finish.css', 'track-gallery-color.css', 'track-touch-poster-shelf.css'])
+    assert.ok(source(name).includes(query), name + ' uses the shared shelf threshold');
+  assert.match(source('track-touch-poster-shelf.css'), /@media[^{}]+\{[\s\S]*body:not\(\[data-fold-axis\]\) #track-chooser\[open\]/);
+  assert.match(source('track-touch-poster-shelf.css'), /min-inline-size: 44px/);
+  assert.match(source('track-touch-poster-shelf.css'), /touch-action: pan-x/);
+});

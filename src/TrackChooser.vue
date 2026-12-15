@@ -8,6 +8,7 @@ import { matchesTrackGalleryFilter, TRACK_GALLERY_FILTERS } from './track-galler
 import CloseButton from './CloseButton.vue';
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import TrackSelectionMark from './TrackSelectionMark.vue';
+import { TRACK_POSTER_SHELF } from './track-gallery-layout.ts';
 
 defineProps<{ locale: Locale }>();
 const BASE_URL = import.meta.env.BASE_URL;
@@ -16,7 +17,6 @@ const filterCounts = Object.fromEntries(TRACK_GALLERY_FILTERS.map(filter => [
   filter, galleryTracks.filter(id => matchesTrackGalleryFilter(id, filter)).length,
 ]));
 // The poster replaces only the large gallery crop. Briefings and compact cards still use the panorama.
-const PORTRAIT_GALLERY = '(min-width: 1200px) and (min-height: 701px)';
 const UPCOMING_DESKTOP_POSTERS = new Set([
   'dune-tempest', 'monsoon-ruins', 'skyfall-archipelago',
   'volcanic-crown', 'stormline-megacity', 'frostbite-canyon',
@@ -60,13 +60,13 @@ function fallbackTeaser(event: Event, id: string) {
       <div class="track-select" data-scroll-cue id="lobby-track-options" role="group" aria-label="Choose track" data-i18n-aria-label="track.choose">
         <div v-for="(track, id) in RACE_TRACKS" :key="id" class="track-card-shell"><button type="button" class="track-card-select" :data-track="id" :aria-pressed="id === 'coast'">
           <i class="track-preview upcoming-thumb" :class="`preview-${id}`" aria-hidden="true"><picture>
-            <source v-if="!folded && !failedPortraits.has(id)" :media="PORTRAIT_GALLERY" type="image/webp" :srcset="`${BASE_URL}feature-assets/track-posters/${id}@3x.webp`" />
+            <source v-if="!folded && !failedPortraits.has(id)" :media="TRACK_POSTER_SHELF" type="image/webp" :srcset="`${BASE_URL}feature-assets/track-posters/${id}@3x.webp`" />
             <img :src="`${BASE_URL}track-teasers/${id}.jpg`" alt="" loading="lazy" decoding="async" @error="fallbackTeaser($event, id)" />
           </picture></i>
           <TrackSelectionMark /><span class="track-route-map" aria-hidden="true"></span><strong>{{ track.name }}</strong><span>{{ track.length / 1000 }} KM <small></small></span>
         </button><button type="button" class="track-pack-action" :data-pack-for="id" aria-label="Download track assets" hidden><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle class="track-pack-ring-base" cx="20" cy="20" r="15.9155"/><circle class="track-pack-ring-fill" cx="20" cy="20" r="15.9155"/><g class="track-pack-download-glyph" transform="translate(8 8)"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></g><path class="track-pack-update-glyph" d="M28 15a9 9 0 1 0 1 10M28 9v7h-7"/><path class="track-pack-ready-glyph" d="m12 20 5 5 11-12"/></svg></button></div>
         <div v-for="(track, id) in UPCOMING_TRACKS" :key="id" class="track-card-shell"><button type="button" class="track-card-select upcoming-track-card" :data-upcoming-track="id" aria-pressed="false"><i class="track-preview upcoming-thumb" aria-hidden="true"><picture>
-            <source v-if="UPCOMING_DESKTOP_POSTERS.has(id) && !folded && !failedPortraits.has(id)" :media="PORTRAIT_GALLERY" type="image/webp" :srcset="`${BASE_URL}feature-assets/track-posters/${id}-desktop.webp`" />
+            <source v-if="UPCOMING_DESKTOP_POSTERS.has(id) && !folded && !failedPortraits.has(id)" :media="TRACK_POSTER_SHELF" type="image/webp" :srcset="`${BASE_URL}feature-assets/track-posters/${id}-desktop.webp`" />
             <img :src="`${BASE_URL}${track.image}`" alt="" loading="lazy" decoding="async" @error="fallbackTeaser($event, id)" />
           </picture></i><TrackSelectionMark /><span class="track-route-map" aria-hidden="true"></span><strong>{{ track.names.en }}</strong><span>{{ track.length / 1000 }} KM <small></small></span></button><button type="button" class="track-pack-action" :data-pack-for="id" aria-label="Download track assets" hidden><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle class="track-pack-ring-base" cx="20" cy="20" r="15.9155"/><circle class="track-pack-ring-fill" cx="20" cy="20" r="15.9155"/><g class="track-pack-download-glyph" transform="translate(8 8)"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></g><path class="track-pack-update-glyph" d="M28 15a9 9 0 1 0 1 10M28 9v7h-7"/><path class="track-pack-ready-glyph" d="m12 20 5 5 11-12"/></svg></button></div>
       </div>

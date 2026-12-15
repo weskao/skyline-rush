@@ -325,7 +325,7 @@ body[data-phase="finished"]:not([data-tutorial]) #result-stats > div.result-plac
 /* Wide desktop: art leads a browsable gallery; the one real selection/pack brief
    and action dock stay visible while the list scrolls. Compact/fold layouts stay independent. */
 :is(#track-choose-art, .track-gallery-browse) { display: none; }
-@media (min-width: 1200px) and (min-height: 701px) {
+@media (min-width: 1200px) and (min-height: 701px), (pointer: coarse) and (min-width: 320px) and (min-height: 350px) {
   body:not([data-fold-axis]) #track-chooser[open] {
     --track-shelf-limit: 564px;
     grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);

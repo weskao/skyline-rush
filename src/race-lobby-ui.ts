@@ -8,6 +8,7 @@ import { syncTrackTeaser } from './track-teaser.ts';
 import { matchesTrackGalleryFilter, type TrackGalleryFilter } from './track-gallery-filters.ts';
 import { setAttributeIfChanged, setHiddenIfChanged, setTextIfChanged } from './hud-dom.ts';
 import { setupTrackGalleryFocus } from './track-gallery-focus.ts';
+import { TRACK_POSTER_SHELF } from './track-gallery-layout.ts';
 import { loadBests } from './history-achievements.ts';
 import { recordTrackId } from './record-layout.ts';
 import { timeString } from './time-format.ts';
@@ -122,7 +123,7 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
   const dialog = chooser();
   const list = dialog.querySelector<HTMLElement>('.track-select')!;
   const previews = createTrackPreviewVisibility(list);
-  const wide = window.matchMedia('(min-width: 1200px) and (min-height: 701px)');
+  const wide = window.matchMedia(TRACK_POSTER_SHELF);
   const trackFocus = setupTrackGalleryFocus(dialog, list, wide);
   const browse = setupTrackGalleryBrowse(dialog, list, wide, trackFocus.browse);
   const cards = Array.from(dialog.querySelectorAll<HTMLButtonElement>('.track-card-select'));
