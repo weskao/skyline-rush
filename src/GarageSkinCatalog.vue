@@ -193,9 +193,9 @@ const statusText = (id: SkinId, locale: string) => {
   background: linear-gradient(155deg, #142737, #0b1724 82%);
 }
 .garage-vfx-live-loadout h4 { margin: 0 0 6px; font-size: 13px; color: #e2f8ff; }
-/* Four tiles as one 2x2 block: the 226px tablet/landscape column still fits two 104px art frames. */
+/* Keep at most two columns and stack them if the rail cannot fit two native art frames. */
 .garage-vfx-loadout-grid {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(110px, calc((100% - 6px) / 2))), 1fr));
   gap: 6px; padding: 0; margin: 0; list-style: none;
 }
 .garage-vfx-loadout-tile {

@@ -136,8 +136,10 @@ test('25 part-motion cards keep their GIFs; 11 redrawn badges use scoped motion 
     expect(combined.filter(item => item.src).length).toBe(25);
   };
   await readCards();
+  await openGarageSection(page, 'cars');
   await page.locator('#garage-studio-open').click();
   await expect(page.locator('#garage-preview #world')).toBeVisible();
+  await openGarageSection(page, 'store');
   await readCards();
 });
 
