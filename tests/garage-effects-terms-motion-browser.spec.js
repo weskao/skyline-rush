@@ -42,6 +42,31 @@ test('VFX trial disclosure resizes from the top in both directions', async ({ pa
   expect((await measureDisclosure(panel)).height).toBeLessThanOrEqual(1);
 });
 
+test('VFX trial terms pop out of the info button and shrink back into it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const { trigger, panel } = await openEffects(page);
+  const content = panel.locator('.garage-vfx-terms-content');
+  const pose = () => content.evaluate(el => {
+    const style = getComputedStyle(el);
+    const matrix = new DOMMatrixReadOnly(style.transform === 'none' ? undefined : style.transform);
+    const [originX, originY] = style.transformOrigin.split(' ').map(parseFloat);
+    return { scale: matrix.a, originX, originY, width: el.offsetWidth,
+      transition: style.transitionProperty, duration: parseFloat(style.transitionDuration) * 1000 };
+  });
+  const closed = await pose();
+  expect(closed.scale).toBeLessThan(0.95);
+  expect(closed.transition).toContain('transform');
+  expect(closed.duration).toBeGreaterThan(0);
+  // Anchored at the top inline-end corner, where the info button sits.
+  expect(Math.abs(closed.originX - closed.width)).toBeLessThanOrEqual(1);
+  expect(closed.originY).toBeLessThanOrEqual(1);
+
+  await trigger.click();
+  await expect.poll(async () => (await pose()).scale).toBeCloseTo(1, 3);
+  await trigger.click();
+  await expect.poll(async () => (await pose()).scale).toBeLessThan(0.95);
+});
+
 test.describe('motion-reduced phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, locale: 'zh-TW', hasTouch: true, reducedMotion: 'reduce' });
   test('trial disclosure closes outside or with Escape, not when reading the panel', async ({ page }) => {

@@ -72,7 +72,10 @@ watch(termsOpen, (open, _, onCleanup) => {
   margin-block-start: 6px; padding: 7px 10px; border: 1px solid #315875; border-radius: 9px;
   background: #0e1c2a; color: #c2d4e3; font-size: 12px; line-height: 1.45;
   overflow-wrap: anywhere;
+  /* Popover feel: the card grows out of the info button (top inline-end) and shrinks back into it. */
+  transform-origin: 100% 0; transform: scale(.86);
 }
+.garage-vfx-terms[data-open="true"] .garage-vfx-terms-content { transform: none; }
 /* Keep the zero-height row mounted so the first tap has a real start value.
    Delay visibility only while closing; inert/aria-hidden change immediately. */
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
@@ -82,7 +85,9 @@ watch(termsOpen, (open, _, onCleanup) => {
   .garage-vfx-terms[data-open="true"] {
     transition: grid-template-rows 180ms ease-out, opacity 150ms ease-out, visibility 0ms;
   }
-  :global(body:is(.vfx-comfort, [data-vfx-enabled="false"]) .garage-vfx-terms) { transition: none; }
+  .garage-vfx-terms-content { transition: transform 150ms ease-in; }
+  .garage-vfx-terms[data-open="true"] .garage-vfx-terms-content { transition: transform 220ms cubic-bezier(.2, .9, .3, 1); }
+  :global(body:is(.vfx-comfort, [data-vfx-enabled="false"]) :is(.garage-vfx-terms, .garage-vfx-terms-content)) { transition: none; }
 }
 .garage-vfx-terms p { margin: 0; }
 .garage-vfx-terms p + p { margin-top: 4px; }
