@@ -294,6 +294,8 @@ export function createPickupCollectVfx(scene, player, camera) {
     if (!enabled || reducedMotion || !pose) return;
     const coastGroundDetail = frame.trackId === 'coast' && !frame.endless
       && (frame.quality === 'high' || frame.quality === 'medium') && !frame.car?.inShortcut && frame.car?.altitude === 0;
+    const neonRightFlight = frame.trackId === 'neon' && !frame.endless && frame.car?.inShortcut
+      && (frame.quality === 'high' || frame.quality === 'medium');
     for (const tier of TIERS) for (const slot of slots[tier]) {
       const { event, markerTime, tierIndex } = slot;
       const age = slot.age + Math.max(0, dt);
@@ -305,6 +307,9 @@ export function createPickupCollectVfx(scene, player, camera) {
       const coastGroundCan = closeCoastGround && tier === 'can' && event.distance === 3350 && event.x === 0;
       const coastGroundCell = closeCoastGround && tier === 'cell';
       if (coastGroundCan || coastGroundCell) continue;
+      // Only the authored right-shortcut tank that sweeps over the finite Neon chase silhouette.
+      const neonRightTank = tier === 'tank' && neonRightFlight && slot.quality !== 'low'
+        && event.distance === 2450 && event.x === 7.5 && event.altitude === 6;
       itemPoint(event, frame, marker.position);
       animatePickup(marker, event, markerTime, false);
       vehicleFit.absorbTarget(pose, target);
@@ -317,7 +322,7 @@ export function createPickupCollectVfx(scene, player, camera) {
       marker.scale.multiplyScalar(absorbingPickupScale(size, tier, frame.clearCloseTank,
         frame.clearCosmicAbsorb || useTrackPickupAbsorptionCap(frame.trackId, frame.endless, tier),
         frame.distance - event.distance, frame.car?.x - event.x, frame.car?.altitude - event.altitude,
-        frame.clearFlightTank && event.altitude > .2,
+        neonRightTank || (frame.clearFlightTank && event.altitude > .2),
         useTokyoAirbornePickupCap(frame.trackId, frame.endless, !!frame.car?.inShortcut, event.altitude)));
       marker.rotation.y += q * q * (tier === 'overcharge' ? 6.2 : 4.5);
       marker.updateMatrix();
