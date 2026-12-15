@@ -1,0 +1,51 @@
+name: Garage UI review captures
+# Real-game PNG/WebM captures of the Garage, Studio and Trial Shop at the UI brief's viewports
+# (tests/garage-ui-review-browser.spec.js). Evidence for a human review; it gates nothing.
+on:
+  push:
+    branches: ['feature/skyline-rush-ui-overhaul']
+    paths:
+      - '.github/workflows/garage-ui-review.yml'
+      - 'tests/garage-ui-review-browser.spec.js'
+      - 'src/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: garage-ui-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  capture:
+    name: Capture ${{ matrix.locale }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        locale: [en-US, zh-TW]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install ffmpeg
+      - name: Ensure Traditional Chinese glyph coverage
+        run: bash scripts/motorsport-visual-install-cjk.sh
+      - run: node scripts/build-garage-browser.mjs
+      - name: Capture
+        env:
+          GARAGE_UI_REVIEW: '1'
+          GARAGE_UI_REVIEW_LOCALES: ${{ matrix.locale }}
+        run: pnpm exec playwright test tests/garage-ui-review-browser.spec.js --retries=0
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: garage-ui-review-${{ matrix.locale }}
+          path: |
+            test-results/**/garage-ui-review-*.png
+            test-results/**/garage-ui-review-*.json
+            test-results/**/*.webm
+          if-no-files-found: warn
