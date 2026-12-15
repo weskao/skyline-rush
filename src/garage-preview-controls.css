@@ -154,8 +154,9 @@
 #garage-screen .garage-view-options { display: contents; }
 #garage-screen #garage-view-options-toggle[aria-expanded="true"] { border-color: #74ebff; background: linear-gradient(155deg, #24465d, #102637); }
 @container (width < 440px) {
-  #garage-screen[data-page="studio"] .garage-visual .garage-mode-controls { position: relative; flex-wrap: nowrap; }
-  #garage-screen[data-page="studio"] .garage-visual #garage-view-options-toggle { display: inline-flex; flex: 1 1 auto; }
+  #garage-screen[data-page="studio"] .garage-visual .garage-mode-controls { position: relative; flex-wrap: nowrap; inline-size: 100%; }
+  #garage-screen[data-page="studio"] .garage-visual #garage-pose-action { flex: none; }
+  #garage-screen[data-page="studio"] .garage-visual #garage-view-options-toggle { display: inline-flex; flex: 1 1 auto; justify-content: center; }
   #garage-screen[data-page="studio"] .garage-visual .garage-view-options { display: none; }
   #garage-screen[data-page="studio"] .garage-visual .garage-view-options[data-open="true"] {
     display: flex; position: absolute; z-index: 5; inset-inline: 0; inset-block-end: calc(100% + 6px);
@@ -168,6 +169,9 @@
   /* − ‹ angle › + in one row. */
   #garage-screen[data-page="studio"] .garage-visual .garage-camera-controls { display: flex; flex-direction: row; justify-content: center; gap: 4px; }
   #garage-screen[data-page="studio"] .garage-visual .garage-camera-actions { display: contents; }
-  #garage-screen[data-page="studio"] .garage-visual .garage-camera-angles { flex: 0 1 auto; }
+  #garage-screen[data-page="studio"] .garage-visual .garage-camera-actions button { flex: 0 0 44px; inline-size: 44px; padding-inline: 0; }
+  #garage-screen[data-page="studio"] .garage-visual .garage-camera-angles { flex: 1 1 auto; justify-content: center; }
+  #garage-screen[data-page="studio"] .garage-visual #garage-angle-name { white-space: nowrap; }
   #garage-screen[data-page="studio"] .garage-visual #garage-zoom-out { order: -1; }
+  #garage-screen[data-page="studio"] .garage-visual #garage-zoom-in { order: 1; }
 }

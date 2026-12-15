@@ -123,6 +123,10 @@ test('wide stages show every switch inline and narrow Inspect stages use the pan
   assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-hint \{ display: none; \}/, 'drag and pinch are learnt by doing');
   assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-camera-actions \{ display: contents; \}/);
   assert.match(narrow, /#garage-zoom-out \{ order: -1; \}/);
+  assert.match(narrow, /#garage-zoom-in \{ order: 1; \}/, 'zoom brackets the angle: − ‹ angle › +');
+  assert.match(narrow, /\.garage-camera-actions button \{ flex: 0 0 44px; inline-size: 44px;/, 'zoom keeps a 44px square');
+  assert.match(narrow, /#garage-angle-name \{ white-space: nowrap; \}/, 'the angle name never wraps');
+  assert.match(narrow, /\.garage-mode-controls \{[^}]*inline-size: 100%;/, 'the panel spans the stage width');
 });
 
 test('a narrow Effects bar keeps the current category named and the others as icons', () => {
