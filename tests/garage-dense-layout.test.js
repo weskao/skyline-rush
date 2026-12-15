@@ -21,6 +21,7 @@ test('Studio gives the car the freed-up room but preserves accessible controls',
   assert.match(controlsCss, /\.garage-camera-angles \{[^}]*overflow-x:\s*auto/,
     'let extra angles scroll so primary actions stay visible on narrow phones');
   assert.match(markup, /id="garage-pose-action"/);
-  for (const id of ['garage-reset', 'garage-zoom-in', 'garage-zoom-out', 'garage-rotate-left', 'garage-rotate-right'])
+  // Rotate left/right repeated the angle stepper, drag and the arrow keys; see garage-control-consolidation.test.js.
+  for (const id of ['garage-reset', 'garage-zoom-in', 'garage-zoom-out', 'garage-angle-prev', 'garage-angle-next'])
     assert.ok(markup.includes('id="' + id + '"'), id + ' must remain available');
 });

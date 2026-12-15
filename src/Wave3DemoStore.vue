@@ -371,9 +371,8 @@ async function confirmRedemption(): Promise<void> {
               <p v-if="redemptionState(item.id) === 'unavailable'" class="demo-message">{{ feedback('unavailable') }}</p>
               <Wave3DemoShortfall v-else :currency="item.currency" :amount="shortfall(item)" :locale="locale" />
             </div>
-            <StoreActionButton kind="redeem" :locale="locale" class="demo-item-redeem garage-shop-action" :item="item.name[locale === 'zh-TW' ? 'zh-TW' : 'en']"
-              :pending="submitting" :disabled="submitting || redemptionState(item.id) !== 'ready'"
-              :aria-describedby="hasActionReason(redemptionState(item.id)) ? actionId + '-' + item.id : undefined"
+            <StoreActionButton v-if="redemptionState(item.id) === 'ready'" kind="redeem" :locale="locale" class="demo-item-redeem garage-shop-action"
+              :item="item.name[locale === 'zh-TW' ? 'zh-TW' : 'en']" :pending="submitting" :disabled="submitting"
               @click="requestRedemption(item, $event)" />
           </template>
           <button v-else-if="snapshot.demoInventory.includes(item.id)" type="button"

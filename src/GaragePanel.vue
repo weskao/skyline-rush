@@ -94,7 +94,7 @@ const copy = computed(() => locale.value === 'zh-TW' ? {
   trial: '試用中', finish: '目前車漆', access: '車款資格', included: '標準配備', starGate: (need: number) => `${need} 顆星解鎖`,
   doorUnavailable: '此車款不支援開門展示',
   hint: '拖曳旋轉，雙指或滾輪縮放', angles: ['車頭', '車尾', '側面', '俯視', '斜後方'], free: '自由視角', angle: '鏡頭角度', prevAngle: '上一個角度', nextAngle: '下一個角度',
-  left: '向左旋轉', right: '向右旋轉', zoomIn: '放大', zoomOut: '縮小',
+  zoomIn: '放大', zoomOut: '縮小',
   auto: '環繞', reset: '重設鏡頭', undo: '復原車漆', ground: '平地', flight: '飛行', wing: '尾翼', collection: '車漆收藏',
   coming: GARAGE_RELEASE_MODE === 'coming-soon' ? '外觀特效即將推出' : GARAGE_RELEASE_MODE === 'trial' ? '外觀特效免費試用中：重新載入後記住此帳號最後的選擇；不代表永久擁有' : '外觀特效已開放，裝備須具備擁有權', equipped: '已裝備', owned: '已擁有', locked: '未解鎖',
   cosmetic: '外觀不影響車輛性能', restore: '恢復預設車漆',
@@ -105,7 +105,7 @@ const copy = computed(() => locale.value === 'zh-TW' ? {
   trial: 'On trial', finish: 'Current finish', access: 'Vehicle access', included: 'Standard issue', starGate: (need: number) => `${need} stars to unlock`,
   doorUnavailable: 'Door preview unavailable',
   hint: 'Drag to rotate. Pinch or scroll to zoom.', angles: ['Front', 'Rear', 'Side', 'Top', '3/4 view'], free: 'Free view', angle: 'Camera angle', prevAngle: 'Previous angle', nextAngle: 'Next angle',
-  left: 'Rotate left', right: 'Rotate right', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
+  zoomIn: 'Zoom in', zoomOut: 'Zoom out',
   auto: 'Orbit', reset: 'Reset camera', undo: 'Undo paint', ground: 'Ground', flight: 'Flight', wing: 'Wing', collection: 'Paint collection',
   coming: GARAGE_RELEASE_MODE === 'coming-soon' ? 'Cosmetic VFX coming soon' : GARAGE_RELEASE_MODE === 'trial' ? 'Try VFX for free. Your last pick is remembered on reload for this account; no permanent ownership.' : 'Cosmetic VFX is available; equip requires ownership', equipped: 'Equipped', owned: 'Owned', locked: 'Locked',
   cosmetic: 'Appearance does not change performance', restore: 'Restore default paint',
@@ -208,8 +208,6 @@ const isPreviewingPaint = (id: string): boolean =>
               <span id="garage-angle-name" :data-angle="garageStudioView.angle || undefined" role="status" aria-live="polite">{{ angleName }}</span>
               <button type="button" id="garage-angle-next" :aria-label="copy.nextAngle"><CameraStepperChevron /></button>
             </span>
-            <button type="button" id="garage-rotate-left" :aria-label="copy.left" :title="copy.left"><CollectibleIcon name="undo" /></button>
-            <button type="button" id="garage-rotate-right" :aria-label="copy.right" :title="copy.right"><CollectibleIcon name="redo" /></button>
           </div>
         </nav>
       </section>

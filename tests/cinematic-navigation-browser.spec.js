@@ -115,8 +115,9 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [844
       await page.locator('#garage-button').click();
       await garage.locator('#garage-studio-open').click();
       await expect(garage).toHaveAttribute('data-page', 'studio');
-      await garage.locator('#garage-rotate-left').click();
       const preview = garage.locator('#garage-preview');
+      await preview.focus();
+      await preview.press('ArrowLeft');
       await expect(canvas).not.toHaveAttribute('data-cinematic-navigation', /.+/, { timeout: ciTimeout(10_000) });
       const yaw = await preview.getAttribute('data-camera-yaw');
       const zoom = await preview.getAttribute('data-camera-zoom');

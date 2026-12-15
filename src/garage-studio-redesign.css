@@ -258,9 +258,9 @@
 @media (height <= 525px) and (orientation: landscape) {
   #garage-screen.studio-redesign .garage-heading { min-height: calc(45px + env(safe-area-inset-top)); }
   .garage-studio-brand img { width: 118px; }
-  .garage-studio-heading { padding: 5px 0; }
-  .garage-studio-heading h3 { font-size: 25px; }
-  .garage-studio-heading p { display: none; }
+  /* The bottom tabs name the section and Done names Inspect, so the stage
+     and its mode controls get this row, as on a horizontal fold. */
+  .garage-studio-heading { display: none; }
   #garage-screen.studio-redesign :is(#garage-desktop-nav, #garage-portrait-nav) { min-height: 48px; padding: 2px 0; }
   #garage-screen.studio-redesign :is(#garage-desktop-nav, #garage-portrait-nav) .garage-section-nav button { min-height: 44px; }
 }
@@ -361,16 +361,6 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
 @media (orientation: landscape) and (height <= 525px) and (width <= 900px) {
   #garage-screen.garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual { gap: 2px; }
   #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-stage-header { padding-block: 2px; }
-  #garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-studio-heading {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    padding: 2px 0;
-  }
-  #garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-studio-heading h3 {
-    margin: 0;
-    font-size: 23px;
-  }
   #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout:is([data-studio-workspace="feature"], [data-studio-workspace="inspect"]) {
     padding-block-end: 6px;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(132px, 23%);

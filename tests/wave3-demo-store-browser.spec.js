@@ -316,7 +316,7 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     await expect(quote).toContainText('25 Demo points');
     await expect(quote).toContainText('Redeeming');
     await expect(confirm).toBeDisabled();
-    await expect(store.locator('[data-demo-offer="nitro-trail-cyan"] .demo-item-redeem')).toBeDisabled();
+    await expect(store.locator('.demo-item-redeem:enabled')).toHaveCount(0);
     await page.keyboard.press('Enter');
     await expect.poll(() => page.evaluate(() => window.__wave3DemoFixture.redemptionCalls())).toBe(1);
     await expect(store.locator('[data-demo-balance="points"] strong')).toHaveText('40');

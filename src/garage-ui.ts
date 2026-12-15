@@ -377,8 +377,6 @@ export function setupGarageUI({
     syncSkins();
     cue?.('ui');
   });
-  $('#garage-rotate-left').addEventListener('click', () => rotateCamera(-40, 0));
-  $('#garage-rotate-right').addEventListener('click', () => rotateCamera(40, 0));
   $('#garage-zoom-in').addEventListener('click', () => zoomCamera(.85));
   $('#garage-zoom-out').addEventListener('click', () => zoomCamera(1.15));
   $('#garage-reset').addEventListener('click', () => setCamera(

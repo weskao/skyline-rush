@@ -166,11 +166,6 @@
   line-height: 1.18;
   font-weight: 800;
 }
-#garage-screen.studio-redesign .wave3-demo-store .demo-item .demo-item-redeem:disabled {
-  min-height: 30px;
-  padding-block: 3px;
-  border-radius: 999px;
-}
 /* One raised action face for the shelf, inline checkout and teleported item sheet.
    Only the palette and paint change: the existing hit areas do not move on input. */
 @media (forced-colors: none) {

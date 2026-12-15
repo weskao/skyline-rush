@@ -11,7 +11,7 @@ test('scenario 1 — Full-screen entry has distinct Home and Studio and no extra
 });
 test('scenario 4 — Navigation offers keyboard controls and clear path back', () => {
   const vue = readFileSync(new URL('../src/GaragePanel.vue', import.meta.url), 'utf8');
-  for (const id of ['garage-studio-back','garage-rotate-left','garage-zoom-in','garage-reset']) assert.ok(vue.includes('id="'+id+'"'));
+  for (const id of ['garage-studio-back','garage-angle-next','garage-zoom-in','garage-reset']) assert.ok(vue.includes('id="'+id+'"'));
 });
 test('Studio offers a wing toggle wired to the camera state and the stage', () => {
   const read = name => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8');

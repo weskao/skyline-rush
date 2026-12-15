@@ -371,7 +371,8 @@ test('reselecting or changing the Studio category keeps a manually chosen angle'
   await openGarageSection(page, 'paints');
   const preview = page.locator('#garage-preview');
   const angle = page.locator('#garage-angle-name');
-  await page.locator('#garage-rotate-left').click();
+  await preview.focus();
+  await preview.press('ArrowLeft');
   const yaw = await preview.getAttribute('data-camera-yaw');
   const selected = page.locator('[data-garage-section="paints"]');
   await expect(selected).toHaveAttribute('aria-pressed', 'true');
