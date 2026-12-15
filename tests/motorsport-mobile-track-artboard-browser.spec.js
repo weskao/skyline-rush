@@ -59,7 +59,7 @@ async function openChooser(page, input) {
 test.describe('portrait to landscape on the phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'zh-TW', reducedMotion: 'reduce' });
 
-  test('reuses the desktop poster shelf on touch and keeps the native brief pinned across rotation', async ({ page }, info) => {
+  test('keeps the original phone portrait cards and uses the poster shelf only at roomier touches', async ({ page }, info) => {
     test.setTimeout(ciTimeout(90_000));
     const { chooser, opener } = await openChooser(page, 'tap');
     const neon = chooser.locator('[data-track="neon"]');
@@ -69,6 +69,10 @@ test.describe('portrait to landscape on the phone', () => {
     await expect(chooser.locator('.track-chooser-heading .track-mobile-kicker')).toHaveText('賽道圖庫');
     const filters = chooser.locator('.track-gallery-filters');
     const city = filters.locator('[data-track-filter="city"]');
+    const grid = chooser.locator('.track-select');
+    await expect(filters).toBeHidden();
+    await expect.poll(() => grid.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 844, height: 390 });
     await expect(filters).toBeVisible();
     await city.tap();
     await expect(city).toHaveAttribute('aria-pressed', 'true');
@@ -76,6 +80,11 @@ test.describe('portrait to landscape on the phone', () => {
     await expect(neon).toHaveAttribute('aria-pressed', 'true');
     await filters.locator('[data-track-filter="all"]').tap();
     await expect(chooser.locator('[data-track="coast"]')).toBeVisible();
+    await city.tap();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(filters).toBeHidden();
+    await expect(chooser.locator('[data-track="coast"]')).toBeVisible();
+    await expect(neon).toHaveAttribute('aria-pressed', 'true');
     const back = chooser.locator('#track-choose-close .panel-nav-button__back img');
     await expect(back).toBeVisible();
     await expect.poll(() => back.evaluate(icon => [icon.naturalWidth, icon.naturalHeight])).toEqual([72, 72]);
@@ -83,7 +92,7 @@ test.describe('portrait to landscape on the phone', () => {
     for (const [width, height] of [[390, 844], [430, 932], [480, 960], [320, 568], [820, 1180], [1024, 768], [844, 390], [667, 375], [568, 320], [756, 265]]) {
       await page.setViewportSize({ width, height });
       await page.evaluate(() => document.fonts.ready);
-      const shelf = height >= 350;
+      const shelf = height >= 350 && (width > height || width > 760);
       const rail = !shelf && width > height && height >= 310;
       if (shelf) {
         await expect(filters).toBeVisible();
@@ -97,7 +106,10 @@ test.describe('portrait to landscape on the phone', () => {
         expect(Math.min(...controls)).toBeGreaterThanOrEqual(44);
         expect(scroll).toBeGreaterThan(100);
         await expect(chooser.locator('#track-choose-art')).toBeVisible();
-      } else await expect(filters).toBeHidden();
+      } else {
+        await expect(filters).toBeHidden();
+        expect(await grid.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      }
       const d = await dimensions(chooser);
       if (process.env.MOTORSPORT_VISUAL) await info.attach(`geometry-${width}x${height}`, { body: JSON.stringify(d), contentType: 'application/json' });
       expect(d.back.x, `${width}×${height} back`).toBeLessThan(d.dialog.x + 24);
@@ -140,10 +152,10 @@ test.describe('portrait to landscape on the phone', () => {
             briefWidth: panel.getBoundingClientRect().width,
           };
         });
-        expect(layers.posterVeil).toMatch(/linear-gradient\(0deg,.*rgba\(0, 0, 0, 0\) 75%\)/);
+        expect(layers.posterVeil).toMatch(shelf ? /linear-gradient\(0deg,.*rgba\(0, 0, 0, 0\) 75%\)/ : /linear-gradient\(to top,.*rgba\(0, 0, 0, 0\) 67%\)/);
         expect(layers.artOpacity).toBe('1');
         expect(layers.briefVeil).toBe('none');
-        expect(layers.copyBacking).toBe('none'); // The art has its own thumbnail; no text overlay is needed.
+        expect(layers.copyBacking === 'none').toBe(shelf);
         expect(layers.copyWidth).toBeLessThan(layers.briefWidth);
         if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath(`track-chooser-${width}x${height}.png`), scale: 'css' });
       }

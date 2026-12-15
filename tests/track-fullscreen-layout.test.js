@@ -30,7 +30,7 @@ test('compact art keeps the desktop hue, a transparent upper photo and contrast 
 
 test('touch layouts share the desktop poster structure and artwork without changing the modal or fold overlay', () => {
   const policy = source('track-gallery-layout.ts');
-  const query = '(pointer: coarse) and (min-width: 320px) and (min-height: 350px)';
+  const query = '(pointer: coarse) and (min-width: 320px) and (min-height: 350px) and ((orientation: landscape) or (width > 760px))';
   assert.ok(policy.includes(query));
   assert.match(source('TrackChooser.vue'), /:media="TRACK_POSTER_SHELF"/);
   assert.match(source('race-lobby-ui.ts'), /matchMedia\(TRACK_POSTER_SHELF\)/);

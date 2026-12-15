@@ -427,7 +427,7 @@
 }
 
 .track-gallery-filters, #track-chooser .track-card-shell[hidden] { display: none; }
-@media (min-width: 1200px) and (min-height: 701px), (pointer: coarse) and (min-width: 320px) and (min-height: 350px) {
+@media (min-width: 1200px) and (min-height: 701px), (pointer: coarse) and (min-width: 320px) and (min-height: 350px) and ((orientation: landscape) or (width > 760px)) {
   body:not([data-fold-axis]) #track-chooser[open]:has(.track-gallery-filters) {
     grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
   }
@@ -480,7 +480,7 @@
 
 /* The diagonal belongs to the poster material, not to the native buttons' hit areas. */
 #track-choose-brief { display: none; }
-@media (min-width: 1200px) and (min-height: 701px), (pointer: coarse) and (min-width: 320px) and (min-height: 350px) {
+@media (min-width: 1200px) and (min-height: 701px), (pointer: coarse) and (min-width: 320px) and (min-height: 350px) and ((orientation: landscape) or (width > 760px)) {
   body:not([data-fold-axis]) #track-chooser[open] #track-choose-brief:not(:empty) {
     display: block; color: var(--motorsport-muted, #b2d6e6);
     font-size: 12px; line-height: 1.3;

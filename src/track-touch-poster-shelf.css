@@ -1,6 +1,6 @@
 /* Reuse the desktop shelf and its native buttons. Only spacing and type scale
-   for touch. Short screens and screens split by a hinge retain the compact Atlas. */
-@media (pointer: coarse) and (min-width: 320px) and (min-height: 350px) {
+   for touch. Phone portrait, short, and hinged screens retain the original Atlas. */
+@media (pointer: coarse) and (min-width: 320px) and (min-height: 350px) and ((orientation: landscape) or (width > 760px)) {
   body:not([data-fold-axis]) #track-chooser[open] {
     --track-shelf-limit: 560px;
 
@@ -74,12 +74,6 @@
     body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"] {
       /* The angled amber layer is the entire selection frame. */
       border-color: transparent; box-shadow: none;
-    }
-  }
-  @media (orientation: portrait) and (max-width: 760px) {
-    body:not([data-fold-axis]) #track-chooser[open] .track-select {
-      --track-poster-width: clamp(146px, 46vw, 236px);
-      height: min(100%, var(--track-shelf-limit), 132vw);
     }
   }
   @media (max-height: 500px) and (orientation: landscape) {
