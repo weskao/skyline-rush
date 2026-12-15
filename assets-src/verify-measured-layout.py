@@ -8,7 +8,7 @@ import bpy
 here = Path(__file__).resolve().parent
 track = sys.argv[sys.argv.index("--") + 1]
 length, parts, meshes, windows = {
-    "monsoon-ruins": (12562, 1117, 317, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
+    "monsoon-ruins": (12562, 1121, 321, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
     "volcanic-crown": (15963, 603, 435, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
     "stormline-megacity": (14458, 1818, 130, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
     "frostbite-canyon": (13799, 1918, 212, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
@@ -82,7 +82,7 @@ if track == "monsoon-ruins":
     assert {o["race_station_m"] for o in ruins if o.get("engraved")} == {368, 736, 1104, 1564, 2208}
     drains = [obj for obj in assets if obj.get("source_file") == "monsoon-runtime-rain-drains.blend"]
     ferns = [obj for obj in assets if obj.get("source_file") == "monsoon-runtime-ridge-ferns.blend"]
-    assert len(drains) == 24 and len({obj.data for obj in drains}) == 24
+    assert len(drains) == 28 and len({obj.data for obj in drains}) == 28
     assert all("AtlasColor" in obj.data.color_attributes for obj in drains)
     assert len(ferns) == 796 and len({obj.data for obj in ferns}) == 1
     assert len(ferns[0].data.polygons) == 10

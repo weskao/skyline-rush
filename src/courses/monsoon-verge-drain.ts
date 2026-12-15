@@ -2,7 +2,8 @@ import { Color, MathUtils } from 'three';
 import { monsoonTerrainHeight, sampleMonsoonRoute } from './monsoon-ruins.ts';
 
 export const MONSOON_DRAIN_WINDOWS = [
-  [485,1065,-1], [1325,1795,1], [2060,2520,-1],
+  // The two entry sub-sections between the wet-stone runs get their own short gutters.
+  [200,440,1], [485,1065,-1], [1325,1795,1], [1840,2020,1], [2060,2520,-1],
   [5760,6320,1], [7520,8120,-1], [8540,9000,1],
   // Opposite the exposed retaining walls, after the last alternate rejoins.
   [10836,11200,-1], [11400,11640,1], [12156,12444,1],

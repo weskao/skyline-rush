@@ -80,3 +80,23 @@ test('the final ridge gutter stays outside the lane, crosses chunk cuts, and sea
     assert.equal(bank.geometry,geo);
   }finally{a.dispose();b.dispose();}
 });
+
+test('the two entry sub-section gutters sit outside the road on the right bank and drop on Low',()=>{
+  for(const [from,to,s] of [[0,480,320],[1680,1920,1880],[1920,2160,1980]]){
+    const high=createMonsoonRuinsChunk({from,to,quality:'high'}), low=createMonsoonRuinsChunk({from,to,quality:'low'});
+    try{
+      const geo=banks(high)[1].geometry; // the second bank is the right (+1) side
+      assert.ok(geo.userData.drainFirstIndex>0,`a right-bank drain exists in ${from}-${to}`);
+      const {point,right,forward}=sampleMonsoonRoute('ground',s), origin=new Vector3(...point);
+      const lateral=new Vector3(...right), tangent=new Vector3(forward[0],0,forward[2]).normalize();
+      const p=new Vector3(), used=new Set(geo.index.array.slice(geo.userData.drainFirstIndex));
+      const across=[...used].flatMap(i=>{
+        p.fromBufferAttribute(geo.attributes.position,i).sub(origin);
+        return Math.abs(p.dot(tangent))<6 ? [p.dot(lateral)] : [];
+      });
+      assert.ok(across.length>0,'gutter rows run past the sample station');
+      assert.ok(across.every(x=>x>15),'the right-bank gutter stays beyond the 13.5 m road half-width and shoulder');
+      assert.ok(banks(low).every(o=>o.geometry.userData.drainFirstIndex===undefined),'low keeps the original bank');
+    }finally{high.dispose();low.dispose();}
+  }
+});
