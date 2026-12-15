@@ -1,3 +1,4 @@
+import { classicMinimapShortcuts, SHORTCUT_DASH } from './minimap-shortcuts.ts';
 import { tokyoMapFeatures, tokyoMapGeometry } from './tokyo-route-map.ts';
 import { tokyoDriverFrame } from './tokyo-shortcuts.ts';
 import { trackPoint, trackFrame } from './track-paths.ts';
@@ -17,9 +18,9 @@ interface Driver { tokyoShortcut?:string; id: string; distance: number; x?: numb
 type Gap = readonly [number, number];
 const NS = 'http://www.w3.org/2000/svg';
 const SECTOR = 100;
-const kinds = ['road','flight','upper','jump','caps'] as const;
+const kinds = ['road','flight','upper','shortcut','jump','caps'] as const;
 type Geometry = Record<typeof kinds[number],string> & { spans: RoadSpan[] };
-const empty = (): Geometry => ({ road:'',flight:'',upper:'',jump:'',caps:'',spans:[] });
+const empty = (): Geometry => ({ road:'',flight:'',upper:'',shortcut:'',jump:'',caps:'',spans:[] });
 const finiteCache = new Map<string,Geometry>();
 const coord = (p: Point) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`;
 const make = (tag:string, attrs:Record<string,string>) => {
@@ -66,20 +67,27 @@ function finiteGeometry(id:string):Geometry {
   if(cached) return cached;
   const out=empty(), graph=minimapGraph(id);
   if(graph) {
+    const required=new Set(graph.groundRoute);
     for(const edge of graph.edges) {
       const length=routeLength(graph,edge.id);
       const at=(d:number):Point=>{const p=sampleRoutePoint(graph,edge.id,d);return {x:p[0],y:p[2]};};
       const gaps=COURSE_RUNTIMES[id]?.spec.noRoad[edge.id]??[];
-      if(edge.mode==='flight') {
+      if(!required.has(edge.id)){
+        const alternative=sampleRoadSpan(at,0,length,edge.id);
+        out.shortcut+=spanPath(alternative);
+        // Preserve the solid pads and real red gap cue under the alternative line.
+        if(gaps.length)addRoad(out,at,length,gaps,edge.id);
+        else out.spans.push(alternative);
+      } else if(edge.mode==='flight') {
         out.flight+=span(at,0,length);
-        // Flight shortcuts can contain solid takeoff/landing road and physics-authored gaps.
-        if(gaps.length) addRoad(out,at,length,gaps,edge.id);
+        if(gaps.length)addRoad(out,at,length,gaps,edge.id);
       } else addRoad(out,at,length,gaps,edge.id);
     }
   } else {
     const track=raceTrack(id)!;
     const at=(d:number)=>classicPoint(id,d);
     addRoad(out,at,track.length,track.sections.filter(s=>s.type==='gap').map(s=>[s.from,s.to] as const));
+    if(id!=='tokyo')out.shortcut=classicMinimapShortcuts(id,true).map(route=>route.d).join('');
     if(id==='spiral') out.upper=span(at,(SKY_SPIRAL.start+SKY_SPIRAL.end)/2,SKY_SPIRAL.end);
   }
   finiteCache.set(id,out);
@@ -90,9 +98,12 @@ export function createNearbyRouteMap(id:string,streaming:boolean) {
   const element=make('g',{class:'route-nearby','aria-hidden':'true',display:'none'});
   const guide=make('path',{class:'route-navigation-guide',d:'M12 40H22 M90 40H100 M12 76H22 M90 76H100 M52 7L56 3L60 7',fill:'none'});
   const world=make('g',{class:'route-navigation-world'});
-  const paths=kinds.map(kind=>make('path',{class:`route-navigation-${kind}`,fill:'none','vector-effect':'non-scaling-stroke'}));
+  const paths=kinds.map(kind=>kind==='shortcut'&&(id==='tokyo'||streaming)?null:make('path',{
+    class:`route-navigation-${kind}`+(kind==='shortcut'?' route-shortcut':''),fill:'none','vector-effect':'non-scaling-stroke',
+    ...(kind==='shortcut'?{'stroke-dasharray':SHORTCUT_DASH}:{}),
+  }));
   const travelled=make('path',{class:'route-navigation-travelled',fill:'none','vector-effect':'non-scaling-stroke',d:''});
-  world.append(paths[0],travelled,...paths.slice(1));
+  world.append(paths[0]!,travelled,...paths.slice(1).filter(node=>node!==null));
   if(id==='tokyo'&&!streaming) world.append(tokyoMapFeatures(true,make));
   const trail=createTravelledPath();
   element.append(guide,world);
@@ -141,7 +152,7 @@ export function createNearbyRouteMap(id:string,streaming:boolean) {
           geometry=empty();
           addRoadSpan(geometry,d=>classicPoint(id,d,true),Math.max(0,nextSector*SECTOR-450),nextSector*SECTOR+950);
         } else geometry=finiteGeometry(id);
-        kinds.forEach((kind,i)=>write(paths[i],'d',geometry![kind]));
+        kinds.forEach((kind,i)=>{const path=paths[i];if(path)write(path,'d',geometry![kind]);});
       }
       const travel=course?.cars.get('YOU')?.travel;
       const at=graph ? travel ? {edgeId:travel.currentEdgeId,localS:travel.localS} : groundAt(graph,you.distance) : null;

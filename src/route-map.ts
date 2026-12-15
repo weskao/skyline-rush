@@ -1,3 +1,4 @@
+import { classicMinimapShortcuts, SHORTCUT_DASH } from './minimap-shortcuts.ts';
 import { classicRoadRoute } from './classic-road-routes.ts';
 import { hasRoadProfile, profileRoad } from './track-profile-road.ts';
 import { raceTrack } from './race-tracks.ts';
@@ -173,13 +174,18 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
   }
   const graph = minimapGraph(trackId);
   const graphMap = graph ? getCourseMinimapProjection(graph) : null;
-  if (graphMap) for (const line of graphMap.svgLines) {
-    roadLayer.append(svg('polyline', {
-      points: line.points,
-      class: line.ground ? 'route-overview-line' : 'route-overview-line route-flight-line',
-      'data-edge': line.edgeId, fill: 'none', 'aria-hidden': 'true',
-      ...(line.ground ? {} : { 'stroke-dasharray': '3 2' }),
-    }));
+  if (graph && graphMap) {
+    const required=new Set(graph.groundRoute);
+    for (const line of graphMap.svgLines) {
+      const shortcut=!required.has(line.edgeId);
+      roadLayer.append(svg('polyline', {
+        points: line.points,
+        class: (shortcut ? 'route-shortcut' : 'route-overview-line') + (line.ground ? '' : ' route-flight-line'),
+        'data-edge': line.edgeId, fill: 'none', 'aria-hidden': 'true',
+        ...(shortcut ? {'stroke-dasharray':SHORTCUT_DASH,'vector-effect':'non-scaling-stroke'}
+          : line.ground ? {} : {'stroke-dasharray':'3 2'}),
+      }));
+    }
   }
   if (!graphMap) roadLayer.append(svg('polyline', { points: streamRoad ? '' : routePolyline(trackId), class: 'route-overview-line', fill: 'none' }));
   // Road already driven, in the accent colour, rebuilt only when the player crosses one of TRAIL_STEPS samples.
@@ -198,6 +204,10 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
   if (gaps && !maskId) element.append(svg('path', { d: gaps.cut, class: 'route-gap-cut', 'aria-hidden': 'true',
     style: `${GAP_STYLE}stroke:var(--map-bg,#051025);stroke-width:5px;stroke-linecap:butt` }));
   if (tokyo) element.append(tokyoMapFeatures(false, svg));
+  else if(!graph&&!streamRoad)for(const route of classicMinimapShortcuts(trackId,false)){
+    element.append(svg('path',{d:route.d,class:'route-shortcut','data-shortcut':route.id,
+      'stroke-dasharray':SHORTCUT_DASH,'vector-effect':'non-scaling-stroke',fill:'none','aria-hidden':'true'}));
+  }
   if (gaps) element.append(
     svg('path', { d: gaps.cut, class: 'route-gap-dots', 'aria-hidden': 'true',
       style: `${GAP_STYLE}stroke:#ff7b54;stroke-width:1.4px;stroke-dasharray:1.4 1.6;stroke-linecap:butt` }),

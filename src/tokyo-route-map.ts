@@ -1,3 +1,4 @@
+import { SHORTCUT_DASH } from './minimap-shortcuts.ts';
 import { TOKYO_SHORTCUTS, tokyoShortcutFrame, tokyoDriverFrame } from './tokyo-shortcuts.ts';
 import { TOKYO_TOWER } from './tokyo-layout.ts';
 import { RACE_TRACKS } from './race-tracks.ts';
@@ -70,6 +71,8 @@ export function tokyoMapFeatures(nearby:boolean, svg:(tag:string,attrs:Record<st
   for (const {id,d,label} of branches) {
     const line = path('shortcut',d);
     line.setAttribute('data-branch',id);
+    line.setAttribute('class','route-tokyo-shortcut route-shortcut');
+    line.setAttribute('stroke-dasharray',SHORTCUT_DASH);
     group.append(line);
     if (!nearby) {
       const text = svg('text',{x:String(label.x+2.5),y:String(label.y-1.2),class:'route-tokyo-label'});
