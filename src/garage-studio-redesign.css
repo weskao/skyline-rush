@@ -181,13 +181,17 @@
   min-height: 78px;
   gap: 7px;
   padding: 5px 12px;
+}
+#garage-screen.studio-redesign .garage-collection .garage-car-options button,
+#garage-screen.studio-redesign [data-rim-panel="garage"] .rim-card {
   border: 0;
   border-bottom: 1px solid var(--studio-line);
   border-radius: 4px 17px 0 0;
   background: linear-gradient(96deg, #20364a85, #10203070);
   box-shadow: none;
 }
-#garage-screen.studio-redesign .garage-collection .garage-car-options button:is([aria-pressed="true"], [data-car-preview="true"]) {
+#garage-screen.studio-redesign .garage-collection .garage-car-options button:is([aria-pressed="true"], [data-car-preview="true"]),
+#garage-screen.studio-redesign [data-rim-panel="garage"] .rim-card[aria-pressed="true"] {
   background: linear-gradient(95deg, #335d746f, #12324477);
   box-shadow: inset 0 -1px #7ce8ffb4;
 }

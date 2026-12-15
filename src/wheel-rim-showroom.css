@@ -1,32 +1,13 @@
-.wheel-shop {
-  container-type: inline-size;
-  min-inline-size: 0;
-  margin-block: 8px;
+.wheel-shop { container-type: inline-size; min-inline-size: 0; color: var(--garage-ink); }
+.wheel-shop[data-rim-panel="store"] {
   border: 1px solid #466376;
   border-radius: 15px 5px;
   background: var(--garage-surface-panel);
-  color: var(--garage-ink);
   box-shadow: inset 0 1px #d7f1ff16;
 }
-
-.wheel-shop[data-rim-panel="store"] { margin-block: 0; }
-.rim-disclosure {
-  display: flex; align-items: center; gap: 8px;
-  min-block-size: 44px; padding: 8px 12px;
-  color: inherit; cursor: pointer; font-weight: 750;
-  background: linear-gradient(110deg, #244155, #152534 75%);
-  border-radius: 14px 4px;
-}
-.rim-disclosure-label { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; text-align: start; }
-.rim-disclosure::-webkit-details-marker { display: none; }
-.rim-disclosure::after {
-  content: ''; inline-size: 7px; block-size: 7px; flex: none; margin-inline-end: 3px;
-  border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor; rotate: 45deg;
-}
-.wheel-shop[open] .rim-disclosure { border-radius: 14px 4px 0 0; border-block-end: 1px solid #466376; }
-.wheel-shop[open] .rim-disclosure::after { rotate: 225deg; }
-
 .wheel-shop-content { display: grid; gap: 10px; padding: clamp(8px, 2.6cqw, 15px); min-inline-size: 0; }
+.wheel-shop[data-rim-panel="garage"] .wheel-shop-content { padding: 12px 3px 8px; gap: 7px; }
+.rim-studio-title { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 15px; overflow-wrap: anywhere; }
 .wheel-shop-content p { margin: 0; color: #c3d4e1; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 .rim-pit-rail {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px;
@@ -37,7 +18,7 @@
 .rim-pit-label { color: #a5dbeb; font-size: 11px; font-weight: 750; letter-spacing: .075em; text-transform: uppercase; }
 
 .rim-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-.wheel-shop :is(button, summary):focus-visible { outline: 2px solid #edfaff; outline-offset: 2px; }
+.wheel-shop button:focus-visible { outline: 2px solid #edfaff; outline-offset: -3px; }
 .wheel-shop button {
   min-block-size: 44px; font: inherit; color: inherit; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -54,7 +35,10 @@
   border: 0; border-radius: 7px; padding: 11px 7px 8px;
   background: transparent; text-align: center;
 }
-.rim-card::before, .rim-card::after { position: absolute; clip-path: var(--rim-cut); content: ''; pointer-events: none; }
+.wheel-shop[data-rim-panel="garage"] .rim-card { min-block-size: 78px; padding: 4px 6px; }
+.wheel-shop[data-rim-panel="garage"] .rim-card-art { inline-size: min(100%, clamp(42px, 13cqw, 60px)); }
+.wheel-shop[data-rim-panel="store"] .rim-card::before,
+.wheel-shop[data-rim-panel="store"] .rim-card::after { position: absolute; clip-path: var(--rim-cut); content: ''; pointer-events: none; }
 .rim-card::before { inset: 0; z-index: -2; background: var(--rim-frame); transition: background-color 160ms ease; }
 .rim-card::after {
   inset: 1px; z-index: -1;
@@ -64,6 +48,7 @@
   transition: opacity 130ms ease;
 }
 .rim-card[aria-pressed="true"] { --rim-frame: var(--garage-select-edge); --rim-face: color-mix(in srgb, var(--rim-accent) 24%, #122b41); filter: drop-shadow(0 0 5px #6de6f44a); }
+.wheel-shop[data-rim-panel="garage"] .rim-card[aria-pressed="true"] { filter: none; }
 .rim-card:focus-visible { --rim-frame: #edfaff; }
 .rim-card:active:not(:disabled) { --rim-frame: #c2edf8; }
 .rim-card:active:not(:disabled)::after { opacity: .7; }
@@ -134,16 +119,17 @@
 }
 @media (hover: hover) {
   .rim-card:not(:disabled):not([aria-pressed="true"]):hover { --rim-frame: #9cc9db; --rim-face: #223f54; }
-  .rim-disclosure:hover, .rim-actions button:not(:disabled):hover { filter: brightness(1.12); }
+  .rim-actions button:not(:disabled):hover { filter: brightness(1.12); }
 }
 @media (prefers-reduced-motion: reduce) {
   .rim-card::before, .rim-card::after { transition: none; }
 }
 @media (forced-colors: active) {
   .rim-card { border: 1px solid ButtonText; }
-  .rim-card::before, .rim-card::after { display: none; }
+  .wheel-shop[data-rim-panel="store"] .rim-card::before,
+  .wheel-shop[data-rim-panel="store"] .rim-card::after { display: none; }
   .rim-card[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; filter: none; }
-  .wheel-shop .rim-card:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
+  .wheel-shop .rim-card:focus-visible { outline: 2px solid CanvasText; outline-offset: -3px; }
   .rim-card-state { color: ButtonText; }
   .rim-factory-icon { background: none; border: 2px solid CanvasText; border-radius: 50%; clip-path: none; }
 }

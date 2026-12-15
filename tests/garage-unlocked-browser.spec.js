@@ -75,7 +75,6 @@ test('unlocked Garage and Store apply every rim directly and keep picks for the 
   const world = page.locator('#world');
   const garage = page.locator('[data-rim-panel="garage"]');
   await page.locator('#garage-studio-open').click();
-  await garage.locator('summary').click();
   const apply = async (panel, id) => {
     const card = panel.locator(`[data-rim-style="${id}"]`);
     await card.click();
@@ -86,6 +85,13 @@ test('unlocked Garage and Store apply every rim directly and keep picks for the 
     await expect(world).toHaveAttribute('data-wheel-rim-studio', id);
   };
   await apply(garage, WHEEL_RIMS[0].id);
+  const gt = page.locator('#garage-screen [data-car="crimson-gt"]');
+  await gt.click();
+  await expect(gt).toHaveAttribute('aria-pressed', 'true');
+  await expect(garage.locator('[data-rim-current-state]')).toHaveText('Preview only');
+  await expect(world).toHaveAttribute('data-wheel-rim-studio', WHEEL_RIMS[0].id);
+  await page.locator('#garage-screen [data-car="roadster"]').click();
+  await expect(garage.locator('[data-rim-current-state]')).toHaveText('Applied');
 
   await openGarageSection(page, 'store');
   const store = page.locator('[data-wave3-demo-store]');

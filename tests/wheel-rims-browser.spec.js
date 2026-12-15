@@ -54,11 +54,23 @@ test('Garage preview, Demo Store purchase, inspection, reload and actual race us
   await page.locator('#garage-button').click();
   await page.locator('#garage-studio-open').click();
   const garage = page.locator('[data-rim-panel="garage"]');
-  await garage.locator('summary').press('Enter');
-  await expect(garage).toHaveAttribute('open', '');
-  await garage.locator('[data-rim-style="rim-arc-3"]').click();
+  const rims = garage.locator('[data-rim-style]');
+  await expect(rims).toHaveCount(WHEEL_RIMS.length + 1);
+  const factory = garage.locator('[data-rim-style="factory"]');
+  const crescent = garage.locator('[data-rim-style="rim-arc-3"]');
+  await expect(factory).toHaveAttribute('aria-pressed', 'true');
+  await crescent.press('Enter');
+  await expect(crescent).toHaveAttribute('aria-pressed', 'true');
+  await expect(factory.locator('.rim-card-state')).toHaveText('Applied');
   await expect(world(page)).toHaveAttribute('data-wheel-rim-studio', 'rim-arc-3');
   expect(await wheelsOn(page, 'studio')).toHaveLength(4);
+  const gt = page.locator('#garage-screen [data-car="crimson-gt"]');
+  await gt.click();
+  await expect(gt).toHaveAttribute('aria-pressed', 'true');
+  await expect(crescent).toHaveAttribute('aria-pressed', 'true');
+  await expect(world(page)).toHaveAttribute('data-wheel-rim-studio', 'rim-arc-3');
+  await page.locator('#garage-screen [data-car="roadster"]').click();
+  await expect(crescent).toHaveAttribute('aria-pressed', 'true');
   expect((await readSave(page)).equippedWheelRims).toBeUndefined();
 
   await openGarageSection(page, 'store');
@@ -100,7 +112,6 @@ for (const [car, quality] of [['crimson-gt', 'high'], ['riftfin-t2', 'low']]) {
     await page.locator('#garage-button').click();
     await page.locator('#garage-studio-open').click();
     const panel = page.locator('[data-rim-panel="garage"]');
-    await panel.locator('summary').click();
     const capture = process.env.WHEEL_RIM_VISUAL === '1' && car === 'crimson-gt';
     const preview = page.locator('#garage-preview');
     if (capture) {
@@ -165,7 +176,6 @@ test('an interrupted first rim download recovers the selected GT preview without
   await page.locator('#garage-button').click();
   await page.locator('#garage-studio-open').click();
   const panel = page.locator('[data-rim-panel="garage"]');
-  await panel.locator('summary').click();
   await panel.locator('[data-rim-style="rim-arc-3"]').click();
   await expect(world(page)).toHaveAttribute('data-wheel-rim-studio', 'rim-arc-3');
   expect(requests).toBe(2);
@@ -217,7 +227,6 @@ test.describe('compact touch Garage', () => {
     await setup(page, gameplayURL, 'low', ['rim-slot-8'], 'roadster', { roadster: 'rim-slot-8' });
     await openGarage(page, 'tap');
     const panel = page.locator('[data-rim-panel="garage"]');
-    await panel.locator('summary').tap();
     const rim = panel.locator('[data-rim-style="rim-slot-8"]');
     await rim.tap();
     await expect(rim).toHaveAttribute('aria-pressed', 'true');
@@ -238,10 +247,12 @@ test.describe('compact touch Garage', () => {
 
 for (const [width, height, locale, fold] of [
   [320, 740, 'zh-TW', false],
+  [320, 740, 'en', false],
   [667, 375, 'en', false],
+  [810, 1080, 'en', false],
   [884, 720, 'zh-TW', true],
 ]) {
-  test.describe(`Garage wheel-rim fit ${width}×${height}`, () => {
+  test.describe(`Garage wheel-rim fit ${width}×${height} ${locale}`, () => {
     test.use({ viewport: { width, height }, hasTouch: true, reducedMotion: 'reduce' });
     test('centered artwork and readable states do not move on tap', async ({ page, gameplayURL }) => {
       test.setTimeout(ciTimeout(90_000));
@@ -256,7 +267,6 @@ for (const [width, height, locale, fold] of [
       await openGarage(page, 'tap');
       if (fold) await expect(page.locator('body')).toHaveAttribute('data-fold-axis', 'vertical');
       const panel = page.locator('[data-rim-panel="garage"]');
-      await panel.locator('summary').tap();
       const cards = panel.locator('[data-rim-style]');
       const bounds = () => cards.evaluateAll(nodes => nodes.map(el => [el.offsetWidth, el.offsetHeight]));
       const before = await bounds();
@@ -267,15 +277,28 @@ for (const [width, height, locale, fold] of [
       expect(await bounds()).toEqual(before);
       for (const card of await cards.all()) {
         await card.scrollIntoViewIfNeeded();
-        expect(await card.evaluate(el => {
+        const layout = await card.evaluate(el => {
           const r = el.getBoundingClientRect();
           const panel = el.closest('[data-rim-panel]').getBoundingClientRect();
           const art = el.querySelector('.rim-card-art').getBoundingClientRect();
           const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-          return r.height >= 44 && r.width >= 44 && r.left >= panel.left &&
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          const outOfBounds = [];
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (!node.textContent.trim() || node.parentElement.closest('.currency-name')) continue;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            for (const line of range.getClientRects()) {
+              if (line.left < r.left + 4 || line.right > r.right - 4 || line.top < r.top + 3 || line.bottom > r.bottom - 3)
+                outOfBounds.push({ text: node.textContent, bottomInset: r.bottom - line.bottom });
+            }
+          }
+          const reachable = r.height >= 44 && r.width >= 44 && r.left >= panel.left &&
             r.right <= panel.right && el.scrollWidth <= el.clientWidth + 1 &&
             Math.abs(art.x + art.width / 2 - (r.x + r.width / 2)) < 1 && el.contains(hit);
-        })).toBe(true);
+          return { reachable, outOfBounds };
+        });
+        expect(layout).toEqual({ reachable: true, outOfBounds: [] });
       }
       await panel.locator('[data-rim-apply]').tap();
       await expect(panel.locator('[data-rim-current-state]')).toHaveText(locale === 'zh-TW' ? '已套用' : 'Applied');

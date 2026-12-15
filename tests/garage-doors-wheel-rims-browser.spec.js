@@ -68,7 +68,6 @@ test('all Garage cars can change rims with both doors open, then close and resto
     await door.click();
     await expect(door).toHaveAttribute('aria-checked','true');
     await expect.poll(() => mountState(page,car)).toMatchObject({open:[true,true]});
-    if (await panel.getAttribute('open') === null) await panel.locator('summary').click();
     await style(car.rim).click();
     await expect(page.locator('#world')).toHaveAttribute('data-wheel-rim-studio',car.rim);
     const installed = await mountState(page,car);

@@ -1,3 +1,9 @@
+# 輪框工作室選擇介面
+
+- [x] RED 確認未展開時有 0 個輪框選項，也確認換車會清掉已選輪框。GREEN 進入車款頁即顯示 6 個選項，切換車款保留選擇，各車仍可獨立套用與儲存。
+- [x] Chrome 輪框、車門、商城、解鎖模式與實際比賽流程 37 項通過。另有 5 項觸控排版檢查通過，涵蓋中英文 320 px 直向、橫向、平板和折疊視窗。模組大小檢查通過。
+- [ ] 確認完整 `make verify` 和提交對應的 GitHub `quality-gate`。
+
 # Garage car picker hover (2026-12-15)
 
 - [x] RED: on the previous Chrome build, hovering the Cyan Widebody GT card left the artwork transform at `none`. GREEN: the card face lights up and the artwork eases up and back in 120 ms. The card bounds and equipped and preview states stay stable. Chrome screenshots at 1440×900 are under `artifacts/garage-car-hover-20261215/browser/`.

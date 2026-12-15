@@ -24,7 +24,7 @@
     }
 
     /* Selection and equip: the newly matching state replays its flare once. */
-    & :is(button, [role="tab"], [role="option"])[aria-pressed="true"]:not(.garage-hud-tab, .garage-skin-preview-hitarea, .demo-item-preview, [data-car], [data-garage-section]),
+    & :is(button, [role="tab"], [role="option"])[aria-pressed="true"]:not(.garage-hud-tab, .garage-skin-preview-hitarea, .demo-item-preview, [data-car], [data-garage-section], [data-rim-panel="garage"] .rim-card),
     & .garage-skin-card[data-preview-active="true"] { animation: garage-select-pop var(--dur-slow) var(--ease-out); }
     & [data-paint][data-state="equipped"] .garage-paint-badge,
     & .garage-skin-card[data-state="equipped"] .garage-skin-equipped,
