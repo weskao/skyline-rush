@@ -1,3 +1,9 @@
+# Garage feature branch rebase (2026-12-16)
+
+- [x] The Store artwork check failed on the upstream 568×320 layout. All seven artwork cases passed after restoring the 96 CSS px art well and retaining the shorter tabletop layout.
+- [x] The Effects resolution keeps the single scrolling category row and the disclosure's Escape, focus return, and outside-press behavior. Focused source and module-size checks passed.
+- [ ] Confirm the browser checks, full local verification, and CI for the final rebased revision.
+
 # Garage car picker hover (2026-12-15)
 
 - [x] RED: on the previous Chrome build, hovering the Cyan Widebody GT card left the artwork transform at `none`. GREEN: the card face lights up and the artwork eases up and back in 120 ms. The card bounds and equipped and preview states stay stable. Chrome screenshots at 1440×900 are under `artifacts/garage-car-hover-20261215/browser/`.

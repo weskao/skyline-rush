@@ -75,6 +75,12 @@ changes. Effect tabs and effect cards only highlight: they never move the Garage
 camera (owner, 2026-12-15: keep the view consistent in both). Only explicit Inspect entry and
 Inspect exit play a move. Guards: `tests/cinematic-navigation-browser.spec.js` (*effect tabs and
 effect cards*), `tests/cinematic-navigation-moves.test.js`, `tests/garage-effect-focus.test.js`.
+Two control-local motions are allowed (owner, 2026-12-15), both instant under reduced motion,
+Comfort and VFX Off: an Effects category tab opens its label sideways when selected and folds it
+when deselected (`GarageHudTab` `expandOnSelect`, default false, opt in per host), and the Effects
+Info terms box scales out of its key and shrinks back on an outside press (`GarageVfxTrialDisclosure`).
+Guards: `tests/garage-hud-tab-expand.test.js`,
+`tests/garage-vfx-motion-browser.spec.js`.
 Keep existing responsive layout and shared model loading, paint and ownership contracts.
 
 ## Door presentation

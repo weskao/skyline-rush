@@ -145,10 +145,11 @@ test('a narrow Effects bar keeps the current category named and the others as ic
   assert.ok(narrow.length > 0, 'a container query for narrow panels');
   assert.match(narrow, /\.garage-vfx-index button \{ flex: 1 0 44px; min-inline-size: 44px;/);
   assert.doesNotMatch(narrow, /flex-wrap: wrap/, 'category targets never make an extra row');
-  assert.match(narrow, /\.garage-vfx-index \.garage-vfx-chip-label \{ display: none; \}/,
+  assert.match(narrow, /\.garage-vfx-index \{[^}]*--tab-label-idle: 0fr; --tab-label-selected: 0fr;/,
     'unselected narrow catalogs show every icon without waiting for an active category');
-  assert.match(narrow, /aria-current="true"[^}]+display: inline;/,
+  assert.match(narrow, /@container garage-vfx \(360px <= width < 520px\) \{\s*\.garage-vfx-index \{ --tab-label-selected: 1fr; \}/,
     'keep the current category named when the panel has room');
   assert.match(rule(catalogStyle, '.garage-vfx-toolbar'), /grid-template-columns: minmax\(0, 1fr\) auto;/,
     'Info stays in a fixed column while only the category rail can scroll');
+  assert.doesNotMatch(catalog, /garage-vfx-chip-label \{ display: none/);
 });

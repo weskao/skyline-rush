@@ -101,11 +101,11 @@ const statusText = (id: SkinId, locale: string) => {
     <div class="garage-vfx-toolbar">
       <nav class="garage-vfx-index" aria-labelledby="garage-vfx-index-label">
         <span id="garage-vfx-index-label" class="garage-visually-hidden">{{ locale === 'zh-TW' ? '跳至特效分類' : 'Jump to effect category' }}</span>
-        <GarageHudTab v-for="category in displayCategories" :key="category"
+        <GarageHudTab v-for="category in displayCategories" :key="category" expand-on-select
           :aria-controls="'garage-vfx-heading-' + category" :aria-current="garageEffectFocus === category ? 'true' : undefined"
           :aria-label="categoryNames[category][locale === 'zh-TW' ? 'zh-TW' : 'en']" @click="jumpToCategory(category, $event)">
           <GarageSemanticIcon :icon="GARAGE_ICONS[`shop:${category}`]" />
-          <span class="garage-vfx-chip-label">{{ categoryNames[category][locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</span>
+          <template #label><span class="garage-vfx-chip-label">{{ categoryNames[category][locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</span></template>
         </GarageHudTab>
       </nav>
       <GarageVfxTrialDisclosure :locale="locale" :active="active" />
@@ -197,25 +197,25 @@ const statusText = (id: SkinId, locale: string) => {
   display: flex; gap: 5px; min-width: 0;
   overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none;
   color: #d4e5f2; font-size: 12px; font-weight: 750;
+  --tab-label-idle: 1fr;
 }
 .garage-vfx-index::-webkit-scrollbar { display: none; }
 .garage-vfx-index button {
   flex: 1 0 auto; white-space: nowrap; overflow-wrap: normal;
-  display: flex; align-items: center; justify-content: center; gap: 6px;
+  display: flex; align-items: center; justify-content: center; gap: 0;
 }
 /* Fit the category controls on first entry as well as after selection.
    Narrow lanes keep accessible category names and 44px targets. */
 @container garage-vfx (width < 520px) {
   .garage-vfx-toolbar { column-gap: 4px; }
-  .garage-vfx-index { gap: 3px; }
+  .garage-vfx-index { gap: 3px; --tab-label-idle: 0fr; --tab-label-selected: 0fr; }
   /* Reserve a fixed 44px info column. If the pane is narrower than six targets,
      only the categories scroll; keyboard focus still reveals each button. */
   .garage-vfx-index button { flex: 1 0 44px; min-inline-size: 44px; padding-inline: 3px; }
-  .garage-vfx-index .garage-vfx-chip-label { display: none; }
 }
 @container garage-vfx (360px <= width < 520px) {
-  .garage-vfx-index button[aria-current="true"] { flex-basis: auto; }
-  .garage-vfx-index [aria-current="true"] .garage-vfx-chip-label { display: inline; }
+  .garage-vfx-index { --tab-label-selected: 1fr; }
+  .garage-vfx-index button { flex-basis: auto; }
 }
 
 .garage-vfx-category > h4:focus-visible {

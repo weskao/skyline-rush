@@ -82,7 +82,18 @@ watch(termsOpen, (open, _, onCleanup) => {
   .garage-vfx-terms[data-open="true"] {
     transition: grid-template-rows 180ms ease-out, opacity 150ms ease-out, visibility 0ms;
   }
-  :global(body:is(.vfx-comfort, [data-vfx-enabled="false"]) .garage-vfx-terms) { transition: none; }
+  .garage-vfx-terms-content {
+    transform-origin: top right;
+    transform: scale(.4);
+    transition: transform 150ms ease-in;
+  }
+  .garage-vfx-terms[data-open="true"] .garage-vfx-terms-content {
+    transform: scale(1);
+    transition: transform 180ms ease-out;
+  }
+  :global(body:is(.vfx-comfort, [data-vfx-enabled="false"]) :is(.garage-vfx-terms, .garage-vfx-terms-content)) {
+    transition: none;
+  }
 }
 .garage-vfx-terms p { margin: 0; }
 .garage-vfx-terms p + p { margin-top: 4px; }

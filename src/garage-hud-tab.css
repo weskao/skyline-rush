@@ -50,6 +50,14 @@ button.garage-hud-tab {
   cursor: pointer;
 }
 button.garage-hud-tab:disabled { opacity: .55; cursor: not-allowed; }
+/* The #label track: 1fr shows the name, 0fr folds it into the icon. With expandOnSelect it is
+   shut until the tab is selected; the text clips only while its track is moving. */
+.garage-hud-tab-label { display: inline-grid; grid-template-columns: 1fr; }
+.garage-hud-tab-label-text { min-inline-size: 0; overflow: hidden; padding-inline-start: var(--tab-label-gap, 6px); }
+button.garage-hud-tab[data-expand-on-select] > .garage-hud-tab-label { grid-template-columns: var(--tab-label-idle, 0fr); }
+button.garage-hud-tab[data-expand-on-select]:is([aria-pressed="true"], [aria-current="true"]) > .garage-hud-tab-label {
+  grid-template-columns: var(--tab-label-selected, 1fr);
+}
 button.garage-hud-tab:focus-visible { outline: 2px solid var(--tab-focus); outline-offset: -4px; }
 
 @media (forced-colors: none) {
@@ -116,6 +124,9 @@ button.garage-hud-tab:focus-visible { outline: 2px solid var(--tab-focus); outli
     }
     & .garage-hud-tab-light::before { transition: opacity var(--tab-duration) var(--tab-ease), transform var(--tab-duration) var(--tab-ease); }
     & .garage-hud-tab-light::after { transition: opacity var(--tab-duration) var(--tab-ease); }
+    & button.garage-hud-tab[data-expand-on-select] > .garage-hud-tab-label {
+      transition: grid-template-columns var(--tab-duration) var(--tab-ease);
+    }
     @media (hover: hover) and (pointer: fine) {
       & .garage-hud-tab:hover:not(:disabled) > .garage-hud-tab-light::before { transform: translateX(18%); }
     }
