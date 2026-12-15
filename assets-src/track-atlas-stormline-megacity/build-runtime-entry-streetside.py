@@ -1,4 +1,4 @@
-"""Extract the exact live Stormline entry signal and drain instance batch to editable Blender objects."""
+"""Extract the exact live Stormline entry signal pods and block outlets to editable Blender objects."""
 import json
 from pathlib import Path
 from subprocess import run
@@ -14,18 +14,22 @@ const race = createStormlineRaceScene(new Scene()), poses = [], matrix = new Mat
 let prototype;
 try {
   race.group.traverse(obj => {
-    const { entryStreetsideStations: stations, entryStreetsideFirstInstance: start } = obj.userData;
-    if (!stations?.length) return;
-    const g = obj.geometry, count = (obj.count - start) / stations.length;
-    if (!Number.isInteger(count)) throw Error('Incomplete Stormline streetside instance batch');
+    const { entryStreetsideStations: pods = [], entryStreetsideFirstInstance: podStart,
+      entryDrainStations: drains = [], entryDrainFirstInstance: drainStart } = obj.userData;
+    if (!pods.length && !drains.length) return;
+    const g = obj.geometry, end = drains.length ? drainStart : obj.count;
+    if (pods.length && end - podStart !== pods.length * 9) throw Error('Incomplete Stormline streetside instance batch');
+    if (drains.length && obj.count - drainStart !== drains.length * 5) throw Error('Incomplete Stormline outlet batch');
     prototype ??= { pos: [...g.attributes.position.array], index: [...g.index.array] };
-    for (let i = start; i < obj.count; i++) {
+    const push = (i, station, part, outlet) => {
       obj.getMatrixAt(i, matrix);
       obj.getColorAt(i, tint);
-      poses.push({ edge: obj.name.slice('stormline:buildings:'.length),
-        station: stations[Math.floor((i - start) / count)], part: (i - start) % count,
+      poses.push({ edge: obj.name.slice('stormline:buildings:'.length), station, part, outlet,
         matrix: matrix.toArray(), rgb: tint.multiply(obj.material.color).toArray() });
-    }
+    };
+    for (let i = 0; i < pods.length * 9; i++) push(podStart + i, pods[Math.floor(i / 9)], i % 9, false);
+    // Collector-only outlets reuse the pod's last five pieces (foundation, frame and three slots).
+    for (let i = 0; i < drains.length * 5; i++) push(drainStart + i, drains[Math.floor(i / 5)], 4 + i % 5, true);
   });
   console.log(JSON.stringify({ prototype, poses }));
 } finally { race.dispose(); }
@@ -47,7 +51,7 @@ def matrix_for(values):
 
 def build():
     data = extract()
-    assert len(data["poses"]) == 54, "Missing runtime streetside batch"
+    assert len(data["poses"]) == 79, "Missing runtime streetside batch"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.name = "Stormline · editable streetside signals and collectors"
@@ -73,11 +77,13 @@ def build():
         key = edge, station
         label = f"{edge} · {station:04d} m"
         if key not in sites:
-            sites[key] = bpy.data.collections.new(f"Entry · {label}")
+            kind = "Outlet" if row["outlet"] else "Entry"
+            sites[key] = bpy.data.collections.new(f"{kind} · {label}")
             scene.collection.children.link(sites[key])
         obj = bpy.data.objects.new(f"{PARTS[part]} · {label}", mesh)
         sites[key].objects.link(obj)
         obj["race_edge_id"], obj["edge_station_m"], obj["entry_streetside_piece"] = edge, station, part
+        obj["entry_block_outlet"] = row["outlet"]
         obj.matrix_world = matrix_for(row["matrix"])
         obj.color = (*row["rgb"], 1)
     for screen in bpy.data.screens:

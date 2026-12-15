@@ -19,7 +19,7 @@ assert Counter(o["source_file"] for o in parts)=={
     "stormline-runtime-shortcuts.blend":27,
     "stormline-runtime-canopies.blend":88,
     "stormline-runtime-pavement.blend":236,
-    "stormline-runtime-entry-streetside.blend":54,
+    "stormline-runtime-entry-streetside.blend":79,
     "stormline-runtime-deck-parapets.blend":11,
 }
 clearance_corner, = (o for o in towers if o.name=="Skyline · s-boulevard · 028")
