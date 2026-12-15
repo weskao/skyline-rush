@@ -17,7 +17,12 @@ test('Sheltered Bay clears decorative clutter and uses scrub in the measured inl
   // The known, non-solid buoy on the seaward bluff was removed separately.
   const bluffBuoy=item=>item.side===1&&item.kind==='buoy'&&item.slot===3&&item.offset===24
     &&item.distance>=8978.6&&item.distance<8978.7&&!isSolidProp(item);
-  const expected=items=>items.filter(bay).filter(item=>!omit(item)&&!runout(item)&&!bluffBuoy(item))
+  // The native 8.900/8.940 km tests isolated these inland decorative walls individually.
+  const duneWalls=new Map([[8958,2],[8984,3]]);
+  const omitDuneWall=item=>item.side===-1&&item.kind==='sea-wall'&&!isSolidProp(item)
+    &&duneWalls.get(Math.round(item.distance))===item.slot;
+  const expected=items=>items.filter(bay)
+    .filter(item=>!omit(item)&&!runout(item)&&!bluffBuoy(item)&&!omitDuneWall(item))
     .map(item=>replacement(item)?{...item,kind:'coastal-scrub'}:item);
   const changed=[];
   for(let chunk=54;chunk<=88;chunk++){
