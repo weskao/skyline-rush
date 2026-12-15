@@ -121,16 +121,15 @@ export function prepareHarborRockyWaterfront(land:CircleGeometry){
   const radii=prepareCoast(land), rocks=makeRocks(radii);
   const positions=rocks.geometry.getAttribute('position');
   const color=rocks.geometry.getAttribute('color') as BufferAttribute;
-  const firstArc=positions.count/ARCS.length;
   let stock: Float32Array | undefined, shaded: Float32Array | undefined;
   let detailed=false;
   function setRockFootTone(next: boolean) {
     if(next===detailed)return;
     if(!stock || !shaded){
-      stock=(color.array as Float32Array).slice(0,firstArc*3);
+      stock=(color.array as Float32Array).slice();
       shaded=stock.slice();
       const slate=new Color('#27393f');
-      for(let i=0;i<firstArc;i++){
+      for(let i=0;i<positions.count;i++){
         const height=positions.getY(i);
         const blend=.65*(1-MathUtils.smoothstep(height,-.12,.42));
         if(!blend)continue;
@@ -140,10 +139,10 @@ export function prepareHarborRockyWaterfront(land:CircleGeometry){
         shaded[k+2]=MathUtils.lerp(stock[k+2]!,slate.b,blend);
       }
     }
-    // Reuse the same GPU attribute; the second shore and dry upper faces stay as authored.
+    // Reuse the same GPU attribute; the dry upper faces stay as authored.
     (color.array as Float32Array).set(next?shaded:stock);
     color.clearUpdateRanges();
-    color.addUpdateRange(0,firstArc*3);
+    color.addUpdateRange(0,positions.count*3);
     color.needsUpdate=true;
     detailed=next;
   }

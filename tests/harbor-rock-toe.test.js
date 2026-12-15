@@ -4,7 +4,7 @@ import {Scene} from 'three';
 import {createCircuitScene} from '../src/circuit-scene.ts';
 import {CIRCUIT_LENGTH} from '../src/circuit-track.ts';
 
-test('Harbor wet rock foot enhances only the first shore in higher tiers and reuses the same color buffer', () => {
+test('Harbor wet rock feet on both shores in higher tiers and reuses the same color buffer', () => {
   const scene=new Scene(), circuit=createCircuitScene(scene);
   try {
     circuit.update(963,'low');
@@ -18,16 +18,18 @@ test('Harbor wet rock foot enhances only the first shore in higher tiers and reu
     assert.strictEqual(g.attributes.color,c);
     assert.equal(c.version,lowVersion+1,'one existing color buffer refresh on a tier transition');
     assert.deepEqual(p.array,xyz);
-    let changed=0, cool=0;
+    const changed=[0,0],cool=[0,0];
     for(let i=0;i<p.count;i++){
       const k=i*3;
       const [r,green,b]=[c.array[k]-stock[k],c.array[k+1]-stock[k+1],c.array[k+2]-stock[k+2]];
       if(!(r||green||b))continue;
-      changed++;
-      assert.ok(i<firstArc && p.getY(i)<.42,'unrelated rock or upper dry face changed');
-      if(r<green&&r<b)cool++;
+      const arc=i<firstArc?0:1;
+      changed[arc]++;
+      assert.ok(p.getY(i)<.42,'dry upper rock must not change');
+      if(r<green&&r<b)cool[arc]++;
     }
-    assert.ok(changed>=100&&cool>=100,'the existing wet foot should retain a cool shaded edge');
+    assert.deepEqual(changed,[960,960],'only the two derived lower rock bands are tinted');
+    assert.ok(cool.every(n=>n>=100),'both natural wet feet retain cool shaded edges');
     const detailed=c.array.slice(), version=c.version;
     circuit.update(1003,'medium',2,true);
     circuit.update(CIRCUIT_LENGTH+963,'high',29,false);
