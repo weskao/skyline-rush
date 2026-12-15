@@ -11,8 +11,8 @@ import { raceTrack } from './race-tracks.ts';
 import { t, trackName, getLocale } from './i18n.ts';
 import { RACE_TRACKS } from './game.js';
 import { RULE_PRESETS } from './race-config.ts';
-import { DEFAULT_RULES, lobbyDriverLabel, lobbyStartState, modeEligibility, ruleConflicts } from './mode-setup.ts';
-import { showRaceRulesSummary } from './mode-rules-summary-ui.ts';
+import { DEFAULT_RULES, lobbyDriverLabel, lobbyStartState } from './mode-setup.ts';
+import { renderRaceRulesSetup } from './mode-rules-summary-ui.ts';
 import { itemRuleValue } from './item-ui.ts';
 import { createCup, nextCupGrid, type CupState } from './championship-cup.ts';
 import { loadRecentCustom } from './recent-custom.ts';
@@ -67,6 +67,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
   const loadMetrics = setupTrackLoadTelemetry(() => getRace().trackId);
   // Preview-only selection is deliberately separate from the playable Race state.
   let upcomingSelection: PreviewTrackId | null = null;
+  let beforeCircuit: { trackId: string; preview: PreviewTrackId | null } | undefined;
   const raceRules: Record<RuleKey, unknown> = { ...DEFAULT_RULES };
   const cupCount = (): number => Number($<HTMLSelectElement>('#cup-length').value);
   const eventLab = setupEventLabUI({ ...options, select: next => {
@@ -152,18 +153,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     const description = t('mode.description.' + selectedMode);
     $('#mode-description').textContent = description;
     $('#mode-gallery-description').textContent = description;
-    renderSetupRow();
-  }
-  // 10A rules row: what this race will use, what it saves, and why a setting cannot apply here.
-  function renderSetupRow(): void {
-    const race = getRace(), daily = !!options.getDaily();
-    showRaceRulesSummary($('#mode-rules-summary'), race.config, t);
-    $('#mode-eligibility').textContent = t('mode.eligibility.' + modeEligibility(selectedMode, { daily }));
-    const conflicts = ruleConflicts(selectedMode, raceRules, { unlocked: unlockedTracks.size, cupCount: cupCount() });
-    $('#mode-conflicts').textContent = conflicts.map(c => t(c.reason, c.params)).join(' · ');
-    const difficulty = $<HTMLSelectElement>('[data-race-rule="difficulty"]');
-    difficulty.disabled = conflicts.some(c => c.rule === 'difficulty');
-    refreshCustomSelects();
+    renderRaceRulesSetup({ mode: selectedMode, config: getRace().config, rules: raceRules, daily: Boolean(options.getDaily()), unlocked: unlockedTracks.size, cupCount: cupCount() });
   }
   function renderTrackButtons(race: Race): void {
     // Solo sessions show elapsed time rather than a false "01 / 04" ranking.
@@ -267,7 +257,11 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
   function changeRaceSelection(): void {
     if (getRace().phase !== 'ready') return;
     options.clearDaily();
-    setRace(selectedRace(getRace().trackId));
+    if (selectedMode !== 'circuit' && getRace().trackId === CIRCUIT_ID && beforeCircuit) {
+      upcomingSelection = beforeCircuit.preview;
+      setRace(selectedRace(beforeCircuit.trackId));
+      beforeCircuit = undefined;
+    } else setRace(selectedRace(getRace().trackId));
     showTracks();
     options.refreshPhase();
     options.cueUi();
@@ -303,7 +297,10 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     if (button.dataset.raceMode === 'eventlab') { eventLab.open(); return; }
     if (button.dataset.raceMode === selectedMode && race.mode === selectedMode && !options.getDaily()) return;
     selectedMode = button.dataset.raceMode!;
-    if (selectedMode === 'circuit') upcomingSelection = null; // The circuit mode has its own fixed course.
+    if (selectedMode === 'circuit' && race.trackId !== CIRCUIT_ID) {
+      beforeCircuit = { trackId: race.trackId, preview: upcomingSelection };
+      upcomingSelection = null; // Show Harbor Circuit while its fixed mode is active.
+    }
     changeRaceSelection();
   });
   for (const button of document.querySelectorAll<HTMLElement>('[data-race-preset]')) button.addEventListener('click', () => {
@@ -341,6 +338,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     const choice = restoreHomeTrack(id, getRace().trackId, canSelect, isUpcomingTrack);
     loadMetrics.select(choice.upcoming ?? choice.trackId);
     upcomingSelection = choice.upcoming as PreviewTrackId | null;
+    if (selectedMode === 'circuit') beforeCircuit = { trackId: choice.trackId, preview: upcomingSelection };
     setRace(selectedRace(choice.trackId));
     return choice.upcoming ?? choice.trackId;
   }

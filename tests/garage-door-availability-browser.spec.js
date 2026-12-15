@@ -2,7 +2,6 @@ import { expect } from '@playwright/test';
 import { test, captureHooks, widenModelDeadline } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { chooseGarageAngle } from './helpers/garage-angle.js';
-import { openViewOptions } from './helpers/garage-browser.js';
 import { openGarage } from './helpers/test.js';
 import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
 import { encodeWave3DemoCheckpoint } from '../src/wave3-demo-storage.ts';
@@ -15,8 +14,7 @@ for (const [quality, width, height, locale] of [
   ['low', 390, 844, 'zh-TW'],
   ['low', 844, 390, 'en'],
 ]) {
-  const mobile = width !== 1440;
-  test(`Riftfin ${mobile ? 'keeps its closed shell and equipped rims' : 'restores its closed shell and keeps equipped rims after opening the doors'} before racing at ${width}×${height}`, async ({ page, gameplayURL }) => {
+  test(`Riftfin restores its closed shell and keeps equipped rims after opening the doors before racing at ${width}×${height}`, async ({ page, gameplayURL }) => {
     test.setTimeout(ciTimeout(110_000));
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -36,11 +34,13 @@ for (const [quality, width, height, locale] of [
     await openGarage(page);
     const door = page.locator('#garage-doors');
     const status = page.locator('#garage-door-availability');
-    if (mobile) await expect(door).toBeHidden();
-    else await expect(door).toBeVisible();
+    await expect(door).toBeVisible();
     await expect(status).toBeEmpty();
     await page.locator('#garage-studio-open').click();
     await chooseGarageAngle(page,'side');
+    await expect(door).toBeVisible();
+    const viewOptions = page.locator('#garage-view-options-toggle');
+    if (await viewOptions.isVisible()) await expect(viewOptions).toHaveAttribute('aria-expanded', 'false');
     const stats = () => page.evaluate(() => {
       const scene = window.gameScene.composer.passes[0].scene;
       const result = { skin:null, tyres:[], rims:[], hinges:[] };
@@ -58,27 +58,20 @@ for (const [quality, width, height, locale] of [
       const s=await stats();return !!s.skin && s.rims.length === 4 && s.tyres.length === 4;
     },{timeout:ciTimeout(25_000)}).toBe(true);
     const closed = await stats();
-    await openViewOptions(page);
-    if (mobile) {
-      await expect(door).toBeHidden();
-      expect(closed.hinges).toEqual([]);
-    } else {
-      await door.click();
-      await expect(door).toHaveAttribute('aria-checked','true');
-      await expect.poll(async () => {
-        const s=await stats();return s.hinges.length === 2 && s.hinges.every(a=>a>.6);
-      }).toBe(true);
-      const open=await stats();
-      expect(open.skin[0]).not.toBe(closed.skin[0]);
-      expect(open.tyres).toEqual(closed.tyres);
-      expect(open.rims).toEqual(closed.rims);
-      await openViewOptions(page);
-      await door.click();
-      await expect.poll(stats).toEqual(closed);
-      await openViewOptions(page);
-      await door.click();
-      await expect.poll(async () => (await stats()).hinges.length).toBe(2);
-    }
+    expect(closed.hinges).toEqual([]);
+    await door.click();
+    await expect(door).toHaveAttribute('aria-checked','true');
+    await expect.poll(async () => {
+      const s=await stats();return s.hinges.length === 2 && s.hinges.every(a=>a>.6);
+    }).toBe(true);
+    const open=await stats();
+    expect(open.skin[0]).not.toBe(closed.skin[0]);
+    expect(open.tyres).toEqual(closed.tyres);
+    expect(open.rims).toEqual(closed.rims);
+    await door.click();
+    await expect.poll(stats).toEqual(closed);
+    await door.click();
+    await expect.poll(async () => (await stats()).hinges.length).toBe(2);
     await page.locator('#garage-close').click();
     await page.evaluate(() => {
       const { composer, player } = window.gameScene, draw = composer.render;

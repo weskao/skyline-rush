@@ -65,6 +65,18 @@ for (const device of devices) {
           expect(box.y + box.height, 'the stage stays above the hinge').toBeLessThanOrEqual(device.segments[0].height + 1);
           expect(catalog.y, 'the inventory stays below the hinge').toBeGreaterThanOrEqual(device.segments[1].top - 1);
         }
+        if (view === 'studio' && device.touch) {
+          const doors = stage.locator('#garage-doors');
+          await expect(doors).toBeVisible();
+          await expect(doors).toHaveAttribute('aria-checked', 'false');
+          const position = () => stage.locator('#garage-angle-name').textContent();
+          const angle = await position();
+          await doors.tap();
+          await expect(doors).toHaveAttribute('aria-checked', 'true');
+          expect(await position()).toBe(angle);
+          await doors.tap();
+          await expect(doors).toHaveAttribute('aria-checked', 'false');
+        }
         if (view === 'studio' && device.width <= 430 && device.height > device.width) {
           const controls = await stage.locator('.garage-mode-controls button:visible').evaluateAll(buttons =>
             buttons.map(button => {
@@ -72,7 +84,7 @@ for (const device of devices) {
               return { id: button.id, middle: (top + bottom) / 2, width, height };
             }));
           expect(controls.map(control => control.id), 'secondary switches fold behind View options')
-            .toEqual(['garage-pose-action', 'garage-view-options-toggle']);
+            .toEqual(['garage-pose-action', 'garage-doors', 'garage-view-options-toggle']);
           const midpoints = controls.map(control => control.middle);
           expect(Math.max(...midpoints) - Math.min(...midpoints), 'no extra row for the lighting switch').toBeLessThanOrEqual(1);
           for (const { width, height } of controls) {

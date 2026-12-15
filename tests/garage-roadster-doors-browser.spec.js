@@ -128,8 +128,7 @@ for (const {name, cars, stars} of CAPTURE_CARS) for (const viewport of [{width: 
     await gotoHome(page);
     await page.locator('#garage-button').click();
     const doors = page.locator('#garage-doors');
-    if (mobile) await expect(doors).toBeHidden();
-    else await expect(doors).toBeVisible();
+    await expect(doors).toBeVisible();
     await page.locator('#garage-studio-open').click();
     const preview = page.locator('#garage-preview');
     const world = page.locator('#world');
@@ -153,37 +152,34 @@ for (const {name, cars, stars} of CAPTURE_CARS) for (const viewport of [{width: 
         await page.locator('[data-paint="matte-gray"]').click();
       }
       await chooseGarageAngle(page, 'side');
-      await openViewOptions(page);
-      if (mobile) {
-        await expect(doors).toBeHidden();
-        await expect(page.locator('#garage-wing')).toBeVisible();
-      } else {
-        await expect(doors).toHaveAttribute('aria-checked', 'false');
-      }
+      const options = page.locator('#garage-view-options-toggle');
+      const compact = await options.isVisible();
+      if (compact) await expect(options).toHaveAttribute('aria-expanded', 'false');
+      await expect(doors).toBeVisible();
+      await expect(doors).toHaveAttribute('aria-checked', 'false');
       const closed = await capture(id, 'closed');
-      if (!mobile) {
-        await doors.click();
-        await expect(doors).toHaveAttribute('aria-checked', 'true');
-        const open = await capture(id, 'open');
-        expect(open.equals(closed)).toBe(false);
+      await doors.click();
+      await expect(doors).toHaveAttribute('aria-checked', 'true');
+      const open = await capture(id, 'open');
+      expect(open.equals(closed)).toBe(false);
+      await doors.click();
+      await expect(doors).toHaveAttribute('aria-checked', 'false');
+      if (compact) {
         await openViewOptions(page);
-        await doors.click();
-        await expect(doors).toHaveAttribute('aria-checked', 'false');
+        await expect(page.locator('#garage-wing')).toBeVisible();
+        await options.click();
       }
       if (id === 'riftfin-t2') {
         await page.locator('[data-paint="pearl"]').click();
         const pearl = await capture(id, 'pearl-closed');
         expect(pearl.equals(closed)).toBe(false);
-        if (!mobile) {
-          await openViewOptions(page);
-          await doors.click();
-          await expect(doors).toHaveAttribute('aria-checked', 'true');
-          await capture(id, 'pearl-open');
-          await chooseGarageAngle(page, 'top');
-          await capture(id, 'pearl-open-top');
-          await openViewOptions(page);
-          await doors.click();
-        }
+        await doors.click();
+        await expect(doors).toHaveAttribute('aria-checked', 'true');
+        await capture(id, 'pearl-open');
+        await chooseGarageAngle(page, 'top');
+        await capture(id, 'pearl-open-top');
+        await doors.click();
+        await expect(doors).toHaveAttribute('aria-checked', 'false');
       }
     }
   });

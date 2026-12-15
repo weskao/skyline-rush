@@ -109,7 +109,9 @@ test('Inspect folds the secondary view switches into one View options button', (
   assert.match(options, /onUnmounted\(\(\) => document\.removeEventListener\('pointerdown', closeOutside, true\)\)/);
   assert.match(options, /watch\(\(\) => props\.inspect, inspect => \{ if \(!inspect\) viewOptionsOpen\.value = false; \}\)/, 'leaving Inspect closes the panel');
   const group = panel.slice(panel.indexOf('<GarageViewOptions :label="copy.viewOptions" :inspect="isInspect">'), panel.indexOf('</GarageViewOptions>'));
-  for (const part of ['id="garage-wing"', '<GarageDoorToggle', '<GarageLightingToggle', 'id="garage-auto-rotate"', 'id="garage-reset"'])
+  assert.doesNotMatch(group, /<GarageDoorToggle/, 'the Doors switch must remain visible before opening View options');
+  assert.match(panel, /<GarageDoorToggle v-if="canPreviewDoors"[\s\S]*?\/>\s*<GarageViewOptions/, 'a single supported-car switch stays in the main row');
+  for (const part of ['id="garage-wing"', '<GarageLightingToggle', 'id="garage-auto-rotate"', 'id="garage-reset"'])
     assert.ok(group.includes(part), `${part} lives in View options`);
   const actions = panel.slice(panel.indexOf('<div class="garage-camera-actions">'), panel.indexOf('<div class="garage-camera-angles"'));
   assert.deepEqual([...actions.matchAll(/id="([^"]+)"/g)].map(match => match[1]), ['garage-zoom-out', 'garage-zoom-in'],
@@ -143,10 +145,11 @@ test('a narrow Effects bar keeps the current category named and the others as ic
   assert.ok(narrow.length > 0, 'a container query for narrow panels');
   assert.match(narrow, /\.garage-vfx-index button \{ flex: 1 0 44px; min-inline-size: 44px;/);
   assert.doesNotMatch(narrow, /flex-wrap: wrap/, 'category targets never make an extra row');
-  assert.match(narrow, /\.garage-vfx-index \.garage-vfx-chip-label \{ display: none; \}/,
+  assert.match(narrow, /\.garage-vfx-index \{[^}]*--tab-label-idle: 0fr; --tab-label-selected: 0fr;/,
     'unselected narrow catalogs show every icon without waiting for an active category');
-  assert.match(narrow, /aria-current="true"[^}]+display: inline;/,
+  assert.match(narrow, /@container garage-vfx \(360px <= width < 520px\) \{\s*\.garage-vfx-index \{ --tab-label-selected: 1fr; \}/,
     'keep the current category named when the panel has room');
   assert.match(rule(catalogStyle, '.garage-vfx-toolbar'), /grid-template-columns: minmax\(0, 1fr\) auto;/,
     'Info stays in a fixed column while only the category rail can scroll');
+  assert.doesNotMatch(catalog, /garage-vfx-chip-label \{ display: none/);
 });

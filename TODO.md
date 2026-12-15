@@ -4,13 +4,20 @@
 - [x] RED：舊版在 Chrome 的 390×844 與 844×390 共 4 項測試都仍顯示車門開關。GREEN：17 項車庫瀏覽器測試、70 項相關單元與防回歸檢查、型別檢查及正式試用版建置通過。Chrome 畫面位於 `artifacts/garage-mobile-doors/`。
 - [x] 繁中 Chrome 觸控模擬確認直向與橫向的車庫首頁和檢視模式均無車門開關，旋轉視窗前後尾翼皆可點按切換。
 - [x] 首次 `make verify` 的型別檢查通過。單元測試 6,430 項通過、4 項跳過，唯一失敗是車門測試仍比對舊的 Vue 條件。更新該斷言後，車門及車庫控制相關測試 13 項通過。
-- [ ] 重新執行完整 `make verify`，並驗證手機實機與此變更提交對應的 GitHub quality gate。
+- [x] 後續需求改為恢復手機車門開關：只保留一個開關，直接放在車體控制列，不必先展開檢視選項。
+- [ ] 驗證恢復後的完整 `make verify`、手機實機與對應的 GitHub quality gate。
 
 # 輪框工作室選擇介面
 
 - [x] RED 確認未展開時有 0 個輪框選項，也確認換車會清掉已選輪框。GREEN 進入車款頁即顯示 6 個選項，切換車款保留選擇，各車仍可獨立套用與儲存。
 - [x] Chrome 輪框、車門、商城、解鎖模式與實際比賽流程 37 項通過。另有 5 項觸控排版檢查通過，涵蓋中英文 320 px 直向、橫向、平板和折疊視窗。模組大小檢查通過。
 - [ ] 確認完整 `make verify` 和提交對應的 GitHub `quality-gate`。
+
+# Garage feature branch rebase (2026-12-16)
+
+- [x] The Store artwork check failed on the upstream 568×320 layout. All seven artwork cases passed after restoring the 96 CSS px art well and retaining the shorter tabletop layout.
+- [x] The Effects resolution keeps the single scrolling category row and the disclosure's Escape, focus return, and outside-press behavior. Focused source and module-size checks passed.
+- [ ] Confirm the browser checks, full local verification, and CI for the final rebased revision.
 
 # Garage car picker hover (2026-12-15)
 

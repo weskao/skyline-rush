@@ -129,13 +129,16 @@ test('S4: every mode with the same grid keeps one ring and pickup layout on the 
   }
 });
 
-test('S4: Elimination intentionally shares the Endless highway layout on every classic theme', () => {
+test('S4: Elimination retains the shared Endless encounter plan apart from authored tunnel clearance', () => {
   for (const id of CLASSIC_TRACKS) {
     const knockout = createRace(id, { mode: 'elimination' });
     const survival = createRace(id, { mode: 'endless' });
     assert.equal(knockout.rivals.length, 7, id);
     assert.equal(survival.rivals.length, 0, id);
-    assert.deepEqual(layoutOf(knockout), layoutOf(survival), id + ': shared procedural ring/pickup layout');
+    const underRoof = d => survival.sections.some(s => s.type === 'tunnel' && d >= s.from && d < s.to);
+    const safe = { rings: knockout.rings.map(ring => ({ ...ring, altitude: underRoof(ring.distance) ? Math.min(ring.altitude, 1.5) : ring.altitude })),
+      pickups: knockout.pickups.map(pickup => ({ ...pickup, altitude: underRoof(pickup.distance) ? 0 : pickup.altitude })) };
+    assert.equal(layoutOf(safe), layoutOf(survival), id + ': same seeds and encounter locations');
     assert.equal(knockout.traffic.length, survival.traffic.length, id + ': same streamed traffic budget');
   }
 });

@@ -224,3 +224,36 @@ body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"]) 
     & .overlay-actions { gap: 5px; }
   }
 }
+
+/* Circuit's split times need a wider tile than the generic result metrics.
+   Size the grid against the summary/pane, never the desktop viewport, and
+   size the clock against its own cell so narrow results keep every digit. */
+body[data-phase="finished"][data-race-mode="circuit"]:not([data-tutorial])
+  #race-overlay.race-overlay #result-stats:not([hidden]) {
+  --circuit-result-gap: 6px;
+  --circuit-result-cell: min(100%, max(7rem, calc((100% - 2 * var(--circuit-result-gap)) / 3)));
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--circuit-result-cell), 1fr));
+  box-sizing: border-box;
+  min-inline-size: 0;
+  inline-size: 100%;
+  gap: var(--circuit-result-gap);
+  padding: clamp(4px, 1vmin, 8px);
+
+  & > div {
+    container-type: inline-size;
+    display: grid;
+    align-content: start;
+    min-inline-size: 0;
+    gap: 4px;
+    padding: clamp(4px, 1vmin, 8px);
+    border-inline-end: 0;
+    text-align: center;
+  }
+  & > div > span { overflow-wrap: anywhere; }
+  & > div > strong {
+    font-size: clamp(.95rem, 19cqi, 2rem);
+    line-height: 1.06;
+    overflow-wrap: anywhere;
+  }
+}

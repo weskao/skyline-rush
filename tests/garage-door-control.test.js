@@ -65,5 +65,7 @@ test('every car opens its doors on the ground and never in the air', async () =>
   assert.equal(control.open, true);
   const panel = readFileSync(new URL('../src/GaragePanel.vue', import.meta.url), 'utf8');
   assert.match(panel, /const canPreviewDoors = computed\(\(\) => hasDoors\(shownCar.value\)\)/);
-  assert.match(panel, /<GarageDoorToggle v-if="canPreviewDoors && layoutTier !== 'mobile-portrait' && layoutTier !== 'mobile-landscape'"/);
+  assert.equal(panel.match(/<GarageDoorToggle\b/g)?.length, 1, 'one operable door switch and no duplicate IDs');
+  assert.match(panel, /<GarageDoorToggle v-if="canPreviewDoors"[\s\S]*?:disabled="garageStudioView.mode === 'flight'" \/>\s*<GarageViewOptions/,
+    'the car door remains available while the compact View options menu is closed');
 });

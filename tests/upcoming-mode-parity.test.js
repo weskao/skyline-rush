@@ -81,3 +81,20 @@ test('Coming Soon mode selection goes through the common mode config, not a Clas
   assert.doesNotMatch(source, /isUpcomingTrack\(trackId\)\s*\?\s*options\.createRace\(trackId\)/);
   assert.match(source, /options\.createRace\(trackId,\s*\{ mode: selectedMode/);
 });
+
+test('all shared sprint modes run the same authored route as Classic without erasing their own rules', () => {
+  const sharedModes = ['custom', 'free', 'time', 'gauntlet', 'checkpoint', 'cup', 'stunt'];
+  for (const id of [...Object.keys(RACE_TRACKS), ...Object.keys(COURSE_TRACKS)]) {
+    const classic = createRace(id);
+    for (const mode of sharedModes) {
+      const race = createRace(id, { mode });
+      assert.equal(race.mode, mode);
+      assert.equal(race.trackId, classic.trackId);
+      assert.equal(race.length, classic.length, `${id}/${mode}: same authored finish`);
+      assert.equal(race.layoutSeed, classic.layoutSeed);
+      assert.deepEqual(race.sections, classic.sections, `${id}/${mode}: same authored sections`);
+      assert.equal(race.course?.graph, classic.course?.graph);
+      assert.equal(race.endless, undefined);
+    }
+  }
+});

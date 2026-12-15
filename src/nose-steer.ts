@@ -4,6 +4,7 @@
 // road, limited by grip, so a hairpin at speed needs the brake or a drift (a drift keeps the road's line). The optional rail assist (off by default,
 // like a kart racer's smart steering) only straightens a nose that would reach the rail; it never takes the bend.
 import { CROSSWIND_SPEED } from './game.js'; // read only inside functions, so an import cycle cannot hit the TDZ
+import { endlessGraphRoad } from './endless-opening.ts';
 import { legacyClassicRoad } from './classic-road-routes.ts';
 import type { CourseGraph } from './course-graph.ts';
 import type { CourseRuntime } from './course-race.ts';
@@ -28,7 +29,7 @@ const STRAIGHT_TURN = 1 / 700;
 /** s ahead the rail assist looks: a nose that would reach the rail sooner is straightened. */
 export const ASSIST_HORIZON = .9;
 
-interface SteerRace { trackId: string; elapsed: number; course?: CourseRuntime; endless?: { practice?: boolean } }
+interface SteerRace { trackId: string; mode?: string; elapsed: number; course?: CourseRuntime; endless?: { practice?: boolean } }
 interface SteerCar {
   distance: number; x: number; speed: number; steering: number; cooldown: number; impact?: { time: number } | null;
   span?: boolean; inShortcut?: boolean; tokyoShortcut?: string; section?: string | null; heading?: number;
@@ -87,8 +88,11 @@ function cornerTurn(race: SteerRace, car: SteerCar, ahead: number): number {
     const { travel } = race.course.cars.get('YOU')!;
     return edgeTurn(race.course.spec.graph, travel.currentEdgeId, travel.localS + ahead);
   }
-  // Endless replaces a long-form course's route with the shared highway.
-  if (race.endless && Object.hasOwn(COURSE_TRACKS, race.trackId)) return turnOver(legacyClassicRoad.heading, car.distance + ahead, Infinity);
+  // The streamed graph opening borrows the authored cornering; Elimination retains the legacy highway.
+  if (race.endless && Object.hasOwn(COURSE_TRACKS, race.trackId)) {
+    const road = race.mode === 'endless' ? endlessGraphRoad(race.trackId) ?? legacyClassicRoad : legacyClassicRoad;
+    return turnOver(road.heading, car.distance + ahead, Infinity);
+  }
   return roadTurn(race.trackId, car.distance + ahead);
 }
 

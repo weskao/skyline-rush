@@ -1,0 +1,94 @@
+/* Reuse the desktop shelf and its native buttons. Only spacing and type scale
+   for touch. Phone portrait, short, and hinged screens retain the original Atlas. */
+@media (pointer: coarse) and (min-width: 320px) and (min-height: 350px) and ((orientation: landscape) or (width > 760px)) {
+  body:not([data-fold-axis]) #track-chooser[open] {
+    --track-shelf-limit: 560px;
+
+    & .track-chooser-heading {
+      padding-inline: max(10px, var(--safe-left)) max(10px, var(--safe-right));
+    }
+    & .track-gallery-filters {
+      flex-wrap: nowrap; justify-content: safe center;
+      min-inline-size: 0; overflow: auto hidden;
+      gap: 5px; padding: 5px max(9px, var(--safe-right)) 5px max(9px, var(--safe-left));
+      overscroll-behavior-inline: contain; touch-action: pan-x; scrollbar-width: thin;
+    }
+    & .track-gallery-filters > button {
+      flex: none; min-inline-size: 44px; padding-inline: 10px;
+    }
+    & .track-select {
+      --track-poster-width: clamp(139px, min(26vw, 44dvh), 248px);
+      margin-inline: 0;
+      gap: 8px; padding: 7px max(10px, var(--safe-right)) 8px max(10px, var(--safe-left));
+      touch-action: pan-x;
+    }
+    & .track-gallery-browse { display: none; } /* Native touch swipe, not a raised overlay over the cards. */
+    & .track-select .track-card-select {
+      min-block-size: 0; padding: 8px 13px 6px 10px;
+      grid-template: minmax(0,1fr) auto auto 44px / minmax(0,1fr);
+      gap: 3px;
+    }
+    & .track-select .track-card-select > strong {
+      padding-inline-end: 0; font-size: clamp(15px,2.2vw,20px);
+      overflow-wrap: anywhere; line-height: 1.18;
+    }
+    & .track-select .track-card-select > span:last-child { padding-inline-end: 0; flex-wrap: wrap; }
+    & .track-select .track-card-select > .track-route-map { width: 44px; height: 44px; }
+    & .track-select .track-card-select .track-preview img {
+      block-size: 100%; mask-image: none; scale: 1; filter: none;
+    }
+    & .track-select .track-pack-action { inset-inline-end: 11px; inset-block-end: 6px; }
+    & .track-select .route-card-preview { inset-inline-start: 10px; inset-block-end: 6px; }
+
+    & .track-chooser-footer {
+      grid-template: auto / minmax(0,1fr) auto minmax(104px, 16vw) minmax(120px, 21vw);
+      gap: 7px; padding: 6px max(9px, var(--safe-right)) max(6px, var(--safe-bottom)) max(9px, var(--safe-left));
+      min-block-size: auto; overflow: visible;
+      border-inline-start: 0; border-block-start: 1px solid var(--track-divider);
+    }
+    & .track-chooser-footer > div:has(#track-choose-selection) {
+      min-block-size: 0; grid-column: 1;
+      grid-template-columns: clamp(48px, 9vw, 86px) 44px minmax(0,1fr);
+      gap: 5px; padding: 0; border: 0; background: none;
+    }
+    & #track-choose-art[src] {
+      position: static; z-index: auto; height: 44px; border-radius: 4px; filter: none;
+    }
+    & #track-choose-map { width: 44px; height: 44px; }
+    & #track-choose-selection { font-size: 15px; line-height: 1.15; overflow-wrap: anywhere; }
+    & #track-choose-pack-summary { grid-column: 2; margin: 0; text-align: end; font-size: 10px; }
+    & #track-choose-download-all { grid-column: 3; }
+    & #track-choose-confirm { grid-column: 4; }
+    & :is(#track-choose-confirm, #track-choose-download-all) {
+      min-block-size: 44px; padding-inline: 5px; overflow-wrap: anywhere;
+    }
+    & #track-choose-download-all .track-bulk-icon { flex: none; width: 20px; height: 20px; }
+    & .track-chooser-footer .track-brief-copy { padding: 0; }
+    & .track-chooser-footer > div:has(#track-choose-art[src]) .track-brief-copy::before { content: none; }
+    & .track-chooser-footer .track-mobile-kicker { display: none; }
+  }
+  @media (forced-colors: none) {
+    body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select {
+      --poster-outline: polygon(13px 0, calc(100% - 4px) 0, 100% 5px, calc(100% - 13px) 100%, 4px 100%, 0 calc(100% - 5px));
+    }
+    body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"] {
+      /* The angled amber layer is the entire selection frame. */
+      border-color: transparent; box-shadow: none;
+    }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    body:not([data-fold-axis]) #track-chooser[open] #track-choose-brief:not(:empty) { display: none; }
+  }
+  @media (max-width: 650px) {
+    body:not([data-fold-axis]) #track-chooser[open] {
+      & .track-chooser-footer {
+        grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+      }
+      & .track-chooser-footer > div:has(#track-choose-selection) { grid-column: 1 / -1; }
+      & #track-choose-pack-summary { grid-column: 1 / -1; text-align: start; }
+      & #track-choose-download-all { grid-column: 1; }
+      & #track-choose-confirm { grid-column: 2; }
+      & #track-choose-download-all[hidden] + #track-choose-confirm { grid-column: 1 / -1; }
+    }
+  }
+}

@@ -41,7 +41,9 @@ test('reselecting the current mode avoids race recreation without swallowing dai
     .replaceAll('querySelectorAll<HTMLElement>', 'querySelectorAll').replaceAll('button.dataset.raceMode!', 'button.dataset.raceMode');
   const fixture = new Function(`
     let selectedMode = 'classic', upcomingSelection = 'preview', daily = false, changes = 0, labs = 0;
-    const race = { mode: 'classic', phase: 'ready' }, getRace = () => race;
+    let beforeCircuit;
+    const CIRCUIT_ID = 'harbor-circuit';
+    const race = { mode: 'classic', phase: 'ready', trackId: 'neon' }, getRace = () => race;
     const options = { getDaily: () => daily };
     const eventLab = { open() { labs++; } };
     const buttons = Object.fromEntries(['classic', 'time', 'circuit', 'eventlab'].map(mode => [mode, {
@@ -51,7 +53,7 @@ test('reselecting the current mode avoids race recreation without swallowing dai
     function changeRaceSelection() { changes++; daily = false; race.mode = selectedMode; }
     ${block}
     return { click: mode => buttons[mode].click(), race, daily: () => { daily = true; },
-      state: () => [selectedMode, changes, labs, upcomingSelection, daily] };
+      state: () => [selectedMode, changes, labs, upcomingSelection, daily], circuitRecall: () => beforeCircuit };
   `)();
   fixture.click('classic');
   assert.deepEqual(fixture.state(), ['classic', 0, 0, 'preview', false]);
@@ -68,4 +70,5 @@ test('reselecting the current mode avoids race recreation without swallowing dai
   assert.deepEqual(fixture.state(), ['time', 3, 2, 'preview', false]);
   fixture.race.phase = 'ready'; fixture.click('circuit');
   assert.deepEqual(fixture.state(), ['circuit', 4, 2, null, false]);
+  assert.deepEqual(fixture.circuitRecall(), { trackId: 'neon', preview: 'preview' });
 });

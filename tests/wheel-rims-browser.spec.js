@@ -45,6 +45,66 @@ const setup = async (page, url, q, owned = [], car = 'roadster', equipped = {}) 
   await expect(page.locator('#garage-button')).toBeVisible();
 };
 
+test('wheel studio shares the Effects action face and uses restrained pointer feedback', async ({ page, gameplayURL }) => {
+  test.setTimeout(ciTimeout(90_000));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await setup(page, gameplayURL, 'low', ['rim-arc-3']);
+  await openGarage(page);
+  await page.locator('#garage-studio-open').click();
+  const panel = page.locator('[data-rim-panel="garage"]');
+  await expect(panel.locator('summary')).toHaveCount(0);
+  await expect(panel.locator('[data-rim-style]')).toHaveCount(6);
+  const rim = panel.locator('[data-rim-style="rim-arc-3"]');
+  await rim.scrollIntoViewIfNeeded();
+  const frame = () => rim.evaluate(el => getComputedStyle(el, '::before').backgroundColor);
+  await page.mouse.move(1, 1);
+  const idleFrame = await frame();
+  expect(idleFrame).not.toBe('rgba(0, 0, 0, 0)');
+  await rim.hover();
+  await expect.poll(frame).not.toBe(idleFrame);
+  await page.mouse.down();
+  await expect(rim).toHaveCSS('outline-style', 'none');
+  await expect(rim).toHaveCSS('animation-name', 'none');
+  await expect(rim).toHaveCSS('opacity', '1');
+  await expect.poll(() => rim.evaluate(el => getComputedStyle(el, '::after').opacity)).toBe('0.78');
+  await page.mouse.up();
+  await expect(rim).toHaveAttribute('aria-pressed', 'true');
+  await expect(rim).toHaveCSS('animation-name', 'none');
+  const equip = panel.locator('[data-rim-apply]');
+  const face = await equip.evaluate(el => {
+    const style = getComputedStyle(el);
+    return [style.backgroundImage, style.fontWeight, el.offsetHeight];
+  });
+  expect(face[0]).toMatch(/linear-gradient/);
+  expect(face[1]).toBe('800');
+  expect(face[2]).toBeGreaterThanOrEqual(44);
+  await equip.hover();
+  await expect(equip).toHaveCSS('filter', 'brightness(1.11)');
+  await panel.screenshot({ path: test.info().outputPath('wheel-studio-hover.png'), scale: 'css' });
+  await page.mouse.down();
+  await expect(equip).toHaveCSS('filter', 'brightness(0.86)');
+  await page.mouse.move(1, 1);
+  await page.mouse.up();
+  await rim.press('Tab');
+  await expect(equip).toBeFocused();
+  await expect(equip).toHaveCSS('outline-style', 'solid');
+
+  await panel.locator('[data-rim-style="rim-fork-6"]').click();
+  const review = panel.locator('[data-rim-review]');
+  await expect(review).toHaveClass(/garage-skin-action/);
+  await review.click();
+  const confirm = panel.locator('[data-rim-confirm]');
+  const cancel = panel.getByRole('button', { name: 'Cancel', exact: true });
+  await expect(confirm).toHaveClass(/garage-skin-action/);
+  await expect(cancel).toHaveClass(/garage-skin-action/);
+  await expect(confirm).toBeFocused();
+  await panel.screenshot({ path: test.info().outputPath('wheel-studio-confirm.png'), scale: 'css' });
+  await expect(cancel).not.toHaveCSS('background-image', await confirm.evaluate(el => getComputedStyle(el).backgroundImage));
+  await cancel.click();
+  await expect(review).toBeFocused();
+  expect((await readSave(page)).demoEconomy.coins).toBe(2200);
+});
+
 test('Garage preview, Demo Store purchase, inspection, reload and actual race use the same rim', async ({ page, gameplayURL }) => {
   test.setTimeout(ciTimeout(100_000));
   const errors = [], requests = [];
@@ -303,7 +363,16 @@ for (const [width, height, locale, fold] of [
         });
         expect(layout).toEqual({ reachable: true, outOfBounds: [] });
       }
-      await panel.locator('[data-rim-apply]').tap();
+      const equip = panel.locator('[data-rim-apply]');
+      await equip.scrollIntoViewIfNeeded();
+      const equipBox = await equip.boundingBox();
+      const rimBox = await rim.boundingBox();
+      const artBox = await rim.locator('.rim-card-art').boundingBox();
+      expect(equipBox.width).toBeGreaterThanOrEqual(44);
+      expect(equipBox.height).toBeGreaterThanOrEqual(44);
+      expect(equipBox.y).toBeGreaterThanOrEqual(artBox.y + artBox.height);
+      expect(equipBox.y + equipBox.height).toBeLessThanOrEqual(rimBox.y + rimBox.height);
+      await equip.tap();
       await expect(panel.locator('[data-rim-current-state]')).toHaveText(locale === 'zh-TW' ? '已套用' : 'Applied');
       expect((await readSave(page)).equippedWheelRims).toEqual({ roadster: 'rim-arc-3' });
       await panel.screenshot({ path: test.info().outputPath('garage-wheel-studio.png'), scale: 'css' });

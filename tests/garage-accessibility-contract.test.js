@@ -14,7 +14,8 @@ test('Garage tabs, dock tabs, shop, collection and rim controls keep 44px touch 
   assert.ok(minHeight(source('garage-portrait-navigation.css'), '#garage-screen #garage-portrait-nav .garage-section-nav button') >= 44);
   assert.ok(minHeight(source('wave3-demo-store.css'), 'button') >= 44);
   assert.ok(minHeight(source('Wave3DemoCollection.vue'), 'button') >= 44);
-  assert.match(source('wheel-rim-showroom.css'), /\.wheel-shop button \{[^}]*min-block-size: 44px;/);
+  assert.match(source('wheel-rim-showroom.css'), /\.rim-card \{[^}]*min-block-size: 113px;/);
+  assert.ok(minHeight(source('GarageEquipButton.vue'), '.garage-skin-action') >= 44);
   assert.match(source('StoreActionButton.vue'), /min-height:\s*44px/);
 });
 
@@ -32,4 +33,12 @@ test('Garage keyboard focus stays visible and distinct from selection', () => {
   assert.match(tabs, /button\.garage-hud-tab:focus-visible\s*\{\s*outline: 2px solid var\(--tab-focus\)/);
   assert.match(tabs, /button\.garage-hud-tab:focus-visible::after \{[^}]*box-shadow: inset 0 2px var\(--tab-focus\)/);
   assert.match(tabs, /\[aria-current="true"\]\):focus-visible \{ outline-color: HighlightText; \}/);
+});
+
+test('wheel purchase and cancellation reuse the accessible Effects action component', () => {
+  const wheels = source('GarageWheelRims.vue');
+  for (const action of ['data-rim-review', 'data-rim-confirm', '@click="cancel"']) {
+    assert.match(wheels, new RegExp('<GarageEquipButton[^>]+\\s' + action));
+  }
+  assert.match(source('GarageEquipButton.vue'), /\.garage-skin-action:focus-visible\s*\{\s*outline:/);
 });

@@ -195,7 +195,7 @@ test('9A: Endless supports each track, continues past authored finishes, and end
     const race=createRace(trackId,{mode:'endless'});
     assert.equal(race.trackId,trackId);
     assert.ok(race.endless,trackId);
-    assert.equal(race.sections.length,0,trackId+' has no finite gap obstacles');
+    assert.ok(race.sections.every(section => !['gap', 'launch', 'shortcut'].includes(section.type)), trackId + ' has no gaps or flight-only obstacles');
   }
   const race = drive('coast', 'endless', 240);
   Object.assign(race.player, { distance: RACE_TRACKS.coast.length - 1, speed: 80, collisions: 0 });

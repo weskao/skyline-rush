@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRace,stepRace,RACE_TRACKS} from '../src/game.js';
 import {MODES} from '../src/race-config.ts';
+import {ENDLESS_OPENING_METRES} from '../src/endless-opening.ts';
 import {trackPoint,trackFrame,trackLocalPosition} from '../src/track-paths.ts';
 import {sceneryPlan} from '../src/world-tour-scenery.js';
 
@@ -14,7 +15,12 @@ test('endless is one existing mode and supports all ten tracks without authored 
    const race=createRace(id,{mode:'endless'});
    assert.equal(race.trackId,id);
    assert.ok(race.endless,id);
-   assert.equal(race.sections.length,0,'no finite authored gaps or finish-only obstacles');
+   for (const section of race.sections) {
+     assert.ok(['tunnel', 'boost-tunnel', 'ice', 'uphill', 'crosswind'].includes(section.type),
+       `${id}: only safe authored sections may appear in Endless`);
+     assert.ok(section.from >= 0 && section.to <= ENDLESS_OPENING_METRES,
+       `${id}: authored sections stay within the opening`);
+   }
    race.phase='racing';
    for(const d of [RACE_TRACKS[id].length+80,25000,80000]){
      Object.assign(race.player,{distance:d,speed:65,x:0,altitude:0,cooldown:2});

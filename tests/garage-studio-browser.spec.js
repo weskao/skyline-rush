@@ -291,20 +291,18 @@ for (const [width, height] of [[1440, 900], [820, 1180], [390, 844], [844, 390]]
       // Drive the actual buttons once per viewport instead of refiring 90 UI clicks at phone width.
       if (angle !== 'cinematic') continue;
       const doors = page.locator('#garage-doors');
-      await openViewOptions(page);
-      if (width === 390 || width === 844) {
-        await expect(doors).toBeHidden();
-      } else {
-        const yaw = await preview.getAttribute('data-camera-yaw');
-        await expect(doors).toBeEnabled();
-        await doors.click();
-        await expect(doors).toHaveAttribute('aria-checked', 'true');
-        expect((await bounds()).inFrame, 'opened panels fit without pulling the camera away').toBe(true);
-        await expect(preview).toHaveAttribute('data-camera-yaw', yaw);
-        await expect(preview).toHaveAttribute('data-camera-zoom', '1.000');
-        await doors.click();
-        await expect(doors).toHaveAttribute('aria-checked', 'false');
-      }
+      const options = page.locator('#garage-view-options-toggle');
+      if (await options.isVisible()) await expect(options).toHaveAttribute('aria-expanded', 'false');
+      const yaw = await preview.getAttribute('data-camera-yaw');
+      await expect(doors).toBeVisible();
+      await expect(doors).toBeEnabled();
+      await doors.click();
+      await expect(doors).toHaveAttribute('aria-checked', 'true');
+      expect((await bounds()).inFrame, 'opened panels fit without pulling the camera away').toBe(true);
+      await expect(preview).toHaveAttribute('data-camera-yaw', yaw);
+      await expect(preview).toHaveAttribute('data-camera-zoom', '1.000');
+      await doors.click();
+      await expect(doors).toHaveAttribute('aria-checked', 'false');
       await zoomIn.click();
       expect(fill(await bounds()), `${angle} first + click is visible`).toBeGreaterThan(fill(full) * 1.06);
       for (let i = 0; i < 5; i++) await zoomIn.click();
