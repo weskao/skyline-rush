@@ -23,6 +23,24 @@ const PROFILE = [
 // silt, blue-slate recession and a damp lower ledge. Preserve crown and turf.
 const RETURN_BEDS = [0x958a78,0x807a6e,0x64717d,0x465660,0x647073].map(hex=>new Color(hex));
 
+// Small runoff-fed moss drapes rooted in the uphill crown, not a green stripe.
+const MOSS_DRAPES = [[952,21,1], [1008,24,.64], [1064,22,.82], [1128,25,.96], [1187,23,.84]] as const;
+const WET_MOSS = [0x617044,0x4c6038,0x455335].map(hex=>new Color(hex));
+
+function descentMoss(s:number,layer:number):number {
+  if(s<931||s>=1218||layer<3||layer>5)return 0;
+  const depth=layer-3;
+  let patch=0;
+  for(const [station,width,length] of MOSS_DRAPES){
+    const lean=depth*(3.2+3.5*Math.sin(station*.062));
+    const reach=width*(1-depth*.23);
+    const body=1-Math.abs(s-station-lean)/reach;
+    const gain=(depth===0?.72:depth===1?.61:.40)*length;
+    patch=Math.max(patch,gain*MathUtils.smoothstep(body,.16,.73));
+  }
+  return patch;
+}
+
 /** A single tapering, opaque chunk-owned cliff face. Never used as road or collider. */
 export function addSkyfallCurvedCliff(group:Group, edgeId:string, start:number, end:number, material:MeshStandardMaterial) {
   const strip=STRIPS[edgeId]?.find(([from,to])=>start<to&&end>from);
@@ -51,6 +69,8 @@ export function addSkyfallCurvedCliff(group:Group, edgeId:string, start:number, 
         const fracture=Math.sin(s*.103+j*.16)+.28*Math.sin(s*.239-j*.4);
         ink.lerp(bed,taper*(.57+.32*MathUtils.smoothstep(fracture,-.62,.53)));
       }
+      const moss=edgeId==='descent'?descentMoss(s,j):0;
+      if(moss>0)ink.lerp(WET_MOSS[j-3]!,moss*taper);
       ink.multiplyScalar(.77+.22*(.5+.5*Math.cos(s*.071+j*1.3))).toArray(colors,colors.length);
       if(i>0){
         const n=PROFILE.length,a=(i-1)*n+j,b=(i-1)*n+(j+1)%n;
