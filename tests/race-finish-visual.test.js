@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Scene, SRGBColorSpace, NearestFilter, NearestMipmapLinearFilter } from 'three';
 import { createRaceFinishVisual } from '../src/race-finish-visual.ts';
 
-test('the world finish banner is a blue-white checker with no language or canvas dependency', () => {
+test('the world finish banner alternates white squares with transparent gaps', () => {
   const scene = new Scene();
   const { finish, disposeFinishTexture } = createRaceFinishVisual(scene);
   try {
@@ -12,17 +12,20 @@ test('the world finish banner is a blue-white checker with no language or canvas
     assert.ok(banner);
     const map = banner.material.map;
     assert.equal(map.isDataTexture, true);
+    assert.equal(banner.material.transparent, true);
+    assert.equal(banner.material.depthWrite, false);
+    assert.equal(banner.material.forceSinglePass, true);
     assert.equal(map.colorSpace, SRGBColorSpace);
     assert.equal(map.magFilter, NearestFilter);
     assert.equal(map.minFilter, NearestMipmapLinearFilter);
     assert.equal(map.generateMipmaps, true, 'filter distant squares to avoid flicker');
     const { data, width, height } = map.image;
     assert.deepEqual([width, height], [16, 2]);
-    const blue = [24, 66, 110, 255], white = [226, 237, 242, 255];
+    const gap = [235, 235, 235, 0], white = [235, 235, 235, 255];
     for (let row = 0; row < height; row++) {
       for (let col = 0; col < width; col++) {
         const offset = (row * width + col) * 4;
-        assert.deepEqual([...data.slice(offset, offset + 4)], (row + col) % 2 ? white : blue);
+        assert.deepEqual([...data.slice(offset, offset + 4)], (row + col) % 2 ? white : gap);
       }
     }
     assert.deepEqual(banner.position.toArray(), [0, 12.9, .4]);
