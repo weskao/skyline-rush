@@ -44,6 +44,21 @@ export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMo
               float stairContact=smoothstep(.588,.683,vMonsoonCourtyardWeathering)
                 *(1.-smoothstep(.735,.828,vMonsoonCourtyardWeathering));
               diffuseColor.rgb=mix(washed,moss,courtyardMoss*.80)*(1.-.28*stairContact);
+              if (abs(vMonsoonCourtyardWeathering-250./255.) < .005) {
+                // Damped recessed courses on the ruined doorway alone. The
+                // irregular stagger avoids a uniform stripe across the jambs.
+                float across=(q.x+.31*q.y)/1.92;
+                float course=vMonsoonGround.y/1.19+.046*sin(across*5.4);
+                vec2 unit=vec2(across+.5*mod(floor(course),2.),course);
+                vec2 aa=fwidth(unit);
+                vec2 edge=abs(fract(unit+.5)-.5);
+                vec2 seams=1.-smoothstep(vec2(.022,.045),vec2(.061,.094)+aa,edge);
+                float relief=max(seams.x*.68,seams.y)
+                  *(1.-smoothstep(.27,.72,max(aa.x,aa.y)))
+                  *(1.-smoothstep(.28,.67,vMonsoonGroundUp));
+                float dampCourse=.88+.21*wet+.07*sin(floor(course)*2.19+floor(unit.x)*.77);
+                diffuseColor.rgb*=1.-.52*dampCourse*relief;
+              }
             }
           ` : ''}
 

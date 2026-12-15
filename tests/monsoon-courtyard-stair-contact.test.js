@@ -16,7 +16,11 @@ test('the existing courtyard byte tags only the bases of road-facing stair riser
   assert.equal(stair.faces,260);
   assert.equal(stair.treadCount,19);
   const starts=new Set(Array.from({length:stair.treadCount*2},(_,i)=>stair.firstVertex+Math.floor(i/2)*20+12+i%2));
-  for(let i=0;i<attr.count;i++) assert.equal(attr.array[i],starts.has(i)?148:i>=stair.firstVertex&&i<stair.firstVertex+stair.vertices?224:0);
+  for(let i=0;i<attr.count;i++){
+    const v=i-stair.firstVertex;
+    const step=v>=0&&v<stair.vertices;
+    assert.equal(attr.array[i],starts.has(i)?148:step?v<20*stair.treadCount?224:250:0);
+  }
   const masonry=left.geometry.getAttribute('monsoonCourtyardWeathering').array;
   assert.ok(masonry.includes(255)); assert.ok(masonry.every(v=>v===0||v===255));
   assert.ok(low.geometry.getAttribute('monsoonCourtyardWeathering').array.every(v=>v===0));
