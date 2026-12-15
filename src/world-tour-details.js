@@ -7,18 +7,18 @@ import { RACE_TRACKS } from './game.js';
 import { trackFrame } from './track-paths.ts';
 import { COASTAL_SLIPWAY_STATION } from './coastal-slipway.ts';
 
-export function placeWorldTourLaneMarks(mesh, instance, id, character, row, station, origin, rows, step) {
+export function placeWorldTourLaneMarks(mesh, instance, id, character, row, station, origin, rows, step, frame = trackFrame(id, station + 2, true), appendAt = null) {
   const offsets = character === 'urban' ? [-6, 0, 6]
     : character === 'expressway' ? [-5.4, 0, 5.4]
     : character === 'orbital' ? [-10.6, 0, 10.6] : [-10.5, 0, 10.5];
-  const frame = trackFrame(id, station + 2, true);
-  mesh.count = rows * offsets.length;
+  const at = appendAt ?? row * offsets.length;
+  mesh.count = appendAt === null ? rows * offsets.length : at + offsets.length;
   for (let line = 0; line < offsets.length; line++) {
     const lateral = offsets[line];
     const edge = Math.abs(lateral) > 9;
     const width = edge ? .19 : character === 'orbital' ? .24 : character === 'mountain' ? .16 : .12;
     const length = edge ? step : character === 'orbital' ? 5.6 : character === 'urban' ? 3.8 : 5;
-    instance(mesh, row * offsets.length + line, id, station + 2, lateral, .07, [width, .035, length], origin, frame);
+    instance(mesh, at + line, id, station + 2, lateral, .07, [width, .035, length], origin, frame);
   }
 }
 

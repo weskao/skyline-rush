@@ -25,10 +25,11 @@ import { batchStaticChunk, poolStaticChunks, releaseStaticPool, taipeiOpeningPoo
 import { buildShaderRack } from './world-tour-shader-rack.ts'; import { tokyoRoadDecalMesh } from './tokyo-road-decals.ts';
 import { createTokyoRoadMarkingMaterial, tokyoRoadMarkingMesh } from './tokyo-road-markings.ts';
 import { createEndlessObstacleWindow } from './endless-world-tour-window.js'; import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
+import { appendGridRoad, gridApproachFrame, GRID_APPROACH_METRES } from './grid-road-approach.ts';
 import { WORLD_THEMES } from './world-tour-themes.js'; import { tokyoDetailBlocker, tokyoKitBlocks } from './tokyo-clearance.ts'; import { tokyoStreamedProp } from './tokyo-rail-line.js';
 import { blocksLandmark as blocksFrontage, planLandmarkFrontage } from './world-tour-landmark-frontage.js';
 export { WORLD_THEMES };
-const ROWS=138, STEP=12, HALF=12;
+const ROWS=138, STEP=12, HALF=12, GRID_ROWS=Math.ceil(GRID_APPROACH_METRES/STEP);
 const cube=new THREE.BoxGeometry(1,1,1);
 const cone=new THREE.ConeGeometry(1,1,7);
 const rock=new THREE.IcosahedronGeometry(1,0);
@@ -63,7 +64,7 @@ export const endlessRoadObstacles=createEndlessObstacleWindow(WORLD_THEMES,landm
 export function createWorldTourScene(scene,vehicles){
   const group=new THREE.Group();group.name='World Tour authored scenery';group.visible=false;scene.add(skipHiddenMatrixWork(group));
   const roadEnvironment = scene.environment;
-  const geometry=roadRibbon(ROWS);
+  const geometry=roadRibbon(ROWS+GRID_ROWS);
   const [positions,normals,indices]=[geometry.attributes.position.array,geometry.attributes.normal.array,geometry.index.array];
   const roadMat=new THREE.MeshStandardMaterial({color:'#253446',metalness:.035,roughness:.93,side:THREE.DoubleSide}), marketGlaze=createTaipeiMarketGlaze(roadMat);
   const road=new THREE.Mesh(geometry,roadMat);road.frustumCulled=false;group.add(road);
@@ -73,11 +74,11 @@ export function createWorldTourScene(scene,vehicles){
   const terrainMat=new THREE.MeshStandardMaterial({color:'#4b6f77',roughness:.98,flatShading:true});
   const stripeMat=new THREE.MeshBasicMaterial({color:'#d2cbb6',toneMapped:true});stripeMat.userData.noWetReflection=true;
   const shoulderMat=new THREE.MeshStandardMaterial({color:'#727c79',roughness:.97,metalness:0});
-  const roadEdges=new THREE.InstancedMesh(cube,glowMat,ROWS*2);
+  const roadEdges=new THREE.InstancedMesh(cube,glowMat,(ROWS+GRID_ROWS)*2);
   let pavingTile=null, taipeiPavingTile=null;
-  const shoulders=new THREE.InstancedMesh(cube,shoulderMat,ROWS*2);
+  const shoulders=new THREE.InstancedMesh(cube,shoulderMat,(ROWS+GRID_ROWS)*2);
   shoulders.name='World Tour sidewalk';
-  const laneMarks=new THREE.InstancedMesh(cube,stripeMat,ROWS*3+WORLD_TOUR_DETAIL_MARK_SLOTS);
+  const laneMarks=new THREE.InstancedMesh(cube,stripeMat,(ROWS+GRID_ROWS)*3+WORLD_TOUR_DETAIL_MARK_SLOTS);
   const skyline=new THREE.InstancedMesh(cube,architectureMat,94);
   const windows=new THREE.InstancedMesh(cube,windowMat,94*3);
   const terrain=new THREE.InstancedMesh(cone,terrainMat,92);
@@ -148,7 +149,39 @@ export function createWorldTourScene(scene,vehicles){
         if(id==='coastal')fitCoastalWindwardFlakes(prop,id,item,level,!endlessActive,terrainHeight);
         if(item.kind==='coastal-scrub')rooted.push(prop);else chunk.add(prop);
       }
-      const earth=kit.terrain(id,index,level==='low',true,tokyo?.active ? (level==='medium'?'medium':'high')+(tokyo.roadsideKitted&&!endlessActive?'-kit':'') : null,true,!endlessActive,level);
+      if(id==='cosmic'&&index===0&&!endlessActive){
+        // Only visual frontage: continue the same orbital service structures into the rear
+        // shot, outside the roadway, in the existing streamed scenery batch. No obstacles.
+        const grid=drawnFrame(id,0), forward=vec(grid.forward);
+        /** @type {readonly (readonly [string,number,number,number])[]} */
+        const equipment=[['habitat',-50,-37,.79],['solar-panel',-70,40,1],
+          ['solar-panel',-101,-52,.86],['antenna',-116,45,1.05]];
+        for(const [kind,station,lateral,size] of equipment){
+          const prop=kit.build(id,kind,size);
+          kit.place(prop,id,0,lateral,0,false);
+          if(kind==='habitat')prop.rotateY(Math.PI*.85); // Present the kit’s windows to the rear camera.
+          prop.position.addScaledVector(forward,station);
+          chunk.add(prop);
+        }
+      }
+      if(index===0&&!endlessActive&&(id==='tokyo'||id==='taipei')){
+        // Reuse only sidewalk-scale assets behind the line. Feet are inside the native
+        // pavement cross-section, and the cards never enter the generated obstacle list.
+        const forward=vec(drawnFrame(id,0).forward);
+        /** @type {readonly (readonly [string,number,number,number,number])[]} */
+        const street=id==='tokyo'
+          ? [['night-shop',-53,-33,.85,-.12],['tokyo-lamp',-25,-21,.88,-.025],
+            ['sign-stack',-70,28,.75,-.12],['tokyo-lamp',-40,21,.86,-.025]]
+          : [['boulevard-palm',-38,-17,.75,-.02],['traffic-light',-57,17,.85,-.02],
+            ['boulevard-palm',-71,16,.78,-.02],['banyan',-96,-16,.76,-.02]];
+        for(const [kind,station,lateral,size,rise] of street){
+          const prop=kit.build(id,kind,size);
+          kit.place(prop,id,0,lateral,rise,false);
+          prop.position.addScaledVector(forward,station);
+          chunk.add(prop);
+        }
+      }
+      const earth=kit.terrain(id,index,level==='low',true,tokyo?.active ? (level==='medium'?'medium':'high')+(tokyo.roadsideKitted&&!endlessActive?'-kit':'') : null,true,!endlessActive,level,!endlessActive&&index===0);
       if(earth){if(rooted.length)appendCoastalScrubToBank(earth,rooted);chunk.add(earth);}
       const from = index * SCENERY_CHUNK_METRES, to = from + SCENERY_CHUNK_METRES;
       const flat = marks && tokyo?.active && level !== 'low' && tokyoRoadDecalMesh(marks, from, to);
@@ -196,7 +229,7 @@ export function createWorldTourScene(scene,vehicles){
     }
     arrowGroup.add(root);return root;
   });
-  const crosswalk=createTokyoCrosswalk(cube,stripeMat), tokyoPaint=createTokyoLanePaint(geometry,ROWS,STEP);
+  const crosswalk=createTokyoCrosswalk(cube,stripeMat), tokyoPaint=createTokyoLanePaint(geometry,ROWS,STEP,GRID_ROWS);
   group.add(crosswalk,tokyoPaint.mesh);
 
   const dummy=new THREE.Object3D(),basis=new THREE.Matrix4(),world=new THREE.Vector3();
@@ -326,7 +359,21 @@ export function createWorldTourScene(scene,vehicles){
         if(laneMarks.visible)placeWorldTourLaneMarks(laneMarks,instance,id,character,i,s,origin,ROWS,STEP);
       }
       appendWorldTourDetailMarks(laneMarks,instance,id,start,start+ROWS*STEP,origin,quality,endless);
-      if(tokyoPaint.mesh.visible)tokyoPaint.update(start);
+      const gridRows=!endless && start===0 ? GRID_ROWS : 0;
+      roadEdges.count=shoulders.count=(ROWS+gridRows)*2;
+      if(gridRows){
+        const grid=drawnFrame(id,0), character=ROAD_CHARACTER[id].markings;
+        // The apron borrows the tile's current materials and draws, including road paint and edge curbs.
+        for(let i=0;i<gridRows;i++){
+          const station=(i-gridRows)*STEP, middle=station+STEP*.5;
+          placeWorldTourRoadEdges(roadEdges,shoulders,instance,id,character,ROWS+i,middle,origin,STEP,
+            gridApproachFrame(grid,middle),!low);
+          if(laneMarks.visible)placeWorldTourLaneMarks(laneMarks,instance,id,character,0,station,origin,
+            ROWS,STEP,gridApproachFrame(grid,station+2),laneMarks.count);
+        }
+        appendGridRoad(geometry,ROWS,gridRows,STEP,grid.forward);
+      }else geometry.setDrawRange(0,ROWS*6);
+      if(tokyoPaint.mesh.visible)tokyoPaint.update(start,gridRows);
       geometry.attributes.position.needsUpdate=geometry.attributes.normal.needsUpdate=geometry.index.needsUpdate=true;
       geometry.attributes.uv.needsUpdate=true;
       roadEdges.instanceMatrix.needsUpdate=shoulders.instanceMatrix.needsUpdate=laneMarks.instanceMatrix.needsUpdate=true;

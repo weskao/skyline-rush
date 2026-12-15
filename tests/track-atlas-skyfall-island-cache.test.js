@@ -95,6 +95,18 @@ test('Skyfall approach crags reuse the existing island batches and stay beside e
           mesh.getMatrixAt(i,tx);
           const box=rockShape.boundingBox.clone().applyMatrix4(tx);
           assert.match(chunk.name,/approach:[013]$/);
+          if(i===mesh.userData.startTerraceIndex){
+            // The apron support is a distinct, planned instance, not one of the tall crags
+            // articulated over the stock shelf. Every corner is behind the track's start plane.
+            assert.equal(chunk.name,'Skyfall streamed chunk approach:0');
+            const f=sampleSkyfallRoad('approach',0);
+            const p=new THREE.Vector3(f.point.x,f.point.y,f.point.z), along=new THREE.Vector3(...f.forward);
+            for(const x of [box.min.x,box.max.x])for(const z of [box.min.z,box.max.z])
+              assert.ok(new THREE.Vector3(x,box.max.y,z).sub(p).dot(along)<-1);
+            assert.ok(box.max.y<f.point.y-5);
+            assert.equal(turf[0].userData.startTerraceIndex,i);
+            continue;
+          }
           for(const {point,width} of paths){
             const lateral=Math.hypot(Math.max(box.min.x-point.x,0,point.x-box.max.x),Math.max(box.min.z-point.z,0,point.z-box.max.z));
             assert.ok(lateral>width/2+5,'crag clears the nearest lane including alternative paths');

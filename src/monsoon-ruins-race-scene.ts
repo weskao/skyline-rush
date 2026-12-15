@@ -1,3 +1,4 @@
+import { extendGridStrip } from './grid-road-approach.ts';
 import * as THREE from 'three';
 import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { MONSOON_TRACK, monsoonFrame } from './courses/monsoon-ruins-race.ts';
@@ -70,6 +71,20 @@ export function createMonsoonRuinsRaceScene(scene: THREE.Scene) {
   for (let from = 0; from < sceneryEnd; from += CHUNK) {
     const to = Math.min(sceneryEnd, from + CHUNK);
     const chunk = createMonsoonRuinsChunk({ edgeId: 'ground', from, to, quality: 'medium' });
+    if(from===0){
+      const { forward }=monsoonFrame(0);
+      for(const mesh of chunk.group.children){
+        if(!(mesh instanceof THREE.Mesh))continue;
+        if(mesh.name==='monsoon-course-mud-road')extendGridStrip(mesh.geometry,2,6,96,forward,1);
+        if(mesh.name==='monsoon-jungle-river-valley-terrain'){
+          const data=mesh.geometry.userData, first=data.drainFirstIndex;
+          const span=54; // nine cells in the first ten-vertex bank cross-section
+          extendGridStrip(mesh.geometry,10,span,96,forward,0,first);
+          if(first!==undefined)data.drainFirstIndex=first+span;
+          if(data.accentFirstIndex!==undefined)data.accentFirstIndex+=span;
+        }
+      }
+    }
     shareGroundIndices(chunk.group, groundIndices);
     // Obstacles are visual-only until the 1D game's collision adapter is wired.
     chunk.group.traverse(object => { if (object.name.startsWith('solid-')) object.visible = false; });

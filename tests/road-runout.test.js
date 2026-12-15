@@ -47,8 +47,8 @@ test('World Tour roads run on past the finish under the parked car', () => {
   const scene = new THREE.Scene(), tour = createWorldTourScene(scene);
   const group = scene.getObjectByName('World Tour authored scenery');
   const layer = scene.getObjectByName('Distance-anchored continuous scenery');
-  const road = group.children.find(o => o.isMesh && o.geometry.attributes.position?.count === 139 * 2);
-  const rails = group.children.filter(o => o.isInstancedMesh && o.count === 138 * 2); // edges and shoulders
+  const road = tour.road;
+  const rails = group.children.filter(o => o.isInstancedMesh).slice(0, 2); // edges and shoulders
   assert.equal(rails.length, 2);
   for (const id of ['taipei', 'tokyo', 'alpine', 'coastal', 'cosmic']) {
     const length = RACE_TRACKS[id].length;

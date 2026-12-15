@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { installSkyGapRailPaint } from './sky-gap-rail-paint.ts';
 import { roadRibbon, ROAD_UV_METRES, ROAD_UV_PERIOD } from './geometry.ts';
+import { appendGridRoad, gridApproachFrame, GRID_APPROACH_METRES } from './grid-road-approach.ts';
 import { skyFrame, skyPoint, skyGapAt, skyTowerOrigin, SKY_JUMPS, SKY_LENGTH, SKY_SPIRAL } from './sky-track.ts';
 
 // A bounded 3D road renderer for the helix, sweepers and jump decks.
 const ROWS = 180;
-const STEP = 10;
+const STEP = 10, GRID_ROWS = Math.ceil(GRID_APPROACH_METRES / STEP);
 const WIDTH = 12;
 const boundaries = new Map(SKY_JUMPS.flatMap(jump =>
   [jump.rampFrom, jump.gapFrom, jump.gapTo].map(at => [Math.round(at / STEP) * STEP, at])));
@@ -48,7 +49,7 @@ export function createSkyScene(scene) {
   group.name = 'Sky Spiral 3D course';
   scene.add(group);
 
-  const geometry = roadRibbon(ROWS);
+  const geometry = roadRibbon(ROWS + GRID_ROWS);
   const [positions, normals, indices] = [geometry.attributes.position.array, geometry.attributes.normal.array, geometry.index.array];
   const uvs = geometry.attributes.uv.array; // for the KTX2 road set of the detailed look (spiral-look.ts)
   const pavement = new THREE.MeshStandardMaterial({ color: '#202b42', metalness: 0.13, roughness: 0.70, side: THREE.DoubleSide });
@@ -64,10 +65,10 @@ export function createSkyScene(scene) {
     [Math.round(SPIRAL_SECOND_LANDING_FASCIA.at/STEP)-1, 0],
     [Math.round(SPIRAL_THIRD_LANDING_FASCIA.at/STEP)-1, 1],
   ]);
-  const borders = new THREE.InstancedMesh(boxGeometry, cyan, ROWS * 2);
-  const laneLines = new THREE.InstancedMesh(boxGeometry, stripes, ROWS * 3);
-  const rails = new THREE.InstancedMesh(boxGeometry, concrete, ROWS * 2);
-  const beacons = new THREE.InstancedMesh(boxGeometry, magenta, ROWS * 2);
+  const borders = new THREE.InstancedMesh(boxGeometry, cyan, (ROWS + GRID_ROWS) * 2);
+  const laneLines = new THREE.InstancedMesh(boxGeometry, stripes, (ROWS + GRID_ROWS) * 3);
+  const rails = new THREE.InstancedMesh(boxGeometry, concrete, (ROWS + GRID_ROWS) * 2);
+  const beacons = new THREE.InstancedMesh(boxGeometry, magenta, (ROWS + GRID_ROWS) * 2);
   for (const mesh of [borders, laneLines, rails, beacons]) {
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled = false;
@@ -302,6 +303,23 @@ export function createSkyScene(scene) {
               fascia.rise, fascia.width, fascia.height, fascia.depth);
           }
         }
+        const gridRows=!endless && start===0 ? GRID_ROWS : 0;
+        borders.count=rails.count=beacons.count=(ROWS+gridRows)*2;
+        laneLines.count=(ROWS+gridRows)*3;
+        if(gridRows){
+          const grid=rowFrame(0,false);
+          appendGridRoad(geometry,ROWS,gridRows,STEP,grid.forward);
+          for(let i=0;i<gridRows;i++){
+            const row=ROWS+i, frame=gridApproachFrame(grid,(i-gridRows+.5)*STEP);
+            for(const side of [-1,1]){
+              const at=row*2+(side+1)/2;
+              pose(borders,at,frame,side*12.1,.17,.16,.12,STEP);
+              pose(rails,at,frame,side*12.9,.60,.38,1.1,STEP);
+              pose(beacons,at,frame,side*12.75,1.12,.08,.09,STEP);
+            }
+            for(let lane=0;lane<3;lane++)pose(laneLines,row*3+lane,frame,(lane-1)*5,.025,.14,.03,4);
+          }
+        }else geometry.setDrawRange(0,ROWS*6);
         for (const attribute of [geometry.attributes.position, geometry.attributes.normal, geometry.attributes.uv, geometry.index]) attribute.needsUpdate = true;
         for (const mesh of roadInstances) mesh.instanceMatrix.needsUpdate = true;
         lastRoadStart = start;

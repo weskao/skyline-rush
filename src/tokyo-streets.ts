@@ -1,3 +1,4 @@
+import { GRID_APPROACH_METRES } from './grid-road-approach.ts';
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { TOKYO_SIDE_STREETS } from './tokyo-layout.ts';
 import { type SpillQuads, tokyoSpillQuads } from './tokyo-light-spill.ts';
@@ -72,7 +73,7 @@ function appendSpill(spill: SpillQuads, positions: number[], colors: number[], i
   for (const value of spill.colors) colors.push(value);
 }
 
-export function createTokyoStreets(start: number, end: number, streets: TokyoStreetQuality) {
+export function createTokyoStreets(start: number, end: number, streets: TokyoStreetQuality, openingApron = false) {
   const kitted = streets.endsWith('-kit'), quality = kitted ? streets.slice(0, -4) : streets;
   const root = new Group();
   root.name = 'Tokyo curbs and sidewalks';
@@ -131,6 +132,22 @@ export function createTokyoStreets(start: number, end: number, streets: TokyoStr
       for (const value of quads.colors) tint.push(value);
     }
     appendSpill(tokyoSpillQuads(start, end, side, station => pavement[segmentAt(sorted, station)]!), positions, colors, indices);
+    // Carry the actual first kerb, sidewalk and street bands through the entrance film.
+    // Reuse the same vertex colours and draw; don't invent another district or ground plane.
+    if(openingApron&&start===0){
+      const {forward}=frames[0]!;
+      for(let band=0;band<bands.length-1;band++){
+        const seam=band*12, base=positions.length/3;
+        for(const distance of [-GRID_APPROACH_METRES,0])for(let edge=0;edge<2;edge++){
+          const i=seam+edge*3;
+          for(let k=0;k<3;k++){
+            positions.push(positions[i+k]!+forward[k]!*distance);colors.push(colors[i+k]!);
+          }
+        }
+        if(side>0)indices.push(base,base+1,base+2,base+1,base+3,base+2);
+        else indices.push(base,base+2,base+1,base+1,base+2,base+3);
+      }
+    }
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));

@@ -46,7 +46,7 @@ function releaseCityGeometry(shared: CityGeometry): void {
 
 export function createStormlineChunk(edgeId: string, startS: number, endS: number,
   sample: RoadSampler, quality: Quality, stormFlash?: { value: number },
-  facadeEnabled = { value: 1 }, lattice?: StormlineSceneLattice) {
+  facadeEnabled = { value: 1 }, lattice?: StormlineSceneLattice, gridForward?: Point3) {
   const edge = STORMLINE_MEGACITY.edges.find(item => item.id === edgeId);
   if (!edge) throw new Error(`Unknown Stormline edge ${edgeId}`);
   // Chunk boundaries use the SAME smooth arc-length metres as the canonical road sampler.
@@ -115,6 +115,7 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     geometry.setIndex(lattice ? lattice.road(steps) : indices); geometry.computeVertexNormals();
     const road = new THREE.Mesh(geometry, roadMat); road.name = `stormline:road:${edgeId}`;
     road.receiveShadow = true; group.add(road);
+    const back = gridForward && v3(gridForward).multiplyScalar(-96);
     // Pair the kerbs by material. Indexed segments preserve each side's
     // contour; a single line strip would draw an extra beam across the road.
     for (const [lines, label] of [[railLines,'rails'],[glowLines,'glow']] as const) {
@@ -123,6 +124,11 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
         const first = coordinates.length / 3;
         coordinates.push(...line);
         for (let i=0; i<line.length/3-1; i++) chords.push(first+i,first+i+1);
+        if(back){
+          const at=coordinates.length/3;
+          coordinates.push(line[0]!+back.x,line[1]!+back.y,line[2]!+back.z);
+          chords.push(at,first);
+        }
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(coordinates,3));
@@ -159,6 +165,14 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
       }
       const n = guides.length / 3 - 4;
       faces.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
+    }
+    if(gridForward){
+      const f=frame(0), p=v3(f.point), right=v3(f.right), up=v3(f.up), forward=v3(gridForward);
+      for(let i=-4;i<0;i++){
+        for(const d of [i*dashStep+4,i*dashStep+15])for(const x of [-.22,.22])
+          guides.push(...p.clone().addScaledVector(forward,d).addScaledVector(right,x).addScaledVector(up,.11).toArray());
+        const n=guides.length/3-4;faces.push(n,n+1,n+2,n+1,n+3,n+2);
+      }
     }
     if (guides.length) {
       const geometry = new THREE.BufferGeometry();
