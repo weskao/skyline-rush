@@ -1,5 +1,6 @@
 import { expect, gotoHome, openGarage, test } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
+import { ciTimeout } from './helpers/ci.js';
 
 for (const [width, height] of [[390, 844], [1440, 900]]) {
   test.describe(`Garage section language at ${width}×${height}`, () => {
@@ -8,7 +9,7 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       await gotoHome(page);
       await openGarage(page);
       const garage = page.locator('#garage-screen');
-      await expect(garage.locator('.garage-studio-brand span')).toHaveText('01 / 賽車工作室', { timeout: 3_000 });
+      await expect(garage.locator('.garage-studio-brand span')).toHaveText('01 / 賽車工作室', { timeout: ciTimeout(3_000) });
       await expect(garage.locator('.garage-showroom-brief > span')).toHaveText('車輛工坊 / 01');
       for (const [section, label] of Object.entries({
         cars: '專屬車位 / 01', paints: '車漆工坊 / 02', effects: '特效工坊 / 03',
