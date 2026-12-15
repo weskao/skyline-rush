@@ -1,3 +1,4 @@
+import { chooseTokyoRailSeat, tokyoRailResetAnchor } from './tokyo-layer-recovery.ts';
 import { advanceTokyoCar } from './tokyo-shortcuts.ts';
 import { advanceCountdown } from './frame-pacing.ts';
 import { stepPlayerDrift } from './player-drift.ts'; import { blockNeonPortal, overNeonRoof } from './neon-roof.ts'; import { onRoof, rideSpeed, supportRoof } from './vehicle-roof.ts';
@@ -227,13 +228,15 @@ function safeRoadDistance(race, distance) {
   return Math.max(0, distance);
 }
 
-/** @param {import("./road-falls.ts").TrainImpact} [impact] */
-export function requestRaceReset(race, impact) {
+/** @param {import("./road-falls.ts").TrainImpact} [impact]
+ * @param {import("./road-falls.ts").TokyoRailResetAnchor} [railAnchor] */
+export function requestRaceReset(race, impact, railAnchor) {
   const car = race.player;
   if (race.phase !== 'racing' || car.recovery) return false;
   const span = car.span && race.sections.find(section => section.span && car.distance < section.to && car.distance >= section.from);
   const distance = Math.min(car.distance, safeRoadDistance(race, span ? span.from : car.distance - RESET_BACKTRACK));
-  const seat = race.course ? courseResetSeat(race.course) : { distance };
+  const rail=railAnchor??tokyoRailResetAnchor(race,car);
+  const seat = race.course ? courseResetSeat(race.course) : rail ? { distance,tokyoRail:rail } : { distance };
   delete car.tokyoShortcut;
   if (car.autoIdleTime) car.autoIdleTime = 0;
   startRoadRecovery(car, seat, car.distance, race.elapsed, GAP_SLOWDOWN, 'reset', false, impact);
@@ -248,10 +251,17 @@ export function stepRace(race, input, dt) {
   if (race.phase !== 'racing') return;
   if (race.player.recovery) {
     race.elapsed += dt;
+    const recovery=race.player.recovery;
+    if(recovery.seat.tokyoRail && !recovery.reseated && recovery.elapsed+dt>=recovery.transferAt){
+      const fit=chooseTokyoRailSeat(race,recovery);
+      recovery.waitingForRailSeat=!fit;
+      if(fit)Object.assign(recovery.seat,fit);
+      else recovery.transferAt+=dt; // Keep the camera covered while the true train clears this deck.
+    }
     const seat = advanceRoadRecovery(race.player, dt);
     if (seat) {
       if (seat.course) placeCourseRecovery(race, seat.course);
-      else race.player.distance = seat.distance = clearSeat(race, seat.distance); // every road seat, every chooser
+      else if(!seat.placement)race.player.distance = seat.distance = clearSeat(race, seat.distance); // every road seat, every chooser
       clearRecoveryContacts(race.player); reanchorCircuitPlayer(race);
     }
     if (race.config.activeItems || race.config.bonusGates) tickItemCooldown(race.player, dt);

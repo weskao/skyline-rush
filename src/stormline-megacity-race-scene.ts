@@ -1,3 +1,4 @@
+import { extendGridStrip } from './grid-road-approach.ts';
 import * as THREE from 'three';
 import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { STORMLINE_TRACK, stormlineFrame } from './courses/stormline-megacity-race.ts';
@@ -87,7 +88,12 @@ export function createStormlineRaceScene(scene: THREE.Scene) {
     const length = edgeLength(edgeId);
     for (let from = 0; from < length; from += CHUNK) {
       const chunk = createStormlineChunk(edgeId, from, Math.min(length, from + CHUNK), sampleStormlineRoad, 'medium',
-        edgeId === 'final-interchange' || edgeId === 'skyline-finish' ? flash : undefined, facadeEnabled, lattice);
+        edgeId === 'final-interchange' || edgeId === 'skyline-finish' ? flash : undefined, facadeEnabled, lattice, offset===0&&from===0?stormlineFrame(0).forward:undefined);
+      if(offset===0&&from===0){
+        const road=chunk.group.getObjectByName(`stormline:road:${edgeId}`);
+        const { forward }=stormlineFrame(0);
+        if(road instanceof THREE.Mesh)extendGridStrip(road.geometry,2,6,96,forward,forward[0]*.683-forward[2]*.731);
+      }
       // Authored hazards are not colliders in the shared 1D engine: hide them so no car drives through a barrier.
       chunk.group.traverse(object => { if (object.name.startsWith('stormline:hazard:')) object.visible = false; });
       const c = stormlineFrame(offset + Math.min(length, from + CHUNK / 2)).point;

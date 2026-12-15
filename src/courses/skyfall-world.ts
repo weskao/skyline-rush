@@ -82,11 +82,12 @@ function addFloatingIslands(group: THREE.Group, quality: Tier,
     }
     index++;
   }
-  if (!samples.length && !flight.length) return;
+  const gridTerrace=edgeId==='approach'&&start===0;
+  if (!samples.length && !flight.length && !gridTerrace) return;
   const authoredCrags=edgeId==='approach'?APPROACH_CRAGS:edgeId==='descent'?DESCENT_CRAGS:[];
   const crags=quality==='low'?[]:authoredCrags.filter(([s])=>start<=s&&s<end);
-  const rock = new THREE.InstancedMesh(flight.length?assets.flightStrata!:assets.strata,assets.stone,samples.length+crags.length+flight.length);
-  const grass = new THREE.InstancedMesh(flight.length?assets.flightTurf!:assets.turf,assets.grass,samples.length+crags.length+flight.length);
+  const rock = new THREE.InstancedMesh(flight.length?assets.flightStrata!:assets.strata,assets.stone,samples.length+crags.length+flight.length+Number(gridTerrace));
+  const grass = new THREE.InstancedMesh(flight.length?assets.flightTurf!:assets.turf,assets.grass,samples.length+crags.length+flight.length+Number(gridTerrace));
   rock.userData.baseIslandCount=grass.userData.baseIslandCount=samples.length;
   const treesPerIsland = quality === 'low' ? 3 : quality === 'medium' ? 6 : 10;
   const trees = new THREE.InstancedMesh(assets.props.trees.geometry, assets.props.trees.material, samples.length * treesPerIsland);
@@ -137,6 +138,17 @@ function addFloatingIslands(group: THREE.Group, quality: Tier,
     grass.setMatrixAt(index,m.matrix);
   });
   placeSkyfallFlightSilhouettes(rock,grass,samples.length+crags.length,edgeId,flight,framePoint,m);
+  if(gridTerrace){
+    // The initial span has its own small floating foundation. Do not raise turf into the deck
+    // or replace the view through gaps elsewhere, and do not add any race contact.
+    const frame=sampleSkyfallRoad('approach',0), at=samples.length+crags.length+flight.length;
+    const anchor=framePoint(frame,0,-8).addScaledVector(new THREE.Vector3(...frame.forward),-53);
+    const surfaceY=Math.min(anchor.y,nearbyRoadHeights(anchor,52).min-7);
+    m.position.copy(anchor);m.position.y=surfaceY-30*.85;
+    m.rotation.set(Math.PI,0,0);m.scale.set(36,30,46);m.updateMatrix();rock.setMatrixAt(at,m.matrix);
+    m.position.y=surfaceY;m.rotation.set(0,0,0);m.scale.set(36*.94,1,46*.94);m.updateMatrix();grass.setMatrixAt(at,m.matrix);
+    rock.userData.startTerraceIndex=grass.userData.startTerraceIndex=at;
+  }
   rock.userData.flightIslandCount=grass.userData.flightIslandCount=flight.length;
   rock.name='Skyfall playable hanging island meshes';
   grass.name='Skyfall playable island terraces';

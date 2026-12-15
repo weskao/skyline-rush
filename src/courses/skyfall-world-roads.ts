@@ -42,16 +42,25 @@ function geometryFrom(xyz: number[]): THREE.BufferGeometry {
   geo.computeVertexNormals();
   return geo;
 }
+// Preserve the original authored stations; add a short visual lead-in only to approach chunk zero.
+const gridStations = (edgeId: string, start: number) => edgeId === 'approach' && start === 0 ? 6 : 0;
+function visualRoadPoint(edgeId: string, station: number, lane: number, lift = 0, deck = false) {
+  if(station>=0)return framePoint(sampleSkyfallRoad(edgeId,station),lane,lift,deck);
+  const grid=sampleSkyfallRoad(edgeId,0);
+  return framePoint(grid,lane,lift,deck).addScaledVector(new THREE.Vector3(...grid.forward),station);
+}
 export function makeRoad(edgeId: string, start: number, end: number, paint = false): THREE.BufferGeometry {
   const marks = roadMarks(edgeId, start, end), xyz: number[] = [], colors: number[] = [], uv: number[] = [];
   const width = SKYFALL_COURSE.edges.find(edge => edge.id === edgeId)!.width;
-  for (let i = 1; i < marks.length; i++) {
-    const from = marks[i-1], to = marks[i];
-    if (!hasSkyfallRoadContact(edgeId, (from + to) / 2)) continue;
+  const apron=gridStations(edgeId,start);
+  for (let i = 1; i < marks.length + apron; i++) {
+    const from = i < marks.length ? marks[i-1] : (i-marks.length-apron)*12;
+    const to = i < marks.length ? marks[i] : from+12;
+    if (from>=0 && !hasSkyfallRoadContact(edgeId, (from + to) / 2)) continue;
     // Exactly the same rows as the contact sampler; air pads need more lateral vertices.
     const lanes=skyfallRoadLanes(edgeId);
-    const rowA=lanes.map(x=>new THREE.Vector3(...skyfallVisualSurface(edgeId,from,x,true)));
-    const rowB=lanes.map(x=>new THREE.Vector3(...skyfallVisualSurface(edgeId,to,x,true)));
+    const rowA=lanes.map(x=>from<0?visualRoadPoint(edgeId,from,x,0,true):new THREE.Vector3(...skyfallVisualSurface(edgeId,from,x,true)));
+    const rowB=lanes.map(x=>to<0?visualRoadPoint(edgeId,to,x,0,true):new THREE.Vector3(...skyfallVisualSurface(edgeId,to,x,true)));
     for(let j=1;j<lanes.length;j++) {
       quad(xyz,rowA[j-1],rowA[j],rowB[j-1],rowB[j]);
       const left = lanes[j-1] / width + .5, right = lanes[j] / width + .5;
@@ -74,21 +83,24 @@ export function addRoadDetails(group: THREE.Group, edgeId: string, start: number
   const air = edge.mode === 'air', length = getSkyfallEdgeLength(edgeId);
   const marks = roadMarks(edgeId, start, end);
   const boundary: number[] = [], shoulder: number[] = [], lane: number[] = [], fascia: number[] = [];
-  for (let i = 1; i < marks.length; i++) {
-    const from = marks[i - 1], to = marks[i], mid = (from + to) / 2;
-    if (!hasSkyfallRoadContact(edgeId, mid)) continue;
+  const apron=gridStations(edgeId,start);
+  const at=(f:SkyfallFrame,s:number,lane:number,lift=0)=>s<0?visualRoadPoint(edgeId,s,lane,lift):framePoint(f,lane,lift);
+  for (let i = 1; i < marks.length + apron; i++) {
+    const from=i<marks.length?marks[i-1]:(i-marks.length-apron)*12, to=i<marks.length?marks[i]:from+12;
+    const mid=(from+to)/2;
+    if (from>=0 && !hasSkyfallRoadContact(edgeId, mid)) continue;
     if (air && (from < 45 || to > length - 45 || skyfallSharedPad(edgeId, mid))) continue;
-    const a = sampleSkyfallRoad(edgeId, from), b = sampleSkyfallRoad(edgeId, to);
+    const a = sampleSkyfallRoad(edgeId, Math.max(0,from)), b = sampleSkyfallRoad(edgeId, to);
     const strip = (out: number[], x0: number, x1: number, w: number) =>
-      quad(out, framePoint(a, x0 - w / 2, .055), framePoint(a, x0 + w / 2, .055),
-        framePoint(b, x1 - w / 2, .055), framePoint(b, x1 + w / 2, .055));
+      quad(out, at(a,from, x0 - w / 2, .055), at(a,from, x0 + w / 2, .055),
+        at(b,to, x1 - w / 2, .055), at(b,to, x1 + w / 2, .055));
     for (const side of [-1, 1]) {
       strip(boundary, side * DRIVE_LIMIT, side * DRIVE_LIMIT, .42);
       strip(shoulder, side * (a.width / 2 - .45), side * (b.width / 2 - .45), .32);
-      quad(fascia, framePoint(a, side * a.width / 2), framePoint(a, side * a.width / 2, -1.6),
-        framePoint(b, side * b.width / 2), framePoint(b, side * b.width / 2, -1.6));
+      quad(fascia, at(a,from, side * a.width / 2), at(a,from, side * a.width / 2, -1.6),
+        at(b,to, side * b.width / 2), at(b,to, side * b.width / 2, -1.6));
     }
-    if (mid % 28 < 10) strip(lane, 0, 0, .22);
+    if ((mid>=0 ? mid%28 : (mid%28+28)%28) < 10) strip(lane, 0, 0, .22);
   }
   const add = (vertices: number[], color: number, name: string, lit = false) => {
     if (!vertices.length) return;

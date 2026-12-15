@@ -64,7 +64,7 @@ test('the road runs on past the finish instead of ending in the air under the pa
   const scene = new THREE.Scene(), kit = createSkyScene(scene), { road } = kit.parts;
   kit.update(SKY_LENGTH, 'high');
   const vertices = road.geometry.attributes.position, index = road.geometry.index;
-  const last = vertices.count / 2 - 1, start = Math.floor((SKY_LENGTH - 140) / 10) * 10;
+  const last = road.geometry.drawRange.count / 6, start = Math.floor((SKY_LENGTH - 140) / 10) * 10;
   const finishRow = (SKY_LENGTH - start) / 10;
   // The car is the origin: the last row lies well ahead of it, on the Endless continuation of the route.
   const ahead = Math.hypot(road.position.x + vertices.getX(last * 2), road.position.z + vertices.getZ(last * 2));

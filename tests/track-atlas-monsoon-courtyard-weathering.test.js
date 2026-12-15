@@ -15,8 +15,12 @@ test('wet stone patina stays on the two authored courtyard structures and switch
     assert.equal(paint.count,stone.geometry.getAttribute('position').count);
     const ranges=stone.geometry.userData.courtyardAshlar;
     for(let i=0;i<paint.count;i++){
-      const inside=ranges.some(r=>i>=r.firstVertex&&i<r.firstVertex+r.vertices);
-      assert.equal(paint.getX(i),inside?1:0);
+      const site=ranges.find(r=>i>=r.firstVertex&&i<r.firstVertex+r.vertices);
+      const v=site?i-site.firstVertex:-1;
+      const nearFoot=site?.station===5184||site?.station===5229;
+      const foot=nearFoot&&v%20<16&&v%4<2;
+      const expected=nearFoot?(foot?236:245):site?255:0;
+      assert.equal(paint.array[i],expected);
     }
     const stairMask=stairs.geometry.getAttribute('monsoonCourtyardWeathering');
     const steps=stairs.geometry.userData.courtyardStairs;

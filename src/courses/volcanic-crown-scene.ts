@@ -10,6 +10,7 @@ import { addVolcanicRoadSurface } from './volcanic-road-surface.ts';
 import { dressVolcanicBasaltRim, hasVolcanicBasaltRim } from './volcanic-basalt-rim.ts';
 import { createVolcanicHeatMaterial,styleVolcanicParticle } from './volcanic-atmosphere-look.ts';
 import { dressVolcanicDescentWall } from './volcanic-descent-wall.ts';
+import { volcanicDescentStone } from './volcanic-descent-stone.ts';
 import { dressVolcanicDescentKerbs, hasVolcanicDescentKerbs } from './volcanic-descent-kerbs.ts';
 import { dressVolcanicLavaBanks, hasVolcanicLavaBanks } from './volcanic-lava-banks.ts';
 import { addVolcanicGalleryStone } from './volcanic-gallery-stone-material.ts';
@@ -201,6 +202,7 @@ export function createVolcanicCrownChunk(
   let setGalleryStone: ((active:boolean)=>void) | undefined;
   let setGalleryCurb: ((detailed:boolean)=>void) | undefined;
   let setGalleryRibFeet: ((detailed:boolean)=>void) | undefined;
+  let descentStone: ReturnType<typeof volcanicDescentStone>;
   if(edge.mode!=='flight'){
     const route=VOLCANIC_CROWN_COURSE_GRAPH.groundRoute;
     const index=route.indexOf(edgeId), length=volcanicEdgeLength(edgeId);
@@ -236,6 +238,7 @@ export function createVolcanicCrownChunk(
       }
       const terrain = new THREE.Mesh(dressed, shoulderMaterial);
       terrain.name=side===1?'right-terrain':'left-terrain';group.add(terrain);
+      if(side<0)descentStone=volcanicDescentStone(terrain);
       if (gallery && side === 1) {
         setGalleryRibFeet = dressed.userData.setVolcanicRibFootTier;
         setGalleryCurb = dressed.userData.setVolcanicGalleryCurbTier;
@@ -328,8 +331,9 @@ export function createVolcanicCrownChunk(
     sparks.geometry.computeBoundingSphere();
     sparks.geometry.boundingSphere!.radius+=25; // conservatively cull the entire rise and outward drift
   }
-  function update(timeSeconds:number,reduce=reducedMotion,atmosphereEnabled=true,renderTier=quality):void {
+  function update(timeSeconds:number,reduce=reducedMotion,atmosphereEnabled=true,renderTier=quality,renderDescentDetail=true):void {
     if(disposed)return;
+    if(renderDescentDetail)descentStone?.setDetailed(renderTier!=='low');
     setGalleryRibFeet?.(renderTier!=='low');
     setGalleryCurb?.(renderTier!=='low');
     const time=Number.isFinite(timeSeconds)?timeSeconds:0;
@@ -362,6 +366,7 @@ export function createVolcanicCrownChunk(
     if(disposed)return;
     disposed=true;group.parent?.remove(group);
     const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>();
+    descentStone?.retainMaterials(materials);
     group.traverse(o=>{
       if(o instanceof THREE.Mesh||o instanceof THREE.Points){
         // The race releases the shared heat template after all chunks are retired.
@@ -372,6 +377,7 @@ export function createVolcanicCrownChunk(
     });
     geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());group.clear();
   }
-  update(0,reducedMotion,quality!=='low');
+  // A medium scaffold can seed a Low race; only the first real tier may allocate this optional detail.
+  update(0,reducedMotion,quality!=='low',quality,false);
   return {group,update,dispose};
 }

@@ -91,12 +91,7 @@ export const overviewFit = (points: readonly {x:number; y:number}[], mode: 'flat
     y:.08 + (p.y-minY)/spanY*.84,
   });
 };
-const mapFit = (points: OverviewPoint[], mode: 'flat' | 'world-tour') => {
-  const project = overviewFit(points, mode);
-  return points.map(p => ({ distance:p.distance, ...project(p) }));
-};
-
-export function trackOverview(trackId: string, count = 128): OverviewPoint[] {
+export function trackOverviewProjection(trackId: string, count = 128) {
   const track=raceTrack(trackId);
   if(!track)throw new Error(`Unknown track: ${trackId}`);
   const size=Number.isInteger(count)?Math.max(2,Math.min(1000,count)):128;
@@ -105,7 +100,7 @@ export function trackOverview(trackId: string, count = 128): OverviewPoint[] {
     const world=trackPoint(trackId,distance);
     return {distance,x:world.x,y:-world.z};
   });
-  if(classicRoadRoute(trackId))return mapFit(points,'flat');
+  const base=overviewFit(points,classicRoadRoute(trackId)?'flat':'world-tour');
   if (trackId === 'spiral') {
     // Give the tower's real plan-view loop room on the map without redrawing the course.
     const center = -skyPoint(SKY_SPIRAL.start).z;
@@ -113,11 +108,16 @@ export function trackOverview(trackId: string, count = 128): OverviewPoint[] {
     const start = Math.min(...points.map(point => point.y)), end = Math.max(...points.map(point => point.y));
     const project = (y: number) => y < low ? .08 + .21 * (y - start) / (low - start)
       : y > high ? .60 + .32 * (y - high) / (end - high) : .29 + .31 * (y - low) / (high - low);
-    return mapFit(points, 'world-tour').map((point, i) => ({ ...point, y: project(points[i].y) }));
+    return {points,project:(point:{x:number;y:number})=>({...base(point),y:project(point.y)})};
   }
   // World Tour paths keep a world-geometry projection with nonuniform
   // schematic fit, so all ten courses are readable in the same small HUD.
-  return mapFit(points,'world-tour');
+  return {points,project:base};
+}
+
+export function trackOverview(trackId:string,count=128):OverviewPoint[]{
+  const {points,project}=trackOverviewProjection(trackId,count);
+  return points.map(p=>({distance:p.distance,...project(p)}));
 }
 
 const MAX_LOOK_TURN = 22 * Math.PI / 180;

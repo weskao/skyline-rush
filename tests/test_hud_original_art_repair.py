@@ -71,21 +71,5 @@ class OriginalArtworkRepairTests(unittest.TestCase):
         self.assertEqual(repaired.getpixel((90, 140)),
                          image.getpixel((90, 140)))
 
-    def test_original_enamel_faces_have_no_dark_cutout_inside_the_frame(self):
-        folder = Path(__file__).resolve().parents[1] / "public/feature-assets/mobile-controls-hud/raster"
-        for name, point in (("ui-info", (140, 140)), ("ui-tooltip", (136, 144))):
-            with Image.open(folder / (name + "@3x.webp")) as opened:
-                px = opened.convert("RGBA").getpixel(point)
-            print(name, point, "RGBA", px)
-            with Image.open(folder / (name + "@3x.webp")) as sample:
-                sample = sample.convert("RGBA")
-                for yy in (110, 125, 135, 145):
-                    print("PROFILE", name, yy, [sample.getpixel((xx, yy))
-                          for xx in (75, 82, 89, 100, 110, 120, 130, 140, 150)])
-            neighbor = sample.getpixel((82, 140)) if name == "ui-info" else sample.getpixel((89, 139))
-            self.assertGreaterEqual(px[3], max(20, neighbor[3] // 2),
-                                    (name, point, "face is much more transparent than its original enamel"))
-            self.assertGreater(max(px[:3]), 35, (name, point, "face contains dark cutout"))
-
 if __name__ == "__main__":
     unittest.main()

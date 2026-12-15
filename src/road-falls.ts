@@ -11,9 +11,13 @@ export const SPAN_LANDING = 60; // m: a span's last stretch eases down to its co
 export const overSpan = (section: TrackSection, x: number, altitude: number): boolean =>
   Math.abs(x - (section.x ?? 0)) < SHORTCUT_HALF_WIDTH && altitude > (section.altitude ?? 0) - SHORTCUT_TOLERANCE;
 
+export interface TokyoRailResetAnchor { distance: number; x: number; upper: boolean }
+
 export interface RecoverySeat {
   distance: number;
   course?: { edgeId: string; localS: number };
+  tokyoRail?: TokyoRailResetAnchor;
+  placement?: {x:number; altitude:number; drop:number};
 }
 
 export interface TrainImpact {
@@ -43,6 +47,7 @@ export interface RoadRecovery {
   elapsed: number;
   transferAt: number;
   reseated: boolean;
+  waitingForRailSeat?: boolean;
   speed: number;
   startAltitude: number;
   startVerticalSpeed: number;
@@ -116,18 +121,19 @@ export function advanceRoadRecovery(car: FallingCar, dt: number): RecoverySeat |
   }
 
   const settling = Math.min(1, after / LAND_TIME);
-  car.altitude = LAND_HEIGHT * (1 - settling ** 2);
-  car.verticalSpeed = -2 * LAND_HEIGHT * settling / LAND_TIME;
+  const { x = 0, altitude = 0, drop = LAND_HEIGHT } = recovery.seat.placement ?? {};
+  car.altitude = altitude + drop * (1 - settling ** 2);
+  car.verticalSpeed = -2 * drop * settling / LAND_TIME;
   if (!recovery.reseated) {
     recovery.reseated = true;
     car.distance = recovery.seat.distance;
-    car.x = 0;
+    car.x = x;
     car.span = false;
     car.cooldown = 1.5;
     return recovery.seat;
   }
   if (settling === 1) {
-    car.altitude = car.verticalSpeed = 0;
+    car.altitude = altitude; car.verticalSpeed = 0;
     car.speed = recovery.speed;
     delete car.recovery;
   }
@@ -139,6 +145,7 @@ const smooth = (x: number): number => {
 };
 
 export function roadRecoveryFade(recovery: RoadRecovery): number {
+  if(recovery.waitingForRailSeat)return 1;
   const t = recovery.elapsed - recovery.transferAt;
   return t < 0 ? smooth(1 + t / (recovery.falling ? .24 : RESET_FADE_TIME)) : 1 - smooth(t / .20);
 }

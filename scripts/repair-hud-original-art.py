@@ -13,12 +13,8 @@ from PIL import Image, ImageFilter
 
 SOURCE_COMMIT = "f67d3bf31012edfa52cc06f46abe586ad5bdd78e"
 FOLDER = Path("public/feature-assets/mobile-controls-hud/raster")
-NAMES = (
-    "button-back", "button-coming-soon", "button-garage", "button-nitro",
-    "button-play", "button-retry", "hud-brake", "hud-combo", "hud-drift",
-    "hud-nitro", "hud-pause", "hud-speed", "ui-arrow-left",
-    "ui-arrow-right", "ui-close", "ui-info", "ui-settings", "ui-tooltip",
-)
+# The display-gallery images are no longer shipped. Never recreate them in public/.
+NAMES = ("hud-nitro",)
 # These regions belong to adjacent icons in the original sprite sheet.
 FOREIGN_LEFT = {
     "button-back": 71, "button-coming-soon": 76,

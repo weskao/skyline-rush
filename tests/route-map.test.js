@@ -310,3 +310,50 @@ test('reopening a graph preview reuses serialized SVG geometry', async t => {
     assert.equal(formats.mock.callCount(), 0, 'unchanged route coordinates were formatted again');
   });
 });
+
+test('all authored shortcuts use the Tokyo dash in whole and nearby maps, without drawing false branches', async () => {
+  const { createRouteMap } = await import('../src/route-map.ts');
+  const counts = {coast:1,neon:2,canyon:1,aurora:1,spiral:1,taipei:1,tokyo:2,alpine:1,coastal:1,cosmic:1,
+    'frostbite-canyon':4,'stormline-megacity':3,'volcanic-crown':3,'monsoon-ruins':3,'dune-tempest':3,
+    'skyfall-archipelago':3,'harbor-circuit':0};
+  await withFakeDom(() => {
+    for(const [id,count] of Object.entries(counts)){
+      const full=createRouteMap(id).element.find('route-shortcut');
+      assert.equal(full.length,count,id+' whole map branch count');
+      assert.ok(full.every(node=>node.attrs['stroke-dasharray']==='2 1.5'&&node.attrs['vector-effect']==='non-scaling-stroke'));
+      const live=createRouteMap(id,{live:true});
+      document.body={dataset:{minimapScope:'nearby'}};
+      live.updateDrivers([{id:'YOU',distance:100,x:0}]);
+      const nearby=live.element.find('route-nearby')[0];
+      const paths=nearby.find('route-shortcut');
+      const countPaths=paths.reduce((total,path)=>total+(path.attrs.d?.match(/M/g)?.length??0),0);
+      assert.equal(countPaths,count,id+' nearby map branch count');
+      assert.ok(paths.every(node=>node.attrs['stroke-dasharray']==='2 1.5'&&node.attrs['vector-effect']==='non-scaling-stroke'));
+      if(count&&id!=='tokyo'&&Object.hasOwn(RACE_TRACKS,id)){
+        const main=createRouteMap(id,{live:true,streaming:true});
+        main.updateDrivers([{id:'YOU',distance:100,x:0}]);
+        assert.ok(main.element.find('route-shortcut').every(node=>!node.attrs.d),id+' streaming has no finite shortcuts');
+      }
+    }
+  });
+});
+
+test('legacy dashed routes follow their actual flight lanes, not a straight line or nearby centreline', async()=>{
+  const {classicMinimapShortcuts}=await import('../src/minimap-shortcuts.ts');
+  const {trackFrame,trackOverviewProjection}=await import('../src/track-paths.ts');
+  for(const [id,race] of Object.entries(RACE_TRACKS)){
+    if(id==='tokyo')continue; // Tokyo is drawn by its true A/B route frame, verified separately.
+    const sections=race.sections.filter(s=>s.type==='shortcut');
+    const near=classicMinimapShortcuts(id,true),full=classicMinimapShortcuts(id,false);
+    assert.equal(near,classicMinimapShortcuts(id,true),'finite route data is cached');
+    const project=trackOverviewProjection(id,id==='spiral'?256:128).project;
+    sections.forEach((section,index)=>{
+      const f=trackFrame(id,section.from),x=section.x??0,alt=section.altitude??0;
+      const px=f.point.x+f.right[0]*x+f.up[0]*alt,pz=f.point.z+f.right[2]*x+f.up[2]*alt;
+      const p=project({x:px,y:-pz});
+      assert.ok(near[index].d.startsWith('M'+px.toFixed(2)+','+pz.toFixed(2)),id);
+      assert.ok(full[index].d.startsWith('M'+(p.x*100).toFixed(2)+','+(p.y*100).toFixed(2)),id);
+      assert.ok((near[index].d.match(/ L/g)?.length??0)>3,id+' follows its real bends and grade');
+    });
+  }
+});

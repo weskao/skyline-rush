@@ -1,3 +1,4 @@
+import { extendGridStrip } from './grid-road-approach.ts';
 import { addFrostbiteGlacierFascia } from './courses/frostbite-glacier-fascia.ts';
 import * as THREE from 'three';
 import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
@@ -231,6 +232,24 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     for (const edge of [-10.75, 10.45]) strip(paint, from, to, ROAD_STEP, [edge, edge + .3], (_x, _z, y) => y + .03);
     for (let s = from; s + 4 <= to; s += 12) for (const lane of [-5, 0, 5]) strip(paint, s, s + 4, 4, [lane - .12, lane + .12], (_x, _z, y) => y + .03);
     const meshes = [new THREE.Mesh(tintFrozenRoad(geometry(road)), materials.road), new THREE.Mesh(geometry(paint), materials.paint)];
+    if(from===0){
+      extendGridStrip(meshes[0]!.geometry,2,6,96,frostbiteFrame(0).forward);
+      // Reuse the paint batch and original strip writer for the two edge bands and dashed lanes.
+      const startPaint=empty();
+      const start=frostbiteFrame(0),{point,forward,right}=start;
+      const line=(a:number,b:number,left:number,rightEdge:number)=>{
+        const base=startPaint.positions.length/3;
+        for(const [s,x] of [[a,left],[a,rightEdge],[b,left],[b,rightEdge]] as const)
+          startPaint.positions.push(point.x+s*forward[0]+x*right[0],point.y+s*forward[1]+.03,
+            point.z+s*forward[2]+x*right[2]);
+        startPaint.indices.push(base,base+1,base+2,base+1,base+3,base+2);
+      };
+      for(const edge of [-10.75,10.45])line(-96,0,edge,edge+.3);
+      for(let s=-96;s<0;s+=12)for(const lane of [-5,0,5])line(s,s+4,lane-.12,lane+.12);
+      const base=paint.positions.length/3;
+      paint.positions.push(...startPaint.positions);paint.indices.push(...startPaint.indices.map(i=>i+base));
+      meshes[1]!.geometry.dispose();meshes[1]!.geometry=geometry(paint);
+    }
     meshes[0].name = 'race-road'; meshes[1].name = 'road-paint';
     chunk.add(...meshes);
     const c = frameAt((from + to) / 2).point;

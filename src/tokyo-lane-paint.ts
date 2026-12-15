@@ -15,14 +15,15 @@ const CROSSING_APPROACH = TOKYO_CROSSING - 42;
 const CROSSING_ENTRY = TOKYO_CROSSING - 20;
 
 /** Sample the triangles the player sees so the paint sits flush even where the road bends or crests. */
-export function createTokyoLanePaint(road: BufferGeometry, rows: number, step: number) {
+export function createTokyoLanePaint(road: BufferGeometry, rows: number, step: number, apronCapacity = 0) {
+  const capacity = rows + apronCapacity;
   const geometry = new BufferGeometry();
-  const position = new BufferAttribute(new Float32Array(rows * LINES.length * 12), 3).setUsage(DynamicDrawUsage);
-  const color = position.clone(), tintClass = new Uint8Array(rows * LINES.length);
+  const position = new BufferAttribute(new Float32Array(capacity * LINES.length * 12), 3).setUsage(DynamicDrawUsage);
+  const color = position.clone(), tintClass = new Uint8Array(capacity * LINES.length);
   // The first full WebGL bufferData consumes any tint writes queued before warm-up.
   color.onUpload(() => color.clearUpdateRanges());
-  const index = new Uint16Array(rows * LINES.length * 6);
-  for (let quad = 0; quad < rows * LINES.length; quad++) {
+  const index = new Uint16Array(capacity * LINES.length * 6);
+  for (let quad = 0; quad < capacity * LINES.length; quad++) {
     const v = quad * 4;
     index.set([v, v + 1, v + 2, v + 1, v + 3, v + 2], quad * 6);
   }
@@ -36,21 +37,23 @@ export function createTokyoLanePaint(road: BufferGeometry, rows: number, step: n
   mesh.frustumCulled = false;
   mesh.visible = false;
   const asphalt = road.getAttribute('position').array;
-  function write(row: number, vertex: number, lateral: number, t: number) {
+  function write(row: number, next: number, vertex: number, lateral: number, t: number) {
     const across = (lateral + ROAD_HALF_WIDTH) / (2 * ROAD_HALF_WIDTH);
     const diagonal = Math.max(0, across + t - 1);
     for (let axis = 0; axis < 3; axis++) {
-      const i = row * 6 + axis;
+      const i = row * 6 + axis, j = next * 6 + axis;
       position.array[vertex * 3 + axis] = asphalt[i]! * (1 - across - t + diagonal) + asphalt[i + 3]! * (across - diagonal)
-        + asphalt[i + 6]! * (t - diagonal) + asphalt[i + 9]! * diagonal + (axis === 1 ? .012 : 0);
+        + asphalt[j]! * (t - diagonal) + asphalt[j + 3]! * diagonal + (axis === 1 ? .012 : 0);
     }
   }
   return {
     mesh,
-    update(start: number) {
+    update(start: number, apron = 0) {
       let quad = 0, firstTint = Infinity, lastTint = -1;
-      for (let row = 0; row < rows; row++) {
-        const station = start + row * step;
+      for (let row = 0; row < rows + apron; row++) {
+        const grid = row >= rows, station = grid ? (row - rows - apron) * step : start + row * step;
+        const vertexRow = grid ? row + 1 : row;
+        const nextRow=grid && row===rows+apron-1 ? 0 : vertexRow + 1;
         for (const lateral of LINES) {
           const edge = Math.abs(lateral) > 11;
           const restriction = station >= 3240 && station < 4410 && lateral === -5.4;
@@ -72,8 +75,8 @@ export function createTokyoLanePaint(road: BufferGeometry, rows: number, step: n
           }
           for (const side of [-1, 1]) {
             const x = lateral + side * width, offset = (side + 1) / 2;
-            write(row, quad * 4 + offset, x, (from - station) / step);
-            write(row, quad * 4 + offset + 2, x, (to - station) / step);
+            write(vertexRow, nextRow, quad * 4 + offset, x, (from - station) / step);
+            write(vertexRow, nextRow, quad * 4 + offset + 2, x, (to - station) / step);
           }
           quad++;
         }

@@ -1,3 +1,4 @@
+import { extendGridStrip } from '../grid-road-approach.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DUNE_TEMPEST_COURSE, DUNE_TEMPEST_GRAPH } from './dune-tempest.ts';
@@ -99,6 +100,8 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
       road.material.roughness=.92;
       pavement.push(road.material);
     }
+    const grid=edgeId==='sunset-start'&&from===0 ? sample(edgeId,0) : undefined;
+    if(grid)extendGridStrip(road.geometry,4,6,36,grid.forward,1/32);
     if (isDuneCutBarrier(edgeId)) {
       const {colors,barrierVertexBase}=duneCutBarriers(edgeId,from,to,length,edge.width,sample,ribbon.positions,ribbon.shoulderIndices);
       const shoulder=addMesh('Dune shoulder',ribbon.positions,ribbon.shoulderIndices,0xffffff);
@@ -109,6 +112,7 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
       const bare = ribbon.shoulderIndices.length, vertexBase = ribbon.positions.length/3;
       const colors = duneBasinMarkers(edgeId,from,to,edge.width,sample,ribbon.positions,ribbon.shoulderIndices);
       const shoulder = addMesh('Dune shoulder',ribbon.positions,ribbon.shoulderIndices,colors ? 0xffffff : 0xb77b49);
+      if(grid)extendGridStrip(shoulder.geometry,4,12,36,grid.forward);
       if (colors) {
         shoulder.geometry.userData.barrierVertexBase = vertexBase;
         shoulder.geometry.userData.basinMarkers = true;

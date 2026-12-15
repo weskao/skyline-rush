@@ -9,7 +9,6 @@ import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import './dialog-interior.css';
 import CloseButton from './CloseButton.vue';
 import ToolbarArtwork from './ToolbarArtwork.vue';
-import HudSourceArtwork from './HudSourceArtwork.vue';
 import { panelsView } from './control-panels-view-state.ts';
 import { audioView } from './audio-view-state.ts';
 const languageFallback = '◎';
@@ -55,7 +54,7 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
               <slot name="driving" />
             </template>
             <template v-else-if="id === 'display'">
-              <slot name="display" /><HudSourceArtwork />
+              <slot name="display" />
               <button type="button" id="replay-cinematic-opening" class="setting"
                 aria-describedby="opening-replay-status">{{ tr('cinematic.replay') }}</button>
               <small id="opening-replay-status" role="status"></small>

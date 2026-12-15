@@ -1,3 +1,4 @@
+import { extendGridStrip } from './grid-road-approach.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
@@ -68,6 +69,13 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
     const count = Math.ceil(length / VOLCANIC_CHUNK_METERS);
     for (let i = 0; i < count; i++) {
       const chunk = createVolcanicCrownChunk(edgeId, i, 'medium', false, sharedHeatPlane, sharedHeatMaterial);
+      if(offset===0&&i===0){
+        const { forward }=volcanicFrame(0);
+        for(const name of ['physical-road','basalt-road-foundation','left-terrain','right-terrain']){
+          const mesh=chunk.group.getObjectByName(name);
+          if(mesh instanceof THREE.Mesh)extendGridStrip(mesh.geometry,2,6,96,forward,1/VOLCANIC_CHUNK_METERS);
+        }
+      }
       if (edgeId === 'ground-2' && i === count-1 && chunk.group.getObjectByName('volcanic-gallery-steam')) {
         // The exit vents can enter the camera before the old heat card would:
         // pack both already world-positioned banks to free the draw they reuse.

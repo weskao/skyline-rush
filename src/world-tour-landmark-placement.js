@@ -15,6 +15,7 @@ export function placeWorldTourLandmarks(group,id,pose,origin,finiteDetails,lowCa
     if(id==='taipei')hero.userData.gateUplight?.(finiteDetails);
     if(id==='taipei'&&hero.userData.officeArcadeStrength)hero.userData.officeArcadeStrength.value=finiteDetails?1:0;
     if(id==='taipei'&&hero.userData.officeBrickStrength)hero.userData.officeBrickStrength.value=finiteDetails?1:0;
+    if(id==='taipei')hero.userData.templeWingStrength?.setEnabled(finiteDetails);
     const lighthouse=id==='coastal'&&entry.kind==='lighthouse';
     const simple=lighthouse&&lowCape;
     const offset=simple?COASTAL_LOW_LIGHTHOUSE_OFFSET:mount.offset||80;
