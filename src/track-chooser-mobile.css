@@ -29,6 +29,11 @@
   }
 
   @media (forced-colors: none) {
+    /* A light neutral shade on the photos only; keep the title, badges, and
+       route controls above it at full contrast. */
+    #track-chooser[open] :is(.track-select .track-preview img, #track-choose-art[src]) {
+      filter: brightness(.86);
+    }
     body:not([data-fold-axis]) #track-chooser[open] {
       background: linear-gradient(145deg,#152839,#0b1622 65%,#101f2d);
     }

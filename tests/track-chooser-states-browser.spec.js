@@ -194,3 +194,41 @@ test('tall portrait puts real artwork above the card copy and in the pinned trac
   expect(await confirm.boundingBox()).toEqual(actionBefore);
   await page.screenshot({ path: info.outputPath('track-brief-390x844-zh-TW.png'), animations: 'disabled', scale: 'css' });
 });
+
+test.describe('track artwork on touch displays', () => {
+  test.use({ hasTouch: true, reducedMotion: 'reduce' });
+  test('tones down only mobile photography while keeping desktop and forced colors unchanged', async ({ page }, info) => {
+    test.setTimeout(ciTimeout(75_000));
+    await page.goto('/');
+    await page.locator('#lobby-tracks-toggle').click();
+    const card = page.locator('#track-chooser [data-track="neon"]');
+    await card.click();
+    const art = card.locator('.track-preview img');
+    const brief = page.locator('#track-choose-art');
+    const title = card.locator('strong');
+    const map = page.locator('#track-choose-map');
+    const results = {};
+    for (const [name, width, height] of [
+      ['desktop', 1440, 900], ['portrait', 390, 844], ['landscape', 924, 412],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect(art).toBeVisible();
+      await expect(brief).toBeVisible();
+      await expect.poll(() => art.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+      await expect.poll(() => brief.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+      await expect(card).toHaveAttribute('aria-pressed', 'true');
+      const filters = await Promise.all([art, brief, title, map].map(node =>
+        node.evaluate(el => getComputedStyle(el).filter)));
+      results[name] = filters;
+      await page.screenshot({ path: info.outputPath(`track-art-tone-${name}.png`), scale: 'css' });
+    }
+    await page.emulateMedia({ forcedColors: 'active' });
+    await expect(art).toHaveCSS('filter', 'none');
+    const dim = ['brightness(0.86)', 'brightness(0.86)', 'none', 'none'];
+    expect(results).toEqual({
+      desktop: ['none', 'none', 'none', 'none'],
+      portrait: dim,
+      landscape: dim,
+    });
+  });
+});
