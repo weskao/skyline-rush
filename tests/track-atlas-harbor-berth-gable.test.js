@@ -5,7 +5,7 @@ import { Vector3 } from 'three';
 import { circuitFrame } from '../src/circuit-track.ts';
 import { createHarborServiceBerths, showHarborServiceBerths } from '../src/harbor-service-berths.ts';
 
-test('only the outer working berth roof is gabled, with the original eave, batch and valid normals', () => {
+test('the outer working berth retains its roof profile, while only the two approved roof pairs may vary', () => {
   const m=createHarborServiceBerths(),g=m.geometry,parts=m.userData.wharfParts;
   const [body,crest]=parts.slice(32,34);
   assert.equal(body.anchor,1516.7);assert.equal(body.name,'standing-seam shed roof');
@@ -13,16 +13,24 @@ test('only the outer working berth roof is gabled, with the original eave, batch
   assert.equal(parts.length,37);assert.equal(g.index.count,1332);
   assert.equal(showHarborServiceBerths(1478,'low'),false);
   const digest=(xs)=>{const h=createHash('sha256');for(const a of xs)h.update(Buffer.from(a.buffer,a.byteOffset,a.byteLength));return h.digest('hex');};
-  const untouched=parts.filter(p=>p!==body&&p!==crest);
+  // Berth A gained its own roof profile without changing the surrounding parts.
+  // Assert exact native owner ranges before excluding the two intentional roof changes.
+  assert.deepEqual(parts.slice(12,14),[
+    {name:'standing-seam shed roof',anchor:1083.8,first:288,count:24},
+    {name:'sea-facing roof ridge',anchor:1083.8,first:312,count:24},
+  ]);
+  const outerRoof=new Set([body,crest]), innerRoof=new Set(parts.slice(12,14));
+  const untouched=parts.filter(p=>!outerRoof.has(p)&&!innerRoof.has(p));
+  assert.equal(untouched.length,33);
   const {point,right}=circuitFrame(body.anchor),pos=g.attributes.position,normal=g.attributes.normal;
   const offshore=(i)=>(pos.getX(i)-point.x)*right[0]+(pos.getZ(i)-point.z)*right[2];
   const liftedPiles=new Set(untouched.filter(p=>p.anchor===body.anchor
     && p.name==='concrete support pile' && offshore(p.first)<-45));
   assert.equal(liftedPiles.size,2);
   for(const [key,expected] of Object.entries({
-    position:'ec23c46c6040797c38a56aba7c63d707e8b3e117bad34e6d5678046dd50d56b2',
-    normal:'b8de8e92326d41b78ebbd778c509541181553a434f72dcd50691d942e29fe092',
-    color:'6b71464c1e3e52fd75405ae4eed41723c218e4a1085705d0109263ec59a36fbf',
+    position:'05e18a40db07e011eef858dfab86ed58fa0c3d49aba2dd1ad0dc07cdf9350354',
+    normal:'4cb996419ceb13a84e5332b7a3410701773040076bfa57b8a5097af4a53c81e6',
+    color:'2cf06949a0bc041724c598d1ad8ea949db2f69b92c66c4312d4503681f7f5428',
   })) {
     const a=g.getAttribute(key).array;
     const baseline=untouched.map(p=>{

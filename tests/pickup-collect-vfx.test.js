@@ -766,18 +766,20 @@ test('Monsoon tank scales down only in the last metres of the same flight lane a
 });
 
 
-test('finite Coastal and Volcanic flights shrink collected tanks without touching approach cues',()=>{
+test('finite Coast, Coastal Horizon and Volcanic flights shrink collected tanks without touching approach cues',()=>{
   globalThis.devicePixelRatio=1;
   try {
-    const sample=(track,inShortcut=true,endless=false,taken=true,shift=0)=>{
+    const sample=(track,inShortcut=true,endless=false,taken=true,shift=0,quality='medium',coastPose=false)=>{
       const scene=new THREE.Scene(),pose=new THREE.Object3D(),race=createRace(track);
       scene.add(pose);
       const effects=createEffects(scene,()=>0);
       race.phase='racing';race.endless=endless;race.rings=[];
-      Object.assign(race.player,{distance:taken?4503.813333333:4498,x:7.4993,altitude:6.0183,inShortcut});
-      const item={tier:'tank',distance:4500,x:7.5+shift,altitude:6};
+      const station=coastPose?2450:4500, lane=coastPose?-7.5:7.5;
+      Object.assign(race.player,{distance:taken?(coastPose?2451.0908333333678:4503.813333333):station-2,
+        x:coastPose?-7.4978124132860735:7.4993,altitude:coastPose?6.019722222222247:6.0183,inShortcut});
+      const item={tier:'tank',distance:station,x:lane+shift,altitude:6};
       race.pickups=[item];
-      const tick=dt=>effects.update(race,dt,0,false,false,[pose],{quality:'medium'});
+      const tick=dt=>effects.update(race,dt,0,false,false,[pose],{quality});
       tick(.016);
       if(taken){Object.assign(item,{taken:true,downUntil:55.65});tick(5/60);}
       const [model]=drawnMarkers(scene.getObjectByName('Nitro pickups'));
@@ -796,7 +798,24 @@ test('finite Coastal and Volcanic flights shrink collected tanks without touchin
     assert.equal(sample(lava,true,false,false).scale.x,sample(lava,false,false,false).scale.x);
     assert.equal(sample(lava,true,true).scale.x,sample(lava,false,true).scale.x);
     assert.equal(sample(lava,true,false,true,4).scale.x,sample(lava,false,false,true,4).scale.x);
-    assert.equal(sample('coast',true).scale.x,sample('coast',false).scale.x);
+    const coast=(inShortcut=true,endless=false,taken=true,shift=0,quality='medium')=>
+      sample('coast',inShortcut,endless,taken,shift,quality,true);
+    for(const quality of ['high','medium','low']){
+      // Neon has only a CELL-specific collection cap; its TANK is a genuine unchanged control.
+      const regular=sample('neon',true,false,true,0,quality,true);
+      assert.equal(regular.scale.x,sample('neon',false,false,true,0,quality,true).scale.x);
+      const air=coast(true,false,true,0,quality), ground=coast(false,false,true,0,quality);
+      assert.equal(ground.scale.x,regular.scale.x);
+      assert.deepEqual(air.position.toArray(),ground.position.toArray(),'Coast absorption path is unchanged');
+      if(quality==='low')assert.equal(air.scale.x,regular.scale.x,'Low keeps the stock follow model');
+      else assert.ok(Math.abs(air.scale.x-.99*.045)<1e-7&&air.scale.x<regular.scale.x*.1,
+        quality+' applies the verified close flight TANK cap');
+      assert.equal(coast(true,false,false,0,quality).scale.x,coast(false,false,false,0,quality).scale.x,
+        'approach marker unchanged');
+      assert.equal(coast(true,true,true,0,quality).scale.x,regular.scale.x,'Endless unchanged');
+      assert.equal(coast(true,false,true,4,quality).scale.x,coast(false,false,true,4,quality).scale.x,
+        'outside the chase corridor unchanged');
+    }
   }finally{delete globalThis.devicePixelRatio;}
 });
 
