@@ -42,10 +42,11 @@
   min-height: 44px;
   border-radius: 999px;
 }
-.garage-studio-heading { order: 1; flex: none; padding: clamp(11px, 2.3vh, 24px) 0 clamp(10px, 1.6vh, 17px); }
+/* One line of page title, like a racing game's menu header; the stage and tabs already say what the page does. */
+.garage-studio-heading { order: 1; flex: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: clamp(8px, 1.6vh, 16px) 0 clamp(7px, 1.2vh, 12px); }
 .garage-studio-heading > span { display: block; line-height: 1.4; }
-.garage-studio-heading h3 { margin: 4px 0 0; font-size: clamp(26px, 3.4vw, 53px); line-height: 1.04; }
-.garage-studio-heading p { margin: 7px 0 1px; color: var(--studio-muted); font-size: 12px; line-height: 1.55; }
+.garage-studio-heading h3 { order: -1; margin: 0; font-size: clamp(24px, 2.6vw, 38px); line-height: 1.04; }
+.garage-studio-heading p { display: none; }
 #garage-screen.studio-redesign .garage-layout { order: 2; padding-bottom: 12px; }
 #garage-screen.studio-redesign :is(#garage-desktop-nav, #garage-portrait-nav) {
   order: 4;

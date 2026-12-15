@@ -68,9 +68,11 @@
 #garage-screen.studio-redesign .wave3-demo-store .demo-item-preview { color: var(--studio-ink); }
 @media (width >= 1100px) {
   #garage-screen.studio-redesign .wave3-demo-store .demo-showroom:not([data-rim-store]) {
-    grid-template: 'filters catalog checkout' / minmax(135px, 17%) minmax(0, 1fr) minmax(240px, 27%);
+    grid-template: 'filters catalog checkout' / minmax(112px, 148px) minmax(0, 1fr) minmax(240px, 27%);
     align-items: start;
   }
+  /* A narrow rail of centred labels, like a racing game's shop categories: the offers get the width. */
+  #garage-screen.studio-redesign .wave3-demo-store .demo-showroom:not([data-rim-store]) .demo-filters button { justify-content: center; text-align: center; padding-inline: 8px; }
   #garage-screen.studio-redesign .wave3-demo-store .demo-catalog { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   /* Preserve the extra shelf column on the measured ultrawide layout tier. */
   #garage-screen.studio-redesign[data-garage-layout="ultrawide"] .wave3-demo-store .demo-catalog {

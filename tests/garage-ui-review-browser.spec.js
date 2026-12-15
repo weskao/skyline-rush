@@ -89,12 +89,20 @@ for (const locale of LOCALES) for (const viewport of VIEWPORTS) {
         if (await back.isVisible()) await back.click();
       }
 
-      for (const [index, section] of [['6', 'paints'], ['7', 'store'], ['8', 'collection']]) {
+      for (const [index, section] of [['6', 'paints'], ['6b', 'effects'], ['7', 'store'], ['8', 'collection']]) {
         const tab = page.locator(`[data-garage-section="${section}"]`);
         if (!(await tab.isVisible())) continue;
         await openGarageSection(page, section);
         await page.waitForTimeout(900);
         await shot(page, info, name(`${index}-${section}`));
+        if (section !== 'effects') continue;
+        // The pinned category bar and the dense thruster cards, after a jump down the catalog.
+        const thruster = garage.locator('.garage-vfx-index [aria-controls="garage-vfx-heading-thruster"]');
+        if (await thruster.isVisible()) {
+          await thruster.click();
+          await page.waitForTimeout(500);
+          await shot(page, info, name('6c-effects-thruster'));
+        }
       }
 
       // Overlap and overflow summary, written next to the PNGs for the review.

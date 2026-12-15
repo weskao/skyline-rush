@@ -7,9 +7,9 @@ const hudTab = readFileSync(new URL('../src/garage-hud-tab.css', import.meta.url
 const after = (marker, from = 0) => store.slice(store.indexOf(marker, from));
 
 test('wide Trial Shop categories read as one divided list with a full cyan plate for the selection', () => {
-  const wide = after('@container (min-width: 730px) {\n  .demo-showroom { grid-template-columns: minmax(110px, 16%)');
+  const wide = after('@container (min-width: 730px) {\n  .demo-showroom { grid-template-columns: minmax(104px, 132px)');
   assert.match(wide, /\.demo-filters \{[^}]*gap: 0;/);
-  assert.match(wide, /\.demo-filters button \{[^}]*text-align: start;/);
+  assert.match(wide, /\.demo-filters button \{[^}]*justify-content: center; text-align: center;/);
   const shop = readFileSync(new URL('../src/Wave3DemoStore.vue', import.meta.url), 'utf8');
   assert.match(shop, /<nav class="demo-filters"[^]*?<GarageHudTab v-if="category\.kind === 'skins'"/);
   assert.match(hudTab, /--tab-edge: var\(--tab-accent\);[^}]*--tab-face: var\(--tab-selected-face\);/);
@@ -22,7 +22,7 @@ test('landscape phones put the categories in a side column so the offers keep th
   assert.match(block, /@container \(min-width: 560px\) \{[^@]*grid-template-columns: minmax\(118px, 22%\) minmax\(0, 1fr\) minmax\(148px, 30%\);/);
   assert.match(block, /grid-template-areas: 'filters catalog checkout';/);
   assert.match(block, /@container \(min-width: 560px\) \{[^@]*\.demo-filters \{[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*gap: 0;/);
-  assert.match(block, /@container \(min-width: 560px\) \{[^@]*\.demo-filters button \{[^}]*min-height: 44px;[^}]*text-align: start;/);
+  assert.match(block, /@container \(min-width: 560px\) \{[^@]*\.demo-filters button \{[^}]*min-height: 44px;[^}]*justify-content: center;[^}]*text-align: center;/);
   // Narrower landscape storefronts keep the existing two-row category grid above the offers.
   assert.match(block, /@container \(min-width: 410px\) and \(max-width: 559\.98px\)/);
 });
@@ -71,8 +71,8 @@ test('Effects category tiles carry the shared category icon and light up the cat
   const jump = vue.slice(vue.indexOf('function jumpToCategory'), vue.indexOf('const isPreviewActive'));
   assert.match(jump, /garageEffectFocus\.value = category;/, 'a jump aims the studio at that effect like a card preview does');
   const style = vue.slice(vue.indexOf('<style scoped>'));
-  assert.match(style, /\.garage-vfx-index \{[^}]*display: grid;[^}]*grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, 92px\), 1fr\)\);/);
-  assert.match(style, /\.garage-vfx-index > span \{ grid-column: 1 \/ -1; \}/);
+  // The pinned one-row bar is covered by garage-declutter.test.js.
+  assert.match(style, /\.garage-vfx-index \{[^}]*display: flex;/);
   assert.match(nav, /<GarageHudTab\b/);
   assert.match(hudTab, /--tab-rim: var\(--tab-rim-lit\);/);
   assert.match(hudTab, /\[aria-current="true"\]\) > \.garage-hud-tab-light::after \{ opacity: 1; \}/);
