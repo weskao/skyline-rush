@@ -26,7 +26,9 @@ export function absorbingPickupScale(size, tier, closeTank, closeCosmic, distanc
     : tokyoAirborne && tier === 'cell' ? .055
     : closeTank && tier === 'tank' ? .115
     : closeCosmic && (tier === 'can' || tier === 'cell') ? .055 : 1;
-  const nearChase = cap < 1 && Math.abs(distance) < 12 && Math.abs(cross) < 2.8 && Math.abs(altitude) < 2.1;
+  // A fast airborne Tokyo tank can still cross the chase view more than 12 m after collection.
+  const reach = tokyoAirborne && tier === 'tank' ? 22 : 12;
+  const nearChase = cap < 1 && Math.abs(distance) < reach && Math.abs(cross) < 2.8 && Math.abs(altitude) < 2.1;
   return Math.max(.04, nearChase ? Math.min(size, cap) : size);
 }
 
