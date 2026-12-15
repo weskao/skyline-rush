@@ -56,13 +56,25 @@ const parts=Object.fromEntries([
  ['Race Road Ribbon',road],['Amber Edge Stripes',amber],['Pale Lane Stripes',pale],
  ['Outer Guardrail',rails,railMatrix(1,1)],['Inner Guardrail',rails,railMatrix(0,-1)],['Shoreline Land',land],
  ['Harbor Sea',water],['Rocky Waterfront',rocks],['Lighthouse Column',beacon.children[0]],
- ['Lighthouse Lantern Crown',beacon.children[1]],['Harbor seaward utility workboat',boat]
+ ['Harbor seaward utility workboat',boat]
 ].map(([name,mesh,matrix])=>[name,surface(mesh,0,undefined,matrix)]));
+const crown=beacon.children[1], detailed=crown.geometry;
+layer.update(0,'low',32,false);
+parts['Lighthouse Lantern Crown']=surface(crown);
+const crownCount=crown.geometry.attributes.position.count;
+layer.update(0,'high',32,false);
+assert.equal(crown.geometry,detailed);
+const gallery=surface(crown,crownCount,detailed.attributes.position.count-crownCount);
+gallery.normals=Array.from({length:gallery.positions.length},(_,i)=>{
+ vector.fromBufferAttribute(detailed.attributes.normal,i+crownCount).transformDirection(crown.matrixWorld);
+ return [vector.x,-vector.z,vector.y];
+});
+parts['Lighthouse Maintenance Gallery']=gallery;
 for(const [i,{name,anchor,first,count}] of berths.userData.wharfParts.entries()){
  const part='Berth '+(anchor<1300?'A':'B')+' | '+name+' | '+String(i+1).padStart(2,'0');
  parts[part]=surface(berths,first,count);
 }
-assert.equal(Object.keys(parts).length,48);
+assert.equal(Object.keys(parts).length,49);
 const path=harborBoatPath(),scratch={};
 const closedBoatPath=Array.from({length:1024},(_,i)=>{
  const {x,z}=path.write(path.period*i/1024,scratch);
