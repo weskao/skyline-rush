@@ -1,3 +1,4 @@
+import { CIRCUIT_ID } from './circuit-track.ts';
 import { CLASSIC_SKY_FRAGMENT } from './classic-sky-fragment.ts';
 import { coastalShelteredSky, coastalSeawallCrest } from './coastal-skyline.ts';
 export { coastalShelteredSky } from './coastal-skyline.ts';
@@ -229,7 +230,21 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
   }
   mountains.instanceMatrix.needsUpdate = true;
   const originalMountainMatrices=mountains.instanceMatrix.array.slice();
-  let mountainShape:'alpine'|'canyon'|'legacy'='legacy';
+  let mountainShape:'alpine'|'canyon'|'harbor'|'legacy'='legacy';
+  let harborMountainMatrices: typeof originalMountainMatrices | undefined;
+  function harborHorizonMatrices() {
+    const values=originalMountainMatrices.slice();
+    const matrix=new THREE.Matrix4(), position=new THREE.Vector3(), yaw=new THREE.Quaternion(), scale=new THREE.Vector3();
+    for(let i=0;i<mountains.count;i++){
+      const offset=i*16;
+      matrix.fromArray(originalMountainMatrices,offset).decompose(position,yaw,scale);
+      const foot=position.y-scale.y*.5;
+      scale.x*=1.33;scale.y*=.52;
+      position.y=foot+scale.y*.5;
+      matrix.compose(position,yaw,scale).toArray(values,offset);
+    }
+    return values;
+  }
 
 
   function setSkyPalette(id: string, palette: { top: string; horizon: string; warmth: number }, aurora: boolean) {
@@ -279,10 +294,12 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     sky.material.uniforms.auroraCurtains.value=curtains;
     auroraLakeSnowmass.value=auroraLakeSnowmassStrength(curtains,distance);
     const nextShape=useAlpineDistantValley(id,preset,endless,quality) ? 'alpine'
-      : useCanyonDistantMesa(id,preset,endless,quality) ? 'canyon' : 'legacy';
+      : useCanyonDistantMesa(id,preset,endless,quality) ? 'canyon'
+      : id===CIRCUIT_ID&&preset==='track'&&!endless&&(quality==='medium'||quality==='high') ? 'harbor' : 'legacy';
     if(mountainShape!==nextShape){
       mountainShape=nextShape;
       if(nextShape==='legacy')mountains.instanceMatrix.array.set(originalMountainMatrices);
+      else if(nextShape==='harbor')mountains.instanceMatrix.array.set(harborMountainMatrices??=harborHorizonMatrices());
       else {
         const peaks=nextShape==='alpine'?alpineDistantPeaks():canyonDistantMesas();
         peaks.forEach(({x,y,z,sx,sy,sz,yaw},i)=>put(mountains,i,x,y,z,sx,sy,sz,yaw));
