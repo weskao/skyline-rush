@@ -1,4 +1,5 @@
 import { attachTourTerrainBank } from './tour-terrain-bank.ts';
+import { createWorldTourPropPlacement } from './world-tour-prop-placement.js';
 import { extendGridStrip, GRID_APPROACH_METRES } from './grid-road-approach.ts';
 import { appendWindwardCoastalParapet } from './coastal-windward-parapet.ts';
 import { warmCoastalRetainingFace } from './coastal-retaining-look.ts';
@@ -18,12 +19,11 @@ import { detailModels } from './world-tour-details.js';
 import { terrainHeight } from './world-tour-terrain-profile.js';
 import { styleAlpineGraniteBatch } from './alpine-granite-relief.ts';
 import { buildAlpineBankStyle } from './alpine-granite-terrain.ts';
-import { fitCoastalFoundations } from './coastal-foundations.ts';
-import { COASTAL_OUTER_BANK, anchorCoastalWaterDetail } from './coastal-waterline.ts';
+import { COASTAL_OUTER_BANK } from './coastal-waterline.ts';
 import { alpineHutRoof } from './alpine-hut-roof.ts';
 import { buildAlpinePine } from './alpine-pine.ts';
 import { buildAlpineRockCut } from './alpine-rock-cut.ts';
-import { ALPINE_SIGNAL_BASE, ALPINE_SIGNAL_MAST, alpineChuteScenery, alpineRackScenery, fitAlpineHillside } from './alpine-hillside-structures.ts';
+import { ALPINE_SIGNAL_BASE, ALPINE_SIGNAL_MAST, alpineChuteScenery, alpineRackScenery } from './alpine-hillside-structures.ts';
 import { createCosmicDockingRail } from './cosmic-docking-rail.ts';
 import { styleCosmicHabitat } from './cosmic-habitat-material.ts';
 import { styleCosmicSolar } from './cosmic-solar-material.ts';
@@ -302,27 +302,7 @@ export function createSceneryKit() {
       B(g,'#99a7b4',0,10,0,4,4,4);
     },
   };
-  const basis=new THREE.Matrix4(),right=new THREE.Vector3(),up=new THREE.Vector3(),forward=new THREE.Vector3();
-  function place(group, trackId, distance, lateral, rise = 0, finiteDetails = true) {
-    const f=trackFrame(trackId,distance,true),p=f.point;
-    if(finiteDetails&&trackId==='coastal'&&anchorCoastalWaterDetail(group,p,f.right,lateral))return group;
-    right.fromArray(f.right);up.fromArray(f.up);forward.fromArray(f.forward).negate();
-    basis.makeBasis(right,up,forward);
-    group.position.set(p.x+f.right[0]*lateral+f.up[0]*rise,
-      p.y+f.right[1]*lateral+f.up[1]*rise,
-      p.z+f.right[2]*lateral+f.up[2]*rise);
-    group.quaternion.setFromRotationMatrix(basis);
-    // The heritage model faces +X. East and west frontages both face the road.
-    if(trackId==='taipei'&&group.name==='heritage-arcade'&&lateral>0)group.rotateY(Math.PI);
-    // Market reference 04 keeps the upper shop windows facing the street. Turn only these
-    // two known deep plots; the shared shop projects 12 m forward in its native frame.
-    const streetFace=Math.round(distance);
-    if(finiteDetails&&trackId==='taipei'&&group.userData.authoredMarketShop&&lateral<0&&
-      (streetFace===5594||streetFace===6073)&&-lateral-12*group.scale.x>=18.66)group.rotateY(Math.PI/2);
-    if(trackId==='alpine')fitAlpineHillside(group,distance,lateral,rise,finiteDetails);
-    else if(trackId==='coastal')fitCoastalFoundations(group,distance,lateral,rise);
-    return group;
-  }
+  const place=createWorldTourPropPlacement();
   const taipeiProps=createTaipeiStaticPropKit(()=>material('#ffffff',false,true));
   function build(trackId,kind,size=1,detailedStaticProp=false) {
     const g=new THREE.Group();g.name=kind;

@@ -3,24 +3,43 @@ paths:
   - "src/safe-seat.ts"
   - "src/road-falls.ts"
   - "src/prop-carry.ts"
+  - "src/player-contacts.js"
   - "src/game.js"
+  - "src/race-recovery-frame.js"
+  - "src/course-pad-recovery.ts"
+  - "src/course-race-step.ts"
+  - "src/neon-roof.ts"
+  - "src/*layer-recovery.ts"
   - "tests/safe-respawn.test.js"
+  - "tests/race-recovery.test.js"
+  - "tests/*layer-recovery*.test.js"
+  - "tests/shared-deck-recovery.test.js"
+  - "tests/course-pad-layer-recovery.test.js"
 ---
 
-# A reset seat is clear of danger
+# A reset stays on its driveable layer and lands clear of danger
 
-Owner, 2026-12-06: every vehicle reset picks a seat clear of danger.
-
-- **The rule.** A car reset onto the road (R, the automatic reset after a moving prop's hit, gap falls, span falls)
-  lands where it meets nothing: no solid prop, no hazard, and no moving prop's sweep while it settles
-  (`LAND_TIME` + a frame, up to `LAND_HEIGHT` + the 1.8 m body, `src/road-falls.ts`).
-- **The mechanism.** One function, one call site: `clearSeat(race, distance)` (`src/safe-seat.ts`) is applied in
-  `stepRace`'s recovery branch (`src/game.js`) to every road seat, whoever chose it. It steps back to the nearest
-  clear station behind the chosen one. A new reset path routes through that branch; it never sets its own seat.
-- **The trap (RED, 2026-12-06).** Coast reset seats came straight from the fall/backtrack distance: "seated inside
-  the block at 1972.0 m", "seated on the hazard", "the runner swept the landing car at 1972.0 m".
-- **Guard:** `tests/safe-respawn.test.js` (solid prop and blocking hazard on every track, a moving
-  prop's sweep) and `tests/tokyo-train-pass.test.js` (*no Tokyo reset lands in danger*, across deck positions and race
-  times).
-- Not covered yet: gap and span sections are not checked; a seat stepped back into a gap still relies on the
-  ordinary fall and recovery.
+- **All maps.** Keyboard R, the Reset button and automatic impact recovery share the same policy.
+  Capture the car's actual driveable surface or route layer before the reset or impact can move
+  it. From an upper deck, find a safe place on that deck; from the lower roadway, stay below.
+  Use the course's collision/support data, not a height threshold or a world-origin ground snap.
+  Do not conflate a separate shortcut with a layer above or below the car.
+- **A safe same-layer seat first.** Verify space for the whole car and support under its wheels.
+  Check the settling path and immediate release for static props, hazards, traffic, and the real
+  swept path of moving objects in every relevant direction. A temporary blocker (including a train)
+  is a reason to select another safe pocket on the same layer or wait under the reset cover,
+  not a reason to switch layers or ignore a collision. Leave motion schedules and collision rules intact.
+- **Shared recovery.** Route manual and automatic resets through the common recovery branch in
+  `src/game.js`. Ordinary flat-road seats still use `clearSeat()` in `src/safe-seat.ts`; a layered
+  seat must retain its validated support altitude and position through touchdown. Prefer a safe
+  backtrack; a local same-layer escape may not award progress, items, points or a checkpoint.
+  A flight branch’s solid launch/landing pads are separate supported intervals: never seat across
+  an authored no-road gap. Preserve the verified edge and checkpoint, with no odometer gain.
+- **Real falls remain real.** Driving off a deck, dropping into a gap, or exhausting the support of
+  a moving section is not an on-layer reset. Use that course's validated fall/recovery checkpoint
+  when the original support genuinely no longer exists; never invent support.
+- **Guard.** Red/green coverage for the applicable upper and lower surfaces, both manual controls,
+  actual automatic impacts, both directions of moving hazards, and the temporarily blocked case.
+  Check the settled pose and first resumed frames at different simulation step rates. Reference
+  implementation and regressions: `tests/tokyo-layer-recovery.test.js`, `tests/tokyo-train-pass.test.js`,
+  `tests/shared-deck-recovery.test.js`, and `tests/race-recovery.test.js`. Tokyo is one example, not an exception.

@@ -1,21 +1,23 @@
 import { createPickups } from './race-pickup-layout.js';
-import { chooseTokyoRailSeat, tokyoRailResetAnchor } from './tokyo-layer-recovery.ts';
+import { stepRecoveryFrame } from './race-recovery-frame.js';
+import { deckLayerResetAnchor } from './deck-layer-recovery.ts';
+import { tokyoRailResetAnchor } from './tokyo-layer-recovery.ts';
 import { advanceTokyoCar } from './tokyo-shortcuts.ts';
 import { advanceCountdown } from './frame-pacing.ts';
-import { stepPlayerDrift } from './player-drift.ts'; import { blockNeonPortal, overNeonRoof } from './neon-roof.ts'; import { onRoof, rideSpeed, supportRoof } from './vehicle-roof.ts';
+import { stepPlayerDrift } from './player-drift.ts'; import { blockNeonPortal, neonRoofResetAnchor, overNeonRoof } from './neon-roof.ts'; import { onRoof, rideSpeed, supportRoof } from './vehicle-roof.ts';
 export { startRace } from './frame-pacing.ts';
 import { prepareEndless, streamEndless } from './endless-highway.ts';
 import { playerLateralPosition, playerRoadLimit } from './player-lateral.js';
 import { earnsAirChain } from './air-chain.ts';
 import { NITRO_FUEL_BONUS, fuelAfterNitro, createRings, ITEMS_PER_CAR, RING_RADIUS, RING_FUEL, RING_NITRO, SLIPSTREAM_BOOST, PERFECT_LINE_NITRO, MYSTERY_EFFECTS, EFFECT_TIMES, NITRO_MAX } from './ring-layout.ts';
 export { RING_RADIUS, RISK_RING_RADIUS, ITEMS_PER_CAR, RING_FUEL, SLIPSTREAM_BOOST, RISK_SCORE, PERFECT_LINE_NITRO, MYSTERY_EFFECTS, EFFECT_TIMES, NITRO_MAX, NITRO_PICKUPS } from './ring-layout.ts';
-import { createCircuit, lapItems, reanchorCircuitPlayer } from './circuit-laps.ts';
-import { attachCourse, stepCoursePlayer, carGap, courseGapWarning, courseResetSeat, placeCourseRecovery } from './course-race-step.ts'; import { finishRaceFrame, finishRecoveryFrame } from './race-finish.js';
+import { createCircuit, lapItems } from './circuit-laps.ts';
+import { attachCourse, stepCoursePlayer, carGap, courseGapWarning, courseResetSeat } from './course-race-step.ts'; import { finishRaceFrame, finishRecoveryFrame } from './race-finish.js';
 import { stepRaceWorld } from './race-rivals.js';
 import { seededRng } from './rng.ts';
 import { createHazards } from './hazards.ts'; import { crossesRamp, launchImpulse, LAUNCH_MIN_SPEED, SKY_GAP_LAUNCH_MIN_SPEED, SKY_GAP_RECOVERY_RUNUP } from './launch-ramps.ts';
 import { stepPlayerHazards } from './hazard-race.ts';
-import { contact, resolvePlayerContacts, scoreNearMisses, trackPhaseExit, clearRecoveryContacts } from './player-contacts.js';
+import { contact, resolvePlayerContacts, scoreNearMisses, trackPhaseExit } from './player-contacts.js';
 import { raceHazards, themedExtras } from './track-themes.ts'; import { mixedCourse, withHoops } from './gauntlet-course.ts';
 import { createCheckpointRush, stepCheckpointRush } from './checkpoint-rush.ts';
 import { createPracticeStats, samplePractice } from './practice-stats.ts';
@@ -30,7 +32,7 @@ import { normalizeRaceConfig, trafficMultiplier } from './race-config.ts';
 import { RACE_DRIVER_IDS, startingGrid } from './race-grid.ts';
 import { raceCompletion } from './race-objectives.ts'; import { riskRules } from './risk-lines.ts'; import { spawnCatchUp } from './catch-up-items.ts';
 import { createRaceSessionContract } from './race-session.ts';
-import { skyJumpGap, SKY_JUMPS } from './sky-track.ts'; import { clearSeat } from './safe-seat.ts';import { startRoadRecovery, advanceRoadRecovery, RESET_BACKTRACK, stepDeck, stepSpan, SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE } from './road-falls.ts';
+import { skyJumpGap, SKY_JUMPS } from './sky-track.ts';import { startRoadRecovery, RESET_BACKTRACK, stepDeck, stepSpan, SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE } from './road-falls.ts';
 import { planGapRecovery, clearGapFallStreak } from './gap-recovery-seat.ts';
 /** @typedef {import('./game-types.js').RaceSnapshot} RaceSnapshot */
 import { RACE_TRACKS, raceTrack, assertTrackMode, itemScale } from './race-tracks.ts';
@@ -212,7 +214,8 @@ export function requestRaceReset(race, impact, railAnchor) {
   const span = car.span && race.sections.find(section => section.span && car.distance < section.to && car.distance >= section.from);
   const distance = Math.min(car.distance, safeRoadDistance(race, span ? span.from : car.distance - RESET_BACKTRACK));
   const rail=railAnchor??tokyoRailResetAnchor(race,car);
-  const seat = race.course ? courseResetSeat(race.course) : rail ? { distance,tokyoRail:rail } : { distance };
+  const deck=!race.course&&!rail?(deckLayerResetAnchor(race,car)??neonRoofResetAnchor(race,car,ROAD_LIMIT,TUNNEL_CEILING)):undefined;
+  const seat=race.course?courseResetSeat(race.course,car):rail?{distance,tokyoRail:rail}:deck?{distance,deckLayer:deck}:{distance};
   delete car.tokyoShortcut;
   if (car.autoIdleTime) car.autoIdleTime = 0;
   startRoadRecovery(car, seat, car.distance, race.elapsed, GAP_SLOWDOWN, 'reset', false, impact);
@@ -225,26 +228,7 @@ export function stepRace(race, input, dt) {
   if (!Number.isFinite(dt) || dt <= 0 || dt > 0.1) return;
   if (race.phase === 'countdown') return advanceCountdown(race, dt);
   if (race.phase !== 'racing') return;
-  if (race.player.recovery) {
-    race.elapsed += dt;
-    const recovery=race.player.recovery;
-    if(recovery.seat.tokyoRail && !recovery.reseated && recovery.elapsed+dt>=recovery.transferAt){
-      const fit=chooseTokyoRailSeat(race,recovery);
-      recovery.waitingForRailSeat=!fit;
-      if(fit)Object.assign(recovery.seat,fit);
-      else recovery.transferAt+=dt; // Keep the camera covered while the true train clears this deck.
-    }
-    const seat = advanceRoadRecovery(race.player, dt);
-    if (seat) {
-      if (seat.course) placeCourseRecovery(race, seat.course);
-      else if(!seat.placement)race.player.distance = seat.distance = clearSeat(race, seat.distance); // every road seat, every chooser
-      clearRecoveryContacts(race.player); reanchorCircuitPlayer(race);
-    }
-    if (race.config.activeItems || race.config.bonusGates) tickItemCooldown(race.player, dt);
-    for (const name of MYSTERY_EFFECTS) race.player.effects[name] = Math.max(0, race.player.effects[name] - dt);
-    stepRaceWorld(race, dt);
-    return finishRecoveryFrame(race, dt);
-  }
+  if (race.player.recovery) return stepRecoveryFrame(race, dt, ROAD_LIMIT);
   streamEndless(race); spawnCatchUp(race);
   const car = race.player, wasSlowed = itemHit(race, car) !== null;
   if (car.gapFallStreak) car.gapFallStreak = clearGapFallStreak(car.gapFallStreak, car.distance);

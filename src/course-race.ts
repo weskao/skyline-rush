@@ -46,6 +46,19 @@ const copyLast = (car: CourseCar, k: CourseKinematics): void => {
 const solidFlight = (spec: CourseRaceSpec, edgeId: string, s: number): boolean =>
   edgeById(spec.graph, edgeId).mode === 'flight' && !inNoRoad(spec, edgeId, s);
 
+/** The contiguous physical pad under this wheel position on a flight edge, excluding every authored gap. */
+export function solidFlightPadAt(spec:CourseRaceSpec,edgeId:string,s:number,x:number) {
+  if(!solidFlight(spec,edgeId,s))return;
+  const edge=edgeById(spec.graph,edgeId), halfWidth=edge.width/2;
+  if(Math.abs(x)>=halfWidth)return;
+  let from=0,to=routeLength(spec.graph,edgeId);
+  for(const [gapFrom,gapTo] of spec.noRoad[edgeId]??[]){
+    if(gapTo<=s)from=Math.max(from,gapTo);
+    if(gapFrom>s)to=Math.min(to,gapFrom);
+  }
+  return {from,to,halfWidth};
+}
+
 /** out = frame.point + ahead·forward + x·right + altitude·up (world metres). */
 function placeOnFrame(out: number[], f: CourseRouteFrame, ahead: number, x: number, altitude: number): void {
   for (let i = 0; i < 3; i++) out[i] = f.point[i] + f.forward[i] * ahead + f.right[i] * x + f.up[i] * altitude;
@@ -110,10 +123,10 @@ export function createCourseRuntime(spec: CourseRaceSpec, grid: readonly { id: s
 }
 
 /** Recovery / test placement: odometer `kinematics.distance` sits at `localS` on `edgeId`. */
-export function placeCourseCar(rt: CourseRuntime, id: string, edgeId: string, localS: number, kinematics: CourseKinematics): void {
+export function placeCourseCar(rt: CourseRuntime, id: string, edgeId: string, localS: number, kinematics: CourseKinematics, checkpoint?: number): void {
   const car = carOf(rt, id), graph = rt.spec.graph, edge = edgeById(graph, edgeId);
   car.travel = { currentEdgeId: edgeId, localS: Math.min(localS, routeLength(graph, edgeId) - NODE_CLEARANCE),
-    lateral: kinematics.x, altitude: kinematics.altitude, nextCheckpoint: checkpointsBefore(graph, edge.to), finished: false };
+    lateral: kinematics.x, altitude: kinematics.altitude, nextCheckpoint: checkpoint ?? checkpointsBefore(graph, edge.to), finished: false };
   car.edgeStart = kinematics.distance - localS;
   car.runout = 0;
   copyLast(car, kinematics);
@@ -152,7 +165,9 @@ export function stepCourseCar(rt: CourseRuntime, id: string, now: CourseKinemati
   chooseEdge: (nodeId: string) => string | null): CourseStepEvent {
   const car = carOf(rt, id), { spec } = rt, graph = spec.graph, travel = car.travel;
   if (travel.finished) return 'finished';
-  const length = routeLength(graph, travel.currentEdgeId), target = now.distance - car.edgeStart;
+  const length = routeLength(graph, travel.currentEdgeId);
+  // Avoid algebraic round-off masquerading as a backward sweep on the first stationary frame after reseat.
+  const target = now.distance===car.last.distance ? travel.localS : now.distance-car.edgeStart;
   const node = target >= length ? edgeById(graph, travel.currentEdgeId).to : null;
   const atFinish = node === graph.finish, nextId = node && !atFinish ? chooseEdge(node) : null;
   if (node && !atFinish && !nextId) { rt.rejections++; return 'rejected'; }

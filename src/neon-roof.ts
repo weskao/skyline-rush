@@ -3,7 +3,7 @@
 // at 10.6 m. Under the railing every bridge face is a wall; above it the normal 12 m flight maximum applies.
 // Fallback meshes draw the roof at 4.5 m. Physics is independent of graphics quality or asset readiness.
 import { TOKYO_RAIL, TOKYO_RUN_ON, TOKYO_RUN_ON_SOLID, TOKYO_TRAIN, tokyoRunOnCentre } from './tokyo-layout.ts';
-import { CAR_HALF_WIDTH, solidSlab } from './road-falls.ts';
+import { CAR_HALF_WIDTH, solidSlab, type DeckResetAnchor } from './road-falls.ts';
 
 export const NEON_ROOF_HEIGHT = 7.2;
 const FROM = 690, TO = 910, MAX_FLIGHT = 12;
@@ -48,6 +48,23 @@ function roofAt(race: RoofRace, distance: number, x?: number): Roof | undefined 
 export const tokyoRecoveryRoofAt = (race:RoofRace, distance:number, x:number) =>
   race.trackId==='tokyo'&&!race.endless ? roofAt(race,distance,x) : undefined;
 const surface = (roof: Roof, distance: number) => distance >= roof.innerFrom && distance < roof.innerTo ? roof.height : roof.deck;
+
+/** Manual/impact reset on the actual Neon tunnel surface; do not move a car to another roof span. */
+export function neonRoofResetAnchor(race: RoofRace, car: RoofCar, halfWidth: number, ceiling: number): DeckResetAnchor | undefined {
+  if(race.trackId!=='neon')return;
+  const {distance,x,altitude}=car, roof=roofAt(race,distance,x);
+  if(!roof)return;
+  const height=surface(roof,distance),upper=altitude===height;
+  if(!upper&&altitude!==0)return;
+  let {from,to}=roof;
+  if(upper){
+    if(distance<roof.innerFrom)to=roof.innerFrom;
+    else if(distance<roof.innerTo){from=roof.innerFrom;to=roof.innerTo;}
+    else from=roof.innerTo;
+  }
+  return {distance,x,from,to,center:0,height,upper,halfWidth,underside:ceiling};
+}
+
 
 // Over the roof (or rising past it at the portal), so the tunnel's ceiling does not apply.
 export function overNeonRoof(race: RoofRace, car: Pick<RoofCar, 'distance' | 'altitude'>, previousAltitude: number): boolean {
