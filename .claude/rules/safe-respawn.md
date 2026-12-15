@@ -6,10 +6,11 @@ paths:
   - "src/player-contacts.js"
   - "src/game.js"
   - "src/neon-roof.ts"
-  - "src/tokyo-layer-recovery.ts"
+  - "src/*layer-recovery.ts"
   - "tests/safe-respawn.test.js"
   - "tests/race-recovery.test.js"
   - "tests/*layer-recovery*.test.js"
+  - "tests/shared-deck-recovery.test.js"
 ---
 
 # A reset stays on its driveable layer and lands clear of danger
@@ -35,4 +36,4 @@ paths:
   actual automatic impacts, both directions of moving hazards, and the temporarily blocked case.
   Check the settled pose and first resumed frames at different simulation step rates. Reference
   implementation and regressions: `tests/tokyo-layer-recovery.test.js`, `tests/tokyo-train-pass.test.js`,
-  and the shared `tests/race-recovery.test.js`. Tokyo is one example, not an exception.
+  `tests/shared-deck-recovery.test.js`, and `tests/race-recovery.test.js`. Tokyo is one example, not an exception.

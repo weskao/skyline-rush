@@ -12,11 +12,13 @@ export const overSpan = (section: TrackSection, x: number, altitude: number): bo
   Math.abs(x - (section.x ?? 0)) < SHORTCUT_HALF_WIDTH && altitude > (section.altitude ?? 0) - SHORTCUT_TOLERANCE;
 
 export interface TokyoRailResetAnchor { distance: number; x: number; upper: boolean }
+export interface DeckResetAnchor { distance:number; x:number; upper:boolean; from:number; to:number; center:number; height:number }
 
 export interface RecoverySeat {
   distance: number;
   course?: { edgeId: string; localS: number };
   tokyoRail?: TokyoRailResetAnchor;
+  deckLayer?: DeckResetAnchor;
   placement?: {x:number; altitude:number; drop:number};
 }
 
@@ -47,7 +49,7 @@ export interface RoadRecovery {
   elapsed: number;
   transferAt: number;
   reseated: boolean;
-  waitingForRailSeat?: boolean;
+  waitingForSafeSeat?: boolean;
   speed: number;
   startAltitude: number;
   startVerticalSpeed: number;
@@ -145,7 +147,7 @@ const smooth = (x: number): number => {
 };
 
 export function roadRecoveryFade(recovery: RoadRecovery): number {
-  if(recovery.waitingForRailSeat)return 1;
+  if(recovery.waitingForSafeSeat)return 1;
   const t = recovery.elapsed - recovery.transferAt;
   return t < 0 ? smooth(1 + t / (recovery.falling ? .24 : RESET_FADE_TIME)) : 1 - smooth(t / .20);
 }

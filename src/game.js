@@ -1,3 +1,4 @@
+import { chooseDeckLayerSeat, deckLayerResetAnchor } from './deck-layer-recovery.ts';
 import { chooseTokyoRailSeat, tokyoRailResetAnchor } from './tokyo-layer-recovery.ts';
 import { advanceTokyoCar } from './tokyo-shortcuts.ts';
 import { advanceCountdown } from './frame-pacing.ts';
@@ -236,7 +237,8 @@ export function requestRaceReset(race, impact, railAnchor) {
   const span = car.span && race.sections.find(section => section.span && car.distance < section.to && car.distance >= section.from);
   const distance = Math.min(car.distance, safeRoadDistance(race, span ? span.from : car.distance - RESET_BACKTRACK));
   const rail=railAnchor??tokyoRailResetAnchor(race,car);
-  const seat = race.course ? courseResetSeat(race.course) : rail ? { distance,tokyoRail:rail } : { distance };
+  const deck=!race.course&&!rail?deckLayerResetAnchor(race,car):undefined;
+  const seat=race.course?courseResetSeat(race.course):rail?{distance,tokyoRail:rail}:deck?{distance,deckLayer:deck}:{distance};
   delete car.tokyoShortcut;
   if (car.autoIdleTime) car.autoIdleTime = 0;
   startRoadRecovery(car, seat, car.distance, race.elapsed, GAP_SLOWDOWN, 'reset', false, impact);
@@ -252,11 +254,11 @@ export function stepRace(race, input, dt) {
   if (race.player.recovery) {
     race.elapsed += dt;
     const recovery=race.player.recovery;
-    if(recovery.seat.tokyoRail && !recovery.reseated && recovery.elapsed+dt>=recovery.transferAt){
-      const fit=chooseTokyoRailSeat(race,recovery);
-      recovery.waitingForRailSeat=!fit;
+    if((recovery.seat.tokyoRail||recovery.seat.deckLayer)&&!recovery.reseated&&recovery.elapsed+dt>=recovery.transferAt){
+      const fit=recovery.seat.tokyoRail?chooseTokyoRailSeat(race,recovery):chooseDeckLayerSeat(race,recovery);
+      recovery.waitingForSafeSeat=!fit;
       if(fit)Object.assign(recovery.seat,fit);
-      else recovery.transferAt+=dt; // Keep the camera covered while the true train clears this deck.
+      else recovery.transferAt+=dt; // Keep the camera covered until the original layer has a safe seat.
     }
     const seat = advanceRoadRecovery(race.player, dt);
     if (seat) {
