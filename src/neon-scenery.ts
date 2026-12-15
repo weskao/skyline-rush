@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import { NEON_CHUNK_METRES, NEON_GROUND, NEON_LAP, NEON_MAX_CHUNKS, NEON_PIECES, NEON_SHORE, NEON_TILE, NEON_YARD, neonChunkPlan, neonChunkWindow, type NeonKit, type NeonPiece, type NeonPlacement } from './neon-scenery-plan.ts';
 import { REFLECT_LAYER } from './wet-reflection.ts';
+import { createNeonUnderpassWash } from './neon-underpass-panel-wash.ts';
 import { createBlossomMaterial } from './neon-blossom.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
@@ -60,16 +61,18 @@ function createKitPools(source: THREE.Object3D, kit: NeonKit) {
   }
   for (const { material } of meshes) (material as THREE.MeshStandardMaterial).emissiveIntensity = EMISSIVE[kit];
   const own: THREE.Material[] = [];
+  const nativeSegment = bands.get('rail_segment');
+  const underpass = nativeSegment && createNeonUnderpassWash(nativeSegment.near.mesh.material as THREE.MeshStandardMaterial);
   for (const [piece, pools] of bands) {
     const strength = PIECE_EMISSIVE[piece], shared = pools.near.mesh.material as THREE.MeshStandardMaterial;
-    const material = piece === 'cherry_tree' ? createBlossomMaterial(shared) : strength ? Object.assign(shared.clone(), { emissiveIntensity: strength }) : null;
+    const material = piece === 'rail_segment' ? underpass?.material : piece === 'cherry_tree' ? createBlossomMaterial(shared) : strength ? Object.assign(shared.clone(), { emissiveIntensity: strength }) : null;
     if (!material) continue;
     if (piece === 'plaza_sculpture') material.emissive.multiply(PLAZA_LAMP_TINT);
     own.push(material);
     for (const band of [pools.near, pools.far]) if (band) band.mesh.material = material;
   }
   return {
-    meshes, bands,
+    meshes, bands, underpass,
     /** Frees the instance buffers and the layer's own material copies, never the GLB's. */
     dispose(): void { for (const mesh of meshes) { mesh.removeFromParent(); mesh.dispose(); } for (const material of own) material.dispose(); },
   };
@@ -148,6 +151,8 @@ export function createNeonScenery(scene: THREE.Object3D) {
   }
 
   function place(route: ClassicRoad, seed?: number): void {
+    const underpass = kits.landmarks?.underpass;
+    if (underpass) underpass.finite.value = Number(seed === undefined);
     for (const kit of Object.values(kits)) for (const mesh of kit.meshes) mesh.userData.used = 0;
     for (let chunk = first; chunk < first + count; chunk++) for (const placement of neonChunkPlan(chunk, seed)) {
       const spec = NEON_PIECES[placement.piece], bands = kits[spec.kit]?.bands.get(placement.piece), close = chunk - first - 1 <= spec.near;
