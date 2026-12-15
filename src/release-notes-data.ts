@@ -24,6 +24,8 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
   // Upcoming announcement baseline (2026-12-16; draft, not a release date):
   // Previous release: v0.34.0 (5385120068c7a39c562e0c4d459067ca061aee2d).
   // Source range: v0.34.0..9e1245b2ec86d275127a3387adf6174c2e9c3245 (develop, 2189 commits).
+  // Continuation: reviewed 9e1245b2ec86d275127a3387adf6174c2e9c3245..e2bc34b798dd9ac22e6a60b1c225d21952a62441
+  // (develop integration of UI and track atlas; do not replace the original source range).
   // Keep the entry upcoming until the release version is assigned and the notes are approved.
   {
     version: UPCOMING, date: '2026-12-11', image: null,
@@ -41,12 +43,22 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
       {
         id: 'garage-wheel-rim-studio', kind: 'improvement', image: null,
         title: { en: 'A clearer Garage and Wheel Rim Studio', 'zh-TW': '車庫更好逛，輪框更好挑' },
-        description: { en: 'Preview a rim before fitting it. On a phone, there’s more room to see the car and browse your options.', 'zh-TW': '快速預覽輪框，喜歡再裝備。手機上也能看清車身和選項。' }
+        description: { en: 'Preview rims before fitting them. In Inspect mode, open the doors without moving the camera, even on a phone.', 'zh-TW': '先預覽輪框，喜歡再裝備。手機也能在檢視模式直接開車門，視角不變。' }
       },
       {
         id: 'landscape-race-results', kind: 'improvement', image: null,
-        title: { en: 'Clearer results in phone landscape', 'zh-TW': '手機橫拿，成績更好讀' },
-        description: { en: 'Find your position, finish time, and best time together, with more room to read and tap your next action.', 'zh-TW': '手機橫拿時，名次、完賽時間與最佳紀錄放在同一排，查看成績與選擇下一步都更輕鬆。' }
+        title: { en: 'Race results are easier to read', 'zh-TW': '完賽成績更好讀' },
+        description: { en: 'See your finish details more clearly on a phone held sideways, and read every lap time in Circuit Race without it getting cut off.', 'zh-TW': '手機橫拿時更容易查看名次與時間；環道競速每一圈的成績也能完整顯示。' }
+      },
+      {
+        id: 'endless-highway-opening', kind: 'improvement', image: null,
+        title: { en: 'A familiar start to Endless Highway', 'zh-TW': '無盡公路，從熟悉的路段出發' },
+        description: { en: 'Start on familiar roads, like the tunnel in Neon Downtown, then see what lies ahead as the highway keeps going.', 'zh-TW': '先駛過熟悉的路段，例如霓虹都會的隧道，接著駛上持續延伸的公路。' }
+      },
+      {
+        id: 'track-poster-gallery', kind: 'improvement', image: null,
+        title: { en: 'Browse tracks by poster', 'zh-TW': '滑動海報，挑選賽道' },
+        description: { en: 'On a phone in landscape or a larger tablet, swipe through track posters and filter by category. Phones in portrait keep the compact grid.', 'zh-TW': '手機橫拿或使用較大的平板時，可滑動海報並依類別篩選；手機直向維持原來的格狀版面。' }
       },
       {
         id: 'race-grid-loading', kind: 'fix', image: null,
