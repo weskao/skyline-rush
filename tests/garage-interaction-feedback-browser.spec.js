@@ -22,6 +22,44 @@ async function recordAnimations(page) {
 test.describe('desktop fine pointer', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
+  test('car hover lights its face and lifts the artwork without selecting it', async ({ page }, testInfo) => {
+    await gotoHome(page);
+    await openGarage(page);
+    await openGarageSection(page, 'cars');
+    const card = page.locator('[data-car="cyan-widebody-gt"]');
+    const equipped = page.locator('[data-car-equipped="true"]');
+    const art = card.locator('.garage-car-art');
+    const face = () => card.evaluate(el => Number(getComputedStyle(el, '::before').opacity));
+    await card.scrollIntoViewIfNeeded();
+    await page.mouse.move(2, 2);
+    const before = await rect(card);
+    const garage = page.locator('#garage-screen');
+    await garage.screenshot({ path: testInfo.outputPath('car-picker-rest.png') });
+    await card.hover();
+    await expect.poll(face).toBe(1);
+    await expect(art).not.toHaveCSS('transform', 'none');
+    await garage.screenshot({ path: testInfo.outputPath('car-picker-hover.png') });
+    await expect.poll(() => rect(card)).toEqual(before);
+    await expect(card).toHaveAttribute('aria-pressed', 'false');
+    await expect(card).toHaveAttribute('data-car-preview', 'false');
+    await expect(equipped).toHaveAttribute('data-car', 'roadster');
+    await page.mouse.move(2, 2);
+    await expect.poll(face).toBe(0);
+    await expect(art).toHaveCSS('transform', 'none');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await card.hover();
+    await expect.poll(face).toBe(1);
+    await expect(art).toHaveCSS('transform', 'none');
+    await expect.poll(() => card.evaluate(el => getComputedStyle(el, '::before').transitionDuration)).toBe('0s');
+    await page.emulateMedia({ forcedColors: 'active' });
+    await expect(card).toHaveCSS('outline-style', 'dashed');
+    await page.keyboard.press('Tab');
+    await card.focus();
+    await expect(card).toBeFocused();
+    await expect(card).toHaveCSS('outline-style', 'solid');
+  });
+
   test('paint card hover brightens its edge without moving the hit box', async ({ page }) => {
     await gotoHome(page);
     await openGarage(page);
@@ -175,6 +213,22 @@ for (const { name, viewport } of [
 ]) {
   test.describe(name, () => {
     test.use({ viewport, hasTouch: true, isMobile: true });
+
+    test('touch car selection has no lingering hover', async ({ page }) => {
+      await gotoHome(page);
+      await openGarage(page, 'tap');
+      await openGarageSection(page, 'cars');
+      const card = page.locator('[data-car="cyan-widebody-gt"]');
+      const art = card.locator('.garage-car-art');
+      const face = () => card.evaluate(el => getComputedStyle(el, '::before').content);
+      await card.hover();
+      await expect.poll(face).toBe('none');
+      await expect(art).toHaveCSS('transform', 'none');
+      await card.tap();
+      await expect(card).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(face).toBe('none');
+      await expect(art).toHaveCSS('transform', 'none');
+    });
 
     test('touch press insets the paint card face without shrinking it', async ({ page }) => {
       await gotoHome(page);

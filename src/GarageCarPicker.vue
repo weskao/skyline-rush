@@ -65,24 +65,19 @@ const artworkBase = import.meta.env.BASE_URL;
 #garage-screen .garage-car-options button[data-car="crimson-gt"] { --car-light: #ed606655; }
 #garage-screen .garage-car-options button[data-car="riftfin-t2"] { --car-light: #9fb4c855; }
 #garage-screen .garage-car-options button:active { box-shadow: inset 0 2px 6px #030c16b8, inset 0 -1px 0 #cceaf55c; }
-#garage-screen .garage-car-options button:focus-visible { outline: 3px solid #dbffff; outline-offset: 2px; }
+#garage-screen .garage-car-options > button[data-car]:focus-visible { outline: 2px solid #dbffff; outline-offset: -3px; }
 /* The car not in use steps back, so the lit one reads as the choice at a glance. */
 #garage-screen .garage-car-art {
   display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;
   width: min(100%, 144px); min-width: 0; aspect-ratio: 144 / 66;
   background: radial-gradient(ellipse at 50% 70%, var(--car-light), transparent 68%);
-  filter: saturate(.8) brightness(.8); transition: filter .18s ease;
+  filter: saturate(.8) brightness(.8);
 }
 #garage-screen .garage-car-name { font-size: clamp(12px, 1.5vw, 14px); font-weight: 850; line-height: 1.3; letter-spacing: .02em; overflow-wrap: anywhere; text-shadow: 0 1px 3px #000e; }
 #garage-screen .garage-car-badge {
   border: 1px solid #3f6f8f; border-radius: 999px; padding: 2px 10px; font-size: 11px; font-weight: 800; line-height: 1.4;
   color: #9fc4dc; background: #0a2538;
   transition: color .18s ease, border-color .18s ease, box-shadow .18s ease;
-}
-@media (hover: hover) {
-  #garage-screen .garage-car-options button:hover { border-color: #7fc4ea; color: #e6f4ff; }
-  #garage-screen .garage-car-options button:hover .garage-car-art { filter: none; }
-  #garage-screen .garage-car-options button:hover .garage-car-badge { border-color: #7fc4ea; color: #e6f4ff; }
 }
 #garage-screen .garage-car-options button[aria-pressed="true"] {
   border-color: var(--garage-select-edge); color: #f5fbff;
@@ -92,6 +87,39 @@ const artworkBase = import.meta.env.BASE_URL;
 #garage-screen .garage-car-options button[aria-pressed="true"] .garage-car-art { filter: none; }
 #garage-screen .garage-car-options button[data-car-equipped="true"] .garage-car-badge {
   color: var(--garage-state-equipped-ink); border-color: var(--garage-state-equipped-edge); background: var(--garage-state-equipped-fill);
+}
+@media (hover: hover) and (pointer: fine) {
+  #garage-screen .garage-car-options > button[data-car] {
+    @media (forced-colors: none) {
+      isolation: isolate;
+      &::before {
+        content: ''; position: absolute; inset: 0; z-index: -1;
+        border-radius: inherit; pointer-events: none; opacity: 0;
+        background: linear-gradient(115deg, #a8dfff50, #3a8abb33 48%, transparent 88%);
+        box-shadow: inset 0 0 0 1px var(--garage-hover-edge), inset 0 2px #d4f4ff8c;
+      }
+      &:hover:not(:where(:disabled, :active, [aria-disabled="true"])) {
+        color: var(--garage-hover-ink);
+        &::before { opacity: 1; }
+        &:is([aria-pressed="true"], [data-car-preview="true"])::before { opacity: .45; }
+        & > .garage-car-art { filter: none; }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        body:not(.vfx-comfort, [data-vfx-enabled="false"]) & {
+          &::before { transition: opacity var(--dur-fast) var(--ease-out); }
+          & > .garage-car-art { transition: transform var(--dur-fast) var(--ease-out); }
+          &:hover:not(:where(:disabled, :active, [aria-disabled="true"])) > .garage-car-art {
+            transform: translateY(-2px) scale(1.035);
+          }
+        }
+      }
+    }
+    @media (forced-colors: active) {
+      &:hover:not(:where(:disabled, :active, :focus-visible, [aria-disabled="true"])) {
+        outline: 2px dashed Highlight; outline-offset: -3px;
+      }
+    }
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   #garage-screen .garage-car-options button, #garage-screen .garage-car-options button * { transition: none; }

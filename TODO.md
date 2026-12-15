@@ -1,3 +1,9 @@
+# Garage car picker hover (2026-12-15)
+
+- [x] RED: on the previous Chrome build, hovering the Cyan Widebody GT card left the artwork transform at `none`. GREEN: the card face lights up and the artwork eases up and back in 120 ms. The card bounds and equipped and preview states stay stable. Chrome screenshots at 1440×900 are under `artifacts/garage-car-hover-20261215/browser/`.
+- [x] `tests/garage-interaction-feedback-browser.spec.js` passed 14/14 in Chrome, including reduced motion, high-contrast keyboard focus, and touch emulation at 390×844 and 844×390. The focused unit and guard tests passed 62/62.
+- [ ] Record local verification and the GitHub quality gate status for the candidate.
+
 # Garage drift preview shader readiness (2026-12-15)
 
 - [x] RED: reproduced 16 shaders reaching first-use diagnostics before a readiness check on `develop` at `c3af13b`, matching browser shard 2 of GitHub Actions run `49347008773`. Forcing the parallel shader extension off reproduced the same failure.
