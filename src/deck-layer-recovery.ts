@@ -29,12 +29,12 @@ export function deckLayerResetAnchor(race: Design, car: Actor): DeckResetAnchor 
 export function chooseDeckLayerSeat(race: Race, recovery: RoadRecovery) {
   const deck=recovery.seat.deckLayer!;
   const altitude=deck.upper?deck.height:0;
-  const drop=deck.upper ? LAND_HEIGHT : Math.max(0,Math.min(LAND_HEIGHT,deck.height-DECK_DEPTH-BODY_HEIGHT-CLEARANCE));
+  const drop=deck.upper ? LAND_HEIGHT : Math.max(0,Math.min(LAND_HEIGHT,(deck.underside??deck.height-DECK_DEPTH)-BODY_HEIGHT-CLEARANCE));
   const {front=2.2,rear=2.2,halfWidth=CAR_HALF_WIDTH}=race.player.body??{};
   const min=deck.from+WHEEL_MARGIN,last=deck.to-WHEEL_MARGIN;
   if(last<min)return;
   const end=Math.max(min,Math.min(last,deck.distance)), target=Math.max(min,Math.min(end,recovery.seat.distance));
-  const lateral=SHORTCUT_HALF_WIDTH-halfWidth-CLEARANCE;
+  const lateral=(deck.halfWidth??SHORTCUT_HALF_WIDTH)-halfWidth-CLEARANCE;
   if(lateral<=0)return;
   const lanes=new Set([deck.center+Math.max(-lateral,Math.min(lateral,deck.x-deck.center)),
     deck.center,deck.center+lateral,deck.center-lateral]);

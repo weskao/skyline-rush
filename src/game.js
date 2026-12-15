@@ -2,7 +2,7 @@ import { chooseDeckLayerSeat, deckLayerResetAnchor } from './deck-layer-recovery
 import { chooseTokyoRailSeat, tokyoRailResetAnchor } from './tokyo-layer-recovery.ts';
 import { advanceTokyoCar } from './tokyo-shortcuts.ts';
 import { advanceCountdown } from './frame-pacing.ts';
-import { stepPlayerDrift } from './player-drift.ts'; import { blockNeonPortal, onNeonRoof, overNeonRoof, supportNeonRoof } from './neon-roof.ts';
+import { stepPlayerDrift } from './player-drift.ts'; import { blockNeonPortal, neonRoofResetAnchor, onNeonRoof, overNeonRoof, supportNeonRoof } from './neon-roof.ts';
 export { startRace } from './frame-pacing.ts';
 import { prepareEndless, streamEndless } from './endless-highway.ts';
 import { playerLateralPosition, playerRoadLimit } from './player-lateral.js';
@@ -237,7 +237,7 @@ export function requestRaceReset(race, impact, railAnchor) {
   const span = car.span && race.sections.find(section => section.span && car.distance < section.to && car.distance >= section.from);
   const distance = Math.min(car.distance, safeRoadDistance(race, span ? span.from : car.distance - RESET_BACKTRACK));
   const rail=railAnchor??tokyoRailResetAnchor(race,car);
-  const deck=!race.course&&!rail?deckLayerResetAnchor(race,car):undefined;
+  const deck=!race.course&&!rail?(deckLayerResetAnchor(race,car)??neonRoofResetAnchor(race,car,ROAD_LIMIT,TUNNEL_CEILING)):undefined;
   const seat=race.course?courseResetSeat(race.course):rail?{distance,tokyoRail:rail}:deck?{distance,deckLayer:deck}:{distance};
   delete car.tokyoShortcut;
   if (car.autoIdleTime) car.autoIdleTime = 0;
