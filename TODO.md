@@ -1,3 +1,10 @@
+# Garage drift preview shader readiness (2026-12-15)
+
+- [x] RED: reproduced 16 shaders reaching first-use diagnostics before a readiness check on `develop` at `c3af13b`, matching browser shard 2 of GitHub Actions run `49347008773`. Forcing the parallel shader extension off reproduced the same failure.
+- [x] Wait for WebGL link status during warm-up when the driver has no nonblocking compile extension. Keep normal shader diagnostics enabled. The browser regression covers ordinary drivers and the forced extension-off path.
+- [x] The exact candidate passed both Chromium shader-readiness modes, 30 focused unit checks, TS/Vue/JS types, and the production trial bundle fence. Four additional drift interaction/layout cases passed on the preceding candidate.
+- [ ] Verify the exact pushed commit's full GitHub Actions quality gate.
+
 # Develop push gate (2026-12-15)
 
 - [x] RED: the pre-push module-size test found 402/400 lines in `src/world-tour-landmarks.js` and 781/778 in `src/world.js` after integration.
