@@ -8,7 +8,7 @@ track = sys.argv[sys.argv.index("--")+1]
 here = Path(__file__).resolve().parent
 length, roads, alternates, objects, meshes, gaps = {
     "dune-tempest": (13949, 12, 2, 441, 334, {"canyon-air-crossing": (60, 994.9073)}),
-    "skyfall-archipelago": (16462, 8, 0, 735, 452, {"a-air": (276.0432, 793.6242),
+    "skyfall-archipelago": (16462, 8, 0, 799, 516, {"a-air": (276.0432, 793.6242),
               "b-air": (156.2394, 555.5177), "c-air": (296.9673, 915.6493)}),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
@@ -70,12 +70,13 @@ if track == "skyfall-archipelago":
     assert len(clouds) == 96 and len({obj.data for obj in clouds}) == 1
     assert clouds[0].data.color_attributes.get("AtlasCloudRGBA")
     bridges = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-cable-bridge.blend"]
-    assert len(bridges) == 362 and len({obj.data for obj in bridges}) == 362
+    assert len(bridges) == 426 and len({obj.data for obj in bridges}) == 426
     for span in ("01", "02"):
         members = [obj for obj in bridges if obj.name.startswith(f"{span} · ")]
-        assert len(members) == 181
+        assert len(members) == 213
         parts = {"Deck steel": 45, "Pylons": 4, "Anchor sockets": 16, "Stay cables": 16,
-                 "Guard rails": 50, "Reflector channels": 32, "Cyan inserts": 18}
+                 "Guard rails": 66, "Reflector channels": 40, "Cyan inserts": 18,
+                 "Deck lamp lenses": 8}
         for part, count in parts.items():
             assert sum(obj.name.startswith(f"{span} · {part} ") for obj in members) == count
     islands = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-island-strata.blend"]

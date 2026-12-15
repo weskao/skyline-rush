@@ -59,7 +59,7 @@ export function addSkyfallCableBridge(group: THREE.Group, edgeId: string,
   // Reflective bridge fittings are baked into the existing opaque mesh.
   // Vertical bounds and lateral offset apply to every station in both spans.
   const rail = new THREE.Color(0x9aa9ab), channel = new THREE.Color(0x52656d);
-  const plate = new THREE.Color(0x62d4e0);
+  const plate = new THREE.Color(0x62d4e0), lamp = new THREE.Color(0xe8c07a);
   for (const sign of [-1, 1]) {
     const lateral = sign*15.48;
     for (let s=from; s<to; s+=20) {
@@ -71,6 +71,15 @@ export function addSkyfallCableBridge(group: THREE.Group, edgeId: string,
       add(at(s,lateral,-.42),at(s,lateral,1.19),.24,.25,rail);
       const facing=lateral-sign*.15;
       add(at(s+1.5,facing,.56),at(s+4.8,facing,.56),.10,.16,plate);
+    }
+    // Deck lighting halfway between rail posts: an opaque mast, a short arm
+    // that stops outside the deck lanes, a housing and a warm lens. No light source.
+    for (const station of [36, 104, 172, 240]) {
+      const s=from+station;
+      add(at(s,lateral,1.23),at(s,lateral,6.1),.18,.18,rail);
+      add(at(s,lateral,5.98),at(s,lateral-sign*.9,5.98),.12,.12,rail);
+      add(at(s,lateral-sign*.78,5.84),at(s,lateral-sign*1.12,5.84),.34,.62,channel);
+      add(at(s,lateral-sign*.8,5.62),at(s,lateral-sign*1.1,5.62),.08,.5,lamp);
     }
   }
 

@@ -84,7 +84,7 @@ test('a ready kit does not allocate hidden procedural deck buffers; an unavailab
               assert.equal(deck.userData.kitPieces.length, 81);
               assert.equal(deck.parent.children.filter(o => /^Skyfall kit bridge_(beam|pylon|socket|cable)$/.test(o.name)).length, 4);
             } else {
-              assert.equal(deck.geometry.index.count / 3, 2172);
+              assert.equal(deck.geometry.index.count / 3, 2556);
               assert.equal(deck.geometry.attributes.color.count, deck.geometry.attributes.position.count);
             }
           }
