@@ -369,10 +369,9 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     const card = page.locator('[data-demo-offer="nitro-trail-cyan"]');
     const gap = card.locator('[data-demo-shortfall]');
     const action = card.getByRole('button', { name: /^Redeem / });
-    await expect(action).toBeDisabled();
-    await expect(action).toHaveAccessibleDescription(/Need 150 Demo coins more.*daily race mission/);
-    await expect(action).toHaveCSS('cursor', 'not-allowed');
-    const unavailableColour = await action.evaluate(button => getComputedStyle(button).color);
+    // A short card shows what is missing in place of the button; the button appears once it can redeem.
+    await expect(action).toHaveCount(0);
+    await expect(gap).toBeVisible();
     await expect(gap).toContainText('Need 150 Demo coins more');
     await expect(gap).toContainText('daily race mission');
     await page.evaluate(() => {
@@ -383,7 +382,6 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     await page.evaluate(() => window.__wave3DemoFixture.grantRace(3));
     await expect(gap).toHaveCount(0);
     await expect(action).toBeEnabled();
-    await expect(action).not.toHaveCSS('color', unavailableColour);
     await expect(action).toHaveCSS('min-height', '44px');
     await page.evaluate(() => window.__wave3DemoFixture.setLocale('zh-TW'));
     await expect(card.getByRole('button', { name: '兌換 青色尾跡' })).toBeEnabled();
@@ -395,9 +393,8 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     const store = page.locator('[data-wave3-demo-store]');
     const offer = store.locator('[data-demo-offer="nitro-trail-cyan"]');
     const redeem = offer.getByRole('button', { name: /^Redeem / });
-    await expect(redeem).toBeDisabled();
-    await expect(redeem).toHaveAccessibleDescription(/Need 150 Demo coins more/);
-    await redeem.evaluate(button => button.click());
+    await expect(redeem).toHaveCount(0);
+    await expect(offer.locator('[data-demo-shortfall]')).toContainText('Need 150 Demo coins more');
     await expect(store.getByRole('group', { name: 'Confirm demo redemption' })).toHaveCount(0);
 
     await page.evaluate(() => {

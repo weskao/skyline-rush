@@ -203,6 +203,45 @@
   #garage-screen.studio-redesign .garage-collection .garage-car-options button { grid-template-columns: 38% minmax(0, 1fr); }
   #garage-screen.studio-redesign .garage-car-options .garage-car-badge { display: none; }
 }
+/* On a phone held upright the logo bar, the selected tab and Done already name the page,
+   as in racing-game garages. The title block's height goes to the car instead. */
+@media (orientation: portrait) and (width <= 610px) {
+  .garage-studio-heading { display: none; }
+}
+/* An iPhone SE-sized landscape Studio has no row to spare for the stage header. The rail
+   names the selected car, so the effects switch floats, icon-only, in the stage's corner. */
+@media (orientation: landscape) and (height <= 340px) {
+  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual { position: relative; }
+  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-stage-header {
+    position: absolute;
+    z-index: 4;
+    inset-block-start: 4px;
+    inset-inline-end: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-showroom-brief { display: none; }
+  /* The notice still speaks to assistive technology; the switch's colour shows the reminder. */
+  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-vfx-notice {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) #garage-effects-toggle {
+    display: inline-flex;
+    align-items: center;
+    inline-size: 44px;
+    min-inline-size: 44px;
+    padding-inline: 0;
+    justify-content: center;
+    font-size: 0;
+  }
+}
 @media (width <= 610px) {
   #garage-screen.studio-redesign { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
   #garage-screen.studio-redesign .garage-heading { min-height: calc(50px + env(safe-area-inset-top)); gap: 5px; }
@@ -325,10 +364,10 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
    catalog and persistent dock visible. Really short layouts scroll only the stage. */
 @media (orientation: portrait) and (width <= 650px) {
   #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout:is([data-studio-workspace="feature"], [data-studio-workspace="inspect"]) {
-    grid-template-rows: minmax(0, 49svh) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 56svh) minmax(0, 1fr);
   }
   #garage-screen.garage-screen.studio-redesign[open][data-page="studio"]:not([data-garage-layout="segmented"]) .garage-layout[data-studio-workspace="inspect"] {
-    grid-template-rows: minmax(0, 56svh) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 62svh) minmax(0, 1fr);
   }
   #garage-screen.studio-redesign[data-page="studio"] .garage-camera-controls { flex: none; }
 }

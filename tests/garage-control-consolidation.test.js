@@ -79,3 +79,22 @@ test('a wide stage header gives the car name its own full row, with finish and a
   assert.match(wide, /\.garage-showroom-brief \{\s*grid-template: 'kicker details' 'name name' 'state disclaimer'/,
     'Stratosway R2 wrapped onto two lines beside the finish and access details at 1180x820');
 });
+
+test('an upright phone gives the title block and more of the screen to the stage', () => {
+  const upright = mediaBodies(redesignCss, /^@media \(orientation: portrait\) and \(width <= 610px\)\s*$/);
+  assert.ok(upright.some(body => /\.garage-studio-heading\s*\{\s*display:\s*none;?\s*\}/.test(body)),
+    'the logo bar, tabs and Done already name the page');
+  const stage = mediaBodies(redesignCss, /^@media \(orientation: portrait\) and \(width <= 650px\)\s*$/).join('\n');
+  assert.match(stage, /\[data-studio-workspace="inspect"\]\)\s*\{\s*grid-template-rows:\s*minmax\(0, 56svh\)/,
+    'Home keeps the car above a quarter of a 320×740 screen');
+  assert.match(stage, /\.garage-layout\[data-studio-workspace="inspect"\]\s*\{\s*grid-template-rows:\s*minmax\(0, 62svh\)/,
+    'Inspect keeps the car above a third of a 390×844 screen with two camera rows');
+});
+
+test('an iPhone SE landscape Studio floats the effects switch so the camera row clears the dock', () => {
+  const tiny = mediaBodies(redesignCss, /\(orientation: landscape\) and \(height <= 340px\)/).join('\n');
+  assert.match(tiny, /\.garage-stage-header\s*\{[^}]*position:\s*absolute/);
+  assert.match(tiny, /\.garage-showroom-brief\s*\{\s*display:\s*none/, 'the rail names the selected car');
+  assert.match(tiny, /\.garage-vfx-notice\s*\{[^}]*clip-path:\s*inset\(50%\)/, 'the reminder stays in the live region');
+  assert.match(tiny, /#garage-effects-toggle\s*\{[^}]*inline-size:\s*44px/, 'the switch keeps a 44px target');
+});
