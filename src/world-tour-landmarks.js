@@ -7,6 +7,7 @@ import { taipeiGateMortar } from './taipei-gate-mortar.ts';
 import { animateOfficeFlag, officeFlag } from './taipei-office-flag.ts';
 import { shadeTaipeiOfficeUpperBrick } from './taipei-office-upper-brick.ts';
 import { finishTaipeiTemple, taipeiTemplePaperUv, taipeiTempleRoofUv } from './taipei-temple-finish.ts';
+import { shadeTaipeiTempleWing } from './taipei-temple-wing.ts';
 
 // Authored low-poly landmark silhouettes. Geometry is created only when a track
 // changes; the five World Tour courses reuse these construction primitives.
@@ -207,6 +208,7 @@ export function makeLandmark(kind, palette = {}) {
     for(const x of [-18,-12,-6,0,6,12,18])block(x,34.04,11.8,1.22,.66,.76,'gold');
   }else if(kind==='temple'){
     root.userData.templeLanternTime=finishTaipeiTemple(mats.roof,mats.red);
+    root.userData.templeWingStrength=shadeTaipeiTempleWing(mats.brick);
     // Set the sanctuary back behind a real shadow porch instead of pasting
     // a door onto a solid cube. +Z points to the street after landmark pose.
     block(0,10,-5,38,20,11,'brick');
