@@ -332,7 +332,7 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
   }
   #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout:is([data-studio-workspace="feature"], [data-studio-workspace="inspect"]) {
     padding-block-end: 6px;
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(132px, 25%);
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(132px, 23%);
   }
   /* Preserve the thumbnail inset and readable names in the narrower side rail. */
   #garage-screen.garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-layout[data-studio-workspace="feature"] .garage-car-options {
@@ -367,6 +367,14 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
     padding-inline: 0;
   }
   #garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-door-toggle > span { display: none; }
+}
+
+/* The Effects rail needs room for two native art frames, not smaller thumbnails. */
+@media (orientation: landscape) and (height <= 525px) and (720px <= width <= 900px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"])
+    .garage-layout:is([data-studio-workspace="feature"], [data-studio-workspace="inspect"])[data-active-section="effects"] {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 32%);
+  }
 }
 
 /* The reading workspaces do not reserve empty space for the 3D stage. */
