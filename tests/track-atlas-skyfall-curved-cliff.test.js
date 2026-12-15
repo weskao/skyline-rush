@@ -7,7 +7,7 @@ import {getSkyfallEdgeLength, sampleSkyfallRoad, SKYFALL_COURSE} from '../src/co
 test('tapered textured cliff strips are scenery-only and remain out of all three flying corridors',()=>{
   const high=createSkyfallWorld(new Scene(),'high'), low=createSkyfallWorld(new Scene(),'low');
   try {
-    for(const [edge,focus] of [['approach',245],['approach',1450],['descent',1290]]){
+    for(const [edge,focus] of [['approach',245],['approach',1450],['descent',1000],['descent',1290]]){
       for(const w of [high,low]){
         w.setFocus([{edgeId:edge,localS:focus}]);
         w.group.updateMatrixWorld(true);
@@ -45,4 +45,21 @@ test('tapered textured cliff strips are scenery-only and remain out of all three
       assert.equal(high.group.getObjectByName('Skyfall continuous cliff face'),undefined);
     }
   }finally{high.dispose();low.dispose();}
+});
+
+test('the return-road strata run on upstream without moving the verified descent tail',async()=>{
+  const {Group,MeshStandardMaterial}=await import('three');
+  const {addSkyfallCurvedCliff}=await import('../src/courses/skyfall-curved-cliff.ts');
+  const material=new MeshStandardMaterial(), ring=30;
+  const strip=(from,to)=>{const g=new Group();addSkyfallCurvedCliff(g,'descent',from,to,material);return g.children[0].geometry;};
+  const upstream=strip(840,1260), tail=strip(1260,1680);
+  try{
+    const a=upstream.attributes.position.array, b=tail.attributes.position.array;
+    assert.equal(a.length/ring,55,'882–1,260 m carries one ring every 7 m');
+    assert.deepEqual(Array.from(a.slice(a.length-ring)),Array.from(b.slice(0,ring)),'the chunk seam shares one ring');
+    assert.equal(b.length/ring,36);
+    // The crest stays at full height across 1,260 m instead of the old tapered dip.
+    const road=sampleSkyfallRoad('descent',1260).point.y;
+    assert.ok(b[3*1+1]-road>28,'crest above the road at the seam');
+  }finally{upstream.dispose();tail.dispose();material.dispose();}
 });

@@ -8,7 +8,7 @@ track = sys.argv[sys.argv.index("--")+1]
 here = Path(__file__).resolve().parent
 length, roads, alternates, objects, meshes, gaps = {
     "dune-tempest": (13949, 12, 2, 441, 334, {"canyon-air-crossing": (60, 994.9073)}),
-    "skyfall-archipelago": (16462, 8, 0, 734, 451, {"a-air": (276.0432, 793.6242),
+    "skyfall-archipelago": (16462, 8, 0, 735, 452, {"a-air": (276.0432, 793.6242),
               "b-air": (156.2394, 555.5177), "c-air": (296.9673, 915.6493)}),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
@@ -62,8 +62,9 @@ if track == "skyfall-archipelago":
     assert sum(o["runtime_kind"] == "road" for o in surface) == 50
     assert all(o.hide_render and o.display_type == "WIRE" for o in solids)
     cliffs = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-curved-cliffs.blend"]
-    assert len(cliffs) == len({obj.data for obj in cliffs}) == 3
-    assert {(obj["source_edge"],obj["source_chunk"]) for obj in cliffs} == {("approach",0),("approach",3),("descent",3)}
+    assert len(cliffs) == len({obj.data for obj in cliffs}) == 4
+    assert {(obj["source_edge"],obj["source_chunk"]) for obj in cliffs} == {
+        ("approach",0),("approach",3),("descent",2),("descent",3)}
     assert all(obj.data.color_attributes.get("AtlasColor") for obj in cliffs)
     clouds = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-cloud-ocean.blend"]
     assert len(clouds) == 96 and len({obj.data for obj in clouds}) == 1
