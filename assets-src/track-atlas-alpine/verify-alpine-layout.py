@@ -52,7 +52,7 @@ def verify_linked_props(archive, builder, part_key, count):
         assert max(abs(a-b) for a,b in zip(obj.data.materials[0].diffuse_color[:3],shape["color"])) < .00001
     return objects
 
-rocks = verify_linked_props("alpine-runtime-uphill-rocks.blend","build-runtime-uphill-rocks.py","rock_part",116)
+rocks = verify_linked_props("alpine-runtime-uphill-rocks.blend","build-runtime-uphill-rocks.py","rock_part",120)
 pines = verify_linked_props("alpine-runtime-pine-footings.blend","build-runtime-pine-footings.py","pine_part",444)
 ridge, = (obj for obj in parts if obj.get("source_file") == "alpine-runtime-avalanche-landmark.blend")
 ridge_tool = run_path(str(here / "build-runtime-avalanche-landmark.py"))
