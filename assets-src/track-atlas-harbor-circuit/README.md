@@ -59,4 +59,19 @@ The editable `Rocky Waterfront` mesh uses the detailed-tier wet-rock toe palette
 
 The outer Berth B shed keeps its original eave and roof footprint. Only the roof and ridge meshes (parts 33 and 34) form a low, shallow crest in the detailed-tier renderer; their native position, normal and color layers are synchronized. The other berth pieces, water, rails, track, camera and boat are unchanged. In a separate Blender 5.2.5 process, the complete native verifier checked 48 meshes and 23,602 triangle windings (maximum world-position difference 0.0652 mm; boat path 0.0214 mm).
 
-Current layout SHA-256: `510e233918366e97a64356db6f312f4eecf3c60bdeae003a0f93a1c278d05e57`.
+Layout SHA-256 before the maintenance gallery: `510e233918366e97a64356db6f312f4eecf3c60bdeae003a0f93a1c278d05e57`.
+
+## Lighthouse maintenance gallery
+
+The editable graphite maintenance gallery is an independent mesh next to the original lantern crown. Its 12-sided platform, upper rail and posts occupy the reference location below the lantern without changing the column, roof silhouette, lamps, terrain, road or collision. Medium/High merge its 336 new triangles into the existing crown submission; they share the same material and add no draw. Low still uses the stock crown. The detailed geometry is created lazily, retained across quality changes, and is not rebuilt each frame.
+
+The current Blender file reopens with 49 meshes and 23,938 verified triangle windings. The full-layout maximum world-position difference remains 0.0652 mm, and the closed workboat path remains within 0.0214 mm of the runtime export. These are authoring parity checks, not visual or device-performance acceptance.
+
+To rebuild the additive native change from the parent layout, generate the JSON as described above, copy the parent `harbor-runtime-layout.blend` to a separate stock path, then run:
+
+```sh
+blender -b -t 1 --disable-autoexec --python-exit-code 71 "$stock" \
+  -P assets-src/track-atlas-harbor-circuit/add-beacon-gallery.py -- "$snapshot" "$output"
+```
+
+Current layout SHA-256: `0e17f6c939a525f9c268852d58a8d6a04f5d68774f6c0402389564f382f3033f`.

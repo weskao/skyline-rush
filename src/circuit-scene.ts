@@ -1,3 +1,4 @@
+import {attachHarborBeaconGallery} from './harbor-beacon-gallery.ts';
 import {applyHarborBeaconLantern} from './harbor-beacon-lantern.ts';
 import { createHarborServiceBerths, showHarborServiceBerths } from './harbor-service-berths.ts';
 import { createHarborWorkboat } from './harbor-workboat.ts';
@@ -64,7 +65,7 @@ function buildCircuitScenery(group: THREE.Group) {
   column.position.y = 16; beacon.add(column);
   const crown = new THREE.Mesh(new THREE.ConeGeometry(4, 8, 12), new THREE.MeshStandardMaterial({ color: '#ed9959' }));
   crown.position.y = 36; beacon.add(crown); group.add(beacon);
-  return {beacon,land:ground.material,setLanternQuality,setRockFootTone};
+  return {beacon,gallery:attachHarborBeaconGallery(crown),land:ground.material,setLanternQuality,setRockFootTone};
 }
 
 export function createCircuitScene(scene: THREE.Scene) {
@@ -79,11 +80,12 @@ export function createCircuitScene(scene: THREE.Scene) {
   return {
     update(distance: number,quality:string='low',time=0,reduced=false): void {
       if(disposed)return;
-      const {land,setLanternQuality,setRockFootTone}=ensureScenery(), nextLandTier=quality==='low'?'low':'detailed';
+      const {gallery,land,setLanternQuality,setRockFootTone}=ensureScenery(), nextLandTier=quality==='low'?'low':'detailed';
       if(quality!==lanternTier){setLanternQuality(quality);lanternTier=quality;}
       if(nextLandTier!==landTier){
         land.color.set(LAND_COLOR[nextLandTier]);
         setRockFootTone(nextLandTier==='detailed');
+        gallery.setDetailed(nextLandTier==='detailed');
         landTier=nextLandTier;
       }
       if(quality!=='low'&&!workboat){workboat=createHarborWorkboat();group.add(workboat.mesh);}
@@ -102,6 +104,7 @@ export function createCircuitScene(scene: THREE.Scene) {
       if(disposed)return;
       disposed=true;
       group.removeFromParent();
+      scenery?.gallery.disposeDetachedGeometry();
       const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>();
       group.traverse(object => {
           if (object instanceof THREE.InstancedMesh) object.dispose();
