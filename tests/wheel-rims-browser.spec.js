@@ -55,6 +55,10 @@ test('wheel studio shares the Effects action face and uses restrained pointer fe
   await expect(panel.locator('summary')).toHaveCount(0);
   await expect(panel.locator('[data-rim-style]')).toHaveCount(6);
   const rim = panel.locator('[data-rim-style="rim-arc-3"]');
+  const equip = panel.locator('[data-rim-apply="rim-arc-3"]');
+  await expect(equip).toBeVisible();
+  await expect(rim).toHaveAttribute('aria-pressed', 'false');
+  await expect(panel.locator('[data-rim-apply="rim-fork-6"]')).toHaveCount(0);
   await rim.scrollIntoViewIfNeeded();
   const frame = () => rim.evaluate(el => getComputedStyle(el, '::before').backgroundColor);
   await page.mouse.move(1, 1);
@@ -70,7 +74,6 @@ test('wheel studio shares the Effects action face and uses restrained pointer fe
   await page.mouse.up();
   await expect(rim).toHaveAttribute('aria-pressed', 'true');
   await expect(rim).toHaveCSS('animation-name', 'none');
-  const equip = panel.locator('[data-rim-apply]');
   const face = await equip.evaluate(el => {
     const style = getComputedStyle(el);
     return [style.backgroundImage, style.fontWeight, el.offsetHeight];
@@ -91,6 +94,8 @@ test('wheel studio shares the Effects action face and uses restrained pointer fe
 
   await panel.locator('[data-rim-style="rim-fork-6"]').click();
   const review = panel.locator('[data-rim-review]');
+  await expect(panel.locator('[data-rim-apply="rim-fork-6"]')).toHaveCount(0);
+  await expect(rim.locator('..').locator('[data-rim-apply]')).toBeVisible();
   await expect(review).toHaveClass(/garage-skin-action/);
   await review.click();
   const confirm = panel.locator('[data-rim-confirm]');
@@ -103,6 +108,12 @@ test('wheel studio shares the Effects action face and uses restrained pointer fe
   await cancel.click();
   await expect(review).toBeFocused();
   expect((await readSave(page)).demoEconomy.coins).toBe(2200);
+  await page.locator('#garage-screen [data-car="crimson-gt"]').click();
+  await expect(panel.locator('[data-rim-apply]')).toHaveCount(0);
+  await expect(rim).toContainText('Car locked');
+  await rim.click();
+  await expect(panel).toContainText('Unlock this car or start its test drive to apply.');
+  expect((await readSave(page)).equippedWheelRims ?? {}).toEqual({});
 });
 
 test('Garage preview, Demo Store purchase, inspection, reload and actual race use the same rim', async ({ page, gameplayURL }) => {
@@ -142,7 +153,8 @@ test('Garage preview, Demo Store purchase, inspection, reload and actual race us
   await store.locator('[data-rim-confirm]').click();
   await expect(store).toContainText('Purchased. Apply');
   expect((await readSave(page)).demoEconomy).toMatchObject({ coins: 2040, diamonds: 7 });
-  const apply = store.locator('[data-rim-apply]');
+  const apply = store.locator('[data-rim-apply="rim-arc-3"]');
+  await expect(apply).toBeFocused();
   await expect(store.locator('.rim-option').filter({ has: page.locator('[data-rim-style="rim-arc-3"]') }).locator('[data-rim-apply]')).toHaveClass(/garage-skin-action/);
   await expect(store.getByRole('button', { name: 'End preview', exact: true })).toHaveCount(0);
   await apply.click();
@@ -216,7 +228,7 @@ for (const [car, quality] of [['crimson-gt', 'high'], ['riftfin-t2', 'low']]) {
       }
       expect(await programCount()).toBe(warmedPrograms);
     }
-    await panel.locator('[data-rim-apply]').click();
+    await panel.locator('[data-rim-apply="rim-slot-8"]').click();
     await expect(panel).toContainText('This car will use it in races');
     await page.screenshot({ path: test.info().outputPath(`${car}-studio-slot-8.png`) });
     await page.locator('#garage-close').click();
@@ -363,7 +375,7 @@ for (const [width, height, locale, fold] of [
         });
         expect(layout).toEqual({ reachable: true, outOfBounds: [] });
       }
-      const equip = panel.locator('[data-rim-apply]');
+      const equip = panel.locator('[data-rim-apply="rim-arc-3"]');
       await equip.scrollIntoViewIfNeeded();
       const equipBox = await equip.boundingBox();
       const rimBox = await rim.boundingBox();
