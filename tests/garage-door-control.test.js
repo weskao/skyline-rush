@@ -65,5 +65,5 @@ test('every car opens its doors on the ground and never in the air', async () =>
   assert.equal(control.open, true);
   const panel = readFileSync(new URL('../src/GaragePanel.vue', import.meta.url), 'utf8');
   assert.match(panel, /const canPreviewDoors = computed\(\(\) => hasDoors\(shownCar.value\)\)/);
-  assert.match(panel, /<GarageDoorToggle v-if="canPreviewDoors"/);
+  assert.match(panel, /<GarageDoorToggle v-if="canPreviewDoors && layoutTier !== 'mobile-portrait' && layoutTier !== 'mobile-landscape'"/);
 });

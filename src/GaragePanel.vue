@@ -192,7 +192,7 @@ const isPreviewingPaint = (id: string): boolean =>
               <button type="button" id="garage-wing" role="switch" :aria-checked="garageStudioView.wing">
                 <CollectibleIcon name="wing" />{{ copy.wing }}<span class="garage-switch-track" aria-hidden="true"></span>
               </button>
-              <GarageDoorToggle v-if="canPreviewDoors"
+              <GarageDoorToggle v-if="canPreviewDoors && layoutTier !== 'mobile-portrait' && layoutTier !== 'mobile-landscape'"
                 :locale="locale" :open="garageStudioView.doorsOpen" :disabled="garageStudioView.mode === 'flight'" />
               <GarageLightingToggle :locale="locale" />
               <button v-show="garageStudioView.page === 'studio'" type="button" id="garage-auto-rotate" :aria-pressed="garageStudioView.autoRotate" :aria-label="copy.auto" :title="copy.auto"><CollectibleIcon name="orbit" /></button>

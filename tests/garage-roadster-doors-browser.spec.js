@@ -112,11 +112,12 @@ test('Both cars use shared door icons; GT swings its front-hinged doors out with
 // Riftfin T2 is a Career unlock (24 stars), so its pass seeds three stars per track; the others run on a fresh save.
 const CAPTURE_CARS = [{name: 'Studio', cars: [['roadster', 'roadster2'], ['crimson-gt', 'crimson-gt'], ['cyan-widebody-gt', 'cyan-widebody-gt']]}, {name: 'Riftfin Studio', cars: [['riftfin-t2', 'riftfin-t2']], stars: true}];
 for (const {name, cars, stars} of CAPTURE_CARS) for (const viewport of [{width: 1440, height: 900}, {width: 390, height: 844}, {width: 844, height: 390}]) {
-  productionTest(`${name} door captures at ${viewport.width}×${viewport.height}`, async ({page}, info) => {
+  productionTest(`${name} door controls and captures at ${viewport.width}×${viewport.height}`, async ({page}, info) => {
     productionTest.setTimeout(ciTimeout(90000));
     await page.setViewportSize(viewport);
     await page.emulateMedia({reducedMotion: 'reduce'});
-    const quality = viewport.width === 1440 ? 'high' : 'low';
+    const mobile = viewport.width !== 1440;
+    const quality = mobile ? 'low' : 'high';
     await page.addInitScript(tier => localStorage.setItem('skyline-rush-vfx', JSON.stringify({quality: tier, enabled: true})), quality);
     if (stars) await page.addInitScript(owned => localStorage.setItem('skyline-rush-stars', JSON.stringify(owned)), Object.fromEntries(Object.keys(RACE_TRACKS).map(id => [id, 3])));
     const loaded = new Set();
@@ -126,8 +127,10 @@ for (const {name, cars, stars} of CAPTURE_CARS) for (const viewport of [{width: 
     });
     await gotoHome(page);
     await page.locator('#garage-button').click();
+    const doors = page.locator('#garage-doors');
+    if (mobile) await expect(doors).toBeHidden();
+    else await expect(doors).toBeVisible();
     await page.locator('#garage-studio-open').click();
-    const doors = page.getByRole('switch', {name: 'Doors'});
     const preview = page.locator('#garage-preview');
     const world = page.locator('#world');
     const studioInstance = async () => JSON.parse(await world.getAttribute('data-garage-model-instances') ?? '{}').studio;
@@ -150,31 +153,37 @@ for (const {name, cars, stars} of CAPTURE_CARS) for (const viewport of [{width: 
         await page.locator('[data-paint="matte-gray"]').click();
       }
       await chooseGarageAngle(page, 'side');
-      // getByRole skips a folded View options panel, so open it before reading the switch.
       await openViewOptions(page);
-      await expect(doors).toHaveAttribute('aria-checked', 'false');
+      if (mobile) {
+        await expect(doors).toBeHidden();
+        await expect(page.locator('#garage-wing')).toBeVisible();
+      } else {
+        await expect(doors).toHaveAttribute('aria-checked', 'false');
+      }
       const closed = await capture(id, 'closed');
-      await doors.click();
-      await expect(doors).toHaveAttribute('aria-checked', 'true');
-      const open = await capture(id, 'open');
-      expect(open.equals(closed)).toBe(false);
-      await openViewOptions(page);
-      await doors.click();
-      await expect(doors).toHaveAttribute('aria-checked', 'false');
+      if (!mobile) {
+        await doors.click();
+        await expect(doors).toHaveAttribute('aria-checked', 'true');
+        const open = await capture(id, 'open');
+        expect(open.equals(closed)).toBe(false);
+        await openViewOptions(page);
+        await doors.click();
+        await expect(doors).toHaveAttribute('aria-checked', 'false');
+      }
       if (id === 'riftfin-t2') {
         await page.locator('[data-paint="pearl"]').click();
         const pearl = await capture(id, 'pearl-closed');
         expect(pearl.equals(closed)).toBe(false);
-        await openViewOptions(page);
-      await doors.click();
-        await expect(doors).toHaveAttribute('aria-checked', 'true');
-        await capture(id, 'pearl-open');
-        if (quality === 'high') {
+        if (!mobile) {
+          await openViewOptions(page);
+          await doors.click();
+          await expect(doors).toHaveAttribute('aria-checked', 'true');
+          await capture(id, 'pearl-open');
           await chooseGarageAngle(page, 'top');
           await capture(id, 'pearl-open-top');
+          await openViewOptions(page);
+          await doors.click();
         }
-        await openViewOptions(page);
-      await doors.click();
       }
     }
   });
