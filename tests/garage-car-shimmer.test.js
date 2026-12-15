@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshBasicMaterial } from 'three';
-import { GARAGE_LOADING_LOOK, createGarageCarShimmer, createGarageLoadingWire } from '../src/garage-car-shimmer.ts';
+import { GARAGE_LOADING_LOOK, GARAGE_LOADING_COLORS, garageLoadingColors, createGarageCarShimmer, createGarageLoadingWire } from '../src/garage-car-shimmer.ts';
 import { createGarageShimmerGeometry } from '../src/garage-shimmer-car-data.ts';
 import { CARS } from '../src/car-catalog.ts';
 
@@ -44,6 +44,7 @@ test('shimmer follows the live host and never moves it; rapid switches restore o
     assert.equal(actor.children.length, 1);
     assert.equal(next.car.getObjectByName('Garage loading silhouette'), proxy);
     assert.equal(proxy.userData.garageShimmer, 'riftfin-t2');
+    assert.ok(proxy.material.uniforms.lineColor.value.equals(new Color(GARAGE_LOADING_COLORS['riftfin-t2'].lineColor)), 'switching recolours the wire');
     shimmer.release(next);
     assert.equal(next.car.children.length, 0);
   } finally {
@@ -70,16 +71,31 @@ function drawnEdges(wire) {
   return out;
 }
 
-test('the loading look lives in one frozen config with a neon green line colour', () => {
+test('the loading look lives in one frozen config; the neon green is only the fallback', () => {
   assert.ok(Object.isFrozen(GARAGE_LOADING_LOOK));
   const line = new Color(GARAGE_LOADING_LOOK.lineColor);
   assert.ok(line.g > .8 && line.g > line.r * 2 && line.g > line.b, 'green glow');
   const fill = new Color(GARAGE_LOADING_LOOK.fillColor);
   assert.ok(fill.r + fill.g + fill.b < .2, 'dark body so the lines read');
+  assert.deepEqual(garageLoadingColors('pipeline-probe'), { lineColor: GARAGE_LOADING_LOOK.lineColor, fillColor: GARAGE_LOADING_LOOK.fillColor });
   for (const key of ['featureAngleDegrees', 'lineWidthPx', 'contourSpacing', 'scanSeconds', 'holdFraction', 'scanFrontWidth']) {
     assert.ok(GARAGE_LOADING_LOOK[key] > 0, key);
   }
   assert.ok(GARAGE_LOADING_LOOK.holdFraction < 1);
+});
+
+test('every selectable car has its own designed loading colours, distinct from the others and the fallback', () => {
+  assert.ok(Object.isFrozen(GARAGE_LOADING_COLORS));
+  const lines = new Set([GARAGE_LOADING_LOOK.lineColor]);
+  for (const { model } of Object.values(CARS)) {
+    const look = GARAGE_LOADING_COLORS[model];
+    assert.ok(look, `${model} needs an entry in GARAGE_LOADING_COLORS`);
+    assert.ok(!lines.has(look.lineColor), `${model} line colour must differ from the other cars and the green fallback`);
+    lines.add(look.lineColor);
+    const line = new Color(look.lineColor), fill = new Color(look.fillColor);
+    assert.ok(Math.max(line.r, line.g, line.b) > .8, `${model} wire glows`);
+    assert.ok(fill.r + fill.g + fill.b < .2, `${model} dark body so the lines read`);
+  }
 });
 
 test('wire lines keep the outline and creases but drop flat triangle seams', () => {
@@ -110,7 +126,8 @@ test('switching shows the selected car as one opaque wire mesh at once; reduced 
     assert.ok(proxy.geometry.getAttribute('edge'));
     const { uniforms, transparent } = proxy.material;
     assert.equal(transparent, false);
-    assert.ok(uniforms.lineColor.value.equals(new Color(GARAGE_LOADING_LOOK.lineColor)));
+    assert.ok(uniforms.lineColor.value.equals(new Color(GARAGE_LOADING_COLORS['cyan-widebody-gt'].lineColor)));
+    assert.ok(uniforms.fillColor.value.equals(new Color(GARAGE_LOADING_COLORS['cyan-widebody-gt'].fillColor)));
     assert.equal(uniforms.time.value, 0, 'the scan starts the moment the car is picked');
     const [from, to] = uniforms.scanRange.value.toArray();
     assert.ok(from < 0 && to > 0 && from < to);

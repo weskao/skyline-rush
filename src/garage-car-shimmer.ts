@@ -10,7 +10,7 @@ const HIDDEN_LAYER = 31;
  * Reduced motion shows the finished outline, still. Change the look here; the shader reads these values.
  */
 export const GARAGE_LOADING_LOOK = Object.freeze({
-  lineColor: 0x3dff9e, // neon green wire and scan glow
+  lineColor: 0x3dff9e, // neon green wire and scan glow; fallback for a model without its own colours
   fillColor: 0x020c08, // near-black body, so only the lines carry light
   featureAngleDegrees: 22, // triangle seams flatter than this are not drawn
   lineWidthPx: 1.35, // screen-space wire width
@@ -24,6 +24,22 @@ export const GARAGE_LOADING_LOOK = Object.freeze({
   scanFrontStrength: 1.35,
   pulse: .1, // gentle brightness breathing while animated
 });
+
+/**
+ * Each car's loading wire is designed from its own look: the line takes the car's signature colour, the
+ * body a near-black tint of it. A new selectable car adds its entry here (guarded by the shimmer test).
+ */
+export const GARAGE_LOADING_COLORS: Readonly<Record<string, Readonly<{ lineColor: number; fillColor: number }>>> = Object.freeze({
+  roadster2: Object.freeze({ lineColor: 0xd8f1ff, fillColor: 0x040912 }), // pearl white with a cool ice edge
+  'crimson-gt': Object.freeze({ lineColor: 0xff3d52, fillColor: 0x100204 }), // crimson paint
+  'riftfin-t2': Object.freeze({ lineColor: 0xffa63a, fillColor: 0x0e0702 }), // matte gray body lit by amber jet glow
+  'cyan-widebody-gt': Object.freeze({ lineColor: 0x3de6ff, fillColor: 0x020b10 }), // its namesake cyan
+});
+
+export function garageLoadingColors(id: string): { lineColor: number; fillColor: number } {
+  const { lineColor, fillColor } = Object.hasOwn(GARAGE_LOADING_COLORS, id) ? GARAGE_LOADING_COLORS[id]! : GARAGE_LOADING_LOOK;
+  return { lineColor, fillColor };
+}
 
 /**
  * One non-indexed copy of the proxy with an `edge` coordinate per corner. A corner's own component is 1, the
@@ -176,6 +192,9 @@ export function createGarageCarShimmer() {
         }
         mesh.geometry = geometry;
         mesh.userData.garageShimmer = id;
+        const colors = garageLoadingColors(id);
+        (material.uniforms.lineColor!.value as Color).setHex(colors.lineColor);
+        (material.uniforms.fillColor!.value as Color).setHex(colors.fillColor);
         const { min, max } = geometry.boundingBox!;
         (material.uniforms.scanRange!.value as Vector2).set(min.z, max.z);
         for (const part of host.car.children) part.traverse(node => {

@@ -52,6 +52,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 | Choosing a camera angle, lens, shot timing or light direction for a car or prop (reveal, showroom, title shot); checking a new GLB's silhouette and scale; a turntable or draft MP4 | `.claude/rules/crucible-mcp.md` (study it in Crucible MCP, ship the numbers as data) |
 | Vehicle glare, exterior paint and glass, track lighting or bloom | `.claude/rules/vehicle-lighting.md` |
 | A Garage item, paint, cosmetic or vehicle-mounted VFX; adding or switching a selectable car | `.claude/rules/garage-equipment.md` (every item works on every car) |
+| The Garage car-switch loading wire (scan silhouette), or adding a selectable car | Each car has its own designed loading colours in `GARAGE_LOADING_COLORS` (`src/garage-car-shimmer.ts`): line = the car's signature colour, body = a near-black tint of it; the green is only a fallback. A new car adds its entry (`tests/garage-car-shimmer.test.js` fails without it). |
 | Tutorial lessons, cues or transitions | `docs/tutorial-driving.md` |
 | Anything the player newly acquires or unlocks (car, track, paint, equipment, clothing, medal, currency, reward, store or mission claim) | `.claude/rules/acquisition-reveal.md` (one shared reveal via `presentAcquisition`) |
 | Any confirm, alert, prompt, dropdown, search box or picker; turning an important setting off | `.claude/rules/no-native-ui.md` (in-game `confirmDialog()`, never the browser's native UI) |
