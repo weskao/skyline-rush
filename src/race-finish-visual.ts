@@ -1,7 +1,24 @@
 import * as THREE from 'three';
 import { block, material } from './car-model.js';
-import { t } from './i18n.ts';
-import { fitText } from './sign-text.ts';
+
+function finishCheckerTexture() {
+  // The 8:1 sign uses 16×2 cells so squares stay square in world space.
+  const columns = 16, rows = 2;
+  const ink = [24, 66, 110, 255], chalk = [226, 237, 242, 255];
+  const texels = new Uint8Array(columns * rows * 4);
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < columns; x++) {
+      texels.set((x + y) % 2 ? chalk : ink, (y * columns + x) * 4);
+    }
+  }
+  const texture = new THREE.DataTexture(texels, columns, rows);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return texture;
+}
 
 /** Give Cosmic's finish approach extra flight clearance without replacing any meshes. */
 export function createFinishFlightClearance(
@@ -33,26 +50,13 @@ export function createRaceFinishVisual(scene:THREE.Scene) {
   const beam=block(finish,finishMat,0,13,0,26,1.2,.7);
   const checkBlack=material('#17232f');
   for(let i=0;i<20;i++)block(finish,i%2?finishMat:checkBlack,i*1.25-11.9,.035,0,1.25,.025,3);
-  const signCanvas=document.createElement('canvas');
-  signCanvas.width=1024;
-  signCanvas.height=128;
-  const ctx=signCanvas.getContext('2d');
-  const signTexture=new THREE.CanvasTexture(signCanvas);
-  signTexture.colorSpace=THREE.SRGBColorSpace;
-  const paintFinish=(locale:string)=>{
-    if(!ctx)return;
-    ctx.fillStyle='#182c39';
-    ctx.fillRect(0,0,1024,128);
-    ctx.fillStyle='#f6f0e5';
-    ctx.textAlign='center';
-    fitText(ctx,t('sign.finish',undefined,locale),512,88,960,64,locale);
-    signTexture.needsUpdate=true;
-  };
+  const signTexture = finishCheckerTexture();
   const finishSign=new THREE.Mesh(new THREE.PlaneGeometry(18,2.25),
     new THREE.MeshBasicMaterial({map:signTexture,side:THREE.DoubleSide}));
+  finishSign.name='Race finish checker banner';
   finishSign.position.set(0,12.9,.4);
   finish.add(finishSign);
   scene.add(finish);
-  return {finish,paintFinish,updateFinishClearance:createFinishFlightClearance(posts,beam,finishSign),
+  return {finish,updateFinishClearance:createFinishFlightClearance(posts,beam,finishSign),
     disposeFinishTexture:()=>signTexture.dispose()};
 }

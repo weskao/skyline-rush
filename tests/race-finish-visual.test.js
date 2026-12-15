@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Scene, SRGBColorSpace, NearestFilter, NearestMipmapLinearFilter } from 'three';
+import { createRaceFinishVisual } from '../src/race-finish-visual.ts';
+
+test('the world finish banner is a blue-white checker with no language or canvas dependency', () => {
+  const scene = new Scene();
+  const { finish, disposeFinishTexture } = createRaceFinishVisual(scene);
+  try {
+    assert.equal(scene.getObjectByName('Race finish gantry'), finish);
+    const banner = finish.getObjectByName('Race finish checker banner');
+    assert.ok(banner);
+    const map = banner.material.map;
+    assert.equal(map.isDataTexture, true);
+    assert.equal(map.colorSpace, SRGBColorSpace);
+    assert.equal(map.magFilter, NearestFilter);
+    assert.equal(map.minFilter, NearestMipmapLinearFilter);
+    assert.equal(map.generateMipmaps, true, 'filter distant squares to avoid flicker');
+    const { data, width, height } = map.image;
+    assert.deepEqual([width, height], [16, 2]);
+    const blue = [24, 66, 110, 255], white = [226, 237, 242, 255];
+    for (let row = 0; row < height; row++) {
+      for (let col = 0; col < width; col++) {
+        const offset = (row * width + col) * 4;
+        assert.deepEqual([...data.slice(offset, offset + 4)], (row + col) % 2 ? white : blue);
+      }
+    }
+    assert.deepEqual(banner.position.toArray(), [0, 12.9, .4]);
+    assert.equal(banner.geometry.parameters.width, 18);
+    assert.equal(banner.geometry.parameters.height, 2.25);
+    assert.equal(finish.children.filter(o => o.position.y === .035).length, 20, 'the timing stripe stays at its original position');
+    let disposed = false;
+    map.addEventListener('dispose', () => { disposed = true; });
+    disposeFinishTexture();
+    assert.equal(disposed, true);
+  } finally {
+    // Shared block geometry is owned by car-model; only release the banner created here.
+    const banner = finish.getObjectByName('Race finish checker banner');
+    banner?.geometry.dispose();
+    banner?.material.dispose();
+    for (const mesh of finish.children) if (mesh !== banner) mesh.material.dispose();
+  }
+});

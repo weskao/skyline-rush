@@ -186,10 +186,10 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     return { group, panel };
   });
   const towers = createBridgeTowers(scene);
-  const { finish, paintFinish, updateFinishClearance, disposeFinishTexture } = createRaceFinishVisual(scene);
-  const redrawAllSigns = locale => { signPaints.forEach(paint => paint(locale)); paintFinish(locale); };
-  redrawAllSigns(getLocale());
-  const stopLocaleSigns = onLocaleChange(redrawAllSigns);
+  const { finish, updateFinishClearance, disposeFinishTexture } = createRaceFinishVisual(scene);
+  const redrawSectionSigns = locale => signPaints.forEach(paint => paint(locale));
+  redrawSectionSigns(getLocale());
+  const stopLocaleSigns = onLocaleChange(redrawSectionSigns);
   const player = makeCar(CAR_STYLES.roadster);
   scene.add(player);
   applyCarReflections(player, carEnvironment, 'outdoor');
