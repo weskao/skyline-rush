@@ -155,7 +155,7 @@
 }
 @container (width >= 600px) {
   #garage-screen.studio-redesign .garage-stage-header .garage-showroom-brief {
-    grid-template: 'kicker details' 'name details' 'state disclaimer' / minmax(0, 1fr) minmax(0, auto);
+    grid-template: 'kicker details' 'name name' 'state disclaimer' / minmax(0, 1fr) minmax(0, auto);
   }
   #garage-screen.studio-redesign .garage-showroom-brief > span { grid-area: kicker; }
   #garage-screen.studio-redesign .garage-showroom-brief h3 { grid-area: name; }

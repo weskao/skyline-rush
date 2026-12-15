@@ -73,3 +73,9 @@ test('a short landscape Trial Shop reuses the tabletop pane header, so the offer
   assert.match(rule(`${shortPane} .demo-title p`), /display: none/);
   assert.match(rule(`${shortPane} .demo-header`), /padding-block: 6px/);
 });
+
+test('a wide stage header gives the car name its own full row, with finish and access as secondary text', () => {
+  const wide = redesignCss.match(/@container \(width >= 600px\) \{([\s\S]*?)\n\}/)?.[1] ?? '';
+  assert.match(wide, /\.garage-showroom-brief \{\s*grid-template: 'kicker details' 'name name' 'state disclaimer'/,
+    'Stratosway R2 wrapped onto two lines beside the finish and access details at 1180x820');
+});
