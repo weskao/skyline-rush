@@ -145,7 +145,20 @@ def verify_rails(label, builder, count, min_m, max_m):
 verify_rails("lake", "build-runtime-lake-rail.py", 69, 0, 1990)
 bend = verify_rails("bend", "build-runtime-bend-rail.py", 20, 1990, 4000)
 # The 421 fixed placements exclude the individually verified signs, firs and bend rails.
-assert len(parts) == 421 + len(signs) + len(forest) + len(bend)
-assert len({obj.data for obj in parts}) == 98 + len({obj.data for obj in bend})
+ridge, = [obj for obj in parts if obj.get("source_file") == "aurora-runtime-gallery-ridge.blend"]
+ridge_source = run_path(str(here / "build-runtime-gallery-ridge.py"))["extract"]()
+mesh = ridge.data
+assert len(mesh.vertices) * 3 == len(ridge_source["p"])
+assert len(mesh.polygons) * 3 == len(ridge_source["f"])
+ink = mesh.color_attributes["AtlasColor"].data
+for i, vertex in enumerate(mesh.vertices):
+    x, y, z = ridge_source["p"][3*i:3*i+3]
+    assert max(abs(a-b) for a, b in zip(ridge.matrix_world @ vertex.co, (x, -z, y))) < .001
+    assert max(abs(a-b) for a, b in zip(ink[i].color[:3], ridge_source["c"][3*i:3*i+3])) < 1e-6
+for i, face in enumerate(mesh.polygons):
+    assert tuple(face.vertices) == tuple(ridge_source["f"][3*i:3*i+3])
+base_parts = [obj for obj in parts if obj != ridge]
+assert len(base_parts) == 421 + len(signs) + len(forest) + len(bend)
+assert len({obj.data for obj in base_parts}) == 98 + len({obj.data for obj in bend})
 assert not bpy.data.libraries
 print(f"{len(parts)} Aurora placements, linked firs, both rail groups, lake sightline and air deck verified")
