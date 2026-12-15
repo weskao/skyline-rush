@@ -39,19 +39,30 @@ test('shop offers have stable, distinct keyboard focus and resting selection', a
   // A keyboard event switches input modality before programmatic focus.
   await page.keyboard.press('Tab');
   const before = await target.boundingBox();
-  const glow = () => target.evaluate(el => getComputedStyle(el.closest('.demo-item')).boxShadow);
-  const resting = await glow();
+  const cardStyle = () => target.evaluate(el => {
+    const { outlineStyle, outlineWidth, borderColor, boxShadow } = getComputedStyle(el.closest('.demo-item'));
+    return { outlineStyle, outlineWidth, borderColor, boxShadow };
+  });
+  const resting = await cardStyle();
   await target.focus();
   await expect(target).toBeFocused();
-  expect(await glow()).not.toBe(resting);
+  const focussed = await cardStyle();
+  expect(focussed.outlineStyle).not.toBe('none');
+  expect(parseFloat(focussed.outlineWidth)).toBeGreaterThanOrEqual(2);
+  expect(focussed.outlineStyle).not.toBe(resting.outlineStyle);
   expect(await target.boundingBox()).toEqual(before);
   await expect(target).toHaveAttribute('aria-pressed', 'false');
 
   await target.press('Space');
   await expect(target).toHaveAttribute('aria-pressed', 'true');
-  const selectedFocused = await glow();
+  const selectedFocused = await cardStyle();
   await target.blur();
-  expect(await glow()).not.toBe(selectedFocused);
+  const selected = await cardStyle();
+  expect(selected.outlineStyle).toBe(resting.outlineStyle);
+  expect(selected.borderColor).toBe(selectedFocused.borderColor);
+  expect(selected.boxShadow).toBe(selectedFocused.boxShadow);
+  expect(selected.borderColor).not.toBe(resting.borderColor);
+  expect(await target.boundingBox()).toEqual(before);
   await expect(target).toHaveAttribute('aria-pressed', 'true');
 });
 

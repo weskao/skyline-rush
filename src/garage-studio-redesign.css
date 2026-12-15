@@ -315,7 +315,7 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .garage-layout[
 body[data-fold-axis="vertical"] #garage-screen.studio-redesign[data-garage-layout="segmented"] {
   --studio-fold-left-width: calc(var(--fold-pane-left-end) - var(--studio-left-inset) - 8px);
 }
-body[data-fold-axis="vertical"] #garage-screen.studio-redesign[data-garage-layout="segmented"]:not(:has(.garage-layout[data-demo-catalog])) .garage-heading {
+body[data-fold-axis="vertical"] #garage-screen.studio-redesign[data-garage-layout="segmented"]:not(:has(.garage-layout:is([data-demo-catalog], [data-studio-workspace="full"]))) .garage-heading {
   width: var(--studio-fold-left-width);
 }
 body[data-fold-axis="vertical"] #garage-screen.studio-redesign[data-garage-layout="segmented"] .garage-layout:not([data-demo-catalog], [data-demo-store]) {

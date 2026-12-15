@@ -89,8 +89,16 @@ for (const device of GARAGE_DEVICES) {
         expect(overflow, `${tab}: horizontal overflow`).toBeLessThanOrEqual(1);
 
         const controls = await garage.locator('button:visible').evaluateAll(buttons => buttons.map(el => {
-          const { x, y, width, height } = el.getBoundingClientRect();
-          return { label: el.getAttribute('aria-label') || el.textContent.trim().slice(0, 40), x, y, width, height };
+          const rect = el.getBoundingClientRect();
+          const rail = el.closest('.demo-filters');
+          // An off-screen category can straddle the hinge in layout coordinates but is only
+          // painted inside the scroll rail. Measure those bounds, not the raw off-screen box.
+          const clip = rail && ['auto', 'scroll'].includes(getComputedStyle(rail).overflowX)
+            ? rail.getBoundingClientRect().left + rail.clientLeft : null;
+          const x = clip === null ? rect.left : Math.max(rect.left, clip);
+          const right = clip === null ? rect.right : Math.min(rect.right, clip + rail.clientWidth);
+          return { label: el.getAttribute('aria-label') || el.textContent.trim().slice(0, 40),
+            x, y: rect.top, width: right - x, height: rect.height };
         }).filter(box => box.width > 0 && box.height > 0));
         for (const box of controls) expect(crossesHinge(box, device), `${tab}: "${box.label}" crosses the hinge`).toBe(false);
 
@@ -98,6 +106,16 @@ for (const device of GARAGE_DEVICES) {
           const dir = `${QA_DIR}${device.id}/`;
           mkdirSync(dir, { recursive: true });
           await page.screenshot({ path: `${dir}${tab}.png`, scale: 'css', animations: 'disabled' });
+        }
+        if (tab === 'store' && device.axis === 'vertical') {
+          const flare = garage.getByRole('button', { name: 'Launch flares', exact: true });
+          await flare.scrollIntoViewIfNeeded();
+          const box = await flare.boundingBox();
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+          expect(box.x + box.width).toBeLessThanOrEqual(device.segments[0].left + device.segments[0].width);
+          await flare.tap();
+          await expect(flare).toHaveAttribute('aria-pressed', 'true');
         }
       }
       await openGarageSection(page, 'cars');

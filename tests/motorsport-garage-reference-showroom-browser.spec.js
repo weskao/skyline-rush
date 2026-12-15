@@ -19,27 +19,25 @@ test('desktop landing frames the actual car and leaves the road camera and Studi
   await expect(preview).toHaveAttribute('data-car-bounds',/minX/);
   const bounds = JSON.parse(await preview.getAttribute('data-car-bounds'));
   expect(bounds.inFrame, JSON.stringify(bounds)).toBe(true);
-  expect((bounds.maxX+bounds.minX)/2).toBeGreaterThan(.15);
+  expect(Math.abs((bounds.maxX+bounds.minX)/2), 'car stays centred in the preview').toBeLessThanOrEqual(.15);
   expect((bounds.maxX-bounds.minX)/2).toBeGreaterThan(.43);
   expect(await canvas.evaluate(el=>el.parentElement?.id)).toBe('garage-preview');
-  const trim = () => preview.evaluate(el => {
-    const style = getComputedStyle(el, '::after');
-    const bounds = JSON.parse(el.getAttribute('data-car-bounds'));
-    return { visible: style.content !== 'none', height: parseFloat(style.height),
-      clearance: el.clientHeight * (1 - bounds.maxY) / 2 - parseFloat(style.height),
-      pointerEvents: style.pointerEvents, background: style.backgroundImage };
+  // The Studio photo is on the dialog layer; the old ceiling rail is not drawn over the live canvas.
+  const rail = await preview.evaluate(el => getComputedStyle(el, '::after').display);
+  expect(rail).toBe('none');
+  const backdrop = await garage.evaluate(el => {
+    const { backgroundImage, pointerEvents } = getComputedStyle(el, '::before');
+    return { backgroundImage, pointerEvents };
   });
-  const rail = await trim();
-  expect(rail.visible).toBe(true);
-  expect(rail.height).toBeGreaterThan(80);
-  expect(rail.clearance).toBeGreaterThan(16);
-  expect(rail.pointerEvents).toBe('none');
-  expect(rail.background).toContain('repeating-linear-gradient');
+  expect(backdrop.backgroundImage).toContain('showroom.webp');
+  expect(backdrop.pointerEvents).toBe('none');
   await page.screenshot({path:info.outputPath('showroom-wide-real.png'),scale:'css'});
   await garage.locator('[data-car="crimson-gt"]').click();
   await expect(brief).toContainText('Vantaire GT');
   await expect(brief).toContainText('Preview');
-  await expect(garage.locator('[data-car="roadster"]')).toHaveAttribute('aria-pressed','true');
+  await expect(garage.locator('[data-car="roadster"]')).toHaveAttribute('data-car-equipped','true');
+  await expect(garage.locator('[data-car="roadster"]')).toHaveAttribute('aria-pressed','false');
+  await expect(garage.locator('[data-car="crimson-gt"]')).toHaveAttribute('aria-pressed','true');
   await expect(preview).toHaveAttribute('data-car-in-frame','true');
   await toggle.click();
   await expect(garage).not.toHaveAttribute('data-showroom','true');
@@ -50,9 +48,13 @@ test('desktop landing frames the actual car and leaves the road camera and Studi
   await expect(garage).not.toHaveAttribute('data-showroom','true');
   await garage.locator('#garage-studio-open').click();
   await expect(garage).toHaveAttribute('data-page','studio');
-  await expect(brief).toBeHidden();
-  // Studio deliberately clears the Home bounds while its own first frame is being drawn.
-  await expect.poll(() => preview.evaluate(el => getComputedStyle(el, '::after').content)).toBe('none');
+  await expect(brief.getByRole('heading', { name: 'Vantaire GT' })).toBeVisible();
+  const [briefBox, previewBox] = await Promise.all([brief.boundingBox(), preview.boundingBox()]);
+  expect(briefBox.y + briefBox.height).toBeLessThanOrEqual(previewBox.y + 1);
+  await expect.poll(() => preview.evaluate(el => {
+    const decoration = getComputedStyle(el, '::after');
+    return decoration.display === 'none' || decoration.content === 'none';
+  })).toBe(true);
   await expect(toggle).toBeHidden();
   await expect(preview).toHaveAttribute('data-car-in-frame','true');
   await garage.locator('#garage-close').click();

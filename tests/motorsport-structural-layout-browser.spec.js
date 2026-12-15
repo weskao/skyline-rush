@@ -153,11 +153,17 @@ test('desktop showroom keeps one live canvas and static decoration while the cat
   await expect(page.locator('#garage-button')).toHaveCSS('animation-name', 'none');
   await openGarage(page);
   const garage = page.locator('#garage-screen');
-  await expect(garage.locator('.garage-visual')).toHaveCSS('display', 'grid');
   const preview = garage.locator('#garage-preview');
-  expect((await preview.boundingBox()).width).toBeGreaterThan(1440 * .63);
+  const catalog = garage.locator('.garage-collection');
+  const [stageBox, previewBox, catalogBox] = await Promise.all([
+    garage.locator('.garage-layout').boundingBox(), preview.boundingBox(), catalog.boundingBox(),
+  ]);
+  expect(previewBox.width).toBeGreaterThan(stageBox.width * .60);
+  expect(previewBox.x + previewBox.width).toBeLessThanOrEqual(catalogBox.x + 1);
+  await expect(preview.locator('#world')).toBeVisible();
   await expect(page.locator('#world')).toHaveCount(1);
-  await expect(garage.locator('.garage-section-nav')).toBeVisible();
+  await expect(garage.locator('.garage-section-nav:visible')).toHaveCount(1);
+  await expect(catalog.locator('[data-car="roadster"]')).toBeInViewport();
   await page.locator('#garage-close').click();
   await expect(garage).toBeHidden();
   await expect(page.locator('#start-button')).toBeVisible();
