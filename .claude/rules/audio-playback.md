@@ -8,7 +8,9 @@ paths:
   - "src/audio-engine-mix.ts"
   - "src/race-audio-events.ts"
   - "src/tokyo-train-audio.ts"
+  - "src/tokyo-train-voice.ts"
   - "tests/tokyo-train-audio.test.js"
+  - "tests/tokyo-train-voice.test.js"
   - "tests/race-audio-events.test.js"
   - "tests/tokyo-spatial-audio-browser.spec.js"
   - "src/audio-context-health.ts"
@@ -82,9 +84,9 @@ separate causes, each now removed in `src/audio.js` / `src/audio-ui.ts`:
   musicOn, currentTime); keep it inside `if (import.meta.env.VITE_DIAG)`.
 - **Tokyo train audio is a persistent physically modelled Japanese EMU** (`src/tokyo-train-voice.ts`, owner
   2026-12-12): viaduct body rumble (lowpass 320 Hz), rail-joint ガタンゴトン from the real bogie layout
-  (`railJointAxles`: 2.1 m wheelbase, bogie centres 69 % of the car pitch) over rolling roar, and the traction
-  motor (131 Hz) and gear-mesh whine (916 Hz at 90 km/h, from wheel, gearing and pinion). Tones and cadence follow
-  speed, car pitch and Doppler; never a free-running pitch. `tokyoTrainAudioState` uses the nearest body point
+  (`railJointAxles`: 2.1 m wheelbase, bogie centres 69 % of the car pitch) over rolling roar. Sustained
+  motor and gear oscillators sound like a horn during a pass. Use the rolling layers, with the rail loop
+  following speed, car pitch and Doppler. `tokyoTrainAudioState` uses the nearest body point
   of the deck or crossing train, true 3D distance, squared attenuation (full at 8 m; silent at 260 m), distance
   lowpass and relative radial Doppler. Space: two HRTF `PannerNode`s place the body's halves (line source:
   ±perpendicular distance along the body, clamped to it) in the road frame with elevation; stereo pan, then

@@ -6,14 +6,6 @@ import type { createParamMixer, TargetParam } from './audio-engine-mix.ts';
 import type { TrainAudioState } from './tokyo-train-audio.ts';
 import { TOKYO_SERVICE_SPEED, TOKYO_TRAIN } from './tokyo-layout.ts';
 
-// A typical Tokyo commuter EMU (E233-class): 860 mm wheels, 7.07:1 gearing, 14-tooth pinion, 4-pole induction motors.
-const WHEEL = .86, GEAR = 7.07, PINION = 14, POLE_PAIRS = 2;
-const motorRps = (speed: number) => speed / (Math.PI * WHEEL) * GEAR;
-/** Traction-motor electrical frequency (Hz): the inverter's buzzing fundamental, 131 Hz at 90 km/h. */
-export const tractionMotorHz = (speed: number) => motorRps(speed) * POLE_PAIRS;
-/** Gear-mesh whine (Hz), the rising and falling tone of a Japanese EMU: 916 Hz at 90 km/h. */
-export const gearMeshHz = (speed: number) => motorRps(speed) * PINION;
-
 // A 20 m car rides on bogies 13.8 m apart with 2.1 m wheelbases; scaled to the drawn car pitch, the wheelbase kept.
 const WHEELBASE = 2.1, BOGIE_RATIO = 13.8 / 20;
 /** Where each axle of one car sits (m from the car's front): one rail joint hears these four in turn, the ガタンゴトン. */
@@ -48,13 +40,11 @@ export function createRailBuffer(context: BaseAudioContext) {
 
 // Levels at full loudness (8 m or less). The rumble sits above the thrust loop: a train beside the car is the loudest thing.
 export const TRAIN_LEVEL = .12;
-const MOTOR_LEVEL = .03;
 
 type Panner = { positionX?: TargetParam; positionY?: TargetParam; positionZ?: TargetParam; setPosition?(x: number, y: number, z: number): void };
 export interface TrainVoice {
   rumble: { gain: TargetParam }; rail: { gain: TargetParam }; filter: { frequency: TargetParam };
-  source: { playbackRate?: TargetParam }; motor: { gain: TargetParam };
-  motorTone: { frequency: TargetParam }; gearTone: { frequency: TargetParam };
+  source: { playbackRate?: TargetParam };
   /** HRTF: the body's two halves (see TrainAudioState). Else `pan` (stereo), else mono. */
   panners?: readonly [Panner, Panner]; pan?: { pan: TargetParam };
 }
@@ -78,7 +68,7 @@ function spatialOutput(context: BaseAudioContext, output: AudioNode) {
   return { bus, pan };
 }
 
-/** Viaduct body rumble, rail joints and rolling roar, traction motor and gear whine, through a 3D spatial bus. */
+/** Viaduct body rumble, rail joints and rolling roar through a 3D spatial bus. */
 export function createTrainVoice(context: BaseAudioContext, noise: AudioBuffer, output: AudioNode) {
   const { bus, panners, pan } = spatialOutput(context, output);
   const rumble = createLoopingNoiseGain(context, noise, bus, 320, 'lowpass');
@@ -88,16 +78,7 @@ export function createTrainVoice(context: BaseAudioContext, noise: AudioBuffer, 
   rail.gain.value = 0;
   source.connect(filter).connect(rail).connect(bus);
   source.start();
-  const motor = context.createGain(), band = context.createBiquadFilter(), motorTone = context.createOscillator();
-  const gearTone = context.createOscillator(), gearLevel = context.createGain();
-  motor.gain.value = 0;
-  motorTone.type = 'sawtooth'; motorTone.frequency.value = tractionMotorHz(TOKYO_SERVICE_SPEED);
-  band.type = 'bandpass'; band.frequency.value = 1000; band.Q.value = 1.2; // the inverter's audible harmonics
-  gearTone.type = 'sine'; gearTone.frequency.value = gearMeshHz(TOKYO_SERVICE_SPEED); gearLevel.gain.value = .5;
-  motorTone.connect(band).connect(motor); gearTone.connect(gearLevel).connect(motor);
-  motor.connect(bus);
-  motorTone.start(); gearTone.start();
-  return { rumble, rail, filter, source, motor, motorTone, gearTone, panners, pan };
+  return { rumble, rail, filter, source, panners, pan };
 }
 
 function place(mixer: ReturnType<typeof createParamMixer>, p: Panner, x: number, y: number, z: number, now: number) {
@@ -110,14 +91,11 @@ function place(mixer: ReturnType<typeof createParamMixer>, p: Panner, x: number,
 export function writeTrainVoice(mixer: ReturnType<typeof createParamMixer>, n: TrainVoice, s: TrainAudioState, now: number) {
   mixer.set(n.rumble.gain, s.gain * TRAIN_LEVEL, .1, now, .001);
   mixer.set(n.rail.gain, s.gain * (.025 + Math.min(1, s.speed / 45) * .045), .1, now, .001);
-  mixer.set(n.motor.gain, s.gain * MOTOR_LEVEL, .1, now, .001);
   if (!s.gain) return;
   mixer.set(n.filter.frequency, s.cutoff * s.rate, .13, now, 8);
   // The joint cadence is the axle spacing passing at this speed: line trains have shorter cars, so they clatter faster.
   const cadence = Math.max(.5, Math.min(2, (s.speed / s.pitch) / (TOKYO_SERVICE_SPEED / TOKYO_TRAIN.spacing)));
   if (n.source.playbackRate) mixer.set(n.source.playbackRate, s.rate * cadence, .1, now, .005);
-  mixer.set(n.motorTone.frequency, tractionMotorHz(s.speed) * s.rate, .1, now, .5);
-  mixer.set(n.gearTone.frequency, gearMeshHz(s.speed) * s.rate, .1, now, 2);
   if (n.panners) { place(mixer, n.panners[0], s.ax, s.ay, s.az, now); place(mixer, n.panners[1], s.bx, s.by, s.bz, now); }
   else if (n.pan) mixer.set(n.pan.pan, s.pan, .1, now, .01);
 }
