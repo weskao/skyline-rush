@@ -238,11 +238,12 @@ const statusText = (id: SkinId, locale: string) => {
   background: radial-gradient(ellipse at center 24%, hsl(var(--card-hue) 52% 43% / .17), transparent 72%), #0e1c2a;
 }
 .garage-loadout-art {
-  width: 88px; height: 88px; max-width: 100%; padding: 4px; box-sizing: border-box;
-  display: grid; place-items: center; position: relative;
+  width: min(100%, 104px); padding: 4px; box-sizing: border-box;
+  display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; position: relative;
   border-radius: 10px; background: radial-gradient(circle, hsl(var(--card-hue) 66% 51% / .14), transparent 76%);
 }
-.garage-loadout-art :deep(.artwork-img) { object-fit: contain; max-width: 100%; max-height: 100%; }
+/* The image sets its native size inline; allow its height to follow a narrow slot. */
+.garage-loadout-art :deep(.artwork-img) { height: auto !important; aspect-ratio: 1; object-fit: contain; max-width: 100%; }
 .garage-vfx-loadout-tile strong { color: #e8faff; font-size: 12px; line-height: 1.25; }
 .garage-loadout-name { font-size: 11px; line-height: 1.3; color: #d3e7f4; overflow-wrap: anywhere; }
 .garage-loadout-status { font-size: 11px; font-weight: 750; color: #83f0da; }
