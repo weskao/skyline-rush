@@ -295,6 +295,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const smoothLook = new THREE.Vector3(0, 2, -25), rumble = new THREE.Vector3(), jolt = new THREE.Vector3(); // rumble: the world offset (rumble + jolt) added after lookAt last frame
   let cameraMode = 0, cameraSwing = 0;
   const recoveryView = createRoadRecoveryView(canvas);
+  let renderedDrivingMode = 0;
   let initialized = false, lastRace = null, trackId, carBank = 0, spanLift = new THREE.Vector3(), nextLift = new THREE.Vector3(); const courseOriginPoint = [0, 0, 0];
   const graphPoint = (s, x, y, origin, item, out) => lastRace.course && item ? courseItemVisualPoint(lastRace.course, item, x, y, courseOriginPoint, out) : trackLocalPosition(trackId, s, x, y, origin, out), graphFrame = (s, item) => courseItemVisualFrame(lastRace.course, item);
   const classicEffects = { worldPoint: classicPosition, worldFrame: effectFrame }, framedEffects = { worldPoint: graphPoint }; // effects options, refreshed in place each frame
@@ -392,7 +393,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       sizing.setQuality(visual.quality);
     },
     cycleCamera() { cameraMode = (cameraMode + 1) % 2; return cameraMode; }, isRaceFilmView,
-    resetRaceCamera() { initialized = false; cameraMode = cameraSwing = carBank = 0; },
+    resetRaceCamera() { initialized = false; renderedDrivingMode = cameraMode = cameraSwing = carBank = 0; },
     setPhotoView(options) { raceVisuals.photo(options ? options.sky : null); photoView = normalizePhotoView(options); },
     capturePhoto() {
       if (photoCapture) return Promise.reject(new Error('Photo capture already in progress'));
@@ -701,9 +702,13 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         if(TOUR_IDS.has(trackId))avoidShowcaseObstruction(distance);
         frameShowcaseCar(distance, homeFov, heroPose ? 'hero' : visual.view); // Fit the silhouette in the same lens that renders it.
       }
-      const smoothing = !initialized && !preview ? 1 : 1 - Math.exp(-dt * 7); camera.position.sub(rumble); nextLift.fromArray(roadLift(trackId, distance, endlessActive, !!car.span, car.tokyoShortcut)); camera.position.add(nextLift).sub(spanLift); smoothLook.add(nextLift).sub(spanLift); spanLift.copy(nextLift); // a span or branch car moves fast in road-local space: no lerp lag
+      // A manual rig switch is a camera cut, not travel through the car. Reuse the
+      // current desired eye, aim and lens together; the next tracking frame may damp again.
+      const viewCut=!preview&&!photoView&&!recovery&&race.phase!=='finished'&&cameraMode!==renderedDrivingMode;
+      if(viewCut){renderedDrivingMode=cameraMode;carBank=0;}
+      const smoothing = (!initialized || viewCut) && !preview ? 1 : 1 - Math.exp(-dt * 7); camera.position.sub(rumble); nextLift.fromArray(roadLift(trackId, distance, endlessActive, !!car.span, car.tokyoShortcut)); camera.position.add(nextLift).sub(spanLift); smoothLook.add(nextLift).sub(spanLift); spanLift.copy(nextLift); // a span or branch car moves fast in road-local space: no lerp lag
       const resizeCut = homeFraming.prepare(homeFit, snapshot, opening?.venue === 'home');
-      const snap = !initialized || resizeCut || recoveryView.cut || (photoView && race.phase === 'paused');
+      const snap = !initialized || viewCut || resizeCut || recoveryView.cut || (photoView && race.phase === 'paused');
       const sightlineFollow=snap?1:tokyoFlightRailFollow(smoothing,tokyoRailBlend);
       camera.position.lerp(desiredCamera,sightlineFollow); smoothLook.lerp(lookTarget,sightlineFollow);
       initialized = true;
