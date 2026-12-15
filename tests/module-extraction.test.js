@@ -27,3 +27,10 @@ test('Showroom visibility returns full clearance with a hidden occluder group', 
   const clear = createShowroomClearShare(world, new PerspectiveCamera(), new PerspectiveCamera(), player);
   assert.equal(clear(new Vector3(), new Vector3()), 1);
 });
+
+test('showroom occlusion fitting receives initialized camera vectors', () => {
+  const world = source('world.js');
+  const initialized = world.indexOf('const lookTarget = new THREE.Vector3();');
+  const use = world.indexOf('= createShowcaseOcclusionFit({');
+  assert.ok(initialized >= 0 && use > initialized, 'construct the camera fit after its vectors exist');
+});

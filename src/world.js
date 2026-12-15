@@ -216,7 +216,6 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const showroomClearShare = createShowroomClearShare(showcaseOccluders, showcaseProbe, camera, player);
   // Orbit reuses eight fitted poses.
   const orbitTurns = [0,1,2,3,4,5,6,7].map(i=>i*Math.PI/4), spin = (v,a) => v.clone().sub(player.position).applyAxisAngle(camera.up,a).add(player.position);
-  const avoidShowcaseObstruction = createShowcaseOcclusionFit({ showcaseOccluders, trackFrame, camera, player, desiredCamera, lookTarget, showroomClearShare, spin });
   // Frame the full vehicle silhouette, including wheels.
   const { projectedCarBounds, carCorner } = createCarBounds(showcaseProbe, camera, player, () => aero.group);
   let framingKey = '', framing = { back: 0, down: 0, side: 0 };
@@ -258,6 +257,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const projectedNozzle = new THREE.Vector3(), aeroOrigin = new THREE.Vector3(), arrivalFeedback = { nozzle: player.position, strength: 0, ignition: 0 };
   const desiredCamera = new THREE.Vector3();
   const lookTarget = new THREE.Vector3();
+  const avoidShowcaseObstruction = createShowcaseOcclusionFit({ showcaseOccluders, trackFrame, camera, player, desiredCamera, lookTarget, showroomClearShare, spin });
   const smoothLook = new THREE.Vector3(0, 2, -25), rumble = new THREE.Vector3(), jolt = new THREE.Vector3(); // rumble: the world offset (rumble + jolt) added after lookAt last frame
   let cameraMode = 0, cameraSwing = 0;
   const recoveryView = createRoadRecoveryView(canvas);
