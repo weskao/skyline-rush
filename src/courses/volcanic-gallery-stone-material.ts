@@ -6,16 +6,17 @@ import type { Vec3 } from './volcanic-crown.ts';
 export function addVolcanicGalleryStone(material: MeshStandardMaterial, origin: Vec3, right: Vec3) {
   const enabled = { value: 1 };
   const bank = { value: new Vector4(origin[0], origin[2], right[0], right[2]) };
-  material.customProgramCacheKey = () => 'volcanic-gallery-stone-v1';
+  material.customProgramCacheKey = () => 'volcanic-gallery-stone-v2';
   material.onBeforeCompile = shader => {
     shader.uniforms.atlasGalleryStoneEnabled = enabled;
     shader.uniforms.atlasGalleryStoneBank = bank;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 atlasGalleryStoneWorld;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\natlasGalleryStoneWorld = position;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 atlasGalleryStoneWorld;\nattribute float volcanicRibFace;\nvarying float atlasGalleryRibHeight;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\natlasGalleryStoneWorld = position;\natlasGalleryRibHeight = volcanicRibFace;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 atlasGalleryStoneWorld;
+        varying float atlasGalleryRibHeight;
         uniform float atlasGalleryStoneEnabled;
         uniform vec4 atlasGalleryStoneBank;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -39,6 +40,19 @@ export function addVolcanicGalleryStone(material: MeshStandardMaterial, origin: 
           float seamHeat = (1.-smoothstep(.12,.32,seamDistance))*pockets*fade;
           atlasGalleryBounce = (.07 + pockets*.24 + seamHeat*.11) * (.15 + .85*atlasHotBank);
           diffuseColor.rgb *= 1.0 + (.06*chipped - .27*atlasBasaltSeam)*fade;
+          if (atlasGalleryRibHeight > .004) {
+            // Angular cooling joints on the existing inward basalt only, with
+            // the lower foot and the warm exterior aperture left intact.
+            float atlasRibCourse = atlasStone.y*.59 + across*.31
+              + sin(flow*.84)*.39 + sin(across*.67 + atlasStone.y*.14)*.16;
+            float ribWidth = clamp(fwidth(atlasRibCourse),.004,.30);
+            float ribFade = 1.-smoothstep(.12,.34,ribWidth);
+            float ribCut = (1.-smoothstep(.024,.074+ribWidth,abs(fract(atlasRibCourse+.5)-.5)))
+              *(.45+.55*chipped);
+            float ribAmount = smoothstep(.10,.37,atlasGalleryRibHeight)*ribFade;
+            diffuseColor.rgb *= 1. + ribAmount*(.14*(pockets-.45)-.24*ribCut);
+            atlasGalleryBounce += .11*ribAmount*(1.-ribCut)*(.25+.75*pockets)*atlasHotBank;
+          }
         }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += vec3(.21,.044,.013)*atlasGalleryBounce;`);

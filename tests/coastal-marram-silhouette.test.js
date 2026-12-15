@@ -26,7 +26,7 @@ test('all native marram roots are anchored and the wind-bent tips clear the actu
  };
  let roots=0,tips=0,tufts=0;
  try{
-  for(let chunk=63;chunk<86;chunk++){
+  for(let chunk=56;chunk<86;chunk++){
    const {points,stations}=coastalScrubGeometry(chunk*120,(chunk+1)*120);
    if(!points.length)continue;
    tufts+=stations.length;
@@ -45,9 +45,21 @@ test('all native marram roots are anchored and the wind-bent tips clear the actu
     }
    }
   }
-  assert.deepEqual({tufts,roots,tips},{tufts:54,roots:2268,tips:1134});
+  assert.deepEqual({tufts,roots,tips},{tufts:70,roots:2940,tips:1470});
  }finally{
   for(const mesh of banks.values())mesh.geometry.dispose();
   kit.dispose();
  }
+});
+
+test('the leeward bay approach continues the dune marram from 6.85 km without reseeding the original dune',()=>{
+ const before=coastalScrubGeometry(6600,7620), after=coastalScrubGeometry(7620,10400);
+ assert.equal(before.stations.length,16);
+ assert.ok(before.stations[0]>6730&&before.stations.at(-1)===7577,'starts inside the leeward bay and meets the old first tuft');
+ assert.equal(after.stations[0],7620);
+ assert.equal(after.stations.length,54,'the original dune keeps its 54 tufts');
+ // The first original cluster keeps its deterministic lateral spacing and blade shape.
+ const first=coastalScrubGeometry(7600,7640);
+ assert.deepEqual(first.stations,[7620]);
+ assert.equal(first.points.length,3*7*9);
 });

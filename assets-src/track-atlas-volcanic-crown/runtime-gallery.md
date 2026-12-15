@@ -19,6 +19,13 @@ Each bay uses one continuous duct and an open sleeve around it, preserving
 the original shoulder triangle count with the added stone lips. In the final
 partial chunk the lip stops before the exit and the outside ribs and shelf
 taper down, leaving both outlet heads and the open flight column.
+In one central bay the lava-side curb has three editable basalt swatches.
+It spans 1,224–1,284 m on ground edge 2 (race km 4.133–4.193) and its
+ends drop into the existing shoulder. This is the same non-indexed right
+shoulder batch in the game: 90 opaque triangles at Medium and High, no
+new render pass, material or texture, and no change to road or collision.
+Low keeps the original submitted triangle range.
+
 The in-game steam is animated by Three.js, not by this Blender file.
 
 To regenerate from the repository root with dependencies installed,

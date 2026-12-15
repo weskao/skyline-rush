@@ -1,7 +1,7 @@
 // Frame-time checks of production builds, read from the in-game `?perf` strip (see README "Verify").
 //   node scripts/perf.mjs desktop [--base <ref>] [--rate 6] [--rounds 3] [--seconds 24] [--viewport phone|desktop]
 //     Races each build in Chrome at 412x915 (or 1440x900 with --viewport desktop) with the CPU throttled `rate` times, alternating builds per round.
-//   node scripts/perf.mjs phone [--base <ref>] [--via auto|tailscale|wifi] [--tg 1|0]
+//   node scripts/perf.mjs phone [--base <ref>] [--via auto|tailscale|wifi] [--tg 1|0] [--metrics legacy|deep] [--seed 12345]
 //     Like `make phone`: serves each build over Tailscale and/or Wi-Fi, sends the URLs to Telegram,
 //     opens the first on a USB Android phone and logs temperatures until Ctrl+C. A terminal asks what is not given.
 // `dist/` is the current build (the Makefile builds it first); --base builds that git ref in .claude/worktrees/perf-<sha>.
@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline/promises';
 import { preview } from 'vite';
+import { phonePerfLinks } from './perf-phone-links.mjs';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const [mode, ...rest] = process.argv.slice(2);
@@ -19,6 +20,17 @@ for (let i = 0; i < rest.length; i += 2) opts[rest[i].replace(/^--/, '')] = rest
 if (!['desktop', 'phone'].includes(mode)) {
   console.error('Usage: node scripts/perf.mjs desktop|phone [--base <git ref>] [--rate 6] [--rounds 3] [--seconds 24]');
   process.exit(1);
+}
+
+let phoneLinks;
+if (mode === 'phone') {
+  try {
+    phoneLinks = phonePerfLinks(opts.metrics ?? (process.env.SKYLINE_PERF_METRICS || undefined),
+      opts.seed ?? (process.env.SKYLINE_PERF_SEED || undefined));
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
 }
 
 // Same menu shape as `make phone`: numbered options, Enter takes option 1, typed text answers an "other".
@@ -98,7 +110,7 @@ if (mode === 'phone') {
     console.error(via === 'tailscale' ? 'Tailscale 未連線；在 Mac 開啟 Tailscale，或用 VIA=wifi。' : '找不到 Tailscale 或 Wi-Fi 位址；先連上網路。');
     process.exit(1);
   }
-  const urls = build => [tailscale && `Tailscale：http://${tailscale}:${build.port}/?perf`, wifi && `同一個 Wi-Fi：http://${wifi}:${build.port}/?perf`].filter(Boolean);
+  const urls = build => [tailscale && `Tailscale：${phoneLinks.url(tailscale, build.port)}`, wifi && `同一個 Wi-Fi：${phoneLinks.url(wifi, build.port)}`].filter(Boolean);
   const tgScript = path.join(os.homedir(), '.claude', 'scripts', 'tg-send.sh');
   const notify = text => {
     if (opts.tg === '0') return;
@@ -107,15 +119,18 @@ if (mode === 'phone') {
     console.log(`TG: ${sent.stderr.match(/message_id=\d+/)?.[0] ?? `send failed ${sent.stderr.trim()}`}`);
   };
   const listing = builds.map(build => [`${build.name}`, ...urls(build).map(line => `   ${line}`)].join('\n')).join('\n');
-  const intro = `📱 skyline-rush 效能測試（正式版建置，?perf）— 用手機開啟：\n${listing}\n`
-    + '每個版本比賽約 25 秒、輪流測，讀頂端 FRAME 列；只比較相同降頻等級的結果。\n⏹ 停止：在 Mac 終端機按 Ctrl+C';
+  const intro = `📱 skyline-rush 效能測試（正式版建置，${phoneLinks.query}）— 用手機開啟：\n${listing}\n`
+    + (phoneLinks.query === '?perf'
+      ? '每個版本比賽約 25 秒、輪流測，讀頂端 FRAME 列；只比較相同降頻等級的結果。'
+      : '請以同一裝置、賽道和畫質輪流測各版本。深度 JSON 匯出與實機流程見 docs/performance/README.md。')
+    + '\n⏹ 停止：在 Mac 終端機按 Ctrl+C';
   console.log(intro);
   notify(intro);
   // adb reverse makes the phone's own localhost reach the Mac, so USB opening works on any network.
   const devices = androidDevices();
   for (const id of devices) {
     read('adb', ['-s', id, 'reverse', `tcp:${builds[0].port}`, `tcp:${builds[0].port}`]);
-    read('adb', ['-s', id, 'shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', `http://127.0.0.1:${builds[0].port}/?perf`]);
+    read('adb', ['-s', id, 'shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', phoneLinks.usbArg(builds[0].port)]);
   }
   console.log(devices.length ? `Opened ${builds[0].name} on ${devices.join(', ')} over USB.` : 'No USB Android phone found: open a URL by hand (iPhones report no temperature).');
   let last = '';

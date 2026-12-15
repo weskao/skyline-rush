@@ -236,3 +236,9 @@ Rejected (pixel equivalence could not be shown):
 3. Export `#perf-overlay` `dataset.deep` every 5 minutes. Record surface temperature, power (Xcode
    Energy gauge or Android `dumpsys batterystats`) and the GPU frame p50/p95.
 4. Store the raw files in `docs/performance/local/`, and only summarized numbers labelled DEVICE here.
+
+## Classic roadside instance uploads
+
+Canyon and Neon keep the existing ring of roadside instances. When a sector is recycled, queue only its changed matrix span rather than uploading every allocated matrix. The first buffer upload clears its already-uploaded ranges; queued ranges survive skipped renders, seeks and tier changes until upload. The scene, shader materials, instances and draw count do not change.
+
+For a single 60 m boundary in the current local WebGL checks, Canyon High, Canyon Low, and Neon Low each uploaded 4 × 64 B rather than 4 × 1,536 B for those four instance buffers (256 B versus 6,144 B), with pixel-identical paired frames and 12 clear wheel probes in total. The full upload comparator is the same actual held frame with all four buffers explicitly reuploaded. Seeded stress covered 1,391 updates and 1,836 visible buffer comparisons using Three.js's buffer upload logic, including skips, lookbacks, tier changes and route swaps, without a matrix mismatch. These are software upload measurements, not GPU timing, frame-rate or physical-device measurements.

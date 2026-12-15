@@ -39,3 +39,31 @@ test('Stormline streetside details use the existing opaque city batch; low tier 
     assert.equal(edit.count,first+added);
   } finally { chunks.forEach(c=>c.dispose()); }
 });
+
+test('Stormline entry blocks between signal pods carry collector-only outlets outside the road', () => {
+  const sites = { 'night-start': [252, 596, 950], 's-boulevard': [582, 800] };
+  for (const [edge, stations] of Object.entries(sites)) {
+    const chunks = [createStormlineChunk(edge,0,1200,sampleStormlineRoad,'high'), createStormlineChunk(edge,0,1200,sampleStormlineRoad,'low')];
+    const [high, low] = chunks, batch = c => c.group.getObjectByName('stormline:buildings:' + edge);
+    try {
+      const edit = batch(high), first = edit.userData.entryDrainFirstInstance;
+      assert.deepEqual(edit.userData.entryDrainStations, stations);
+      assert.equal(edit.count - first, stations.length * 5, 'five opaque pieces per outlet, no mast or lens');
+      assert.equal(edit.userData.entryStreetsideFirstInstance + edit.userData.entryStreetsideStations.length * 9, first);
+      assert.equal(batch(low).userData.entryDrainStations, undefined);
+      const matrix = new Matrix4(), corner = new Vector3();
+      for (let i = 0; i < stations.length * 5; i++) {
+        const pose = sampleStormlineRoad(edge, stations[Math.floor(i / 5)]);
+        const p = new Vector3(...pose.point), right = new Vector3(...pose.right);
+        edit.getMatrixAt(first + i, matrix);
+        for (const x of [-.5,.5]) for (const y of [-.5,.5]) for (const z of [-.5,.5]) {
+          corner.set(x,y,z).applyMatrix4(matrix);
+          assert.ok(corner.y < .3, 'outlets stay flush with the kerb');
+          assert.ok(Math.abs(corner.sub(p).dot(right)) > 14, 'no outlet corner reaches the road half-width');
+        }
+      }
+      high.setSubstationLow(true);
+      assert.ok(edit.count <= edit.userData.entryStreetsideFirstInstance, 'low tier drops outlets with the other details');
+    } finally { chunks.forEach(c=>c.dispose()); }
+  }
+});

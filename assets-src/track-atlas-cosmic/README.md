@@ -48,6 +48,8 @@ blender -b assets-src/track-atlas-cosmic/cosmic-route-layout.blend \
 
 The native assembly includes 520 exact panels from 8.520 to 11.640 km on
 both sides, using a single editable geometry and original vertex colors.
+In finite races each panel sits on a two-step plinth that covers 90% of its span,
+leaving a joint between panels; Endless keeps the plain panel.
 These authoring transforms do not add any game downloads, draws or
 colliders; track lighting and effects remain in the game.
 

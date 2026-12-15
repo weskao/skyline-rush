@@ -52,7 +52,7 @@ def verify_linked_props(archive, builder, part_key, count):
         assert max(abs(a-b) for a,b in zip(obj.data.materials[0].diffuse_color[:3],shape["color"])) < .00001
     return objects
 
-rocks = verify_linked_props("alpine-runtime-uphill-rocks.blend","build-runtime-uphill-rocks.py","rock_part",116)
+rocks = verify_linked_props("alpine-runtime-uphill-rocks.blend","build-runtime-uphill-rocks.py","rock_part",120)
 pines = verify_linked_props("alpine-runtime-pine-footings.blend","build-runtime-pine-footings.py","pine_part",444)
 ridge, = (obj for obj in parts if obj.get("source_file") == "alpine-runtime-avalanche-landmark.blend")
 ridge_tool = run_path(str(here / "build-runtime-avalanche-landmark.py"))
@@ -130,13 +130,25 @@ parapets = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-de
 assert len(parapets) == 10 and all("AtlasColor" in obj.data.color_attributes for obj in parapets)
 rail = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-rack-bed.blend"]
 assert len(rail) == 15
+fascia_vertices = 0
 for obj in rail:
+    chunk = int(obj.name.split(" · ")[1].split()[0])
+    start, stop = max(3180, chunk), min(4920, chunk + 120)
+    rows = [start, *range((start//8+1)*8, stop, 8), stop]
+    expected = {44*i+j: rows[i+j%2]+2 for i in range(len(rows)-1) for j in range(4)}
+    attr = obj.data.attributes["AtlasRackStation"]
+    assert attr.domain == "POINT" and attr.data_type == "FLOAT"
+    assert all(value.value == expected.get(i,0) for i,value in enumerate(attr.data))
+    assert any(node.label == "Alpine rack fascia · static stone courses"
+               for node in obj.data.materials[0].node_tree.nodes)
+    fascia_vertices += len(expected)
     for i in range(0, len(obj.data.vertices), 10):
         vertex = obj.data.vertices[i]
         point = obj.matrix_world @ vertex.co
         point.z = 0
         _, _, distance = index.find(point)
         assert distance > 13.0, (obj.name, distance)
+assert fascia_vertices == 872
 cables = [obj for obj in parts if obj.get("source_file") == "alpine-runtime-rack-catenary.blend"]
 assert len(cables) == 15 and all("AtlasColor" in obj.data.color_attributes for obj in cables)
 assert sum(len(obj.data.polygons) for obj in cables) == 1896

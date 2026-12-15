@@ -4,7 +4,7 @@ import {
   VOLCANIC_CROWN_EDGES, sampleVolcanicRoute, volcanicEdgeLength,
   volcanicWorldPosition, VOLCANIC_CROWN_COURSE_GRAPH, type RouteFrame,
 } from './volcanic-crown.ts';
-import { VOLCANIC_OBSTACLES, volcanicObstaclePose } from './volcanic-crown-obstacles.ts';
+import { VOLCANIC_OBSTACLES, volcanicObstaclePoseAtBase } from './volcanic-crown-obstacles.ts';
 import { createVolcanicCraterWall } from './volcanic-crater-look.ts';
 import { addVolcanicRoadSurface } from './volcanic-road-surface.ts';
 import { dressVolcanicBasaltRim, hasVolcanicBasaltRim } from './volcanic-basalt-rim.ts';
@@ -199,6 +199,7 @@ export function createVolcanicCrownChunk(
   let riverMaterial: THREE.ShaderMaterial | undefined;
   let setRoadGleam: ((active:boolean)=>void) | undefined;
   let setGalleryStone: ((active:boolean)=>void) | undefined;
+  let setGalleryCurb: ((detailed:boolean)=>void) | undefined;
   let setGalleryRibFeet: ((detailed:boolean)=>void) | undefined;
   if(edge.mode!=='flight'){
     const route=VOLCANIC_CROWN_COURSE_GRAPH.groundRoute;
@@ -235,7 +236,10 @@ export function createVolcanicCrownChunk(
       }
       const terrain = new THREE.Mesh(dressed, shoulderMaterial);
       terrain.name=side===1?'right-terrain':'left-terrain';group.add(terrain);
-      if(gallery&&side===1)setGalleryRibFeet=dressed.userData.setVolcanicRibFootTier;
+      if (gallery && side === 1) {
+        setGalleryRibFeet = dressed.userData.setVolcanicRibFootTier;
+        setGalleryCurb = dressed.userData.setVolcanicGalleryCurbTier;
+      }
     }
     riverMaterial = new THREE.ShaderMaterial({
       defines:{ATLAS_MOLTEN_RIVER:''},
@@ -282,7 +286,7 @@ export function createVolcanicCrownChunk(
       .addScaledVector(to3(f.up),6);
     lavaLight.name='lava-reflection-light';group.add(lavaLight);
   }
-  const obstacleMeshes: {item:typeof VOLCANIC_OBSTACLES[number],mesh:THREE.Mesh}[]=[];
+  const obstacleMeshes: {item:typeof VOLCANIC_OBSTACLES[number],mesh:THREE.Mesh,base:ReturnType<typeof volcanicWorldPosition>,warning?:THREE.Mesh}[]=[];
   for(const item of VOLCANIC_OBSTACLES.filter(o=>o.edgeId===edgeId&&o.s>=from&&o.s<to)){
     const geometry=item.kind==='boulder'||item.kind==='rockfall'
       ?new THREE.IcosahedronGeometry(item.radius,2)
@@ -292,15 +296,16 @@ export function createVolcanicCrownChunk(
     const frame=sampleVolcanicRoute(edgeId,item.s);
     if(item.kind==='fissure'||item.kind==='vent')
       mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),to3(frame.up));
-    mesh.name=item.id;group.add(mesh);obstacleMeshes.push({item,mesh});
+    const base=volcanicWorldPosition(item.edgeId,item.s,item.lateral);
+    const obstacle:{item:typeof item,mesh:THREE.Mesh,base:typeof base,warning?:THREE.Mesh}={item,mesh,base};
+    mesh.name=item.id;group.add(mesh);obstacleMeshes.push(obstacle);
     if(item.kind==='rockfall'||item.kind==='vent'){
       const warning=new THREE.Mesh(new THREE.RingGeometry(item.radius+1,item.radius+2,28),
         new THREE.MeshBasicMaterial({color:'#ffaa39',side:THREE.DoubleSide}));
       warning.name=`${item.id}-warning`;
       warning.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),to3(frame.up));
-      warning.position.copy(to3(volcanicWorldPosition(edgeId,item.s,item.lateral)))
-        .addScaledVector(to3(frame.up),.12);
-      group.add(warning);
+      warning.position.set(...base).addScaledVector(to3(frame.up),.12);
+      group.add(warning);obstacle.warning=warning;
     }
   }
   const sparkCount=edge.mode==='flight'||quality==='low'?0:quality==='high'?36:14;
@@ -323,10 +328,10 @@ export function createVolcanicCrownChunk(
     sparks.geometry.computeBoundingSphere();
     sparks.geometry.boundingSphere!.radius+=25; // conservatively cull the entire rise and outward drift
   }
-  const warnings=group.children.filter(c=>c.name.endsWith('-warning'));
   function update(timeSeconds:number,reduce=reducedMotion,atmosphereEnabled=true,renderTier=quality):void {
     if(disposed)return;
     setGalleryRibFeet?.(renderTier!=='low');
+    setGalleryCurb?.(renderTier!=='low');
     const time=Number.isFinite(timeSeconds)?timeSeconds:0;
     lavaClock.value=reduce?0:time;
     const showAtmosphere = !reduce && atmosphereEnabled;
@@ -345,12 +350,11 @@ export function createVolcanicCrownChunk(
     }
     if(lavaLight)lavaLight.intensity=lavaGlow+(reduce?0:Math.sin(time*.9)*.14);
     if(flame)updateScenicFlow(flame,time,reduce);
-    for(const {item,mesh} of obstacleMeshes){
-      const pose=volcanicObstaclePose(item,time);
-      mesh.position.copy(to3(pose.point));
+    for(const {item,mesh,base,warning} of obstacleMeshes){
+      const pose=volcanicObstaclePoseAtBase(item,time,base);
+      mesh.position.set(...pose.point);
       // Physics and rendered hazard share the same active/warning timeline.
       mesh.visible=pose.active;
-      const warning=warnings.find(c=>c.name===item.id+'-warning');
       if(warning)warning.visible=pose.warning;
     }
   }

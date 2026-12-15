@@ -42,3 +42,8 @@ export function useTokyoAirbornePickupCap(trackId:string,endless:boolean,inShort
 export function useTrackPickupAbsorptionCap(trackId:string,endless:boolean,tier:string):boolean {
   return !endless && ((trackId==='spiral'&&(tier==='can'||tier==='cell')) || (trackId==='neon'&&tier==='cell'));
 }
+
+/** Shrink the collected model only on finite flight shortcuts; approach markers are unchanged. */
+export function useFlightTankPickupCap(trackId:string,endless:boolean,inShortcut:boolean,quality?:string):boolean {
+  return !endless&&inShortcut&&(trackId==='coastal'||trackId==='volcanic-crown'||(trackId==='coast'&&quality!=='low'));
+}

@@ -5,7 +5,8 @@
 // day air replaces the violet haze. Lighting, exposure and bloom come from coast-look.ts through the look entry.
 // The landmark kit (spiral-scenery.ts) is shown on every preset of Medium and above, as the road set is. Under the day
 // sky on High and Ultra the cloud sea and its wisps (spiral-clouds.ts) stand in for the kit's cloud mounds.
-import { Color, DoubleSide, type FogExp2, type Material, type Object3D, type Scene } from 'three';
+import { Color, DoubleSide, type FogExp2, type InstancedMesh, type Material, type Object3D, type Scene } from 'three';
+import { createSpiralEdgeModules } from './spiral-edge-modules.ts';
 import { createSpiralClouds, type SpiralClouds } from './spiral-clouds.ts';
 import { spiralDay } from './track-look.ts';
 import { createSpiralKit, type SpiralKit, type SpiralKitHost } from './spiral-scenery.ts';
@@ -23,6 +24,7 @@ export const SPIRAL_DAY = Object.freeze({ background: '#94b7c9', fog: '#a3bdc8',
 export interface SpiralParts extends SpiralKitHost {
   group: Object3D; road: Object3D & { material: Material | Material[] }; backdrop: { visible: boolean };
   setDay(day: boolean, detailed: boolean): void;
+  trim?: {accent: Material};
   /** Called by the course each frame it is drawn, after it has moved its road: the kit's streaming while shown. */
   stream?: SpiralKit['stream'];
 }
@@ -40,8 +42,15 @@ export function createSpiralLook({ parts, dome, home, scene, clock }: Deps) {
   const night = new Color(TRACK_PALETTES.spiral.fog), shared = fog.density; // what world.js sets on this track
   const dayBackground = new Color(SPIRAL_DAY.background), dayFog = new Color(SPIRAL_DAY.fog);
   let hung = false, kit: SpiralKit | null = null, dressed = false, clouds: SpiralClouds | null = null, billowed = false;
-  let life: SpiralSkyLife | null = null, day = false;
-  const stream: SpiralKit['stream'] = (distance, endless) => { kit?.stream(distance, endless); life?.stream(distance, endless); if (billowed) clouds?.stream(distance, endless); };
+  let life: SpiralSkyLife | null = null, day = false, dayApproach = false;
+  const accent = parts.group.children.find((o): o is InstancedMesh =>
+    (o as InstancedMesh).isInstancedMesh && (o as InstancedMesh).material === parts.trim?.accent);
+  const edgeModules = accent ? createSpiralEdgeModules(accent) : undefined;
+  const stream: SpiralKit['stream'] = (distance, endless) => {
+    kit?.stream(distance, endless, dayApproach); life?.stream(distance, endless);
+    if (billowed) clouds?.stream(distance, endless);
+    edgeModules?.stream(distance, endless);
+  };
 
   /** The dome under the course while it shows the course's sky; the backdrop only without it. */
   function hang(under: boolean): void {
@@ -61,6 +70,7 @@ export function createSpiralLook({ parts, dome, home, scene, clock }: Deps) {
     if (on !== billowed) kit?.clouds(!(billowed = on));
   }
   function strip(): void {
+    edgeModules?.setEnabled(false);
     billow(false, false); dress(false); parts.setDay(day, false);
     clouds?.dispose(); life?.dispose(); kit?.dispose(); clouds = life = kit = null;
   }
@@ -72,7 +82,9 @@ export function createSpiralLook({ parts, dome, home, scene, clock }: Deps) {
       dress(kitted && !!kit);
       const mine = trackId === TRACK;
       day = spiralDay(trackId, preset);
+      dayApproach = day && dressed && quality !== 'low';
       parts.setDay(day, dressed);
+      edgeModules?.setEnabled(day && dressed && quality !== 'low');
       hang(day && quality !== 'low' && dome.visible);
       billow(dressed && hung && quality === 'high', ultra);
       if (day) {

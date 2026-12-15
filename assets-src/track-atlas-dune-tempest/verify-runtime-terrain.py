@@ -12,11 +12,20 @@ source="""
 import {createDuneTerrain} from './src/courses/dune-tempest-terrain.ts';
 const terrain=createDuneTerrain();
 try{
- console.log(JSON.stringify(terrain.group.children.map(o=>({
+ const mesh=terrain.group.children.find(o=>o.position.x===288&&o.position.z===-5856);
+ const snapshot=o=>({
   x:o.position.x,z:o.position.z,
   pts:[...o.geometry.attributes.position.array], faces:[...o.geometry.index.array],
   rgb:[...o.geometry.attributes.color.array].map((x,i)=>x*o.material.color.toArray()[i%3])
- }))));
+ });
+ const rows=terrain.group.children.map(snapshot);
+ terrain.update(100,-5734,'high',{edgeId:'stone-ring-outlet',localS:521.383088});
+ // Compare only this editable crown with the finite High edit.
+ // All other native terrain collections store the original world grid.
+ const i=rows.findIndex(o=>o.x===288&&o.z===-5856);
+ if(i<0||!mesh)throw Error('Missing exact sheltered basin terrain tile');
+ rows[i]=snapshot(mesh);
+ console.log(JSON.stringify(rows));
 }finally{terrain.dispose();}
 """
 rows=json.loads(run(["node","--input-type=module","-e",source],cwd=folder.parent.parent,
@@ -47,4 +56,4 @@ data=talus["extract"]()
 talus["verify_placed"](placed,data)
 bpy.ops.wm.open_mainfile(filepath=str(folder/talus["FILE"]))
 talus["verify_placed"](list(bpy.data.objects),data)
-print("Verified 52 exact linked sandstone pieces in the standalone and complete layouts.")
+print("Verified 55 exact linked sandstone pieces in the standalone and complete layouts.")

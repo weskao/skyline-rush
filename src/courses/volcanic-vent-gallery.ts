@@ -7,6 +7,8 @@ const ground = new THREE.Color('#1b1b20'), basalt = new THREE.Color('#242027'), 
 const iron = new THREE.Color('#524849'), socket = new THREE.Color('#72605a');
 const backingStone = ['#211a1b', '#2d2221', '#42302b'].map(color => new THREE.Color(color));
 
+const curbStone = ['#423532', '#55443c', '#342a2b'].map(color => new THREE.Color(color));
+
 const OUTLET_OFFSET = 10.6, OUTLET_TOP = 12.2;
 const outlets = (from: number) => [from + 45, from + 165];
 
@@ -27,6 +29,7 @@ export function dressVolcanicGallery(
 ): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
   const positions: number[] = [], colors: number[] = [];
+  const innerRibFaces: number[]=[];
   const tierRibs: {first:number;rest:Float32Array}[]=[];
   const box = new THREE.BoxGeometry(1, 1, 1);
   // Widen only the submerged ends of the original right basalt ribs. These
@@ -73,6 +76,9 @@ export function dressVolcanicGallery(
     const start=positions.length;
     fit(feet??box, at(rib, 8.3, -5.1), at(rib, 5.2, topAt(rib) + 1), 3.4, 3,
       Math.round(rib / BAY) % 2 ? weathered : basalt);
+    // The existing axial box's -X face is the one that faces ground-2
+    // in these two right-hand bays. Keep the foot, caps and other faces separate.
+    if(feet)innerRibFaces.push(start/3+6);
     if(feet){
       const coords=box.getAttribute('position'), index=box.index!, rest=new Float32Array(index.count*3);
       for(let i=0;i<index.count;i++)corner.fromBufferAttribute(coords,index.getX(i)).applyMatrix4(part.matrix).toArray(rest,i*3);
@@ -157,12 +163,52 @@ export function dressVolcanicGallery(
     fit(flange, at(s, OUTLET_OFFSET, 8.73), at(s, OUTLET_OFFSET, OUTLET_TOP), 1.23, 1.23, socket);
   }
 
+  const stockVertices = positions.length / 3;
+  const hasCurb = showAnchoredFeet && edgeId === 'ground-2' && side > 0 && from === 1200;
+  if (hasCurb) {
+    // Keep both ends under the original shoulder so the basalt curb reads as
+    // part of the lava-side bank. Nothing here is part of the drivable surface.
+    function curbSection(s: number) {
+      const fade = Math.min(1, (s - 1224) / 8, (1284 - s) / 8);
+      const crest = -2.15 + 2.77 * fade;
+      return [at(s, 3.70, -2.26), at(s, 3.95, crest), at(s, 4.73, crest), at(s, 5.08, -2.34)];
+    }
+    let previous = curbSection(1224);
+    for (let s = 1228; s <= 1284; s += 4) {
+      const next = curbSection(s);
+      for (let i = 0; i < curbStone.length; i++) {
+        const color = curbStone[i];
+        for (const v of [previous[i], next[i], previous[i + 1], next[i], next[i + 1], previous[i + 1]]) {
+          positions.push(v.x, v.y, v.z);
+          colors.push(color.r, color.g, color.b);
+        }
+      }
+      previous = next;
+    }
+  }
+
+  if(showAnchoredFeet){
+    // One normalized byte per vertex, shared by the paired-bank shader.
+    // Positive on the owned long face only; the low end fades into its foot.
+    const mask=new Uint8Array(positions.length/3),coords=box.attributes.position,index=box.index!;
+    for(const first of innerRibFaces)for(let j=0;j<6;j++)
+      mask[first+j]=coords.getY(index.getX(6+j))>0?255:1;
+    geometry.setAttribute('volcanicRibFace',new THREE.Uint8BufferAttribute(mask,1,true));
+  }
   feet?.dispose();
   [box, duct, flange, shoulder].forEach(g => g.dispose());
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
   attachVolcanicRibFootTier(geometry,tierRibs);
+  if (hasCurb) {
+    const fullVertices = positions.length / 3;
+    geometry.setDrawRange(0, fullVertices);
+    geometry.userData.setVolcanicGalleryCurbTier = (detailed: boolean) => {
+      const count = detailed ? fullVertices : stockVertices;
+      if (geometry.drawRange.count !== count) geometry.setDrawRange(0, count);
+    };
+  }
   return geometry;
 }
 

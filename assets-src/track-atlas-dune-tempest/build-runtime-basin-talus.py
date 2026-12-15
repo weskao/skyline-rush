@@ -49,7 +49,7 @@ def faces(data):
 
 def build():
     data = extract()
-    assert len(data["rows"]) == 52
+    assert len(data["rows"]) == 55
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.unit_settings.system = "METRIC"
@@ -77,7 +77,7 @@ def build():
 
 
 def verify_placed(objects,data):
-    assert len(objects)==len(data["rows"])==52
+    assert len(objects)==len(data["rows"])==55
     assert len({obj.data for obj in objects})==1
     verts,polys=vertices(data),faces(data)
     for i,obj in enumerate(sorted(objects,key=lambda o:o["basin_talus_index"])):

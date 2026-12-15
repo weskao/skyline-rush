@@ -7,7 +7,7 @@ const terrain=(chunk,side)=>chunk.group.getObjectByName(side+'-terrain');
 const dot=(a,b)=>a.reduce((sum,x,i)=>sum+x*b[i],0);
 
 test('descent sections carry rooted, opaque and non-repetitive crater walls inside the existing left shoulder batch',()=>{
-  for(const [edge,index] of [['ground-8',4],['ground-9',3]]){
+  for(const [edge,index] of [['ground-7',3],['ground-7',5],['ground-8',1],['ground-8',4],['ground-9',3]]){
     const chunk=createVolcanicCrownChunk(edge,index);
     try {
       const wall=terrain(chunk,'left'),g=wall.geometry,p=g.getAttribute('position');
@@ -40,8 +40,8 @@ test('crater wall triangles stay outside all ground and flight corridors and sha
     return { width:e.width, samples:Array.from({length:Math.ceil(length/4)+1},
       (_v,i)=>sampleVolcanicRoute(e.id,Math.min(length,i*4)).point) };
   });
-  for(const edge of ['ground-8','ground-9']){
-    let last;
+  for(const edge of ['ground-7','ground-8','ground-9']){
+    let last,lastS;
     for(let i=0;i*VOLCANIC_CHUNK_METERS<volcanicEdgeLength(edge);i++){
       const chunk=createVolcanicCrownChunk(edge,i,'low');
       try{
@@ -49,8 +49,8 @@ test('crater wall triangles stay outside all ground and flight corridors and sha
         if(!sections) continue;
         const p=g.attributes.position;
         const width=(end-start)/sections.length;
-        if(last) assert.deepEqual(p.array.slice(start*3,(start+width)*3),last);
-        last=p.array.slice((end-width)*3,end*3);
+        if(last&&sections[0]===lastS) assert.deepEqual(p.array.slice(start*3,(start+width)*3),last);
+        last=p.array.slice((end-width)*3,end*3); lastS=sections.at(-1);
         for(let face=0;face<g.index.count;face+=3){
           const corners=[0,1,2].map(j=>g.index.getX(face+j));
           if(!corners.every(k=>k>=start&&k<end))continue;
@@ -66,4 +66,13 @@ test('crater wall triangles stay outside all ground and flight corridors and sha
       }finally{chunk.dispose();}
     }
   }
+});
+
+test('the remaining 11.321–13.314 km descent carries the left crater wall except under the gorge flight track',()=>{
+  const covered=(edge,i)=>{const c=createVolcanicCrownChunk(edge,i,'medium');
+    try{return terrain(c,'left').geometry.userData.descentWallSections??[];}finally{c.dispose();}};
+  const g7=[0,1,2,3,4,5,6].flatMap(i=>covered('ground-7',i));
+  assert.equal(g7[0],504); assert.equal(g7.at(-1),1440);
+  assert.ok(!g7.some(s=>s>1000&&s<1200),'the gorge flight crossing stays open');
+  assert.equal(covered('ground-8',0)[0],96,'the wall resumes soon after the eruption-zone merge');
 });

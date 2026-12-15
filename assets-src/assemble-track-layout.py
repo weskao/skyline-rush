@@ -159,6 +159,11 @@ if (id==='aurora') {
     mesh.getMatrixAt(Math.min(2,d/60),transform);
     placements.push({station:d,transform:transform.toArray()});
   }
+  shelf.update(route,3450,'high');
+  const mesh=scene.getObjectByName('Aurora snow-layered escarpment');
+  if(mesh.count!==21)throw new Error('Missing the Aurora bend shoulder instance');
+  mesh.getMatrixAt(mesh.count-1,transform);
+  placements.push({station:3474,transform:transform.toArray()});
   shelf.dispose();
 }
 const [focusAt,focusSide,landmarkFiles,focusTarget]=process.argv.slice(2);

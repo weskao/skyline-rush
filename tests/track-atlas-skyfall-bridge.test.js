@@ -31,8 +31,8 @@ test('Skyfall cable pylons and anchors mount on a batched deck frame and clear e
     for (const bridge of meshes) {
       const structure = bridge;
       assert.equal(structure.material.transparent, false);
-      assert.equal(structure.geometry.index?.count / 3, 2_172);
-      assert.ok(structure.geometry.getAttribute('position').count <= 4_344, 'reuse the shared corners of each beam face');
+      assert.equal(structure.geometry.index?.count / 3, 2_556);
+      assert.ok(structure.geometry.getAttribute('position').count <= 5_112, 'reuse the shared corners of each beam face');
       const ray = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
       const height = (edge, s, lateral, rayHeight) => {
         const deck = at(edge, s, lateral);
@@ -54,6 +54,23 @@ test('Skyfall cable pylons and anchors mount on a batched deck frame and clear e
       for (let i = 0; i < colors.count; i+=24)
         if (Math.abs(colors.getX(i)-cyan.r)+Math.abs(colors.getY(i)-cyan.g)+Math.abs(colors.getZ(i)-cyan.b)<1e-6) badges++;
       assert.equal(badges, 18, 'nine cyan insertion plates on each side of the bridge');
+      const warm = new THREE.Color(0xe8c07a);
+      let lenses = 0;
+      for (let i = 0; i < colors.count; i+=24)
+        if (Math.abs(colors.getX(i)-warm.r)+Math.abs(colors.getY(i)-warm.g)+Math.abs(colors.getZ(i)-warm.b)<1e-6) lenses++;
+      assert.equal(lenses, 8, 'four deck lamps on each side of the bridge');
+      // Lamp masts follow the deck's own up vector, so probe them along it.
+      const along = (s, lateral) => {
+        const top = at('midway-one', s, lateral, 8), down = new THREE.Vector3(...sampleSkyfallRoad('midway-one', s).up).negate();
+        const hit = new THREE.Raycaster(top, down).intersectObject(structure, false)[0];
+        return hit ? 8 - hit.distance : -Infinity;
+      };
+      for (const side of [-1, 1]) for (const station of [36, 104, 172, 240]) {
+        const s = from + station;
+        assert.ok(along(s, side*15.48) > 6, 'each lamp mast rises from the outer rail to about 6 m');
+        assert.ok(height('midway-one', s, side*14.5, 8) > 5.3, 'the lamp head hangs just inside the rail');
+        assert.ok(height('midway-one', s, side*14.2, 8) < -.12, 'the lamp head stops short of the deck lanes');
+      }
       for (const side of [-1, 1]) {
         for (const s of [from+9, from+70, from+147, from+227, from+300]) {
           const top = height('midway-one', s, side*15.48, 3);

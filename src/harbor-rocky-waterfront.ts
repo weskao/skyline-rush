@@ -118,6 +118,33 @@ function makeRocks(radii:Float32Array):Mesh<BufferGeometry,MeshStandardMaterial>
 
 /** Once per selected scene. The caller's land material, scene transform and road remain unchanged. */
 export function prepareHarborRockyWaterfront(land:CircleGeometry){
-  const radii=prepareCoast(land);
-  return {sea:makeSea(radii), rocks:makeRocks(radii)};
+  const radii=prepareCoast(land), rocks=makeRocks(radii);
+  const positions=rocks.geometry.getAttribute('position');
+  const color=rocks.geometry.getAttribute('color') as BufferAttribute;
+  let stock: Float32Array | undefined, shaded: Float32Array | undefined;
+  let detailed=false;
+  function setRockFootTone(next: boolean) {
+    if(next===detailed)return;
+    if(!stock || !shaded){
+      stock=(color.array as Float32Array).slice();
+      shaded=stock.slice();
+      const slate=new Color('#27393f');
+      for(let i=0;i<positions.count;i++){
+        const height=positions.getY(i);
+        const blend=.65*(1-MathUtils.smoothstep(height,-.12,.42));
+        if(!blend)continue;
+        const k=i*3;
+        shaded[k]=MathUtils.lerp(stock[k]!,slate.r,blend);
+        shaded[k+1]=MathUtils.lerp(stock[k+1]!,slate.g,blend);
+        shaded[k+2]=MathUtils.lerp(stock[k+2]!,slate.b,blend);
+      }
+    }
+    // Reuse the same GPU attribute; the dry upper faces stay as authored.
+    (color.array as Float32Array).set(next?shaded:stock);
+    color.clearUpdateRanges();
+    color.addUpdateRange(0,positions.count*3);
+    color.needsUpdate=true;
+    detailed=next;
+  }
+  return {sea:makeSea(radii),rocks,setRockFootTone};
 }

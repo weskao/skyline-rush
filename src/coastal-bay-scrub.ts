@@ -3,21 +3,24 @@ import { trackFrame } from './track-paths.ts';
 import { coastalBayPostGeometry } from './coastal-bay-posts.ts';
 import { terrainHeight } from './world-tour-terrain-profile.js';
 
-const FIRST=7620, END=10280, STEP=43;
+// Clusters are numbered from ORIGIN so the original 7.620 km dune keeps its
+// seeds; the bay approach continues 19 clusters earlier with negative numbers.
+const ORIGIN=7620, FIRST=ORIGIN-19*43, END=10280, STEP=43;
+const mod=(value:number,size:number)=>((value%size)+size)%size;
 const COLORS=[0x536346,0x71835d,0x8f9a70,0xa59a6c].map(hex=>new Color(hex));
 
 /** Low, wind-bent marram on the inland dune; deterministic in absolute route metres. */
 export function coastalScrubGeometry(from:number,to:number) {
   const points:number[]=[], col:number[]=[], stations:number[]=[];
-  const first=Math.max(0,Math.ceil((from-FIRST)/STEP));
-  for(let cluster=first;FIRST+cluster*STEP<Math.min(END,to);cluster++) {
-    if(cluster%8===5)continue; // keep quiet patches and vary the silhouette along the ridge
-    const station=FIRST+cluster*STEP;
+  const first=Math.ceil((Math.max(from,FIRST)-ORIGIN)/STEP);
+  for(let cluster=first;ORIGIN+cluster*STEP<Math.min(END,to);cluster++) {
+    if(mod(cluster,8)===5)continue; // keep quiet patches and vary the silhouette along the ridge
+    const station=ORIGIN+cluster*STEP;
     stations.push(station);
     const f=trackFrame('coastal',station,true);
     for(let tuft=0;tuft<3;tuft++){
-      const seed=cluster*11+tuft*67;
-      const lateral=22+((cluster*13+tuft*7)%19), along=(tuft-1)*1.7;
+      const seed=mod(cluster*11+tuft*67,1001);
+      const lateral=22+mod(cluster*13+tuft*7,19), along=(tuft-1)*1.7;
       const ground=terrainHeight('coastal',station,-1,lateral);
       if(ground===undefined)continue;
       const rise=ground-.31;
@@ -37,7 +40,7 @@ export function coastalScrubGeometry(from:number,to:number) {
           const [x,y,z]=corners[i], {point,right,up,forward}=f;
           points.push(point.x+right[0]*x+up[0]*y+forward[0]*z,
             point.y+right[1]*x+up[1]*y+forward[1]*z,point.z+right[2]*x+up[2]*y+forward[2]*z);
-          const tint=COLORS[i===2?1+((tuft+blade+cluster)%3):0];
+          const tint=COLORS[i===2?1+mod(tuft+blade+cluster,3):0];
           col.push(tint.r,tint.g,tint.b);
         }
       }

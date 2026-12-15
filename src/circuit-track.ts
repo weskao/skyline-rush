@@ -17,15 +17,30 @@ export function physicalGap(trackId: string, from: number, to: number): number {
   const gap = to - from;
   return trackId === CIRCUIT_ID ? circuitDistance(gap + CIRCUIT_LENGTH / 2) - CIRCUIT_LENGTH / 2 : gap;
 }
+const pointX = (cos: number) => CIRCUIT_RADIUS * (1 - cos);
+const pointZ = (sin: number) => -CIRCUIT_RADIUS * sin;
+
 export function circuitFrame(distance: number) {
   const angle = circuitDistance(distance) / CIRCUIT_RADIUS;
   const sin = Math.sin(angle), cos = Math.cos(angle);
   return {
-    point: { x: CIRCUIT_RADIUS * (1 - cos), y: 0, z: -CIRCUIT_RADIUS * sin },
+    point: { x: pointX(cos), y: 0, z: pointZ(sin) },
     forward: [sin, 0, -cos] as Vec3,
     right: [cos, 0, sin] as Vec3,
     up: [0, 1, 0] as Vec3,
   };
+}
+
+/** Position-only path for render callers; reuse the destination without building two frames. */
+export function writeCircuitLocalPosition(distance: number, lateral: number, altitude: number, origin: number, out: Vec3): Vec3 {
+  const angle = circuitDistance(distance) / CIRCUIT_RADIUS;
+  const home = circuitDistance(origin) / CIRCUIT_RADIUS;
+  const sin = Math.sin(angle), cos = Math.cos(angle);
+  // Retain the frame projection's operation order and zero products (including signed zero and NaN).
+  out[0] = pointX(cos) - pointX(Math.cos(home)) + cos * lateral + 0 * altitude;
+  out[1] = 0 + 0 * lateral + 1 * altitude;
+  out[2] = pointZ(sin) - pointZ(Math.sin(home)) + sin * lateral + 0 * altitude;
+  return out;
 }
 
 export function circuitLaps(config: unknown): number | null {

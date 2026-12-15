@@ -66,8 +66,8 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-coastal/build-run
 
 ## Low dune scrub
 
-Coastal's native scrub archive contains all 54 wind-bent marram clusters
-that share the original inland bank draw in the game. The 23 editable
+Coastal's native scrub archive contains all 70 wind-bent marram clusters
+(6.846–10.200 km) that share the original inland bank draw in the game. The 29 editable
 sections preserve the original game coordinates and vertex colours.
 
 ```sh

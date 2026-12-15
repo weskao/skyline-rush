@@ -15,7 +15,7 @@ test('Aurora side avalanche gallery follows the grade without putting columns or
     assert.ok(gallery?.visible&&gallery.isMesh);
     assert.ok(!gallery.material.transparent && gallery.material.depthWrite);
     const g=gallery.geometry,m=gallery.material;
-    assert.ok(g.index.count<4500 && g.attributes.color.count>400);
+    assert.ok(g.drawRange.count<5250 && g.attributes.color.count>400);
     gallery.updateMatrixWorld(true);
     const origin=route.point(4200),base=route.elevation(4200);
     const ray=new Raycaster(new Vector3(),new Vector3(0,1,0),0,21);
@@ -30,6 +30,7 @@ test('Aurora side avalanche gallery follows the grade without putting columns or
     scenery.update(route,4240,'low');
     assert.equal(gallery.geometry,g);
     assert.equal(gallery.material,m);
+    assert.equal(g.drawRange.count,4476);
     assert.equal(g.attributes.position.version,version);
     scenery.update(route,6100,'medium');
     assert.equal(gallery.visible,false);

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { taipeiGateMortar } from './taipei-gate-mortar.ts';
 import { animateOfficeFlag, officeFlag } from './taipei-office-flag.ts';
+import { shadeTaipeiOfficeUpperBrick } from './taipei-office-upper-brick.ts';
 import { finishTaipeiTemple, taipeiTemplePaperUv, taipeiTempleRoofUv } from './taipei-temple-finish.ts';
 
 // Authored low-poly landmark silhouettes. Geometry is created only when a track
@@ -139,6 +140,7 @@ export function makeLandmark(kind, palette = {}) {
     add(officeFlag.sun,'trim',0,0,0).name='taipei-office-flag-sun';
     root.userData.officeFlagTime=animateOfficeFlag([mats.brick,mats.dark,mats.trim]);
     root.userData.officeArcadeStrength=shadeTaipeiOfficeArcade(mats.dark);
+    root.userData.officeBrickStrength=shadeTaipeiOfficeUpperBrick(mats.brick);
     // The central door sits behind carved voussoirs, deep porch walls and low stair treads.
     block(0,5,2.33,6.2,8.4,.52,'dark');
     add(officeArch,'trim',0,6.8,12.8,8.3,4.22,2.2);
@@ -372,12 +374,4 @@ export function makeLandmark(kind, palette = {}) {
   return root;
 }
 
-
-export function updateWorldTourHeroVisibility(officeAndLandmarks, distance, currentTime, holdMotion, detailedTokyo, referencePlanet) {
-  for(const hero of officeAndLandmarks.children){
-    const {kind,at}=hero.userData.entry;
-    hero.visible=!detailedTokyo&&!(referencePlanet&&kind==='planet')&&Math.abs(distance-at)<1900;
-    if(hero.visible&&kind==='office')hero.userData.officeFlagTime.value=holdMotion?0:currentTime;
-    if(hero.visible&&kind==='temple')hero.userData.templeLanternTime.value=holdMotion?0:currentTime;
-  }
-}
+export { updateWorldTourHeroVisibility } from './world-tour-hero-visibility.js';

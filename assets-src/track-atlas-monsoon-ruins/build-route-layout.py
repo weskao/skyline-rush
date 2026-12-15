@@ -38,5 +38,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("14 · Wet entrance leaf patches", "monsoon-runtime-entry-understory.blend"),
         ("15 · Guardian courtyard approach", "monsoon-runtime-courtyard-approach.blend"),
         ("16 · Broken entrance retaining courses", "monsoon-runtime-entry-retaining-wall.blend"),
+        ("17 · Folded leaf patches near finish", "monsoon-runtime-terminal-understory.blend"),
     ],
 })

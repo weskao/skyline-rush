@@ -2,6 +2,7 @@
 import json
 import sys
 from pathlib import Path
+from runpy import run_path
 from subprocess import run
 import bpy
 
@@ -14,7 +15,7 @@ import {appendAlpineDescentValley} from './src/alpine-descent-valley.ts';
 import {TERRAIN_VISTAS} from './src/world-tour-terrain-profile.js';
 import {ALPINE_SCREE_RANGE,appendAlpineChuteScree} from './src/alpine-chute-scree.ts';
 import {ALPINE_DESCENT_PARAPETS} from './src/alpine-descent-parapet.ts';
-import {ALPINE_RACK_FROM,ALPINE_RACK_TO} from './src/alpine-rack-bed.ts';
+import {ALPINE_RACK_FROM,ALPINE_RACK_TO,appendAlpineRackBed} from './src/alpine-rack-bed.ts';
 import {ALPINE_GALLERY,appendAlpineRackGallery} from './src/alpine-rack-gallery.ts';
 import {ALPINE_RACK_PORTALS,appendAlpineRackPortals} from './src/alpine-rack-portals.ts';
 import {ALPINE_CABLE_RANGES,appendAlpineRackCatenary} from './src/alpine-rack-catenary.ts';
@@ -27,7 +28,9 @@ const [first,last]=windows[mode];
 const from=Math.floor(first/step),to=Math.ceil(last/step);
 const names={valley:'Distant Alpine valley',scree:'Chute scree',catenary:'Alpine rack catenary',rack:'Rack rail bed',gallery:'Rack rail snow canopy',portals:'Rack rail portal',granite:'Granite retaining walls',descent:'Descent parapet'};
 for(let chunk=from;chunk<to;chunk++){
-  const root=kit.terrain('alpine',chunk,false,true);
+  // Granite toe pigment is finite-only; opt in only at the three affected archival chunks.
+  const frostToe=mode==='granite'&&chunk>=7&&chunk<=9;
+  const root=kit.terrain('alpine',chunk,false,true,null,false,frostToe);
   for(const [side,bank] of root.children.entries()){
     const g=bank.geometry, m=bank.material.color.toArray();
     if(mode==='valley'){
@@ -66,7 +69,19 @@ for(let chunk=from;chunk<to;chunk++){
         if(Math.min(...face)<cut||Math.max(...face)>=limit)throw Error('Runtime face crosses the scenery cut');
         triangles.push(...face.map(v=>v-cut));
       }
-      out.push({sector:names[mode],chunk,side,
+      const station=[];
+      if(mode==='rack'){
+        const v=[], fascia=[];
+        appendAlpineRackBed(v,[],[],chunk*step,(chunk+1)*step,side?1:-1,false,fascia);
+        for(const [first,a,b] of fascia)for(let j=0;j<4;j++){
+          const i=first+j;
+          for(let k=0;k<3;k++)
+            if(g.attributes.position.array[(cut+i)*3+k]!==Math.fround(v[i*3+k]))
+              throw Error('Rack fascia export no longer starts at canonical source cut');
+          station.push([i,(j%2?b:a)+2]);
+        }
+      }
+      out.push({sector:names[mode],chunk,side,station,
         positions:[...g.attributes.position.array.slice(cut*3,limit*3)],
         colors:[...g.attributes.color.array.slice(cut*3,limit*3)].map((component,i)=>component*m[i%3]),triangles});
     }
@@ -88,6 +103,9 @@ shader.inputs['Metallic'].default_value=.035
 palette=material.node_tree.nodes.new('ShaderNodeVertexColor')
 palette.layer_name='AtlasColor'
 material.node_tree.links.new(palette.outputs['Color'],shader.inputs['Base Color'])
+if mode=='rack':
+    preview=run_path(str(here / 'rack-fascia-preview.py'))
+    preview['install_preview'](material)
 collections={}
 vertices=triangles=0
 for bank in banks:

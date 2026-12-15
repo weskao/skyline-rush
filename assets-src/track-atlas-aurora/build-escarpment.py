@@ -6,12 +6,31 @@ import bpy
 
 here = Path(__file__).resolve().parent
 code = """
-import { createAuroraShelfGeometry } from './src/aurora-escarpment.ts';
+import { Matrix4, Scene } from 'three';
+import { classicRoadRoute } from './src/classic-road-routes.ts';
+import { createAuroraEscarpment, createAuroraShelfGeometry } from './src/aurora-escarpment.ts';
+const scene = new Scene(), route = classicRoadRoute('aurora');
+const cliff = createAuroraEscarpment(scene), matrix = new Matrix4();
+const sample = (station, quality, surface = quality) => {
+  cliff.update(route, station, quality, surface);
+  const batch = scene.getObjectByName('Aurora snow-layered escarpment');
+  batch.getMatrixAt(batch.count - 1, matrix);
+  return { count: batch.count, matrix: matrix.toArray() };
+};
+const shoulder = {
+  high: sample(3450, 'high'),
+  medium: sample(3450, 'medium'),
+  low: sample(3450, 'low'),
+  highLowSurface: sample(3450, 'high', 'low'),
+  controls: [sample(3060, 'high'), sample(3540, 'high')],
+};
+cliff.dispose();
 const g = createAuroraShelfGeometry();
 console.log(JSON.stringify({
   points: [...g.attributes.position.array],
   colors: [...g.attributes.color.array],
   triangles: [...g.index.array],
+  shoulder,
 }));
 g.dispose();
 """

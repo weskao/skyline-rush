@@ -1,8 +1,9 @@
 <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0}canvas{width:100vw;height:100vh;display:block}</style><canvas id="world" width="640" height="360"></canvas>
 <script type="module">
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3 } from 'three';
+import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3 } from 'three';
 import { measureAvatarCoverage, measureOpaqueAvatarCoverage, measurePresentedAvatarCoverage, withoutRaceTraffic } from './atlas-avatar-coverage.mjs';
 import { measureDirectOpaqueAvatarCoverage } from './atlas-depth-mask.mjs';
+import { atlasStationTrials } from './atlas-station-trials.mjs';
 import { atlasLandmarkInFrustum } from './atlas-landmark-frustum.mjs';
 import { atlasClassicSoloInput, atlasSoloCruiseSpeed } from './atlas-classic-solo.mjs';
 import { createAtlasGraphPilot } from './atlas-graph-solo.mjs';
@@ -259,7 +260,15 @@ window.atlasSweep=async(id, quality, altitude, spacing, maskCar, checkGround, la
   if(!checks.atlasFrames)checks.failures.push({s:first,reason:'no atlas landmark frames were rendered',warmup});
   return {...checks,seenStations:[...seenStations].sort()};
 };
-window.atlasRun=async (id,station,quality='medium',altitude=0,solo=false)=>{
+window.atlasRun=async (id,station,quality='medium',altitude=0,solo=false,diagnostics=false)=>{
+  const diary=atlasStationTrials(diagnostics);
+  const debugRenderer=()=>{
+    const gl=activeComposer?.renderer.getContext(), ext=gl?.getExtension('WEBGL_debug_renderer_info');
+    if(!gl)return undefined;
+    return {renderer:gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL??gl.RENDERER),
+      width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,dpr:window.devicePixelRatio,viewport:[innerWidth,innerHeight]};
+  };
+  const finish=result=>diary.finish(diagnostics?{...result,debugRenderer:debugRenderer()}:result);
   prepareRace(id,quality);
   if(solo){race.traffic.length=0;race.rivals.length=0;}
   await waitForAtlasFrame();
@@ -281,6 +290,13 @@ window.atlasRun=async (id,station,quality='medium',altitude=0,solo=false)=>{
         best={mounted:true,stage:node.name,target,sampleMetres:s,position:node.position.toArray(),
           projected:projected.toArray(), inFrustum:atlasLandmarkInFrustum(camera,node),
           player:actor.visible,playerScreenX:actor.x,playerScreenY:actor.y,...world.inspectRenderLoad()};
+        let trial;
+        if(diagnostics){
+          const box=new Box3().setFromObject(node);
+          trial={target,lead,frame,sampleMetres:s,position:best.position,stage:best.stage,projected:best.projected,
+            inFrustum:best.inFrustum,changedPixels:null,bounds:box.isEmpty()?null:[box.min.toArray(),box.max.toArray()],
+            camera:camera.matrixWorld.toArray(),projection:camera.projectionMatrix.toArray()};
+        }
         if(frame>5&&best.inFrustum){
           hideAtlas=true;
           try { world.render(race,1/60,2+frame/60,{throttle:true,steer:0}); }
@@ -289,15 +305,19 @@ window.atlasRun=async (id,station,quality='medium',altitude=0,solo=false)=>{
           world.render(race,1/60,2+frame/60,{throttle:true,steer:0});
           const stats=world.inspectRenderLoad();
           const checked={...best,...imageComparison(actor),drawDelta:stats.drawCalls-baseline.drawCalls,triangleDelta:stats.triangles-baseline.triangles};
-          if (checked.changedPixels>0) return checked;
+          if(trial)diary.record({...trial,changedPixels:checked.changedPixels,drawDelta:checked.drawDelta,playerCenterPixels:checked.playerCenterPixels});
+          if (checked.changedPixels>0) return finish(checked);
           best=checked;
           break;
         }
+        if(trial)diary.record(trial);
+      }else if(diagnostics){
+        diary.record({target,lead,frame,sampleMetres:s,stage:node?.name??null,inFrustum:null,changedPixels:null});
       }
       await new Promise(r=>setTimeout(r,10));
     }
   }
-  return best??{mounted:false,player:world.inspectShowcase()[0].visible};
+  return finish(best??{mounted:false,player:world.inspectShowcase()[0].visible});
 };
 // Drive-free camera comparisons. Physics acceptance still uses the replay.
 window.atlasFixedPose=async(id,metres,quality,lane,altitude,view='chase',timeOffset=0,orbitDegrees=0,runout=false,absoluteTime=null,depthMethod='color')=>{

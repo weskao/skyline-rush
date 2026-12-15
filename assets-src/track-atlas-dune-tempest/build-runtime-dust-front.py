@@ -17,6 +17,8 @@ script = """
 import { createDuneTerrain } from './src/courses/dune-tempest-terrain.ts';
 const terrain=createDuneTerrain();
 const mode=__SCOPE__;
+// Keep other scopes at stock; only the archived basin needs the finite High crown.
+if(mode==='basinOutcrop')terrain.update(100,-5734,'high',{edgeId:'stone-ring-outlet',localS:521.383088});
 const tiles=terrain.group.children.filter(m=>{
  const {dustFrontCut,basinOutcrop,descentScour}=m.userData;
  if(mode===null)return !dustFrontCut&&!basinOutcrop&&!descentScour;

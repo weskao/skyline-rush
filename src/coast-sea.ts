@@ -64,7 +64,7 @@ const FRAGMENT = `varying vec3 p; varying vec3 ambient;
     vec3 c=texture2D(waves,uv*.0041-time*vec2(.002,.003)).xyz; // 240 m swell, hides the tiling
     vec2 tilt=((a.xy-.5)*1.6+(b.yx-.5)+(c.xy-.5)*1.2)*(1.-.6*far);
     vec3 n=normalize(vec3(tilt.x,1.,tilt.y));
-    float fresnel=(.02+.98*pow(max(0.,1.-dot(n,v)),5.))*(1.-.4*smoothstep(80.,900.,dist)); // far waves face the eye more than a flat plane does
+    float fresnel=(.02+.98*pow(max(0.,1.-clamp(dot(n,v),0.,1.)),5.))*(1.-.4*smoothstep(80.,900.,dist)); // far waves face the eye more than a flat plane does
     vec3 r=reflect(-v,n);r.y=abs(r.y);
     vec3 light=ambient+sunColor*max(0.,dot(n,sunDirection))*.3;
     vec3 col=mix(mix(vec3(.02,.46,.42),vec3(.005,.05,.16),smoothstep(15.,300.,dist))*light,skyAt(r,mirrorLod.x+mirrorLod.y*far),fresnel);

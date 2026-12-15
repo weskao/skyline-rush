@@ -6,7 +6,7 @@ export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMo
   const active = { value: 0 };
   const original = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
-  material.customProgramCacheKey = () => key + '|monsoon-ground-v1' + (ridgeMortar ? '|ridge-mortar-verge' : '') + (courtyard ? '|courtyard-weathering' : '');
+  material.customProgramCacheKey = () => key + '|monsoon-ground-v1' + (ridgeMortar ? '|ridge-mortar-verge' : '') + (courtyard ? '|courtyard-weathering-v2' : '');
   material.onBeforeCompile = function (shader, renderer) {
     original.call(this, shader, renderer);
     shader.uniforms.monsoonGroundMix = active;
@@ -40,7 +40,25 @@ export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMo
               float courtyardMoss=smoothstep(-.34,.71,.64*monsoonPatch+.40*runnels+.23*vMonsoonGroundUp);
               vec3 washed=diffuseColor.rgb*mix(vec3(.57,.66,.58),vec3(.98,1.04,.91),wet);
               vec3 moss=vec3(.071,.133,.052)*(.65+.26*wet+.12*fine);
-              diffuseColor.rgb=mix(washed,moss,courtyardMoss*.80);
+              // 148→224 grades up the road-facing sides of the step blocks; 224 and 255 get no contact darkening.
+              float stairContact=smoothstep(.588,.683,vMonsoonCourtyardWeathering)
+                *(1.-smoothstep(.735,.828,vMonsoonCourtyardWeathering));
+              diffuseColor.rgb=mix(washed,moss,courtyardMoss*.80)*(1.-.28*stairContact);
+              if (abs(vMonsoonCourtyardWeathering-250./255.) < .005) {
+                // Damped recessed courses on the ruined doorway alone. The
+                // irregular stagger avoids a uniform stripe across the jambs.
+                float across=(q.x+.31*q.y)/1.92;
+                float course=vMonsoonGround.y/1.19+.046*sin(across*5.4);
+                vec2 unit=vec2(across+.5*mod(floor(course),2.),course);
+                vec2 aa=fwidth(unit);
+                vec2 edge=abs(fract(unit+.5)-.5);
+                vec2 seams=1.-smoothstep(vec2(.022,.045),vec2(.061,.094)+aa,edge);
+                float relief=max(seams.x*.68,seams.y)
+                  *(1.-smoothstep(.27,.72,max(aa.x,aa.y)))
+                  *(1.-smoothstep(.28,.67,vMonsoonGroundUp));
+                float dampCourse=.88+.21*wet+.07*sin(floor(course)*2.19+floor(unit.x)*.77);
+                diffuseColor.rgb*=1.-.52*dampCourse*relief;
+              }
             }
           ` : ''}
 

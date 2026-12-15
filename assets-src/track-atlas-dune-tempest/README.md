@@ -83,7 +83,11 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/verify-graph-layout.py -- dun
 ### Sheltered basin outcrops
 
 `dune-tempest-runtime-basin-outcrops.blend` contains 45 affected game tiles
-with exact height, topology and vertex colors. No additional runtime mesh or
+with exact height, topology and vertex colors. The right mesa tile (288, -5856)
+stores the finite High/Medium crown: 19 existing interior Y values form the
+sheltered basin's shallow stepped silhouette seen from 12.425–12.485 km. Its
+other vertices, color layer and topology match the original tile, and the
+game retains the exact original Low geometry. No additional runtime mesh or
 asset download is needed. Rebuild with:
 
 ```sh

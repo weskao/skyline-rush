@@ -15,7 +15,7 @@ import { createMiniBoostStreaks } from './mini-boost-streaks.js';
 import { LIFT_PORTS, liftPort } from './lift-ports.js';
 import { createNitroSparks } from './nitro-sparks.ts';
 import { createParticlePool } from './effects-particle-pool.js';
-import { CHASE_CLEAR_PICKUPS, chasePickupTier, closePickupScale, pickupHasGroundContact } from './pickup-chase-visibility.ts';
+import { CHASE_CLEAR_PICKUPS, chasePickupTier, closePickupScale, pickupHasGroundContact, useFlightTankPickupCap } from './pickup-chase-visibility.ts';
 import { createGateFacing } from './ring-gate-facing.ts';
 import { blue, bonusStyles, driftMistLook, gas, gold, mist, orange, pickupColors, purple, ringColors } from './effects-palette.ts';
 
@@ -146,7 +146,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
       const filmFx = cinematicRoad && enabled && !options.comfortable, filmBeat = filmFx && dt > 0;
       const lowQuality = options.quality === 'low';
       const closeTier = chasePickupTier(race.trackId,Boolean(race.endless),Boolean(car.inShortcut));
-      const pickupFrame = { distance, center, trackId:race.trackId, endless:!!race.endless, roadCenter, worldPoint: options.worldPoint, worldFrame: options.worldFrame, enabled, reducedMotion, clearChaseView: !race.endless && CHASE_CLEAR_PICKUPS.has(race.trackId), clearCloseTank:closeTier==='tank', clearFlightTank:!race.endless&&(race.trackId==='coastal'||race.trackId==='volcanic-crown')&&!!car.inShortcut, clearCosmicAbsorb:!race.endless && race.trackId==='cosmic', car, pose: vehicles?.[0], roadNormal: roadNormal.set(0, 0, 1).applyQuaternion(roadShadow?.quaternion ?? flatShadow) };
+      const pickupFrame = { distance, center, trackId:race.trackId, endless:!!race.endless, roadCenter, worldPoint: options.worldPoint, worldFrame: options.worldFrame, enabled, reducedMotion, quality: options.quality, clearChaseView: !race.endless && CHASE_CLEAR_PICKUPS.has(race.trackId), clearCloseTank:closeTier==='tank', clearFlightTank:useFlightTankPickupCap(race.trackId,!!race.endless,!!car.inShortcut,options.quality), clearCosmicAbsorb:!race.endless && race.trackId==='cosmic', car, pose: vehicles?.[0], roadNormal: roadNormal.set(0, 0, 1).applyQuaternion(roadShadow?.quaternion ?? flatShadow) };
       points.visible = enabled;
       if (skids) skids.mesh.visible = enabled;
       let beam = 0;

@@ -5,6 +5,7 @@ import { putInstance } from './geometry.ts';
 import { CANYON_GAP } from './track-profile-road.ts';
 import { canyonFinishCliffSeatDelta } from './canyon-finish-shelf.ts';
 import { canyonHairpinInnerWall } from './canyon-hairpin-rock-cut.ts';
+import { CANYON_TERRACE_FIRST, CANYON_TERRACE_LAST, canyonLaunchTerrace } from './canyon-launch-terraces.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
 const BAY = 75, CAPACITY = 40;
@@ -67,7 +68,7 @@ export function canyonCliffAt(bay: number, side: -1 | 1, refine = true) {
 export function createCanyonEscarpment(scene: THREE.Scene) {
   let mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
   const sandstone = { value: 0 };
-  let previousHairpin = false;
+  let previousHairpin = false, previousTerrace = false;
   let previous: ClassicRoad | undefined, previousBay = -1, previousCount = -1, previousRefine = false, previousFinishCliff = false;
   return {
     update(route: ClassicRoad, distance: number, quality: VfxQuality, surfaceQuality = quality, finishCliff = false): void {
@@ -92,14 +93,16 @@ export function createCanyonEscarpment(scene: THREE.Scene) {
       const lastBay = bay + count/2 - 1;
       const refine = surfaceQuality !== 'low' && bay*BAY<BEND_END && lastBay*BAY>BEND_START;
       const hairpin = surfaceQuality !== 'low' && bay*BAY<6525 && lastBay*BAY>5025;
-      if (route === previous && previousHairpin===hairpin && bay === previousBay && count === previousCount && refine === previousRefine && finishCliff===previousFinishCliff) return;
-      previousHairpin = hairpin;
+      const terrace = surfaceQuality !== 'low' && bay * BAY <= CANYON_TERRACE_LAST
+        && lastBay * BAY >= CANYON_TERRACE_FIRST;
+      if (route === previous && previousTerrace === terrace && previousHairpin===hairpin && bay === previousBay && count === previousCount && refine === previousRefine && finishCliff===previousFinishCliff) return;
+      previousHairpin = hairpin; previousTerrace = terrace;
       previous = route; previousBay = bay; previousCount = count; previousRefine = refine; previousFinishCliff=finishCliff;
       mesh.count = count;
       for (let i=0;i<count;i++) {
         const side = i%2 ? 1 : -1, section = bay+Math.floor(i/2);
         const stock = canyonCliffAt(section, side, refine);
-        const rock = canyonHairpinInnerWall(stock.metres,side,hairpin,stock);
+        const rock = canyonLaunchTerrace(canyonHairpinInnerWall(stock.metres,side,hairpin,stock),terrace);
         const [wx,wz] = route.point(rock.metres,rock.lane);
         const seat=finishCliff&&rock.lane>0 ? canyonFinishCliffSeatDelta(rock.metres,rock.lane,rock.base-.174*rock.height) : 0;
         putInstance(mesh,i,wx,elevation(rock.metres)+rock.base+seat,wz,rock.width,rock.height,rock.length,

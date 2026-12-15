@@ -45,12 +45,34 @@ for i,vertex in enumerate(shell_mesh.vertices):
 assert all(tuple(face.vertices)==tuple(shell_faces[3*j:3*j+3]) for j,face in enumerate(shell_mesh.polygons))
 hyperdrive = [obj for obj in parts if obj.get("source_file") == "cosmic-runtime-hyperdrive.blend"]
 assert len(hyperdrive) == 4
+rows = run_path(str(here / "build-runtime-hyperdrive.py"))["extract"]()
+expected = {f'Hyperdrive · {row["from"]}–{row["to"]} m': row for row in rows}
+marked = 0
 for obj in hyperdrive:
-    uv = obj.data.uv_layers["AtlasPanelUV"]
+    row = expected[obj.name]
+    mesh = obj.data
+    uv = mesh.uv_layers["AtlasPanelUV"]
     assert any(loop.uv.x > 1 for loop in uv.data)
     assert any(loop.uv.x == 0 and loop.uv.y == 0 for loop in uv.data)
-    assert any(node.type == "UVMAP" and node.uv_map == "AtlasPanelUV"
-               for node in obj.data.materials[0].node_tree.nodes)
+    nodes = mesh.materials[0].node_tree.nodes
+    assert any(node.type == "UVMAP" and node.uv_map == "AtlasPanelUV" for node in nodes)
+    assert any(node.label == "Hyperdrive lower bay · static joints" for node in nodes)
+    for loop in mesh.loops:
+        index = loop.vertex_index * 2
+        want = row["panelUv"][index:index+2]
+        assert max(abs(a-b) for a,b in zip(uv.data[loop.index].uv, want)) < .000001
+        marked += want[0] < -.5
+    assert len(mesh.vertices) == len(row["positions"]) // 3
+    assert len(mesh.polygons) == len(row["indices"]) // 3
+    origin = Vector((row["positions"][0], -row["positions"][2], row["positions"][1]))
+    for i, vertex in enumerate(mesh.vertices):
+        x,y,z = row["positions"][3*i:3*i+3]
+        assert (vertex.co - (Vector((x,-z,y))-origin)).length < .0006
+        c = mesh.color_attributes["AtlasColor"].data[i].color
+        assert max(abs(a-b) for a,b in zip(c[:3], row["colors"][3*i:3*i+3])) < .000001
+    for i, face in enumerate(mesh.polygons):
+        assert tuple(face.vertices) == tuple(row["indices"][3*i:3*i+3])
+assert marked == 696
 runs = sorted(obj.name.split(" · ")[1] for obj in parts if obj.name.startswith("Hyperdrive · "))
 assert runs == ["5060–5160 m", "5160–5280 m", "5280–5400 m", "5400–5500 m"]
 supports = [obj for obj in parts if obj.get("source_file") == "cosmic-runtime-open-deck.blend"]

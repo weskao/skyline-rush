@@ -84,7 +84,7 @@ export type NeonPiece = keyof typeof NEON_PIECES;
 /** `offset` is lateral metres from the centre line, positive on the driver's right. `yaw` is relative to the road
  *  heading: 0 puts the model's -Z along the driving direction. A tile (`span` metres of road) is stretched along its
  *  NEON_TILE axis to reach the next one, so a row has no gap on the outside of a corner. */
-export interface NeonPlacement { piece: NeonPiece; along: number; offset: number; y: number; yaw: number; span?: number; /** Uniform; 1 when absent. */ scale?: number }
+export interface NeonPlacement { piece: NeonPiece; along: number; offset: number; y: number; yaw: number; span?: number; /** Uniform; 1 when absent. */ scale?: number; /** Horizontal only; 1 when absent. */ footprintScale?: number }
 /** Modelled length of the tiling pieces and the local axis it lies on. */
 export const NEON_TILE: Partial<Record<NeonPiece, { length: number; axis: 'x' | 'z' }>> = {
   railing: { length: 10, axis: 'x' }, kerb_redwhite: { length: 4, axis: 'x' },
@@ -139,7 +139,7 @@ const OLD_SHOPS: readonly (readonly [number, number])[] = [-1, 1].flatMap(side =
 /** The blocks of the straight after the rail tunnel, in plot order; the right side starts one on. */
 const STRAIGHT = ['block_office_b', 'block_retail_a', 'tower_glass_b'] as const, PLOT = NEON_CHUNK_METRES / 4;
 
-type Put = (piece: NeonPiece, lap: number, offset: number, yaw: number, y?: number, scale?: number) => void;
+type Put = (piece: NeonPiece, lap: number, offset: number, yaw: number, y?: number, scale?: number, footprintScale?: number) => void;
 interface Chunk { r: () => number; put: Put; tile: (piece: NeonPiece, lap: number, offset: number, yaw: number, span: number, y?: number) => void;
   /** `count` evenly spaced lap positions in this chunk, with the sector each one is in. */
   row: (count: number, place: (lap: number, sector: NeonSector, index: number) => void) => void;
@@ -182,7 +182,9 @@ function streetFront(put: Put, piece: keyof typeof FRONT, lap: number, side: num
   else put('billboard_a', lap + 2, side * 19, -side * (HALF_PI - .35));
 }
 
-function furniture({ r, put, tile, row }: Chunk, side: number, facing: number): void {
+// Quarter-chunk positions of the four existing finite expressway backdrop towers.
+const EXPRESSWAY_BACKDROP = new Set([120, 121, 125, 126]);
+function furniture({ r, put, tile, row }: Chunk, side: number, facing: number, finite: boolean): void {
   row(3, (lap, sector) => { // lamps: on the pavement, or on the bridges' parapet wall
     const wall = sector === 'harbour' ? (lap >= QUAY[1] ? PARAPET_TOP.expressway : null) : PARAPET_TOP[sector];
     if (wall !== null && !within(lap, UNDERPASS) && !within(lap, LANTERNS)) put('street_lamp', lap, side * (wall === undefined ? 15.2 : PARAPET), facing, wall ?? 0);
@@ -210,7 +212,12 @@ function furniture({ r, put, tile, row }: Chunk, side: number, facing: number): 
   row(30, (lap, sector) => { if (sector === 'market') tile('kerb_redwhite', lap, side * KERB, facing, NEON_CHUNK_METRES / 30, KERB_Y); });
   // Across the water a second rank between those, and every tower sunk to its own height and turned a quarter at a
   // time, so the far shore is not one row of equal boxes squared to the road. Drawn only there: land keeps its rolls.
-  const across = (piece: NeonPiece, pick: number, lap: number, offset: number): void => put(piece, lap, side * offset, facing + Math.floor(pick * 16 % 4) * HALF_PI, -6 - (pick * 64 % 1) * 60);
+  const across = (piece: NeonPiece, pick: number, lap: number, offset: number): void => {
+    const quarter = Math.round(lap / NEON_CHUNK_METRES * 4);
+    const wider = finite && side < 0 && EXPRESSWAY_BACKDROP.has(quarter);
+    put(piece, lap, side * offset, facing + Math.floor(pick * 16 % 4) * HALF_PI,
+      -6 - (pick * 64 % 1) * 60, undefined, wider ? 1.2 : undefined);
+  };
   row(2, (lap, sector) => { // far skyline: behind the blocks on land, across the water elsewhere; sunk so it meets either
     const pick = r(), piece = (sector === 'canal' ? CANAL_SKYLINE : SKYLINE)[Math.floor(pick * SKYLINE.length)]!, out = r(), yard = side > 0 && within(lap, NEON_YARD);
     if (sector === 'harbour' && !yard) return; // open sea left of the straight and round the corner: no tower in the water
@@ -292,7 +299,9 @@ export function neonChunkPlan(chunk: number, seed?: number): NeonPlacement[] {
   const out: NeonPlacement[] = [];
   const tools: Chunk = {
     r: seededRng(seed ?? 0, 'neon-kit-v1:' + (seed === undefined ? lapChunk : chunk)),
-    put: (piece, lap, offset, yaw, y = 0, scale) => { out.push({ piece, along: lap - base, offset, y, yaw, ...(scale ? { scale } : {}) }); },
+    put: (piece, lap, offset, yaw, y = 0, scale, footprintScale) => {
+      out.push({ piece, along: lap - base, offset, y, yaw, ...(scale ? { scale } : {}), ...(footprintScale ? { footprintScale } : {}) });
+    },
     tile: (piece, lap, offset, yaw, span, y = 0) => { out.push({ piece, along: lap - base, offset, y, yaw, span }); },
     row: (count, place) => { for (let i = 0; i < count; i++) { const lap = base + (i + .5) * NEON_CHUNK_METRES / count; place(lap, neonSector(lap), i); } },
     every: (from, to, pitch, place) => { for (let lap = from + Math.max(0, Math.ceil((base - from) / pitch)) * pitch; lap < Math.min(to, end); lap += pitch) place(lap); },
@@ -300,7 +309,7 @@ export function neonChunkPlan(chunk: number, seed?: number): NeonPlacement[] {
   };
   for (const side of [-1, 1]) {
     const facing = -side * HALF_PI;
-    buildings(tools, side, facing); furniture(tools, side, facing); waterside(tools, side);
+    buildings(tools, side, facing); furniture(tools, side, facing, seed === undefined && chunk === lapChunk); waterside(tools, side);
   }
   landmarks(tools);
   oldtown(tools);

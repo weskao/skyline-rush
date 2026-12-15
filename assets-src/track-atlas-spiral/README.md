@@ -32,3 +32,60 @@ blender -b -t 1 --factory-startup --python-exit-code 71 \
 - 原生地標庫 SHA-256：`2913e7a5e7e1b31a01f2f16afb66305ea655df960431fe883ca1d02dc0149ef5`
 - 遊戲地標 GLB SHA-256：`2488ff2b84a22d8cb75b6a99a69240f5d8bb0aaa848f6df441c49fff02bd919d`
 - 可重建的座標 JSON SHA-256：`d148681f930d3f382d990ed75ab13ae01e910ebaa346e7ea25250ca9327ed574`
+
+## 第一跳接橋下緣（獨立可編輯場景）
+
+[sky-spiral-first-landing-fascia.blend](sky-spiral-first-landing-fascia.blend) 只包含 4.880 km 接橋下方的裝飾橋緣，座標直接從遊戲同一個護欄實例讀取。物件上緣在原路面以下，接橋仍保留完全相同的缺口與碰撞。這份檔可以附加到原生路線檔，既有路線與地標庫未覆寫；遊戲中仍由 Three.js 共用原護欄批次及材質，不載入這份 `.blend`。
+
+```sh
+d=assets-src/track-atlas-spiral
+json=/tmp/sky-spiral-first-landing-fascia.json
+node --experimental-strip-types "$d/tools/export-first-landing-fascia.mjs" "$json"
+blender -b -t 1 --factory-startup --python-exit-code 71 \
+  -P "$d/tools/build-first-landing-fascia.py" -- \
+  "$json" /tmp/sky-spiral-first-landing-fascia.blend
+```
+
+目標網格開啟時驗證 8 頂點、6 四邊面及無碰撞標記。相同指令指定已建好的檔案並加 `--verify-only` 可重驗，不覆寫。
+
+
+
+## 第二跳接橋下緣（獨立可編輯場景）
+
+[sky-spiral-second-landing-fascia.blend](sky-spiral-second-landing-fascia.blend) 只包含 5.790 km 接橋下方的一段裝飾橋緣，與第一跳補件分開。源自中、高畫質的既有護欄實例矩陣，未改原道路、缺口、碰撞、主布局或地標 GLB。此檔可附加到原生路線檔；遊戲不會載入此 Blender 補件。
+
+與上方共用同一組匯出與驗證工具；匯出時加上 `--second`，其餘命令不用更換：
+ 
+```sh
+d=assets-src/track-atlas-spiral
+json=/tmp/sky-spiral-second-landing-fascia.json
+node --experimental-strip-types "$d/tools/export-first-landing-fascia.mjs" "$json" --second
+blender -b -t 1 --factory-startup --python-exit-code 71 \
+  -P "$d/tools/build-first-landing-fascia.py" -- \
+  "$json" /tmp/sky-spiral-second-landing-fascia.blend
+```
+
+省略 `--second` 仍會匯出第一跳。驗證既有檔案時，將最後路徑換成對應的 Blender 檔並加上 `--verify-only`，不會覆寫檔案。
+
+## 第三跳內縮接橋梁（獨立可編輯場景）
+
+[sky-spiral-third-landing-fascia.blend](sky-spiral-third-landing-fascia.blend) 只包含 6.600 km 接橋的內縮短梁。它以既有護欄批次中最後缺口一列的另一側停放實例定位；兩側橋肩保留原本外伸，碰撞、主布局和遊戲 GLB 不變。使用第一跳的同一組工具，匯出時加上 `--third`；已有的第一、第二跳用法不變。Blender 此檔獨立存檔及重開後都核對 8 頂點、6 四邊面及原執行時矩陣。
+
+傾斜螺旋橋的白天分段藍燈是遊戲串流效果，由 `src/spiral-edge-modules.ts` 調整既有發光實例，無新模型或貼圖；不是上述 Blender 靜態補件的一部分。
+
+## 白天塔前引道：兩個替代站體
+
+在原道路布局附加 [sky-spiral-day-approach-stations.blend](sky-spiral-day-approach-stations.blend) 中的 `Sky Spiral | daylight approach replacement stations` 收藏集，並隱藏原布局的 `Outlet 028 | station`、`Outlet 029 | station`，即可檢視有限賽事中高畫質的白天版本；不要把兩組站體疊放。可分別編輯兩個擺位，兩者共用原始地標庫的 `station` 網格。原布局、地標庫、遊戲 GLB、夜景、低畫質與無盡模式均未改。
+
+從包含這次變更的儲存庫根目錄重建；Blender 已在全新程序重新開啟，確認兩個座標與角度、同一個相對連結及共用網格：
+
+```sh
+d=assets-src/track-atlas-spiral
+json=/tmp/sky-spiral-day-approach.json
+node "$d/tools/export-day-approach.mjs" "$json"
+blender -b -t 1 --factory-startup --python-exit-code 71 \
+  -P "$d/tools/build-day-approach.py" -- \
+  "$json" "$d/sky-spiral-day-approach-stations.generated.blend"
+```
+
+在現有站體覆蓋檔執行相同指令並於最後加上 `--verify-only`，只重開驗證，不覆寫。

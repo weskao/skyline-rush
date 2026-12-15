@@ -109,6 +109,19 @@ interface Part { mesh: THREE.InstancedMesh; locals: THREE.Matrix4[]; used: numbe
  *  (the water's shore foam, coast-sea.ts): centre, half extents along the piece's own x and z, and its yaw. */
 export interface ShoreSink { begin(x: number, z: number): void; stamp(x: number, z: number, halfX: number, halfZ: number, yaw: number): void; end(): void }
 
+// Plans depend only on the absolute chunk/slot and seed, not on the route or
+// floating origin. Keep only the active window so Endless stays bounded.
+function trimCoastPlans(plans: Map<number, Placement[]>, window?: ChunkWindow | null): void {
+  if (!window) { plans.clear(); return; }
+  for (const index of plans.keys()) if (index < window.first || index >= window.first + window.count) plans.delete(index);
+}
+
+function plannedCoastSlot(plans: Map<number, Placement[]>, plan: (index: number, seed?: number) => Placement[], index: number, seed?: number): Placement[] {
+  let placements = plans.get(index);
+  if (!placements) { placements = plan(index, seed); plans.set(index, placements); }
+  return placements;
+}
+
 /** Pools sized for the largest window; spare instances are parked far below the scene (never zero scale). */
 export function createCoastModelLayer(source: THREE.Object3D, shore?: ShoreSink) {
   source.updateMatrixWorld(true);
@@ -164,6 +177,8 @@ export function createCoastModelLayer(source: THREE.Object3D, shore?: ShoreSink)
   const transform = new THREE.Matrix4(), part = new THREE.Matrix4();
   const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), up = THREE.Object3D.DEFAULT_UP;
   let key = '', previousRoute: ClassicRoad | undefined;
+  const nearPlans = new Map<number, Placement[]>(), farPlans = new Map<number, Placement[]>();
+  let planSeed: number | undefined;
   return {
     meshes,
     /** Rewrites every instance for the chunk and far windows; a no-op unless a window, the origin or the seed changed. */
@@ -171,6 +186,9 @@ export function createCoastModelLayer(source: THREE.Object3D, shore?: ShoreSink)
       const next = `${window.first}|${window.count}|${origin}|${seed}|${far?.first}|${far?.count}`;
       if (next === key && route === previousRoute) return;
       key = next; previousRoute = route;
+      if (seed !== planSeed) { nearPlans.clear(); farPlans.clear(); planSeed = seed; }
+      trimCoastPlans(nearPlans, window);
+      trimCoastPlans(farPlans, far);
       for (const list of parts.values()) for (const entry of list) entry.used = 0;
       const [midX, midZ] = route.point((window.first + window.count / 2) * COAST_CHUNK_METRES);
       shore?.begin(midX, midZ + origin);
@@ -190,7 +208,7 @@ export function createCoastModelLayer(source: THREE.Object3D, shore?: ShoreSink)
         write(node);
       };
       for (let chunk = window.first; chunk < window.first + window.count; chunk++) {
-        for (const placement of coastChunkPlan(chunk, seed)) {
+        for (const placement of plannedCoastSlot(nearPlans, coastChunkPlan, chunk, seed)) {
           if (placement.piece === 'guard_rail' && chunk >= window.first + RAIL_CHUNKS) continue;
           const distance = chunk * COAST_CHUNK_METRES + placement.along;
           if (placement.piece === 'guard_rail') {
@@ -208,7 +226,7 @@ export function createCoastModelLayer(source: THREE.Object3D, shore?: ShoreSink)
       // pixel tall, and their bounding ellipse is far wider than the rock; give them a footprint mesh if the
       // concept-board parity review flags a hard waterline.
       if (far) for (let slot = far.first; slot < far.first + far.count; slot++) {
-        for (const placement of coastFarPlan(slot, seed)) stand(placement, slot * COAST_FAR_SLOT_METRES + placement.along, false, COAST_FAR_LOD[placement.piece]);
+        for (const placement of plannedCoastSlot(farPlans, coastFarPlan, slot, seed)) stand(placement, slot * COAST_FAR_SLOT_METRES + placement.along, false, COAST_FAR_LOD[placement.piece]);
       }
       for (const list of parts.values()) for (const { mesh, used } of list) {
         for (let i = used; i < mesh.count; i++) mesh.setMatrixAt(i, parked);

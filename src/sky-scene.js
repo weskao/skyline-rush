@@ -29,6 +29,19 @@ const arrowYaw=Math.atan2(arrowHalfWidth,arrowHalfRun), arrowDepth=2*Math.hypot(
 const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
 /** Shared by the procedural and detailed scenery. */
 export const SPIRAL_TRIM = Object.freeze({ rails: '#b4bcc6', lanes: '#ffffff' });
+// Decorative only: keep the upper face and both ends behind the driveable boundary.
+export const SPIRAL_FIRST_LANDING_FASCIA = Object.freeze({
+  at: SKY_JUMPS[0].gapTo, inset: .42, rise: -1, width: 23.5, height: 1.55, depth: .7,
+});
+// Lower fascia on the second span; keep its existing edge posts independent.
+export const SPIRAL_SECOND_LANDING_FASCIA = Object.freeze({
+  at: SKY_JUMPS[1].gapTo, inset: .39, rise: -.86, width: 23.15, height: 1.18, depth: .56,
+});
+// Inset crossmember on the last span: leave the two shoulders as overhangs.
+export const SPIRAL_THIRD_LANDING_FASCIA = Object.freeze({
+  at: SKY_JUMPS[2].gapTo, inset: .84, rise: -.94, width: 17.4, height: .96, depth: 1.36, slotSide: 1,
+});
+const LANDING_FASCIAS = [SPIRAL_FIRST_LANDING_FASCIA, SPIRAL_SECOND_LANDING_FASCIA, SPIRAL_THIRD_LANDING_FASCIA];
 
 export function createSkyScene(scene) {
   const group = new THREE.Group();
@@ -47,7 +60,10 @@ export function createSkyScene(scene) {
   const magenta = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.16, 1.25) });
   const stripes = new THREE.MeshBasicMaterial({ color: '#9ac4dc' });
   const concrete = new THREE.MeshStandardMaterial({ color: '#394363', metalness: 0.5, roughness: 0.55 });
-  const updateGapRailPaint = installSkyGapRailPaint(concrete, gapRailRows);
+  const updateGapRailPaint = installSkyGapRailPaint(concrete, gapRailRows, [
+    [Math.round(SPIRAL_SECOND_LANDING_FASCIA.at/STEP)-1, 0],
+    [Math.round(SPIRAL_THIRD_LANDING_FASCIA.at/STEP)-1, 1],
+  ]);
   const borders = new THREE.InstancedMesh(boxGeometry, cyan, ROWS * 2);
   const laneLines = new THREE.InstancedMesh(boxGeometry, stripes, ROWS * 3);
   const rails = new THREE.InstancedMesh(boxGeometry, concrete, ROWS * 2);
@@ -273,6 +289,17 @@ export function createSkyScene(scene) {
             pose(laneLines, i*3+2, mid, 0, -1000, .14, .03, 4);
           } else for (let lane = 0; lane < 3; lane++) {
             pose(laneLines, i * 3 + lane, mid, (lane - 1) * 5, 0.025 + hide, 0.14, 0.03, 4.0);
+          }
+        }
+        // Reuse a parked rail slot in the final cell of the gap.
+        // The fascia is below/behind the deck edge: no new geometry, draw or collision.
+        if(gapPaint)for(const fascia of LANDING_FASCIAS){
+          const lastGapBase = Math.round(fascia.at / STEP) * STEP - STEP;
+          const fasciaSlot = 2 * (lastGapBase - start) / STEP;
+          if (Number.isInteger(fasciaSlot) && fasciaSlot >= 0 && fasciaSlot + 1 < rails.count
+            && skyGapAt((lastGapBase + fascia.at) / 2, false)) {
+            pose(rails, fasciaSlot + (fascia.slotSide ?? 0), rowFrame(fascia.at + fascia.inset, false), 0,
+              fascia.rise, fascia.width, fascia.height, fascia.depth);
           }
         }
         for (const attribute of [geometry.attributes.position, geometry.attributes.normal, geometry.attributes.uv, geometry.index]) attribute.needsUpdate = true;

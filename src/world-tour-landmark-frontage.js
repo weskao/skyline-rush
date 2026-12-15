@@ -2,7 +2,8 @@ import { useTaipeiHeritageArcades } from './taipei-heritage-arcade.ts';
 import { useTaipeiMarketApproach, useTaipeiTempleLowFrontages } from './taipei-market-stall.ts';
 import { Box3 } from 'three';
 import { trackFrame, trackPoint } from './track-paths.ts';
-import { createSceneryKit, isSolidProp } from './world-tour-scenery.js';
+import { createSceneryKit, clearOfRoad, isSolidProp, sceneryPlan, tokyoPropsApart } from './world-tour-scenery.js';
+import { WORLD_THEMES } from './world-tour-themes.js';
 
 // An authored plaza keeps the approach sightline to a hero landmark open: a
 // roadside item drops out only if, seen from some road point of the approach,
@@ -43,6 +44,34 @@ export function relocateTaipeiShelter(item, placed, blocks) {
   } finally { kit.dispose(); }
 }
 
+// Props that would block a landmark move instead of vanishing, so the approach
+// keeps its original density: one plot farther out, the other kerb, or further
+// out still. Only a prop with no clear slot stays put, shrunk to street scale.
+// shortcut: clear slots are checked against unblocked neighbours and this
+// chunk's moved props, not props moved in adjacent chunks.
+// Only full-size shelters interrupt these Taipei approaches; the surrounding
+// stalls and street furniture belong in the foreground.
+const taipeiShelterFrontage=WORLD_THEMES.taipei.landmarks.filter(l=>l.shelterOnly);
+export function planLandmarkFrontage(id,chunk,low,endless,blocks,blockedLandmark){
+  const items=sceneryPlan(id,chunk,low,endless);
+  if(!items.some(blocks))return items;
+  const placed=[chunk-1,chunk,chunk+1].flatMap(c=>sceneryPlan(id,c,low,endless)).filter(i=>!blocks(i));
+  const clear=c=>!blocks(c)&&placed.every(p=>(p.side!==c.side||Math.abs(p.distance-c.distance)>=9||
+    Math.abs(p.offset-c.offset)>=14)&&(id!=='tokyo'||tokyoPropsApart(p,c)));
+  return items.map(item=>{
+    if(!blocks(item))return item;
+    if(id==='taipei'&&taipeiShelterFrontage.some(l=>blockedLandmark(id,l,item))){
+      const moved=relocateTaipeiShelter(item,placed,blocks);
+      if(moved!==item){placed.push(moved);return moved;}
+      // If that sidewalk has no room, keep the generic frontage fallback.
+    }
+    const across={...item,side:-item.side},out=o=>({...item,offset:item.offset+o});
+    const moved=[out(24),across,out(40),{...across,distance:item.distance+13},out(60)].map(clearOfRoad).find(clear);
+    if(moved)placed.push(moved);
+    return moved||{...item,size:item.size*.45};
+  });
+}
+
 /** Keep the exposed cliff, seawall and dunes clear of mismatched roadside props. */
 export function useCoastalVerge(plan,solid){
   const verge=[];
@@ -53,16 +82,34 @@ export function useCoastalVerge(plan,solid){
     const headland=inlandPier&&item.distance>=2900&&item.distance<4700;
     const seawall=inland&&(inlandPier||item.kind==='buoy')&&item.distance>=4700&&item.distance<6650;
     const bay=(inlandPier||item.kind==='palm')&&item.distance>=6650&&item.distance<10520;
+    // These inland decorative walls are on top of the sheltered dunes, not at the water.
+    const duneWalls=inland&&item.kind==='sea-wall'&&(
+      (item.slot===2&&item.offset===42&&item.distance>=8958.4&&item.distance<8958.5)
+      || (item.slot===3&&item.offset===47&&item.distance>=8984&&item.distance<8984.1)
+      || (item.slot===3&&item.offset===38&&item.distance>=9214.19&&item.distance<9214.20));
+    // Only the inland blind-wall hut occludes the dune on the final approach.
+    const finishDuneHut=inland&&item.kind==='beach-hut'&&item.slot===2&&item.offset===42
+      &&item.distance>=9907.7&&item.distance<9907.8;
     // Keep the dune sightline beyond the finish clear of generic inland walls and huts.
     const afterFinish=inland&&(item.kind==='sea-wall'||item.kind==='beach-hut')&&item.distance>=10020&&item.distance<10120;
     // The exposed seawall crest is rocky terrain, not a beach-hut frontage.
     const slipwayHut=inland&&item.kind==='beach-hut'&&item.slot===0&&item.offset===41
       &&item.distance>=6381.4&&item.distance<6381.6;
-    if((lighthouse||headland||seawall||bay||afterFinish||slipwayHut)&&!solid(item))continue;
+    // These specific generic markers were placed on the high banks, not in the bay.
+    const maroonedBuoy=item.kind==='buoy'&&(
+      (!inland&&item.slot===3&&item.offset===24&&item.distance>=8978.6&&item.distance<8978.7)
+      || (inland&&((item.slot===2&&item.offset===28&&item.distance>=9191.5&&item.distance<9191.6)
+        || (item.slot===0&&item.offset===21&&item.distance>=9262.01&&item.distance<9262.02)
+        || (item.slot===2&&item.offset===22&&item.distance>=9312.18&&item.distance<9312.19)
+        || (item.slot===3&&item.offset===23&&item.distance>=9339.48&&item.distance<9339.49))));
+    if((lighthouse||headland||seawall||bay||afterFinish||slipwayHut||maroonedBuoy||duneWalls||finishDuneHut)&&!solid(item))continue;
     // A seaward pier still belongs on the water; inland platforms use the same slot for low scrub.
     const onCape=inlandPier&&item.distance>=1165&&item.distance<1460;
     const onDune=inland&&item.kind==='beach-hut'&&item.distance>=8980&&item.distance<9180;
-    const rooted=(onCape||onDune)&&!solid(item);
+    // The first inland dune silhouette is scrub, not a tall generic hut.
+    const earlyDuneHut=inland&&item.kind==='beach-hut'&&item.slot===3&&item.offset===32
+      &&item.distance>=7178&&item.distance<7178.1;
+    const rooted=(onCape||onDune||earlyDuneHut)&&!solid(item);
     verge.push(rooted?{...item,kind:'coastal-scrub'}:item);
   }
   return verge;

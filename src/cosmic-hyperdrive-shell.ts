@@ -17,7 +17,7 @@ export function createCosmicHyperdriveMaterial():THREE.MeshStandardMaterial {
   const material=new THREE.MeshStandardMaterial({
     vertexColors:true,roughness:.64,metalness:.17,side:THREE.DoubleSide,
   });
-  material.customProgramCacheKey=()=> 'cosmic-hyperdrive-opaque-v5';
+  material.customProgramCacheKey=()=> 'cosmic-hyperdrive-opaque-v6';
   material.onBeforeCompile=shader=>{
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>','#include <common>\nvarying vec2 vCosmicPanel;')
@@ -38,6 +38,14 @@ export function createCosmicHyperdriveMaterial():THREE.MeshStandardMaterial {
           float bolt=(1.-smoothstep(.019,.026+max(aa.x,aa.y),length(vec2(at.x-.054,at.y-.10))))*fade;
           float shade=fract(.127*floor(field.x)+.271*row);
           diffuseColor.rgb*=1.+fade*(shade-.5)*.13-.58*cosmicPanelJoint-.39*bolt;
+        } else if(vCosmicPanel.x < -.5){
+          // Dark joints on the sloping bays only. They are not light sources.
+          float height=clamp((vCosmicPanel.y-1.12)/3.18,0.,1.);
+          float field=(-vCosmicPanel.x-1.+.82*height)/6.;
+          float aa=clamp(fwidth(field),.003,.22);
+          float joint=abs(fract(field+.5)-.5);
+          float cosmicLowerBayJoint=(1.-smoothstep(.017,.033+aa,joint))*(1.-smoothstep(.06,.19,aa));
+          diffuseColor.rgb *= 1. - .66 * cosmicLowerBayJoint;
         }
       `)
       .replace('#include <emissivemap_fragment>',`
@@ -96,8 +104,10 @@ export function createCosmicHyperdriveShell(from:number,to:number,sectionFrom:nu
       const pInk=col===9?GUIDE:col===1?WALL_SWATCH[col]:paint;
       const qInk=col===1?GUIDE:col===9?WALL_SWATCH[col]:paint;
       const pane=panelDetails&&(col===3||col===5||col===7);
-      const u0=pane?rows[row-1]!-sectionFrom+1:0,u1=pane?rows[row]!-sectionFrom+1:0;
-      const v0=pane?(col===5?p[0]+22:p[1]):0,v1=pane?(col===5?q[0]+22:q[1]):0;
+      const lowerBay=panelDetails&&(col===2||col===8);
+      const kind=pane?1:lowerBay?-1:0;
+      const u0=kind*(rows[row-1]!-sectionFrom+1),u1=kind*(rows[row]!-sectionFrom+1);
+      const v0=pane||lowerBay?(col===5?p[0]+22:p[1]):0,v1=pane||lowerBay?(col===5?q[0]+22:q[1]):0;
       addQuad(point(a,p[0],p[1],0,pInk,u0,v0),point(a,q[0],q[1],0,qInk,u0,v1),
         point(b,q[0],q[1],0,qInk,u1,v1),point(b,p[0],p[1],0,pInk,u1,v0));
     }

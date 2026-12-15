@@ -8,6 +8,7 @@ import { TRACK_DETAIL_STATIONS } from '../src/track-detail-look.ts';
 import { raceTrack } from '../src/race-tracks.ts';
 
 const rngSeed = parseAtlasRngSeed(process.env.ATLAS_RNG_SEED);
+const stationTrials = process.env.ATLAS_STATION_TRIALS === '1';
 const rngEvidence = rngSeed === null ? {} : { rngSeed };
 const tracks = process.argv.slice(2);
 const driveDune = process.env.ATLAS_DUNE_DRIVE === '1';
@@ -196,7 +197,7 @@ try {
       }
       const rows = [];
       for (let station = 0; !driveOnly && !sweepOnly && station < 4; station++) {
-        const result = await page.evaluate(args => window.atlasRun(...args), [id, station, quality, altitude, stationSolo]);
+        const result = await page.evaluate(args => window.atlasRun(...args), [id, station, quality, altitude, stationSolo, stationTrials]);
         rows.push({ station, ...result });
         if (output && result.mounted) await page.screenshot({ path: join(output, id + '-' + station + '.png') });
       }

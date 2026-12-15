@@ -96,7 +96,7 @@ const ROCK_FRONTAGE_SPOTS = new Map<number,number>([
 const EXPOSED_NATURAL_ROCKS = new Map<number,number>([
   [2298,1],[2327,1],[2380,-1],[2451,1],
   [3190,1],[3255,1],[3436,1],[3464,1],[3501,1],[3647,1],[3672,1],[3706,1],[3770,1],
-  [8504,1],[8656,1],[8686,1],[10004,-1],
+  [8504,1],[8656,1],[8686,1],[9982,1],[10004,-1],
 ]);
 
 export function isAlpineSeatedRockFrontage(station:number,side:number){

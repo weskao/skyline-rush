@@ -7,6 +7,8 @@ import { profileLength } from './track-profile-road.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
 const BAY = 60, LAKE_END = 1990, CAPACITY = 20, LENGTH = profileLength('aurora');
+// A buried, low shoulder under the left shelf tail, not a moved stock bay.
+const BEND_SHOULDER = {station:3474, lateral:-43, embed:13.5, span:15, rise:16.4, halfLength:27} as const;
 const PROFILE = [[.92,-.25], [.82,.04], [.64,.14], [.46,.53], [.24,.69], [.14,.93],
   [-.18,1.02], [-.42,.81], [-.78,.43], [-.97,-.25]];
 const ROCK = new THREE.Color('#283846'), SNOW = new THREE.Color('#c0d2df');
@@ -87,7 +89,7 @@ export function createAuroraEscarpment(scene: THREE.Scene) {
   const chevrons=createAuroraChevrons(scene);
   const weathering = { value: 0 };
   let mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
-  let lastRoute: ClassicRoad | undefined, lastBay = NaN, lastCount = 0;
+  let lastRoute: ClassicRoad | undefined, lastBay = NaN, lastCount = 0, hadShoulder = false;
   return {
     update(route: ClassicRoad, distance: number, quality: VfxQuality, surfaceQuality = quality): void {
       gallery.update(route,distance,surfaceQuality);
@@ -96,7 +98,7 @@ export function createAuroraEscarpment(scene: THREE.Scene) {
       weathering.value = surfaceQuality === 'low' ? 0 : 1;
       if (!mesh) {
         mesh = new THREE.InstancedMesh(createAuroraShelfGeometry(),
-          createShelfMaterial(weathering), CAPACITY);
+          createShelfMaterial(weathering), CAPACITY+1);
         mesh.name = 'Aurora snow-layered escarpment';
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         mesh.frustumCulled = false;
@@ -108,9 +110,10 @@ export function createAuroraEscarpment(scene: THREE.Scene) {
       const [x,z] = route.point(distance);
       mesh.position.set(-x,-route.elevation(distance),-z);
       mesh.visible = true;
-      if (route === lastRoute && sector === lastBay && count === lastCount) return;
-      lastRoute = route; lastBay = sector; lastCount = count;
-      mesh.count = count;
+      const shoulder=surfaceQuality!=='low'&&distance>=3120&&distance<3540;
+      if (route === lastRoute && sector === lastBay && count === lastCount && hadShoulder===shoulder) return;
+      lastRoute = route; lastBay = sector; lastCount = count; hadShoulder=shoulder;
+      mesh.count = count+Number(shoulder);
       for (let i = 0; i < count; i++) {
         const bay = sector + i, s = bay*BAY;
         const side = s < LAKE_END || bay % 4 < 2 ? -1 : 1;
@@ -123,6 +126,11 @@ export function createAuroraEscarpment(scene: THREE.Scene) {
         const [rx,rz] = route.point(s,side*offset);
         putInstance(mesh,i,rx,route.elevation(s)-3.1,rz,span,rise,depth,
           -route.heading(s)+(side>0?Math.PI:0));
+      }
+      if(shoulder){
+        const {station,lateral,embed,span,rise,halfLength}=BEND_SHOULDER;
+        const [sx,sz]=route.point(station,lateral);
+        putInstance(mesh,count,sx,route.elevation(station)-embed,sz,span,rise,halfLength,-route.heading(station));
       }
       mesh.instanceMatrix.needsUpdate = true;
     },

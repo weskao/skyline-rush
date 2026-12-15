@@ -101,8 +101,15 @@ Draw calls and triangles are renderer counters, not bytes or GPU time. CPU submi
 
 ## Physical device soak
 
-Use make phone or make phone-diag; open the branch build on iPhone 16 Pro Safari/Chrome and
-Mac mini M4 Chrome. Verify commit, high quality, selected car, fixed FPS, render target and MSAA.
+For a local production build with deep metrics, use
+`make perf-phone PERF_METRICS=deep PERF_SEED=12345 VIA=wifi TG=0`. It prints the exact
+`?perf=deep&seed=12345` URL for each selected build and uses the same query on USB Android,
+if connected. The default still opens `?perf` for legacy comparator builds. Verify that both
+builds actually implement deep diagnostics before comparing deep snapshots; a missing
+`data-deep` is unverified rather than a zero measurement.
+
+Use this URL or serve the verified commit with `make phone` / `make phone-diag` and add the
+same query on iPhone 16 Pro Safari/Chrome and Mac mini M4 Chrome. Verify commit, high quality, selected car, fixed FPS, render target and MSAA.
 Keep ambient conditions, brightness, power/charging, case, battery mode, browser and background
 apps consistent; allow devices to cool to comparable starting conditions. Do not record identifiers.
 Run real continuous driving on priority tracks, repeat races as needed, and record transitions.

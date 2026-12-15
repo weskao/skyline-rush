@@ -5,7 +5,7 @@ import { appendMonsoonCourtyardAshlar, hasMonsoonCourtyardAshlar } from './monso
 import { appendMonsoonCourtyardStair, hasMonsoonCourtyardStair } from './monsoon-courtyard-stair.ts';
 import { appendMonsoonEntryFigRoots } from './monsoon-entry-fig.ts';
 import { dressMonsoonEntry } from './monsoon-entry-dressing.ts';
-import { appendMonsoonEntryUnderstory } from './monsoon-entry-understory.ts';
+import { appendMonsoonEntryUnderstory, appendMonsoonTerminalUnderstory } from './monsoon-entry-understory.ts';
 import { appendMonsoonEntryRetainingWall } from './monsoon-entry-retaining-wall.ts';
 import { appendMonsoonEntryPortals } from './monsoon-entry-portals.ts';
 import { dressMonsoonRidge, hasMonsoonRidgeMortar } from './monsoon-ridge-dressing.ts';
@@ -105,6 +105,8 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
     if(understory.length)geometry.userData.entryUnderstory=understory;
     const approach=appendMonsoonCourtyardApproach(from,to,side,positions,colors,indices,earthy);
     if(approach.length)geometry.userData.courtyardApproach=approach;
+    const terminalLeaf=appendMonsoonTerminalUnderstory(from,to,side,positions,colors,indices,earthy);
+    if(terminalLeaf.length)geometry.userData.terminalFoldedLeaf=terminalLeaf;
     if (indices.length > accentFirst) geometry.userData.accentFirstIndex = accentFirst;
     if (indices.length > first) geometry.userData.drainFirstIndex = first;
   }
@@ -118,7 +120,17 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
   if (hasMonsoonCourtyardAshlar(from,to) || hasMonsoonCourtyardStair(from,to)) {
     const stone=new Uint8Array(positions.length/3);
     for(const range of courtyard)stone.fill(255,range.firstVertex,range.firstVertex+range.vertices);
-    for(const range of geometry.userData.courtyardStairs??[])stone.fill(224,range.firstVertex,range.firstVertex+range.vertices);
+    for(const range of geometry.userData.courtyardStairs??[]){
+      stone.fill(224,range.firstVertex,range.firstVertex+range.vertices);
+      // Seven broken jamb/lintel blocks follow the stair treads in this batch.
+      stone.fill(250,range.firstVertex+20*range.treadCount,range.firstVertex+range.vertices);
+      // Twenty vertices per step block. Only the lower pair of its road-facing quad
+      // grades toward a contact shadow; pillars, tread tops, and masonry retain their tags.
+      for(let i=0;i<range.treadCount;i++){
+        const foot=range.firstVertex+20*i+12;
+        stone.fill(148,foot,foot+2);
+      }
+    }
     geometry.setAttribute('monsoonCourtyardWeathering',new THREE.Uint8BufferAttribute(stone,1,true));
   }
   geometry.setIndex(indices);

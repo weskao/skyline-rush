@@ -25,7 +25,7 @@ arch_heights=[(sea_arch.matrix_world @ vertex.co).z for vertex in sea_arch.data.
 assert min(arch_heights)<-33 and 9<max(arch_heights)<45
 parapet = [obj for obj in landscape if obj.get("source_file") == "coastal-runtime-windward-parapet.blend"]
 parapet_source = {s["start"]:s for s in run_path(str(here / "build-runtime-windward-parapet.py"))["extract"]()}
-assert len(landscape) == 799 + len(parapet) and len({obj.data for obj in landscape}) == 272 + len(parapet)
+assert len(landscape) == 805 + len(parapet) and len({obj.data for obj in landscape}) == 278 + len(parapet)
 assert len(parapet) == len(parapet_source) and 8 <= len(parapet) <= 11
 for obj in parapet:
     section = parapet_source[obj["windward_parapet_chunk_m"]]
@@ -119,7 +119,7 @@ anchors = [obj for obj in parts if obj.get("source_file") == "coastal-runtime-he
 assert len(anchors) == 10 and all(len(obj.data.polygons) == 36 for obj in anchors)
 assert {obj.name.split(" · ")[1] for obj in anchors} == {f"{s:05d} m" for s in range(3024,4700,180)}
 scrub = [obj for obj in parts if obj.get("source_file") == "coastal-runtime-bay-scrub.blend"]
-assert len(scrub) == 23 and sum(len(obj["scrub_stations_m"]) for obj in scrub) == 54
+assert len(scrub) == 29 and sum(len(obj["scrub_stations_m"]) for obj in scrub) == 70
 assert all(len(obj.data.polygons) == len(obj["scrub_stations_m"]) * 21 for obj in scrub)
 markers = [obj for obj in parts if obj.get("source_file") == "coastal-runtime-bay-posts.blend"]
 assert len(markers) == 15 and sum(len(obj["marker_stations_m"]) for obj in markers) == 29

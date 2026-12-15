@@ -33,13 +33,16 @@ def extract(group="entryUnderstory"):
                           check=True,capture_output=True,text=True).stdout)
 
 
-def build(walls=False):
+def build(walls=False, terminal=False):
     group, label, stem = ("entryRetainingWall", "Worn retaining stone", "entry-retaining-wall") if walls else (
         "entryUnderstory", "Wet broadleaf understory", "entry-understory")
+    if terminal:
+        group, label, stem = "terminalFoldedLeaf", "Terminal folded broadleaf", "terminal-understory"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     scene.unit_settings.system="METRIC"
-    scene["runtime_source"]=f"src/courses/monsoon-{stem}.ts"
+    source_stem = "entry-understory" if terminal else stem
+    scene["runtime_source"]=f"src/courses/monsoon-{source_stem}.ts"
     paint=bpy.data.materials.new(f"{label} · bank tint")
     paint.use_nodes=True
     shader=paint.node_tree.nodes.get("Principled BSDF")
@@ -48,7 +51,9 @@ def build(walls=False):
     node.layer_name="AtlasColor"
     paint.node_tree.links.new(node.outputs["Color"],shader.inputs["Base Color"])
     rows=extract(group)
-    assert [r["station"] for r in rows] == ([1185,1222] if walls else [500,513,534,570,588,620,654,702])
+    expected = [12328,12330,12332,12383,12385,12387,12411,12413,12415] if terminal else (
+        [1185,1222] if walls else [500,513,534,570,588,620,654,702])
+    assert [r["station"] for r in rows] == expected
     for row in rows:
         p,c,i=(row[k] for k in ("points","colors","indices"))
         name=f"Monsoon {label} · {row['station']:04d} m"
@@ -72,4 +77,4 @@ def build(walls=False):
 
 
 if __name__=="__main__":
-    build("--retaining-wall" in sys.argv)
+    build("--retaining-wall" in sys.argv, "--terminal-understory" in sys.argv)

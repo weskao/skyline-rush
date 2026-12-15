@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import type { VfxQuality } from './vfx-settings.ts';
+import { appendAuroraGalleryRidge } from './aurora-gallery-outer-ridge.ts';
 
 export const AURORA_GALLERY_BAYS={from:4060,to:4440,spacing:24} as const;
 const {from:FROM,to:TO,spacing:BAY}=AURORA_GALLERY_BAYS;
@@ -11,7 +12,7 @@ const SNOW=new THREE.Color('#d0dbe7'), BLUE_SNOW=new THREE.Color('#9db2c7'), FOO
 const AMBER=new THREE.Color('#f5bb68'), SOCKET=new THREE.Color('#495263');
 const WARM_BOUNCE=new THREE.Color('#ad865f');
 
-export function createAuroraGalleryGeometry(route:ClassicRoad):THREE.BufferGeometry {
+export function createAuroraGalleryGeometry(route:ClassicRoad, outerRidge=false):THREE.BufferGeometry {
   const xyz:number[]=[], rgb:number[]=[], index:number[]=[], bayEnds:number[]=[], concreteMask:number[]=[];
   const paint=new THREE.Color();
   type Cross=readonly [offset:number, height:number];
@@ -109,12 +110,15 @@ export function createAuroraGalleryGeometry(route:ClassicRoad):THREE.BufferGeome
       quad(point(sa,x,y,FOOT),point(sb,nextX,nextY,FOOT),point(sb,nextX,-1.15,DARK),point(sa,x,-1.15,DARK));
     }
   }
+  const outerRidgeIndexStart=index.length;
+  if(outerRidge)appendAuroraGalleryRidge(FROM,TO,point,snowCap,index);
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
   geometry.setAttribute('galleryConcrete',new THREE.Uint8BufferAttribute(concreteMask,1,true));
   geometry.setIndex(index);
   geometry.userData.bayEnds=bayEnds;
+  geometry.userData.outerRidgeIndexStart=outerRidgeIndexStart;
   geometry.computeVertexNormals();
   return geometry;
 }
@@ -171,11 +175,14 @@ export function createAuroraGallery(scene:THREE.Scene) {
       if(!route.elevation||distance<FROM-680||distance>TO+260){if(mesh)mesh.visible=false;return;}
       if(!mesh || route!==last){
         if(mesh){mesh.removeFromParent();mesh.geometry.dispose();}
-        mesh=new THREE.Mesh(createAuroraGalleryGeometry(route),material);
+        mesh=new THREE.Mesh(createAuroraGalleryGeometry(route,true),material);
         mesh.name=AURORA_GALLERY_NAME;
         last=route;
         scene.add(mesh);
       }
+      const geometry=mesh.geometry;
+      const count=surfaceQuality==='low'?geometry.userData.outerRidgeIndexStart:geometry.index!.count;
+      if(geometry.drawRange.count!==count)geometry.setDrawRange(0,count);
       const [x,z]=route.point(distance);
       mesh.position.set(-x,-route.elevation(distance),-z);
       mesh.visible=true;

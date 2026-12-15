@@ -36,17 +36,23 @@ function buildCircuitScenery(group: THREE.Group) {
     // Keep the common original model matrix so the subpixel stripe edges rasterize unchanged.
     mesh.rotation.x=-Math.PI/2;mesh.position.set(CIRCUIT_RADIUS,.012,0);group.add(mesh);
   }
-  const railGeometry = new THREE.TorusGeometry(CIRCUIT_RADIUS, .16, 4, 640);
-  for (const side of [-1, 1]) {
-    const rail = new THREE.Mesh(railGeometry, new THREE.MeshStandardMaterial({ color: '#e3a96a', roughness: .65 }));
-    rail.rotation.x = Math.PI / 2; rail.position.set(CIRCUIT_RADIUS, .65, 0);
+  const rails = new THREE.InstancedMesh(new THREE.TorusGeometry(CIRCUIT_RADIUS, .16, 4, 640),
+    new THREE.MeshStandardMaterial({ color: '#e3a96a', roughness: .65 }), 2);
+  rails.name = 'Harbor guardrail pair';
+  rails.rotation.x = Math.PI / 2;
+  rails.position.set(CIRCUIT_RADIUS, .65, 0);
+  const railScale = new THREE.Matrix4();
+  for (const [index, side] of [-1, 1].entries()) {
     const scale = (CIRCUIT_RADIUS + side * CIRCUIT_HALF_WIDTH) / CIRCUIT_RADIUS;
-    rail.scale.set(scale, scale, 1); group.add(rail);
+    rails.setMatrixAt(index, railScale.makeScale(scale, scale, 1));
   }
+  rails.instanceMatrix.needsUpdate = true;
+  rails.computeBoundingSphere();
+  group.add(rails);
   const ground = new THREE.Mesh(new THREE.CircleGeometry(CIRCUIT_RADIUS + 160, 96),
     new THREE.MeshStandardMaterial({ color: LAND_COLOR.low, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(CIRCUIT_RADIUS, -.08, 0); group.add(ground);
-  const {sea,rocks}=prepareHarborRockyWaterfront(ground.geometry);group.add(sea,rocks);
+  const {sea,rocks,setRockFootTone}=prepareHarborRockyWaterfront(ground.geometry);group.add(sea,rocks);
   // A tall beacon gives the new venue a distinct, visible home landmark clear of the road.
   const beacon = new THREE.Group(); beacon.name = 'Harbor beacon';
   const beaconFrame = circuitFrame(CIRCUIT_BEACON.at);
@@ -58,7 +64,7 @@ function buildCircuitScenery(group: THREE.Group) {
   column.position.y = 16; beacon.add(column);
   const crown = new THREE.Mesh(new THREE.ConeGeometry(4, 8, 12), new THREE.MeshStandardMaterial({ color: '#ed9959' }));
   crown.position.y = 36; beacon.add(crown); group.add(beacon);
-  return {beacon,land:ground.material,setLanternQuality};
+  return {beacon,land:ground.material,setLanternQuality,setRockFootTone};
 }
 
 export function createCircuitScene(scene: THREE.Scene) {
@@ -73,9 +79,13 @@ export function createCircuitScene(scene: THREE.Scene) {
   return {
     update(distance: number,quality:string='low',time=0,reduced=false): void {
       if(disposed)return;
-      const {land,setLanternQuality}=ensureScenery(), nextLandTier=quality==='low'?'low':'detailed';
+      const {land,setLanternQuality,setRockFootTone}=ensureScenery(), nextLandTier=quality==='low'?'low':'detailed';
       if(quality!==lanternTier){setLanternQuality(quality);lanternTier=quality;}
-      if(nextLandTier!==landTier){land.color.set(LAND_COLOR[nextLandTier]);landTier=nextLandTier;}
+      if(nextLandTier!==landTier){
+        land.color.set(LAND_COLOR[nextLandTier]);
+        setRockFootTone(nextLandTier==='detailed');
+        landTier=nextLandTier;
+      }
       if(quality!=='low'&&!workboat){workboat=createHarborWorkboat();group.add(workboat.mesh);}
       workboat?.update(time,reduced,quality);
       const showBerths=showHarborServiceBerths(distance,quality);
@@ -94,6 +104,7 @@ export function createCircuitScene(scene: THREE.Scene) {
       group.removeFromParent();
       const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>();
       group.traverse(object => {
+          if (object instanceof THREE.InstancedMesh) object.dispose();
           if (object instanceof THREE.Mesh) { geometries.add(object.geometry); for (const material of [object.material].flat()) materials.add(material); }
       });
       for (const geometry of geometries) geometry.dispose();

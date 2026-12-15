@@ -30,7 +30,11 @@ export const VOLCANIC_OBSTACLES: readonly VolcanicObstacle[] = [
 ];
 
 export function volcanicObstaclePose(obstacle: VolcanicObstacle, timeSeconds: number): ObstaclePose {
-  const base=volcanicWorldPosition(obstacle.edgeId,obstacle.s,obstacle.lateral);
+  return volcanicObstaclePoseAtBase(obstacle,timeSeconds,volcanicWorldPosition(obstacle.edgeId,obstacle.s,obstacle.lateral));
+}
+
+/** A rendered chunk can retain its immutable sampled point until it is disposed. */
+export function volcanicObstaclePoseAtBase(obstacle: VolcanicObstacle, timeSeconds: number, base:Vec3): ObstaclePose {
   if(obstacle.kind!=='rockfall'&&obstacle.kind!=='vent')
     return {point:base,active:true,warning:false,radius:obstacle.radius};
   // Both eruptions and falling rocks warn for 3 seconds. The 12s event

@@ -70,7 +70,7 @@ def build():
         obj["race_station_m"],obj["road_side"],obj["rock_part"]=row["station"],row["side"],row["i"]
         scene.collection.objects.link(obj)
         obj.matrix_world=matrix_for(row["m"])
-    assert len(data["rows"]) == 116 and len(meshes) == 2
+    assert len(data["rows"]) == 120 and len(meshes) == 2
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE/"alpine-runtime-uphill-rocks.blend"),compress=True)
 
