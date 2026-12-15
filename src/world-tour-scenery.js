@@ -372,12 +372,14 @@ export function createSceneryKit() {
       }
       const geometry=new THREE.BufferGeometry();
       geometry.userData.baseTerrainVertices=vertices.length/3;
-      if(trackId==='alpine')geometry.setAttribute('color',styleAlpineTerrain(vertices,index,start,end,side,low,finiteDetails,level==='medium'));
+      const alpineRelief=trackId==='alpine'&&packed&&!low&&finiteDetails;
+      const rackFascia=alpineRelief&&side===-1?[]:undefined;
+      if(trackId==='alpine')geometry.setAttribute('color',styleAlpineTerrain(vertices,index,start,end,side,low,finiteDetails,level==='medium',rackFascia));
       if(trackId==='coastal')geometry.setAttribute('color',prepareCoastalTerrainBank(vertices,index,start,end,side,strips+1,packed&&!low&&finiteDetails));
       geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
       geometry.setIndex(index);
       geometry.computeVertexNormals();
-      if(trackId==='alpine'&&packed&&!low&&finiteDetails)setAlpineSlopeMask(geometry);
+      if(alpineRelief)setAlpineSlopeMask(geometry,rackFascia);
       const surface=new THREE.Mesh(geometry,material(trackId==='tokyo' ? '#242c3e' : trackId==='alpine'
         ? (side===1?'#4c5b50':'#5c685c')
         : (side===1?'#72818a':'#82937e')));

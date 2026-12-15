@@ -2,7 +2,7 @@ import { appendAlpineDescentValley } from './alpine-descent-valley.ts';
 import { ALPINE_SCREE_RANGE, appendAlpineChuteScree } from './alpine-chute-scree.ts';
 import * as THREE from 'three';
 import { trackFrame } from './track-paths.ts';
-import { appendAlpineRackBed } from './alpine-rack-bed.ts';
+import { appendAlpineRackBed, type AlpineRackFascia } from './alpine-rack-bed.ts';
 import { appendAlpineDescentParapets, appendAlpineUphillParapets } from './alpine-descent-parapet.ts';
 import { appendAlpineRackGallery } from './alpine-rack-gallery.ts';
 import { appendAlpineRackCatenary } from './alpine-rack-catenary.ts';
@@ -81,7 +81,7 @@ const litTriangle = (a: Point,b: Point,c: Point) => {
 
 /** Lay quarried granite into the existing uphill mesh, not over the road. */
 export function styleAlpineTerrain(vertices: number[], triangles: number[],
-  start: number, end: number, side: number, low: boolean, finite: boolean, medium: boolean) {
+  start: number, end: number, side: number, low: boolean, finite: boolean, medium: boolean, rackFascia?: AlpineRackFascia[]) {
   const colors = fillMountainColors(start,end,side,vertices,finite&&!low);
   if(finite)appendAlpineDescentValley(vertices,triangles,colors,start,end,side);
   // Medium keeps the silhouette and three courses; wider blocks reduce only cladding geometry.
@@ -168,7 +168,7 @@ export function styleAlpineTerrain(vertices: number[], triangles: number[],
   appendAlpineChuteScree(vertices,triangles,colors,start,end,side,low);
   appendAlpineUphillParapets(vertices,triangles,colors,start,end,side,low);
   appendAlpineDescentParapets(vertices,triangles,colors,start,end,side,low);
-  appendAlpineRackBed(vertices,triangles,colors,start,end,side,low);
+  appendAlpineRackBed(vertices,triangles,colors,start,end,side,low,rackFascia);
   // Rails and overhead wire are laid before the two original structural tails.
   appendAlpineRackCatenary(vertices,triangles,colors,start,end,side,low);
   appendAlpineRackGallery(vertices,triangles,colors,start,end,side,low,finite);

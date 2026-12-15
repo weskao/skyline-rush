@@ -7,6 +7,7 @@ const ROCK=[1.39,1.38,1.55], BALLAST=[1.42,1.36,1.39];
 const SLEEPER=[1.32,.80,.62], STEEL=[2.70,2.80,3.15], WEB=[1.41,1.65,2.02];
 const TOOTH=[1.91,2.07,2.45];
 type Point = readonly [number,number,number];
+export type AlpineRackFascia = readonly [vertex:number, from:number, to:number];
 
 export function alpineRackPoint(s:number,lateral:number,height:number,f=trackFrame('alpine',s,true)):Point {
   return [
@@ -27,7 +28,7 @@ export function alpineRackSection(s:number) {
 
 /** Real slope-linked rail strips and central rack; baked into the existing left terrain batch. */
 export function appendAlpineRackBed(vertices:number[],triangles:number[],colors:number[],
-  start:number,end:number,side:number,low:boolean) {
+  start:number,end:number,side:number,low:boolean,fascia?:AlpineRackFascia[]) {
   const from=Math.max(start,ALPINE_RACK_FROM),to=Math.min(end,ALPINE_RACK_TO);
   if(side!==-1||to<=from)return;
   const frames=new Map<number,ReturnType<typeof trackFrame>>();
@@ -47,6 +48,7 @@ export function appendAlpineRackBed(vertices:number[],triangles:number[],colors:
   rows.push(to);
   for(let row=1;row<rows.length;row++){
     const a=rows[row-1],b=rows[row],y=alpineRackHeight(a),z=alpineRackHeight(b);
+    fascia?.push([vertices.length/3,a,b]);
     quad(position(a,BED_L,land(a,BED_L)-.18),
       position(b,BED_L,land(b,BED_L)-.18),
       position(a,BED_L,y-.10),position(b,BED_L,z-.10),ROCK);
