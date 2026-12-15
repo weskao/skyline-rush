@@ -94,9 +94,10 @@ export function useCoastalVerge(plan,solid){
     // The exposed seawall crest is rocky terrain, not a beach-hut frontage.
     const slipwayHut=inland&&item.kind==='beach-hut'&&item.slot===0&&item.offset===41
       &&item.distance>=6381.4&&item.distance<6381.6;
-    // This generic marker was on the high bluff, 60 m above the water, not in the bay.
-    const maroonedBuoy=!inland&&item.kind==='buoy'&&item.slot===3&&item.offset===24
-      &&item.distance>=8978.6&&item.distance<8978.7;
+    // These two generic markers were placed on the high banks, not in the bay.
+    const maroonedBuoy=item.kind==='buoy'&&(
+      (!inland&&item.slot===3&&item.offset===24&&item.distance>=8978.6&&item.distance<8978.7)
+      || (inland&&item.slot===2&&item.offset===28&&item.distance>=9191.5&&item.distance<9191.6));
     if((lighthouse||headland||seawall||bay||afterFinish||slipwayHut||maroonedBuoy||duneWalls||finishDuneHut)&&!solid(item))continue;
     // A seaward pier still belongs on the water; inland platforms use the same slot for low scrub.
     const onCape=inlandPier&&item.distance>=1165&&item.distance<1460;
