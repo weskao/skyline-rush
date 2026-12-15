@@ -332,6 +332,25 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
   }
   #garage-screen.studio-redesign[data-page="studio"] .garage-camera-controls { flex: none; }
 }
+/* Keep the lighting switch beside the other controls rather than above the camera. */
+@media (orientation: portrait) and (360px < width <= 430px) {
+  #garage-screen.studio-redesign[data-page="home"]:not([data-garage-layout="segmented"])
+    .garage-mode-controls button .collectible-icon { inline-size: 16px; block-size: 16px; flex-basis: 16px; }
+}
+/* A narrow portrait still needs room for the car and two in-flow toolbars. */
+@media (orientation: portrait) and (width <= 360px) and (height >= 680px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page="home"]:not([data-garage-layout="segmented"])
+    .garage-layout[data-studio-workspace="feature"] { grid-template-rows: minmax(0, 55svh) minmax(0, 1fr); }
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"]:not([data-garage-layout="segmented"])
+    .garage-layout[data-studio-workspace="inspect"] { grid-template-rows: minmax(0, 60svh) minmax(0, 1fr); }
+  #garage-screen.garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual { gap: 2px; }
+  /* The preview retains its accessible camera instructions on narrow screens. */
+  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-hint { display: none; }
+  #garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-mode-controls { column-gap: 2px; }
+  /* Ground and Flight still show their names; dropping redundant art keeps the light in the same row. */
+  #garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"])
+    #garage-pose-action > span .collectible-icon { display: none; }
+}
 #garage-screen.studio-redesign #showcase-camera-dock { margin-inline-start: auto; }
 #garage-screen.studio-redesign .garage-camera-angles { flex: 1 0 44px; }
 
@@ -383,6 +402,20 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
     padding-inline: 0;
   }
   #garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-door-toggle .garage-door-label { display: none; }
+}
+
+/* The short landscape Cars rail is a single column and can yield more room
+   to the showroom without narrowing the Effects or Paints catalogs. */
+@media (orientation: landscape) and (height <= 525px) and (720px <= width <= 900px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"]:not([data-garage-layout="segmented"])
+    .garage-layout[data-studio-workspace="inspect"][data-active-section="cars"] {
+    grid-template-columns: minmax(0, 1fr) minmax(132px, 23%);
+  }
+  /* Reclaim decorative spacing rather than clipping the 44px camera keys. */
+  #garage-screen.garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"])
+    .garage-layout[data-active-section="cars"] .garage-visual { gap: 2px; }
+  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"])
+    .garage-layout[data-active-section="cars"] .garage-stage-header { padding-block: 2px; }
 }
 
 /* The reading workspaces do not reserve empty space for the 3D stage. */
