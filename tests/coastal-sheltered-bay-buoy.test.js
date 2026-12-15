@@ -43,3 +43,27 @@ test('only the authored high inland dune buoy leaves its finite sheltered-bay la
   assert.deepEqual(useCoastalVerge([target],()=>true),[target],'never suppress an item marked solid');
   assert.ok(!roadObstacles('coastal').some(p=>p.kind==='buoy'&&p.from<9191.6&&p.to>9191.5));
 });
+
+const additionalStrays=[
+  [76,'sea-wall',3,38,9214.19,9214.20],
+  [77,'buoy',0,21,9262.01,9262.02],
+  [77,'buoy',2,22,9312.18,9312.19],
+  [77,'buoy',3,23,9339.48,9339.49],
+];
+const matches = (p,[,kind,slot,offset,from,to])=>p.side===-1&&p.kind===kind&&p.slot===slot
+  &&p.offset===offset&&p.distance>=from&&p.distance<to;
+test('only the independently verified inland bay props leave the finished finite vista',()=> {
+  for(const spec of additionalStrays){
+    const [chunk]=spec, [owner]=landmarkSafePlan('coastal',chunk).filter(o=>matches(o,spec));
+    assert.ok(owner&&!isSolidProp(owner));
+    assert.ok(detailPlan('coastal',chunk,'high',false,false).some(o=>matches(o,spec)));
+    for(const tier of ['medium','high']) assert.ok(!detailPlan('coastal',chunk,tier,false,true).some(o=>matches(o,spec)),
+      `stray ${owner.kind} at ${owner.distance} should not mount`);
+    assert.deepEqual(detailPlan('coastal',chunk,'low',false,true),detailPlan('coastal',chunk,'low',false,false));
+    const neighbors=[{...owner,side:1},{...owner,distance:owner.distance+1},{...owner,offset:owner.offset+1}];
+    assert.deepEqual(useCoastalVerge([owner,...neighbors],()=>false),neighbors);
+    assert.deepEqual(useCoastalVerge([owner],()=>true),[owner]);
+  }
+  assert.ok(detailPlan('coastal',76,'high',false,true).some(rightNeighbor));
+  assert.deepEqual(roadObstacles('coastal'),[]);
+});

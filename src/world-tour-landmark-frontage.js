@@ -85,7 +85,8 @@ export function useCoastalVerge(plan,solid){
     // These inland decorative walls are on top of the sheltered dunes, not at the water.
     const duneWalls=inland&&item.kind==='sea-wall'&&(
       (item.slot===2&&item.offset===42&&item.distance>=8958.4&&item.distance<8958.5)
-      || (item.slot===3&&item.offset===47&&item.distance>=8984&&item.distance<8984.1));
+      || (item.slot===3&&item.offset===47&&item.distance>=8984&&item.distance<8984.1)
+      || (item.slot===3&&item.offset===38&&item.distance>=9214.19&&item.distance<9214.20));
     // Only the inland blind-wall hut occludes the dune on the final approach.
     const finishDuneHut=inland&&item.kind==='beach-hut'&&item.slot===2&&item.offset===42
       &&item.distance>=9907.7&&item.distance<9907.8;
@@ -94,10 +95,13 @@ export function useCoastalVerge(plan,solid){
     // The exposed seawall crest is rocky terrain, not a beach-hut frontage.
     const slipwayHut=inland&&item.kind==='beach-hut'&&item.slot===0&&item.offset===41
       &&item.distance>=6381.4&&item.distance<6381.6;
-    // These two generic markers were placed on the high banks, not in the bay.
+    // These specific generic markers were placed on the high banks, not in the bay.
     const maroonedBuoy=item.kind==='buoy'&&(
       (!inland&&item.slot===3&&item.offset===24&&item.distance>=8978.6&&item.distance<8978.7)
-      || (inland&&item.slot===2&&item.offset===28&&item.distance>=9191.5&&item.distance<9191.6));
+      || (inland&&((item.slot===2&&item.offset===28&&item.distance>=9191.5&&item.distance<9191.6)
+        || (item.slot===0&&item.offset===21&&item.distance>=9262.01&&item.distance<9262.02)
+        || (item.slot===2&&item.offset===22&&item.distance>=9312.18&&item.distance<9312.19)
+        || (item.slot===3&&item.offset===23&&item.distance>=9339.48&&item.distance<9339.49))));
     if((lighthouse||headland||seawall||bay||afterFinish||slipwayHut||maroonedBuoy||duneWalls||finishDuneHut)&&!solid(item))continue;
     // A seaward pier still belongs on the water; inland platforms use the same slot for low scrub.
     const onCape=inlandPier&&item.distance>=1165&&item.distance<1460;
