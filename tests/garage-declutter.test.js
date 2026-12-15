@@ -109,7 +109,9 @@ test('Inspect folds the secondary view switches into one View options button', (
   assert.match(options, /onUnmounted\(\(\) => document\.removeEventListener\('pointerdown', closeOutside, true\)\)/);
   assert.match(options, /watch\(\(\) => props\.inspect, inspect => \{ if \(!inspect\) viewOptionsOpen\.value = false; \}\)/, 'leaving Inspect closes the panel');
   const group = panel.slice(panel.indexOf('<GarageViewOptions :label="copy.viewOptions" :inspect="isInspect">'), panel.indexOf('</GarageViewOptions>'));
-  for (const part of ['id="garage-wing"', '<GarageDoorToggle', '<GarageLightingToggle', 'id="garage-auto-rotate"', 'id="garage-reset"'])
+  assert.doesNotMatch(group, /<GarageDoorToggle/, 'the Doors switch must remain visible before opening View options');
+  assert.match(panel, /<GarageDoorToggle v-if="canPreviewDoors"[\s\S]*?\/>\s*<GarageViewOptions/, 'a single supported-car switch stays in the main row');
+  for (const part of ['id="garage-wing"', '<GarageLightingToggle', 'id="garage-auto-rotate"', 'id="garage-reset"'])
     assert.ok(group.includes(part), `${part} lives in View options`);
   const actions = panel.slice(panel.indexOf('<div class="garage-camera-actions">'), panel.indexOf('<div class="garage-camera-angles"'));
   assert.deepEqual([...actions.matchAll(/id="([^"]+)"/g)].map(match => match[1]), ['garage-zoom-out', 'garage-zoom-in'],

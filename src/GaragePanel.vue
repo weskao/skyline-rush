@@ -188,12 +188,12 @@ const isPreviewingPaint = (id: string): boolean =>
                 {{ copy[pose] }}
               </span>
             </button>
+            <GarageDoorToggle v-if="canPreviewDoors"
+              :locale="locale" :open="garageStudioView.doorsOpen" :disabled="garageStudioView.mode === 'flight'" />
             <GarageViewOptions :label="copy.viewOptions" :inspect="isInspect">
               <button type="button" id="garage-wing" role="switch" :aria-checked="garageStudioView.wing">
                 <CollectibleIcon name="wing" />{{ copy.wing }}<span class="garage-switch-track" aria-hidden="true"></span>
               </button>
-              <GarageDoorToggle v-if="canPreviewDoors"
-                :locale="locale" :open="garageStudioView.doorsOpen" :disabled="garageStudioView.mode === 'flight'" />
               <GarageLightingToggle :locale="locale" />
               <button v-show="garageStudioView.page === 'studio'" type="button" id="garage-auto-rotate" :aria-pressed="garageStudioView.autoRotate" :aria-label="copy.auto" :title="copy.auto"><CollectibleIcon name="orbit" /></button>
               <button v-show="garageStudioView.page === 'studio'" type="button" id="garage-reset" :aria-label="copy.reset" :title="copy.reset"><CollectibleIcon name="reset" /></button>

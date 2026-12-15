@@ -438,11 +438,11 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
     block-size: 16px;
     flex-basis: 16px;
   }
-  #garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-mode-controls .garage-door-toggle {
+  #garage-screen.studio-redesign[data-page="home"]:not([data-garage-layout="segmented"]) .garage-mode-controls .garage-door-toggle {
     inline-size: 44px;
     padding-inline: 0;
   }
-  #garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-door-toggle .garage-door-label { display: none; }
+  #garage-screen.studio-redesign[data-page="home"]:not([data-garage-layout="segmented"]) .garage-door-toggle .garage-door-label { display: none; }
 }
 
 /* The short landscape Cars rail is a single column and can yield more room

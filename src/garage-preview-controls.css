@@ -151,13 +151,17 @@
 
 /* View options: on a wide stage every switch stays inline in the vehicle row. On a narrow
    Inspect stage, as in racing-game photo modes, the secondary switches fold behind one
-   button so the car keeps the screen and the camera keeps one row. */
+   button so the car keeps the screen and the camera keeps one row. Doors stay in reach. */
 #garage-screen #garage-view-options-toggle { display: none; }
 #garage-screen .garage-view-options { display: contents; }
 #garage-screen #garage-view-options-toggle[aria-expanded="true"] { border-color: #74ebff; background: linear-gradient(155deg, #24465d, #102637); }
 @container (width < 440px) {
   #garage-screen[data-page="studio"] .garage-visual .garage-mode-controls { position: relative; flex-wrap: nowrap; inline-size: 100%; }
   #garage-screen[data-page="studio"] .garage-visual #garage-pose-action { flex: none; }
+  #garage-screen[data-page="studio"] .garage-visual #garage-doors {
+    flex: none; inline-size: auto; padding-inline: 4px;
+  }
+  #garage-screen[data-page="studio"] .garage-visual #garage-doors .garage-door-label { display: inline; }
   #garage-screen[data-page="studio"] .garage-visual #garage-view-options-toggle { display: inline-flex; flex: 1 1 auto; justify-content: center; }
   #garage-screen[data-page="studio"] .garage-visual .garage-view-options { display: none; }
   #garage-screen[data-page="studio"] .garage-visual .garage-view-options[data-open="true"] {
@@ -166,7 +170,7 @@
     border: 1px solid #4b7894; border-radius: 12px; background: #0b1826f2;
     box-shadow: 0 -6px 18px #000a, inset 0 1px #ffffff1f;
   }
-  #garage-screen[data-page="studio"] .garage-visual .garage-view-options[data-open="true"] > :is(button, .garage-door-toggle) { inline-size: auto; }
+  #garage-screen[data-page="studio"] .garage-visual .garage-view-options[data-open="true"] > button { inline-size: auto; }
   #garage-screen[data-page="studio"] .garage-visual .garage-hint { display: none; }
   /* − ‹ angle › + in one row. */
   #garage-screen[data-page="studio"] .garage-visual .garage-camera-controls { display: flex; flex-direction: row; justify-content: center; gap: 4px; }
