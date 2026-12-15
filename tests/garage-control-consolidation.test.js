@@ -91,10 +91,9 @@ test('an upright phone gives the title block and more of the screen to the stage
     'Inspect keeps the car above a third of a 390×844 screen with two camera rows');
 });
 
-test('an iPhone SE landscape Studio floats the effects switch so the camera row clears the dock', () => {
-  const tiny = mediaBodies(redesignCss, /\(orientation: landscape\) and \(height <= 340px\)/).join('\n');
-  assert.match(tiny, /\.garage-stage-header\s*\{[^}]*position:\s*absolute/);
-  assert.match(tiny, /\.garage-showroom-brief\s*\{\s*display:\s*none/, 'the rail names the selected car');
-  assert.match(tiny, /\.garage-vfx-notice\s*\{[^}]*clip-path:\s*inset\(50%\)/, 'the reminder stays in the live region');
-  assert.match(tiny, /#garage-effects-toggle\s*\{[^}]*inline-size:\s*44px/, 'the switch keeps a 44px target');
+test('short landscape Studio puts the tabs beside the stage without floating controls on the car', () => {
+  const tiny = mediaBodies(redesignCss, /\(orientation: landscape\) and \(height <= 330px\)/).join('\n');
+  assert.match(tiny, /grid-template: "heading heading" auto "stage catalog" minmax\(0, 1fr\) "stage categories" auto/);
+  assert.match(tiny, /#garage-portrait-nav \.garage-section-nav \{[^}]*minmax\(44px, 1fr\)/, 'the relocated tabs stay wide enough to tap');
+  assert.doesNotMatch(tiny, /position:\s*absolute|\.garage-showroom-brief\s*\{[^}]*display:\s*none/, 'the header stays in flow with a visible car name');
 });

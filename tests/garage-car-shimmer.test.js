@@ -124,3 +124,16 @@ test('switching shows the selected car as one opaque wire mesh at once; reduced 
     shimmer.dispose();
   }
 });
+
+test('the scan reveal uses ordered smoothstep edges and fades toward the unscanned side', () => {
+  const actor = new Group();
+  const shimmer = createGarageCarShimmer();
+  try {
+    assert.ok(shimmer.show({ car: actor }, 'crimson-gt', 1, true));
+    const shader = actor.getObjectByName('Garage loading silhouette').material.fragmentShader;
+    // GLSL leaves smoothstep undefined when its lower edge is not less than its upper edge.
+    assert.match(shader, /revealed\s*=\s*1\.0\s*-\s*smoothstep\(\s*front\s*-\s*scanFrontWidth\s*\*\s*\.5,\s*front\s*\+\s*scanFrontWidth\s*\*\s*\.5,\s*localPoint\.z\s*\)/);
+  } finally {
+    shimmer.dispose();
+  }
+});

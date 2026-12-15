@@ -208,40 +208,6 @@
 @media (orientation: portrait) and (width <= 610px) {
   .garage-studio-heading { display: none; }
 }
-/* An iPhone SE-sized landscape Studio has no row to spare for the stage header. The rail
-   names the selected car, so the effects switch floats, icon-only, in the stage's corner. */
-@media (orientation: landscape) and (height <= 340px) {
-  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual { position: relative; }
-  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-stage-header {
-    position: absolute;
-    z-index: 4;
-    inset-block-start: 4px;
-    inset-inline-end: 4px;
-    padding: 0;
-    border: 0;
-    background: none;
-  }
-  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-showroom-brief { display: none; }
-  /* The notice still speaks to assistive technology; the switch's colour shows the reminder. */
-  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-vfx-notice {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    padding: 0;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) #garage-effects-toggle {
-    display: inline-flex;
-    align-items: center;
-    inline-size: 44px;
-    min-inline-size: 44px;
-    padding-inline: 0;
-    justify-content: center;
-    font-size: 0;
-  }
-}
 @media (width <= 610px) {
   #garage-screen.studio-redesign { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
   #garage-screen.studio-redesign .garage-heading { min-height: calc(50px + env(safe-area-inset-top)); gap: 5px; }
@@ -371,6 +337,12 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
   }
   #garage-screen.studio-redesign[data-page="studio"] .garage-camera-controls { flex: none; }
 }
+/* On the narrowest tall phone reserve two more viewport points for the
+   inspection preview; the list still scrolls in its own remaining row. */
+@media (orientation: portrait) and (width <= 360px) and (height >= 680px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"]:not([data-garage-layout="segmented"])
+    .garage-layout[data-studio-workspace="inspect"] { grid-template-rows: minmax(0, 64svh) minmax(0, 1fr); }
+}
 /* Taller touch phones can keep the main camera controls in one row and
    use the saved space for the car. The angle rail still scrolls for extras. */
 @media (orientation: portrait) and (390px <= width <= 610px) and (height >= 780px) and (pointer: coarse) {
@@ -437,6 +409,23 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
     padding-inline: 0;
   }
   #garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-door-toggle .garage-door-label { display: none; }
+}
+
+/* Beside the car list, the dock no longer consumes the camera row on
+   short inspection screens. The left stage keeps full-size controls in flow. */
+@media (orientation: landscape) and (height <= 330px) and (540px <= width <= 650px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"][data-garage-layout="mobile-landscape"]:has(.garage-layout[data-active-section="cars"]) {
+    display: grid;
+    grid-template: "heading heading" auto "stage catalog" minmax(0, 1fr) "stage categories" auto / minmax(0, 1fr) minmax(144px, 25%);
+    gap: 4px 8px;
+    & > .garage-heading { grid-area: heading; }
+    & > .garage-layout[data-studio-workspace="inspect"] { display: contents; }
+    & .garage-visual { grid-area: stage; }
+    & .garage-collection { grid-area: catalog; }
+    & > #garage-portrait-nav { grid-area: categories; }
+    & > #garage-portrait-nav .garage-section-nav { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)); grid-auto-flow: row; }
+    & > #garage-portrait-nav .garage-section-nav button { min-width: 0; }
+  }
 }
 
 /* Give Cars more room without shrinking the two native Effects art columns. */
