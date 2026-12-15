@@ -39,6 +39,8 @@ for (const locale of LOCALES) for (const viewport of VIEWPORTS) {
     test('captures Garage, Studio and Trial Shop', async ({ page }, info) => {
       test.setTimeout(ciTimeout(240_000));
       if (viewport.segments) await page.addInitScript(segments => Object.defineProperty(window, 'viewport', { value: { segments } }), viewport.segments);
+      // Software GL in CI would otherwise pick low quality, which shows still effects; capture what phones show.
+      await page.addInitScript(() => localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'medium', enabled: true, comfortable: false })));
       await gotoHome(page);
       await openGarage(page);
       const garage = page.locator('#garage-screen');
@@ -66,8 +68,7 @@ for (const locale of LOCALES) for (const viewport of VIEWPORTS) {
           await shot(page, info, name('2b-car-switch-loading-scan'));
         }
       } finally {
-        release();
-        await page.unroute(carFile);
+        release(); // the held request continues; the route stays, as the car is not downloaded again
       }
       await page.waitForTimeout(2500);
       await shot(page, info, name('3-car-switched'));
