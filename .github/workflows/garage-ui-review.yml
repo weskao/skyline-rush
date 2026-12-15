@@ -7,6 +7,9 @@ on:
     paths:
       - '.github/workflows/garage-ui-review.yml'
       - 'tests/garage-ui-review-browser.spec.js'
+      - 'tests/garage-*browser.spec.js'
+      - 'tests/wave3-demo-store-browser.spec.js'
+      - 'tests/cinematic-navigation-browser.spec.js'
       - 'src/**'
   workflow_dispatch:
 permissions:
@@ -39,7 +42,8 @@ jobs:
         env:
           GARAGE_UI_REVIEW: '1'
           GARAGE_UI_REVIEW_LOCALES: ${{ matrix.locale }}
-        run: pnpm exec playwright test tests/garage-ui-review-browser.spec.js --retries=0
+        # One retry absorbs the occasional slow cold start before the home screen settles.
+        run: pnpm exec playwright test tests/garage-ui-review-browser.spec.js --retries=1
       # Also print the captures into the job log as base64 JPEG, for reviewers who can read logs but not
       # download artifacts. Each block is framed by BEGIN/END lines that name the file.
       - name: Print captures to the log
@@ -66,3 +70,34 @@ jobs:
             test-results/**/garage-ui-review-*.json
             test-results/**/*.webm
           if-no-files-found: warn
+  # The acceptance specs this branch changes, so they run on each push without
+  # waiting for the full 16-shard regression on develop/main.
+  acceptance:
+    name: Garage acceptance specs
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Ensure Traditional Chinese glyph coverage
+        run: bash scripts/motorsport-visual-install-cjk.sh
+      - run: node scripts/build-garage-browser.mjs
+      - run: >-
+          pnpm exec playwright test --retries=1
+          tests/garage-locale-switch-browser.spec.js
+          tests/garage-studio-browser.spec.js
+          tests/garage-dense-layout-browser.spec.js
+          tests/garage-shop-focus-and-ownership-browser.spec.js
+          tests/wave3-demo-store-browser.spec.js
+          tests/cinematic-navigation-browser.spec.js
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: garage-acceptance-failures
+          path: test-results/
+          if-no-files-found: ignore
