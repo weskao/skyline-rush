@@ -322,10 +322,39 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
   }
   #garage-screen.studio-redesign[data-page="studio"] .garage-camera-controls { flex: none; }
 }
+/* Taller touch phones can keep the main camera controls in one row and
+   use the saved space for the car. The angle rail still scrolls for extras. */
+@media (orientation: portrait) and (390px <= width <= 610px) and (height >= 780px) and (pointer: coarse) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"]:not([data-garage-layout="segmented"])
+    .garage-layout[data-studio-workspace="inspect"][data-active-section="cars"] {
+    grid-template-rows: minmax(0, 65svh) minmax(0, 1fr);
+  }
+  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"])
+    :is(.garage-hint, .garage-studio-heading p) { display: none; }
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"]:not([data-garage-layout="segmented"])
+    .garage-layout[data-active-section="cars"] .garage-car-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"]:not([data-garage-layout="segmented"])
+    .garage-layout[data-active-section="cars"] .garage-car-options > button[data-car] {
+    grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+  }
+  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-camera-controls {
+    flex-direction: row;
+  }
+  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) #garage-angle-name {
+    min-inline-size: 0;
+    inline-size: 55px;
+    white-space: normal;
+    line-height: 1.15;
+  }
+}
 #garage-screen.studio-redesign #showcase-camera-dock { margin-inline-start: auto; }
 #garage-screen.studio-redesign .garage-camera-angles { flex: 1 0 44px; }
 
 @media (orientation: landscape) and (height <= 525px) and (width <= 900px) {
+  #garage-screen.garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual { gap: 2px; }
+  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-stage-header { padding-block: 2px; }
   #garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-studio-heading {
     display: flex;
     align-items: baseline;
@@ -338,7 +367,7 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
   }
   #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout:is([data-studio-workspace="feature"], [data-studio-workspace="inspect"]) {
     padding-block-end: 6px;
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(132px, 25%);
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(132px, 23%);
   }
   /* Preserve the thumbnail inset and readable names in the narrower side rail. */
   #garage-screen.garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-layout[data-studio-workspace="feature"] .garage-car-options {
@@ -373,6 +402,14 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
     padding-inline: 0;
   }
   #garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-door-toggle .garage-door-label { display: none; }
+}
+
+/* Give Cars more room without shrinking the two native Effects art columns. */
+@media (orientation: landscape) and (height <= 525px) and (720px <= width <= 900px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"])
+    .garage-layout:is([data-studio-workspace="feature"], [data-studio-workspace="inspect"])[data-active-section="effects"] {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 32%);
+  }
 }
 
 /* The reading workspaces do not reserve empty space for the 3D stage. */

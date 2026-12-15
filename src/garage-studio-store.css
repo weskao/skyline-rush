@@ -323,6 +323,19 @@
   flex: none;
 }
 
+/* Compact cards keep the essential text readable without enlarging the action buttons. */
+#garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-item-preview .garage-skin-card-name {
+  font-size: max(14px, .875rem);
+  line-height: 1.25;
+  min-block-size: 2.5em;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+#garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-item-preview .demo-price {
+  font-size: max(13px, .8125rem);
+  font-variant-numeric: tabular-nums;
+}
+
 /* A grid auto track can grow to the image's intrinsic size even when its
    frame is short. Constrain the track and any painted glow to the art well. */
 #garage-screen.studio-redesign .wave3-demo-store .demo-catalog .garage-vfx-art,
