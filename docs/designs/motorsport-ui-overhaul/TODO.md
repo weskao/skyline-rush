@@ -797,3 +797,28 @@ Open acceptance includes a physical foldable, screen reader checks in both langu
 - `make verify` browser failures (sprint, flight HUD, personal medals) and the World Tour stage that did not start: develop already contains this branch (merge `f9c71a179`), and the branch differs from develop only by the start queue and the perf sample above, so those failures are not caused by the Garage changes. They need a run on develop to triage.
 - Latest develop `f9c71a179` merged. `pnpm test`: 6205 tests, 6200 pass, 4 skipped, 1 failure (the Git LFS model file is not fetched in this cloud session). Type checks pass.
 - Still open: Chrome measurement of the start queue on the throttled phone, a physical foldable, screen readers in both languages, a human listening pass, and performance on physical phones. The throttled phone still showed frame stalls on the quieter run. The two Chrome runs used different host loads, so the change in timing cannot be attributed to the Garage fixes.
+
+### Garage interaction before/after the overhaul (2026-12-15, `LOCAL-CHROME`)
+
+Before = `ca30e323` (develop just before the first overhaul merge `efba7e9f`; its first parent). After = `36ae3a50` (develop at measurement time, including the overhaul, the animation start queue and the later Garage fixes). `make garage-perf` does not exist at `ca30e323`, so the after side's `tests/garage-interaction-perf-browser.spec.js` was copied untracked into a detached worktree of `ca30e323` and run unchanged against that commit's own `make garage-perf` build (`node scripts/build-garage-browser.mjs`, Trial build). That worktree was a sparse checkout without the `assets-src/` and `docs/` binaries (the disk had under 3 GB free); `public/` was complete and both `dist/` folders measured 414 and 415 MB. Each side's `dist/` was served by its own worktree's `vite preview` (`COAST_PREVIEW_DIR`), and the spec ran as one fresh Playwright invocation per side per round, interleaved ABAB, four rounds (`--repeat-each=1`). Desktop 1440 × 900 at 1× CPU; phone emulation 412 × 915 at 6× CPU throttle. Same host, Chrome channel, and the spec's own cycle: six tabs, then two Trial Shop wheel scrolls.
+
+**The host was not idle**: load average was 21–29 throughout, with other sessions building and testing. Absolute numbers are therefore worse than the quieter 2026-12-13 sample above; only the interleaved comparison is meaningful. Frame intervals quantize to 16.7 ms steps, so one step in p95 (33.3 to 50) is one dropped frame, not 17 ms of measurement precision.
+
+Per-run medians (n = 4 per side):
+
+| Profile | Side | Frames | Frame p50 / p95 (ms) | Long tasks | Long-task time (ms) | JS heap after (MB) | Heap growth in run (MB) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Desktop | Before `ca30e323` | 339 | 16.7 / 16.8 | 1.5 | 192 | 133.8 | 14.4 |
+| Desktop | After `36ae3a50` | 334 | 16.7 / 16.75 | 0 | 0 | 162.1 | 17.3 |
+| Phone 6× | Before `ca30e323` | 362 | 16.7 / 33.3 | 12 | 1957 | 150.3 | 41.6 |
+| Phone 6× | After `36ae3a50` | 340 | 16.7 / 50.0 | 16 | 2577 | 179.1 | 64.5 |
+
+Per-run long tasks: desktop before 2, 1, 2, 0, after 1, 0, 0, 0; phone before 10, 12, 12, 13, after 20, 14, 15, 17. Phone p95 before 33.4, 33.3, 33.3, 33.3, after 50.0, 33.4, 50.0, 50.0. Phone long-task time before 1906, 1991, 1980, 1933 ms, after 2641, 1489, 2641, 2512 ms.
+
+Reading:
+- Desktop is unchanged: p50 and p95 match, and long tasks are no worse in any round (from tiny counts).
+- The throttled phone did **not** improve. It shows four more long tasks per run in every round (after's lowest, 14, is above before's highest, 13), one frame step more at p95 in three rounds, about 22 fewer frames in the fixed window, and about 29 MB more JS heap. Long-task time overlaps between sides (after 1489–2641 ms against before 1906–1991 ms), so the total blocked time is not separable at n = 4.
+- The after side contains the animation start queue, so this does not show that the queue made things worse or better by itself; it was not measured in isolation. The heap values are single before/after snapshots and move with GC timing, so treat the heap rows as a hint to re-measure, not a leak finding.
+- Not a thermal or power result. Not measured: a physical phone, the GPU (`createGpuTimer`), and a quiet host.
+
+Not done: `scripts/thermal-compare.mjs` does not apply (it compares two `scripts/thermal-baseline.mjs` race records, not this spec's JSON). Raw per-run JSON stays in the git-ignored `test-results/`; the numbers above are copied from it. No checkbox was ticked: the Performance evidence row stays at 20 until the phone regression is understood and the sample is repeated on a quiet host and a physical phone.
