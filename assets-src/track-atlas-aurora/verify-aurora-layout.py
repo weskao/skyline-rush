@@ -87,10 +87,23 @@ for piece in lake:
         point.z = 0
         assert centre.find(point)[2] > 12.5
 
-shelves = [obj for obj in parts if obj.get("source_file") == "aurora-escarpment.blend"]
-assert len(shelves) == 167 and len({obj.data for obj in shelves}) == 1
+all_shelves = [obj for obj in parts if obj.get("source_file") == "aurora-escarpment.blend"]
+shoulder, = (obj for obj in all_shelves if obj["race_station_m"] == 3474)
+shelves = [obj for obj in all_shelves if obj != shoulder]
+assert len(shelves) == 167 and len({obj.data for obj in all_shelves}) == 1
 assert sorted(obj["race_station_m"] for obj in shelves) == list(range(0, 10001, 60))
 shelf_data=run_path(str(here/"build-escarpment.py"))["extract"]()
+profile = shelf_data["shoulder"]
+h, m = profile["high"], profile["medium"]
+assert h["count"] == 21 and m["count"] == 17 and h["matrix"] == m["matrix"]
+assert profile["low"]["count"] == 10 and profile["highLowSurface"]["count"] == 20
+assert all(row["count"] == 20 for row in profile["controls"])
+expected_shoulder = basis @ Matrix([h["matrix"][i::4] for i in range(4)]) @ inverse
+assert max(abs(a-b) for x,y in zip(shoulder.matrix_world, expected_shoulder) for a,b in zip(x,y)) < .001
+for vertex in shoulder.data.vertices:
+    point = shoulder.matrix_world @ vertex.co
+    point.z = 0
+    assert centre.find(point)[2] > 28
 shelf_mesh=shelves[0].data
 shelf_colors=shelf_mesh.color_attributes["AtlasColor"].data
 p,c,f=(shelf_data[key] for key in ("points","colors","triangles"))
@@ -158,7 +171,7 @@ for i, vertex in enumerate(mesh.vertices):
 for i, face in enumerate(mesh.polygons):
     assert tuple(face.vertices) == tuple(ridge_source["f"][3*i:3*i+3])
 base_parts = [obj for obj in parts if obj != ridge]
-assert len(base_parts) == 421 + len(signs) + len(forest) + len(bend)
+assert len(base_parts) == 422 + len(signs) + len(forest) + len(bend)
 assert len({obj.data for obj in base_parts}) == 98 + len({obj.data for obj in bend})
 assert not bpy.data.libraries
 print(f"{len(parts)} Aurora placements, linked firs, both rail groups, lake sightline and air deck verified")
