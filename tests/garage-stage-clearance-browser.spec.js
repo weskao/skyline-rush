@@ -3,7 +3,8 @@ import { openGarageSection } from './helpers/garage-browser.js';
 import { expect, gotoHome, openGarage, test } from './helpers/test.js';
 
 const devices = GARAGE_DEVICES.filter(({ id }) => [
-  'desktop-1440x900', 'mobile-portrait-320x568', 'mobile-portrait-390x844', 'mobile-landscape-844x390',
+  'desktop-1440x900', 'mobile-portrait-320x568', 'mobile-portrait-360x800', 'mobile-portrait-390x844',
+  'mobile-portrait-430x932', 'mobile-landscape-844x390',
   'tablet-portrait-820x1180', 'tablet-landscape-1180x820',
   'foldable-vertical-hinge-884x720', 'foldable-horizontal-hinge-884x720',
 ].includes(id));
@@ -60,6 +61,19 @@ for (const device of devices) {
           const [box, catalog] = await Promise.all([scene.boundingBox(), garage.locator('.garage-collection').boundingBox()]);
           expect(box.y + box.height, 'the stage stays above the hinge').toBeLessThanOrEqual(device.segments[0].height + 1);
           expect(catalog.y, 'the inventory stays below the hinge').toBeGreaterThanOrEqual(device.segments[1].top - 1);
+        }
+        if (view === 'studio' && device.width <= 430 && device.height > device.width) {
+          const controls = await stage.locator('.garage-mode-controls button:visible').evaluateAll(buttons =>
+            buttons.map(button => {
+              const { top, bottom, width, height } = button.getBoundingClientRect();
+              return { id: button.id, middle: (top + bottom) / 2, width, height };
+            }));
+          expect(controls.map(control => control.id)).toEqual(['garage-pose-action', 'garage-wing', 'garage-doors', 'garage-lighting']);
+          const midpoints = controls.map(control => control.middle);
+          expect(Math.max(...midpoints) - Math.min(...midpoints), 'no extra row for the lighting switch').toBeLessThanOrEqual(1);
+          for (const { width, height } of controls) {
+            expect(Math.min(width, height), 'each switch retains a 44px touch target').toBeGreaterThanOrEqual(44);
+          }
         }
         if (view === 'home') await garage.locator('#garage-studio-open').click();
       }

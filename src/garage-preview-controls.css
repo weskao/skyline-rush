@@ -101,7 +101,11 @@
 
 @media (max-width: 360px) {
   #garage-screen .garage-mode-controls button { padding-inline: 4px; font-size: 11px; }
-  /* 24 px icons pushed the third mode button onto its own row and squeezed the 320 px Studio preview below 31% of the height. */
+}
+
+/* Keep narrow vehicle controls on one row by compacting their glyphs, not
+   their touch targets. Otherwise the light gets its own row above the camera. */
+@media (max-width: 360px), (max-width: 430px) and (orientation: portrait) {
   #garage-screen .garage-mode-controls button .collectible-icon { inline-size: 16px; block-size: 16px; flex-basis: 16px; }
 }
 
@@ -127,6 +131,11 @@
     width: 44px; padding: 0; justify-content: center;
   }
   #garage-screen .garage-door-toggle .garage-door-label { display: none; }
+}
+@media (max-width: 375px) and (orientation: portrait) {
+  #garage-screen .garage-mode-controls { column-gap: 2px; }
+  /* Both pose names stay visible; omit their redundant pictograms on the smallest screens. */
+  #garage-screen #garage-pose-action > span .collectible-icon { display: none; }
 }
 
 #garage-screen :is(.garage-camera-actions, .garage-camera-angles) { display: flex; gap: 4px; }
