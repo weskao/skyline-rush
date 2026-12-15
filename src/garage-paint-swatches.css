@@ -24,7 +24,7 @@
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
   #garage-screen .garage-paints .paint-options > button[data-paint] .garage-preview-badge {
-    top: 4px; right: 4px; padding: 1px 4px; font-size: 9px;
+    top: 4px; right: 4px; padding: 1px 4px; font-size: 10px;
   }
 }
 @media (max-width: 359.98px) and (orientation: portrait) {
