@@ -164,7 +164,7 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     await expect(next).toHaveAttribute('aria-pressed', 'true');
     await expect(first.locator('.rim-card-state')).toHaveText('Applied');
     expect(await sizes()).toEqual(before);
-    await shop.getByRole('button', { name: 'End preview' }).click();
+    await first.click();
     await expect(state).toHaveText('Applied', { timeout: ciTimeout(4000) });
     await expect(first).toBeFocused();
     await expect(first).toHaveAttribute('aria-pressed', 'true');

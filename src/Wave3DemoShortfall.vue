@@ -23,6 +23,6 @@ const tr = (en: string, zh: string) => props.locale === 'zh-TW' ? zh : en;
 
 <style scoped>
 .demo-shortfall { width: 100%; box-sizing: border-box; padding: 6px; border-radius: 6px;
-  color: #ffe1a7; background: #282337; border-inline-start: 2px solid #c5935c; font-size: 11px; line-height: 1.35; }
+  color: #ffe1a7; background: #282337; border-inline-start: 2px solid #c5935c; font-size: 11px; line-height: 1.35; text-align: center; overflow-wrap: anywhere; }
 .demo-shortfall > span { display: block; margin-top: 4px; color: #c8d9e9; }
 </style>

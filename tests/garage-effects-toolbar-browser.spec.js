@@ -5,6 +5,7 @@ for (const [width, height, locale, fold] of [
   [320, 740, 'zh-TW', false],
   [390, 844, 'en-US', false],
   [568, 320, 'en-US', false],
+  [844, 390, 'zh-TW', false],
   [884, 720, 'zh-TW', true],
   [820, 1180, 'en-US', false],
   [1440, 900, 'zh-TW', false],
@@ -29,28 +30,32 @@ for (const [width, height, locale, fold] of [
       const info = toolbar.locator('#garage-vfx-info');
       await expect(tabs).toHaveCount(5);
       const fit = async () => {
-        const data = await toolbar.evaluate(el => {
+        const stage = await toolbar.evaluate(el => {
           const nav = el.querySelector('.garage-vfx-index');
-          const outer = nav.getBoundingClientRect();
-          const px = el.closest('.garage-catalog-scroll').getBoundingClientRect();
-          const controls = [...nav.querySelectorAll('button'), el.querySelector('#garage-vfx-info')];
-          return controls.map(button => {
-            const r = button.getBoundingClientRect();
+          const button = el.querySelector('#garage-vfx-info');
+          const rect = button.getBoundingClientRect();
+          const rail = nav.getBoundingClientRect();
+          const pane = el.closest('.garage-catalog-scroll').getBoundingClientRect();
+          return { sameRow: Math.abs(rect.y + rect.height / 2 - rail.y - rail.height / 2) <= 2,
+            width: rect.width, height: rect.height, fits: rect.left >= pane.left - 1 && rect.right <= pane.right + 1 };
+        });
+        expect(stage).toEqual({ sameRow: true, width: 44, height: 44, fits: true });
+        const before = await info.boundingBox();
+        for (const tab of await tabs.all()) {
+          await tab.scrollIntoViewIfNeeded();
+          const state = await tab.evaluate(button => {
+            const r = button.getBoundingClientRect(), rail = button.closest('nav').getBoundingClientRect();
             const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-            const fits = button.id === 'garage-vfx-info' ||
-              (r.left >= outer.left - 1 && r.right <= outer.right + 1);
-            return { name: button.getAttribute('aria-label'), w: r.width, h: r.height,
-              fits: fits && r.left >= px.left - 1 && r.right <= px.right + 1,
+            return { w: r.width, h: r.height, fits: r.left >= rail.left - 1 && r.right <= rail.right + 1,
               hit: button.contains(hit) };
           });
-        });
-        for (const {name, w, h, fits, hit} of data) {
-          expect(name).toBeTruthy();
-          expect(w, name).toBeGreaterThanOrEqual(44);
-          expect(h, name).toBeGreaterThanOrEqual(44);
-          expect(fits, name + ' must not need horizontal scrolling').toBe(true);
-          expect(hit, name + ' must be directly tappable').toBe(true);
+          expect(state.w).toBeGreaterThanOrEqual(44);
+          expect(state.h).toBeGreaterThanOrEqual(44);
+          expect(state.fits).toBe(true);
+          expect(state.hit).toBe(true);
         }
+        // Scrolling categories does not move the info action or its 44 px hit target.
+        expect(await info.boundingBox()).toEqual(before);
       };
       await expect(index.locator('[aria-current="true"]')).toHaveCount(0);
       await fit();
@@ -63,6 +68,8 @@ for (const [width, height, locale, fold] of [
       await (width === 1440 ? info.click() : info.tap());
       await expect(info).toHaveAttribute('aria-expanded', 'true');
       await expect(toolbar.locator('#garage-vfx-terms')).toBeVisible();
+      if (width === 844 && process.env.SHOP_ALIGNMENT_CAPTURE)
+        await page.screenshot({ path: `${process.env.SHOP_ALIGNMENT_CAPTURE}/effects-info-landscape.png` });
     });
   });
 }

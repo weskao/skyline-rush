@@ -9,6 +9,7 @@ const panel = read('src/GaragePanel.vue');
 const catalog = read('src/GarageSkinCatalog.vue');
 const catalogStyle = catalog.slice(catalog.indexOf('<style scoped>'));
 const catalogTemplate = catalog.slice(catalog.indexOf('<template>'), catalog.indexOf('<style scoped>'));
+const disclosure = read('src/GarageVfxTrialDisclosure.vue');
 const redesign = read('src/garage-studio-redesign.css');
 const studioStore = read('src/garage-studio-store.css');
 const demoStore = read('src/wave3-demo-store.css');
@@ -38,12 +39,14 @@ test('the Effects category bar stays fixed at the top of the catalog without shr
 test('the Effects page drops text that the cards already explain and keeps the terms behind an info button', () => {
   assert.match(catalogTemplate, /<h3 id="garage-vfx-catalog-heading" class="garage-visually-hidden">/);
   assert.match(catalogTemplate, /<span id="garage-vfx-index-label" class="garage-visually-hidden">/);
-  assert.match(catalogTemplate, /<button id="garage-vfx-info" type="button"[^>]*:aria-expanded="termsOpen"[^>]*aria-controls="garage-vfx-terms"/);
-  assert.match(catalogTemplate, /<div v-show="termsOpen" id="garage-vfx-terms"/);
-  const terms = catalogTemplate.slice(catalogTemplate.indexOf('id="garage-vfx-terms"'));
+  assert.match(catalogTemplate, /<GarageVfxTrialDisclosure /);
+  assert.match(disclosure, /<button id="garage-vfx-info" type="button"[^>]*:aria-expanded="termsOpen"[^>]*aria-controls="garage-vfx-terms"/);
+  assert.match(disclosure, /<div id="garage-vfx-terms" :data-open="termsOpen"/);
+  assert.match(disclosure, /:aria-hidden="!termsOpen" :inert="!termsOpen"/);
+  const terms = disclosure.slice(disclosure.indexOf('id="garage-vfx-terms"'));
   assert.match(terms.slice(0, terms.indexOf('</div>')), /不代表永久擁有|免費試用/, 'the trial terms stay one tap away');
-  assert.equal((catalogTemplate.match(/特效僅改變外觀/g) ?? []).length, 1, 'the cosmetic note appears once, in the terms');
-  assert.ok(rule(catalogStyle, '.garage-vfx-info').includes('44px'), 'the info button keeps a 44px target');
+  assert.equal((disclosure.match(/特效僅改變外觀/g) ?? []).length, 1, 'the cosmetic note appears once, in the terms');
+  assert.ok(rule(disclosure, '.garage-vfx-info').includes('44px'), 'the info button keeps a 44px target');
   const effects = panel.slice(panel.indexOf(`<section v-show="section === 'effects'">`), panel.indexOf(`<section v-show="section === 'missions'">`));
   assert.doesNotMatch(effects, /garage-cosmetic/, 'the catalog terms carry the performance note');
   assert.match(effects, /<p v-if="GARAGE_RELEASE_MODE === 'coming-soon'" class="garage-coming">/);
@@ -138,11 +141,12 @@ test('a narrow Effects bar keeps the current category named and the others as ic
   assert.match(catalog, /\.garage-vfx-catalog \{[^}]*container: garage-vfx \/ inline-size;/);
   const narrow = catalog.slice(catalog.indexOf('@container garage-vfx (width < 520px)'));
   assert.ok(narrow.length > 0, 'a container query for narrow panels');
-  assert.match(narrow, /\.garage-vfx-index \{ flex-wrap: wrap; overflow: visible; \}/);
+  assert.match(narrow, /\.garage-vfx-index button \{ flex: 1 0 44px; min-inline-size: 44px;/);
+  assert.doesNotMatch(narrow, /flex-wrap: wrap/, 'category targets never make an extra row');
   assert.match(narrow, /\.garage-vfx-index \.garage-vfx-chip-label \{ display: none; \}/,
     'unselected narrow catalogs show every icon without waiting for an active category');
   assert.match(narrow, /aria-current="true"[^}]+display: inline;/,
     'keep the current category named when the panel has room');
-  assert.match(narrow, /@container garage-vfx \(width < 290px\) \{\s*\.garage-vfx-toolbar \{ grid-template-columns: minmax\(0, 1fr\); \}/,
-    'separate Info from the rail before the minimum targets can overflow');
+  assert.match(rule(catalogStyle, '.garage-vfx-toolbar'), /grid-template-columns: minmax\(0, 1fr\) auto;/,
+    'Info stays in a fixed column while only the category rail can scroll');
 });

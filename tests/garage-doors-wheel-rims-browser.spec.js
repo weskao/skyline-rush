@@ -87,7 +87,7 @@ test('all Garage cars can change rims with both doors open, then close and resto
     await expect(page.locator('#world')).toHaveAttribute('data-wheel-rim-studio','factory');
     await expect.poll(() => mountState(page,car)).toEqual(before);
     // Ending an unsaved preview must restore the saved four-rim fit without altering other cars.
-    await panel.getByRole('button',{name:'End preview',exact:true}).click();
+    await style(car.rim).click();
     await expect(page.locator('#world')).toHaveAttribute('data-wheel-rim-studio',car.rim);
     expect(await equipped()).toEqual(choices);
   });

@@ -13,7 +13,7 @@ test('Garage press, selection and equip motion only plays behind the reduced-mot
   assert.ok(motion.includes(gate));
   assert.match(gated, /body:not\(\.vfx-comfort, \[data-vfx-enabled="false"\]\) #garage-screen \{/);
   for (const rule of [
-    /button:not\(:disabled, \.garage-hud-tab, \.garage-skin-preview-hitarea, \.demo-item-preview\):active \{[^}]*filter: brightness\(/,
+    /button:not\(:disabled, \.garage-hud-tab, \.garage-skin-preview-hitarea, \.demo-item-preview, \.rim-card\):active \{[^}]*filter: brightness\(/,
     /:is\(\.store-action-button:enabled, \.garage-mission-claim\):active \{[^}]*box-shadow: [^}]*#ff8248/,
     /\[aria-pressed="true"\]:not\([^{]*\.demo-item-preview[^{]*\{[^}]*animation: garage-select-pop var\(--dur-slow\) var\(--ease-out\)/,
     /\.garage-skin-card\[data-preview-active="true"\][^{]*\{[^}]*animation: garage-select-pop/,

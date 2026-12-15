@@ -2,9 +2,6 @@
    checkout and collection as the embedded Garage storefront. */
 .demo-studio-summary { display: none; }
 #garage-screen.studio-redesign:has(.garage-layout[data-demo-store]) .garage-studio-heading { display: none; }
-#garage-screen.studio-redesign .garage-heading:has(.wave3-store-back) .garage-studio-brand img {
-  max-inline-size: 100%;
-}
 #garage-screen.studio-redesign .garage-layout[data-demo-store] .garage-catalog-scroll { padding: 0; }
 #garage-screen.studio-redesign .wave3-demo-entry:has(> .wave3-demo-store) { display: contents; }
 #garage-screen.studio-redesign .wave3-demo-store {
@@ -51,12 +48,11 @@
   background: radial-gradient(ellipse at 50% 63%, #4793c84a, transparent 66%), var(--studio-store) center / cover;
   border-radius: 12px 3px 13px 3px;
 }
-#garage-screen.studio-redesign .wave3-demo-store .demo-detail-art .garage-vfx-art {
-  position: absolute; inset: 6%; width: 88%; height: 88%; min-width: 0; min-height: 0;
-}
-#garage-screen.studio-redesign .wave3-demo-store .demo-detail-copy h4 { font-size: clamp(20px, 2.1vw, 32px); }
+
 #garage-screen.studio-redesign .wave3-demo-store .demo-item {
   border: 1px solid #44637783;
+  padding: 4px 6px 6px;
+  gap: 5px;
   border-radius: 4px 21px 4px 17px;
   background: linear-gradient(153deg, #21394a7a, #0c1a27 65%);
 }
@@ -65,7 +61,22 @@
   box-shadow: inset 0 -2px #57baee77;
   background: linear-gradient(146deg, #2a546889, #0a1b27 72%);
 }
-#garage-screen.studio-redesign .wave3-demo-store .demo-item-preview { color: var(--studio-ink); }
+#garage-screen.studio-redesign .wave3-demo-store .demo-item-preview {
+  align-items: center;
+  justify-items: center;
+  padding: 0;
+  color: var(--studio-ink);
+  text-align: center;
+}
+#garage-screen.studio-redesign .wave3-demo-store .demo-item-preview .garage-skin-card-name {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  min-block-size: 2.3em;
+  font-size: max(14px, .875rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
 @media (width >= 1100px) {
   #garage-screen.studio-redesign .wave3-demo-store .demo-showroom:not([data-rim-store]) {
     grid-template: 'filters catalog checkout' / minmax(112px, 148px) minmax(0, 1fr) minmax(240px, 27%);
@@ -298,64 +309,73 @@
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 140px;
+  height: clamp(140px, 23dvh, 206px);
   overflow: hidden;
   background: radial-gradient(ellipse at 50% 63%, #4793c84a, transparent 66%), var(--studio-store) center / cover;
 }
-#garage-studio-overlay .demo-detail-art .garage-vfx-art {
-  position: absolute;
-  inset: 6%;
-  width: 88%;
-  height: 88%;
+/* Keep the offer hierarchy consistent in both inline and teleported details. */
+:is(#garage-screen.studio-redesign .wave3-demo-store, #garage-studio-overlay) .demo-detail-copy {
+  text-align: center;
 }
-/* The price and title must stay visible in the teleported detail, even
-   where the in-grid compact checkout hides its repeated labels. */
-#garage-studio-overlay .demo-detail-copy,
-#garage-studio-overlay .demo-action-reason { display: block; }
-#garage-studio-overlay .demo-detail-copy h4 { font-size: 22px; overflow-wrap: anywhere; }
-#garage-studio-overlay .demo-detail-copy p {
+:is(#garage-screen.studio-redesign .wave3-demo-store, #garage-studio-overlay) .demo-detail-copy h4 {
+  font-size: clamp(20px, 2.1vw, 29px);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+:is(#garage-screen.studio-redesign .wave3-demo-store, #garage-studio-overlay) .demo-detail-copy p:not([hidden]) {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 4px 8px;
+  gap: 3px 8px;
   margin-block-end: 6px;
 }
-#garage-studio-overlay .demo-detail-copy .demo-price { margin-inline-start: 0; color: var(--studio-warm); }
-#garage-screen.studio-redesign .wave3-demo-store .demo-catalog .demo-price,
-#garage-screen.studio-redesign .wave3-demo-store .demo-detail .demo-price { color: var(--studio-warm); }
-#garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-catalog .demo-item-preview {
+#garage-studio-overlay .demo-detail-copy,
+#garage-studio-overlay .demo-action-reason { display: block; }
+:is(#garage-screen.studio-redesign .wave3-demo-store, #garage-studio-overlay) .demo-price {
+  margin-inline-start: 0;
+  color: var(--studio-warm);
+  font-variant-numeric: tabular-nums;
+}
+#garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-item-preview {
+  --shop-offer-art-height: clamp(84px, 27cqw, 106px);
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: 4px;
-}
-#garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-catalog .demo-item-preview .garage-vfx-art {
-  width: 100%;
-  height: 70px;
-  padding: 3px;
-  flex: none;
-}
-
-/* Compact cards keep the essential text readable without enlarging the action buttons. */
-#garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-item-preview .garage-skin-card-name {
-  font-size: max(14px, .875rem);
-  line-height: 1.25;
-  min-block-size: 2.5em;
-  max-inline-size: 100%;
-  overflow-wrap: anywhere;
 }
 #garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-item-preview .demo-price {
   font-size: max(13px, .8125rem);
-  font-variant-numeric: tabular-nums;
 }
 
-/* A grid auto track can grow to the image's intrinsic size even when its
-   frame is short. Constrain the track and any painted glow to the art well. */
-#garage-screen.studio-redesign .wave3-demo-store .demo-catalog .garage-vfx-art,
-#garage-screen.studio-redesign .wave3-demo-store .demo-detail-art .garage-vfx-art,
-#garage-studio-overlay .demo-detail-art .garage-vfx-art {
+/* Use one edge-to-edge art treatment for every offer and both detail hosts.
+   The image element fills the available box; contain keeps the full artwork visible. */
+:is(#garage-screen.studio-redesign .wave3-demo-store, #garage-studio-overlay)
+  :is(.demo-item-preview, .demo-detail-art) > .garage-vfx-art {
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  inline-size: 100%;
+  padding: 0;
   overflow: clip;
+}
+:is(#garage-screen.studio-redesign .wave3-demo-store, #garage-studio-overlay)
+  :is(.demo-item-preview, .demo-detail-art) > .garage-vfx-art > .artwork-img {
+  min-inline-size: 100%;
+  min-block-size: 100%;
+}
+#garage-screen.studio-redesign .wave3-demo-store .demo-item-preview > .garage-vfx-art {
+  block-size: var(--shop-offer-art-height, 108px);
+  flex: none;
+}
+:is(#garage-screen.studio-redesign .wave3-demo-store, #garage-studio-overlay) .demo-detail-art > .garage-vfx-art {
+  position: absolute;
+  inset: 0;
+  block-size: 100%;
+  background: transparent;
+}
+:is(#garage-screen.studio-redesign .wave3-demo-store, #garage-studio-overlay) .demo-detail-art {
+  margin-inline: -5px;
+}
+@media (orientation: landscape) and (height <= 525px) {
+  #garage-screen.studio-redesign .wave3-demo-store .demo-item-preview { --shop-offer-art-height: 84px; }
 }
 /* One outline per offer. Focus remains visible for keyboard users, on the full card. */
 #garage-screen.studio-redesign .wave3-demo-store .demo-item-preview:focus { outline: none; }
@@ -410,8 +430,7 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-sto
 }
 body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-item-preview .garage-vfx-art {
   grid-row: 1 / span 3;
-  width: 100%;
-  height: 64px;
+  --shop-offer-art-height: 64px;
 }
 body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-item-preview .garage-skin-card-name {
   min-block-size: 0;

@@ -46,6 +46,8 @@
 }
 
 #garage-screen #garage-pose-action {
+  /* The browser tap overlay is rectangular; use the shared inset press feedback instead. */
+  --motorsport-tap-fill: transparent;
   min-width: 92px;
   gap: 7px;
   border-color: #79d9f4;
@@ -112,7 +114,7 @@
 #garage-screen #garage-pose-action { padding-inline: 3px; gap: 2px; }
 #garage-screen #garage-pose-action > span {
   display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px;
-  border-radius: 5px; min-height: 34px; color: #b5c9da;
+  border-radius: 999px; min-height: 34px; color: #b5c9da;
 }
 #garage-screen #garage-pose-action > [data-active="true"] { background: #205068; color: #fff; }
 @media (max-width: 380px) {

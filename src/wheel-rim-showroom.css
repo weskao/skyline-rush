@@ -43,6 +43,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 .wheel-shop button:disabled { cursor: default; }
+.rim-option { position: relative; display: grid; min-inline-size: 0; }
+.rim-card-equip { position: absolute; inset: auto 7px 8px; }
 .rim-card {
   --rim-accent: #9bb5c6;
   --rim-frame: #436076;
@@ -63,7 +65,8 @@
     linear-gradient(150deg, var(--rim-face), #0d1828 78%);
   transition: opacity 130ms ease;
 }
-.rim-card[aria-pressed="true"] { --rim-frame: var(--garage-select-edge); --rim-face: color-mix(in srgb, var(--rim-accent) 24%, #122b41); filter: drop-shadow(0 0 5px #6de6f44a); }
+.rim-card[aria-pressed="true"] { --rim-frame: var(--garage-select-edge); --rim-face: color-mix(in srgb, var(--rim-accent) 14%, #122b41); }
+.rim-card:focus { outline: none; }
 .rim-card:focus-visible { --rim-frame: #edfaff; }
 .rim-card:active:not(:disabled) { --rim-frame: #c2edf8; }
 .rim-card:active:not(:disabled)::after { opacity: .7; }
@@ -95,7 +98,8 @@
   clip-path: circle(40%);
 }
 .rim-card-name { font-size: 12px; font-weight: 750; line-height: 1.22; text-wrap: balance; overflow-wrap: anywhere; }
-.rim-card-meta { min-block-size: 20px; display: grid; place-items: center; min-inline-size: 0; max-inline-size: 100%; color: #c3d4e1; font-size: 11px; }
+.rim-card-meta { min-block-size: 44px; display: grid; place-items: center; min-inline-size: 0; max-inline-size: 100%; color: #c3d4e1; font-size: 11px; }
+.rim-card-meta-hidden { visibility: hidden; }
 .rim-card-meta :deep(.collectible-icon) { inline-size: 15px; block-size: 15px; }
 .rim-card-state {
   display: inline-block; max-inline-size: 100%; padding: 1px 5px;
@@ -121,7 +125,6 @@
 .rim-actions :is([data-rim-review], [data-rim-confirm]) {
   border-color: #cc9c55; background: linear-gradient(#564020, #33271a); color: #ffe4ad;
 }
-.rim-actions [data-rim-apply]:not(:disabled) { border-color: #79becd; background: linear-gradient(#28576a, #16404e); color: #e1faff; }
 .rim-actions button:active:not(:disabled) { box-shadow: inset 0 2px 6px #0008; }
 .rim-actions button:disabled { opacity: .76; }
 .wheel-shop-content .rim-result { padding-inline-start: 8px; border-inline-start: 2px solid #7ed0ba; color: #c3efdf; }
