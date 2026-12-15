@@ -34,6 +34,14 @@ export function createDuneBasinTalus(parent:Group,heightAt:(x:number,z:number)=>
       }
     }
   }
+  // Connected low rock foot on the outside bank of the last natural arch.
+  for(const [x,z,sx,sy,sz,angle,tone] of [
+    [-409,-5075,5.8,2.9,4.1,.94,1],[-415,-5068.5,6.2,3.6,4.2,.67,0],[-420.5,-5061.7,4.5,2.6,4.1,.59,4],
+  ] as const){
+    const floor=heightAt(x,z);
+    if(floor!==undefined&&hasClearance(x,z,Math.max(sx,sz)*1.22))
+      slots.push({x,y:floor+sy*.06,z,sx,sy,sz,angle,tone});
+  }
   const geometry=new IcosahedronGeometry(1,0);
   const positions=geometry.getAttribute('position');
   for(let i=0;i<positions.count;i++){
