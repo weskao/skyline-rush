@@ -2,7 +2,8 @@ import { appendWindwardCoastalParapet } from './coastal-windward-parapet.ts';
 import { warmCoastalRetainingFace } from './coastal-retaining-look.ts';
 import { packTourTerrainBanks } from './tour-terrain-bank-pack.ts';
 import { buildPooledCoastalSeaWall } from './coastal-seawall.ts';
-import { prepareCoastalTerrainBank, stylePackedCoastalTerrain } from './coastal-cliff-relief.ts';
+import { stylePackedCoastalTerrain } from './coastal-cliff-relief.ts';
+import { buildTourTerrainBankGeometry } from './tour-terrain-bank-geometry.js';
 import { atlasCorridor, boulevardPalm, boulevardTree } from './world-tour-boulevard.js';
 import { isTaipeiMarketSlot, taipeiMarketStall } from './taipei-market-stall.ts';
 import { buildTaipeiBusShelter, createTaipeiStaticPropKit } from './taipei-traffic-light.ts';
@@ -14,8 +15,7 @@ import { settleTokyoProps } from './tokyo-settle-props.js';
 import { trackFrame } from './track-paths.ts';
 import { detailModels } from './world-tour-details.js';
 import { terrainHeight } from './world-tour-terrain-profile.js';
-import { setAlpineSlopeMask, styleAlpineGraniteBatch } from './alpine-granite-relief.ts';
-import { styleAlpineTerrain } from './alpine-granite-terrain.ts';
+import { styleAlpineGraniteBatch } from './alpine-granite-relief.ts';
 import { fitCoastalFoundations } from './coastal-foundations.ts';
 import { COASTAL_OUTER_BANK, anchorCoastalWaterDetail } from './coastal-waterline.ts';
 import { alpineHutRoof } from './alpine-hut-roof.ts';
@@ -370,16 +370,7 @@ export function createSceneryKit() {
           }
         }
       }
-      const geometry=new THREE.BufferGeometry();
-      geometry.userData.baseTerrainVertices=vertices.length/3;
-      const alpineRelief=trackId==='alpine'&&packed&&!low&&finiteDetails;
-      const rackFascia=alpineRelief&&side===-1?[]:undefined;
-      if(trackId==='alpine')geometry.setAttribute('color',styleAlpineTerrain(vertices,index,start,end,side,low,finiteDetails,level==='medium',rackFascia));
-      if(trackId==='coastal')geometry.setAttribute('color',prepareCoastalTerrainBank(vertices,index,start,end,side,strips+1,packed&&!low&&finiteDetails));
-      geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-      geometry.setIndex(index);
-      geometry.computeVertexNormals();
-      if(alpineRelief)setAlpineSlopeMask(geometry,rackFascia);
+      const geometry=buildTourTerrainBankGeometry({trackId,vertices,index,start,end,side,rowCount:strips+1,low,packed,finiteDetails,level});
       const surface=new THREE.Mesh(geometry,material(trackId==='tokyo' ? '#242c3e' : trackId==='alpine'
         ? (side===1?'#4c5b50':'#5c685c')
         : (side===1?'#72818a':'#82937e')));
