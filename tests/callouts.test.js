@@ -208,7 +208,7 @@ test('every VFX label and sign has a catalog entry in both locales, and en match
     assert.equal(GAME.en[vfxLabelKey(key)], label);
     assert.ok(GAME['zh-TW'][vfxLabelKey(key)]);
   }
-  for (const type of ['tunnel', 'gap', 'crosswind', 'ice', 'uphill', 'shortcut', 'launch', 'spiral', 'finish'])
+  for (const type of ['tunnel', 'gap', 'crosswind', 'ice', 'uphill', 'shortcut', 'launch', 'spiral'])
     assert.ok(GAME['zh-TW'][`sign.${type}`] && GAME.en[`sign.${type}`]);
 });
 

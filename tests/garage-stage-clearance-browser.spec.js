@@ -3,7 +3,8 @@ import { openGarageSection } from './helpers/garage-browser.js';
 import { expect, gotoHome, openGarage, test } from './helpers/test.js';
 
 const devices = GARAGE_DEVICES.filter(({ id }) => [
-  'desktop-1440x900', 'mobile-portrait-320x568', 'mobile-portrait-390x844', 'mobile-landscape-844x390',
+  'desktop-1440x900', 'mobile-portrait-320x568', 'mobile-portrait-360x800', 'mobile-portrait-390x844',
+  'mobile-portrait-430x932', 'mobile-landscape-844x390',
   'tablet-portrait-820x1180', 'tablet-landscape-1180x820',
   'foldable-vertical-hinge-884x720', 'foldable-horizontal-hinge-884x720',
 ].includes(id));
@@ -39,7 +40,9 @@ for (const device of devices) {
             const reasons = [rectsOverlap(box, preview) && 'preview', rectsOverlap(box, name) && 'name'].filter(Boolean);
             return reasons.length ? [label + ': ' + reasons.join(', ')] : [];
           });
-          return { obstruction, stageOverflow: el.scrollWidth - el.clientWidth, nameInside: name.width > 0 &&
+          const style = getComputedStyle(el);
+          const inlineSize = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+          return { narrow: inlineSize < 440, obstruction, stageOverflow: el.scrollWidth - el.clientWidth, nameInside: name.width > 0 &&
             name.left >= el.getBoundingClientRect().left - 1 && name.right <= el.getBoundingClientRect().right + 1,
           nameAbovePreview: name.bottom <= preview.top + 1,
           hintBelowPreview: hint.checkVisibility() ? hint.getBoundingClientRect().top >= preview.bottom - 1 : null,
@@ -52,7 +55,8 @@ for (const device of devices) {
         expect(measurement.hintText, view).not.toBe('');
         expect(measurement.previewLabel, view).toBe(measurement.hintText);
         const compactLandscape = device.width > device.height && device.height <= 420;
-        expect(measurement.hintBelowPreview, view).toBe(view === 'studio' && !compactLandscape ? true : null);
+        // A narrow Inspect stage drops the gesture hint (the preview keeps it as its accessible name).
+        expect(measurement.hintBelowPreview, view).toBe(view === 'studio' && !compactLandscape && !measurement.narrow ? true : null);
         expect(measurement.stageOverflow, view).toBeLessThanOrEqual(1);
         expect(measurement.previewHeight, view).toBeGreaterThanOrEqual(100);
         if (!device.touch) expect(measurement.previewHeight / measurement.stageHeight, view).toBeGreaterThan(.65);
@@ -60,6 +64,20 @@ for (const device of devices) {
           const [box, catalog] = await Promise.all([scene.boundingBox(), garage.locator('.garage-collection').boundingBox()]);
           expect(box.y + box.height, 'the stage stays above the hinge').toBeLessThanOrEqual(device.segments[0].height + 1);
           expect(catalog.y, 'the inventory stays below the hinge').toBeGreaterThanOrEqual(device.segments[1].top - 1);
+        }
+        if (view === 'studio' && device.width <= 430 && device.height > device.width) {
+          const controls = await stage.locator('.garage-mode-controls button:visible').evaluateAll(buttons =>
+            buttons.map(button => {
+              const { top, bottom, width, height } = button.getBoundingClientRect();
+              return { id: button.id, middle: (top + bottom) / 2, width, height };
+            }));
+          expect(controls.map(control => control.id), 'secondary switches fold behind View options')
+            .toEqual(['garage-pose-action', 'garage-view-options-toggle']);
+          const midpoints = controls.map(control => control.middle);
+          expect(Math.max(...midpoints) - Math.min(...midpoints), 'no extra row for the lighting switch').toBeLessThanOrEqual(1);
+          for (const { width, height } of controls) {
+            expect(Math.min(width, height), 'each switch retains a 44px touch target').toBeGreaterThanOrEqual(44);
+          }
         }
         if (view === 'home') await garage.locator('#garage-studio-open').click();
       }

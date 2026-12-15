@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createServer } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import { ciTimeout } from './helpers/ci.js';
 
 async function continueAfterUnlock(page) {
   const reveal = page.locator('#acquisition-reveal');
@@ -139,6 +140,34 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     expect(saved.demoEconomy.coins).toBe(340);
     expect(saved.equippedWheelRims).toEqual({roadster:'rim-arc-3'});
 
+  });
+
+  test('rim preview uses a stable card grid, distinct states and reversible actions', async ({ page }) => {
+    await page.goto(url);
+    await page.getByRole('button', { name: 'Wheel rims', exact: true }).click();
+    const shop = page.locator('[data-rim-panel="store"]');
+    const cards = shop.locator('[data-rim-style]');
+    const first = cards.first(), next = cards.nth(1);
+    const state = shop.locator('[data-rim-current-state]');
+    const sizes = () => cards.evaluateAll(nodes => nodes.map(el => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight]));
+    await expect(state).toHaveText('Applied', { timeout: ciTimeout(4000) });
+    const before = await sizes();
+    const frame = () => next.evaluate(el => getComputedStyle(el, '::before').backgroundColor);
+    const idle = await frame();
+    await next.hover();
+    await expect.poll(frame).not.toBe(idle);
+    await expect(next).toHaveAttribute('aria-pressed', 'false');
+    await page.mouse.down();
+    await expect(next).toHaveCSS('transform', 'none');
+    await page.mouse.up();
+    await expect(state).toHaveText('Preview only');
+    await expect(next).toHaveAttribute('aria-pressed', 'true');
+    await expect(first.locator('.rim-card-state')).toHaveText('Applied');
+    expect(await sizes()).toEqual(before);
+    await shop.getByRole('button', { name: 'End preview' }).click();
+    await expect(state).toHaveText('Applied', { timeout: ciTimeout(4000) });
+    await expect(first).toBeFocused();
+    await expect(first).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('wide preview aligns the primary action above the paired secondary actions', async ({ page }) => {
@@ -316,7 +345,7 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     await expect(quote).toContainText('25 Demo points');
     await expect(quote).toContainText('Redeeming');
     await expect(confirm).toBeDisabled();
-    await expect(store.locator('[data-demo-offer="nitro-trail-cyan"] .demo-item-redeem')).toBeDisabled();
+    await expect(store.locator('.demo-item-redeem:enabled')).toHaveCount(0);
     await page.keyboard.press('Enter');
     await expect.poll(() => page.evaluate(() => window.__wave3DemoFixture.redemptionCalls())).toBe(1);
     await expect(store.locator('[data-demo-balance="points"] strong')).toHaveText('40');
@@ -369,10 +398,9 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     const card = page.locator('[data-demo-offer="nitro-trail-cyan"]');
     const gap = card.locator('[data-demo-shortfall]');
     const action = card.getByRole('button', { name: /^Redeem / });
-    await expect(action).toBeDisabled();
-    await expect(action).toHaveAccessibleDescription(/Need 150 Demo coins more.*daily race mission/);
-    await expect(action).toHaveCSS('cursor', 'not-allowed');
-    const unavailableColour = await action.evaluate(button => getComputedStyle(button).color);
+    // A short card shows what is missing in place of the button; the button appears once it can redeem.
+    await expect(action).toHaveCount(0);
+    await expect(gap).toBeVisible();
     await expect(gap).toContainText('Need 150 Demo coins more');
     await expect(gap).toContainText('daily race mission');
     await page.evaluate(() => {
@@ -383,7 +411,6 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     await page.evaluate(() => window.__wave3DemoFixture.grantRace(3));
     await expect(gap).toHaveCount(0);
     await expect(action).toBeEnabled();
-    await expect(action).not.toHaveCSS('color', unavailableColour);
     await expect(action).toHaveCSS('min-height', '44px');
     await page.evaluate(() => window.__wave3DemoFixture.setLocale('zh-TW'));
     await expect(card.getByRole('button', { name: '兌換 青色尾跡' })).toBeEnabled();
@@ -395,9 +422,8 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     const store = page.locator('[data-wave3-demo-store]');
     const offer = store.locator('[data-demo-offer="nitro-trail-cyan"]');
     const redeem = offer.getByRole('button', { name: /^Redeem / });
-    await expect(redeem).toBeDisabled();
-    await expect(redeem).toHaveAccessibleDescription(/Need 150 Demo coins more/);
-    await redeem.evaluate(button => button.click());
+    await expect(redeem).toHaveCount(0);
+    await expect(offer.locator('[data-demo-shortfall]')).toContainText('Need 150 Demo coins more');
     await expect(store.getByRole('group', { name: 'Confirm demo redemption' })).toHaveCount(0);
 
     await page.evaluate(() => {

@@ -235,3 +235,52 @@ test.describe('compact touch Garage', () => {
     expect((await readSave(page)).equippedWheelRims).toEqual({ roadster: 'rim-slot-8' });
   });
 });
+
+for (const [width, height, locale, fold] of [
+  [320, 740, 'zh-TW', false],
+  [667, 375, 'en', false],
+  [884, 720, 'zh-TW', true],
+]) {
+  test.describe(`Garage wheel-rim fit ${width}×${height}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, reducedMotion: 'reduce' });
+    test('centered artwork and readable states do not move on tap', async ({ page, gameplayURL }) => {
+      test.setTimeout(ciTimeout(90_000));
+      await page.addInitScript(({ locale, fold }) => {
+        localStorage.setItem('skyline-rush-locale', locale);
+        if (fold) Object.defineProperty(window, 'viewport', { value: { segments: [
+          { left: 0, top: 0, width: 430, height: 720 },
+          { left: 454, top: 0, width: 430, height: 720 },
+        ] } });
+      }, { locale, fold });
+      await setup(page, gameplayURL, 'low', ['rim-arc-3']);
+      await openGarage(page, 'tap');
+      if (fold) await expect(page.locator('body')).toHaveAttribute('data-fold-axis', 'vertical');
+      const panel = page.locator('[data-rim-panel="garage"]');
+      await panel.locator('summary').tap();
+      const cards = panel.locator('[data-rim-style]');
+      const bounds = () => cards.evaluateAll(nodes => nodes.map(el => [el.offsetWidth, el.offsetHeight]));
+      const before = await bounds();
+      const rim = panel.locator('[data-rim-style="rim-arc-3"]');
+      await rim.tap();
+      await expect(panel.locator('[data-rim-current-state]')).toHaveText(locale === 'zh-TW' ? '僅預覽' : 'Preview only');
+      await expect(rim.locator('img')).toHaveJSProperty('naturalWidth', 216);
+      expect(await bounds()).toEqual(before);
+      for (const card of await cards.all()) {
+        await card.scrollIntoViewIfNeeded();
+        expect(await card.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          const panel = el.closest('[data-rim-panel]').getBoundingClientRect();
+          const art = el.querySelector('.rim-card-art').getBoundingClientRect();
+          const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return r.height >= 44 && r.width >= 44 && r.left >= panel.left &&
+            r.right <= panel.right && el.scrollWidth <= el.clientWidth + 1 &&
+            Math.abs(art.x + art.width / 2 - (r.x + r.width / 2)) < 1 && el.contains(hit);
+        })).toBe(true);
+      }
+      await panel.locator('[data-rim-apply]').tap();
+      await expect(panel.locator('[data-rim-current-state]')).toHaveText(locale === 'zh-TW' ? '已套用' : 'Applied');
+      expect((await readSave(page)).equippedWheelRims).toEqual({ roadster: 'rim-arc-3' });
+      await panel.screenshot({ path: test.info().outputPath('garage-wheel-studio.png'), scale: 'css' });
+    });
+  });
+}

@@ -48,5 +48,6 @@ test('Garage tabs share Project Hub paint while rim product cards retain Garage 
   assert.match(css('GaragePanel.vue'), /<GarageHudTab v-for="id in sections"/);
   assert.match(css('Wave3DemoStore.vue'), /<GarageHudTab v-if="category\.kind === 'skins'"/);
   assert.match(css('Wave3DemoCollection.vue'), /<nav class="collection-filters"[^]*?<GarageHudTab v-for="state in filters"/);
-  assert.match(css('GarageWheelRims.vue'), /\.rim-options button\[aria-pressed="true"\] \{[^}]*var\(--garage-select-edge\)[^}]*var\(--garage-select-face\)/);
+  // f1a00286 moved rim cards to the showroom sheet; the face now mixes each rim's own accent.
+  assert.match(css('wheel-rim-showroom.css'), /\.rim-card\[aria-pressed="true"\] \{[^}]*--rim-frame: var\(--garage-select-edge\)/);
 });

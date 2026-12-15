@@ -55,11 +55,11 @@ test('the first presented Garage frame matches the settled camera pose', () => {
 test('a second navigation mid-move retargets from the current presented pose without a snap', () => {
   const motion = createNavigationMotion(), actor = car(), camera = new PerspectiveCamera(49, 16 / 9);
   const rigA = c => aim(c, 6, 3, 7.5), rigB = c => aim(c, 9, 2, 0), rigC = c => aim(c, 0, 2.5, 9);
-  frame(motion, camera, { ...studio, garageSection: 'effects' }, 0, actor, rigA);
+  frame(motion, camera, home, 0, actor, rigA);
   let last;
-  for (let now = 16; now <= 208; now += 16) last = frame(motion, camera, { ...studio, garageSection: 'effects', effect: 'drift-trail' }, now, actor, rigB).seen;
-  const next = frame(motion, camera, { ...studio, garageSection: 'effects', effect: 'launch-flare' }, 224, actor, rigC);
-  assert.equal(next.move?.name, 'effects');
+  for (let now = 16; now <= 208; now += 16) last = frame(motion, camera, { ...home, trackId: 'tokyo' }, now, actor, rigB).seen;
+  const next = frame(motion, camera, { ...home, trackId: 'alpine' }, 224, actor, rigC);
+  assert.equal(next.move?.name, 'track');
   assert.ok(next.seen.p.distanceTo(last.p) < .35, `retarget step ${next.seen.p.distanceTo(last.p).toFixed(3)} m`);
 });
 
@@ -80,25 +80,25 @@ test('compact panes keep the lateral orbit short', () => {
   const sway = (aspect, hinged = false) => {
     const motion = createNavigationMotion(), actor = car(), camera = new PerspectiveCamera(49, aspect);
     const rig = c => aim(c, 0, 3, 9);
-    const effects = { ...studio, garageSection: 'effects' };
-    frame(motion, camera, effects, 0, actor, rig, hinged);
-    const focused = { ...effects, effect: 'drift-trail' };
-    frame(motion, camera, focused, 16, actor, rig, hinged);
-    return Math.abs(frame(motion, camera, focused, 240, actor, rig, hinged).seen.p.x);
+    frame(motion, camera, studio, 0, actor, rig, hinged);
+    const catalog = { ...studio, garagePage: 'home' };
+    frame(motion, camera, catalog, 16, actor, rig, hinged);
+    return Math.abs(frame(motion, camera, catalog, 240, actor, rig, hinged).seen.p.x);
   };
   assert.ok(sway(.5) < sway(16 / 9) * .6);
   // A book-posture fold pane is near square (410x390) but is still one half of a hinged screen.
   assert.ok(sway(410 / 390, true) < sway(410 / 390) * .6, 'a hinged pane takes the short move at any aspect');
 });
 
-test('Effects follows the selected vehicle-mounted VFX, and repeated cards in the same group do not move', () => {
-  const motion = createNavigationMotion();
-  const effects = { ...studio, garageSection: 'effects', effect: '' };
-  motion.sample(effects, 0, true);
-  assert.equal(motion.sample({ ...effects, effect: 'drift-trail' }, 16, true)?.name, 'effects');
-  assert.equal(motion.sample({ ...effects, effect: 'drift-trail' }, 900, true), null);
-  assert.equal(motion.sample({ ...effects, effect: 'nitro-trail' }, 916, true)?.name, 'effects');
-  assert.equal(motion.sample({ ...effects, effect: 'thruster' }, 1600, true), null, 'same rear group');
+test('an effect tab or card never moves the camera, in Garage or in Inspect', () => {
+  for (const garagePage of ['home', 'studio']) {
+    const motion = createNavigationMotion();
+    const effects = { ...studio, garagePage, garageSection: 'effects', effect: '' };
+    motion.sample(effects, 0, true);
+    for (const [i, effect] of ['drift-trail', 'nitro-trail', 'airflow', 'thruster', 'launch-flare'].entries()) {
+      assert.equal(motion.sample({ ...effects, effect }, 16 + i * 16, true), null, `${garagePage} ${effect}`);
+    }
+  }
 });
 
 test('the presentation never leaks into the live camera, even when the draw throws', () => {

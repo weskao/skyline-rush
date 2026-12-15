@@ -2,7 +2,7 @@ import { test, captureHooks, widenModelDeadline } from './helpers/gameplay-brows
 import { expect } from '@playwright/test';
 import { ciTimeout } from './helpers/ci.js';
 import { chooseGarageAngle } from './helpers/garage-angle.js';
-import { openGarageSection, useGarageRoadView } from './helpers/garage-browser.js';
+import { openGarageSection, openViewOptions, useGarageRoadView } from './helpers/garage-browser.js';
 import { test as productionTest, gotoHome } from './helpers/test.js';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 
@@ -150,26 +150,31 @@ for (const {name, cars, stars} of CAPTURE_CARS) for (const viewport of [{width: 
         await page.locator('[data-paint="matte-gray"]').click();
       }
       await chooseGarageAngle(page, 'side');
+      // getByRole skips a folded View options panel, so open it before reading the switch.
+      await openViewOptions(page);
       await expect(doors).toHaveAttribute('aria-checked', 'false');
       const closed = await capture(id, 'closed');
       await doors.click();
       await expect(doors).toHaveAttribute('aria-checked', 'true');
       const open = await capture(id, 'open');
       expect(open.equals(closed)).toBe(false);
+      await openViewOptions(page);
       await doors.click();
       await expect(doors).toHaveAttribute('aria-checked', 'false');
       if (id === 'riftfin-t2') {
         await page.locator('[data-paint="pearl"]').click();
         const pearl = await capture(id, 'pearl-closed');
         expect(pearl.equals(closed)).toBe(false);
-        await doors.click();
+        await openViewOptions(page);
+      await doors.click();
         await expect(doors).toHaveAttribute('aria-checked', 'true');
         await capture(id, 'pearl-open');
         if (quality === 'high') {
           await chooseGarageAngle(page, 'top');
           await capture(id, 'pearl-open-top');
         }
-        await doors.click();
+        await openViewOptions(page);
+      await doors.click();
       }
     }
   });

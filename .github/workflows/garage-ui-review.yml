@@ -1,0 +1,103 @@
+name: Garage UI review captures
+# Real-game PNG/WebM captures of the Garage, Studio and Trial Shop at the UI brief's viewports
+# (tests/garage-ui-review-browser.spec.js). Evidence for a human review; it gates nothing.
+on:
+  push:
+    branches: ['feature/skyline-rush-ui-overhaul']
+    paths:
+      - '.github/workflows/garage-ui-review.yml'
+      - 'tests/garage-ui-review-browser.spec.js'
+      - 'tests/garage-*browser.spec.js'
+      - 'tests/wave3-demo-store-browser.spec.js'
+      - 'tests/cinematic-navigation-browser.spec.js'
+      - 'src/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: garage-ui-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  capture:
+    name: Capture ${{ matrix.locale }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        locale: [en-US, zh-TW]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install ffmpeg
+      - name: Ensure Traditional Chinese glyph coverage
+        run: bash scripts/motorsport-visual-install-cjk.sh
+      - run: node scripts/build-garage-browser.mjs
+      - name: Capture
+        env:
+          GARAGE_UI_REVIEW: '1'
+          GARAGE_UI_REVIEW_LOCALES: ${{ matrix.locale }}
+        # One retry absorbs the occasional slow cold start before the home screen settles.
+        run: pnpm exec playwright test tests/garage-ui-review-browser.spec.js --retries=1
+      # Also print the captures into the job log as base64 JPEG, for reviewers who can read logs but not
+      # download artifacts. Each block is framed by BEGIN/END lines that name the file.
+      - name: Print captures to the log
+        if: always()
+        run: |
+          find test-results -name 'garage-ui-review-*' \( -name '*.png' -o -name '*.json' \) | sort | while read -r file; do
+            name=$(basename "$file")
+            echo "::group::$name"
+            echo "BEGIN-CAPTURE $name"
+            if [[ "$file" == *.png ]] && command -v convert >/dev/null; then
+              convert "$file" -resize '900x900>' -quality 72 jpg:- | base64 -w 120
+            else
+              base64 -w 120 "$file"
+            fi
+            echo "END-CAPTURE $name"
+            echo "::endgroup::"
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: garage-ui-review-${{ matrix.locale }}
+          path: |
+            test-results/**/garage-ui-review-*.png
+            test-results/**/garage-ui-review-*.json
+            test-results/**/*.webm
+          if-no-files-found: warn
+  # The acceptance specs this branch changes, so they run on each push without
+  # waiting for the full 16-shard regression on develop/main.
+  acceptance:
+    name: Garage acceptance specs
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Ensure Traditional Chinese glyph coverage
+        run: bash scripts/motorsport-visual-install-cjk.sh
+      - run: node scripts/build-garage-browser.mjs
+      - run: >-
+          pnpm exec playwright test --retries=1
+          tests/garage-locale-switch-browser.spec.js
+          tests/garage-studio-browser.spec.js
+          tests/garage-dense-layout-browser.spec.js
+          tests/garage-shop-focus-and-ownership-browser.spec.js
+          tests/wave3-demo-store-browser.spec.js
+          tests/cinematic-navigation-browser.spec.js
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: garage-acceptance-failures
+          path: test-results/
+          if-no-files-found: ignore

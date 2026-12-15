@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import { test, captureHooks, widenModelDeadline } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { chooseGarageAngle } from './helpers/garage-angle.js';
+import { openViewOptions } from './helpers/garage-browser.js';
 import { openGarage } from './helpers/test.js';
 import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
 import { encodeWave3DemoCheckpoint } from '../src/wave3-demo-storage.ts';
@@ -55,6 +56,7 @@ for (const [quality, width, height, locale] of [
       const s=await stats();return !!s.skin && s.rims.length === 4 && s.tyres.length === 4;
     },{timeout:ciTimeout(25_000)}).toBe(true);
     const closed = await stats();
+    await openViewOptions(page);
     await door.click();
     await expect(door).toHaveAttribute('aria-checked','true');
     await expect.poll(async () => {
@@ -64,8 +66,10 @@ for (const [quality, width, height, locale] of [
     expect(open.skin[0]).not.toBe(closed.skin[0]);
     expect(open.tyres).toEqual(closed.tyres);
     expect(open.rims).toEqual(closed.rims);
+    await openViewOptions(page);
     await door.click();
     await expect.poll(stats).toEqual(closed);
+    await openViewOptions(page);
     await door.click();
     await expect.poll(async () => (await stats()).hinges.length).toBe(2);
     await page.locator('#garage-close').click();

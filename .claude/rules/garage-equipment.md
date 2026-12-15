@@ -71,7 +71,10 @@ and successful replacement. See `tests/riftfin-t2-browser.spec.js`.
 Car picker and Garage category changes are immediate on every viewport. Do not start a
 cinematic camera move, catalog entrance fade or selection/equip flash for a car or tab.
 Cancel a pending navigation move on selection; retain the selected camera pose on tab
-changes. Explicit Inspect entry and effect-card focus remain separate interactions.
+changes. Effect tabs and effect cards only highlight: they never move the Garage or Inspect
+camera (owner, 2026-12-15: keep the view consistent in both). Only explicit Inspect entry and
+Inspect exit play a move. Guards: `tests/cinematic-navigation-browser.spec.js` (*effect tabs and
+effect cards*), `tests/cinematic-navigation-moves.test.js`, `tests/garage-effect-focus.test.js`.
 Keep existing responsive layout and shared model loading, paint and ownership contracts.
 
 ## Door presentation

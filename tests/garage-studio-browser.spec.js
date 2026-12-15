@@ -1,5 +1,5 @@
 import { test, expect, openGarage } from './helpers/test.js';
-import { openGarageSection } from './helpers/garage-browser.js';
+import { openGarageSection, openViewOptions } from './helpers/garage-browser.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { chooseGarageAngle } from './helpers/garage-angle.js';
 
@@ -121,6 +121,8 @@ for (const size of [{ width: 320, height: 740 }, { width: 667, height: 375 }, { 
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await openGarage(page);
     await page.locator('#garage-studio-open').click();
+    // A narrow Inspect stage folds the secondary switches behind View options; open it like a player would.
+    await openViewOptions(page);
     for (const control of ['garage-auto-rotate', 'garage-zoom-in', 'garage-zoom-out', 'garage-reset', 'garage-angle-prev', 'garage-angle-next', 'garage-pose-action', 'garage-wing']) {
       const button = page.locator('#' + control);
       await expect(button).toBeInViewport({ ratio: .99 });
@@ -133,6 +135,7 @@ for (const size of [{ width: 320, height: 740 }, { width: 667, height: 375 }, { 
       }), { message: control + ' is not covered by the toolbar or tab dock' }).toBe(true);
     }
     await page.locator('[data-garage-mode="flight"]').click();
+    await openViewOptions(page);
     await page.locator('#garage-wing').click();
     await page.locator('#garage-auto-rotate').click();
     await page.locator('#garage-zoom-in').click();
@@ -140,6 +143,7 @@ for (const size of [{ width: 320, height: 740 }, { width: 667, height: 375 }, { 
     const preview = page.locator('#garage-preview');
     await expect(preview).toHaveAttribute('data-camera-zoom', '0.850');
     await expect(page.locator('#garage-angle-name')).toHaveAttribute('data-angle', 'side');
+    await openViewOptions(page);
     await page.locator('#garage-reset').click();
     await expect(page.locator('#garage-auto-rotate')).toHaveAttribute('aria-pressed', 'false');
     await expect(preview).toHaveAttribute('data-camera-zoom', '1.000');
@@ -260,21 +264,60 @@ test('locked paint state is announced in active language without pretending it i
   await expect(page.locator('#garage-restore-default')).toBeVisible();
 });
 
-test('camera remains in frame across all preset angles and zoom boundaries', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
-  await page.locator('#garage-button').click();
-  await page.locator('#garage-studio-open').click();
-  const preview = page.locator('#garage-preview');
-  for (const angle of ['front', 'rear', 'side', 'top', 'cinematic']) {
-    await chooseGarageAngle(page, angle);
-    for (let i = 0; i < 7; i++) await page.locator('#garage-zoom-in').click();
-    await expect(preview).toHaveAttribute('data-car-in-frame', 'true');
-    for (let i = 0; i < 9; i++) await page.locator('#garage-zoom-out').click(); // 0.75 × 1.15⁹ ≥ 2.4 (8 clicks stop at 2.294)
-    await expect(preview).toHaveAttribute('data-camera-zoom', '2.400'); // far enough for the full exhaust trail
-    await expect(preview).toHaveAttribute('data-car-in-frame', 'true');
-  }
-});
+for (const [width, height] of [[1440, 900], [820, 1180], [390, 844], [844, 390]]) {
+  test(`turntable centres the full car and reaches close-up and wide views at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await openGarage(page);
+    await page.locator('#garage-studio-open').click();
+    const preview = page.locator('#garage-preview');
+    const zoomIn = page.locator('#garage-zoom-in'), zoomOut = page.locator('#garage-zoom-out');
+    const bounds = async () => {
+      await expect(preview).toHaveAttribute('data-car-bounds', /minX/);
+      return JSON.parse(await preview.getAttribute('data-car-bounds'));
+    };
+    const fill = b => Math.max(b.maxX - b.minX, b.maxY - b.minY) / 2;
+    for (const angle of width === 390 ? ['front', 'rear', 'side', 'top', 'cinematic'] : ['cinematic']) {
+      await chooseGarageAngle(page, angle);
+      const full = await bounds();
+      expect(full.inFrame, `${angle} default`).toBe(true);
+      // Straight-on views reserve more space for the open panels than three-quarter views.
+      const fullCarFloor = angle === 'front' || angle === 'rear' ? .55 : .62;
+      expect(fill(full), `${angle} default uses the bay`).toBeGreaterThan(fullCarFloor);
+      expect(Math.abs(full.maxX + full.minX), `${angle} horizontal centre`).toBeLessThan(.16);
+      expect(Math.abs(full.maxY + full.minY), `${angle} vertical centre`).toBeLessThan(.23);
+      // All five angles' zoom extremes are covered by the Three.js stage test.
+      // Drive the actual buttons once per viewport instead of refiring 90 UI clicks at phone width.
+      if (angle !== 'cinematic') continue;
+      const doors = page.locator('#garage-doors');
+      const yaw = await preview.getAttribute('data-camera-yaw');
+      await openViewOptions(page);
+      await expect(doors).toBeEnabled();
+      await doors.click();
+      await expect(doors).toHaveAttribute('aria-checked', 'true');
+      expect((await bounds()).inFrame, 'opened panels fit without pulling the camera away').toBe(true);
+      await expect(preview).toHaveAttribute('data-camera-yaw', yaw);
+      await expect(preview).toHaveAttribute('data-camera-zoom', '1.000');
+      await doors.click();
+      await expect(doors).toHaveAttribute('aria-checked', 'false');
+      await zoomIn.click();
+      expect(fill(await bounds()), `${angle} first + click is visible`).toBeGreaterThan(fill(full) * 1.06);
+      for (let i = 0; i < 5; i++) await zoomIn.click();
+      await expect(preview).toHaveAttribute('data-camera-zoom', '0.500');
+      expect(fill(await bounds()), `${angle} intentional detail crop`).toBeGreaterThan(fill(full) * 1.35);
+      await expect(page.locator('#garage-angle-name')).toHaveAttribute('data-angle', angle);
+      for (let i = 0; i < 12; i++) await zoomOut.click();
+      await expect(preview).toHaveAttribute('data-camera-zoom', '2.400');
+      const wide = await bounds();
+      expect(wide.inFrame, `${angle} stays in view with space for the trail`).toBe(true);
+      expect(fill(wide)).toBeLessThan(fill(full) * .8);
+      await openViewOptions(page);
+      await page.locator('#garage-reset').click();
+      await expect(preview).toHaveAttribute('data-camera-zoom', '1.000');
+    }
+  });
+}
 
 test('Studio entry has one sheen and a steady accent, and stills under Reduced Motion', async ({ page }) => {
   await page.goto('/');
@@ -318,6 +361,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       await expect(name).toHaveAttribute('data-angle', 'cinematic');
       await expect(name).toHaveText(locale === 'en' ? '3/4 view' : '斜後方');
       await page.locator('#garage-angle-prev').click();
+      await openViewOptions(page);
       await page.locator('#garage-reset').click(); // Reset returns to the 3/4 view (src/garage-ui.ts)
       await expect(name).toHaveAttribute('data-angle', 'cinematic');
       await page.locator('#garage-studio-back').click();
@@ -334,7 +378,8 @@ test('reselecting or changing the Studio category keeps a manually chosen angle'
   await openGarageSection(page, 'paints');
   const preview = page.locator('#garage-preview');
   const angle = page.locator('#garage-angle-name');
-  await page.locator('#garage-rotate-left').click();
+  await preview.focus();
+  await preview.press('ArrowLeft');
   const yaw = await preview.getAttribute('data-camera-yaw');
   const selected = page.locator('[data-garage-section="paints"]');
   await expect(selected).toHaveAttribute('aria-pressed', 'true');

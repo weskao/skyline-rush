@@ -1,69 +1,72 @@
-/* Store-only presentation; the Garage disclosure keeps its compact layout. */
-.wheel-shop[data-rim-panel="store"] {
+.wheel-shop {
   container-type: inline-size;
-  margin-block: 0;
-  border-color: #344f65;
-  border-radius: 16px 5px 16px 5px;
-  background: linear-gradient(154deg, #152942, #0a1423 68%);
+  min-inline-size: 0;
+  margin-block: 8px;
+  border: 1px solid #466376;
+  border-radius: 15px 5px;
+  background: var(--garage-surface-panel);
+  color: var(--garage-ink);
+  box-shadow: inset 0 1px #d7f1ff16;
 }
 
-[data-rim-panel="store"] .wheel-shop-content {
-  padding: clamp(8px, 2.6cqw, 15px);
-  gap: 12px;
+.wheel-shop[data-rim-panel="store"] { margin-block: 0; }
+.rim-disclosure {
+  display: flex; align-items: center; gap: 8px;
+  min-block-size: 44px; padding: 8px 12px;
+  color: inherit; cursor: pointer; font-weight: 750;
+  background: linear-gradient(110deg, #244155, #152534 75%);
+  border-radius: 14px 4px;
 }
-
-[data-rim-panel="store"] .rim-pit-rail {
-  min-height: 42px;
-  padding: 0 4px 9px;
-  border-block-end: 1px solid #425b70;
-  gap: 7px;
+.rim-disclosure-label { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; text-align: start; }
+.rim-disclosure::-webkit-details-marker { display: none; }
+.rim-disclosure::after {
+  content: ''; inline-size: 7px; block-size: 7px; flex: none; margin-inline-end: 3px;
+  border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor; rotate: 45deg;
 }
+.wheel-shop[open] .rim-disclosure { border-radius: 14px 4px 0 0; border-block-end: 1px solid #466376; }
+.wheel-shop[open] .rim-disclosure::after { rotate: 225deg; }
 
-.rim-pit-identity { display: grid; align-content: start; gap: 2px; min-width: 0; }
-.rim-pit-identity strong { color: #f1f7fd; font-size: clamp(16px, 4cqw, 23px); line-height: 1.14; overflow-wrap: anywhere; }
-.rim-pit-label {
-  font-size: 10px; line-height: 1.1; color: #a5dbeb; font-weight: 780; letter-spacing: .11em;
-  text-transform: uppercase;
+.wheel-shop-content { display: grid; gap: 10px; padding: clamp(8px, 2.6cqw, 15px); min-inline-size: 0; }
+.wheel-shop-content p { margin: 0; color: #c3d4e1; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.rim-pit-rail {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px;
+  padding-block-end: 8px; border-block-end: 1px solid #425b70;
 }
+.rim-pit-identity { display: grid; gap: 3px; min-inline-size: 0; }
+.rim-pit-identity strong { font-size: clamp(15px, 4cqw, 22px); line-height: 1.18; overflow-wrap: anywhere; }
+.rim-pit-label { color: #a5dbeb; font-size: 11px; font-weight: 750; letter-spacing: .075em; text-transform: uppercase; }
 
-[data-rim-panel="store"] .rim-options { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
-
-[data-rim-panel="store"] .rim-card {
+.rim-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.wheel-shop :is(button, summary):focus-visible { outline: 2px solid #edfaff; outline-offset: 2px; }
+.wheel-shop button {
+  min-block-size: 44px; font: inherit; color: inherit; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.wheel-shop button:disabled { cursor: default; }
+.rim-card {
   --rim-accent: #9bb5c6;
   --rim-frame: #436076;
-  --rim-face: #16263a;
-  --rim-cut: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
-  position: relative;
-  isolation: isolate;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  min-height: 108px;
-  padding: 12px 7px 7px;
-  gap: 3px;
-  text-align: center;
+  --rim-face: #1a2d43;
+  --rim-cut: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  position: relative; isolation: isolate;
+  display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center; gap: 3px;
+  min-inline-size: 0; min-block-size: 113px;
+  border: 0; border-radius: 7px; padding: 11px 7px 8px;
+  background: transparent; text-align: center;
 }
-
-[data-rim-panel="store"] .rim-card::before, [data-rim-panel="store"] .rim-card::after {
-  position: absolute;
-  clip-path: var(--rim-cut);
-  content: '';
-  pointer-events: none;
-}
-
-[data-rim-panel="store"] .rim-card::before { inset: 0; z-index: -2; background: var(--rim-frame); }
-[data-rim-panel="store"] .rim-card::after {
-  inset: 1px;
-  z-index: -1;
+.rim-card::before, .rim-card::after { position: absolute; clip-path: var(--rim-cut); content: ''; pointer-events: none; }
+.rim-card::before { inset: 0; z-index: -2; background: var(--rim-frame); transition: background-color 160ms ease; }
+.rim-card::after {
+  inset: 1px; z-index: -1;
   background:
-    radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--rim-accent) 23%, transparent), transparent 70%),
-    linear-gradient(150deg, var(--rim-face), #0d1828 75%);
+    radial-gradient(ellipse at 50% 32%, color-mix(in srgb, var(--rim-accent) 24%, transparent), transparent 66%),
+    linear-gradient(150deg, var(--rim-face), #0d1828 78%);
+  transition: opacity 130ms ease;
 }
-
-[data-rim-panel="store"] .rim-card[aria-pressed="true"] { --rim-frame: #a5dfec; --rim-face: #24425b; }
-[data-rim-panel="store"] .rim-card:focus-visible { --rim-frame: #edfaff; --rim-face: #2b4a64; outline: none; }
-[data-rim-panel="store"] .rim-card:active:not(:disabled) { --rim-face: #2b4154; }
-
+.rim-card[aria-pressed="true"] { --rim-frame: var(--garage-select-edge); --rim-face: color-mix(in srgb, var(--rim-accent) 24%, #122b41); filter: drop-shadow(0 0 5px #6de6f44a); }
+.rim-card:focus-visible { --rim-frame: #edfaff; }
+.rim-card:active:not(:disabled) { --rim-frame: #c2edf8; }
+.rim-card:active:not(:disabled)::after { opacity: .7; }
 .rim-card[data-rim-style="rim-arc-3"] { --rim-accent: #68c5ec; }
 .rim-card[data-rim-style="rim-fork-6"] { --rim-accent: #eac788; }
 .rim-card[data-rim-style="rim-bridge-5"] { --rim-accent: #bbcfe6; }
@@ -71,74 +74,76 @@
 .rim-card[data-rim-style="rim-slot-8"] { --rim-accent: #dda383; }
 
 .rim-card-code {
-  position: absolute; inset: 6px auto auto 7px;
-  color: #a8becd; font: 700 9px/1.15 ui-monospace, monospace; letter-spacing: .045em;
+  position: absolute; inset: 5px auto auto 7px; color: #afc3d2;
+  font: 700 9px/1.15 ui-monospace, monospace; letter-spacing: .045em;
 }
-[data-rim-panel="store"] .rim-card[aria-pressed="true"] .rim-card-code { color: #e4faff; }
-[data-rim-panel="store"] .rim-card[aria-pressed="true"] .rim-card-code::after {
-  content: ''; position: absolute; inset: 1px auto auto calc(100% + 5px); inline-size: 5px; block-size: 5px;
-  rotate: 45deg; background: #a5dfec;
+.rim-card[aria-pressed="true"] .rim-card-code::after {
+  content: ''; position: absolute; inset: 2px auto auto calc(100% + 5px); inline-size: 5px; block-size: 5px;
+  rotate: 45deg; background: var(--garage-select-edge);
 }
+.rim-card-art {
+  position: relative; display: grid; place-items: center;
+  inline-size: min(100%, 72px); aspect-ratio: 1; margin-inline: auto;
+}
+.rim-card-art img, .rim-factory-icon {
+  inline-size: 100%; block-size: auto; aspect-ratio: 1; object-fit: contain;
+  filter: drop-shadow(0 4px 5px #0009);
+}
+.rim-factory-icon {
+  background: radial-gradient(circle, #a3acb5 0 8%, #15232f 9% 23%, transparent 24% 55%, #677887 56% 63%, transparent 64%),
+    repeating-conic-gradient(from -12deg, #8798a6 0 14deg, #1a2d3c 16deg 58deg, #526777 60deg 72deg);
+  clip-path: circle(40%);
+}
+.rim-card-name { font-size: 12px; font-weight: 750; line-height: 1.22; text-wrap: balance; overflow-wrap: anywhere; }
+.rim-card-meta { min-block-size: 20px; display: grid; place-items: center; min-inline-size: 0; max-inline-size: 100%; color: #c3d4e1; font-size: 11px; }
+.rim-card-meta :deep(.collectible-icon) { inline-size: 15px; block-size: 15px; }
+.rim-card-state {
+  display: inline-block; max-inline-size: 100%; padding: 1px 5px;
+  border: 1px solid #627e90; border-radius: 8px 2px;
+  color: #dbecf8; font-size: 11px; line-height: 1.2; overflow-wrap: anywhere;
+}
+.rim-card-state[data-state="equipped"] { color: var(--garage-state-equipped-ink); border-color: var(--garage-state-equipped-edge); background: var(--garage-state-equipped-fill); }
+.rim-card-state[data-state="owned"] { color: var(--garage-state-owned-ink); border-color: var(--garage-state-owned-edge); background: var(--garage-state-owned-face); }
 
-[data-rim-panel="store"] .rim-card-art {
-  position: relative;
-  isolation: isolate;
-  aspect-ratio: 1.45;
-  width: min(100%, 91px);
-  margin-inline: auto;
-}
-[data-rim-panel="store"] .rim-card-art::before {
-  content: ''; position: absolute; inset: 4px 14%;
-  z-index: -1; border: 1px solid color-mix(in srgb, var(--rim-accent) 25%, transparent);
-  border-radius: 50%; transform: scale(.9); pointer-events: none;
-}
-[data-rim-panel="store"] .rim-card-art img, [data-rim-panel="store"] .rim-factory-icon {
-  width: min(82%, 72px); filter: drop-shadow(0 4px 5px #0009);
-}
+.rim-detail { display: grid; gap: 6px; padding: 8px 10px; border-inline-start: 2px solid #7595a7; border-radius: 3px 10px; background: linear-gradient(106deg, #1e384d, #111f2f); }
+.rim-detail-heading, .rim-finish { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; overflow-wrap: anywhere; }
+.rim-detail-heading { font-size: 14px; }
+.rim-finish { font-size: 12px; }
+.rim-finish span { color: #bed3e2; }
 
-[data-rim-panel="store"] .rim-card-name { color: #f0f6ff; font-size: 12px; text-wrap: balance; }
-[data-rim-panel="store"] .rim-card-state {
-  padding: 1px 5px; max-width: 100%; border: 1px solid #496477; border-radius: 8px 2px;
-  color: #b9d1e4; font-size: 10px; line-height: 1.2;
+.rim-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.rim-actions p { flex-basis: 100%; }
+.rim-actions button {
+  max-inline-size: 100%; padding: 6px 10px; border: 1px solid #617c90; border-radius: 4px 10px;
+  background: linear-gradient(#284257, #132536); box-shadow: inset 0 1px #e0f3ff26, inset 0 -2px #0006;
+  font-size: 13px; font-weight: 700; overflow-wrap: anywhere;
 }
-[data-rim-panel="store"] .rim-card-state[data-state="equipped"] { color: var(--garage-state-equipped-ink); border-color: var(--garage-state-equipped-edge); background: var(--garage-state-equipped-fill); }
-[data-rim-panel="store"] .rim-card-state[data-state="owned"] { color: var(--garage-state-owned-ink); border-color: var(--garage-state-owned-edge); background: var(--garage-state-owned-face); }
+.rim-actions :is([data-rim-review], [data-rim-confirm]) {
+  border-color: #cc9c55; background: linear-gradient(#564020, #33271a); color: #ffe4ad;
+}
+.rim-actions [data-rim-apply]:not(:disabled) { border-color: #79becd; background: linear-gradient(#28576a, #16404e); color: #e1faff; }
+.rim-actions button:active:not(:disabled) { box-shadow: inset 0 2px 6px #0008; }
+.rim-actions button:disabled { opacity: .76; }
+.wheel-shop-content .rim-result { padding-inline-start: 8px; border-inline-start: 2px solid #7ed0ba; color: #c3efdf; }
 
-[data-rim-panel="store"] .rim-finish {
-  border-radius: 3px 9px 3px 9px; padding: 7px 10px;
-  background: linear-gradient(103deg, #1c3349, #111e30);
+@container (min-width: 280px) {
+  .rim-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-[data-rim-panel="store"] .rim-actions {
-  padding-block-start: 8px;
-  border-block-start: 1px solid #354b60;
-}
-[data-rim-panel="store"] .rim-actions button { padding-inline: 11px; border-radius: 3px 10px; font-weight: 700; }
-[data-rim-panel="store"] .rim-actions :is([data-rim-review],[data-rim-confirm]) {
-  color: #ffe4ad; border-color: #cc9c55; background: linear-gradient(120deg,#46361e,#292417);
-}
-[data-rim-panel="store"] .rim-actions [data-rim-apply]:not(:disabled) {
-  color: #dcf7fa; border-color: #79becd; background: linear-gradient(120deg,#204959,#143039);
-}
-[data-rim-panel="store"] > .wheel-shop-content > [role="status"] {
-  border-inline-start: 2px solid #7ed0ba; padding-inline-start: 8px; color: #c3efdf;
-}
-
-@container (min-width: 340px) {
-  [data-rim-panel="store"] .rim-options { grid-template-columns: repeat(3,minmax(0,1fr)); }
-}
-@container (min-width: 540px) {
-  [data-rim-panel="store"] .rim-options { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 8px; }
-  [data-rim-panel="store"] .rim-card { min-height: 121px; }
+@container (min-width: 605px) {
+  .rim-options { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 }
 @media (hover: hover) {
-  [data-rim-panel="store"] .rim-card:not(:disabled):not([aria-pressed="true"]):hover { --rim-frame: #8bb7cb; }
-  [data-rim-panel="store"] .rim-card:not(:disabled):hover .rim-card-name { color: #fff; }
+  .rim-card:not(:disabled):not([aria-pressed="true"]):hover { --rim-frame: #9cc9db; --rim-face: #223f54; }
+  .rim-disclosure:hover, .rim-actions button:not(:disabled):hover { filter: brightness(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rim-card::before, .rim-card::after { transition: none; }
 }
 @media (forced-colors: active) {
-  [data-rim-panel="store"] .rim-card { border: 1px solid ButtonText; }
-  [data-rim-panel="store"] .rim-card::before, [data-rim-panel="store"] .rim-card::after { display: none; }
-  [data-rim-panel="store"] .rim-card:is([aria-pressed="true"],:focus-visible) {
-    outline: 2px solid Highlight; outline-offset: -3px;
-  }
-  [data-rim-panel="store"] .rim-card-state { color: ButtonText; }
+  .rim-card { border: 1px solid ButtonText; }
+  .rim-card::before, .rim-card::after { display: none; }
+  .rim-card[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; filter: none; }
+  .wheel-shop .rim-card:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
+  .rim-card-state { color: ButtonText; }
+  .rim-factory-icon { background: none; border: 2px solid CanvasText; border-radius: 50%; clip-path: none; }
 }

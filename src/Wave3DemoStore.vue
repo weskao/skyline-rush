@@ -293,7 +293,7 @@ async function confirmRedemption(): Promise<void> {
       <GarageStudioDetailHost v-else :active="detailOpen" @dismiss="dismissRedemption">
       <div ref="detailPanel" class="demo-checkout" :role="detailOpen ? 'dialog' : undefined"
         :tabindex="detailOpen ? -1 : undefined" :aria-modal="detailOpen || undefined" :aria-label="detailOpen ? tr('Cosmetic preview', '外觀預覽') : undefined" @keydown.esc="dismissRedemption" @keydown.tab="holdDetailFocus">
-        <button v-if="detailOpen" type="button" data-studio-close-detail :disabled="submitting"
+        <button v-if="detailOpen" type="button" class="garage-shop-action" data-studio-close-detail :disabled="submitting"
           @click="confirmationId ? dismissRedemption() : closeDetail()">{{ tr('Back to offers', '返回商品') }}</button>
         <span class="demo-sr-only" role="status">{{ submitting ? tr('Redeeming…', '兌換中…') : '' }}</span>
         <section v-if="selected" class="demo-detail" :aria-label="tr('Cosmetic preview', '外觀預覽')">
@@ -317,13 +317,13 @@ async function confirmRedemption(): Promise<void> {
             <Wave3DemoShortfall v-else-if="selected.currency" :currency="selected.currency" :amount="shortfall(selected)" :locale="locale" />
           </div>
           <div class="demo-actions">
-            <component v-if="GaragePlaytestEquip" :is="GaragePlaytestEquip" :id="selected.id" :locale="locale" />
-            <StoreActionButton v-else kind="redeem" :locale="locale" class="demo-primary"
+            <component v-if="GaragePlaytestEquip" :is="GaragePlaytestEquip" :id="selected.id" :locale="locale" class="garage-shop-action" />
+            <StoreActionButton v-else kind="redeem" :locale="locale" class="demo-primary garage-shop-action"
               :pending="submitting" :disabled="submitting || redeemState !== 'ready'"
               :aria-describedby="hasActionReason(redeemState) ? actionId + '-detail' : undefined"
               @click="requestRedemption(selected, $event)">{{ tr('Demo redeem', '兌換') }}</StoreActionButton>
-            <button type="button" :disabled="submitting" @click="inspectPreview(selected)"><CollectibleIcon name="inspect" />{{ tr('Inspect preview', '檢視預覽') }}</button>
-            <button type="button" :disabled="submitting" @click="emit('open-collection')"><GarageSemanticIcon :icon="GARAGE_ICONS['shop:open-collection']" />{{ tr('Demo Collection', '試玩收藏') }}</button>
+            <button type="button" class="garage-shop-action" data-shop-action-tone="inspect" :disabled="submitting" @click="inspectPreview(selected)"><CollectibleIcon name="inspect" />{{ tr('Inspect preview', '檢視預覽') }}</button>
+            <button type="button" class="garage-shop-action" data-shop-action-tone="collection" :disabled="submitting" @click="emit('open-collection')"><GarageSemanticIcon :icon="GARAGE_ICONS['shop:open-collection']" />{{ tr('Demo Collection', '試玩收藏') }}</button>
           </div>
           <GarageDriftPreview v-if="active && driftPoster" :key="garageStudioView.car" :skin="selected.id"
             :locale="locale" :label="selected.name[locale === 'zh-TW' ? 'zh-TW' : 'en']" :poster="driftPoster" />
@@ -341,11 +341,11 @@ async function confirmRedemption(): Promise<void> {
             <Wave3CurrencyAmount :currency="quote.currency" :amount="Math.max(0, demoBalance(snapshot, quote.currency) - quote.cost)" :locale="locale" />
           </p>
           <div class="demo-actions">
-            <StoreActionButton ref="confirmationButton" kind="redeem" :locale="locale" class="demo-primary"
+            <StoreActionButton ref="confirmationButton" kind="redeem" :locale="locale" class="demo-primary garage-shop-action"
               :pending="submitting" :disabled="submitting" @click="confirmRedemption">
               {{ retry ? tr('Retry redemption', '重試兌換') : tr('Confirm demo redeem', '確認兌換') }}
             </StoreActionButton>
-            <button type="button" :disabled="submitting" @click="dismissRedemption"><CollectibleIcon name="close" />{{ tr('Cancel', '取消') }}</button>
+            <button type="button" class="garage-shop-action" :disabled="submitting" @click="dismissRedemption"><CollectibleIcon name="close" />{{ tr('Cancel', '取消') }}</button>
           </div>
           <p v-if="submitting" class="demo-message">{{ tr('Redeeming…', '兌換中…') }}</p>
           <p v-else-if="message" class="demo-message" role="status">{{ message }}</p>
@@ -371,13 +371,12 @@ async function confirmRedemption(): Promise<void> {
               <p v-if="redemptionState(item.id) === 'unavailable'" class="demo-message">{{ feedback('unavailable') }}</p>
               <Wave3DemoShortfall v-else :currency="item.currency" :amount="shortfall(item)" :locale="locale" />
             </div>
-            <StoreActionButton kind="redeem" :locale="locale" class="demo-item-redeem" :item="item.name[locale === 'zh-TW' ? 'zh-TW' : 'en']"
-              :pending="submitting" :disabled="submitting || redemptionState(item.id) !== 'ready'"
-              :aria-describedby="hasActionReason(redemptionState(item.id)) ? actionId + '-' + item.id : undefined"
+            <StoreActionButton v-if="redemptionState(item.id) === 'ready'" kind="redeem" :locale="locale" class="demo-item-redeem garage-shop-action"
+              :item="item.name[locale === 'zh-TW' ? 'zh-TW' : 'en']" :pending="submitting" :disabled="submitting"
               @click="requestRedemption(item, $event)" />
           </template>
           <button v-else-if="snapshot.demoInventory.includes(item.id)" type="button"
-            class="demo-item-collection" :disabled="submitting" @click="emit('open-collection', item.id)">
+            class="demo-item-collection garage-shop-action" :disabled="submitting" @click="emit('open-collection', item.id)">
             <GarageSemanticIcon :icon="GARAGE_ICONS['shop:open-collection']" />{{ tr('View in collection', '前往收藏') }}
           </button>
         </div>

@@ -24,7 +24,7 @@ export function beginWorldOpening(canvas: HTMLCanvasElement, now: number, clear:
   return session.director;
 }
 
-export interface CinematicGarageView { page: 'home' | 'studio'; section: string; vehicle: string; effect?: string }
+export interface CinematicGarageView { page: 'home' | 'studio'; section: string; vehicle: string }
 
 export interface WorldCinematicCamera {
   canvas: HTMLCanvasElement;
@@ -116,7 +116,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, finishTint,
     const menu = menuReady || phaseChanged ? navigation.sample({
       // The committed showroom track can differ from the playable race route.
       phase: race.phase, garage: Boolean(garage), trackId: showcaseId ?? race.trackId,
-      vehicle: garage?.vehicle, garagePage: garage?.page, garageSection: garage?.section, effect: garage?.effect,
+      vehicle: garage?.vehicle, garagePage: garage?.page, garageSection: garage?.section,
     }, performance.now(), menuReady && allowRaceMotion()) : null;
     if (reportedMove !== (menu?.name ?? null)) {
       reportedMove = menu?.name ?? null;

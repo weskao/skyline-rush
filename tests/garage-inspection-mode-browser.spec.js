@@ -1,5 +1,6 @@
 import { test, expect } from './helpers/test.js';
 import { chooseGarageAngle } from './helpers/garage-angle.js';
+import { openViewOptions } from './helpers/garage-browser.js';
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
   test(`actual WebGL garage Ground/Flight 3D framing ${viewport.width}x${viewport.height}`, async ({ page }) => {
@@ -33,6 +34,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await page.goto('/');
     await page.locator('#garage-button').click();
     await page.locator('#garage-studio-open').click();
+    await openViewOptions(page);
     const preview = page.locator('#garage-preview');
     const wing = page.locator('#garage-wing');
     await expect(wing).toHaveAttribute('aria-checked', 'false');

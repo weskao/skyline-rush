@@ -2,46 +2,34 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { defaultGarageCamera, garagePreset, garageSectionCamera } from '../src/garage-camera.ts';
 
-test('Effects frames the selected vehicle-mounted VFX: rear for exhaust and trails, low side for wheels and body flow', () => {
+test('Effects frames the car from the rear on Inspect entry, whatever effect was highlighted', () => {
   const posed = { ...defaultGarageCamera(), zoom: 1.3 };
-  for (const effect of [undefined, '', 'thruster', 'nitro-trail', 'launch-flare']) {
-    assert.deepEqual(garageSectionCamera('effects', posed, effect), garageSectionCamera('effects', posed), String(effect));
-  }
-  for (const effect of ['drift-trail', 'airflow']) {
-    const low = garageSectionCamera('effects', posed, effect);
-    assert.equal(low.angle, 'side');
-    assert.equal(low.camera.yaw, garagePreset('side').yaw);
-    assert.ok(low.camera.pitch < garagePreset('side').pitch, 'low enough to see the tyres and underbody');
-    assert.equal(low.camera.zoom, 1.3);
-  }
-  assert.deepEqual(garageSectionCamera('paints', posed, 'drift-trail'), garageSectionCamera('paints', posed));
+  const effects = garageSectionCamera('effects', posed);
+  assert.equal(effects.angle, 'rear');
+  assert.equal(effects.camera.yaw, garagePreset('rear').yaw);
+  assert.equal(effects.camera.pitch, garagePreset('rear').pitch);
+  assert.equal(effects.camera.zoom, 1.3);
+  assert.equal(garageSectionCamera.length, 2, 'no effect argument: an effect never picks the angle');
 });
 
-test('the Studio re-aims only when the previewed effect changes between rear and low side', async () => {
-  const { effectScope } = await import('vue');
+test('an effect tab or card only highlights: Garage and Inspect keep the camera, a new section starts unfocused', async () => {
+  const { effectScope, watch } = await import('vue');
   const { followGarageEffect } = await import('../src/garage-effect-camera.ts');
   const { garageEffectFocus, garageSectionView } = await import('../src/garage-view-state.ts');
-  const aimed = [];
-  let inspecting = true;
+  assert.equal(followGarageEffect.length, 0, 'nothing to aim');
   const scope = effectScope();
-  scope.run(() => followGarageEffect(() => inspecting, effect => aimed.push(effect)));
+  const seen = [];
+  scope.run(() => {
+    followGarageEffect();
+    watch(garageEffectFocus, value => seen.push(value), { flush: 'sync' });
+  });
   try {
     garageSectionView.value = 'effects';
-    garageEffectFocus.value = 'thruster';
-    garageEffectFocus.value = 'nitro-trail';
-    assert.deepEqual(aimed, [], 'rear to rear keeps a manually adjusted camera');
-    garageEffectFocus.value = 'drift-trail';
-    garageEffectFocus.value = 'airflow';
-    garageEffectFocus.value = 'launch-flare';
-    assert.deepEqual(aimed, ['drift-trail', 'launch-flare']);
-    inspecting = false;
-    garageEffectFocus.value = 'drift-trail';
-    assert.equal(aimed.length, 2, 'Garage Home and a closed Garage never move the Studio');
-    inspecting = true;
+    for (const effect of ['drift-trail', 'thruster', 'airflow', 'launch-flare']) garageEffectFocus.value = effect;
+    assert.equal(garageEffectFocus.value, 'launch-flare');
     garageSectionView.value = 'paints';
     assert.equal(garageEffectFocus.value, '', 'a new section starts unfocused');
-    garageEffectFocus.value = 'drift-trail';
-    assert.equal(aimed.length, 2, 'only the Effects section follows the effect');
+    assert.deepEqual(seen, ['drift-trail', 'thruster', 'airflow', 'launch-flare', '']);
   } finally {
     scope.stop();
     garageSectionView.value = 'cars';

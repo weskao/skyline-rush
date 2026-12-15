@@ -30,43 +30,33 @@
 @media (max-width: 359.98px) and (orientation: portrait) {
   #garage-screen .garage-paints .paint-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-/* Concept board (desktop Paints): the side rail lists the finishes as one column of rows, the swatch on the
-   left and the name, over its state, beside it, so all eight read at a glance next to the stage. */
-@media (min-width: 980px) and (orientation: landscape) {
-  #garage-screen .garage-paints .paint-options { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  #garage-screen .garage-paints .paint-options > button[data-paint] {
-    display: grid; grid-template-columns: minmax(96px, 42%) minmax(0, 1fr); align-items: center;
-    column-gap: 14px; min-height: 64px; padding: 5px 12px 5px 5px; border-radius: 4px 12px 4px 12px; text-align: start;
+/* Use the stacked finish tile in the desktop rail and on portrait tablets.
+   Each tile is close to square, while the compact phone and fold layouts stay unchanged. */
+@media (min-width: 980px) and (orientation: landscape), (min-width: 651px) and (max-width: 979px) and (orientation: portrait) {
+  body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 144px), 1fr));
+    gap: 8px;
   }
-  #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-preview {
-    grid-column: 1; grid-row: 1; width: 100%; min-height: 0; border-radius: 3px 9px 3px 9px;
-  }
-  #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-meta {
-    grid-column: 2; grid-row: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; flex-wrap: nowrap;
-    align-items: flex-start; justify-content: center; gap: 6px; padding: 0; border-top: 0; background: none;
-  }
-  #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-name { font-size: 15px; }
-  #garage-screen .garage-paints .paint-options > button[data-paint] .garage-preview-badge {
-    top: 8px; left: 6px; right: auto; font-size: 10px;
-  }
-}
-/* Concept board (tablet-portrait Paints): two columns of rows, swatch on the left and name beside it. The board's
-   large featured swatch is left out: the live 3D stage above already shows the chosen finish at full size. */
-@media (min-width: 651px) and (max-width: 979px) and (orientation: portrait) {
-  body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options > button[data-paint] {
-    display: grid; grid-template-columns: minmax(72px, 40%) minmax(0, 1fr); align-items: center; column-gap: 12px;
-    min-height: 56px; padding: 5px 10px 5px 5px; border-radius: 4px 12px 4px 12px; text-align: start;
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    aspect-ratio: 1;
+    min-height: 44px;
+    gap: 0;
+    padding: 4px;
   }
   body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-preview {
-    grid-column: 1; grid-row: 1; width: 100%; min-height: 0; border-radius: 3px 9px 3px 9px;
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: auto;
   }
   body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-meta {
-    grid-column: 2; grid-row: 1; min-width: 0; display: flex; flex-direction: column; flex-wrap: nowrap;
-    align-items: flex-start; justify-content: center; gap: 5px; padding: 0; border-top: 0; background: none;
+    min-width: 0;
+    justify-content: center;
+    text-align: center;
   }
-  body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-name { font-size: 14px; }
-  body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options > button[data-paint] .garage-preview-badge {
-    top: 6px; left: 4px; right: auto; font-size: 10px;
+  body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options > button[data-paint] .garage-paint-name {
+    text-align: center;
+    overflow-wrap: anywhere;
   }
 }

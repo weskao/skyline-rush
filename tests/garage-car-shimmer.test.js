@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from 'three';
-import { createGarageCarShimmer } from '../src/garage-car-shimmer.ts';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshBasicMaterial } from 'three';
+import { GARAGE_LOADING_LOOK, createGarageCarShimmer, createGarageLoadingWire } from '../src/garage-car-shimmer.ts';
 import { createGarageShimmerGeometry } from '../src/garage-shimmer-car-data.ts';
 import { CARS } from '../src/car-catalog.ts';
 
@@ -50,5 +50,90 @@ test('shimmer follows the live host and never moves it; rapid switches restore o
     shimmer.dispose();
     oldBody.geometry.dispose(); oldBody.material.dispose();
     scenery.geometry.dispose(); scenery.material.dispose();
+  }
+});
+
+// Two triangles sharing the edge (0,0,0)-(1,0,1); `lift` bends the second one out of plane.
+function hinge(lift) {
+  const shape = new BufferGeometry();
+  shape.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 0, 1, 0, lift, 1]), 3));
+  shape.setIndex([0, 1, 2, 0, 2, 3]);
+  shape.computeVertexNormals();
+  return shape;
+}
+// For each triangle, which of its three edges stay drawn (an edge is hidden when its coordinate never reaches 0).
+function drawnEdges(wire) {
+  const edge = wire.getAttribute('edge'), out = [];
+  for (let t = 0; t < edge.count; t += 3) {
+    out.push([0, 1, 2].filter(k => [0, 1, 2].some(v => edge.getComponent(t + v, k) === 0)).length);
+  }
+  return out;
+}
+
+test('the loading look lives in one frozen config with a neon green line colour', () => {
+  assert.ok(Object.isFrozen(GARAGE_LOADING_LOOK));
+  const line = new Color(GARAGE_LOADING_LOOK.lineColor);
+  assert.ok(line.g > .8 && line.g > line.r * 2 && line.g > line.b, 'green glow');
+  const fill = new Color(GARAGE_LOADING_LOOK.fillColor);
+  assert.ok(fill.r + fill.g + fill.b < .2, 'dark body so the lines read');
+  for (const key of ['featureAngleDegrees', 'lineWidthPx', 'contourSpacing', 'scanSeconds', 'holdFraction', 'scanFrontWidth']) {
+    assert.ok(GARAGE_LOADING_LOOK[key] > 0, key);
+  }
+  assert.ok(GARAGE_LOADING_LOOK.holdFraction < 1);
+});
+
+test('wire lines keep the outline and creases but drop flat triangle seams', () => {
+  const flat = createGarageLoadingWire(hinge(0));
+  assert.equal(flat.index, null);
+  assert.equal(flat.getAttribute('position').count, 6);
+  assert.deepEqual(drawnEdges(flat), [2, 2], 'the shared diagonal of a flat quad is hidden');
+  const folded = createGarageLoadingWire(hinge(1));
+  assert.deepEqual(drawnEdges(folded), [3, 3], 'a sharp crease stays drawn');
+  for (const { model } of Object.values(CARS)) {
+    const shape = createGarageShimmerGeometry(model);
+    const wire = createGarageLoadingWire(shape);
+    const drawn = drawnEdges(wire).reduce((a, b) => a + b, 0);
+    assert.equal(wire.getAttribute('position').count, shape.index.count, model);
+    assert.ok(drawn > 0 && drawn < shape.index.count, model);
+    assert.equal(wire.groups.length, 0);
+    shape.dispose(); wire.dispose();
+  }
+});
+
+test('switching shows the selected car as one opaque wire mesh at once; reduced motion is a still, fully drawn car', () => {
+  const actor = new Group(), host = { car: actor };
+  const shimmer = createGarageCarShimmer();
+  try {
+    assert.ok(shimmer.show(host, 'cyan-widebody-gt', 10, true));
+    const proxy = actor.getObjectByName('Garage loading silhouette');
+    assert.equal(actor.children.length, 1, 'a single draw call');
+    assert.ok(proxy.geometry.getAttribute('edge'));
+    const { uniforms, transparent } = proxy.material;
+    assert.equal(transparent, false);
+    assert.ok(uniforms.lineColor.value.equals(new Color(GARAGE_LOADING_LOOK.lineColor)));
+    assert.equal(uniforms.time.value, 0, 'the scan starts the moment the car is picked');
+    const [from, to] = uniforms.scanRange.value.toArray();
+    assert.ok(from < 0 && to > 0 && from < to);
+    shimmer.show(host, 'cyan-widebody-gt', 10.5, true);
+    assert.equal(uniforms.time.value, .5);
+    assert.equal(uniforms.flowEnabled.value, 1);
+    shimmer.show(host, 'cyan-widebody-gt', 11, false);
+    assert.equal(uniforms.flowEnabled.value, 0);
+    assert.match(proxy.material.fragmentShader, /flowEnabled/);
+  } finally {
+    shimmer.dispose();
+  }
+});
+
+test('the scan reveal uses ordered smoothstep edges and fades toward the unscanned side', () => {
+  const actor = new Group();
+  const shimmer = createGarageCarShimmer();
+  try {
+    assert.ok(shimmer.show({ car: actor }, 'crimson-gt', 1, true));
+    const shader = actor.getObjectByName('Garage loading silhouette').material.fragmentShader;
+    // GLSL leaves smoothstep undefined when its lower edge is not less than its upper edge.
+    assert.match(shader, /revealed\s*=\s*1\.0\s*-\s*smoothstep\(\s*front\s*-\s*scanFrontWidth\s*\*\s*\.5,\s*front\s*\+\s*scanFrontWidth\s*\*\s*\.5,\s*localPoint\.z\s*\)/);
+  } finally {
+    shimmer.dispose();
   }
 });

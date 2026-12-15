@@ -19,6 +19,8 @@ const cue = inject<(name: string) => void>('game-audio-cue', () => {});
 const props = defineProps<{ locale: string; active?: boolean }>();
 const driftPreview = ref<HTMLElement>();
 const showingDrift = ref(false);
+// Trial terms sit behind the info button so the category bar can lead the panel.
+const termsOpen = ref(false);
 watch(() => props.active, active => { if (!active) showingDrift.value = false; });
 
 const categoryNames: Record<SkinCategory, { en: string; 'zh-TW': string }> = {
@@ -60,7 +62,9 @@ function jumpToCategory(category: SkinCategory, event: Event): void {
   const catalog = link.closest<HTMLElement>('.garage-catalog-scroll');
   garageEffectFocus.value = category;
   if (!catalog || !heading || !catalog.contains(heading)) return;
-  const top = catalog.scrollTop + heading.getBoundingClientRect().top - catalog.getBoundingClientRect().top - 7;
+  // The category bar stays fixed at the top of the catalog, so land the heading just below it.
+  const bar = link.closest<HTMLElement>('.garage-vfx-toolbar')?.offsetHeight ?? 0;
+  const top = catalog.scrollTop + heading.getBoundingClientRect().top - catalog.getBoundingClientRect().top - bar - 7;
   catalog.scrollTop = top;
   heading.focus({ preventScroll: true });
 }
@@ -93,17 +97,26 @@ const statusText = (id: SkinId, locale: string) => {
   <!-- The trial/equip action passes through the session-only entitlement controller. -->
   <section id="garage-vfx-catalog" class="garage-vfx-catalog" data-preview-contract="live-shared-aero" :data-release-mode="GARAGE_RELEASE_MODE"
     aria-labelledby="garage-vfx-catalog-heading">
-    <h3 id="garage-vfx-catalog-heading">{{ locale === 'zh-TW' ? '外觀特效收藏' : 'VFX collection' }}</h3>
-    <p class="garage-vfx-message">{{ GARAGE_RELEASE_MODE === 'trial' ? (locale === 'zh-TW' ? '點選卡片即可在車上預覽。免費試用期間可暫時裝備，這不是擁有權；試用結束後會還原為預設。' : 'Tap a card to preview it on the car. Free trial: equip it for now. This is not ownership; it returns to default when the trial ends.') : (locale === 'zh-TW' ? '預覽不會解鎖外觀。裝備需要有效擁有權。' : 'Preview does not unlock skins. Equip requires ownership.') }}</p>
-    <nav class="garage-vfx-index" aria-labelledby="garage-vfx-index-label">
-      <span id="garage-vfx-index-label">{{ locale === 'zh-TW' ? '跳至特效分類' : 'Jump to effect category' }}</span>
-      <GarageHudTab v-for="category in displayCategories" :key="category"
-        :aria-controls="'garage-vfx-heading-' + category" :aria-current="garageEffectFocus === category ? 'true' : undefined"
-        @click="jumpToCategory(category, $event)">
-        <GarageSemanticIcon :icon="GARAGE_ICONS[`shop:${category}`]" />
-        <span>{{ categoryNames[category][locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</span>
-      </GarageHudTab>
-    </nav>
+    <h3 id="garage-vfx-catalog-heading" class="garage-visually-hidden">{{ locale === 'zh-TW' ? '外觀特效收藏' : 'VFX collection' }}</h3>
+    <div class="garage-vfx-toolbar">
+      <nav class="garage-vfx-index" aria-labelledby="garage-vfx-index-label">
+        <span id="garage-vfx-index-label" class="garage-visually-hidden">{{ locale === 'zh-TW' ? '跳至特效分類' : 'Jump to effect category' }}</span>
+        <GarageHudTab v-for="category in displayCategories" :key="category"
+          :aria-controls="'garage-vfx-heading-' + category" :aria-current="garageEffectFocus === category ? 'true' : undefined"
+          :aria-label="categoryNames[category][locale === 'zh-TW' ? 'zh-TW' : 'en']" @click="jumpToCategory(category, $event)">
+          <GarageSemanticIcon :icon="GARAGE_ICONS[`shop:${category}`]" />
+          <span class="garage-vfx-chip-label">{{ categoryNames[category][locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</span>
+        </GarageHudTab>
+      </nav>
+      <button id="garage-vfx-info" type="button" class="garage-vfx-info" :aria-expanded="termsOpen" aria-controls="garage-vfx-terms"
+        :aria-label="locale === 'zh-TW' ? '特效試用說明' : 'About VFX trials'" @click="termsOpen = !termsOpen">
+        <span aria-hidden="true">i</span>
+      </button>
+      <div v-show="termsOpen" id="garage-vfx-terms" class="garage-vfx-terms">
+        <p>{{ GARAGE_RELEASE_MODE === 'trial' ? (locale === 'zh-TW' ? '點選卡片即可在車上預覽。免費試用期間可暫時裝備，重新載入後記住此帳號最後的選擇；不代表永久擁有，試用結束後會還原為預設。' : 'Tap a card to preview it on the car. Free trial: equip it for now and your last pick is remembered on reload for this account. This is not ownership; it returns to default when the trial ends.') : (locale === 'zh-TW' ? '預覽不會解鎖外觀。裝備需要有效擁有權。' : 'Preview does not unlock skins. Equip requires ownership.') }}</p>
+        <p>{{ locale === 'zh-TW' ? '特效僅改變外觀，不影響速度、獎勵或舊有車漆。' : 'Cosmetics only. Speed, rewards and existing paints are unchanged.' }}</p>
+      </div>
+    </div>
     <section v-show="garageStudioView.effectsVisible" id="garage-vfx-live-loadout" class="garage-vfx-live-loadout" :aria-label="locale === 'zh-TW' ? '目前外觀特效' : 'Current VFX appearance'">
       <h4>{{ locale === 'zh-TW' ? '目前外觀特效' : 'Current VFX appearance' }}</h4>
       <ul class="garage-vfx-loadout-grid">
@@ -167,35 +180,81 @@ const statusText = (id: SkinId, locale: string) => {
       </ul>
     </div>
     <GarageBadgeShowcase :locale="locale" />
-    <p class="garage-vfx-message" role="status">{{ locale === 'zh-TW' ? '特效僅改變外觀，不影響速度、獎勵或舊有車漆。' : 'Cosmetics only. Speed, rewards and existing paints are unchanged.' }}</p>
   </section>
 </template>
 
 <style scoped>
-.garage-vfx-catalog { border-top: 1px solid #35536a; margin-top: 14px; padding-top: 10px; }
-.garage-vfx-catalog h3 { margin: 0 0 6px; font-size: 15px; }
-/* Concept board: one row of category tiles, each with the Trial Shop's own category icon. */
+.garage-vfx-catalog {
+  --garage-vfx-card-min: 112px;
+  container: garage-vfx / inline-size;
+  border-top: 1px solid #35536a; margin-top: 14px; padding-top: 10px;
+}
+@media (width <= 430px), (max-height: 500px) and (orientation: landscape) {
+  .garage-vfx-catalog { --garage-vfx-card-min: 96px; }
+}
+/* Racing-game garages keep the category strip pinned while the offers scroll beneath it. */
+.garage-vfx-toolbar {
+  position: sticky; top: 0; z-index: 3;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px;
+  margin: 0 0 10px; padding: 5px 0;
+  background: linear-gradient(#0a1622f7, #0a1622ee);
+  box-shadow: 0 -8px 0 #0a1622f7, 0 6px 10px -6px #000a;
+}
 .garage-vfx-index {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr)); align-items: stretch; gap: 5px; margin: 8px 0 12px;
+  display: flex; gap: 5px; min-width: 0;
+  overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none;
   color: #d4e5f2; font-size: 12px; font-weight: 750;
 }
-.garage-vfx-index > span { grid-column: 1 / -1; }
-.garage-vfx-index button { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.garage-vfx-index::-webkit-scrollbar { display: none; }
+.garage-vfx-index button {
+  flex: 1 0 auto; white-space: nowrap; overflow-wrap: normal;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+/* Fit the category controls on first entry as well as after selection.
+   Narrow lanes keep accessible category names and 44px targets. */
+@container garage-vfx (width < 520px) {
+  .garage-vfx-index { flex-wrap: wrap; overflow: visible; }
+  .garage-vfx-index button { flex: 1 0 auto; }
+  .garage-vfx-index .garage-vfx-chip-label { display: none; }
+}
+@container garage-vfx (360px <= width < 520px) {
+  .garage-vfx-index [aria-current="true"] .garage-vfx-chip-label { display: inline; }
+}
+
+.garage-vfx-info {
+  box-sizing: border-box; display: grid; place-items: center;
+  inline-size: 44px; block-size: 44px; padding: 0;
+  border: 1px solid #4b7894; border-radius: 50%;
+  background: radial-gradient(circle at 40% 25%, #2e5670, #10222f 70%);
+  box-shadow: inset 0 1px #ffffff26, 0 2px 6px #0007;
+  color: #cdeffd; font: italic 800 16px/1 Georgia, serif; cursor: pointer;
+}
+/* Five 44px tabs, 20px in gaps, and the 44px info key plus its 6px gutter
+   cannot share a line below 290px. Keep the nav full width in that case. */
+@container garage-vfx (width < 290px) {
+  .garage-vfx-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .garage-vfx-toolbar .garage-vfx-info { justify-self: end; }
+}
+.garage-vfx-info[aria-expanded="true"] { border-color: #74ebff; color: #fff; box-shadow: inset 0 1px #ffffff26, 0 0 10px #2bd4ff66; }
+.garage-vfx-info:active { box-shadow: inset 0 2px 5px #000a; }
+.garage-vfx-info:focus-visible { outline: 3px solid #74ebff; outline-offset: 2px; }
+.garage-vfx-terms {
+  grid-column: 1 / -1; padding: 7px 10px; border: 1px solid #315875; border-radius: 9px;
+  background: #0e1c2a; color: #c2d4e3; font-size: 12px; line-height: 1.45;
+}
+.garage-vfx-terms p { margin: 0; }
+.garage-vfx-terms p + p { margin-top: 4px; }
 .garage-vfx-category > h4:focus-visible {
   outline: 2px solid var(--motorsport-focus, #a4e6ff); outline-offset: 2px;
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  .garage-vfx-index { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .garage-vfx-index button { flex-direction: column; gap: 2px; padding: 3px; }
 }
 .garage-vfx-live-loadout {
   padding: 8px; border: 1px solid #314d62; border-radius: 12px;
   background: linear-gradient(155deg, #142737, #0b1724 82%);
 }
 .garage-vfx-live-loadout h4 { margin: 0 0 6px; font-size: 13px; color: #e2f8ff; }
-/* Keep at most two columns and stack them if the rail cannot fit two native art frames. */
+/* The loadout uses the card grid, so five slots sit in one row on a wide panel. */
 .garage-vfx-loadout-grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(110px, calc((100% - 6px) / 2))), 1fr));
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--garage-vfx-card-min)), 1fr));
   gap: 6px; padding: 0; margin: 0; list-style: none;
 }
 .garage-vfx-loadout-tile {
@@ -205,7 +264,7 @@ const statusText = (id: SkinId, locale: string) => {
   background: radial-gradient(ellipse at center 24%, hsl(var(--card-hue) 52% 43% / .17), transparent 72%), #0e1c2a;
 }
 .garage-loadout-art {
-  width: 104px; height: 104px; max-width: 100%; padding: 4px; box-sizing: border-box;
+  width: 88px; height: 88px; max-width: 100%; padding: 4px; box-sizing: border-box;
   display: grid; place-items: center; position: relative;
   border-radius: 10px; background: radial-gradient(circle, hsl(var(--card-hue) 66% 51% / .14), transparent 76%);
 }
@@ -221,13 +280,13 @@ const statusText = (id: SkinId, locale: string) => {
 .garage-vfx-category { margin: 12px 0; }
 .garage-vfx-category h4 { font-size: 13px; margin: 0 0 7px; display: flex; gap: 8px; align-items: center; }
 .garage-vfx-category h4::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #456078, transparent); }
-/* 114px = 112px art frame + borders, so the art stays native 96px. */
+/* One dense card grid for every category: it adds columns as the panel widens. */
 .garage-vfx-category ul {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 114px), 1fr));
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--garage-vfx-card-min)), 1fr));
   gap: 6px; padding: 0; margin: 0; list-style: none;
 }
-/* Exactly four cards are one 2x2 block, like the loadout strip: never three and an orphan. */
-.garage-vfx-category ul:has(> li:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Compact square art keeps five cards across a desktop panel and three on a phone. */
+.garage-vfx-category :deep(.garage-vfx-art) { width: min(100%, 104px); height: auto; aspect-ratio: 1; }
 .garage-vfx-category li.garage-skin-card {
   box-sizing: border-box; position: relative; isolation: isolate;
   min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;

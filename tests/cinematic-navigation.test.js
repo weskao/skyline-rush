@@ -43,7 +43,7 @@ test('inspection moves once; every catalog tab cuts directly and cancels an unfi
   assert.equal(motion.sample(paint, 170, true), null);
   const effects = { ...studio, garageSection: 'effects' };
   assert.equal(motion.sample(effects, 270, true), null);
-  assert.equal(motion.sample({ ...effects, effect: 'drift-trail' }, 300, true)?.name, 'effects');
+  assert.equal(motion.sample({ ...effects, effect: 'drift-trail' }, 300, true), null, 'an effect card keeps the view');
   const missions = { ...studio, garageSection: 'missions' };
   assert.equal(motion.sample(missions, 410, true), null);
   assert.equal(motion.sample(missions, 450, true), null);

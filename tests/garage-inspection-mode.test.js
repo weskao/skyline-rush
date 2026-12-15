@@ -115,3 +115,37 @@ test('Studio orbit starts at the selected angle, advances smoothly and resumes f
     assert.ok(Math.abs(initial - Math.PI / 2) < .001);
   } finally { stage.dispose(); }
 });
+
+test('interactive turntable centres and fills the bay, with a closer dedicated detail range', async () => {
+  const THREE = await import('three');
+  const { createGarageStage } = await import('../src/garage-stage.ts');
+  const stage = createGarageStage(new THREE.Texture(), new THREE.Texture());
+  try {
+    for (const aspect of [.52, 1, 1.45, 2.75])
+      for (const angle of ['front', 'rear', 'side', 'top', 'cinematic']) {
+        const camera = new THREE.PerspectiveCamera(49, aspect, .1, 100);
+        const state = garagePreset(angle);
+        stage.update(camera, state, 0, true);
+        const full = stage.inspectBounds(camera);
+        const fill = b => Math.max(b.maxX - b.minX, b.maxY - b.minY) / 2;
+        assert.equal(full.inFrame, true, `${aspect} ${angle} default must fit`);
+        assert.ok(fill(full) >= .84, `${aspect} ${angle} default silhouette only occupies ${fill(full)}`);
+        assert.ok(Math.abs(full.maxX + full.minX) < .12 && Math.abs(full.maxY + full.minY) < .12,
+          `${aspect} ${angle} silhouette does not centre: ${JSON.stringify(full)}`);
+        const fullPosition = camera.position.clone();
+        const fullProjection = camera.projectionMatrix.clone();
+        stage.update(camera, state, 0, true, 1);
+        assert.ok(camera.position.equals(fullPosition) && camera.projectionMatrix.equals(fullProjection),
+          'opening a door does not change the view');
+        stage.update(camera, zoomGarageCamera(state, .85), 0, true);
+        const closer = stage.inspectBounds(camera);
+        assert.ok(fill(closer) > fill(full) * 1.08);
+        stage.update(camera, zoomGarageCamera(state, .01), 0, true);
+        const detail = stage.inspectBounds(camera);
+        assert.ok(fill(detail) > fill(full) * 1.4);
+        assert.ok(camera.position.length() < fullPosition.length(), `${aspect} ${angle} detail moves the camera toward the car, not just a CSS crop`);
+        stage.update(camera, zoomGarageCamera(state, 100), 0, true);
+        assert.equal(stage.inspectBounds(camera).inFrame, true);
+      }
+  } finally { stage.dispose(); }
+});

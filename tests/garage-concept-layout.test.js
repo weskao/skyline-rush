@@ -7,9 +7,9 @@ const hudTab = readFileSync(new URL('../src/garage-hud-tab.css', import.meta.url
 const after = (marker, from = 0) => store.slice(store.indexOf(marker, from));
 
 test('wide Trial Shop categories read as one divided list with a full cyan plate for the selection', () => {
-  const wide = after('@container (min-width: 730px) {\n  .demo-showroom { grid-template-columns: minmax(110px, 16%)');
+  const wide = after('@container (min-width: 730px) {\n  .demo-showroom { grid-template-columns: minmax(104px, 132px)');
   assert.match(wide, /\.demo-filters \{[^}]*gap: 0;/);
-  assert.match(wide, /\.demo-filters button \{[^}]*text-align: start;/);
+  assert.match(wide, /\.demo-filters button \{[^}]*justify-content: center; text-align: center;/);
   const shop = readFileSync(new URL('../src/Wave3DemoStore.vue', import.meta.url), 'utf8');
   assert.match(shop, /<nav class="demo-filters"[^]*?<GarageHudTab v-if="category\.kind === 'skins'"/);
   assert.match(hudTab, /--tab-edge: var\(--tab-accent\);[^}]*--tab-face: var\(--tab-selected-face\);/);
@@ -22,7 +22,7 @@ test('landscape phones put the categories in a side column so the offers keep th
   assert.match(block, /@container \(min-width: 560px\) \{[^@]*grid-template-columns: minmax\(118px, 22%\) minmax\(0, 1fr\) minmax\(148px, 30%\);/);
   assert.match(block, /grid-template-areas: 'filters catalog checkout';/);
   assert.match(block, /@container \(min-width: 560px\) \{[^@]*\.demo-filters \{[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*gap: 0;/);
-  assert.match(block, /@container \(min-width: 560px\) \{[^@]*\.demo-filters button \{[^}]*min-height: 44px;[^}]*text-align: start;/);
+  assert.match(block, /@container \(min-width: 560px\) \{[^@]*\.demo-filters button \{[^}]*min-height: 44px;[^}]*justify-content: center;[^}]*text-align: center;/);
   // Narrower landscape storefronts keep the existing two-row category grid above the offers.
   assert.match(block, /@container \(min-width: 410px\) and \(max-width: 559\.98px\)/);
 });
@@ -48,22 +48,18 @@ test('portrait phones follow the concept: category column on the left, offers as
   assert.match(portrait, /:deep\(\.garage-vfx-art\) \{ grid-area: art; width: 64px; height: 64px;/);
 });
 
-test('Trial Collection follows the concept: one chip row of filters and items as rows with art on the left', () => {
+test('Trial Collection uses pane-width density and keeps the artwork centered in a bounded well', () => {
   const vue = readFileSync(new URL('../src/Wave3DemoCollection.vue', import.meta.url), 'utf8');
   const style = vue.slice(vue.indexOf('<style scoped>'));
-  const rule = selector => style.match(new RegExp(`\\n${selector.replace(/[[\]().*"]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? '';
-  assert.match(rule('.collection-filters'), /display: grid;[^]*grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, 96px\), 1fr\)\);/);
-  assert.match(rule('.collection-grid'), /grid-template-columns: repeat\(auto-fill, minmax\(min\(100%, 300px\), 1fr\)\);/);
-  const row = rule('.collection-item');
-  assert.match(row, /display: grid;/);
-  assert.match(row, /grid-template-columns: 72px auto minmax\(0, 1fr\);/);
-  assert.match(row, /grid-template-areas: 'art name name' 'art state equipped';/);
-  assert.match(row, /text-align: start;/);
-  assert.match(style, /\.collection-item :deep\(\.garage-vfx-art\) \{ grid-area: art; width: 72px; height: 72px;/);
-  assert.match(style, /\.collection-item :deep\(\.garage-skin-card-name\) \{ grid-area: name;/);
-  assert.match(style, /\.collection-item > \.collection-state \{ grid-area: state;/);
-  assert.match(style, /\.collection-item > \.collection-equipped \{ grid-area: equipped;/);
-  assert.doesNotMatch(style, /\.collection-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/, 'no two-card grid on narrow phones');
+  assert.match(style, /\.collection-filters \{[^}]*repeat\(auto-fit, minmax\(min\(100%, 96px\), 1fr\)\)/);
+  assert.match(style, /\.collection-grid \{[^}]*repeat\(auto-fill, minmax\(min\(100%, 205px\), 1fr\)\)/);
+  assert.match(style, /\.collection-item :deep\(\.garage-vfx-art\) \{[^}]*grid-template: minmax\(0, 1fr\) \/ minmax\(0, 1fr\); place-items: center; overflow: hidden;/);
+  assert.match(style, /\.collection-item-status \{[^}]*grid-area: status;[^}]*flex-wrap: wrap;/);
+  assert.match(style, /@container \(width < 440px\) \{[^]*?\.collection-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
+  assert.match(style, /\.collection-filter-label \{ overflow-wrap: normal; \}/);
+  assert.match(style, /grid-template-areas: 'art' 'name' 'status'; justify-items: center;/);
+  const studio = readFileSync(new URL('../src/garage-studio-redesign.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(studio, /\.collection-grid/, 'the collection component owns its grid at every pane width');
 });
 
 test('Effects category tiles carry the shared category icon and light up the category in focus', () => {
@@ -73,10 +69,10 @@ test('Effects category tiles carry the shared category icon and light up the cat
   assert.match(nav, /<GarageSemanticIcon :icon="GARAGE_ICONS\[`shop:\$\{category\}`\]" \/>/, 'same icon as the Trial Shop category');
   assert.match(vue, /<h4 [^>]*tabindex="-1"><GarageSemanticIcon :icon="GARAGE_ICONS\[`shop:\$\{category\}`\]" \/>/);
   const jump = vue.slice(vue.indexOf('function jumpToCategory'), vue.indexOf('const isPreviewActive'));
-  assert.match(jump, /garageEffectFocus\.value = category;/, 'a jump aims the studio at that effect like a card preview does');
+  assert.match(jump, /garageEffectFocus\.value = category;/, 'a jump lights its tab, as a card preview does');
   const style = vue.slice(vue.indexOf('<style scoped>'));
-  assert.match(style, /\.garage-vfx-index \{[^}]*display: grid;[^}]*grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, 92px\), 1fr\)\);/);
-  assert.match(style, /\.garage-vfx-index > span \{ grid-column: 1 \/ -1; \}/);
+  // The pinned one-row bar is covered by garage-declutter.test.js.
+  assert.match(style, /\.garage-vfx-index \{[^}]*display: flex;/);
   assert.match(nav, /<GarageHudTab\b/);
   assert.match(hudTab, /--tab-rim: var\(--tab-rim-lit\);/);
   assert.match(hudTab, /\[aria-current="true"\]\) > \.garage-hud-tab-light::after \{ opacity: 1; \}/);
@@ -161,21 +157,6 @@ test('portrait phones list cars as the concept plates: one car per row, slashed 
   assert.doesNotMatch(css, /aria-pressed|data-car-preview|:hover|background:(?!\s*none)|box-shadow|border-color/);
 });
 
-test('desktop side rail lists paints as the concept one-column rows: swatch on the left, name beside it', () => {
-  const css = readFileSync(new URL('../src/garage-paint-swatches.css', import.meta.url), 'utf8');
-  const marker = '@media (min-width: 980px) and (orientation: landscape) {';
-  const wide = css.slice(css.indexOf(marker), css.indexOf('\n}\n', css.indexOf(marker)));
-  assert.ok(wide.length > 40, 'desktop block exists');
-  const row = '#garage-screen .garage-paints .paint-options > button[data-paint]';
-  const rule = sel => wide.slice(wide.indexOf(sel + ' {'), wide.indexOf('}', wide.indexOf(sel + ' {')));
-  assert.match(rule('#garage-screen .garage-paints .paint-options'), /grid-template-columns: minmax\(0, 1fr\);/);
-  assert.match(rule(row), /display: grid;[^}]*grid-template-columns: minmax\(96px, 42%\) minmax\(0, 1fr\);[^}]*min-height: 64px;[^}]*text-align: start;/);
-  assert.match(rule(`${row} .garage-paint-preview`), /grid-column: 1;[^}]*min-height: 0;/);
-  assert.match(rule(`${row} .garage-paint-meta`), /grid-column: 2;[^}]*flex-direction: column;[^}]*align-items: flex-start;/);
-  // The previewing tag sits on the swatch so it never covers a long paint name.
-  assert.match(rule(`${row} .garage-preview-badge`), /left: 6px;[^}]*right: auto;/);
-});
-
 test('desktop Cars board keeps the live car name in the stage header and the inventory cards chamfered', () => {
   const panel = readFileSync(new URL('../src/GaragePanel.vue', import.meta.url), 'utf8');
   const header = panel.match(/<header class="garage-stage-header">([^]*?)<\/header>\s*<div id="garage-preview"/)?.[1] ?? '';
@@ -195,16 +176,17 @@ const block = (file, marker) => {
 };
 const ruleIn = (css, sel) => css.slice(css.indexOf(sel + ' {'), css.indexOf('}', css.indexOf(sel + ' {')));
 
-test('portrait tablets list paints as the concept two-column rows: swatch on the left, name beside it', () => {
-  const tab = block('garage-paint-swatches.css', TABLET_PORTRAIT);
-  assert.ok(tab.length > 40, 'tablet portrait block exists');
-  const row = 'body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options > button[data-paint]';
-  assert.match(ruleIn(tab, 'body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options'), /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
-  assert.match(ruleIn(tab, row), /display: grid;[^}]*grid-template-columns: minmax\(72px, 40%\) minmax\(0, 1fr\);[^}]*min-height: 56px;[^}]*text-align: start;/);
-  assert.match(ruleIn(tab, `${row} .garage-paint-preview`), /grid-column: 1;[^}]*min-height: 0;/);
-  assert.match(ruleIn(tab, `${row} .garage-paint-meta`), /grid-column: 2;[^}]*flex-direction: column;[^}]*align-items: flex-start;/);
-  assert.match(ruleIn(tab, `${row} .garage-preview-badge`), /left: 4px;[^}]*right: auto;/);
-  assert.doesNotMatch(tab, /aria-pressed|:hover|background:(?!\s*none)|box-shadow|border-color/, 'selection and hover paint stay with the shared tokens');
+test('desktop and portrait tablet paint cards share a near-square stacked tile', () => {
+  const marker = '@media (min-width: 980px) and (orientation: landscape), (min-width: 651px) and (max-width: 979px) and (orientation: portrait) {';
+  const tiles = block('garage-paint-swatches.css', marker);
+  assert.ok(tiles.length > 40, 'one rule covers both roomy layouts and excludes folds');
+  const grid = 'body:not([data-fold-axis]) #garage-screen .garage-paints .paint-options';
+  const card = `${grid} > button[data-paint]`;
+  assert.match(ruleIn(tiles, grid), /grid-template-columns: repeat\(auto-fill, minmax\(min\(100%, 144px\), 1fr\)\)/);
+  assert.match(ruleIn(tiles, card), /grid-template: minmax\(0, 1fr\) auto \/ minmax\(0, 1fr\);[^}]*aspect-ratio: 1;[^}]*min-height: 44px;/);
+  assert.match(ruleIn(tiles, `${card} .garage-paint-preview`), /height: 100%;[^}]*aspect-ratio: auto;/);
+  assert.match(ruleIn(tiles, `${card} .garage-paint-name`), /text-align: center;[^}]*overflow-wrap: anywhere;/);
+  assert.doesNotMatch(tiles, /aria-pressed|:hover|background:(?!\s*none)|box-shadow|border-color/, 'selection and hover paint stay with the shared tokens');
 });
 
 test('portrait tablets show cars as the concept two-column cards: slashed name on top, art below, status under it', () => {

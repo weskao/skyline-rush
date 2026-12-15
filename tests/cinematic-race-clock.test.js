@@ -84,8 +84,6 @@ test('world camera uses semantic Garage state and cuts directly on entry, tab an
   assert.ok(draw(race, submit).equals(baseline));
   view = { ...view, section: 'effects' };
   assert.ok(draw(race, submit).equals(baseline));
-  view = { ...view, effect: 'drift-trail' };
-  draw(race, submit);
   view = { ...view, vehicle: 'crimson-gt' };
   assert.ok(draw(race, submit).equals(baseline));
   view = null;
@@ -93,5 +91,5 @@ test('world camera uses semantic Garage state and cuts directly on entry, tab an
   enabled = false;
   assert.ok(draw(race, submit).equals(baseline));
   assert.ok(camera.position.equals(baseline));
-  assert.deepEqual(moves, ['inspect', null, 'effects', null, 'home', null]);
+  assert.deepEqual(moves, ['inspect', null, 'home', null]);
 });

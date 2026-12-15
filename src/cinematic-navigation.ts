@@ -1,8 +1,8 @@
 import type { Object3D, PerspectiveCamera } from 'three';
 import { captureMenuPose, createMenuPose, drawMenuPose, measureCar, type MenuArc, type MenuPose } from './cinematic-menu-pose.ts';
 
-interface Surface { phase: string; garage: boolean; trackId?: string; vehicle?: string; garagePage?: string; garageSection?: string; effect?: string }
-export type CinematicNavigationMove = 'track' | 'home' | 'inspect' | 'garage-catalog' | 'effects';
+interface Surface { phase: string; garage: boolean; trackId?: string; vehicle?: string; garagePage?: string; garageSection?: string }
+export type CinematicNavigationMove = 'track' | 'home' | 'inspect' | 'garage-catalog';
 type Ease = 'in-out' | 'out';
 
 /**
@@ -16,11 +16,7 @@ export const NAVIGATION_MOVES: Readonly<Record<CinematicNavigationMove, { durati
   home: { duration: 450, ease: 'out', orbit: .2, lift: .14, dolly: .3 },
   inspect: { duration: 500, ease: 'in-out', orbit: .18, lift: .1, dolly: -.14 },
   'garage-catalog': { duration: 450, ease: 'out', orbit: .12, lift: .1, dolly: .24 },
-  effects: { duration: 500, ease: 'in-out', orbit: .1, lift: -.04, dolly: .16 },
 };
-
-/** Where a vehicle-mounted effect reads: wheel and body-flow effects low on the side, the rest from the rear. */
-export const effectFocus = (effect?: string): 'side' | 'rear' => effect === 'drift-trail' || effect === 'airflow' ? 'side' : 'rear';
 
 const ease = (u: number, kind: Ease) => {
   // Both start at rest, so a retarget continues from the presented pose; 'out' front-loads the travel.
@@ -35,7 +31,6 @@ function chooseMove(old: Surface | null, next: Surface): CinematicNavigationMove
   if (old.garage && !next.garage) return 'home';
   if (next.garage && old.garagePage !== next.garagePage) return next.garagePage === 'studio' ? 'inspect' : 'garage-catalog';
   if (next.garage && (old.garageSection !== next.garageSection || old.vehicle !== next.vehicle)) return null;
-  if (next.garage && next.garageSection === 'effects' && effectFocus(old.effect) !== effectFocus(next.effect)) return 'effects';
   return !next.garage && old.trackId !== next.trackId ? 'track' : null;
 }
 

@@ -1,5 +1,6 @@
 import { test, expect } from './helpers/test.js';
 import { chooseGarageAngle } from './helpers/garage-angle.js';
+import { openViewOptions } from './helpers/garage-browser.js';
 
 test('Garage Studio bloom does not wash out the dark background', async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 915 });
@@ -84,5 +85,6 @@ test('Garage Studio Reduced Motion renders an intact studio with auto-rotate opt
   await page.locator('#garage-button').click();
   await page.locator('#garage-studio-open').click();
   await expect(page.locator('#garage-preview')).toHaveAttribute('data-car-in-frame', 'true');
+  await openViewOptions(page);
   await expect(page.locator('#garage-auto-rotate')).toBeVisible();
 });
