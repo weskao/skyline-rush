@@ -11,6 +11,6 @@ defineEmits<{ open: [event: MouseEvent] }>();
       <GarageStatePill v-if="owned" state="demo-unlocked" :locale="locale" />
       <Wave3CurrencyAmount v-else-if="item.currency && item.demoPrice !== null" :currency="item.currency" :amount="item.demoPrice" :locale="locale" />
     </div>
-    <button type="button" class="demo-studio-details-action" @click="$emit('open', $event)">{{ locale === 'zh-TW' ? '查看詳情' : 'View details' }}</button>
+    <button type="button" class="demo-studio-details-action garage-shop-action" @click="$emit('open', $event)">{{ locale === 'zh-TW' ? '查看詳情' : 'View details' }}</button>
   </div>
 </template>
