@@ -23,6 +23,9 @@ const VIEWPORTS = [
   ] },
 ];
 
+// Video is a worker-level option, so it is set once for the whole file.
+test.use({ video: REVIEW ? 'on' : 'off' });
+
 const shot = (page, info, name) => page.screenshot({ path: info.outputPath(`garage-ui-review-${name}.png`), animations: 'disabled' });
 
 for (const locale of LOCALES) for (const viewport of VIEWPORTS) {
@@ -31,7 +34,6 @@ for (const locale of LOCALES) for (const viewport of VIEWPORTS) {
     test.use({
       viewport: { width: viewport.width, height: viewport.height }, locale, hasTouch: viewport.touch,
       isMobile: viewport.touch && viewport.width < 900, deviceScaleFactor: 1,
-      video: REVIEW ? { mode: 'on', size: { width: viewport.width, height: viewport.height } } : 'off',
     });
 
     test('captures Garage, Studio and Trial Shop', async ({ page }, info) => {
