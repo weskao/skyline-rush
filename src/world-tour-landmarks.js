@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { taipeiGateMortar } from './taipei-gate-mortar.ts';
 import { animateOfficeFlag, officeFlag } from './taipei-office-flag.ts';
+import { shadeTaipeiOfficeUpperBrick } from './taipei-office-upper-brick.ts';
 import { finishTaipeiTemple, taipeiTemplePaperUv, taipeiTempleRoofUv } from './taipei-temple-finish.ts';
 
 // Authored low-poly landmark silhouettes. Geometry is created only when a track
@@ -158,6 +159,7 @@ export function makeLandmark(kind, palette = {}) {
     add(officeFlag.sun,'trim',0,0,0).name='taipei-office-flag-sun';
     root.userData.officeFlagTime=animateOfficeFlag([mats.brick,mats.dark,mats.trim]);
     root.userData.officeArcadeStrength=shadeTaipeiOfficeArcade(mats.dark);
+    root.userData.officeBrickStrength=shadeTaipeiOfficeUpperBrick(mats.brick);
     // The central door sits behind carved voussoirs, deep porch walls and low stair treads.
     block(0,5,2.33,6.2,8.4,.52,'dark');
     add(officeArch,'trim',0,6.8,12.8,8.3,4.22,2.2);
