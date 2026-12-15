@@ -298,6 +298,7 @@ const statusText = (id: SkinId, locale: string) => {
 }
 /* An empty pill keeps its row, so starting a preview never moves the cards below. */
 .garage-skin-status:empty { visibility: hidden; }
+.garage-skin-card[data-state="equipped"] .garage-skin-status { color: var(--garage-state-equipped-ink); border-color: var(--garage-state-equipped-edge); background: var(--garage-state-equipped-fill); }
 .garage-skin-preview-label { display: none; font-weight: 750; color: #bdefff; }
 .garage-skin-card[data-preview-only="true"] .garage-skin-preview-label { display: block; }
 .garage-skin-card[data-preview-only="true"] .garage-skin-status { display: none; }

@@ -17,7 +17,6 @@
   color: #b7cbd8; cursor: not-allowed; box-shadow: none; opacity: 1;
 }
 .garage-skin-action:focus-visible { outline: 3px solid #74ebff; outline-offset: 2px; }
-.garage-skin-card[data-state="equipped"] .garage-skin-status { color: var(--garage-state-equipped-ink); border-color: var(--garage-state-equipped-edge); background: var(--garage-state-equipped-fill); }
 @media (hover: hover) and (pointer: fine) {
   .garage-skin-action:enabled:hover { filter: brightness(1.11); }
 }
