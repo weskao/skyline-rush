@@ -94,7 +94,10 @@ export function useCoastalVerge(plan,solid){
     // A seaward pier still belongs on the water; inland platforms use the same slot for low scrub.
     const onCape=inlandPier&&item.distance>=1165&&item.distance<1460;
     const onDune=inland&&item.kind==='beach-hut'&&item.distance>=8980&&item.distance<9180;
-    const rooted=(onCape||onDune)&&!solid(item);
+    // The first inland dune silhouette is scrub, not a tall generic hut.
+    const earlyDuneHut=inland&&item.kind==='beach-hut'&&item.slot===3&&item.offset===32
+      &&item.distance>=7178&&item.distance<7178.1;
+    const rooted=(onCape||onDune||earlyDuneHut)&&!solid(item);
     verge.push(rooted?{...item,kind:'coastal-scrub'}:item);
   }
   return verge;

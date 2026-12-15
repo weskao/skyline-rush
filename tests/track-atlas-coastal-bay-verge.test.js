@@ -3,18 +3,21 @@ import assert from 'node:assert/strict';
 import { detailPlan, landmarkSafePlan, roadObstacles } from '../src/world-tour-scene.js';
 import { isSolidProp, SCENERY_CHUNK_METRES } from '../src/world-tour-scenery.js';
 
-test('Sheltered Bay clears decorative clutter and uses scrub in two measured inland hut slots',()=>{
+test('Sheltered Bay clears decorative clutter and uses scrub in the measured inland hut slots',()=>{
   const removed={palm:0,pier:0};
   const omit=item=>item.distance>=6650&&item.distance<10520&&!isSolidProp(item)&&
     (item.kind==='palm'||item.kind==='pier'&&item.side===-1);
   const bay=item=>item.distance>=6650;
-  const scrubSites=new Set([9014,9145]);
+  const scrubSites=new Set([7178,9014,9145]);
   const replacement=item=>item.kind==='beach-hut'&&item.side===-1&&!isSolidProp(item)
     &&scrubSites.has(Math.round(item.distance));
   // The finish-dune review separately cleared these two measured inland props.
   const runoutSites=new Map([[10027,'sea-wall'],[10104,'beach-hut']]);
   const runout=item=>item.side===-1&&!isSolidProp(item)&&runoutSites.get(Math.round(item.distance))===item.kind;
-  const expected=items=>items.filter(bay).filter(item=>!omit(item)&&!runout(item))
+  // The known, non-solid buoy on the seaward bluff was removed separately.
+  const bluffBuoy=item=>item.side===1&&item.kind==='buoy'&&item.slot===3&&item.offset===24
+    &&item.distance>=8978.6&&item.distance<8978.7&&!isSolidProp(item);
+  const expected=items=>items.filter(bay).filter(item=>!omit(item)&&!runout(item)&&!bluffBuoy(item))
     .map(item=>replacement(item)?{...item,kind:'coastal-scrub'}:item);
   const changed=[];
   for(let chunk=54;chunk<=88;chunk++){
@@ -27,7 +30,7 @@ test('Sheltered Bay clears decorative clutter and uses scrub in two measured inl
     assert.deepEqual(detailPlan('coastal',chunk,'high',true,false),original);
     assert.deepEqual(detailPlan('coastal',chunk,'low',true,true),detailPlan('coastal',chunk,'low',true,false));
   }
-  assert.deepEqual(changed,[9014,9145]);
+  assert.deepEqual(changed,[7178,9014,9145]);
   assert.ok(removed.palm>=10&&removed.pier>=5,JSON.stringify(removed));
   assert.deepEqual(roadObstacles('coastal'),[]);
 });
