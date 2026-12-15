@@ -166,3 +166,13 @@ layout in that order. `verify-runtime-forest.py` compares the three
 template color arrays to the game's cached buffers as well as the original
 placement transforms and instance tints. The Three.js runtime still owns
 wind, distance culling, and quality-dependent density.
+
+### Finish-side folded broadleaf
+
+`monsoon-runtime-terminal-understory.blend` contains nine low folded broadleaf colonies in three staggered stands behind the last left retaining wall. They reuse the entrance leaf template, each with 20 opaque triangles and the exact runtime point colors. The game appends these faces to the existing left-bank batch at Medium/High detail; Low still submits the same base bank.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-runtime-entry-understory.py -- --terminal-understory
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/build-route-layout.py
+blender -b assets-src/track-atlas-monsoon-ruins/monsoon-ruins-route-layout.blend -t 2 --python-exit-code 1 -P assets-src/track-atlas-monsoon-ruins/verify-runtime-entry-understory.py
+```

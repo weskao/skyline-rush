@@ -10,6 +10,7 @@ extract=run_path(str(here/"build-runtime-entry-understory.py"))["extract"]
 for group,stem,stations in (
     ("entryUnderstory","entry-understory",[500,513,534,570,588,620,654,702]),
     ("entryRetainingWall","entry-retaining-wall",[1185,1222]),
+    ("terminalFoldedLeaf","terminal-understory",[12328,12330,12332,12383,12385,12387,12411,12413,12415]),
 ):
     rows=extract(group)
     objects={o["runtime_station_m"]:o for o in bpy.context.scene.objects

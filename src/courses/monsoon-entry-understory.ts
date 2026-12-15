@@ -7,13 +7,33 @@ const COLONIES = [
   [620,-1,24.3,1.63], [654,-1,22.5,1.20], [702,1,25.6,1.36],
 ] as const;
 const tones=['#31483a','#45663b','#66804b','#385d36','#5e8a4b'].map(value=>new Color(value));
+// Three loose, overlapping stands behind the last left masonry lip.
+const TERMINAL_COLONIES = [
+  [12328,-1,22.6,.87], [12330,-1,21.2,.82], [12332,-1,22.5,.76],
+  [12383,-1,22.7,.83], [12385,-1,21.1,.89], [12387,-1,22.2,.77],
+  [12411,-1,22.5,.78], [12413,-1,21.4,.86], [12415,-1,22.4,.81],
+] as const;
+type Colony=readonly [number,number,number,number];
+
 
 /** Wet understory shares the existing opaque bank. Leaf centres are folded
  * for a readable short canopy without another plant batch near the road. */
 export function appendMonsoonEntryUnderstory(from:number,to:number,side:-1|1,
   xyz:number[],rgb:number[],indices:number[],bank:Color) {
+  return appendFoldedUnderstory(COLONIES,from,to,side,xyz,rgb,indices,bank);
+}
+
+/** Same folded leaf silhouette in the left finish verge, not a new plant kit. */
+export function appendMonsoonTerminalUnderstory(from:number,to:number,side:-1|1,
+  xyz:number[],rgb:number[],indices:number[],bank:Color) {
+  if(side!==-1||from>=12416||to<=12328)return [];
+  return appendFoldedUnderstory(TERMINAL_COLONIES,from,to,side,xyz,rgb,indices,bank);
+}
+
+function appendFoldedUnderstory(colonies:readonly Colony[],from:number,to:number,side:-1|1,
+  xyz:number[],rgb:number[],indices:number[],bank:Color) {
   const ranges:{station:number;lateral:number;firstVertex:number;vertices:number;firstFace:number;faces:number}[]=[];
-  for(const [station,bankSide,offset,scale] of COLONIES){
+  for(const [station,bankSide,offset,scale] of colonies){
     if(station<from||station>=to||bankSide!==side)continue;
     const lateral=offset*side,firstVertex=xyz.length/3,firstFace=indices.length/3;
     const base=monsoonTerrainHeight(station,lateral);
