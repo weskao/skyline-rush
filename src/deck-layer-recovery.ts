@@ -2,10 +2,10 @@ import type { TrackSection } from './game-types.ts';
 import { vehicleContactSize } from './vehicle-contact-size.js';
 import { hazardReach, type RaceHazard } from './hazard-race.ts';
 import { DECK_DEPTH, LAND_HEIGHT, LAND_TIME, SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE,
-  CAR_HALF_WIDTH, type DeckResetAnchor, type RoadRecovery } from './road-falls.ts';
+  CAR_HALF_WIDTH, SPAN_LANDING, type DeckResetAnchor, type RoadRecovery } from './road-falls.ts';
 
 type Body = { front?: number; rear?: number; halfWidth?: number };
-type Actor = { distance: number; x: number; altitude?: number; speed?: number; pace?: number; body?: Body };
+type Actor = { distance: number; x: number; altitude?: number; speed?: number; pace?: number; body?: Body; span?: boolean };
 type Prop = { from: number; to: number; left: number; right: number; bottom: number; top: number;
   speed?: number; drift?: number };
 type Design = { sections: readonly TrackSection[] };
@@ -15,8 +15,15 @@ const WHEEL_MARGIN = 1.4, BODY_HEIGHT = 1.8, CLEARANCE = .1, RELEASE = .25, HORI
 
 export function deckLayerResetAnchor(race: Design, car: Actor): DeckResetAnchor | undefined {
   for (const section of race.sections) {
-    if (!section.deck || section.span || car.distance<section.from || car.distance>=section.to) continue;
+    if ((!section.deck&&!section.span) || car.distance<section.from || car.distance>=section.to) continue;
     const center=section.x??0, height=(section.altitude??0)-SHORTCUT_TOLERANCE;
+    if(section.span){
+      // A span only supports the car at rest in its existing landing ramp. Before it, the corridor is flight.
+      const from=Math.max(section.from,section.to-SPAN_LANDING);
+      if(car.span&&height>0&&car.altitude===height&&car.distance>=from&&Math.abs(car.x-center)<SHORTCUT_HALF_WIDTH)
+        return {distance:car.distance,x:car.x,from,to:section.to,center,height,upper:true,span:true};
+      continue;
+    }
     if (height<=0 || Math.abs(car.x-center)>=SHORTCUT_HALF_WIDTH+CAR_HALF_WIDTH) continue;
     const y=car.altitude??0;
     const upper=y===height;

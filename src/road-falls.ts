@@ -12,7 +12,7 @@ export const overSpan = (section: TrackSection, x: number, altitude: number): bo
   Math.abs(x - (section.x ?? 0)) < SHORTCUT_HALF_WIDTH && altitude > (section.altitude ?? 0) - SHORTCUT_TOLERANCE;
 
 export interface TokyoRailResetAnchor { distance: number; x: number; upper: boolean }
-export interface DeckResetAnchor { distance:number; x:number; upper:boolean; from:number; to:number; center:number; height:number; halfWidth?:number; underside?:number }
+export interface DeckResetAnchor { distance:number; x:number; upper:boolean; from:number; to:number; center:number; height:number; halfWidth?:number; underside?:number; span?:true }
 
 export interface RecoverySeat {
   distance: number;
@@ -130,7 +130,7 @@ export function advanceRoadRecovery(car: FallingCar, dt: number): RecoverySeat |
     recovery.reseated = true;
     car.distance = recovery.seat.distance;
     car.x = x;
-    car.span = false;
+    car.span = recovery.seat.deckLayer?.span === true;
     car.cooldown = 1.5;
     return recovery.seat;
   }
