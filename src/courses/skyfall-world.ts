@@ -42,7 +42,13 @@ function createSkyfallIslandAssets(quality: Tier) {
   const stone = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,flatShading:true});
   const grass = new THREE.MeshStandardMaterial({color:layered?0xffffff:0x70a797,vertexColors:layered,roughness:.98,flatShading:true});
   if(layered)shadeSkyfallIslandStone(stone);
-  return { strata, turf, stone, grass, flightTurf:layered?createSkyfallFlightTurf(turf):null, flightStrata:layered?createSkyfallFlightCliff():null };
+  // Chunk-local instances keep their matrices and culling; immutable prop data belongs to this world.
+  const props = {
+    trees: { geometry: new THREE.IcosahedronGeometry(1, 0), material: new THREE.MeshStandardMaterial({color: COLORS.foliage, roughness: 1, flatShading: true}) },
+    trunks: { geometry: new THREE.CylinderGeometry(.35,.65,1,5), material: new THREE.MeshStandardMaterial({color:0x826b53,roughness:1}) },
+    relics: { geometry: new THREE.CylinderGeometry(.7,1,1,6), material: new THREE.MeshStandardMaterial({color: COLORS.relic, roughness:.9,flatShading:true}) },
+  };
+  return { strata, turf, stone, grass, props, flightTurf:layered?createSkyfallFlightTurf(turf):null, flightStrata:layered?createSkyfallFlightCliff():null };
 }
 
 // Local approach stations, left-bank offsets, exposed heights, and footprints.
@@ -83,9 +89,9 @@ function addFloatingIslands(group: THREE.Group, quality: Tier,
   const grass = new THREE.InstancedMesh(flight.length?assets.flightTurf!:assets.turf,assets.grass,samples.length+crags.length+flight.length);
   rock.userData.baseIslandCount=grass.userData.baseIslandCount=samples.length;
   const treesPerIsland = quality === 'low' ? 3 : quality === 'medium' ? 6 : 10;
-  const trees = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({color: COLORS.foliage, roughness: 1, flatShading: true}), samples.length * treesPerIsland);
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(.35,.65,1,5), new THREE.MeshStandardMaterial({color:0x826b53,roughness:1}), samples.length * treesPerIsland);
-  const relics = new THREE.InstancedMesh(new THREE.CylinderGeometry(.7,1,1,6), new THREE.MeshStandardMaterial({color: COLORS.relic, roughness:.9,flatShading:true}), samples.length * 3);
+  const trees = new THREE.InstancedMesh(assets.props.trees.geometry, assets.props.trees.material, samples.length * treesPerIsland);
+  const trunks = new THREE.InstancedMesh(assets.props.trunks.geometry, assets.props.trunks.material, samples.length * treesPerIsland);
+  const relics = new THREE.InstancedMesh(assets.props.relics.geometry, assets.props.relics.material, samples.length * 3);
   const m=new THREE.Object3D();
   samples.forEach(({point,index},i)=>{
     const radius=quality==='low'?120:145+(index%5)*25;
@@ -171,6 +177,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium',
   const sharedGeometry = new Set<THREE.BufferGeometry>([islands.strata,islands.turf]);
   for(const geometry of [islands.flightStrata,islands.flightTurf])if(geometry)sharedGeometry.add(geometry);
   const sharedMaterials = new Set<THREE.Material>([ground,air,islands.stone,islands.grass,bridge]);
+  for (const {geometry,material} of Object.values(islands.props)) { sharedGeometry.add(geometry); sharedMaterials.add(material); }
   const chunks = new Map<string, THREE.Group>();
   const edgeLengths = new Map(SKYFALL_COURSE.edges.map(edge => [edge.id, getSkyfallEdgeLength(edge.id)]));
   const wanted = new Set<string>();
