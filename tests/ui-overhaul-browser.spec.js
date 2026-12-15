@@ -1,6 +1,7 @@
 import { clickLobbyOption, openLobbyModes, closeLobbyModes } from './helpers/home-lobby.js';
 import { expect, test, settled } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
+import { openViewOptions } from './helpers/garage-browser.js';
 
 for (const [name, viewport, locale] of [
   ['desktop', { width: 1440, height: 900 }, 'en-US'],
@@ -111,6 +112,7 @@ for (const [name, viewport, locale] of [
       await settled(page.locator('#garage-screen'));
       await page.locator('#garage-studio-open').click();
       // f947f938 replaced the Studio's line icons with illustrated collectible artwork.
+      await openViewOptions(page);
       await expect(page.locator('#garage-auto-rotate > .collectible-icon')).toBeVisible();
       const pose = page.locator('#garage-pose-action');
       await expect(pose.locator('.collectible-icon')).toHaveCount(2);

@@ -15,3 +15,10 @@ export async function useGarageRoadView(page) {
     });
   }
 }
+
+// On a narrow Inspect stage the secondary switches (wing, doors, lights, orbit, reset)
+// fold behind one View options button. Opens it when shown; a no-op on wide stages.
+export async function openViewOptions(page) {
+  const toggle = page.locator('#garage-view-options-toggle');
+  if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+}

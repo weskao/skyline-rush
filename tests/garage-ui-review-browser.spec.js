@@ -1,4 +1,4 @@
-import { openGarageSection } from './helpers/garage-browser.js';
+import { openGarageSection, openViewOptions } from './helpers/garage-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { expect, gotoHome, openGarage, settled, test } from './helpers/test.js';
 
@@ -84,6 +84,11 @@ for (const locale of LOCALES) for (const viewport of VIEWPORTS) {
           for (let i = 0; i < 3; i++) await zoomIn.click();
           await page.waitForTimeout(900);
           await shot(page, info, name('5-studio-zoomed'));
+        }
+        if (await garage.locator('#garage-view-options-toggle').isVisible()) {
+          await openViewOptions(page);
+          await page.waitForTimeout(300);
+          await shot(page, info, name('5b-studio-view-options'));
         }
         const back = garage.locator('#garage-studio-back');
         if (await back.isVisible()) await back.click();

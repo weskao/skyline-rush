@@ -1,5 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { test, expect, gotoHome, openGarage } from './helpers/test.js';
+import { openViewOptions } from './helpers/garage-browser.js';
 
 for (const { width, height, showroomRatio } of [
   { width: 390, height: 844, showroomRatio: .44 },
@@ -34,6 +35,7 @@ for (const { width, height, showroomRatio } of [
       for (const car of ['roadster', 'crimson-gt']) {
         await expect(collection.locator(`[data-car="${car}"]`)).toBeInViewport({ ratio: portrait ? .99 : .5 });
       }
+      await openViewOptions(page);
       for (const button of ['#garage-auto-rotate', '#garage-zoom-in', '#garage-reset', '#garage-angle-next', '[data-garage-section="paints"]']) {
         const control = garage.locator(button);
         await expect(control).toBeInViewport({ ratio: .99 });

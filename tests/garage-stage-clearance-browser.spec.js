@@ -40,7 +40,9 @@ for (const device of devices) {
             const reasons = [rectsOverlap(box, preview) && 'preview', rectsOverlap(box, name) && 'name'].filter(Boolean);
             return reasons.length ? [label + ': ' + reasons.join(', ')] : [];
           });
-          return { obstruction, stageOverflow: el.scrollWidth - el.clientWidth, nameInside: name.width > 0 &&
+          const style = getComputedStyle(el);
+          const inlineSize = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+          return { narrow: inlineSize < 440, obstruction, stageOverflow: el.scrollWidth - el.clientWidth, nameInside: name.width > 0 &&
             name.left >= el.getBoundingClientRect().left - 1 && name.right <= el.getBoundingClientRect().right + 1,
           nameAbovePreview: name.bottom <= preview.top + 1,
           hintBelowPreview: hint.checkVisibility() ? hint.getBoundingClientRect().top >= preview.bottom - 1 : null,
@@ -53,7 +55,8 @@ for (const device of devices) {
         expect(measurement.hintText, view).not.toBe('');
         expect(measurement.previewLabel, view).toBe(measurement.hintText);
         const compactLandscape = device.width > device.height && device.height <= 420;
-        expect(measurement.hintBelowPreview, view).toBe(view === 'studio' && !compactLandscape ? true : null);
+        // A narrow Inspect stage drops the gesture hint (the preview keeps it as its accessible name).
+        expect(measurement.hintBelowPreview, view).toBe(view === 'studio' && !compactLandscape && !measurement.narrow ? true : null);
         expect(measurement.stageOverflow, view).toBeLessThanOrEqual(1);
         expect(measurement.previewHeight, view).toBeGreaterThanOrEqual(100);
         if (!device.touch) expect(measurement.previewHeight / measurement.stageHeight, view).toBeGreaterThan(.65);
@@ -68,7 +71,8 @@ for (const device of devices) {
               const { top, bottom, width, height } = button.getBoundingClientRect();
               return { id: button.id, middle: (top + bottom) / 2, width, height };
             }));
-          expect(controls.map(control => control.id)).toEqual(['garage-pose-action', 'garage-wing', 'garage-doors', 'garage-lighting']);
+          expect(controls.map(control => control.id), 'secondary switches fold behind View options')
+            .toEqual(['garage-pose-action', 'garage-view-options-toggle']);
           const midpoints = controls.map(control => control.middle);
           expect(Math.max(...midpoints) - Math.min(...midpoints), 'no extra row for the lighting switch').toBeLessThanOrEqual(1);
           for (const { width, height } of controls) {

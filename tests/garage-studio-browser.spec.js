@@ -1,5 +1,5 @@
 import { test, expect, openGarage } from './helpers/test.js';
-import { openGarageSection } from './helpers/garage-browser.js';
+import { openGarageSection, openViewOptions } from './helpers/garage-browser.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { chooseGarageAngle } from './helpers/garage-angle.js';
 
@@ -121,6 +121,8 @@ for (const size of [{ width: 320, height: 740 }, { width: 667, height: 375 }, { 
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await openGarage(page);
     await page.locator('#garage-studio-open').click();
+    // A narrow Inspect stage folds the secondary switches behind View options; open it like a player would.
+    await openViewOptions(page);
     for (const control of ['garage-auto-rotate', 'garage-zoom-in', 'garage-zoom-out', 'garage-reset', 'garage-angle-prev', 'garage-angle-next', 'garage-pose-action', 'garage-wing']) {
       const button = page.locator('#' + control);
       await expect(button).toBeInViewport({ ratio: .99 });
@@ -133,6 +135,7 @@ for (const size of [{ width: 320, height: 740 }, { width: 667, height: 375 }, { 
       }), { message: control + ' is not covered by the toolbar or tab dock' }).toBe(true);
     }
     await page.locator('[data-garage-mode="flight"]').click();
+    await openViewOptions(page);
     await page.locator('#garage-wing').click();
     await page.locator('#garage-auto-rotate').click();
     await page.locator('#garage-zoom-in').click();
@@ -140,6 +143,7 @@ for (const size of [{ width: 320, height: 740 }, { width: 667, height: 375 }, { 
     const preview = page.locator('#garage-preview');
     await expect(preview).toHaveAttribute('data-camera-zoom', '0.850');
     await expect(page.locator('#garage-angle-name')).toHaveAttribute('data-angle', 'side');
+    await openViewOptions(page);
     await page.locator('#garage-reset').click();
     await expect(page.locator('#garage-auto-rotate')).toHaveAttribute('aria-pressed', 'false');
     await expect(preview).toHaveAttribute('data-camera-zoom', '1.000');

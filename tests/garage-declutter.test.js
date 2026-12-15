@@ -79,3 +79,48 @@ test('the Trial Shop category rail is narrow with centred labels', () => {
   assert.doesNotMatch(demoStore, /\.demo-filters button \{[^}]*text-align: start;/, 'every vertical rail centres its labels');
   assert.match(demoStore, /grid-template-columns: minmax\(104px, 132px\) minmax\(0, 1fr\) minmax\(196px, 27%\);/);
 });
+
+const controlsCss = read('src/garage-preview-controls.css');
+const containerBodies = (css, query) => {
+  const bodies = [];
+  for (let at = css.indexOf('@container'); at !== -1; at = css.indexOf('@container', at + 1)) {
+    const open = css.indexOf('{', at);
+    if (!query.test(css.slice(at, open))) continue;
+    let depth = 0, end = open;
+    for (; end < css.length; end++) {
+      if (css[end] === '{') depth++;
+      else if (css[end] === '}' && --depth === 0) break;
+    }
+    bodies.push(css.slice(open + 1, end));
+  }
+  return bodies.join('\n');
+};
+
+test('Inspect folds the secondary view switches into one View options button', () => {
+  const options = read('src/GarageViewOptions.vue');
+  const toggle = options.match(/<button v-show="inspect" id="garage-view-options-toggle"[^>]*>/)?.[0] ?? '';
+  assert.match(toggle, /:aria-expanded="viewOptionsOpen"/);
+  assert.match(toggle, /aria-controls="garage-view-options"/);
+  assert.match(options, /<div id="garage-view-options" ref="root" class="garage-view-options" role="group"[^>]*@keydown\.esc="viewOptionsOpen = false">\s*<slot \/>/);
+  assert.match(options, /addEventListener\('pointerdown', closeOutside, true\)/, 'a press outside the panel closes it');
+  assert.match(options, /onUnmounted\(\(\) => document\.removeEventListener\('pointerdown', closeOutside, true\)\)/);
+  assert.match(options, /watch\(\(\) => props\.inspect, inspect => \{ if \(!inspect\) viewOptionsOpen\.value = false; \}\)/, 'leaving Inspect closes the panel');
+  const group = panel.slice(panel.indexOf('<GarageViewOptions :label="copy.viewOptions" :inspect="isInspect">'), panel.indexOf('</GarageViewOptions>'));
+  for (const part of ['id="garage-wing"', '<GarageDoorToggle', '<GarageLightingToggle', 'id="garage-auto-rotate"', 'id="garage-reset"'])
+    assert.ok(group.includes(part), `${part} lives in View options`);
+  const actions = panel.slice(panel.indexOf('<div class="garage-camera-actions">'), panel.indexOf('<div class="garage-camera-angles"'));
+  assert.deepEqual([...actions.matchAll(/id="([^"]+)"/g)].map(match => match[1]), ['garage-zoom-out', 'garage-zoom-in'],
+    'the camera row keeps zoom beside the angle stepper');
+});
+
+test('wide stages show every switch inline and narrow Inspect stages use the panel', () => {
+  assert.match(rule(controlsCss, '#garage-screen #garage-view-options-toggle'), /display: none;/);
+  assert.match(rule(controlsCss, '#garage-screen .garage-view-options'), /display: contents;/);
+  const narrow = containerBodies(controlsCss, /\(width < 440px\)/);
+  assert.match(narrow, /\[data-page="studio"\] \.garage-visual #garage-view-options-toggle \{[^}]*display: inline-flex;/);
+  assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-view-options \{[^}]*display: none;/);
+  assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-view-options\[data-open="true"\] \{[^}]*display: flex;[^}]*position: absolute;/);
+  assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-hint \{ display: none; \}/, 'drag and pinch are learnt by doing');
+  assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-camera-actions \{ display: contents; \}/);
+  assert.match(narrow, /#garage-zoom-out \{ order: -1; \}/);
+});

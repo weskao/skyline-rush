@@ -146,3 +146,28 @@
 #garage-screen .garage-angle-stepper { display: flex; flex: none; align-items: center; gap: 4px; }
 #garage-screen .garage-camera-controls .garage-angle-stepper > button { width: 44px; padding: 0; font-size: 22px; line-height: 1; }
 #garage-angle-name { min-width: 6.5em; text-align: center; font-size: 13px; font-weight: 700; color: #dfeef7; }
+
+/* View options: on a wide stage every switch stays inline in the vehicle row. On a narrow
+   Inspect stage, as in racing-game photo modes, the secondary switches fold behind one
+   button so the car keeps the screen and the camera keeps one row. */
+#garage-screen #garage-view-options-toggle { display: none; }
+#garage-screen .garage-view-options { display: contents; }
+#garage-screen #garage-view-options-toggle[aria-expanded="true"] { border-color: #74ebff; background: linear-gradient(155deg, #24465d, #102637); }
+@container (width < 440px) {
+  #garage-screen[data-page="studio"] .garage-visual .garage-mode-controls { position: relative; flex-wrap: nowrap; }
+  #garage-screen[data-page="studio"] .garage-visual #garage-view-options-toggle { display: inline-flex; flex: 1 1 auto; }
+  #garage-screen[data-page="studio"] .garage-visual .garage-view-options { display: none; }
+  #garage-screen[data-page="studio"] .garage-visual .garage-view-options[data-open="true"] {
+    display: flex; position: absolute; z-index: 5; inset-inline: 0; inset-block-end: calc(100% + 6px);
+    flex-wrap: wrap; justify-content: center; gap: 6px; padding: 6px;
+    border: 1px solid #4b7894; border-radius: 12px; background: #0b1826f2;
+    box-shadow: 0 -6px 18px #000a, inset 0 1px #ffffff1f;
+  }
+  #garage-screen[data-page="studio"] .garage-visual .garage-view-options[data-open="true"] > :is(button, .garage-door-toggle) { inline-size: auto; }
+  #garage-screen[data-page="studio"] .garage-visual .garage-hint { display: none; }
+  /* − ‹ angle › + in one row. */
+  #garage-screen[data-page="studio"] .garage-visual .garage-camera-controls { display: flex; flex-direction: row; justify-content: center; gap: 4px; }
+  #garage-screen[data-page="studio"] .garage-visual .garage-camera-actions { display: contents; }
+  #garage-screen[data-page="studio"] .garage-visual .garage-camera-angles { flex: 0 1 auto; }
+  #garage-screen[data-page="studio"] .garage-visual #garage-zoom-out { order: -1; }
+}
