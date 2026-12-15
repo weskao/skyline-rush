@@ -484,7 +484,7 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
 
 /* Beside the car list, the dock no longer consumes the camera row on
    short inspection screens. The left stage keeps full-size controls in flow. */
-@media (orientation: landscape) and (height <= 330px) and (540px <= width <= 650px) {
+@media (orientation: landscape) and (height <= 390px) and (540px <= width <= 900px) {
   #garage-screen.garage-screen.studio-redesign[open][data-page="studio"][data-garage-layout="mobile-landscape"]:has(.garage-layout[data-active-section="cars"]) {
     display: grid;
     grid-template: "heading heading" auto "stage catalog" minmax(0, 1fr) "stage categories" auto / minmax(0, 1fr) minmax(144px, 25%);
