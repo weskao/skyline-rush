@@ -86,6 +86,9 @@ export function useCoastalVerge(plan,solid){
     const duneWalls=inland&&item.kind==='sea-wall'&&(
       (item.slot===2&&item.offset===42&&item.distance>=8958.4&&item.distance<8958.5)
       || (item.slot===3&&item.offset===47&&item.distance>=8984&&item.distance<8984.1));
+    // Only the inland blind-wall hut occludes the dune on the final approach.
+    const finishDuneHut=inland&&item.kind==='beach-hut'&&item.slot===2&&item.offset===42
+      &&item.distance>=9907.7&&item.distance<9907.8;
     // Keep the dune sightline beyond the finish clear of generic inland walls and huts.
     const afterFinish=inland&&(item.kind==='sea-wall'||item.kind==='beach-hut')&&item.distance>=10020&&item.distance<10120;
     // The exposed seawall crest is rocky terrain, not a beach-hut frontage.
@@ -94,7 +97,7 @@ export function useCoastalVerge(plan,solid){
     // This generic marker was on the high bluff, 60 m above the water, not in the bay.
     const maroonedBuoy=!inland&&item.kind==='buoy'&&item.slot===3&&item.offset===24
       &&item.distance>=8978.6&&item.distance<8978.7;
-    if((lighthouse||headland||seawall||bay||afterFinish||slipwayHut||maroonedBuoy||duneWalls)&&!solid(item))continue;
+    if((lighthouse||headland||seawall||bay||afterFinish||slipwayHut||maroonedBuoy||duneWalls||finishDuneHut)&&!solid(item))continue;
     // A seaward pier still belongs on the water; inland platforms use the same slot for low scrub.
     const onCape=inlandPier&&item.distance>=1165&&item.distance<1460;
     const onDune=inland&&item.kind==='beach-hut'&&item.distance>=8980&&item.distance<9180;

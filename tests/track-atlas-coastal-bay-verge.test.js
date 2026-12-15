@@ -21,8 +21,11 @@ test('Sheltered Bay clears decorative clutter and uses scrub in the measured inl
   const duneWalls=new Map([[8958,2],[8984,3]]);
   const omitDuneWall=item=>item.side===-1&&item.kind==='sea-wall'&&!isSolidProp(item)
     &&duneWalls.get(Math.round(item.distance))===item.slot;
+  // The real 9.880 km approach showed the inland hut's blind wall blocking the dune.
+  const omitFinishHut=item=>item.side===-1&&item.kind==='beach-hut'&&item.slot===2
+    &&item.offset===42&&item.distance>=9907.7&&item.distance<9907.8&&!isSolidProp(item);
   const expected=items=>items.filter(bay)
-    .filter(item=>!omit(item)&&!runout(item)&&!bluffBuoy(item)&&!omitDuneWall(item))
+    .filter(item=>!omit(item)&&!runout(item)&&!bluffBuoy(item)&&!omitDuneWall(item)&&!omitFinishHut(item))
     .map(item=>replacement(item)?{...item,kind:'coastal-scrub'}:item);
   const changed=[];
   for(let chunk=54;chunk<=88;chunk++){
