@@ -56,7 +56,7 @@ export function setupControlPanels({
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)
       toggleSettings(false);
   });
-  for (const details of dialog.querySelectorAll<HTMLDetailsElement>('.settings-content :is(.vfx-tuning, #hud-3x-source-gallery)')) {
+  for (const details of dialog.querySelectorAll<HTMLDetailsElement>('.settings-content .vfx-tuning')) {
     details.addEventListener('toggle', () => {
       if (!dialog.open || !details.open || !details.getClientRects().length) return;
       const first = details.querySelector('summary')?.nextElementSibling;
