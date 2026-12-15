@@ -348,11 +348,13 @@ export function createSceneryKit() {
     const end=endless?start+SCENERY_CHUNK_METRES:Math.min(start+SCENERY_CHUNK_METRES,length);
     if(start>=end)return root;
     if(trackId==='tokyo'&&streets)return createTokyoStreets(start,end,streets);
+    // Both banks use the same centreline frames; each includes its point.
+    const rows=Array.from({length:strips+1},(_,j)=>trackFrame(trackId,start+(end-start)*j/strips,true));
     for(const side of [-1,1]){
       const vertices=[],index=[];
       for(let j=0;j<=strips;j++){
         const distance=start+(end-start)*j/strips;
-        const p=trackPoint(trackId,distance,true),frame=trackFrame(trackId,distance,true);
+        const frame=rows[j],p=frame.point;
         // Use terrainHeight for props and ground; never derive them independently.
         for(let i=0;i<rings;i++){
           const lateral=trackId==='alpine'?[16,23,39,72][i]:trackId==='tokyo'?[15,26,55,123][i]:[15,25,48,COASTAL_OUTER_BANK][i];
