@@ -1,3 +1,4 @@
+import type { ClassicRoad } from './classic-road-routes.ts';
 import { tokyoMapFeatures, tokyoMapGeometry } from './tokyo-route-map.ts';
 import { tokyoDriverFrame } from './tokyo-shortcuts.ts';
 import { trackPoint, trackFrame } from './track-paths.ts';
@@ -86,7 +87,7 @@ function finiteGeometry(id:string):Geometry {
   return out;
 }
 
-export function createNearbyRouteMap(id:string,streaming:boolean) {
+export function createNearbyRouteMap(id:string,streaming:boolean,highway?:ClassicRoad) {
   const element=make('g',{class:'route-nearby','aria-hidden':'true',display:'none'});
   const guide=make('path',{class:'route-navigation-guide',d:'M12 40H22 M90 40H100 M12 76H22 M90 76H100 M52 7L56 3L60 7',fill:'none'});
   const world=make('g',{class:'route-navigation-world'});
@@ -96,7 +97,7 @@ export function createNearbyRouteMap(id:string,streaming:boolean) {
   if(id==='tokyo'&&!streaming) world.append(tokyoMapFeatures(true,make));
   const trail=createTravelledPath();
   element.append(guide,world);
-  const graph=minimapGraph(id);
+  const graph=highway?null:minimapGraph(id);
   let sector:number|undefined, geometry:Geometry|undefined;
   let lastHeading:Point={x:0,y:-1};
   // Retain only the route edges actually completed, including while full view is active.
@@ -117,6 +118,10 @@ export function createNearbyRouteMap(id:string,streaming:boolean) {
   }
   function pose(driver:Driver,course?:CourseRuntime) {
     const lateral=driver.x??0;
+    if (highway) {
+      const [x, y] = highway.point(driver.distance, lateral), angle = highway.heading(driver.distance);
+      return { point: { x, y }, direction: { x: Math.sin(angle), y: -Math.cos(angle) } };
+    }
     if(graph) {
       const travel=course?.cars.get(driver.id)?.travel;
       const at=travel?{edgeId:travel.currentEdgeId,localS:travel.localS}:groundAt(graph,driver.distance);
@@ -139,7 +144,10 @@ export function createNearbyRouteMap(id:string,streaming:boolean) {
         sector=nextSector;
         if(streaming) {
           geometry=empty();
-          addRoadSpan(geometry,d=>classicPoint(id,d,true),Math.max(0,nextSector*SECTOR-450),nextSector*SECTOR+950);
+          addRoadSpan(geometry,d=>{
+            if (!highway) return classicPoint(id,d,true);
+            const [x,y]=highway.point(d);return {x,y};
+          },Math.max(0,nextSector*SECTOR-450),nextSector*SECTOR+950);
         } else geometry=finiteGeometry(id);
         kinds.forEach((kind,i)=>write(paths[i],'d',geometry![kind]));
       }

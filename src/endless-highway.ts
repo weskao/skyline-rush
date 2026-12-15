@@ -1,5 +1,7 @@
+import { endlessOpeningSections } from './endless-opening.ts';
+import type { TrackSection } from './game-types.ts';
 import { seededRng } from './rng.ts';
-import { ringRow, ringTrain, pickupRun, TRAIN_LANES } from './ring-layout.ts';
+import { ringRow, ringTrain, pickupRun, TRAIN_LANES, TUNNEL_RING_ALTITUDE } from './ring-layout.ts';
 
 // Endless and Elimination share one streaming highway; neither changes the finite sprint routes.
 export const ENDLESS_CHUNK = 500;
@@ -13,7 +15,7 @@ interface Ring extends Encounter { x: number; altitude: number; radius: number; 
 interface EndlessRace {
   mode: string; trackId: string; seed: number; phase: string; elapsed: number;
   endless?: EndlessState;
-  sections: unknown[]; traffic: Traffic[]; pickups: Pickup[]; rings: Ring[];
+  sections: TrackSection[]; traffic: Traffic[]; pickups: Pickup[]; rings: Ring[];
   player: { distance: number; collisions: number; groupHits: Record<string, number>; speed: number;
     thrusting: boolean; boosting: boolean; score: number; nearMisses: number; nitroUses: number;
     rings: number; perfectLines: number };
@@ -29,7 +31,7 @@ function addChunk(race: EndlessRace, chunk: number): void {
   const random = seededRng(race.seed, 'endless-v1:' + chunk);
   const lane = (): number => lanes[Math.floor(random() * lanes.length)]!;
   const start = chunk * ENDLESS_CHUNK;
-  const count = endlessTrafficCount(start);
+  const count = endlessTrafficCount(start), firstRing = race.rings.length, firstPickup = race.pickups.length;
   for (let i = 0; i < count; i++) {
     const x = lane(), speed = 23 + Math.floor(random() * 5) * 3;
     const car = { chunk, x, homeX: x, distance: start + 60 + i * 420 / count,
@@ -49,6 +51,18 @@ function addChunk(race: EndlessRace, chunk: number): void {
   }
   const train = ringTrain(start + 260, TRAIN_LANES[random() < .5 ? 0 : 1]!, random() < .2);
   for (const ring of train) race.rings.push({ chunk, ...ring, group: chunk + .5, groupSize: train.length });
+  // Fit only this new chunk to borrowed ceilings; every seeded location, group and reward remains.
+  if (race.sections.length) {
+    const covered = (distance: number) => race.sections.some(s => s.type === 'tunnel' && distance >= s.from && distance < s.to);
+    for (let i = firstRing; i < race.rings.length; i++) {
+      const ring = race.rings[i]!;
+      if (covered(ring.distance)) ring.altitude = Math.min(ring.altitude, TUNNEL_RING_ALTITUDE);
+    }
+    for (let i = firstPickup; i < race.pickups.length; i++) {
+      const pickup = race.pickups[i]!;
+      if (covered(pickup.distance)) pickup.altitude = 0;
+    }
+  }
 }
 function retainWindow<T extends Encounter>(items: T[], first: number, last: number): void {
   let count = 0;
@@ -79,7 +93,8 @@ export function streamEndless(race: EndlessRace): void {
 export function prepareEndless(race: EndlessRace): void {
   if (race.mode !== 'endless' && race.mode !== 'elimination') return;
 
-  race.sections.length = race.traffic.length = race.pickups.length = race.rings.length = 0;
+  race.sections = race.mode === 'endless' ? endlessOpeningSections(race.sections) : [];
+  race.traffic.length = race.pickups.length = race.rings.length = 0;
   race.endless = { chunk: -10, milestones: 0 };
   streamEndless(race);
 }

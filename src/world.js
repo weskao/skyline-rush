@@ -64,14 +64,13 @@ import { createClassicTrackScenery } from './classic-track-scenery.ts';
 import { updateClassicRoadFurniture } from './classic-gap-furniture.ts';
 import { TRACK_PALETTES, applyTrackSurfaceStyle, classicCurbTint } from './track-palettes.ts';
 import { createSkyScene } from './sky-scene.js';
-import { skyPosition as finiteSkyPosition, skyFrame as finiteSkyFrame } from './sky-track.ts';
 import { orientCarOnRoad, placeGroundShadow } from './vehicle-pose.ts';
 import { updateVehicleWheels, applySkyfallWheelContact } from './vehicle-wheel-visuals.ts';
 import { createRoadRecoveryView, poseRoadRecovery, frameRoadRecovery } from './road-recovery-view.ts';
 import { poseFor, smoothDriftYaw, squatPitch, rearAxleLift, renderTraffic } from './vehicle-render-motion.js';
-import { tokyoDriverFrame } from './tokyo-shortcuts.ts';
-import { trackPoint as finitePoint, trackFrame as finiteFrame, trackLocalPosition as finitePosition, lookAheadDistance, trackRunoutFrame } from './track-paths.ts'; import { roadLift, roadLookAhead } from './road-look-ahead.ts';
+import { trackRunoutFrame } from './track-paths.ts'; import { roadLift, roadLookAhead } from './road-look-ahead.ts';
 import { HERO_PREVIEWS,SHOWCASE_BACKS,previewDistance,previewRival,previewTrackPlayer,showcaseCameraPose } from './track-preview.ts';
+import { createWorldTrackFrames } from './world-track-frames.ts';
 import { createHomeShowcaseCamera } from './home-showcase-camera.ts'; import { createHomeFraming } from './home-framing.ts';
 import { sectionSignKey } from './section-signs.ts';
 import { createWorldTourScene, usesUnifiedCoastalSea } from './world-tour-scene.js';
@@ -89,9 +88,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   let endlessActive=false, curvedClassic = false, classicRoute = legacyClassicRoad;
   const roadCenter = d => classicRoute.point(d)[0], roadHeading = d => classicRoute.heading(d);
   const classicPosition = (d, x, y, origin, _item, out = undefined) => classicRoadPosition(classicRoute, d, x, y, origin, out);
-  const skyPosition=(d,x=0,y=0,o=0)=>finiteSkyPosition(d,x,y,o,endlessActive),skyFrame=d=>finiteSkyFrame(d,endlessActive),
-    trackPoint=(id,d)=>finitePoint(id,d,endlessActive),trackFrame=(id,d,span=false,branch=undefined)=>tokyoDriverFrame(branch,d) ?? finiteFrame(id,d,endlessActive,span),
-    trackLocalPosition=(id,d,x=0,y=0,o=0,out=undefined)=>finitePosition(id,d,x,y,o,endlessActive,out);
+  const { skyPosition, skyFrame, trackPoint, trackFrame, trackLocalPosition, configure: configureFrames, lookAhead } = createWorldTrackFrames();
   const renderer = createRenderer(canvas);
   renderer.info.autoReset=false; // Combine scene and composer submissions per frame for QA.
   renderer.setPixelRatio(renderPixelRatioForQuality(visual.quality, devicePixelRatio, 1));
@@ -415,7 +412,9 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       }
       renderPass.scene = scene;
       endlessActive = !!race.endless;
-      const authoredClassic = race.endless?.practice ? undefined : classicRoadRoute(race.trackId);
+      const authoredOpening = race.mode === 'endless' && !race.endless?.practice;
+      const graphHighway = configureFrames(endlessActive, authoredOpening ? race.trackId : undefined);
+      const authoredClassic = race.endless?.practice ? undefined : graphHighway ?? classicRoadRoute(race.trackId);
       curvedClassic = !!authoredClassic;
       classicRoute = authoredClassic ?? legacyClassicRoad;
       const lighting = upcomingRaceLighting(race.trackId);
@@ -490,7 +489,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       if (framedClassic) {
         if (trackId === CIRCUIT_ID || trackId === FROSTBITE_ID || MEASURED_COURSE_IDS.has(trackId) || isCourseRuntime(trackId) || graphCentre) { skyScene.hide(); worldTourScene.hide(); }
         else if (trackId === 'spiral') { skyScene.update(distance, visual.quality, !!race.endless); worldTourScene.hide(); }
-        else { skyScene.hide(); worldTourScene.update(trackId,distance,visual.quality,race.sections,time,reducedMotion,!!race.endless,race.layoutSeed,race.phase === 'racing',hasReferencePlanet,preview,visualPreset); }
+        else { skyScene.hide(); worldTourScene.update(trackId,distance,visual.quality,race.sections,time,reducedMotion,!!race.endless,race.layoutSeed,race.phase === 'racing',hasReferencePlanet,preview,visualPreset,authoredOpening); }
         road.visible = false;
         for (const m of [laneLines, curbs, edgeLines, railLights, pillars, poles, lamps, shortcutDeck, tunnelRoofs, tunnelWalls, cliffs, surfaceMarks]) m.visible = false;
         sectionSigns.forEach(({group}) => { group.visible = false; });
@@ -670,7 +669,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
           desiredCamera.fromArray(classicPosition(distance, visualCar.x * view.follow, visualCar.altitude + height, distance));
           desiredCamera.x += Math.sin(cameraSwing - heading) * back;
           desiredCamera.z += Math.cos(cameraSwing - heading) * back;
-          const ahead = lookAheadDistance(trackId, distance, view.ahead, endlessActive);
+          const ahead = lookAhead(trackId, distance, view.ahead);
           lookTarget.fromArray(classicPosition(distance + ahead, visualCar.x * view.follow, visualCar.altitude + look, distance));
         } else if (trackId === 'spiral' || framedRoad(trackId, endlessActive)) {
           const frame = race.course ? (player.userData.graphRoadFrame ?? race.course.cars.get('YOU').pose) : trackId === 'spiral' ? skyFrame(distance) : trackFrame(trackId,distance,car.span,car.tokyoShortcut);

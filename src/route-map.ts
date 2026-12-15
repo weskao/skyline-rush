@@ -1,3 +1,4 @@
+import { endlessGraphRoad } from './endless-opening.ts';
 import { classicRoadRoute } from './classic-road-routes.ts';
 import { hasRoadProfile, profileRoad } from './track-profile-road.ts';
 import { raceTrack } from './race-tracks.ts';
@@ -147,14 +148,16 @@ const routeLabel = (trackId: string, locale: string = getLocale()): string => {
   return routeElevationCues(trackId).length ? `${label} · ${t('route.grade', undefined, locale)}` : label;
 };
 export const hasStreamingRouteMap = (trackId: string, mode: string): boolean =>
-  (mode === 'endless' || mode === 'elimination') && (!!classicRoadRoute(trackId) || hasRoadProfile(trackId));
+  (mode === 'endless' || mode === 'elimination') && (!!classicRoadRoute(trackId) || hasRoadProfile(trackId) ||
+    mode === 'endless' && !!endlessGraphRoad(trackId));
 
 export function createRouteMap(trackId: string, { live = false, streaming = false }: { live?: boolean; streaming?: boolean } = {}) {
-  const streamRoad = streaming && (trackId === 'spiral' || !!(classicRoadRoute(trackId) ?? profileRoad(trackId)));
+  const graphHighway = streaming ? endlessGraphRoad(trackId) : undefined;
+  const streamRoad = streaming && (trackId === 'spiral' || !!(graphHighway ?? classicRoadRoute(trackId) ?? profileRoad(trackId)));
   const element = svg('svg', { viewBox: live ? LIVE_VIEWBOX : '0 0 100 100', class: `route-overview theme-${trackId}`, role: 'img' }); // aria-label: relabel() below
   const initialScope = live ? readMinimapScope() : 'full';
   if (streamRoad) element.setAttribute('data-streaming', 'true');
-  // Endless/Elimination clear every section, so a streaming map has no gap to mark.
+  // Neither streaming mode keeps authored gaps; Endless only borrows solid sections.
   const gaps = streamRoad ? null : routeGapPaths(trackId);
   const maskId = live && gaps ? `live-route-gap-${++nextGapMaskId}` : null;
   const roadLayer = maskId ? svg('g', { class: 'route-road-layer', mask: `url(#${maskId})` }) : element;
@@ -171,7 +174,7 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
     defs.append(mask);
     element.append(defs, roadLayer);
   }
-  const graph = minimapGraph(trackId);
+  const graph = graphHighway ? null : minimapGraph(trackId);
   const graphMap = graph ? getCourseMinimapProjection(graph) : null;
   if (graphMap) for (const line of graphMap.svgLines) {
     roadLayer.append(svg('polyline', {
@@ -227,7 +230,7 @@ export function createRouteMap(trackId: string, { live = false, streaming = fals
       : routeMarker(trackId, d);
     element.append(svg('circle', { cx: p.x * (graphMap ? 100 : 1), cy: p.y * (graphMap ? 100 : 1), r: 2, class: `route-${kind}` }));
   }
-  const navigation = live ? createNearbyRouteMap(trackId, streamRoad) : undefined;
+  const navigation = live ? createNearbyRouteMap(trackId, streamRoad, graphHighway) : undefined;
   if (navigation) element.append(navigation.element);
   const markers = new Map<string, SVGElement>();
   if (live) for (const [i, id] of racers.entries()) {

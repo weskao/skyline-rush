@@ -1,6 +1,7 @@
 import { fitCoastalWindwardFlakes } from './coastal-windward-flakes.ts';
 import { createTaipeiMarketRearFrontage } from './taipei-market-stall.ts';
 import { appendCoastalScrubToBank } from './coastal-verge-props.js';
+import { useEndlessOpeningScenery } from './endless-opening.ts';
 import { makeWorldTourHero, placeWorldTourLandmarks, syncWorldTourHeroLook } from './world-tour-landmark-placement.js';
 import { filterTourDetailPlan, useAuthoredStaticProp } from './world-tour-detail-plan.js';
 import { createTaipeiSidewalkTile } from './taipei-sidewalk-tile.ts'; import { createTaipeiRaceRoadside } from './taipei-race-roadside.ts'; import { createTaipeiMarketGlaze } from './taipei-market-glaze.ts';
@@ -134,14 +135,14 @@ export function createWorldTourScene(scene,vehicles){
   }
   const kit=createSceneryKit(),tunnelKit=createTunnelKit(kit),chunks=new Map(),motion=createWorldTourMotion(kit,group,sceneryLayer,vehicles);
   const marketRearFrontage=createTaipeiMarketRearFrontage();
-  let sceneryTrack=null,sceneryDetail=null,rack=null,pooled=null,detailBlocks=null; // detailBlocks: one per chunk set, it keeps the neighbourhood plans
+  let sceneryTrack=null,sceneryDetail=null,sceneryAuthored=false,rack=null,pooled=null,detailBlocks=null; // detailBlocks: one per chunk set, it keeps the neighbourhood plans
   function clearChunks(){releaseStaticPool(pooled);pooled=detailBlocks=null;for(const node of chunks.values())releaseChunk(node);chunks.clear();}
-  function streamScenery(id,distance,quality,sections){
+  function streamScenery(id,distance,quality,sections,authoredOpening){
     let changed=false;
     const level=quality==='low'?'low':quality==='medium'?'medium':'high';
     const centerChunk=Math.floor(Math.max(0,distance)/SCENERY_CHUNK_METRES);
-    if(sceneryTrack!==id||sceneryDetail!==level){
-      clearChunks();sceneryTrack=id;sceneryDetail=level;
+    if(sceneryTrack!==id||sceneryDetail!==level||sceneryAuthored!==authoredOpening){
+      clearChunks();sceneryTrack=id;sceneryDetail=level;sceneryAuthored=authoredOpening;
     }
     const [behind,ahead]=level==='high'?[3,10]:level==='medium'?[2,9]:[2,7];
     const start=Math.max(0,centerChunk-behind);
@@ -153,28 +154,29 @@ export function createWorldTourScene(scene,vehicles){
       if(chunks.has(index))continue;
       changed=true;
       const chunk=new THREE.Group();chunk.name='world-tour-'+id+'-chunk-'+index;chunk.userData.chunkIndex=index;
+      const authoredTerrain = !endlessActive || useEndlessOpeningScenery(authoredOpening,index*SCENERY_CHUNK_METRES);
       const rooted=[];
-      for(const item of [...detailPlan(id,index,level,true,!endlessActive),...detailSetPlan(id,index,level,detailBlocks??=id==='tokyo'?tokyoDetailBlocker(landmarkBlocker(id)):landmarkBlocker(id),true,!endlessActive)]){
+      for(const item of [...detailPlan(id,index,level,true,authoredTerrain),...detailSetPlan(id,index,level,detailBlocks??=id==='tokyo'?tokyoDetailBlocker(landmarkBlocker(id)):landmarkBlocker(id),true,authoredTerrain)]){
         const solid = id === 'tokyo' && solidParts(id, item).length > 0;
         if (tokyo?.active && !solid && (['train', 'rail-viaduct', 'night-shop', 'sign-stack'].includes(item.kind) || tokyoKitBlocks(item, level === 'high'))) continue;
-        if (id === 'tokyo' && !endlessActive && !solid && blocksTokyoBranch(item)) continue;
-        const prop = useAuthoredStaticProp(id,item,level,!endlessActive,solidParts)
+        if (id === 'tokyo' && authoredTerrain && !solid && blocksTokyoBranch(item)) continue;
+        const prop = useAuthoredStaticProp(id,item,level,authoredTerrain,solidParts)
           ? kit.build(id,item.kind,item.size,true)
-          : tokyoStreamedProp(kit, tokyo?.active ? tokyo : undefined, id, item, level, !endlessActive);
+          : tokyoStreamedProp(kit, tokyo?.active ? tokyo : undefined, id, item, level, authoredTerrain);
         kit.place(prop,id,item.distance,item.side*item.offset,
-          terrainHeight(id,item.distance,item.side,item.offset,level==='low'&&!endlessActive),!endlessActive);
-        if(id==='taipei'&&level!=='low'&&!endlessActive)marketRearFrontage.apply(prop,id,level,true,item);
-        if(id==='coastal')fitCoastalWindwardFlakes(prop,id,item,level,!endlessActive,terrainHeight);
+          terrainHeight(id,item.distance,item.side,item.offset,level==='low'&&authoredTerrain),authoredTerrain);
+        if(id==='taipei'&&level!=='low'&&authoredTerrain)marketRearFrontage.apply(prop,id,level,true,item);
+        if(id==='coastal')fitCoastalWindwardFlakes(prop,id,item,level,authoredTerrain,terrainHeight);
         if(item.kind==='coastal-scrub')rooted.push(prop);else chunk.add(prop);
       }
-      const earth=kit.terrain(id,index,level==='low',true,tokyo?.active ? (level==='medium'?'medium':'high')+(tokyo.roadsideKitted&&!endlessActive?'-kit':'') : null,true,!endlessActive,level);
+      const earth=kit.terrain(id,index,level==='low',true,tokyo?.active ? (level==='medium'?'medium':'high')+(tokyo.roadsideKitted&&authoredTerrain?'-kit':'') : null,true,authoredTerrain,level);
       if(earth){if(rooted.length)appendCoastalScrubToBank(earth,rooted);chunk.add(earth);}
       const from = index * SCENERY_CHUNK_METRES, to = from + SCENERY_CHUNK_METRES;
       const flat = marks && tokyo?.active && level !== 'low' && tokyoRoadDecalMesh(marks, from, to);
-      const paint = id === 'tokyo' && !endlessActive && paintAtlas && tokyoRoadMarkingMesh(paintAtlas, from, to, !!tokyo?.active);
+      const paint = id === 'tokyo' && authoredTerrain && paintAtlas && tokyoRoadMarkingMesh(paintAtlas, from, to, !!tokyo?.active);
       if (flat) chunk.add(flat);
       if (paint) chunk.add(paint);
-      chunk.add(tunnelKit.buildChunk(id,index,sections,!!tokyo?.active,level==='low',!endlessActive));
+      chunk.add(tunnelKit.buildChunk(id,index,sections,!!tokyo?.active,level==='low',authoredTerrain));
       // One-time static batching keeps every model/material, greatly reducing
       // draw calls while the level streams through the camera.
       const stats=batchStaticChunk(chunk,3,id==='taipei'?60:Infinity);
@@ -298,7 +300,7 @@ export function createWorldTourScene(scene,vehicles){
         road.material = material ?? roadMat; branchRoad?.pave(road.material);
       },
     },
-    update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false,seed=0,liveRace=false,hasReferencePlanet=false,preview=false,preset='track'){
+    update(id,distance,quality='high',sections=[],time=0,reducedMotion=false,endless=false,seed=0,liveRace=false,hasReferencePlanet=false,preview=false,preset='track',authoredOpening=false){
       if (!Object.hasOwn(WORLD_THEMES, id)) { group.visible = false; return; }
       if(endlessActive!==endless){cachedOrigin=null;homeOrigin=null;clearChunks();}
       const detailedHero=!endless&&((id==='coastal'&&quality!=='low')||(id==='alpine'&&(quality==='medium'||quality==='high')));
@@ -319,7 +321,7 @@ export function createWorldTourScene(scene,vehicles){
       if (crosswalk.visible) crosswalk.position.copy(sceneryLayer.position);
       if (id === 'tokyo' && !branchRoad) { branchRoad = createTokyoShortcutRoad(road.material); group.add(branchRoad.group); }
       branchRoad?.update(id === 'tokyo' && !endless, sceneryLayer.position, current, liveRace && quality === 'medium');
-      streamScenery(id,distance,quality,sections); taipeiRiverbank.update(id,distance,quality,time,reducedMotion,endless);
+      streamScenery(id,distance,quality,sections,authoredOpening); taipeiRiverbank.update(id,distance,quality,time,reducedMotion,endless);
       motion.update(id,distance,quality,time,reducedMotion,endless,!!tokyo?.active,seed,tokyo?.hasShopKit);
       if (tokyo?.active) { tokyo.root.position.copy(sceneryLayer.position); const kitted=tokyo.roadsideKitted; tokyo.stream(distance,quality,time,seed,reducedMotion,endlessActive); if(kitted!==tokyo.roadsideKitted){clearChunks();cachedOrigin=null;} } // the streets drop or restore their facades
       const tunnel=sections.find(s=>s.type==='boost-tunnel' && Math.abs(distance-(s.from+s.to)/2)<(id==='tokyo'?1300:1500));

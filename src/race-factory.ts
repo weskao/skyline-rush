@@ -29,7 +29,7 @@ export function createRace(...args: Parameters<typeof createBareRace>): AppRace 
     created.roofs = tokyoBridgeRoofs(); // every rail line over the road is a drivable deck
   }
   assignTrafficVehicles(created); // a map's own traffic (Tokyo's buses and taxis) among the shared styles
-  if (created.endless) { created.streamProps = distance => { created.props = endlessRoadObstacles(created.trackId, distance); }; created.streamProps(0); }
+  if (created.endless) { created.streamProps = distance => { created.props = endlessRoadObstacles(created.trackId, distance, created.mode === 'endless'); }; created.streamProps(0); }
   if (created.checkpoint && created.props.length)
     created.checkpoint = createCheckpointRush(RACE_TRACKS[created.trackId as keyof typeof RACE_TRACKS], created.props);
   return created;

@@ -10,7 +10,7 @@ const RING_ODDS: readonly [number, number, number, number] = [0.35, 0.6, 0.78, 0
 // slots become a train or a full-width row and pickup slots trail a short run of cells (user, same day), so the
 // extra items come in readable runs instead of a denser scatter. User, 2026-11-03: a medium step up (4 before).
 export const ITEMS_PER_CAR = 5;
-const LOW_ALTITUDE = 1.5; // under a tunnel roof
+export const TUNNEL_RING_ALTITUDE = 1.5; // under a tunnel roof
 export const NITRO_MAX = 3; // charges
 export const NITRO_FUEL_PER_CHARGE = 32; // overflow conversion: each 0.25 charge = 8 fuel
 export const NITRO_FUEL_BONUS = 20; // fuel per charge banked below the cap: each 0.25 charge = 5 fuel
@@ -131,7 +131,7 @@ export function createRings(track: TrackConfig, riskLines = true, count = ITEMS_
     if (!track.fixedRings) altitude = type === 'risk' ? 10 : Math.round((3 + random() * 6) * 10) / 10;
     if (slot < (track.openingNitroRings ?? 0)) type = 'nitro'; // after the rolls: the stream and positions stay the same
     if (inTunnel(distance)) { // the car cannot climb in a tunnel, so a 'risk' ring there would be free
-      altitude = LOW_ALTITUDE;
+      altitude = TUNNEL_RING_ALTITUDE;
       if (type === 'risk') type = 'nitro';
     }
     return ring(distance, x, altitude, type);
