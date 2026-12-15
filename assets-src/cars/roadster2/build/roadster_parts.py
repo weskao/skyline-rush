@@ -5,10 +5,13 @@ import json
 import math
 from pathlib import Path
 import subprocess
+import sys
 
 import bmesh
 import bpy
 
+sys.path.append(str(Path(__file__).resolve().parents[2]))  # assets-src/cars, for every importer of this module
+from door_kit import build_dihedral_door  # noqa: E402
 from roadster_body import body_verts, canopy_verts, lower_skins, row_at, side_x
 from roadster_geom import cylinder, extrude, loft, merge, node, part, weld_smooth
 from roadster_photo_wheel import photo_static_wheel, photo_wheel_finishes
@@ -305,6 +308,9 @@ def build_car(c, mats):
     made.append(part("glass_canopy", c, *glass, G["roadster_glass"]))
     made.append(part("glass_surround", c, *surround_tubes(roof), G["roadster_trim"]))
     made.append(part("wheel_wells", c, *wheel_wells(), G["roadster_trim"]))
+    # Dihedral door hardware (assets-src/cars/door_kit.py): bracket, leaf, link arm, gas strut, jambs and seals.
+    fit = json.loads((Path(__file__).resolve().parents[1] / "door-fit.json").read_text())
+    build_dihedral_door(c, fit, lambda y, z: side_x(row_at(z), y), G["roadster_trim"], part, node)
 
     # Wheels: static tyre and rim barrel on the pivot, the aero spin node carries inset, spokes and hub.
     finish_meshes = {}

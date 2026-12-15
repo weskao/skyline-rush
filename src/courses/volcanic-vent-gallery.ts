@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { attachVolcanicRibFootTier } from './volcanic-gallery-rib-foot-tier.ts';
 import { sampleVolcanicRoute, volcanicEdgeLength } from './volcanic-crown.ts';
 
 const FROM = 960, EXIT = 1680, BAY = 30;
@@ -22,11 +23,23 @@ export function hasVolcanicGallery(edgeId: string, from: number, to: number): bo
 /** One shoulder batch, including the original rendered slope. Nothing spans the driving
  * lanes: the rock pillars lean into an open ledge and the duct runs under the left eave. */
 export function dressVolcanicGallery(
-  shoulder: THREE.BufferGeometry, edgeId: string, from: number, to: number, side: number, half: number,
+  shoulder: THREE.BufferGeometry, edgeId: string, from: number, to: number, side: number, half: number, showAnchoredFeet=false,
 ): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
   const positions: number[] = [], colors: number[] = [];
+  const tierRibs: {first:number;rest:Float32Array}[]=[];
   const box = new THREE.BoxGeometry(1, 1, 1);
+  // Widen only the submerged ends of the original right basalt ribs. These
+  // two mid-gallery sections already have the open lava-facing weathered
+  // slope beneath each rib, so no floating footing or extra part is needed.
+  const feet=showAnchoredFeet&&side>0&&(from===1200||from===1440)?box.clone():null;
+  if(feet){
+    const p=feet.getAttribute('position');
+    for(let i=0;i<p.count;i++)if(p.getY(i)<0){
+      const x=p.getX(i),z=p.getZ(i);
+      p.setXYZ(i,x>0?x*2.32:x*1.18,p.getY(i)-.08,z*2.08);
+    }
+  }
   const duct = new THREE.CylinderGeometry(.5, .5, 1, 6, 1, true);
   const flange = new THREE.CylinderGeometry(.5, .5, 1, 6);
   const part = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0);
@@ -57,8 +70,14 @@ export function dressVolcanicGallery(
   for (let s = from; s < to; s += BAY) {
     const end = exiting ? Math.min(s + BAY, to) : s + BAY;
     const rib = (s + end) / 2;
-    fit(box, at(rib, 8.3, -5.1), at(rib, 5.2, topAt(rib) + 1), 3.4, 3,
+    const start=positions.length;
+    fit(feet??box, at(rib, 8.3, -5.1), at(rib, 5.2, topAt(rib) + 1), 3.4, 3,
       Math.round(rib / BAY) % 2 ? weathered : basalt);
+    if(feet){
+      const coords=box.getAttribute('position'), index=box.index!, rest=new Float32Array(index.count*3);
+      for(let i=0;i<index.count;i++)corner.fromBufferAttribute(coords,index.getX(i)).applyMatrix4(part.matrix).toArray(rest,i*3);
+      tierRibs.push({first:start,rest});
+    }
     const bay = Math.floor(rib / BAY);
     if (side > 0 && bay % 3 !== 0 && (!exiting || rib < to - 110)) {
       // Reorient the existing cap, rather than adding a part. The missing
@@ -138,10 +157,12 @@ export function dressVolcanicGallery(
     fit(flange, at(s, OUTLET_OFFSET, 8.73), at(s, OUTLET_OFFSET, OUTLET_TOP), 1.23, 1.23, socket);
   }
 
+  feet?.dispose();
   [box, duct, flange, shoulder].forEach(g => g.dispose());
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
+  attachVolcanicRibFootTier(geometry,tierRibs);
   return geometry;
 }
 

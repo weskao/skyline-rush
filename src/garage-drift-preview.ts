@@ -59,9 +59,16 @@ export function createGarageDriftPreview(canvas: HTMLCanvasElement, carId: CarId
   const parallel = gl.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null;
   async function warm(object: THREE.Object3D) {
     await renderer.compileAsync(object, camera, scene);
-    if (!parallel) return;
+    if (abort.signal.aborted || gl.isContextLost()) return;
     // Three waits for each material's current program. Double-sided blending also needs its back pass.
     const programs = renderer.info.programs ?? [];
+    if (!parallel) {
+      // Without KHR, Three assumes linking is done. LINK_STATUS synchronizes with the driver while
+      // the poster (or procedural car during the GLB swap) is still showing, not on the first draw.
+      // Leave Three's normal diagnostics in place if any program actually failed to link.
+      for (const { program } of programs) gl.getProgramParameter(program as WebGLProgram, gl.LINK_STATUS);
+      return;
+    }
     while (!abort.signal.aborted && !gl.isContextLost() && programs.some(({ program }) =>
       !gl.getProgramParameter(program as WebGLProgram, parallel.COMPLETION_STATUS_KHR))) {
       await new Promise<void>(resolve => setTimeout(resolve, 10));

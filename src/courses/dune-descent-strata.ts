@@ -10,9 +10,18 @@ export function duneDescentRockLook(metres:number,quality:VfxQuality) {
 }
 
 /** Reuse one mask channel: loose sand stays on the shared zero buffer. */
-export function duneRockBeddingMask(sandstone:number,windcut:number):number {
+export function duneRockBeddingMask(sandstone:number,windcut:number,x=0,y=0,z=0):number {
   const frontRock=windcut>.36?.67*MathUtils.smoothstep(windcut,.36,.82):0;
-  return Math.round(255*Math.max(frontRock,MathUtils.smoothstep(sandstone,.29,.80)));
+  // The existing right-hand descent shelf (3.86–3.92 km). Let the lower
+  // sandstone beds taper into the talus; do not change the ground surface.
+  let bank=0;
+  if(x>408&&x<456&&z>-2490&&z<-2386&&y>13&&y<40){
+    const edge=MathUtils.smoothstep(x,408,428)*(1-MathUtils.smoothstep(x,444,456));
+    const span=MathUtils.smoothstep(z,-2490,-2460)*(1-MathUtils.smoothstep(z,-2410,-2386));
+    const toe=MathUtils.smoothstep(y,13,19)*(1-MathUtils.smoothstep(y,30,40));
+    bank=.52*edge*span*toe;
+  }
+  return Math.round(255*Math.max(bank,frontRock,MathUtils.smoothstep(sandstone,.29,.80)));
 }
 
 /** Rock beds in the existing opaque escarpments: phase repeats at each 192 m

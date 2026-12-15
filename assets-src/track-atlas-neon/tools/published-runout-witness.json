@@ -1,0 +1,132 @@
+{
+  "revision": "d75d96bce50cbbb2366855e0cb245f918b0fae97",
+  "rows": [
+    {
+      "load": {
+        "drawCalls": 196,
+        "triangles": 258751,
+        "carTriangles": 18742,
+        "textures": 71,
+        "geometries": 392
+      },
+      "coverage": {
+        "expected": 2507,
+        "visible": 2507,
+        "missing": 0
+      },
+      "projection": [
+        0,
+        -0.10864626200810105,
+        0.9809650512884619
+      ],
+      "glError": 0,
+      "wheels": 4,
+      "hits": [],
+      "carWorld": [
+        -0.2469475374831174,
+        0,
+        -29.997659027127767
+      ],
+      "after": 30,
+      "odometer": 10000,
+      "elapsed": 111.57694444444259,
+      "expected": [
+        -0.2469475374831174,
+        0,
+        -29.997659027127767
+      ],
+      "actual": [
+        -0.2469475374831174,
+        0,
+        -29.997659027127767
+      ],
+      "anchorError": 0,
+      "deckDistance": 1
+    },
+    {
+      "load": {
+        "drawCalls": 196,
+        "triangles": 258751,
+        "carTriangles": 18742,
+        "textures": 71,
+        "geometries": 392
+      },
+      "coverage": {
+        "expected": 2507,
+        "visible": 2507,
+        "missing": 0
+      },
+      "projection": [
+        1.1164216484281171e-15,
+        -0.10864626200810108,
+        0.9809650512884618
+      ],
+      "glError": 0,
+      "wheels": 4,
+      "hits": [],
+      "carWorld": [
+        -0.24743021661979692,
+        0,
+        -94.99258691923792
+      ],
+      "after": 95,
+      "odometer": 10000,
+      "elapsed": 111.57694444444259,
+      "expected": [
+        -0.24743021661979692,
+        0,
+        -94.99258691923792
+      ],
+      "actual": [
+        -0.24743021661979692,
+        0,
+        -94.99258691923792
+      ],
+      "anchorError": 0,
+      "deckDistance": 1
+    },
+    {
+      "load": {
+        "drawCalls": 196,
+        "triangles": 258623,
+        "carTriangles": 18742,
+        "textures": 71,
+        "geometries": 392
+      },
+      "coverage": {
+        "expected": 2507,
+        "visible": 2507,
+        "missing": 0
+      },
+      "projection": [
+        0,
+        -0.10864626200810167,
+        0.9809650512884618
+      ],
+      "glError": 0,
+      "wheels": 4,
+      "hits": [],
+      "carWorld": [
+        -0.24806141241391624,
+        0,
+        -179.9859541627666
+      ],
+      "after": 180,
+      "odometer": 10000,
+      "elapsed": 111.57694444444259,
+      "expected": [
+        -0.24806141241391624,
+        0,
+        -179.9859541627666
+      ],
+      "actual": [
+        -0.24806141241391624,
+        0,
+        -179.9859541627666
+      ],
+      "anchorError": 0,
+      "deckDistance": 1
+    }
+  ],
+  "issues": []
+}

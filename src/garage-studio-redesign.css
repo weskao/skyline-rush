@@ -193,7 +193,6 @@
 #garage-screen.studio-redesign .garage-car-options .garage-car-name { font-weight: 750; }
 #garage-screen.studio-redesign .garage-paints .paint-options > button,
 #garage-screen.studio-redesign #garage-vfx-catalog .garage-skin-card { border-radius: 4px 17px 4px 17px; }
-#garage-screen.studio-redesign .garage-paints .paint-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #garage-screen.studio-redesign .garage-layout[data-studio-workspace="full"] :is(.garage-coming, .garage-cosmetic) { display: none; }
 @media (orientation: portrait) and (width <= 1050px) {
   #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout:is([data-studio-workspace="feature"], [data-studio-workspace="inspect"]) {
@@ -311,6 +310,17 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
 }
 #garage-studio-page-actions { display: contents; }
 #garage-screen.studio-redesign .garage-heading .wave3-store-back { border-radius: 999px; }
+/* Keep the wide inspection heading above the stage in a single, readable row. */
+@media (min-width: 1200px) and (orientation: landscape) {
+  #garage-screen.studio-redesign[data-page="studio"] .garage-studio-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    padding-block: 12px;
+  }
+  #garage-screen.studio-redesign[data-page="studio"] .garage-studio-heading :is(h3, p) { margin: 0; }
+}
 /* Give the portrait stage room for its in-flow toolbar while leaving the
    catalog and persistent dock visible. Really short layouts scroll only the stage. */
 @media (orientation: portrait) and (width <= 650px) {

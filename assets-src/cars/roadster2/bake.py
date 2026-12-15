@@ -162,4 +162,5 @@ def bake(here, name, grooves, bevelled=None, ao_hidden=(), finish=None):
 
 
 if __name__ == "__main__":
-    bake(HERE, "roadster2", GROOVES)
+    # Door hardware is hidden while the doors are shut, so it must not darken the shut body's AO.
+    bake(HERE, "roadster2", GROOVES, ao_hidden=("door_hinge_", "door_link_", "door_gas_strut"))

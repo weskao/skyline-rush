@@ -7,7 +7,7 @@ const FINAL=frostbiteFrame(END);
 const GROUPS=[[10550,1],[11310,-1],[12220,1],[13060,-1],[13675,1],[13885,-1],[14225,1]] as const;
 const FOREGROUND=[[11895,-1],[11970,1]] as const;
 const INK=['#94d5ee','#65a8c8','#79bed9','#a4dff4','#48a0c6'].map(x=>new Color(x));
-const SNOW=new Color('#e2f4fb');
+const SNOW=new Color('#e2f4fb'), DENSE_ICE=new Color('#2b668b');
 const f=(s:number)=>{
   if(s<=END)return frostbiteFrame(s);
   const {point,forward}=FINAL,extra=s-END;
@@ -38,6 +38,9 @@ export function buildFrostbiteBasinIce(tile:number,ground:Ground,foreground=fals
       const y=(row?base:ground(x,z,point.y))+lift+Math.sin(k*1.4+g*.9)*.38*(row?1:0);
       bucket.positions.push(x,y,z);
       paint.copy(INK[(k+i+g)%INK.length]!).lerp(SNOW,row===2?(foreground?.49:.72):row===1?.1:.35);
+      // Approach-facing cuts show a dense blue middle band beneath the snow cap.
+      // Leave the base, cap and every non-foreground bank unchanged.
+      if(foreground&&row===1)paint.lerp(DENSE_ICE,.84*Math.max(0,-Math.sin(a),-.55*side*Math.cos(a)));
       paint.toArray(bucket.colors,bucket.colors.length);
     }
     for(let row=0;row<2;row++)for(let k=0;k<5;k++){

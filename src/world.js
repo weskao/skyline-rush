@@ -28,7 +28,7 @@ import { createClassicRoadRender } from './classic-road-render.ts'; import { set
 import { createEffects } from './effects.js';
 import { createAeroVFX } from './aero-vfx.js';
 import { vfxSettings, createSprintVfx, sprintBloomBoost, sprintFovOffset } from './vfx-settings.ts';
-import { raceCameraView, rigBack, rigLook, rigHeight, rigFov, rigShake, rigKick, rigRumble, rigJolt, rumbleFloor, stepCameraSwing, frameChaseSightline, frameGraphChaseVisibility, preserveGraphChaseRadius, inPortraitShortcutLanding } from './race-camera.ts';
+import { raceCameraView, rigBack, rigLook, rigHeight, rigFov, rigShake, rigKick, rigRumble, rigJolt, rumbleFloor, stepCameraSwing, frameChaseSightline, frameGraphChaseVisibility, preserveGraphChaseRadius, inPortraitShortcutLanding, orientTokyoRailChase, frameFlatRaceCamera, tokyoFlightRailFollow } from './race-camera.ts';
 import { observeRenderSize, renderPixelRatioForQuality, renderSamples } from './render-resolution.ts';
 import { createOpeningTokyoRoadLights } from './opening-tokyo-road-lights.ts';
 import { warmupShaders } from './shader-warmup.ts'; import { createGaragePaintWarmup } from './garage-paint-warmup.ts';
@@ -56,7 +56,7 @@ import { installShortcutPylonPaint, updateFallbackShortcutPylons } from './short
 import { createCoastScenery } from './coast-visuals.ts';
 import { createWorldCoastAssets } from './coast-assets.ts';
 import { nearestLandmark } from './landmark-bounds.ts';
-import { chooseShowcaseFraming } from './showcase-framing.ts';
+import { chooseShowcaseFraming, chooseShowroomClearance } from './showcase-framing.ts';
 import { createShowroomClearShare } from './showcase-visibility.js';
 import { createContactShadow } from './contact-shadow.ts';
 import { isRaining, racePreset } from './board-effects.ts';
@@ -260,25 +260,12 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     const key=[trackId,visual.view,visual.airflow,visual.quality,camera.aspect.toFixed(3),garageHomePreview,garagePose?.mode].join(':');
     if(key!==clearanceKey) {
       clearanceKey=key;
-      clearancePlan=[0,0,0];
       // Include road-relative bearings every 15° (and their midpoints) instead of eight samples tied to boot time.
       const delta=desiredCamera.clone().sub(player.position);
       const bearing=Math.atan2(delta.dot(new THREE.Vector3(...frame.right)),-delta.dot(new THREE.Vector3(...frame.forward)));
       const turns=visual.view==='orbit'?Array.from({length:48},(_,i)=>i*Math.PI/24-bearing):[0];
       const share=eye=>Math.min(...turns.map(a=>showroomClearShare(spin(eye,a),spin(lookTarget,a))));
-      let best=share(desiredCamera);
-      // Try a small dolly-back first: for a high landmark aim (Tokyo/Alpine),
-      // a tall camera can actually push the car BELOW the screen. Alternative
-      // lateral/height moves handle viaducts, facades and mountain shoulders;
-      // orbit never sidesteps, so it keeps circling the car itself.
-      // The per-track landmark target is never changed or removed.
-      if(best<.8) for(const plan of [[0,0,3],[0,0,5],[-4,0,3],[4,0,3],
-        [0,2.5,4],[-4,3,5],[4,3,5],[0,5,6],[-7,6,5],[7,6,5]]) {
-        if(plan[0]&&turns.length>1)continue;
-        const value=share(desiredCamera.clone().add(offset(plan)));
-        if(value>best) { best=value; clearancePlan=plan; }
-        if(value===1)break;
-      }
+      clearancePlan=chooseShowroomClearance(plan=>share(desiredCamera.clone().add(offset(plan))),share(desiredCamera),turns.length>1);
     }
     desiredCamera.add(offset(clearancePlan));
   }
@@ -497,7 +484,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const opaqueIce = trackId==='aurora' && curvedClassic && !endlessActive && visual.quality!=='low' && visualPreset==='track';
       const snowWind = !raining && !endlessActive ? trackId === 'aurora' ? 2.7 : trackId === FROSTBITE_ID ? 3.6 : 0 : 0;
       if (weather.visible) animateWeather(time, flakes, raining, snowWind, trackId === 'stormline-megacity' && visual.quality !== 'low', opaqueIce);
-      if (trackId === CIRCUIT_ID) circuitScene.update(distance); else circuitScene.hide(); if (!graphCentre) courseScene.hide(); else if (courseScene.update(race, visual.quality, time, reducedMotion, graphCentre)) warmupPending = true; measuredScenes.update(endlessActive ? '' : trackId, distance, time, reducedMotion, visual.enabled ? visual.quality : 'low');
+      if (trackId === CIRCUIT_ID) circuitScene.update(distance,visual.enabled?visual.quality:'low',time,reducedMotion); else circuitScene.hide(); if (!graphCentre) courseScene.hide(); else if (courseScene.update(race, visual.quality, time, reducedMotion, graphCentre)) warmupPending = true; measuredScenes.update(endlessActive ? '' : trackId, distance, time, reducedMotion, visual.enabled ? visual.quality : 'low');
       const showClassicTowers = classicBridgeTowersVisible(trackId,curvedClassic,endlessActive,visualPreset), showClassicLamps = trackId !== 'canyon' || showClassicTowers;
       const framedClassic = trackId === 'spiral' || framedRoad(trackId, endlessActive);
       if (framedClassic) {
@@ -544,7 +531,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       });
       // The touchscreen cliff-count cap is independent of the selected rock finish.
       classicCliffs.update(cliffs,trackId,classicRoute,distance,touch?'low':visual.quality,
-        curvedClassic&&!endlessActive,classicPosition,atlasScene.classicBackdropOffset,visual.quality);
+        curvedClassic&&!endlessActive,classicPosition,atlasScene.classicBackdropOffset,visual.quality,visualPreset==='track');
       updateBridgeTowers(towers,!framedClassic && showClassicTowers,distance,classicPosition,roadHeading);
       updateClassicRoadFurniture(pillars, poles, lamps, trackId, race.sections, distance, classicPosition, curvedClassic ? roadHeading : undefined, put, showClassicLamps, trackId==='aurora' && !showClassicTowers);
       if (city.visible) updateSkyline(city, buildings, windows, buildingData, put, distance, center, race.endless ? race.seed : undefined, authoredClassic, buildings, 160);
@@ -639,6 +626,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const portrait = camera.aspect < 0.8, first = cameraMode === 1 && (!recovery || reducedMotion), view = raceCameraView(first ? 1 : 0, portrait), sprintFrame = sprintVisual.update(sprintInput), chaseFov = reducedMotion ? 64 : rigFov(view, visualCar.speed) + sprintFovOffset(sprintFrame, visual); // chaseFov drives the dolly: no impact pinch
       const feedback = opening?.venue === 'home' ? arrivalFeedback : aero.update(race, race.phase === 'paused' ? 0 : dt, origin ?? aeroOrigin.set(center, 0, -distance), garageHomePreview ? garageHomeVisual : visual, reducedMotion, sprintFrame, garageHomePreview, false, cinematicRoad, presentation.preRaceCameraMs ?? 0);
       const sprintActive = race.phase === 'racing' && !reducedMotion && visual.enabled;
+      let tokyoRailBlend=0;
       if (photoView && race.phase === 'paused') {
         desiredCamera.set(player.position.x + Math.sin(photoView.angle) * 14,
           player.position.y + 5, player.position.z + Math.cos(photoView.angle) * 14);
@@ -690,13 +678,10 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
           const f=race.course?graphLookAhead(race.course,visualCar.x,view.ahead,graphPlayer):roadLookAhead(trackId, distance, view.ahead, endlessActive, car.span, car.tokyoShortcut),p=f.point,o=race.course?courseOriginPoint:trackPoint(trackId,distance);
           lookTarget.set((race.course?p[0]-o[0]:p.x-o.x)+f.right[0]*visualCar.x,(race.course?p[1]-o[1]:p.y-o.y)+visualCar.altitude+look,(race.course?p[2]-o[2]:p.z-o.z)+f.right[2]*visualCar.x);
           if ((trackId === 'volcanic-crown' || trackId === 'skyfall-archipelago') && portrait && !first) frameChaseSightline(desiredCamera, lookTarget, player.position, camera.aspect, view.fov);
-        } else if (first) {
-          desiredCamera.set(visualCar.x * view.follow, visualCar.altitude + height, back);
-          lookTarget.set(visualCar.x + roadCenter(distance + view.ahead) - center, visualCar.altitude + look, -view.ahead);
-        } else {
-          desiredCamera.set(visualCar.x * view.follow + Math.sin(cameraSwing) * back, visualCar.altitude * 0.85 + height, Math.cos(cameraSwing) * back);
-          lookTarget.set(visualCar.x * 0.7 + (roadCenter(distance + 30) - center) * 0.35, visualCar.altitude * 0.85 + look, -25);
-        }
+          if (trackId==='tokyo'&&!endlessActive&&!first&&(car.inShortcut||input.fly)&&race.phase==='racing')
+            tokyoRailBlend=orientTokyoRailChase(desiredCamera,lookTarget,player.position,frame.right,race.sections,distance,visualCar.altitude,camera.aspect,frame.forward,!!car.inShortcut,!!input.fly,visualCar.x,chaseFov);
+        } else frameFlatRaceCamera(desiredCamera,lookTarget,visualCar.x,visualCar.altitude,
+          roadCenter(distance+(first?view.ahead:30)),center,view,back,height,look,cameraSwing,first);
       }
       frameRoadRecovery(desiredCamera, lookTarget, player, recovery, visualCar.altitude, reducedMotion);
       desiredCamera.z -= reducedMotion ? 0 : (presentation.goPush || 0) * 1.4;
@@ -710,7 +695,8 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const smoothing = !initialized && !preview ? 1 : 1 - Math.exp(-dt * 7); camera.position.sub(rumble); nextLift.fromArray(roadLift(trackId, distance, endlessActive, !!car.span, car.tokyoShortcut)); camera.position.add(nextLift).sub(spanLift); smoothLook.add(nextLift).sub(spanLift); spanLift.copy(nextLift); // a span or branch car moves fast in road-local space: no lerp lag
       const resizeCut = homeFraming.prepare(homeFit, snapshot, opening?.venue === 'home');
       const snap = !initialized || resizeCut || recoveryView.cut || (photoView && race.phase === 'paused');
-      camera.position.lerp(desiredCamera, snap ? 1 : smoothing); smoothLook.lerp(lookTarget, snap ? 1 : smoothing);
+      const sightlineFollow=snap?1:tokyoFlightRailFollow(smoothing,tokyoRailBlend);
+      camera.position.lerp(desiredCamera,sightlineFollow); smoothLook.lerp(lookTarget,sightlineFollow);
       initialized = true;
       const frostbiteLandingFrame = !race.course && trackId === FROSTBITE_ID && !endlessActive &&
         inPortraitShortcutLanding(race.sections, distance, visualCar.altitude, camera.aspect);
@@ -722,6 +708,10 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
         } else {
           frameChaseSightline(camera.position, chaseAim, player.position, camera.aspect, view.fov, .56);
         }
+        camera.lookAt(chaseAim);
+      } else if(tokyoRailBlend>0) {
+        const chaseAim=lookTarget.copy(smoothLook);
+        frameChaseSightline(camera.position,chaseAim,player.position,camera.aspect,chaseFov,.42);
         camera.lookAt(chaseAim);
       } else camera.lookAt(smoothLook);
       carBank = THREE.MathUtils.damp(carBank, !reducedMotion && first && visualCar.altitude > 1 ? -(input.steer || 0) * 0.025 : 0, 5, dt); // flight banks first person only: the chase horizon stays level

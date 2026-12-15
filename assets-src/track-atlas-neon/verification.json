@@ -1,0 +1,394 @@
+{
+  "revision": "5f5849c1efa7d173e2f968f70b9d1f8e39d6b991",
+  "runtimeCPU": {
+    "bySector": {
+      "boulevard": 320,
+      "underpass": 217,
+      "market": 1692,
+      "expressway": 468,
+      "harbour": 300,
+      "canal": 323,
+      "oldtown": 896,
+      "plaza": 556
+    },
+    "comparedMatrices": 38176,
+    "rows": 850,
+    "placements": 4772,
+    "skipped": 0,
+    "guideBlocks": 80,
+    "groundTriangles": 3224
+  },
+  "pinnedAssets": {
+    "city": {
+      "glb": "711be09454c40854097934bd777cec9b3207e7dd",
+      "blend": "8afa3990fafc5456505290904573d7232d9312b3",
+      "nativePath": "assets-src/neon-city/neon-city.blend",
+      "runtimePath": "public/models/neon-city/neon-city.glb",
+      "blenderImportTextures": {
+        "neon_city_emissive": [
+          2048,
+          2048
+        ],
+        "neon_city_normal": [
+          1024,
+          1024
+        ],
+        "neon_city_orm": [
+          1024,
+          1024
+        ],
+        "neon_city_color": [
+          2048,
+          2048
+        ]
+      }
+    },
+    "landmarks": {
+      "glb": "f14c66be350fdb7d9bf96e4b87d9c7fcff96d200",
+      "blend": "509152408aca6fbb877f2c30fb830abca751df6d",
+      "nativePath": "assets-src/neon-landmarks/neon-landmarks.blend",
+      "runtimePath": "public/models/neon-landmarks/neon-landmarks.glb",
+      "blenderImportTextures": {
+        "neon_landmarks_emissive": [
+          2048,
+          2048
+        ],
+        "neon_landmarks_orm": [
+          1024,
+          1024
+        ],
+        "neon_landmarks_basecolor": [
+          2048,
+          2048
+        ],
+        "neon_landmarks_sectors_emissive": [
+          2048,
+          2048
+        ],
+        "neon_landmarks_sectors_normal": [
+          1024,
+          1024
+        ],
+        "neon_landmarks_sectors_orm": [
+          1024,
+          1024
+        ],
+        "neon_landmarks_sectors_basecolor": [
+          2048,
+          2048
+        ]
+      }
+    }
+  },
+  "generatorWallTime": {
+    "layout-export-cost": "0m2.755s",
+    "layout-decode-compact-cost": "0m0.273s",
+    "layout-decode-cost": "0m2.190s",
+    "blender-roundtrip-compact": "0m16.844s",
+    "blender-roundtrip": "0m11.788s",
+    "isolated-reopen-compact": "0m9.245s",
+    "isolated-reopen-preview": "0m7.375s"
+  },
+  "compact": {
+    "roundtrip": {
+      "blenderSkippedDegenerateFaces": 48,
+      "blenderSkippedDuplicateFaces": 4,
+      "checkedGLBLocalBoundsAndTriangles": 35,
+      "groundTriangles": 3224,
+      "kitInstances": 4772,
+      "mode": "compact",
+      "native_masters": {
+        "city": 20,
+        "landmarks": 15
+      },
+      "packedMaps": [],
+      "renderGuideBlocks": 80,
+      "runoutOffsets": [
+        30,
+        95,
+        180
+      ],
+      "runtimeMatrixComparisons": 38176,
+      "sections": [
+        [
+          "01 Asphalt | boulevard",
+          110
+        ],
+        [
+          "02 Asphalt | underpass",
+          104
+        ],
+        [
+          "03 Asphalt | market",
+          262
+        ],
+        [
+          "04 Asphalt | expressway",
+          250
+        ],
+        [
+          "05 Asphalt | harbour",
+          272
+        ],
+        [
+          "06 Asphalt | canal",
+          176
+        ],
+        [
+          "07 Asphalt | oldtown",
+          284
+        ],
+        [
+          "08 Asphalt | plaza",
+          210
+        ],
+        [
+          "09 Asphalt | runout (continued authored asphalt)",
+          30
+        ]
+      ],
+      "sha256": "5b359ec31d46a63db54e66ae3301648bdf04c26ecc1167ed1a74f13d4e2d4bce",
+      "sharedLOD0Meshes": 35
+    },
+    "relocation": {
+      "mode": "compact",
+      "objects": 4878,
+      "sectorCounts": {
+        "boulevard": 320,
+        "underpass": 217,
+        "market": 1692,
+        "expressway": 468,
+        "harbour": 300,
+        "canal": 323,
+        "oldtown": 896,
+        "plaza": 556
+      },
+      "roadRows": 850,
+      "packedMaps": 0,
+      "flightProbes": [
+        157,
+        149
+      ],
+      "finishAnchors": [
+        30,
+        95,
+        180
+      ],
+      "bytes": 1621834
+    }
+  },
+  "packedPreview": {
+    "roundtrip": {
+      "blenderSkippedDegenerateFaces": 48,
+      "blenderSkippedDuplicateFaces": 4,
+      "checkedGLBLocalBoundsAndTriangles": 35,
+      "groundTriangles": 3224,
+      "kitInstances": 4772,
+      "mode": "packed-preview",
+      "native_masters": {
+        "city": 20,
+        "landmarks": 15
+      },
+      "packedMaps": [
+        "neon_city_color",
+        "neon_city_emissive",
+        "neon_city_normal",
+        "neon_city_orm",
+        "neon_landmarks_basecolor",
+        "neon_landmarks_emissive",
+        "neon_landmarks_orm",
+        "neon_landmarks_sectors_basecolor",
+        "neon_landmarks_sectors_emissive",
+        "neon_landmarks_sectors_normal",
+        "neon_landmarks_sectors_orm"
+      ],
+      "renderGuideBlocks": 80,
+      "runoutOffsets": [
+        30,
+        95,
+        180
+      ],
+      "runtimeMatrixComparisons": 38176,
+      "sections": [
+        [
+          "01 Asphalt | boulevard",
+          110
+        ],
+        [
+          "02 Asphalt | underpass",
+          104
+        ],
+        [
+          "03 Asphalt | market",
+          262
+        ],
+        [
+          "04 Asphalt | expressway",
+          250
+        ],
+        [
+          "05 Asphalt | harbour",
+          272
+        ],
+        [
+          "06 Asphalt | canal",
+          176
+        ],
+        [
+          "07 Asphalt | oldtown",
+          284
+        ],
+        [
+          "08 Asphalt | plaza",
+          210
+        ],
+        [
+          "09 Asphalt | runout (continued authored asphalt)",
+          30
+        ]
+      ],
+      "sha256": "4e462142511869dc0e257b14b3d12cf612d91a72e33f0adcaf1ee81543a3b8ea",
+      "sharedLOD0Meshes": 35
+    },
+    "relocation": {
+      "mode": "packed-preview",
+      "objects": 4878,
+      "sectorCounts": {
+        "boulevard": 320,
+        "underpass": 217,
+        "market": 1692,
+        "expressway": 468,
+        "harbour": 300,
+        "canal": 323,
+        "oldtown": 896,
+        "plaza": 556
+      },
+      "roadRows": 850,
+      "packedMaps": 11,
+      "flightProbes": [
+        157,
+        149
+      ],
+      "finishAnchors": [
+        30,
+        95,
+        180
+      ],
+      "bytes": 9781421
+    }
+  },
+  "replay": [
+    {
+      "from": 2200,
+      "to": 2700,
+      "metres": 499.24833333333936,
+      "samples": 279,
+      "minAltitude": 6.010555555555587,
+      "enteredAt": 2202.6466666667,
+      "exitedAt": 2702.314166666706,
+      "landingAt": 2834.3291666667064
+    },
+    {
+      "from": 8290,
+      "to": 8750,
+      "metres": 460.2258333332484,
+      "samples": 256,
+      "minAltitude": 6.010555555555587,
+      "enteredAt": 8292.39249999902,
+      "exitedAt": 8752.572499998934,
+      "landingAt": 8873.934166665602
+    }
+  ],
+  "canonicalNativeLinked": {
+    "bytes": 1291160,
+    "libraryPaths": [
+      "//../neon-city/neon-city.blend",
+      "//../neon-landmarks/neon-landmarks.blend"
+    ],
+    "missingMaps": 0,
+    "mode": "verify",
+    "packedMaps": 0,
+    "placements": 4772,
+    "sha256": "5912df1f6655751277afe26da90574201351c03367f2528ee1f61b4ccc1600c3",
+    "sharedAuthoredPieces": 35,
+    "sourceAtlases": {
+      "assets-src/neon-city/textures/neon_city_color.jpg": [
+        2048,
+        2048
+      ],
+      "assets-src/neon-city/textures/neon_city_emissive.jpg": [
+        2048,
+        2048
+      ],
+      "assets-src/neon-city/textures/neon_city_normal.png": [
+        1024,
+        1024
+      ],
+      "assets-src/neon-city/textures/neon_city_orm.jpg": [
+        1024,
+        1024
+      ],
+      "assets-src/neon-landmarks/textures/neon_landmarks_basecolor.jpg": [
+        2048,
+        2048
+      ],
+      "assets-src/neon-landmarks/textures/neon_landmarks_emissive.png": [
+        2048,
+        2048
+      ],
+      "assets-src/neon-landmarks/textures/neon_landmarks_orm.png": [
+        1024,
+        1024
+      ],
+      "assets-src/neon-landmarks/textures/neon_landmarks_sectors_basecolor.jpg": [
+        2048,
+        2048
+      ],
+      "assets-src/neon-landmarks/textures/neon_landmarks_sectors_emissive.png": [
+        2048,
+        2048
+      ],
+      "assets-src/neon-landmarks/textures/neon_landmarks_sectors_normal.png": [
+        1024,
+        1024
+      ],
+      "assets-src/neon-landmarks/textures/neon_landmarks_sectors_orm.png": [
+        1024,
+        1024
+      ]
+    },
+    "unchangedStaticRoadFlightRunoutSha256": "e4bc065bc1a002b18b185faa5d34bf8fa30e000adf9221a13f7a87ee05c7374c",
+    "dependencyRoot": "existing assets-src layout",
+    "testOnlyMasterEditProof": {
+      "piece": "traffic_light_lod0",
+      "observedNativeDeltaMetres": 0.125,
+      "affectedOnlyThrowawayLiveInstances": 6
+    },
+    "cleanDependencyFiles": {
+      "assets-src/neon-city/textures/neon_city_orm.jpg": "c2e9870b9556ea265e16b7e8ffbe78209fc8b728",
+      "assets-src/neon-city/textures/neon_city_normal.png": "21b597130bb9314ba1c23caca99d4c2c67f4defb",
+      "assets-src/neon-city/textures/neon_city_color.jpg": "6cf45e458ee4e9cee470167c03f79fa9829807f2",
+      "assets-src/neon-city/textures/neon_city_emissive.jpg": "2f3a48a176129db485e8dac6c374537a311fdeb8",
+      "assets-src/neon-landmarks/textures/neon_landmarks_emissive.png": "9ac664ce01999c9c850df41b3ee625e8d24d877e",
+      "assets-src/neon-landmarks/textures/neon_landmarks_sectors_basecolor.jpg": "547a081f1d25bd25d0b2176ac4f2ba9a96df4090",
+      "assets-src/neon-landmarks/textures/neon_landmarks_orm.png": "b2a72fc8a3e037444fbf1ad8a7e6a90e8d0ccc24",
+      "assets-src/neon-landmarks/textures/neon_landmarks_basecolor.jpg": "65499780c96352fc564f9b50c959340b8ebda131",
+      "assets-src/neon-landmarks/textures/neon_landmarks_sectors_normal.png": "c3bd81e8e107ffcd369551824bf023eb77ebe007",
+      "assets-src/neon-landmarks/textures/neon_landmarks_sectors_orm.png": "a3df60cf64663798218c45f4fb22b4baae3d5584",
+      "assets-src/neon-landmarks/textures/neon_landmarks_sectors_emissive.png": "a8478c27ebeaad34550afee3a77f77b6023d213a"
+    },
+    "geometryComparison": {
+      "totalAuditedMeshNodes": 77,
+      "placedLOD0": 35,
+      "bidirectionalNearestVertexMaxMetres": 0.012312056496739388,
+      "maxBoundsMetres": 0.0059051513671875,
+      "ledger": "native-link-check/geometry-uv-evidence.json",
+      "uvMaxNearestCorner": 0.00018047282812355884
+    }
+  },
+  "fileRoles": {
+    "canonical": "live-linked native Blender source alignment",
+    "compact": "self-contained shipping geometry comparison; generated to temporary output; no native authoring links",
+    "packedPreview": "self-contained shipping geometry and texture comparison; separate offline preview"
+  }
+}

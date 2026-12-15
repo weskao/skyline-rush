@@ -1,0 +1,13 @@
+{
+  "assets-src/neon-city/textures/neon_city_orm.jpg": "c2e9870b9556ea265e16b7e8ffbe78209fc8b728",
+  "assets-src/neon-city/textures/neon_city_normal.png": "21b597130bb9314ba1c23caca99d4c2c67f4defb",
+  "assets-src/neon-city/textures/neon_city_color.jpg": "6cf45e458ee4e9cee470167c03f79fa9829807f2",
+  "assets-src/neon-city/textures/neon_city_emissive.jpg": "2f3a48a176129db485e8dac6c374537a311fdeb8",
+  "assets-src/neon-landmarks/textures/neon_landmarks_emissive.png": "9ac664ce01999c9c850df41b3ee625e8d24d877e",
+  "assets-src/neon-landmarks/textures/neon_landmarks_sectors_basecolor.jpg": "547a081f1d25bd25d0b2176ac4f2ba9a96df4090",
+  "assets-src/neon-landmarks/textures/neon_landmarks_orm.png": "b2a72fc8a3e037444fbf1ad8a7e6a90e8d0ccc24",
+  "assets-src/neon-landmarks/textures/neon_landmarks_basecolor.jpg": "65499780c96352fc564f9b50c959340b8ebda131",
+  "assets-src/neon-landmarks/textures/neon_landmarks_sectors_normal.png": "c3bd81e8e107ffcd369551824bf023eb77ebe007",
+  "assets-src/neon-landmarks/textures/neon_landmarks_sectors_orm.png": "a3df60cf64663798218c45f4fb22b4baae3d5584",
+  "assets-src/neon-landmarks/textures/neon_landmarks_sectors_emissive.png": "a8478c27ebeaad34550afee3a77f77b6023d213a"
+}

@@ -12,7 +12,7 @@ import type { ClassicRoad } from './classic-road-routes.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 import { createCanyonBridgeScenery } from './canyon-bridge-scenery.ts';
 import { createCanyonRunoff } from './canyon-runoff.ts';
-import { createCanyonFinishShelf } from './canyon-finish-shelf.ts';
+import { createCanyonFinishShelf, canyonFinishCliffSeatDelta } from './canyon-finish-shelf.ts';
 import { createCanyonChevrons } from './canyon-chevrons.ts';
 import { canyonEntryAt, canyonLandingApronAt, canyonMesaAt } from './canyon-mesa-scenery.ts';
 import type { CanyonBackdrop } from './canyon-ravine.ts';
@@ -40,6 +40,7 @@ interface Kit {
   previousQuality: VfxQuality | null;
   previousFirst: number | null;
   previousFinite?: boolean;
+  previousFinishCliff?: boolean;
   companions?: number;
 }
 const THEMES: Record<Theme, { body: string; trim: string; accent: string; detail: string; name: string }> = {
@@ -200,7 +201,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
     kits[id] = { group, meshes, slots: Array(TOTAL).fill(NaN), previousQuality: null, previousFirst: null };
   }
   const lakeRail=createAuroraLakeRail(scene);
-  const place = (id: Theme, route: ClassicRoad, index: number, distance: number, finite: boolean, companion?: AuroraFirCompanion, apron = false): void => {
+  const place = (id: Theme, route: ClassicRoad, index: number, distance: number, finite: boolean, companion?: AuroraFirCompanion, apron = false, finishCliff = false): void => {
     const authored = id==='aurora' && finite && Boolean(route.elevation);
     // Authored firs outside the sampled lake/bend bands still belong to an absolute world station.
     const seed = authored ? Math.abs(Math.round(distance/STEP)) : index;
@@ -272,7 +273,8 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       const dressing = route.elevation ? canyonMesaAt(distance) ?? canyonEntryAt(distance) ?? (apron ? canyonLandingApronAt(distance) : undefined) : undefined;
       const rockLane = dressing?.offset ?? lane, rockSide = Math.sign(rockLane);
       const [bx,bz] = dressing ? route.point(distance,rockLane) : [x,z];
-      const height = dressing?.height ?? (21 + index % 5 * 6), floor = dressing?.base ?? -1;
+      const height = dressing?.height ?? (21 + index % 5 * 6), stockFloor = dressing?.base ?? -1;
+      const floor = stockFloor + (finishCliff && rockSide>0 ? canyonFinishCliffSeatDelta(distance,rockLane,stockFloor-2.24) : 0);
       const width = dressing?.width ?? (26 + index % 3 * 6), depth = dressing?.depth ?? 35;
       placeMesh(body, index, bx, height / 2 + floor, bz, width, height, depth);
       const [fx, fz] = route.point(distance, rockLane - rockSide * 5);
@@ -307,6 +309,7 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
       }
       const first = (Math.floor(distance / STEP) - 2) * STEP;
       const active = DENSITY[quality];
+      const finishCliff=id==='canyon'&&finite&&quality!=='low'&&preset==='track';
       if(id==='aurora' && (route!==kit.route || finite!==kit.previousFinite || quality!==kit.previousQuality))
         setAuroraFirProfile(kit.meshes[0],kit.meshes[2],finite && Boolean(route.elevation),quality!=='low');
       // The ring capacity must match the VISIBLE tier. Cycling all 24 slots
@@ -319,15 +322,17 @@ export function createClassicTrackScenery(scene: THREE.Scene, backdrop?: CanyonB
         const bark = finite && Boolean(route.elevation) && quality!=='low';
         kit.meshes[1].material.color.set(bark ? '#413932' : THEMES.aurora.trim);
       }
+      const reseat=id==='canyon'&&kit.previousFinishCliff!==finishCliff;
       let moved = rebuild;
       for (let i = 0; i < active; i++) {
         let d = rebuild ? first + i * STEP : kit.slots[i];
         if (d < first) d += Math.ceil((first - d) / (active * STEP)) * active * STEP;
-        if (rebuild || d !== kit.slots[i]) { kit.slots[i] = d; place(id, route, i, d, finite, undefined, id==='canyon' && finite && quality!=='low'); moved = true; }
+        if (rebuild || reseat || d !== kit.slots[i]) { kit.slots[i] = d; place(id, route, i, d, finite, undefined, id==='canyon' && finite && quality!=='low',finishCliff); moved = true; }
       }
       kit.route = route;
       kit.previousFirst = first;
       kit.previousFinite = finite;
+      kit.previousFinishCliff=finishCliff;
       if (id==='aurora'&&moved) {
         const trees=finite&&route.elevation ? auroraFirCompanions(first,first+(active-1)*STEP,quality) : [];
         trees.forEach((tree,i)=>place(id,route,active+i,tree.station,finite,tree));

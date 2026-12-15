@@ -106,6 +106,12 @@ without changing the shared facade mesh or eastern row. The native floodway,
 339-tower skyline and full-route layout are rebuilt from runtime sources.
 The two verifiers below also accept the editable full-route layout.
 
+The floodway archive uses the detailed geometry: on Medium and High the
+upstream mouth's four rear-wall vertices sit 1.9 m behind the approach lip,
+with the original wet throat, lintel, jambs, indices and downstream opening
+intact. The game restores the original upstream rear positions in Low.
+The editable preview does not model renderer-driven water motion.
+
 ```sh
 blender -b assets-src/track-atlas-stormline-megacity/stormline-runtime-floodway.blend \
   -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/verify-runtime-floodway.py

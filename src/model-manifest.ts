@@ -111,10 +111,10 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
     source: {
       master: 'assets-src/cars/roadster2/roadster2.blend',
       script: 'assets-src/cars/roadster2/build.py',
-      masterSha256: '6c98b01abd4c40e7eff660114c7bc6e6245548e10779750a50092e2b3dc1d5f3',
+      masterSha256: '559ac16bdb954483160b84f10636bc8a99dd94e79827da3be0f28c9d4739fd6c',
       scriptSha256: '62ee838bd3bfa9028601c816585fe6b52c178d01db1ebb895ca118baac7f985e',
     },
-    glb: { sha256: 'bc0458ad7de2a98561cfbf905275ee87953479f77d06a10b7e06d5269933546a', bytes: 1_499_780 },
+    glb: { sha256: '95ffccb798625550cb0cc9a28ddacafea6fa051638e5630e3ee6d014bc864dc9', bytes: 1_348_668 },
     license: { id: 'owned', creator: 'Skyline Rush project' },
     provenance: {
       blender: '5.2.3',
@@ -147,10 +147,10 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
     source: {
       master: 'assets-src/cars/crimson-gt/crimson-gt.blend',
       script: 'assets-src/cars/crimson-gt/build.py',
-      masterSha256: 'ec12f41eafc29358a4c500ee3fd981fbc67b3950288b819587a3e8cd7b5715f6',
-      scriptSha256: '9a64294a342613065ad672ba24128f5cdaad986e5d252e9c2aa3b6ed1e082bd0',
+      masterSha256: '282d013e0ce0968132e4327aa982195446f00424df48edfa5faa7f5d8c80cfac',
+      scriptSha256: '4a81b296fba7780aa404deffa5f9ffb3cd4d073e222c04245e45c5f9c9586d35',
     },
-    glb: { sha256: '9bbf3dfb3461d5dce4e21515e75af259ba7de758bea0212e1e315d5c0bf891a0', bytes: 1_235_788 },
+    glb: { sha256: '3419377c0417e965844eef90dc31c8bca44bc3ca9350cb687fc59eb0d0de10dc', bytes: 1_207_936 },
     license: { id: 'owned', creator: 'Skyline Rush project' },
     provenance: {
       blender: '5.2.3',

@@ -115,6 +115,19 @@ export function createCoastModelLayer(source: THREE.Object3D, shore?: ShoreSink)
   const rootInverse = source.matrixWorld.clone().invert();
   const parts = new Map<string, Part[]>();
   const meshes: THREE.InstancedMesh[] = [];
+  const railFinish = new Map<THREE.Material, THREE.Material>();
+  function materialFor(material: THREE.Material) {
+    if (material.name !== 'coast_rail_steel' || !(material instanceof THREE.MeshStandardMaterial)) return material;
+    const shared = railFinish.get(material);
+    if (shared) return shared;
+    // Keep the existing normal, roughness and metalness maps. The W-beam's
+    // galvanized face is brighter in the Coast board, but the lamp uses the
+    // very same baked GLB steel; don't change the cache-owned original.
+    const finish = material.clone();
+    finish.color.multiplyScalar(1.07); // Keep the existing HDRI highlights from spilling across the lane.
+    railFinish.set(material, finish);
+    return finish;
+  }
   const parked = new THREE.Matrix4().makeTranslation(0, -1000, 0);
   const half = new Map<string, THREE.Vector3>(), box = new THREE.Box3();
   const pools = new Map<string, number>(COAST_PIECES.map(piece => [piece, MAX_PER_CHUNK[piece] * MAX_CHUNKS]));
@@ -137,9 +150,11 @@ export function createCoastModelLayer(source: THREE.Object3D, shore?: ShoreSink)
     });
     const list: Part[] = [...byKey.values()].map(({ geometry, material, locals }, k) => {
       const capacity = pool * locals.length;
-      const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+      const finish = piece === 'guard_rail' ? (Array.isArray(material) ? material.map(materialFor) : materialFor(material)) : material;
+      const mesh = new THREE.InstancedMesh(geometry, finish, capacity);
       mesh.name = k ? `${piece}:${k}` : piece;
-      mesh.frustumCulled = false; // instances span the whole window; the pool's bounds would be stale
+      // Arches are rare and expensive. Other pools still span the whole window.
+      mesh.frustumCulled = piece === 'sea_arch';
       for (let i = 0; i < capacity; i++) mesh.setMatrixAt(i, parked);
       meshes.push(mesh);
       return { mesh, locals, used: 0 };
@@ -198,12 +213,18 @@ export function createCoastModelLayer(source: THREE.Object3D, shore?: ShoreSink)
       for (const list of parts.values()) for (const { mesh, used } of list) {
         for (let i = used; i < mesh.count; i++) mesh.setMatrixAt(i, parked);
         mesh.count = used;
+        // Refresh the arch's aggregate local bounds only when matrices or count change.
+        if (mesh.frustumCulled && used>0) mesh.computeBoundingSphere();
         mesh.instanceMatrix.needsUpdate = true;
       }
       shore?.end();
     },
-    /** Frees the instance buffers only; geometry and materials belong to the model cache handle. */
-    dispose(): void { for (const mesh of meshes) { mesh.removeFromParent(); mesh.dispose(); } },
+    /** Frees instance buffers and the optional rail finish; geometry and source materials belong to the cache. */
+    dispose(): void {
+      for (const mesh of meshes) { mesh.removeFromParent(); mesh.dispose(); }
+      for (const finish of railFinish.values()) finish.dispose();
+      railFinish.clear();
+    },
   };
 }
 export type CoastModelLayer = ReturnType<typeof createCoastModelLayer>;

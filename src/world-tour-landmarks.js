@@ -1,3 +1,4 @@
+import { officeArch, shadeTaipeiOfficeArcade } from './taipei-office-arcade.ts';
 import { createTaipeiGateUplight } from './taipei-gate-uplight.ts';
 import { coastalNaturalSeaArch } from './coastal-sea-arch.ts';
 import * as THREE from 'three';
@@ -47,25 +48,6 @@ const templeRoof = (() => {
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   geometry.setIndex(triangles);geometry.computeVertexNormals();
   return taipeiTempleRoofUv(geometry);
-})();
-
-// Reuse one thin sandstone arch for the ground-floor arcade and deep portico.
-const officeArch = (() => {
-  const outline = new THREE.Shape();
-  for (const [radius, back] of [[1,false],[.73,true]]) {
-    for (let i=0;i<=8;i++) {
-      const a = (back ? 8-i : i)*Math.PI/8;
-      const x = radius*Math.cos(a), y = radius*Math.sin(a);
-      if (i===0&&!back) outline.moveTo(x,y); else outline.lineTo(x,y);
-    }
-  }
-  outline.closePath();
-  const geometry = new THREE.ExtrudeGeometry(outline,{depth:1,bevelEnabled:false}).translate(0,0,-.5);
-  // Match the existing indexed limestone primitives so this trims into their batch.
-  geometry.clearGroups();
-  const indexed = mergeVertices(geometry);
-  geometry.dispose();
-  return indexed;
 })();
 
 const templeLantern = taipeiTemplePaperUv(new THREE.LatheGeometry(
@@ -156,6 +138,7 @@ export function makeLandmark(kind, palette = {}) {
     add(officeFlag.canton,'dark',0,0,0).name='taipei-office-flag-canton';
     add(officeFlag.sun,'trim',0,0,0).name='taipei-office-flag-sun';
     root.userData.officeFlagTime=animateOfficeFlag([mats.brick,mats.dark,mats.trim]);
+    root.userData.officeArcadeStrength=shadeTaipeiOfficeArcade(mats.dark);
     // The central door sits behind carved voussoirs, deep porch walls and low stair treads.
     block(0,5,2.33,6.2,8.4,.52,'dark');
     add(officeArch,'trim',0,6.8,12.8,8.3,4.22,2.2);

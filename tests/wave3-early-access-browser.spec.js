@@ -102,13 +102,14 @@ gameplayTest('store and collection stay inside one pane on a foldable display', 
       player: { driftPayout: null, longestCombo: 0 }, result: { time: 80, success: true, position: 1 } }, false);
   });
   await store.locator('[data-demo-offer="thruster-ion"] .demo-item-redeem').click();
-  await store.getByRole('button', { name: 'Confirm demo redeem' }).click();
+  const checkout = garage.getByRole('dialog', { name: 'Cosmetic preview' });
+  await checkout.getByRole('button', { name: 'Confirm demo redeem' }).click();
   const reveal = page.locator('#acquisition-reveal');
   await expect(reveal.getByRole('heading', { name: 'Ion thruster' })).toBeVisible();
   await expect.poll(() => reveal.evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(410);
   await reveal.getByRole('button', { name: 'Continue' }).click();
 
-  await store.getByRole('button', { name: 'Demo Collection' }).click();
+  await checkout.getByRole('button', { name: 'Demo Collection' }).click();
   await expect(garage.getByRole('region', { name: 'Demo Collection', exact: true })).toBeVisible();
   await expect.poll(paneEdge).toBeLessThanOrEqual(410);
 

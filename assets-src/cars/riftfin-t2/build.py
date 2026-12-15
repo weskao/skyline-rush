@@ -40,8 +40,9 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, "..", "roadster2", "build")]
+sys.path[:0] = [os.path.join(HERE, "..", "roadster2", "build"), os.path.join(HERE, "..")]
 
+from door_kit import build_conventional_door  # noqa: E402
 from roadster_geom import cylinder, loft, merge, node, part  # noqa: E402
 from roadster_materials import make_materials  # noqa: E402
 from roadster_parts import LIFT_PORTS, RAM_BASE_Y, RAM_BASE_Z, WHEEL_Y, WHEELS, WING_POS, ram_rest_pose  # noqa: E402
@@ -527,7 +528,18 @@ def rig_nodes(c, wheel_me, mats):
 DOOR = json.load(open(os.path.join(HERE, "door-fit.json")))      # the apertures the game cuts the leaves with (src/roadster-door-aperture.ts)
 SHUT_INSET, SHUT_HALF, SHUT_LIFT, SHUT_STEP = .015, .0025, .003, .01
 SHUT_TOP = 1.24
-LEAF_Z = {"front": lambda y: DOOR["frontZ"] + DOOR["frontSlope"] * (y - DOOR["sillY"]) + SHUT_INSET,
+
+
+def front_z(y):
+    """The front shut line at height y: the lower line, or past frontBreakY the raked upper line (doorFrontZ in TS)."""
+    lower = DOOR["frontZ"] + DOOR["frontSlope"] * (y - DOOR["sillY"])
+    if "frontBreakY" not in DOOR:
+        return lower
+    y0 = DOOR["frontBreakY"]
+    return max(lower, DOOR["frontZ"] + DOOR["frontSlope"] * (y0 - DOOR["sillY"]) + DOOR["frontUpperSlope"] * (y - y0))
+
+
+LEAF_Z = {"front": lambda y: front_z(y) + SHUT_INSET,
           "rear": lambda y: DOOR["rearZ"] - DOOR["rearSlope"] * (y - DOOR["sillY"]) - SHUT_INSET}
 PULL = (.40, .57, .79, .815)   # flush pull on the shoulder: z0, z1, y0, y1 (game frame), inside the rear shut line at that height
 
@@ -579,33 +591,22 @@ def door_trim(tree, side):
     return verts, faces
 
 
-def door_hardware(tree, side, tag, collection, material):
-    x, _, z = DOOR["pivot"]
-    fixed, leaf = [], []
-    for y in (.51, .74):
-        pin = (side * x, y, z)
-        fore = DOOR["frontZ"] + DOOR["frontSlope"] * (y - DOOR["sillY"])
-        chassis_z, door_z = fore - .11, fore + .12
-        chassis, _ = skin_point(tree, side, y + .035, chassis_z)
-        panel, _ = skin_point(tree, side, y, door_z)
-        elbow, _ = skin_point(tree, side, y, door_z - .045)
-        bend = (elbow[0] - side * .028, y, door_z - .045)
-        fixed.extend((
-            cylinder((pin[0], y - .043, z), (pin[0], y + .043, z), .012, .012, 12),
-            cylinder((pin[0], y + .035, z), chassis, .012, .004, 8),
-        ))
-        leaf.extend((
-            cylinder((pin[0], y - .021, z), (pin[0], y + .021, z), .021, .021, 12),
-            cylinder(pin, bend, .014, .013, 8),
-            cylinder(bend, panel, .013, .004, 8),
-        ))
-    for name, brackets in (("fixed", fixed), ("leaf", leaf)):
-        verts, faces = merge(*brackets)
-        # Fit the outer corners of each tapered mount under the curved paint.
-        for i, (vx, vy, vz) in enumerate(verts):
-            surface, _ = skin_point(tree, side, vy, vz)
-            verts[i] = (side * min(side * vx, side * surface[0] - .007), vy, vz)
-        part(f"door_hinge_{name}_{tag}", collection, verts, faces, material)
+def skin_half_width(tree):
+    """skin_x(y, z) for the shared door kit: the paint's outer half-width at game (y, z), from a ray along -x (the
+    body is mirrored, so the right side serves both). The kit stands each slab 4 mm off the row it samples, and the
+    flank tucks in hard at the sill, so the narrowest width within 6 mm is taken: every slab stays under the paint.
+    Where no ray hits (below the tuck), the nearest height above that does stands in."""
+    def ray_x(y, z):
+        hit = tree.ray_cast(Vector((1.6, -z, y)), Vector((-1, 0, 0)))
+        return hit[0].x if hit[0] is not None and hit[0].x > .51 else None
+
+    def skin_x(y, z):
+        for lift in np.arange(0, .12, .005):
+            near = [x for dy in (-.006, 0, .006) for dz in (-.006, 0, .006) if (x := ray_x(y + lift + dy, z + dz))]
+            if near:
+                return min(near)
+        raise ValueError(f"no paint flank near y {y:.3f} z {z:.3f}")
+    return skin_x
 
 
 def split_body(car, mats, glass):
@@ -661,7 +662,8 @@ def assemble(car, out):
         low.objects.link(bpy.data.objects.new(name, me))             # siblings: meshopt's quantize would wrap a parent's mesh in an unnamed child
     for tag, side in (("l", -1), ("r", 1)):
         part("door_handle_" + tag, low, *door_trim(tree, side), mats["riftfin_shutline"])
-        door_hardware(tree, side, tag, low, mats["riftfin_trim"])
+    # Hinges, jambs, door inner skin and check strap from the shared kit, on the door-fit.json the rig turns about.
+    build_conventional_door(low, DOOR, skin_half_width(tree), mats["riftfin_trim"], part, node)
     rig_nodes(low, wheel, mats)
 
     tris = sum(len(o.data.loop_triangles) for o in low.all_objects if o.type == "MESH" and not o.data.calc_loop_triangles())

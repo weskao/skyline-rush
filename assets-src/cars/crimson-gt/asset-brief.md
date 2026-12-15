@@ -58,7 +58,7 @@ ARTICULATION no armature, no clips. The runtime rig copies local TRS from the pr
            names as roadster2; `<wheel>_axle` and the nozzle offset are static and read by src/garage-model.ts.
 INFERRED   see the list below
 TARGET     three.js WebGLRenderer, GLB through scripts/assets (export -> optimize -> check). Budget 60,000
-           triangles (actual 25,886; low LOD 15,334), 1.5 MB (actual 1,206,344 B; low LOD 539,872 B),
+           triangles (actual 37,690 with door hardware; low LOD 21,260), 1.5 MB (actual 1,204,420 B; low LOD 587,772 B),
            textures <= 1024 px (low LOD 512), KTX2 normal/AO, meshopt.
 ```
 

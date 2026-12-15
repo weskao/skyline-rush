@@ -76,42 +76,48 @@ test('Garage drift preview toggles between accessible play and pause artwork', a
   await expect(preview).toHaveAttribute('data-motion', 'running');
 });
 
-test('drift preview waits for linked shaders before first use', async ({ page }) => {
-  await page.addInitScript(() => {
-    const prototype = WebGL2RenderingContext.prototype;
-    const getProgramParameter = prototype.getProgramParameter;
-    const getProgramInfoLog = prototype.getProgramInfoLog;
-    const completed = new WeakSet();
-    let checked = 0, pending = 0;
-    // KHR_parallel_shader_compile's non-blocking completion enum.
-    const completion = 0x91b1;
-    prototype.getProgramParameter = function (program, parameter) {
-      const value = getProgramParameter.call(this, program, parameter);
-      if (parameter === completion && value === true) completed.add(program);
-      return value;
-    };
-    prototype.getProgramInfoLog = function (program) {
-      if (this.canvas.closest('[data-drift-preview]')) {
-        checked++;
-        if (!completed.has(program)) pending++;
-      }
-      return getProgramInfoLog.call(this, program);
-    };
-    window.driftProgramChecks = () => ({ checked, pending });
+for (const disableParallel of [false, true]) {
+  test(`drift preview waits for linked shaders before first use ${disableParallel ? 'without parallel compilation' : 'with browser defaults'}`, async ({ page }) => {
+    await page.addInitScript(disableParallel => {
+      const prototype = WebGL2RenderingContext.prototype;
+      const getProgramParameter = prototype.getProgramParameter;
+      const getExtension = prototype.getExtension;
+      if (disableParallel) prototype.getExtension = function (name) {
+        return name === 'KHR_parallel_shader_compile' ? null : getExtension.call(this, name);
+      };
+      const getProgramInfoLog = prototype.getProgramInfoLog;
+      const completed = new WeakSet();
+      let checked = 0, pending = 0;
+      // Observe both the extension's nonblocking result and the driver's synchronous fallback.
+      const completion = 0x91b1;
+      prototype.getProgramParameter = function (program, parameter) {
+        const value = getProgramParameter.call(this, program, parameter);
+        if ((parameter === completion || parameter === this.LINK_STATUS) && value === true) completed.add(program);
+        return value;
+      };
+      prototype.getProgramInfoLog = function (program) {
+        if (this.canvas.closest('[data-drift-preview]')) {
+          checked++;
+          if (!completed.has(program)) pending++;
+        }
+        return getProgramInfoLog.call(this, program);
+      };
+      window.driftProgramChecks = () => ({ checked, pending });
+    }, disableParallel);
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await openGarage(page);
+    await openGarageSection(page, 'effects');
+    await page.locator('[data-skin="drift-trail-flame"] .garage-skin-preview-hitarea').click();
+    const preview = page.locator('[data-drift-preview]');
+    await preview.scrollIntoViewIfNeeded();
+    await expect(preview).toHaveAttribute('data-live', 'true', { timeout: ciTimeout(18000) });
+    await expect(preview).toHaveAttribute('data-car-model', /./, { timeout: ciTimeout(18000) });
+    const checks = await page.evaluate(async () => {
+      // Wait for the next paint after the production GLB replaces the procedural preview.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return window.driftProgramChecks();
+    });
+    expect(checks.checked).toBeGreaterThan(0);
+    expect(checks.pending).toBe(0);
   });
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await openGarage(page);
-  await openGarageSection(page, 'effects');
-  await page.locator('[data-skin="drift-trail-flame"] .garage-skin-preview-hitarea').click();
-  const preview = page.locator('[data-drift-preview]');
-  await preview.scrollIntoViewIfNeeded();
-  await expect(preview).toHaveAttribute('data-live', 'true', { timeout: ciTimeout(18000) });
-  await expect(preview).toHaveAttribute('data-car-model', /./, { timeout: ciTimeout(18000) });
-  const checks = await page.evaluate(async () => {
-    // Wait for the next paint after the production GLB replaces the procedural preview.
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    return window.driftProgramChecks();
-  });
-  expect(checks.checked).toBeGreaterThan(0);
-  expect(checks.pending).toBe(0);
-});
+}

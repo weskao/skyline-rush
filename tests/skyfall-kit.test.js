@@ -66,6 +66,35 @@ test('Medium and High draw each building as its kit node with the procedural mat
   }
 });
 
+test('a ready kit does not allocate hidden procedural deck buffers; an unavailable kit still draws both deck meshes', () => {
+  for (const quality of ['medium', 'high']) {
+    for (const available of [true, false]) {
+      const kit = available ? skyfallKitFrom(fakeSource()) : null;
+      const world = createSkyfallWorld(new THREE.Scene(), quality, kit);
+      try {
+        for (let visit = 0; visit < 2; visit++) {
+          world.setFocus([{ edgeId: 'midway-one', localS: 660 }]);
+          const decks = [];
+          world.group.traverse(o => { if (o.name === 'Skyfall cable-stayed deck structure') decks.push(o); });
+          assert.equal(decks.length, 2);
+          for (const deck of decks) {
+            assert.equal(deck.visible, !available);
+            if (available) {
+              assert.equal(!!deck.geometry, false, 'the cached kit requires only placement matrices, not a hidden buffer');
+              assert.equal(deck.userData.kitPieces.length, 81);
+              assert.equal(deck.parent.children.filter(o => /^Skyfall kit bridge_(beam|pylon|socket|cable)$/.test(o.name)).length, 4);
+            } else {
+              assert.equal(deck.geometry.index.count / 3, 2172);
+              assert.equal(deck.geometry.attributes.color.count, deck.geometry.attributes.position.count);
+            }
+          }
+          world.setFocus([{ edgeId: 'c-air', localS: 400 }]);
+        }
+      } finally { world.dispose(); }
+    }
+  }
+});
+
 test('Low is unchanged: no kit mesh even when a kit is offered, every procedural building drawn', () => {
   const world = createSkyfallWorld(new THREE.Scene(), 'low', skyfallKitFrom(fakeSource()));
   try {

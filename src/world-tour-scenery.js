@@ -312,6 +312,11 @@ export function createSceneryKit() {
     group.quaternion.setFromRotationMatrix(basis);
     // The heritage model faces +X. East and west frontages both face the road.
     if(trackId==='taipei'&&group.name==='heritage-arcade'&&lateral>0)group.rotateY(Math.PI);
+    // Market reference 04 keeps the upper shop windows facing the street. Turn only these
+    // two known deep plots; the shared shop projects 12 m forward in its native frame.
+    const streetFace=Math.round(distance);
+    if(finiteDetails&&trackId==='taipei'&&group.userData.authoredMarketShop&&lateral<0&&
+      (streetFace===5594||streetFace===6073)&&-lateral-12*group.scale.x>=18.66)group.rotateY(Math.PI/2);
     if(trackId==='alpine')fitAlpineHillside(group,distance,lateral,rise,finiteDetails);
     else if(trackId==='coastal')fitCoastalFoundations(group,distance,lateral,rise);
     return group;
@@ -320,6 +325,7 @@ export function createSceneryKit() {
   function build(trackId,kind,size=1,detailedStaticProp=false) {
     const g=new THREE.Group();g.name=kind;
     if(!props[kind])throw Error('Unknown scenery asset: '+kind);
+    if(detailedStaticProp&&trackId==='taipei'&&kind==='shop')g.userData.authoredMarketShop=true;
     if(!(trackId==='taipei'&&detailedStaticProp&&taipeiProps.append(g,kind,props[kind])))
       props[kind](g,trackId==='alpine'&&detailedStaticProp,size);
     if(trackId==='cosmic'&&detailedStaticProp){

@@ -33,7 +33,10 @@ if (driveBudget && !fullClassic) throw Error('Drive budget requires a full repla
 const pick = tracks.length ? tracks : driveDune ? ['dune-tempest'] : driveCanyon ? ['canyon'] : fullAurora ? ['aurora'] : tourTrack ? [tourTrack] : measuredTrack ? [measuredTrack] : Object.keys(TRACK_DETAIL_STATIONS);
 if ((measuredTrack&&(driveDune||driveCanyon||fullAurora||tourTrack||pick.some(id=>id!==measuredTrack))) || (tourTrack&&(driveDune||driveCanyon||fullAurora||pick.some(id=>id!==tourTrack))) || (fullAurora&&(driveDune||driveCanyon||pick.some(id=>id!=='aurora'))) || (driveDune && driveCanyon) || (driveDune && pick.some(id => id !== 'dune-tempest')) ||
     (driveCanyon && pick.some(id => id !== 'canyon'))) throw Error('Choose one driven flight probe on its own route');
-if (pick.some(id => !Object.hasOwn(TRACK_DETAIL_STATIONS,id))) throw Error('Unknown atlas track');
+// Coast has its own runtime kit instead of the four Atlas landmark stations.
+const coastFixedRunout = tracks.length === 1 && tracks[0] === 'coast'
+  && !!process.env.ATLAS_FIXED_M && process.env.ATLAS_FIXED_RUNOUT === '1';
+if (!coastFixedRunout && pick.some(id => !Object.hasOwn(TRACK_DETAIL_STATIONS,id))) throw Error('Unknown atlas track');
 const output = process.env.ATLAS_CAPTURE_DIR;
 const replayPhotos = parseAtlasFixedMetres(process.env.ATLAS_DRIVE_PHOTO_M,'ATLAS_DRIVE_PHOTO_M').sort((a,b)=>a-b);
 if (replayPhotos.length && (!fullClassic || !output)) throw Error('Replay photos require a full drive and ATLAS_CAPTURE_DIR');
@@ -126,6 +129,7 @@ try {
         await page.reload();
         await page.waitForFunction(() => window.atlasReady,{},{timeout:45000});
       }
+      if (coastFixedRunout && quality!=='low') await page.evaluate(q=>window.atlasWarmCoastFixedRunout(q),quality);
       // Each page has its own render context and must prime the target race.
       if (fullCar || fullClassic || (fixedMetres.length && depthMethod==='direct')) {
         const { unobstructed, obstructed, directUnobstructed, directObstructed, transparentUnobstructed, transparentCovered, restored } = await page.evaluate(

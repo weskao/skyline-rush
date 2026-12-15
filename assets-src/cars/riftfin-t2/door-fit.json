@@ -1,11 +1,13 @@
 {
   "innerX": 0.5,
   "sillY": 0.36,
-  "frontZ": -0.82,
-  "frontSlope": 0.55,
+  "frontZ": -0.67,
+  "frontSlope": 0,
+  "frontBreakY": 0.85,
+  "frontUpperSlope": 0.93,
   "rearZ": 0.72,
   "rearSlope": 0.2,
-  "pivot": [0.964, 0.62, -0.76],
+  "pivot": [1.0, 0.62, -0.78],
   "release": [0, 0],
   "euler": [0, 1.0, 0],
   "style": "conventional front hinge",
@@ -14,5 +16,19 @@
   "label": "Riftfin T2",
   "sideDetails": "Riftfin T2 side details",
   "cabin": { "sill": [1.77, 0.065], "bulkheadZ": 1.02 },
-  "hinges": ["Riftfin T2 left door hinge", "Riftfin T2 right door hinge"]
+  "hinges": ["Riftfin T2 left door hinge", "Riftfin T2 right door hinge"],
+  "hardware": {
+    "hingeY": [0.585, 0.79],
+    "knuckleR": 0.015,
+    "knuckleH": 0.025,
+    "thickness": 0.07,
+    "beltY": 0.85,
+    "latchY": 0.6,
+    "seal": 0.006,
+    "pillarGap": 0.006,
+    "pillarDepth": 0.08
+  },
+  "links": [
+    { "node": "door_check_strap", "body": [0.95, 0.62, -0.806], "door": [0.92, 0.62, -0.667] }
+  ]
 }

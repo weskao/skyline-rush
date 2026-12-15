@@ -226,6 +226,7 @@ for (const carId of Object.keys(CARS)) {
     const garage = page.locator('#garage-screen');
     const item = collection(page).locator('[data-demo-id="thruster-void"]');
     await item.click();
+    await expect(garage).toHaveAttribute('data-page', 'home');
     await expect(collection(page)).toBeVisible();
     await expect(item).toHaveAttribute('aria-pressed', 'true');
     const inspect = collection(page).getByRole('button', { name: 'Inspect preview', exact: true });

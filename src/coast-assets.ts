@@ -1,3 +1,4 @@
+import { usesTokyoBPool } from './tokyo-b-pavement-pool.ts';
 // Task 5 runtime assets for Coast on Medium+: the close-scenery GLB (Poly Haven scans), the boats on the open water
 // (coast-boats.ts), the KTX2 asphalt road, the HDRI sky dome (coast-sky.ts) and the water that mirrors it (coast-sea.ts).
 // Low and tracks without a look entry never fetch track assets. New materials join the scene only outside 'racing': the world's
@@ -141,7 +142,7 @@ export function createCoastAssets({ scenery, cache, boatClock, road, reflection,
     void Promise.allSettled([files.baseColor, files.normal, files.packed].map(load)).then(([base, normals, data]) => {
       if (base?.status === 'fulfilled' && normals?.status === 'fulfilled' && data?.status === 'fulfilled') {
         const made = createCoastRoadMaterial({ baseColor: base.value, normal: normals.value, packed: data.value }, anisotropy,
-          { detail: tier === 'ultra', ...reflection && { reflection: reflection.uniforms } });
+          { detail: tier === 'ultra', tokyoBPool: usesTokyoBPool(id, key), ...reflection && { reflection: reflection.uniforms } });
         if (controller.signal.aborted) made.dispose(); else roads.set(key, made);
         return;
       }

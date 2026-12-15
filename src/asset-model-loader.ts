@@ -99,8 +99,13 @@ function inspect(scene: Object3D, entry: ModelManifestEntry): Loaded {
       for (const value of Object.values(material)) if (value instanceof Texture) resources.add(value);
     }
   });
-  for (const name of entry.nodes) if (!scene.getObjectByName(name)) throw new Fail(`missing-node:${name}`);
-  for (const name of entry.materials) if (!used.has(name)) throw new Fail(`missing-material:${name}`);
+  const node = entry.nodes.find(name => !scene.getObjectByName(name));
+  const material = node === undefined ? entry.materials.find(name => !used.has(name)) : undefined;
+  if (node !== undefined || material !== undefined) {
+    // A rejected parse never becomes a cache slot or a handle, so release its resources here.
+    for (const resource of resources) resource.dispose();
+    throw new Fail(node !== undefined ? `missing-node:${node}` : `missing-material:${material}`);
+  }
   return { scene, skinned, resources };
 }
 

@@ -33,7 +33,7 @@ export function setCanyonRoadsidePatina(layers: readonly {material:MeshStandardM
 
 function applyRockPatina(material: MeshStandardMaterial, strength: {value:number}, mask: boolean, lithic: boolean, entryCuts=false) {
   material.customProgramCacheKey = () => entryCuts ? 'canyon-entry-cut-weathering-v1' : lithic ? 'canyon-escarpment-lithic-v2'
-    : mask ? 'canyon-sandstone-patina-v6-masked' : 'canyon-sandstone-patina-v4';
+    : mask ? 'canyon-sandstone-patina-v7-landing' : 'canyon-sandstone-patina-v4';
   const varying = 'varying vec3 vCanyonStone;' + (mask ? ' varying float vCanyonPatinaMask; varying float vCanyonFractureFace;' : '');
   const detail = mask ? 'atlasSandstoneDetail * vCanyonPatinaMask' : 'atlasSandstoneDetail';
   const worldFace = mask || lithic ? '' : `
@@ -59,6 +59,7 @@ function applyRockPatina(material: MeshStandardMaterial, strength: {value:number
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${mask ? `
         float canyonFractureStrength = atlasSandstoneDetail * vCanyonFractureFace;
+        canyonFractureStrength = min(canyonFractureStrength, atlasSandstoneDetail);
         if (canyonFractureStrength > 0.) {
           // Uneven pockets and lighter aggregate on the existing exposed ends.
           vec3 chip = vCanyonStone;
@@ -75,6 +76,15 @@ function applyRockPatina(material: MeshStandardMaterial, strength: {value:number
           float wornFacet = sin(dot(chip,vec3(2.48,-4.07,2.06))+chipWarp*2.21)
             * sin(dot(chip,vec3(1.17,3.49,2.67))-chipWarp);
           diffuseColor.rgb *= 1.+canyonFractureStrength*fractureFade*(.23*wornFacet-.51*crackedFace);
+          float landingCut = step(1.5, vCanyonFractureFace);
+          if (landingCut > 0.) {
+            // Broad irregular recesses break the flat pale edge without faking missing collision.
+            float landingPhase = dot(chip,vec3(.52,1.38,-.47)) + 2.3*chipWarp + .31*chipTear;
+            float landingDetail = 1.-smoothstep(.28,1.32,fwidth(landingPhase));
+            float landingPocket = smoothstep(-.53,.68,sin(landingPhase)+.31*wornFacet);
+            diffuseColor.rgb *= vec3(1.) - vec3(.29,.34,.39) *
+              (canyonFractureStrength * landingCut * landingDetail * landingPocket);
+          }
         }` : ''}
         float canyonPatinaStrength = ${detail};
         if (canyonPatinaStrength > 0.) {

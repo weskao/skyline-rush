@@ -4,6 +4,7 @@
 // program is built once (customProgramCacheKey) and warmed before GO like every other material.
 import * as THREE from 'three';
 import { MATERIAL_MANIFEST, type MaterialFile, type MaterialMap, type MaterialTier } from './material-manifest.ts';
+import { tokyoBPoolOpaque } from './tokyo-b-pavement-pool.ts';
 import { trackLook } from './track-look.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
@@ -48,7 +49,7 @@ export interface ReflectionUniforms { reflectMap: { value: THREE.Texture | null 
 const noReflection = (): ReflectionUniforms => ({ reflectMap: { value: null }, reflectMatrix: { value: new THREE.Matrix4() }, reflectStrength: { value: 0 } });
 
 export function createCoastRoadMaterial(maps: Record<MaterialMap, THREE.Texture>, anisotropy = 1,
-  { detail = false, reflection = noReflection() }: { detail?: boolean; reflection?: ReflectionUniforms } = {}) {
+  { detail = false, reflection = noReflection(), tokyoBPool = false }: { detail?: boolean; reflection?: ReflectionUniforms; tokyoBPool?: boolean } = {}) {
   maps.baseColor.colorSpace = THREE.SRGBColorSpace;
   maps.normal.colorSpace = maps.packed.colorSpace = THREE.NoColorSpace;
   for (const texture of Object.values(maps)) {
@@ -67,12 +68,18 @@ export function createCoastRoadMaterial(maps: Record<MaterialMap, THREE.Texture>
     Object.assign(shader.uniforms, { wetness }, reflection);
     shader.vertexShader = shader.vertexShader.replace(COMMON, `${COMMON}\nuniform mat4 reflectMatrix;\nvarying vec4 vReflectUv;`)
       .replace(PROJECT, `${PROJECT}\nvReflectUv = reflectMatrix * modelMatrix * vec4( transformed, 1.0 );`);
+    if (tokyoBPool) {
+      shader.vertexShader = shader.vertexShader.replace(COMMON, `${COMMON}\nvarying vec2 tokyoBDeckUv;`)
+        .replace(PROJECT, `${PROJECT}\ntokyoBDeckUv = uv;`);
+    }
     const normal = [NORMAL, ...detail ? [DETAIL] : [], FLATTEN].join('\n');
     shader.fragmentShader = frag.replace(COMMON, `${COMMON}\nuniform float wetness;\nuniform float reflectStrength;\nuniform sampler2D reflectMap;\nvarying vec4 vReflectUv;`)
-      .replace(ROUGHNESS, WET_ROUGHNESS).replace(NORMAL, normal).replace(OPAQUE, MIRROR);
+      .replace(ROUGHNESS, WET_ROUGHNESS).replace(NORMAL, normal).replace(OPAQUE,
+        tokyoBPool ? MIRROR.replace(OPAQUE, tokyoBPoolOpaque() + OPAQUE) : MIRROR);
+    if (tokyoBPool) shader.fragmentShader = shader.fragmentShader.replace(COMMON, `${COMMON}\nvarying vec2 tokyoBDeckUv;`);
   };
   const key = detail ? 'coast-road-wet-v2-detail' : 'coast-road-wet-v2';
-  material.customProgramCacheKey = () => key;
+  material.customProgramCacheKey = () => tokyoBPool ? key + '|tokyo-b-warm-v1' : key;
   return {
     material,
     setWetness(value: number): void { wetness.value = value; },

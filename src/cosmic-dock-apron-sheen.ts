@@ -28,4 +28,14 @@ export const COSMIC_DOCK_APRON_SHEEN = `
       diffuseColor.rgb+=vec3(.13,.076,.036)*cosmicDockApron*sheen;
       orbitalPlateGloss+=.11*cosmicDockApron*sheen;
     }
+    // Soft violet glints from the existing 12 m outboard rail pockets,
+    // limited to the post-finish apron outside both driving lanes.
+    if (orbitalStation > 10065. && orbitalStation < 10350.) {
+      float runoutPhase = smoothstep(10065.,10135.,orbitalStation)
+        *(1.-smoothstep(10295.,10350.,orbitalStation));
+      float runoutEdge = 1.-smoothstep(.014,.035,abs(abs(vAtlasRoadUV.x-.5)-.455));
+      float runoutSheen = runoutPhase*runoutEdge*(.21+.79*lamp)*(1.-.65*orbitalPlateJoint);
+      diffuseColor.rgb += vec3(.076,.033,.118)*runoutSheen;
+      orbitalPlateGloss += .06*runoutSheen;
+    }
 `;

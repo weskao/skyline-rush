@@ -3,6 +3,8 @@ import { applyCanyonLithicPatina, canyonRockDetail } from './canyon-rock-patina.
 import type { ClassicRoad } from './classic-road-routes.ts';
 import { putInstance } from './geometry.ts';
 import { CANYON_GAP } from './track-profile-road.ts';
+import { canyonFinishCliffSeatDelta } from './canyon-finish-shelf.ts';
+import { canyonHairpinInnerWall } from './canyon-hairpin-rock-cut.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 
 const BAY = 75, CAPACITY = 40;
@@ -65,9 +67,10 @@ export function canyonCliffAt(bay: number, side: -1 | 1, refine = true) {
 export function createCanyonEscarpment(scene: THREE.Scene) {
   let mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
   const sandstone = { value: 0 };
-  let previous: ClassicRoad | undefined, previousBay = -1, previousCount = -1, previousRefine = false;
+  let previousHairpin = false;
+  let previous: ClassicRoad | undefined, previousBay = -1, previousCount = -1, previousRefine = false, previousFinishCliff = false;
   return {
-    update(route: ClassicRoad, distance: number, quality: VfxQuality, surfaceQuality = quality): void {
+    update(route: ClassicRoad, distance: number, quality: VfxQuality, surfaceQuality = quality, finishCliff = false): void {
       const elevation = route.elevation;
       if (!elevation) return;
       sandstone.value = canyonRockDetail(surfaceQuality);
@@ -88,13 +91,18 @@ export function createCanyonEscarpment(scene: THREE.Scene) {
       // A shading-only tier change outside this streamed cut needs no matrix upload.
       const lastBay = bay + count/2 - 1;
       const refine = surfaceQuality !== 'low' && bay*BAY<BEND_END && lastBay*BAY>BEND_START;
-      if (route === previous && bay === previousBay && count === previousCount && refine === previousRefine) return;
-      previous = route; previousBay = bay; previousCount = count; previousRefine = refine;
+      const hairpin = surfaceQuality !== 'low' && bay*BAY<6525 && lastBay*BAY>5025;
+      if (route === previous && previousHairpin===hairpin && bay === previousBay && count === previousCount && refine === previousRefine && finishCliff===previousFinishCliff) return;
+      previousHairpin = hairpin;
+      previous = route; previousBay = bay; previousCount = count; previousRefine = refine; previousFinishCliff=finishCliff;
       mesh.count = count;
       for (let i=0;i<count;i++) {
-        const rock = canyonCliffAt(bay+Math.floor(i/2),i%2 ? 1 : -1,refine);
+        const side = i%2 ? 1 : -1, section = bay+Math.floor(i/2);
+        const stock = canyonCliffAt(section, side, refine);
+        const rock = canyonHairpinInnerWall(stock.metres,side,hairpin,stock);
         const [wx,wz] = route.point(rock.metres,rock.lane);
-        putInstance(mesh,i,wx,elevation(rock.metres)+rock.base,wz,rock.width,rock.height,rock.length,
+        const seat=finishCliff&&rock.lane>0 ? canyonFinishCliffSeatDelta(rock.metres,rock.lane,rock.base-.174*rock.height) : 0;
+        putInstance(mesh,i,wx,elevation(rock.metres)+rock.base+seat,wz,rock.width,rock.height,rock.length,
           -route.heading(rock.metres)+rock.yaw);
       }
       mesh.instanceMatrix.needsUpdate = true;

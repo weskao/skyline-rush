@@ -4,9 +4,12 @@ import { PLAYABLE_COURSE_GRAPH as graph, DUNE_TEMPEST_RUNTIME_METADATA as metada
 import { applyDuneBasinPatina, duneBasinRockLook } from './dune-basin-patina.ts';
 import { duneDescentRockLook, duneRockBeddingMask } from './dune-descent-strata.ts';
 import { createDuneBasinTalus } from './dune-basin-talus.ts';
+import { dustFrontCrownEdit } from './dune-dust-front-crown.ts';
 import { createDuneTileVisibility } from './dune-tile-visibility.ts';
 import { duneCrestBank, duneCrestQuality, duneCrestSpan } from './dune-crest-shale.ts';
 import type { VfxQuality } from '../vfx-settings.ts';
+import { createDuneTerrainStations } from './dune-terrain-stations.ts';
+import {applyDuneWindSand,duneWindSandLook,duneWindSandMask} from './dune-crest-wind-sand.ts';
 
 const TILE = 192, CELL = 8, REACH = 145, VISIBLE_RANGE = 1200;
 type RoadSample = { x: number; y: number; z: number; halfWidth: number; floor?: number; leeBank: number; basin: number; descent: number; crest?: readonly [weight:number,rightX:number,rightZ:number]; front?: readonly [weight:number,rightX:number,rightZ:number] };
@@ -50,7 +53,7 @@ function terrainSamples(groundStarts: ReadonlyMap<string, number>) {
   return { roads, tiles };
 }
 
-type TerrainProfile = { mesa: number; sandstone: number; front: number; drift: number; slip: number; crust: number; outcrop: number; crest: number };
+type TerrainProfile = { mesa: number; sandstone: number; front: number; drift: number; slip: number; crust: number; outcrop: number; crest: number; windSand: number };
 
 /** The terminal edge stops but the rendered road continues on its tangent.
  * Keep the same sand tiles while clearing the runway and its shoulder of
@@ -74,6 +77,7 @@ function duneFinishClearance(frame: ReturnType<typeof sampleRoute>) {
 function duneHeight(x: number, z: number, samples: readonly RoadSample[], profile: TerrainProfile): number {
   let edge = Infinity, ceiling = Infinity, roadY = 8;
   let chasmDistance = Infinity, chasmFloor = 8, leeBank = 0, basin = 0, descent = 0, front = 0, crest = 0;
+  let nearest: RoadSample | undefined;
   for (const point of samples) {
     const distance = Math.hypot(x - point.x, z - point.z);
     if (point.floor !== undefined) {
@@ -95,7 +99,8 @@ function duneHeight(x: number, z: number, samples: readonly RoadSample[], profil
     }
     if(point.crest&&outside>19&&outside<128){
       const [weight,rx,rz]=point.crest;
-      crest=Math.max(crest,duneCrestBank(weight,outside,(x-point.x)*rx+(z-point.z)*rz));
+      const across=(x-point.x)*rx+(z-point.z)*rz;
+      crest=Math.max(crest,duneCrestBank(weight,outside,across));
     }
     if (point.front && outside < 145 && outside > 18) {
       const across=(x-point.x)*point.front[1]+(z-point.z)*point.front[2];
@@ -105,6 +110,7 @@ function duneHeight(x: number, z: number, samples: readonly RoadSample[], profil
     if (outside < edge) {
       edge = outside;
       roadY = point.y;
+      nearest = point;
     }
     // Cover the 6 m shoulder, the grid diagonal and the gap between sampled frames.
     if (outside < 24) ceiling = Math.min(ceiling, point.y - .65);
@@ -120,6 +126,13 @@ function duneHeight(x: number, z: number, samples: readonly RoadSample[], profil
   const drift = leeBank * THREE.MathUtils.smoothstep(edge, 34, 76);
   const ridge = drift > 0 ? drift * leeRelief(x, z, profile) : 0;
   profile.crest=crest*THREE.MathUtils.smoothstep(edge,19,33)*THREE.MathUtils.smoothstep(chasmDistance,36,63);
+  // A distant bend must not paint the wrong side of a nearer parallel road.
+  profile.windSand=0;
+  if(nearest?.crest&&edge<127&&chasmDistance>46){
+    const [weight,rx,rz]=nearest.crest;
+    const across=(x-nearest.x)*rx+(z-nearest.z)*rz;
+    profile.windSand=duneWindSandMask(weight,edge,across)*THREE.MathUtils.smoothstep(chasmDistance,46,77);
+  }
   profile.drift = drift * (1 - cut);
   // Leeward country has separated broad shelves rather than another row of
   // triangular sand waves. Fade to the original sand both near tyres and
@@ -253,39 +266,16 @@ function leeSandTone(shade: number) {
 
 /** One world-space sand surface. Route-relative strips overlap on the inside of the hairpins. */
 export function createDuneTerrain() {
-  // Use the same geographical stationing for the material and the land
-  // beneath it. The race odometer is shorter on the air shortcut.
-  let groundDistance = 0;
-  const groundStarts = new Map(graph.groundRoute.map(id => {
-    const from = groundDistance;
-    groundDistance += routeLength(graph, id);
-    return [id, from] as const;
-  }));
-  const groundNodes = new Map<string, number>();
-  for (const edge of graph.edges) {
-    const start = groundStarts.get(edge.id);
-    if (start !== undefined) {
-      groundNodes.set(edge.from, start);
-      groundNodes.set(edge.to, start + routeLength(graph, edge.id));
-    }
-  }
-  // Keep the colour continuous on the dry-wash alternate between the
-  // same entry and exit stakes; its own odometer is deliberately shorter.
-  const shortcutStations = new Map<string, { start: number; scale: number }>();
-  for (const edge of graph.edges) {
-    if (groundStarts.has(edge.id)) continue;
-    const start = groundNodes.get(edge.from), end = groundNodes.get(edge.to);
-    if (start !== undefined && end !== undefined)
-      shortcutStations.set(edge.id, { start, scale: (end - start) / routeLength(graph, edge.id) });
-  }
+  const {groundStarts,stationAt}=createDuneTerrainStations(graph);
   const { roads, tiles } = terrainSamples(groundStarts);
   const last=graph.groundRoute.at(-1)!;
   const clearRunout=duneFinishClearance(sampleRoute(graph,last,routeLength(graph,last)));
   const group = new THREE.Group();
   group.name = 'Dune terrain';
   const material = new THREE.MeshStandardMaterial({ color: 0xd99445, roughness: 1, vertexColors: true });
-  const basinRock={value:0}, crestLook={value:0}, descentLook={value:0};
+  const basinRock={value:0}, crestLook={value:0}, descentLook={value:0}, windSandLook={value:0};
   applyDuneBasinPatina(material,basinRock,crestLook,descentLook);
+  applyDuneWindSand(material,windSandLook);
   const segments = TILE / CELL;
   // Every tile deforms the same lattice. Share static indices/UVs for this
   // terrain's lifetime; positions/normals remain specific to each tile.
@@ -297,7 +287,9 @@ export function createDuneTerrain() {
   // one white palette buffer rather than allocating a duplicate per tile.
   const untinted = new THREE.Float32BufferAttribute(new Float32Array((segments+1)**2*3).fill(1),3);
   const unmasked=new THREE.Uint8BufferAttribute(new Uint8Array((segments+1)**2),1,true);
-  const profile: TerrainProfile = { crest: 0, mesa: 0, sandstone: 0, front: 0, drift: 0, slip: 0, crust: 0, outcrop: 0 };
+  const profile: TerrainProfile = { crest: 0, windSand: 0, mesa: 0, sandstone: 0, front: 0, drift: 0, slip: 0, crust: 0, outcrop: 0 };
+  const crownEdits:((rich:boolean)=>void)[]=[];
+  let richCrown=false;
   for (const key of tiles) {
     const [tx, tz] = key.split(',').map(Number);
     const nearby: RoadSample[] = [];
@@ -311,7 +303,7 @@ export function createDuneTerrain() {
     geometry.setAttribute('uv', gridUV);
     const x = (tx + .5) * TILE, z = (tz + .5) * TILE;
     const position = geometry.getAttribute('position');
-    let crestMask: Uint8Array | undefined, descentMask: Uint8Array | undefined;
+    let crestMask: Uint8Array | undefined, descentMask: Uint8Array | undefined, windSandMask: Uint8Array | undefined;
     let colors: Float32Array | undefined, dustFrontCut=false, basinOutcrop=false, descentScour=false;
     for (let i = 0; i < position.count; i++) {
       const tx=x+position.getX(i), tz=z+position.getZ(i);
@@ -319,10 +311,12 @@ export function createDuneTerrain() {
       position.setY(i,clearRunout(tx,tz,y));
       const strength=Math.round(profile.crest*255);
       if(strength>0)(crestMask??=new Uint8Array(position.count))[i]=strength;
+      const sandWeight=Math.round(profile.windSand*255);
+      if(sandWeight>0)(windSandMask??=new Uint8Array(position.count))[i]=sandWeight;
       if (profile.front>.01)dustFrontCut=true;
       if (profile.outcrop>.15)basinOutcrop=true;
       if (profile.sandstone>.16)descentScour=true;
-      const strata=duneRockBeddingMask(profile.sandstone,profile.front);
+      const strata=duneRockBeddingMask(profile.sandstone,profile.front,tx,y,tz);
       if(strata>0)(descentMask??=new Uint8Array(position.count))[i]=strata;
       if (profile.mesa>4 || profile.sandstone>.01 || profile.front>.01 || profile.drift>0 || profile.crust>.01 || profile.outcrop>.15) {
         colors ??= new Float32Array(position.count * 3).fill(1);
@@ -337,7 +331,12 @@ export function createDuneTerrain() {
     geometry.setAttribute('color',colors ? new THREE.BufferAttribute(colors,3) : untinted);
     geometry.setAttribute('duneCrestShale',crestMask?new THREE.Uint8BufferAttribute(crestMask,1,true):unmasked);
     geometry.setAttribute('duneDescentStrata',descentMask?new THREE.Uint8BufferAttribute(descentMask,1,true):unmasked);
+    geometry.setAttribute('duneCrestWindSand',windSandMask?new THREE.Uint8BufferAttribute(windSandMask,1,true):unmasked);
     geometry.computeVertexNormals();
+    if(dustFrontCut&&z===-288&&(x===96||x===288)){
+      const cut=dustFrontCrownEdit(geometry,x,z);
+      if(cut)crownEdits.push(cut);
+    }
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = 'Dune sand terrain';
     if(dustFrontCut)mesh.userData.dustFrontCut=true;
@@ -375,10 +374,12 @@ export function createDuneTerrain() {
   return {
     group,
     update(x: number, z: number, quality: VfxQuality = 'low', frame?: Pick<ReturnType<typeof sampleRoute>, 'edgeId' | 'localS'>) {
-      const start = frame && groundStarts.get(frame.edgeId), cut = frame && shortcutStations.get(frame.edgeId);
-      const station = !frame ? -Infinity : cut ? cut.start + cut.scale * frame.localS : (start ?? -Infinity) + frame.localS;
+      const station=stationAt(frame);
+      const rich=quality==='high'||quality==='medium';
+      if(rich!==richCrown){for(const edit of crownEdits)edit(rich);richCrown=rich;}
       basinRock.value = duneBasinRockLook(station, quality);
       crestLook.value = duneCrestQuality(quality);
+      windSandLook.value = duneWindSandLook(station,quality);
       const showTalus=quality!=='low'&&station>=9820&&station<13550;
       if(showTalus&&!talus)talus=createDuneBasinTalus(group,heightAt,talusClearance);
       if(talus)talus.mesh.visible=showTalus;

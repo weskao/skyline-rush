@@ -8,7 +8,9 @@ import bpy
 here=Path(__file__).resolve().parent
 code="""
 import {createStormlineFloodway} from './src/courses/stormline-floodway.ts';
-const asset=createStormlineFloodway(), g=asset.mesh.geometry;
+const asset=createStormlineFloodway();
+asset.update(0,0,false,'high'); // archive the detailed upstream mouth, not the stock Low positions
+const g=asset.mesh.geometry;
 console.log(JSON.stringify({position:[...g.attributes.position.array],color:[...g.attributes.color.array],
   flow:[...g.attributes.stormlineFloodFlow.array], faces:[...g.index.array], basins:g.userData.catchBasins, ribs:g.userData.retainingRibs, length:asset.length}));
 asset.dispose();

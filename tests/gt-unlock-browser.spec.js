@@ -32,7 +32,8 @@ test('the GT stays locked at 17 stars until explicit trial activation', async ({
   await expect(page.getByText('17 / 18 Career stars')).toBeVisible();
   await gt(page).click();
   await expect(gt(page)).toHaveAttribute('data-car-preview', 'true');
-  await expect(gt(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect(gt(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(gt(page)).toHaveAttribute('data-car-equipped', 'false');
   expect(await page.evaluate(() => [
     localStorage.getItem('skyline-rush-car'),
     localStorage.getItem('skyline-rush-gt-trial-started-at'),
@@ -40,6 +41,7 @@ test('the GT stays locked at 17 stars until explicit trial activation', async ({
   await gtTrial(page).press('Enter');
   await expect(gt(page)).toHaveAttribute('data-car-access', 'trial');
   await expect(gt(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(gt(page)).toHaveAttribute('data-car-equipped', 'true');
   await expect(gt(page)).toBeFocused();
   await expect(page.locator('#garage-screen [data-car="riftfin-t2"]')).toHaveAttribute('data-car-access', 'locked');
   await page.reload({ waitUntil: 'domcontentloaded' });

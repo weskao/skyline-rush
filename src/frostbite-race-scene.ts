@@ -292,7 +292,7 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     const terrain=horizon?bakeFrostbiteBankDetail(shaped,horizon,"basinHorizon"):shaped;
     if (bank) terrain.computeBoundingSphere();
     const mesh = new THREE.Mesh(terrain, materials.terrain), chunk = new THREE.Group();
-    if (detail || cliffs || hairpin || slate) strataTiles.push({ mesh, material: slate ? slateMaterial : waterfallMaterial });
+    if (detail || cliffs || hairpin || slate || horizon) strataTiles.push({ mesh, material: slate ? slateMaterial : waterfallMaterial });
     mesh.name = 'canyon-terrain'; chunk.name = `frostbite-tile-${tile}`; chunk.add(mesh);
     const x = x0 + TILE / 2, z = z0 + TILE / 2, bounds = terrain.boundingSphere!;
     const baseRadius = detail || ice || cliffs ? low.radius + Math.hypot(low.center.x - x, low.center.z - z) : TILE * Math.SQRT1_2;

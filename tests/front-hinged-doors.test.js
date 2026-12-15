@@ -7,7 +7,7 @@ import * as Three from 'three';
 import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { doorPose, partitionDoor, GARAGE_DOOR_MODELS } from '../src/roadster-doors.ts';
 import { MODEL_MANIFEST } from '../src/model-manifest.ts';
-import { doorAperture } from '../src/roadster-door-aperture.ts';
+import { doorAperture, doorFrontZ } from '../src/roadster-door-aperture.ts';
 import { addPlayerCarTrim } from '../src/player-car-appearance.ts';
 
 // Hubs (build.py) and a point on the trailing edge at belt height. Tyre radius is 0.46 on both.
@@ -15,6 +15,9 @@ const CARS = {
   'riftfin-t2': { tyres: [[-1.03, -1.49], [1.03, -1.49], [-1.03, 1.62], [1.03, 1.62]], trailing: [1.1, .8, .95] },
   'cyan-widebody-gt': { tyres: [[-1.05, -1.35], [1.05, -1.35], [-1.05, 1.42], [1.05, 1.42]], trailing: [1.1, .8, .38] },
 };
+// Known: Cyan's upper front edge sits ahead of its hinge axis and dips ~6 mm under the A-pillar skin early in travel.
+// Its door is not converted yet; drop it from this set with its fix. Every other car must keep its front edge outboard.
+const DIVES_UNDER_FENDER = new Set(['cyan-widebody-gt']);
 const load = async url => {
   const { scene } = await parseGlb(readFileSync(new URL('../public/' + url, import.meta.url)));
   scene.updateMatrixWorld(true);
@@ -164,7 +167,11 @@ for (const [id, { tyres, trailing }] of Object.entries(CARS)) {
           const open = pose(side, amount);
           return p.fromBufferAttribute(position, i).applyMatrix4(matrix).sub(closed.position).applyQuaternion(open.quaternion).add(open.position);
         };
-        for (let i = 0; i < position.count; i += 25) {
+        // Every vertex of the strip along the front edge (the part that swings into the fender), a sample of the rest.
+        for (let i = 0; i < position.count; i++) {
+          const rest = p.fromBufferAttribute(position, i).applyMatrix4(matrix);
+          const frontStrip = rest.z <= doorFrontZ(rest.y, fit) + .06;
+          if (i % 25 && !frontStrip) continue;
           let prev = at(i, 0).clone();
           for (let s = 1; s <= STEPS; s++) {
             const here = at(i, s / STEPS).clone();
@@ -177,6 +184,13 @@ for (const [id, { tyres, trailing }] of Object.entries(CARS)) {
               raycaster.set(prev, dir.divideScalar(length)); raycaster.far = length;
               const hit = raycaster.intersectObjects(solids, false).find(h => h.distance > .004 && h.distance < length - .004);
               assert.ok(!hit, `leaf point passes through the fixed shell near ${q.copy(hit?.point ?? prev).toArray().map(n => n.toFixed(2))} (travel ${s / STEPS})`);
+            }
+            // A front edge ahead of the hinge axis swings inward: it dives under the fender skin without crossing it.
+            if (frontStrip && !DIVES_UNDER_FENDER.has(id)) {
+              // Local: a skin just outboard of the point (5 mm-8 cm), not a flare overhanging it from further out.
+              raycaster.set(here, dir.set(side, 0, 0)); raycaster.far = .08;
+              const skin = raycaster.intersectObjects(solids, false).find(h => h.distance > .005);
+              assert.ok(!skin, `front edge ${skin?.distance.toFixed(3)} m under the fixed skin at y ${here.y.toFixed(2)} z ${here.z.toFixed(2)} (travel ${s / STEPS})`);
             }
             prev = here;
           }

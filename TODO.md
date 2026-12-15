@@ -1,3 +1,17 @@
+# Garage drift preview shader readiness (2026-12-15)
+
+- [x] RED: reproduced 16 shaders reaching first-use diagnostics before a readiness check on `develop` at `c3af13b`, matching browser shard 2 of GitHub Actions run `49347008773`. Forcing the parallel shader extension off reproduced the same failure.
+- [x] Wait for WebGL link status during warm-up when the driver has no nonblocking compile extension. Keep normal shader diagnostics enabled. The browser regression covers ordinary drivers and the forced extension-off path.
+- [x] The exact candidate passed both Chromium shader-readiness modes, 30 focused unit checks, TS/Vue/JS types, and the production trial bundle fence. Four additional drift interaction/layout cases passed on the preceding candidate.
+- [ ] Verify the exact pushed commit's full GitHub Actions quality gate.
+
+# Develop push gate (2026-12-15)
+
+- [x] RED: the pre-push module-size test found 402/400 lines in `src/world-tour-landmarks.js` and 781/778 in `src/world.js` after integration.
+- [x] GREEN: 8 focused checks passed, including module size, showroom clearance and Taipei arcade geometry. Type checks and the locked production build passed.
+- [x] The merged Garage localization spec tripped the browser-timeout guard. Its existing assertion budget now uses the shared CI timeout scaling helper.
+- [ ] Verify the GitHub quality gate for the pushed commit.
+
 # Garage drift-trail preview (2026-12-15)
 
 - [x] Reproduce the hitch on `9a4a1b13` in local Chrome. The CPU profile attributes 81.7 ms to `getProgramInfoLog` in the 1.8 s click window. The WebGL trace measures 83.0 ms across 16 calls and an 83.3 ms maximum frame interval. Context creation took 11.2 ms. The guard fails on 16 program reads before a completion check.
@@ -23,6 +37,21 @@
 - [ ] 安裝套件後執行完整 `pnpm test`、型別檢查、`pnpm run build` 與 `tests/startup-browser.spec.js`（已改為在呼叫端釘選後才暫停最後一段填充），以及此提交的 GitHub quality-gate。
 - [ ] 實機：慢速網路與低階手機冷啟動，直向與橫向各看一次載入條，確認全程不回退。
 - [ ] `src/track-loading-ui.ts`（地圖載入畫面）仍以同樣方式讀取 `getComputedStyle` 並以未釘選的動畫收尾，可能有相同的回退，尚未處理。
+
+# Cyan Widebody GT hidden hinge hardware (2026-12-15)
+
+- [x] RED on shipped High and Low assets for hardware crossing the paint. GREEN on rebuilt assets for both sides at 41 travel positions, including closed and fully open. The closer pin, narrower jamb and tapered rear return stay behind the paint. The straight check strap crossed the fender and was removed.
+- [x] Both LODs pass `check-glb` before and after rebuilding. The closed car retains 55 visible draws and the same visible triangle counts. The shared hardware contract exits zero with the existing Roadster2 and Riftfin cases marked TODO.
+- [x] Reviewed whole-car, front three-quarter, side, top and hinge-detail WebGL frames at 1440×900, 390×844 and 844×390. No hinge poke-through seen. The Cyan Garage-to-race browser regression passed. Captures are in `.artifacts/cyan-doors/hidden-captures/`.
+- [ ] Run the exact-commit remote quality gate after an approved push.
+
+# Cyan Widebody GT front-hinged doors (2026-12-14)
+
+- [x] RED on both old GLBs: the upper front edge ran 6 mm under the fixed skin at 5% travel, and the hardware contract failed on missing hinges. GREEN on both rebuilt GLBs, including the Riftfin branch's denser sweep with Cyan enabled. A 3 cm scratch pivot shift makes both hardware checks fail again.
+- [x] Verified the shared hinges and check straps on both sides at 0/10/25/50/75/100% and back. Confirmed the fixed mirrors, B pillars and rear quarter glass, plus the original 55 draws with the doors closed. Both LODs pass `check-glb`.
+- [x] Type checking, the focused door and model suites, and the production browser build passed. Reviewed High and Low WebGL whole-car, hinge and jamb views, plus Chromium Studio captures on desktop and at 390×844 and 844×390.
+- [ ] Clear the existing unit failures in `module-size.test.js` (GaragePanel.vue at 414/400 lines), `garage-studio-source.test.js` and `motorsport-control-art.test.js`.
+- [ ] Verify the integration commit's GitHub quality gate and physical-device coverage.
 
 # 開場分鏡：隔離車庫插畫背景（2026-12-14）
 
