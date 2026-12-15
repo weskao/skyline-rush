@@ -338,7 +338,6 @@
   font-variant-numeric: tabular-nums;
 }
 #garage-screen.studio-redesign .wave3-demo-store[data-shop-compact] .demo-item-preview {
-  --shop-offer-art-height: clamp(84px, 27cqw, 106px);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -361,8 +360,9 @@
   min-inline-size: 100%;
   min-block-size: 100%;
 }
+/* Keep offer art at its native 96 CSS px outside the shorter tabletop strip. */
 #garage-screen.studio-redesign .wave3-demo-store .demo-item-preview > .garage-vfx-art {
-  block-size: var(--shop-offer-art-height, 108px);
+  block-size: var(--shop-offer-art-height, 96px);
   flex: none;
 }
 :is(#garage-screen.studio-redesign .wave3-demo-store, #garage-studio-overlay) .demo-detail-art > .garage-vfx-art {
@@ -373,9 +373,6 @@
 }
 :is(#garage-screen.studio-redesign .wave3-demo-store, #garage-studio-overlay) .demo-detail-art {
   margin-inline: -5px;
-}
-@media (orientation: landscape) and (height <= 525px) {
-  #garage-screen.studio-redesign .wave3-demo-store .demo-item-preview { --shop-offer-art-height: 84px; }
 }
 /* One outline per offer. Focus remains visible for keyboard users, on the full card. */
 #garage-screen.studio-redesign .wave3-demo-store .demo-item-preview:focus { outline: none; }
