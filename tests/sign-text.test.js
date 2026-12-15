@@ -20,16 +20,13 @@ test('sign text shrinks the font until the label fits, never below 12 px, and ad
   assert.match(floor.drawn.font, /^bold 12px "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif$/);
 });
 
-test('section and finish signs use the same text fitter outside world.js', () => {
+test('section signs use the shared text fitter outside world.js; the finish gantry carries no text', () => {
   const source = name => readFileSync(new URL('../src/' + name, import.meta.url), 'utf8');
   const world = source('world.js');
   assert.doesNotMatch(world, /function fitText|const signFont/);
-  for (const [factory, module] of [
-    ['createSectionSignMaterials', 'section-sign-materials.ts'],
-    ['createRaceFinishVisual', 'race-finish-visual.ts'],
-  ]) {
-    assert.ok(world.includes(`import { ${factory} } from './${module}';`));
-    assert.match(source(module), /import \{ fitText \} from '\.\/sign-text\.ts';/);
-    assert.match(source(module), /fitText\(/);
-  }
+  assert.ok(world.includes("import { createSectionSignMaterials } from './section-sign-materials.ts';"));
+  assert.match(source('section-sign-materials.ts'), /import \{ fitText \} from '\.\/sign-text\.ts';/);
+  assert.match(source('section-sign-materials.ts'), /fitText\(/);
+  // 273f2fc9: the finish gantry is a blue-white checker, not a localized text sign.
+  assert.doesNotMatch(source('race-finish-visual.ts'), /fitText|sign\.finish/);
 });
