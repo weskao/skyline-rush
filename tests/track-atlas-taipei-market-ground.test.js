@@ -51,6 +51,8 @@ test('only one Taipei paving band is visible in finite Medium/High, Low and Endl
     scene.update('taipei',5340,'high',0,true,false);
     assert.equal(ground(),mesh);
     scene.update('taipei',6830,'high',0,true,false);
+    assert.equal(ground(),mesh,'market exit shares the existing ground mesh');
+    scene.update('taipei',7260,'high',0,true,false);
     assert.ok(!ground(),'release the market ground once it is outside the section');
     scene.update('taipei',5340,'high',0,true,false);
     assert.ok(ground()?.visible && ground()!==mesh,'visiting the market again builds only the visible mesh');
@@ -62,4 +64,19 @@ test('only one Taipei paving band is visible in finite Medium/High, Low and Endl
     scene.update('alpine',4100,'high',0,true,false);
     assert.equal(ground(),undefined);
   }finally{scene.dispose();}
+});
+
+test('narrow market exit supports the existing tree and shop rows without entering the tunnel',()=>{
+  const geometry=grounds.createTaipeiMarketGeometry(),material=new MeshBasicMaterial(),mesh=new Mesh(geometry,material);
+  const ray=new Raycaster(undefined,new Vector3(0,-1,0),0,1.2);
+  const at=(station,x)=>{
+    const f=trackFrame('taipei',station,true);
+    ray.ray.origin.set(f.point.x,f.point.y,f.point.z).addScaledVector(new Vector3(...f.right),x).addScaledVector(new Vector3(...f.up),.65);
+    return ray.intersectObject(mesh)[0];
+  };
+  try{
+    for(const [s,x] of [[6642,23],[6792,23],[6700,-38],[6735,-39]])assert.ok(at(s,x),'ground existing anchor '+s+' / '+x);
+    for(const [s,x] of [[6735,56],[6910,20],[6928,-20],[7040,24],[6740,12]])assert.equal(at(s,x),undefined);
+    assert.equal(geometry.index.count/3,1044,'reuse one mesh with a bounded 144 triangle extension');
+  }finally{geometry.dispose();material.dispose();}
 });
