@@ -29,6 +29,7 @@ export function dressVolcanicGallery(
 ): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
   const positions: number[] = [], colors: number[] = [];
+  const innerRibFaces: number[]=[];
   const tierRibs: {first:number;rest:Float32Array}[]=[];
   const box = new THREE.BoxGeometry(1, 1, 1);
   // Widen only the submerged ends of the original right basalt ribs. These
@@ -75,6 +76,9 @@ export function dressVolcanicGallery(
     const start=positions.length;
     fit(feet??box, at(rib, 8.3, -5.1), at(rib, 5.2, topAt(rib) + 1), 3.4, 3,
       Math.round(rib / BAY) % 2 ? weathered : basalt);
+    // The existing axial box's -X face is the one that faces ground-2
+    // in these two right-hand bays. Keep the foot, caps and other faces separate.
+    if(feet)innerRibFaces.push(start/3+6);
     if(feet){
       const coords=box.getAttribute('position'), index=box.index!, rest=new Float32Array(index.count*3);
       for(let i=0;i<index.count;i++)corner.fromBufferAttribute(coords,index.getX(i)).applyMatrix4(part.matrix).toArray(rest,i*3);
@@ -183,6 +187,14 @@ export function dressVolcanicGallery(
     }
   }
 
+  if(showAnchoredFeet){
+    // One normalized byte per vertex, shared by the paired-bank shader.
+    // Positive on the owned long face only; the low end fades into its foot.
+    const mask=new Uint8Array(positions.length/3),coords=box.attributes.position,index=box.index!;
+    for(const first of innerRibFaces)for(let j=0;j<6;j++)
+      mask[first+j]=coords.getY(index.getX(6+j))>0?255:1;
+    geometry.setAttribute('volcanicRibFace',new THREE.Uint8BufferAttribute(mask,1,true));
+  }
   feet?.dispose();
   [box, duct, flange, shoulder].forEach(g => g.dispose());
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
