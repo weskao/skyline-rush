@@ -29,12 +29,16 @@ const useControls = (page, prefs) => page.addInitScript(prefs => localStorage.se
 // AUTO on (the default) hides the touch GAS button (touch-sprint-buttons.css): a test that reads or presses GAS starts with AUTO off.
 const autoOff = page => page.addInitScript(() => localStorage.setItem('skyline-rush-auto', 'off'));
 
-const measureAudio = (retainCueLevel = false) => {
+const measureAudio = (profile = false) => {
+  const retainCueLevel = profile === true;
   const connect = AudioNode.prototype.connect;
   AudioNode.prototype.connect = function(destination, ...args) {
-    if (destination instanceof AudioDestinationNode) {
+    // Offline score rendering also connects to an AudioDestinationNode.
+    // Its closed render buffers must never replace the audible output meter.
+    if (destination instanceof AudioDestinationNode && this.context instanceof AudioContext) {
       const analyser = this.context.createAnalyser();
-      analyser.fftSize = 32768; // Retain short UI cues across a slow browser automation round trip.
+      // Use a recent audio window for music changes, but retain older samples for UI cues.
+      analyser.fftSize = profile === 'music' ? 2048 : 32768;
       connect.call(this, analyser);
       window.audioState = () => this.context.state;
       window.audioLevel = () => {
@@ -353,12 +357,16 @@ test('the audio panel scrolls instead of running off a short landscape phone scr
 });
 
 test('intro music plays after the first interaction and race music replaces it', async ({ page }) => {
-  await page.addInitScript(measureAudio);
+  await page.addInitScript(measureAudio, 'music');
+  // Sound does not depend on shader quality; keep software-rendered race frames responsive.
+  await page.addInitScript(() => localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', enabled: false })));
   await page.goto('/');
   await page.locator('#settings-button').click();
   await audioSwitch(page, 'Sound effects').click();
   await expect.poll(() => page.evaluate(() => window.audioLevel?.() ?? 0), { intervals: [50] }).toBeGreaterThan(0.001);
   await audioSwitch(page, 'Music').click();
+  await expect(audioSwitch(page, 'Music')).toHaveAttribute('aria-checked', 'false');
+  await expect.poll(() => page.evaluate(() => window.audioState())).toBe('running');
   await expect.poll(() => page.evaluate(() => window.audioLevel())).toBeLessThan(0.0001);
   await audioSwitch(page, 'Music').click();
   await page.locator('#settings-close').click();
