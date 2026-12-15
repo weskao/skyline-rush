@@ -78,10 +78,9 @@ const unlockedCount = computed(() => WAVE3_DEMO_ITEMS.filter(item =>
 const filterLabel = (status: 'all' | DemoItemStatus) =>
   status === 'all' ? tr('All', '全部') : demoItemStatusText(status, props.locale);
 
-function preview(id: SkinId): void {
+function selectItem(id: SkinId): void {
   selectedId.value = id;
   message.value = '';
-  emit('preview', id);
 }
 async function equipSelected(): Promise<void> {
   const id = selectedId.value;
@@ -154,7 +153,7 @@ function closePreview(): void {
     <div v-else class="collection-grid">
       <button v-for="item in items" :key="item.id" type="button" class="collection-item"
         :data-demo-id="item.id" :data-demo-status="statusFor(item.id)"
-        :aria-pressed="selectedId === item.id" @click="preview(item.id)">
+        :aria-pressed="selectedId === item.id" @click="selectItem(item.id)">
         <GarageSkinCardFace :skin-id="item.id" :locale="locale" />
         <GarageStatePill class="collection-state" :state="statusFor(item.id)" :locale="locale" />
         <GarageStatePill v-if="equipped === item.id" class="collection-equipped" state="equipped" :locale="locale" />

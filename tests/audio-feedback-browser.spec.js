@@ -74,16 +74,21 @@ for (const [name, viewport, hasTouch, muted] of [
       await openGarageSection(page, 'store');
       const store = page.locator('[data-wave3-demo-store]');
       await store.locator('[data-demo-id="thruster-ion"]').click();
-      await store.getByRole('button', { name:'Demo redeem', exact:true }).click();
+      // Compact checkout is a teleported dialog, outside the Store DOM.
+      const checkout = name === 'phone' ? page.getByRole('dialog', { name: 'Cosmetic preview' }) : store;
+      await checkout.getByRole('button', { name:'Demo redeem', exact:true }).click();
       const beforeRedeem = await notes(275);
-      await store.getByRole('button', { name:'Confirm demo redeem' }).click();
+      await checkout.getByRole('button', { name:'Confirm demo redeem' }).click();
       await expect(store.locator('[data-demo-id="thruster-ion"]')).toHaveAttribute('data-demo-status','demo-unlocked');
       await expect(reveal).toBeVisible();
       await expect.poll(() => notes(275)).toBe(beforeRedeem + (muted ? 0 : 1));
       await continueReward.click();
-      await store.getByRole('button', { name:'Demo Collection' }).click();
+      await checkout.getByRole('button', { name:'Demo Collection' }).click();
       const collection = page.locator('[data-wave3-demo-collection]');
-      await collection.locator('[data-demo-id="thruster-ion"]').click();
+      const acquired = collection.locator('[data-demo-id="thruster-ion"]');
+      await acquired.click();
+      await expect(acquired).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('#garage-screen')).toHaveAttribute('data-page', 'home');
       await collection.getByRole('button', { name:'Equip demo preview' }).click();
       await expect.poll(() => notes(235)).toBe(muted ? 0 : 1);
     });
