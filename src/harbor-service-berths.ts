@@ -59,13 +59,13 @@ export function createHarborServiceBerths(){
       swatch.set(hex);
       // Keep the original eave and the two existing boxes. The tapered upper
       // box edge leaves a narrow flat crest for the standing-seam ridge cap.
-      const gable=warm&&name==='standing-seam shed roof', ridge=warm&&name==='sea-facing roof ridge';
-      const rise=1.50, crest=.24, slope=(depth-crest)/2, slopeLength=Math.hypot(rise,slope);
+      const gable=name==='standing-seam shed roof', ridge=name==='sea-facing roof ridge';
+      const rise=warm?1.50:.90, crest=warm?.24:.20, slope=(depth-crest)/2, slopeLength=Math.hypot(rise,slope);
       const pileLift=warm&&name==='concrete support pile'&&outward===45.60?1.60:0;
       for(let i=0;i<verts.count;i++){
         const vy=verts.getY(i), upper=vy>0, a=along+verts.getX(i)*width;
-        const o=ridge?-40+verts.getZ(i)*.30:-outward+verts.getZ(i)*(gable&&upper?crest:depth);
-        const h=ridge?6.8975+vy*.11:gable?y-height/2+(upper?rise:0):y+vy*height+(upper?pileLift:0);
+        const o=ridge?-40+verts.getZ(i)*(warm?.30:.28):-outward+verts.getZ(i)*(gable&&upper?crest:depth);
+        const h=ridge?(warm?6.8975:5.8475)+vy*.11:gable?y-height/2+(upper?rise:0):y+vy*height+(upper?pileLift:0);
         const nx=axes.getX(i), side=axes.getZ(i);
         const ny=gable&&side?slope/slopeLength:axes.getY(i), nz=gable&&side?side*rise/slopeLength:side;
         xyz.push(point.x+forward[0]*a+right[0]*o,h,point.z+forward[2]*a+right[2]*o);
