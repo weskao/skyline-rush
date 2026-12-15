@@ -40,6 +40,23 @@ jobs:
           GARAGE_UI_REVIEW: '1'
           GARAGE_UI_REVIEW_LOCALES: ${{ matrix.locale }}
         run: pnpm exec playwright test tests/garage-ui-review-browser.spec.js --retries=0
+      # Also print the captures into the job log as base64 JPEG, for reviewers who can read logs but not
+      # download artifacts. Each block is framed by BEGIN/END lines that name the file.
+      - name: Print captures to the log
+        if: always()
+        run: |
+          find test-results -name 'garage-ui-review-*' \( -name '*.png' -o -name '*.json' \) | sort | while read -r file; do
+            name=$(basename "$file")
+            echo "::group::$name"
+            echo "BEGIN-CAPTURE $name"
+            if [[ "$file" == *.png ]] && command -v convert >/dev/null; then
+              convert "$file" -resize '900x900>' -quality 72 jpg:- | base64 -w 120
+            else
+              base64 -w 120 "$file"
+            fi
+            echo "END-CAPTURE $name"
+            echo "::endgroup::"
+          done
       - if: always()
         uses: actions/upload-artifact@v4
         with:
