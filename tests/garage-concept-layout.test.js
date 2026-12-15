@@ -69,7 +69,7 @@ test('Effects category tiles carry the shared category icon and light up the cat
   assert.match(nav, /<GarageSemanticIcon :icon="GARAGE_ICONS\[`shop:\$\{category\}`\]" \/>/, 'same icon as the Trial Shop category');
   assert.match(vue, /<h4 [^>]*tabindex="-1"><GarageSemanticIcon :icon="GARAGE_ICONS\[`shop:\$\{category\}`\]" \/>/);
   const jump = vue.slice(vue.indexOf('function jumpToCategory'), vue.indexOf('const isPreviewActive'));
-  assert.match(jump, /garageEffectFocus\.value = category;/, 'a jump aims the studio at that effect like a card preview does');
+  assert.match(jump, /garageEffectFocus\.value = category;/, 'a jump lights its tab, as a card preview does');
   const style = vue.slice(vue.indexOf('<style scoped>'));
   // The pinned one-row bar is covered by garage-declutter.test.js.
   assert.match(style, /\.garage-vfx-index \{[^}]*display: flex;/);

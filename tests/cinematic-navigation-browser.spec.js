@@ -149,5 +149,51 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [844
       expect(await page.evaluate(() => ({ moves: window.directGarage.moves, sameCanvas: window.directGarage.canvas === document.querySelector('#world') }))).toEqual({ moves: [], sameCanvas: true });
       if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath('direct-garage.png') });
     });
+
+    test('effect tabs and effect cards keep the car view still on Garage Home and in Inspect', async ({ page }) => {
+      test.setTimeout(ciTimeout(120_000));
+      await gotoHome(page);
+      const garage = page.locator('#garage-screen'), canvas = page.locator('#world');
+      await expect(canvas).not.toHaveAttribute('data-frame-loading', /.*/, { timeout: ciTimeout(45_000) });
+      await page.locator('#garage-button').click();
+      await expect(garage).toBeVisible();
+      await canvas.evaluate(el => {
+        window.effectTabs = { moves: [] };
+        new MutationObserver(() => {
+          if (el.dataset.cinematicNavigation) window.effectTabs.moves.push(el.dataset.cinematicNavigation);
+        }).observe(el, { attributes: true, attributeFilter: ['data-cinematic-navigation'] });
+      });
+      const preview = garage.locator('#garage-preview');
+      const tabs = garage.locator('.garage-vfx-index button');
+      const sweep = async () => {
+        const section = garage.locator('[data-garage-section="effects"]');
+        if (await section.getAttribute('aria-pressed') !== 'true') await (touch ? section.tap() : section.click());
+        await expect(tabs).toHaveCount(5);
+        const yaw = await preview.getAttribute('data-camera-yaw');
+        // Low side (drift, airflow) and rear (thruster, trails) alternate, so every switch used to re-aim.
+        for (const i of [4, 0, 2, 1, 3, 0]) {
+          const tab = tabs.nth(i);
+          await (touch ? tab.tap() : tab.click());
+          await expect(tab).toHaveAttribute('aria-current', 'true');
+          await expect(preview).toHaveAttribute('data-camera-yaw', yaw);
+        }
+        // Card previews too: wheel/body-flow cards (first, drift) and rear cards alike keep the pose.
+        const cards = garage.locator('.garage-skin-preview-hitarea');
+        for (const card of [cards.first(), cards.last(), cards.first()]) {
+          await card.scrollIntoViewIfNeeded();
+          await (touch ? card.tap() : card.click());
+          await expect(card).toHaveAttribute('aria-pressed', 'true');
+          await expect(preview).toHaveAttribute('data-camera-yaw', yaw);
+        }
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      };
+      await sweep();
+      expect(await page.evaluate(() => window.effectTabs.moves)).toEqual([]); // settled: two frames after the last tab
+      await garage.locator('#garage-studio-open').click();
+      await expect(garage).toHaveAttribute('data-page', 'studio');
+      await expect(canvas).not.toHaveAttribute('data-cinematic-navigation', /.+/, { timeout: ciTimeout(10_000) });
+      await sweep();
+      expect(await page.evaluate(() => window.effectTabs.moves)).toEqual(['inspect']); // settled: two frames after the last tab
+    });
   });
 }

@@ -74,7 +74,7 @@ for (const category of ['store', 'collection']) test('Garage reopens ' + categor
   assert.deepEqual([page.value, catalog.value.scrollTop, cues], [category, 87, 2]);
 });
 
-test('Garage category selection preserves the Studio camera until explicit effect focus', () => {
+test('Garage category selection and effect focus preserve the Studio camera', () => {
   const scope = effectScope();
   const section = garageSectionView, initialSection = section.value;
   const initialEffect = garageEffectFocus.value;
@@ -98,22 +98,21 @@ test('Garage category selection preserves the Studio camera until explicit effec
     assert.equal(applied, 0);
     assert.equal(camera(), adjusted);
     assert.equal(catalog.value.scrollTop, 0);
-    garageEffectFocus.value = 'drift-trail';
-    assert.equal(applied, 1);
-    assert.deepEqual(camera(), garageSectionCamera('effects', adjusted, 'drift-trail').camera);
-    const effectsCamera = camera();
+    for (const effect of ['drift-trail', 'thruster', 'airflow']) garageEffectFocus.value = effect;
+    assert.equal(applied, 0, 'an effect tab or card keeps the manual camera');
+    assert.equal(camera(), adjusted);
     selectSection('effects');
-    assert.equal(applied, 1);
-    assert.equal(camera(), effectsCamera);
+    assert.equal(applied, 0);
+    assert.equal(camera(), adjusted);
     studio.page = 'home';
     selectSection('cars');
-    assert.equal(applied, 1);
-    assert.equal(camera(), effectsCamera);
+    assert.equal(applied, 0);
+    assert.equal(camera(), adjusted);
     studio.page = 'studio';
     screen.open = false;
     selectSection('paints');
-    assert.equal(applied, 1);
-    assert.equal(camera(), effectsCamera);
+    assert.equal(applied, 0);
+    assert.equal(camera(), adjusted);
   } finally {
     scope.stop();
     section.value = initialSection;
