@@ -21,14 +21,37 @@ const clip = (slug: string, variant: 'desktop' | 'mobile'): ReleaseClip => ({
 const video = (slug: string) => ({ desktop: clip(slug, 'desktop'), mobile: clip(slug, 'mobile') });
 
 export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
-  // Upcoming after v0.34.0 (draft, not a release date): the Riftfin T2 car and Matte Gray paint.
+  // Upcoming announcement baseline (2026-12-16; draft, not a release date):
+  // Previous release: v0.34.0 (5385120068c7a39c562e0c4d459067ca061aee2d).
+  // Source range: v0.34.0..9e1245b2ec86d275127a3387adf6174c2e9c3245 (develop, 2189 commits).
+  // Keep the entry upcoming until the release version is assigned and the notes are approved.
   {
     version: UPCOMING, date: '2026-12-11', image: null,
     highlights: [
       {
         id: 'riftfin-t2', kind: 'new', image: null,
         title: { en: 'New car: Riftfin T2', 'zh-TW': '新車登場：裂鰭 T2' },
-        description: { en: 'A third car with twin rear jets joins the Garage. Earn 24 Career stars or try it free for a day. Its new Matte Gray paint fits every car.', 'zh-TW': '配備雙後噴口的第三台車加入車庫。集滿 24 顆生涯星星解鎖，或免費試駕一天。新塗裝「消光灰」所有車輛皆可使用。' }
+        description: { en: 'A new car with twin rear jets joins the Garage. Earn 24 Career stars or try it free for a day. Its new Matte Gray paint fits every car.', 'zh-TW': '配備雙後噴口的裂鰭 T2 加入車庫。集滿 24 顆生涯星星解鎖，或免費試駕一天。新塗裝「消光灰」所有車輛皆可使用。' }
+      },
+      {
+        id: 'cyan-widebody-gt', kind: 'new', image: null,
+        title: { en: 'New car: Cyan Widebody GT', 'zh-TW': '新車登場：蒼鋒 GT' },
+        description: { en: 'Make room in your Garage for the Cyan Widebody GT, with its wide stance and four rear exhausts.', 'zh-TW': '蒼鋒 GT 加入車庫，寬車身搭配四具後噴口。' }
+      },
+      {
+        id: 'garage-wheel-rim-studio', kind: 'improvement', image: null,
+        title: { en: 'A clearer Garage and Wheel Rim Studio', 'zh-TW': '車庫更好逛，輪框更好挑' },
+        description: { en: 'Preview a rim before fitting it. On a phone, there’s more room to see the car and browse your options.', 'zh-TW': '快速預覽輪框，喜歡再裝備。手機上也能看清車身和選項。' }
+      },
+      {
+        id: 'landscape-race-results', kind: 'improvement', image: null,
+        title: { en: 'Clearer results in phone landscape', 'zh-TW': '手機橫拿，成績更好讀' },
+        description: { en: 'Find your position, finish time, and best time together, with more room to read and tap your next action.', 'zh-TW': '手機橫拿時，名次、完賽時間與最佳紀錄放在同一排，查看成績與選擇下一步都更輕鬆。' }
+      },
+      {
+        id: 'race-grid-loading', kind: 'fix', image: null,
+        title: { en: 'Track loading appears when you need it', 'zh-TW': '準備賽道時看得到載入畫面' },
+        description: { en: 'A full-screen track preview appears when the race takes longer to get ready. Quick loads skip this screen.', 'zh-TW': '賽道準備較久時會顯示全螢幕畫面；載入很快時則不會突然閃出。' }
       },
     ],
   },
