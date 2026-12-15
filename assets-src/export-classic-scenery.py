@@ -39,7 +39,8 @@ const route=classicRoadRoute(id), scene=new Scene(), isCliff=preset==='canyon-cl
 const scenery=isCliff ? createCanyonEscarpment(scene) : isRunoff ? createCanyonRunoff(scene) : createClassicTrackScenery(scene);
 const rooted=preset==='canyon-entry'||preset==='canyon-apron'||preset==='canyon-mesa';
 if(rooted) scenery.update(id,route,+start,'medium');
-if(isCliff) scenery.update(route,0,'high');
+// The authored Canyon archive matches the finite playable High form, including finish shelf contact.
+if(isCliff) scenery.update(route,0,'high','high',true);
 if(isRunoff) scenery.update(route,+start,new Vector3());
 const temp=new Matrix4(), children=isCliff||isRunoff ? scene.children : scenery.groups[id].children;
 const curbRows=preset==='canyon' ? classicRoadBoundaries(raceTrack('canyon')?.sections ?? []) : null;
@@ -56,7 +57,7 @@ for(let distance=+start;distance<+end;distance+=isCliff ? 75 : isRunoff ? CANYON
   }
   let slots=[2];
   if(isCliff){
-    scenery.update(route,distance,'high');
+    scenery.update(route,distance,'high','high',true);
     const slot=2*Math.min(2,Math.floor(distance/75));
     slots=[slot,slot+1]; // The rendered batch holds each bay's left and right.
   }else if(isRunoff){
