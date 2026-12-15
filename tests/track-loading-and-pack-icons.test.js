@@ -48,9 +48,49 @@ test('quick, initial and same-map loads never flash the overlay; slow routes use
   const loading = setupTrackLoading();
   const paint = id => canvas.dispatchEvent(new CustomEvent('skyline:showcase-frame', { detail: id }));
 
+  const grid = id => canvas.dispatchEvent(new CustomEvent('skyline:race-grid-frame', { detail: id }));
+  const wait = (phase = 'countdown', allowCover = true) => loading.observeRaceGrid({ trackId: 'coast', phase },
+    { raceGridPending: () => true, raceFramePending: () => true }, allowCover);
+
   loading.observe('coast', true);
   t.mock.timers.tick(500);
   assert.equal(root.hidden, true, 'initial Home uses the startup screen');
+
+  // Starting on the Home track can still wait on the exact race grid (e.g. racing shaders).
+  wait();
+  assert.equal(loading.raceCovered, false, 'no fullscreen UI in the grace window');
+  t.mock.timers.tick(100);
+  grid('coast');
+  t.mock.timers.tick(700);
+  assert.equal(root.hidden, true, 'a fast first grid frame must not flash');
+  assert.equal(loading.raceCovered, false);
+
+  wait();
+  t.mock.timers.tick(100);
+  wait();
+  paint('coast');
+  t.mock.timers.tick(41);
+  assert.equal(root.hidden, false, 'repeated frame ticks and Home paint do not postpone a slow race cover');
+  assert.equal(loading.raceCovered, true);
+  assert.match(text.get('--track-loading-art'), /coast\.jpg/);
+  grid('neon');
+  t.mock.timers.tick(1000);
+  assert.equal(loading.raceCovered, true, 'another map cannot release the race cover');
+  grid('coast');
+  t.mock.timers.tick(1000);
+  assert.equal(scale(), 1);
+  t.mock.timers.tick(250);
+  assert.equal(root.hidden, true);
+  assert.equal(loading.raceCovered, false);
+
+  assert.equal(wait('ready'), false);
+  assert.equal(wait('countdown', false), true, 'tutorial keeps its HUD countdown without taking over the screen');
+  t.mock.timers.tick(1000);
+  assert.equal(root.hidden, true, 'Home and tutorial do not take a race cover');
+  assert.equal(wait('racing'), false, 'free-drive starts can wait for scenery without a numeric countdown');
+  loading.releaseRaceCover();
+  t.mock.timers.tick(1000);
+  assert.equal(root.hidden, true, 'a cancelled race cannot leave its old show timer active');
   loading.observe('neon', true);
   t.mock.timers.tick(100);
   paint('neon');
