@@ -1,10 +1,14 @@
 import * as THREE from 'three';
 import { sampleVolcanicRoute } from './volcanic-crown.ts';
 
-const WINDOWS: Readonly<Partial<Record<string, readonly [number,number]>>> = {
-  'ground-8': [456,1392],
+type Window = readonly [number,number];
+// At most one window may touch any 240 m stream chunk. Ground-7 stops short of
+// the gorge flight's ground track (17 m clear of every playable corridor).
+const WINDOWS: Readonly<Partial<Record<string, readonly Window[]>>> = {
+  'ground-7': [[504,1000],[1200,1440]],
+  'ground-8': [[96,1392]],
   // Start on the next ground edge, not on the exposed join or the lava side.
-  'ground-9': [120,1188],
+  'ground-9': [[120,1188]],
 };
 const STEP = 12, POINTS_PER_SECTION = 6;
 const SHOULDER = new THREE.Color('#1b1b20');
@@ -13,10 +17,9 @@ const FACETS = ['#211d25','#3e302f','#322930','#59453d','#3b3033','#261f29'].map
 /** A broken caldera rim rooted in the left shoulder, outside the racing corridor. */
 export function dressVolcanicDescentWall(shoulder: THREE.BufferGeometry, edge: string,
   from: number, to: number, half: number): THREE.BufferGeometry {
-  const window=WINDOWS[edge];
+  const window=WINDOWS[edge]?.find(([a,b])=>Math.min(to,b)>Math.max(from,a));
   if(!window) return shoulder;
   const first=Math.max(from,window[0]), last=Math.min(to,window[1]);
-  if(last<=first) return shoulder;
   const old=shoulder.getAttribute('position'), start=old.count;
   const positions=Array.from(old.array), faces=Array.from(shoulder.index!.array), colors:number[]=[];
   for(let i=0;i<start;i++) colors.push(SHOULDER.r,SHOULDER.g,SHOULDER.b);
