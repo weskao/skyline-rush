@@ -11,7 +11,7 @@ scene = bpy.context.scene
 road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 816 and len({obj.data for obj in parts}) == 200
+assert len(parts) == 816 and len({obj.data for obj in parts}) == 201
 rows = road.data.attributes["RaceStationM"].data
 for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 1.12, 71), ("temple", 5150, 1.25, -75)]:
     members = [obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}.blend"]
@@ -204,7 +204,7 @@ arcades = [obj for obj in parts if obj.get("source_file")=="taipei-runtime-herit
 tool = run_path(str(here/"build-runtime-heritage-arcades.py"))
 arcade_data = tool["extract"]()
 assert len(arcades) == len(arcade_data["rows"]) == 30
-assert len({o.data for o in arcades}) == 1
+assert len({o.data for o in arcades}) == 2
 assert sum(o["road_side"]==1 for o in arcades) == 14
 open_street = [o for o in arcades if 3780 <= o["race_station_m"] < 4380]
 assert len(open_street) == 11 and {o["road_side"] for o in open_street} == {-1,1}
@@ -213,14 +213,19 @@ for placed, row in zip(sorted(arcades,key=lambda o:o["race_station_m"]),sorted(a
     assert placed["road_side"] == row["side"]
     want = tool["matrix_for"](row["m"])
     assert max(abs(a-b) for x,y in zip(placed.matrix_world,want) for a,b in zip(x,y)) < .001
-mesh = arcades[0].data
-p,c,f = (arcade_data[k] for k in ("p","c","i"))
-assert len(mesh.vertices) == len(p)//3 and len(mesh.polygons) == len(f)//3
-for j,v in enumerate(mesh.vertices):
-    x,y,z = p[3*j:3*j+3]
-    assert (v.co-Vector((x,-z,y))).length < .00001
-    assert max(abs(a-b) for a,b in zip(mesh.color_attributes["AtlasColor"].data[j].color[:3],c[3*j:3*j+3])) < .000001
-assert all(tuple(face.vertices)==tuple(f[3*j:3*j+3]) for j,face in enumerate(mesh.polygons))
+# The warm west-gate arcade keeps the shared positions and faces with its own palette.
+warm_rows = {round(row["s"],3) for row in arcade_data["rows"] if row["warm"]}
+assert len(warm_rows) == 1
+p,f = arcade_data["p"],arcade_data["i"]
+for mesh in {o.data for o in arcades}:
+    warm = {round(o["race_station_m"],3) for o in arcades if o.data == mesh} == warm_rows
+    c = arcade_data["warmColors" if warm else "c"]
+    assert len(mesh.vertices) == len(p)//3 and len(mesh.polygons) == len(f)//3
+    for j,v in enumerate(mesh.vertices):
+        x,y,z = p[3*j:3*j+3]
+        assert (v.co-Vector((x,-z,y))).length < .00001
+        assert max(abs(a-b) for a,b in zip(mesh.color_attributes["AtlasColor"].data[j].color[:3],c[3*j:3*j+3])) < .000001
+    assert all(tuple(face.vertices)==tuple(f[3*j:3*j+3]) for j,face in enumerate(mesh.polygons))
 gate_plants = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-gate-planting.blend"]
 gate_plan = {piece["from"]:piece for piece in run_path(str(here/"build-runtime-market-barriers.py"))["source"](gate=True)}
 assert len(gate_plants) == len(gate_plan) == 9
