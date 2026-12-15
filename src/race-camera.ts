@@ -265,7 +265,7 @@ let tokyoApproachRail: TokyoRailBridge | null | undefined;
 export function orientTokyoRailChase(
   eye: Vector3, look: Vector3, car: Vector3, right: readonly number[],
   sections: readonly TrackSection[], distance: number, altitude: number, aspect: number,
-  forward: readonly number[] = [0,0,-1], inShortcut = true, launching = false, lateral = 0, verticalFov = 64,
+  forward: readonly number[] = [0,0,-1], inShortcut = true, launching = false, lateral = 0,
 ): number {
   const shortcut=sections.find(s=>s.type==='shortcut'&&distance>=s.from-155&&distance<=s.to);
   if (!shortcut) return 0;
@@ -286,19 +286,23 @@ export function orientTokyoRailChase(
   }
   const strength=tokyoFlightRailWeight(shortcut,distance,aspect,true,altitude);
   if (!(strength>0)) return 0;
+  const higherPortraitDeck=aspect<.8&&tokyoFlightRails?.some(rail=>
+    rail.under>=7.2&&distance>rail.from-20&&distance<rail.to+32);
+  if (higherPortraitDeck) {
+    // A right-side view crosses the first deck's near column. Stay behind
+    // the car on the inland side, easing back to the ordinary chase.
+    const back=9/(Math.hypot(forward[0]!,forward[2]!)||1);
+    eye.x=MathUtils.lerp(eye.x,car.x-right[0]!*3-forward[0]!*back,strength);
+    eye.y=MathUtils.lerp(eye.y,car.y+1.7,strength);
+    eye.z=MathUtils.lerp(eye.z,car.z-right[2]!*3-forward[2]!*back,strength);
+    look.lerp(car,strength);
+    return strength;
+  }
   applyTokyoFlightSideEye(eye,look,car,right,strength);
   for (const rail of tokyoFlightRails??[]) {
-    if (rail.under<7.2) {
-      const below=MathUtils.smoothstep(distance,rail.at-9,rail.at-4)*(1-MathUtils.smoothstep(distance,rail.at+3,rail.at+9));
-      eye.y-=.6*below;
-    } else if(aspect<.8) {
-      // The higher first deck briefly needs a deeper view from its approach side.
-      const below=MathUtils.smoothstep(distance,rail.from-7,rail.from-1)*(1-MathUtils.smoothstep(distance,rail.from+1,rail.from+9));
-      const lensClearance=below*MathUtils.smoothstep(Math.abs(verticalFov-64),0,5);
-      eye.x+=forward[0]!*4*below+right[0]!*lensClearance;
-      eye.y-=2.9*below;
-      eye.z+=forward[2]!*4*below+right[2]!*lensClearance;
-    }
+    if (rail.under>=7.2) continue;
+    const below=MathUtils.smoothstep(distance,rail.at-9,rail.at-4)*(1-MathUtils.smoothstep(distance,rail.at+3,rail.at+9));
+    eye.y-=.6*below;
   }
   return strength;
 }
