@@ -50,9 +50,25 @@ for (const locale of LOCALES) for (const viewport of VIEWPORTS) {
       // The longest English car name drives the card and plate layout.
       const longest = garage.locator('.garage-car-options [data-car="cyan-widebody-gt"]');
       await longest.scrollIntoViewIfNeeded();
-      await longest.click();
-      await page.waitForTimeout(400);
-      await shot(page, info, name('2-car-switch-loading'));
+      // Hold the car's GLB so the loading wireframe stays on screen long enough to capture its scan.
+      let release;
+      const held = new Promise(resolve => { release = resolve; });
+      const carFile = /\/models\/cars\/cyan-widebody-gt\/cyan-widebody-gt(?:-low)?\.glb$/;
+      await page.route(carFile, async route => { await held; await route.continue(); });
+      try {
+        await longest.click();
+        const loading = await expect(page.locator('#world')).toHaveAttribute('data-garage-car-arrival', 'loading', { timeout: ciTimeout(3_000) })
+          .then(() => true, () => false);
+        await page.waitForTimeout(400);
+        await shot(page, info, name('2-car-switch-loading'));
+        if (loading) {
+          await page.waitForTimeout(700);
+          await shot(page, info, name('2b-car-switch-loading-scan'));
+        }
+      } finally {
+        release();
+        await page.unroute(carFile);
+      }
       await page.waitForTimeout(2500);
       await shot(page, info, name('3-car-switched'));
 
