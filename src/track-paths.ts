@@ -1,7 +1,7 @@
 import { classicRoadRoute, legacyClassicRoad } from './classic-road-routes.ts';
 import { profileRoad } from './track-profile-road.ts';
 import { raceTrack } from './race-tracks.ts';
-import { CIRCUIT_ID, circuitFrame } from './circuit-track.ts';
+import { CIRCUIT_ID, circuitFrame, writeCircuitLocalPosition } from './circuit-track.ts';
 import { skyFrame, skyPoint, SKY_SPIRAL, type Vec3, type SkyPoint } from './sky-track.ts';
 import { FROSTBITE_ID, frostbiteFrame, frostbiteObjectSpan } from './courses/frostbite-race.ts';
 import { STORMLINE_ID, stormlineFrame } from './courses/stormline-megacity-race.ts';
@@ -70,6 +70,7 @@ export function trackRunoutFrame(trackId: string, distance: number) {
 
 /** Convert game-distance, lane and altitude to camera-relative 3D coordinates; per-particle callers pass a reused `out`. */
 export function trackLocalPosition(trackId: string, distance: number, lateral = 0, altitude = 0, origin = 0, extended = false, out: Vec3 = [0, 0, 0]): Vec3 {
+  if (trackId === CIRCUIT_ID) return writeCircuitLocalPosition(distance, lateral, altitude, origin, out);
   const span = trackId === FROSTBITE_ID && frostbiteObjectSpan(distance, lateral, altitude);
   const frame = span ? frostbiteFrame(distance, true) : trackFrame(trackId, distance, extended);
   const { point } = frame;
