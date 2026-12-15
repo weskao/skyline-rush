@@ -254,29 +254,30 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
 }
 #garage-studio-page-actions { display: contents; }
 #garage-screen.studio-redesign .garage-heading .wave3-store-back { border-radius: 999px; }
+/* Put the Home pose and camera controls in one row below the car. */
 @media (min-height: 560px) {
   #garage-screen.studio-redesign[data-page="home"]:not([data-garage-layout="segmented"]) .garage-visual {
     display: grid;
-    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto;
   }
   #garage-screen.studio-redesign[data-page="home"]:not([data-garage-layout="segmented"]) .garage-visual > #garage-preview {
-    grid-area: 1 / 1;
+    grid-area: 1 / 1 / 2 / -1;
   }
   #garage-screen.studio-redesign[data-page="home"]:not([data-garage-layout="segmented"]) .garage-preview-controls { display: contents; }
   #garage-screen.studio-redesign[data-page="home"]:not([data-garage-layout="segmented"]) .garage-mode-controls {
-    grid-area: 1 / 1;
-    align-self: end;
+    grid-area: 2 / 1;
+    align-self: center;
     justify-self: start;
     z-index: 3;
-    margin: 4px 8px;
-    padding: 4px;
-    background: #0c1c2a80;
-    border-radius: 12px;
+    margin: 0;
+    padding: 0;
+    background: none;
     pointer-events: none;
   }
   #garage-screen.studio-redesign[data-page="home"]:not([data-garage-layout="segmented"]) .garage-mode-controls button { pointer-events: auto; }
   #garage-screen.studio-redesign[data-page="home"]:not([data-garage-layout="segmented"]) #showcase-camera-dock {
-    grid-area: 2 / 1;
+    grid-area: 2 / 2;
+    align-self: center;
     justify-self: end;
   }
 }
