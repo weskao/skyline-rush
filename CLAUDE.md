@@ -32,12 +32,13 @@ exactly. Topics whose work often starts before a scoped file is open:
 | Creating or modifying any course, including its sky, weather, lighting or graphics-tier fallback | `.claude/rules/playable-course-shared-template.md` |
 | Ground steering, drift, AUTO or vehicle handling | `.claude/rules/vehicle-road-stability.md` (v0.33.0 flat-road baseline; do not change flight or profiled roads) |
 | Track gaps, minimum jump speed, failed flight, or vehicle resets | `.claude/rules/playable-course-shared-template.md` (gap physics and shared recovery) |
-| A vehicle reset, respawn or recovery seat | `.claude/rules/safe-respawn.md` (every reset lands clear of props, hazards and moving props) |
+| A vehicle reset, respawn or recovery seat on any map | `.claude/rules/safe-respawn.md` (preserve the current driveable layer and verify a safe landing) |
 | A collision, knock, carry or crash animation; anything that pushes a car (trains, other cars, scenery), player or AI | `.claude/rules/impact-clearance.md` (a pushed car is never drawn inside a train, a car or a solid prop) |
 | Race collection rings (including on curves, slopes, hairpins and shortcuts), shortcut or hidden-path rewards | `.claude/rules/ring-layout.md` (ring plane perpendicular to its own local road tangent; position and orientation use the same 3D route frame, never X-only slope on a 3D path) |
 | A bridge, deck, tunnel roof or other structure over the road; a train or other object standing on one | `.claude/rules/drivable-structures.md` (a car can fly onto it, drive it with the normal physics and crash into what stands on it; no height limit below the 12 m flight maximum) |
 | A tunnel's interior: props or rail lines near its walls, its flight ceiling | `.claude/rules/tunnel-interior.md` (nothing crosses the walls; the ceiling is the drawn clearance, capped by the 12 m flight maximum) |
 | A shortcut, branch or hidden path; the race camera or its look-at point | `.claude/rules/shortcut-camera.md` (a shortcut keeps the view the player had on the road, on every map) |
+| A starting grid, the pre-race film, or the first countdown frame | `.claude/rules/starting-grid-continuity.md` (the native course continues behind the grid) |
 | A finish area, or any road that does not close into a loop | `.claude/rules/road-runout.md` (the drawn road runs on past the finish; it never ends in the air) |
 | Course music, or music while a map is only selected on the home screen | `.claude/rules/playable-course-shared-template.md` |
 | Special scenery or moving course objects (trains, passing traffic, water, wind, machinery, etc.) with audible presence | Use physically motivated 3D distance attenuation, directional stereo, Doppler pitch shifts (Doppler effect, 杜卜勒效應／都卜勒效應), motion-dependent cadence, and distance-dependent timbre; use the shared SFX lifecycle and verify near/far, motion, mute and pause. → Read `.claude/rules/audio-playback.md` (Spatial audio for course objects). |
