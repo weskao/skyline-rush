@@ -141,3 +141,23 @@ test('steady helix sector uploads fold into the stock single buffer-subdata tran
   assert.equal(k.pair(),0);
  }finally{k.close();}
 });
+
+test('second finite daylight accent span starts after the flight return without growing the stream cache',()=>{
+ const k=paired();
+ try{
+  const stockGeometry=k.target.geometry,stockMaterial=k.target.material;
+  k.state(2550,'high',false);const helix=Buffer.from(bytes(k.target.instanceMatrix.array));
+  for(const d of [7720,7728,7779,7780]){k.state(d,'high',false);assert.equal(k.pair(),0);}
+  for(const d of [7930,8150,8500]){k.state(d,'high',false);assert.ok(k.pair()>0);}
+  const version=k.target.instanceMatrix.version;
+  k.state(8503,'high',false);assert.equal(k.target.instanceMatrix.version,version);
+  k.state(8503,'low',false);assert.equal(k.pair(),0);
+  k.state(8503,'medium',false);assert.ok(k.pair()>0);
+  k.state(8503,'medium',false,false);assert.equal(k.pair(),0);
+  k.state(8503,'high',true);assert.equal(k.pair(),0);
+  for(const d of [8960,8990,9920]){k.state(d,'high',false);assert.equal(k.pair(),0);}
+  k.state(2550,'high',false);assert.deepEqual(bytes(k.target.instanceMatrix.array),helix);
+  assert.equal(k.adorn.retainedBytes,3360);
+  assert.equal(k.target.geometry,stockGeometry);assert.equal(k.target.material,stockMaterial);
+ }finally{k.close();}
+});

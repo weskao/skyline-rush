@@ -1,8 +1,10 @@
 import { MathUtils, type InstancedMesh } from 'three';
 
 const ROW = 10, REAR = 140; // Stock Sky scene stream steps, in metres.
-const FROM = 1850, TO = 3250, FADE = 80;
-const MAX_SLOTS = (TO - FROM) / ROW * 2;
+const HELIX_FROM = 1850, HELIX_TO = 3250, FADE = 80;
+// Board 05 uses recessed rail modules after the left flight route has rejoined (7,720 m).
+const SLALOM_FROM = 7780, SLALOM_TO = 8960;
+const MAX_SLOTS = Math.max(HELIX_TO - HELIX_FROM, SLALOM_TO - SLALOM_FROM) / ROW * 2;
 const Z = 8, STRIDE = 16, Z_VALUES = 3;
 
 /** Shorten only the existing accent box's along-road axis, leaving its center and guardrail untouched. */
@@ -26,14 +28,16 @@ export function createSpiralEdgeModules(accent: InstancedMesh) {
     get retainedBytes(): number { return saved?.byteLength ?? 0; },
     setEnabled(on: boolean) { enabled = on; if (!on) restore(); },
     stream(distance: number, endless: boolean) {
-      if (!enabled || endless || !(distance > FROM && distance < TO)) { restore(); return; }
+      const slalom = distance > SLALOM_FROM && distance < SLALOM_TO;
+      const from = slalom ? SLALOM_FROM : HELIX_FROM, to = slalom ? SLALOM_TO : HELIX_TO;
+      if (!enabled || endless || !(distance > from && distance < to)) { restore(); return; }
       if (count && attr.version === editVersion) return;
       const carSector = Math.floor(distance / ROW) * ROW;
-      const entry = (x: number) => MathUtils.smoothstep(x,FROM,FROM+FADE) * (1-MathUtils.smoothstep(x,TO-FADE,TO));
+      const entry = (x: number) => MathUtils.smoothstep(x,from,from+FADE) * (1-MathUtils.smoothstep(x,to-FADE,to));
       const weight = entry(carSector);
       if (weight === 0) { restore(); return; }
       const start = Math.max(0,Math.floor((distance-REAR)/ROW)*ROW);
-      const a = Math.max(0,(FROM-start)/ROW), b = Math.min(accent.count/2,(TO-start)/ROW);
+      const a = Math.max(0,(from-start)/ROW), b = Math.min(accent.count/2,(to-start)/ROW);
       if (a >= b) { restore(); return; }
       saved ??= new Float32Array(MAX_SLOTS * Z_VALUES);
       first = a * 2;
