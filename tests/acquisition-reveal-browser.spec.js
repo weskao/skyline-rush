@@ -90,7 +90,8 @@ test('a mission claim and an equipment redemption reveal their receipts over Gar
   await garage.locator('[data-garage-section="store"]').tap();
   const store = garage.locator('[data-wave3-demo-store]');
   await store.locator('[data-demo-offer="thruster-ion"]').getByRole('button', { name: /^Redeem / }).tap();
-  await store.getByRole('button', { name: 'Confirm demo redeem' }).tap();
+  const detail = page.getByRole('dialog', { name: 'Cosmetic preview' });
+  await detail.getByRole('button', { name: 'Confirm demo redeem' }).tap();
   await expect(reveal.getByRole('heading', { name: 'Ion thruster' })).toBeVisible();
   await expect(reveal.locator('.acquisition-art')).toHaveJSProperty('naturalWidth', 288);
   const equip = reveal.getByRole('button', { name: 'Equip demo item' });
@@ -101,7 +102,7 @@ test('a mission claim and an equipment redemption reveal their receipts over Gar
   await page.evaluate(() => history.back());
   await expect(reveal).toBeHidden();
   await expect(store).toBeVisible();
-  await store.getByRole('button', { name: 'Demo Collection' }).tap();
+  await detail.getByRole('button', { name: 'Demo Collection', exact: true }).tap();
   await expect(garage.locator('[data-wave3-demo-collection] [data-demo-id="thruster-ion"]')).toBeVisible();
 });
 
