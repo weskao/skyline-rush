@@ -14,7 +14,7 @@ test('Garage tabs, dock tabs, shop, collection and rim controls keep 44px touch 
   assert.ok(minHeight(source('garage-portrait-navigation.css'), '#garage-screen #garage-portrait-nav .garage-section-nav button') >= 44);
   assert.ok(minHeight(source('wave3-demo-store.css'), 'button') >= 44);
   assert.ok(minHeight(source('Wave3DemoCollection.vue'), 'button') >= 44);
-  assert.ok(minHeight(source('GarageWheelRims.vue'), '.wheel-shop button') >= 44);
+  assert.match(source('wheel-rim-showroom.css'), /\.wheel-shop button \{[^}]*min-block-size: 44px;/);
   assert.match(source('StoreActionButton.vue'), /min-height:\s*44px/);
 });
 

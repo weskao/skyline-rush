@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createServer } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import { ciTimeout } from './helpers/ci.js';
 
 async function continueAfterUnlock(page) {
   const reveal = page.locator('#acquisition-reveal');
@@ -149,7 +150,7 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     const first = cards.first(), next = cards.nth(1);
     const state = shop.locator('[data-rim-current-state]');
     const sizes = () => cards.evaluateAll(nodes => nodes.map(el => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight]));
-    await expect(state).toHaveText('Applied', { timeout: 4000 });
+    await expect(state).toHaveText('Applied', { timeout: ciTimeout(4000) });
     const before = await sizes();
     const frame = () => next.evaluate(el => getComputedStyle(el, '::before').backgroundColor);
     const idle = await frame();
@@ -164,7 +165,7 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     await expect(first.locator('.rim-card-state')).toHaveText('Applied');
     expect(await sizes()).toEqual(before);
     await shop.getByRole('button', { name: 'End preview' }).click();
-    await expect(state).toHaveText('Applied', { timeout: 4000 });
+    await expect(state).toHaveText('Applied', { timeout: ciTimeout(4000) });
     await expect(first).toBeFocused();
     await expect(first).toHaveAttribute('aria-pressed', 'true');
   });

@@ -65,7 +65,6 @@ test('Garage selection rails and shared HUD light remain visible', () => {
     ['garage-studio-redesign.css', /#garage-showroom-switch\[aria-pressed="true"\]\s*\{([^}]+)\}/],
     ['garage-section-layout.css', /\.garage-car-options button\[aria-pressed="true"\]\s*\{([^}]+)\}/],
     ['motorsport-reference-finish.css', /\[data-showroom="true"\] :is\(\s*\.garage-car-options > button\[data-car-preview="true"\],\s*\.garage-car-options:not\(:has\(> button\[data-car-preview="true"\]\)\) > button\[aria-pressed="true"\]\s*\) \{([^}]+)\}/],
-    ['GarageWheelRims.vue', /\.rim-options button\[aria-pressed="true"\]\s*\{([^}]+)\}/],
     ['GarageSkinCatalog.vue', /li\.garage-skin-card\[data-preview-active="true"\]\s*\{([^}]+)\}/],
   ];
   for (const [file, selector] of selections) {

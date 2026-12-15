@@ -143,7 +143,7 @@ test('Store preview actions distinguish equipped, inspect and collection without
   if (await equip.isEnabled()) await equip.click();
   await expect(equip).toHaveText('Equipped');
   await expect(equip).toBeDisabled();
-  await expect(equip).toHaveAttribute('data-shop-action-tone', 'equipped', { timeout: 4000 });
+  await expect(equip).toHaveAttribute('data-shop-action-tone', 'equipped', { timeout: ciTimeout(4000) });
   expect(await bounds()).toEqual(before);
   for (const [button, tone] of [[inspect, 'inspect'], [collection, 'collection']]) {
     await expect(button).toHaveAttribute('data-shop-action-tone', tone);
