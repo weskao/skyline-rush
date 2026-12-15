@@ -7,7 +7,7 @@ import { roadAdvance } from './nose-steer.ts';
 import { routeLength, sampleRoute } from './course-route-frame.ts';
 import { COURSE_RUNTIMES, isCourseRuntime } from './course-runtimes.ts';
 import { chooseBranchByLateral, carOf, courseCarsGap, courseNoRoadAt, courseRemaining, createCourseRuntime, placeCourseCar,
-  moveFinishedCourseCar, rankCourseRuntime, recoverCourseCar, setCourseContact, stepCourseCar, type CourseHazard, type CourseRuntime, type CourseStepEvent } from './course-race.ts';
+  moveFinishedCourseCar, rankCourseRuntime, recoverCourseCar, solidFlightPadAt, setCourseContact, stepCourseCar, type CourseHazard, type CourseRuntime, type CourseStepEvent } from './course-race.ts';
 import { RESET_BACKTRACK, startRoadRecovery, type FallingCar, type RecoverySeat } from './road-falls.ts';
 import { knock } from './car-collisions.js';
 import { isParkedRival, parkFinishedRival } from './finished-rival.js';
@@ -123,9 +123,12 @@ export function stepCoursePlayer(race: CourseHost, dt: number, contact: Contact)
   return false;
 }
 
-export function courseResetSeat(rt: CourseRuntime): RecoverySeat {
+export function courseResetSeat(rt: CourseRuntime, player: RaceCar): RecoverySeat {
   const car = rt.cars.get(PLAYER_ID)!, { currentEdgeId, localS } = car.travel;
   if (rt.spec.recoveryEdge[currentEdgeId]) {
+    const pad=player.altitude===0?solidFlightPadAt(rt.spec,currentEdgeId,localS,player.x):undefined;
+    if(pad)return {distance:player.distance,coursePad:{...pad,edgeId:currentEdgeId,localS,x:player.x,
+      edgeStart:car.edgeStart,distance:player.distance,checkpoint:car.travel.nextCheckpoint}};
     const seat = recover(rt, PLAYER_ID);
     return { distance: seat.odometer, course: seat };
   }
@@ -134,7 +137,7 @@ export function courseResetSeat(rt: CourseRuntime): RecoverySeat {
 }
 
 export function placeCourseRecovery(race: CourseHost, seat: NonNullable<RecoverySeat['course']>): void {
-  placeCourseCar(race.course!, PLAYER_ID, seat.edgeId, seat.localS, { ...race.player, altitude: 0 });
+  placeCourseCar(race.course!, PLAYER_ID, seat.edgeId, seat.localS, { ...race.player, altitude: 0 }, seat.checkpoint);
   projectCourseItems(race);
 }
 

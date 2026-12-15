@@ -5,12 +5,16 @@ paths:
   - "src/prop-carry.ts"
   - "src/player-contacts.js"
   - "src/game.js"
+  - "src/race-recovery-frame.js"
+  - "src/course-pad-recovery.ts"
+  - "src/course-race-step.ts"
   - "src/neon-roof.ts"
   - "src/*layer-recovery.ts"
   - "tests/safe-respawn.test.js"
   - "tests/race-recovery.test.js"
   - "tests/*layer-recovery*.test.js"
   - "tests/shared-deck-recovery.test.js"
+  - "tests/course-pad-layer-recovery.test.js"
 ---
 
 # A reset stays on its driveable layer and lands clear of danger
@@ -29,6 +33,8 @@ paths:
   `src/game.js`. Ordinary flat-road seats still use `clearSeat()` in `src/safe-seat.ts`; a layered
   seat must retain its validated support altitude and position through touchdown. Prefer a safe
   backtrack; a local same-layer escape may not award progress, items, points or a checkpoint.
+  A flight branch’s solid launch/landing pads are separate supported intervals: never seat across
+  an authored no-road gap. Preserve the verified edge and checkpoint, with no odometer gain.
 - **Real falls remain real.** Driving off a deck, dropping into a gap, or exhausting the support of
   a moving section is not an on-layer reset. Use that course's validated fall/recovery checkpoint
   when the original support genuinely no longer exists; never invent support.

@@ -16,7 +16,8 @@ export interface DeckResetAnchor { distance:number; x:number; upper:boolean; fro
 
 export interface RecoverySeat {
   distance: number;
-  course?: { edgeId: string; localS: number };
+  course?: { edgeId: string; localS: number; checkpoint?:number };
+  coursePad?: {edgeId:string; localS:number; x:number; from:number; to:number; halfWidth:number; edgeStart:number; distance:number; checkpoint:number};
   tokyoRail?: TokyoRailResetAnchor;
   deckLayer?: DeckResetAnchor;
   placement?: {x:number; altitude:number; drop:number};

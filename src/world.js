@@ -56,7 +56,7 @@ import { createCoastScenery } from './coast-visuals.ts';
 import { createWorldCoastAssets } from './coast-assets.ts';
 import { nearestLandmark } from './landmark-bounds.ts';
 import { chooseShowcaseFraming } from './showcase-framing.ts';
-import { createShowroomClearShare } from './showcase-visibility.js';
+import { createShowroomClearShare, createShowcaseOcclusionFit } from './showcase-visibility.js';
 import { createContactShadow } from './contact-shadow.ts';
 import { isRaining, racePreset } from './board-effects.ts';
 import { createClassicTrackScenery } from './classic-track-scenery.ts';
@@ -214,9 +214,9 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const showcaseOccluders = scene.getObjectByName('World Tour authored scenery');
   const showcaseProbe = new THREE.PerspectiveCamera(50,1,.1,3000);
   const showroomClearShare = createShowroomClearShare(showcaseOccluders, showcaseProbe, camera, player);
-  let clearanceKey = '', clearancePlan = [0,0,0];
   // Orbit reuses eight fitted poses.
   const orbitTurns = [0,1,2,3,4,5,6,7].map(i=>i*Math.PI/4), spin = (v,a) => v.clone().sub(player.position).applyAxisAngle(camera.up,a).add(player.position);
+  const avoidShowcaseObstruction = createShowcaseOcclusionFit({ showcaseOccluders, trackFrame, camera, player, desiredCamera, lookTarget, showroomClearShare, spin });
   // Frame the full vehicle silhouette, including wheels.
   const { projectedCarBounds, carCorner } = createCarBounds(showcaseProbe, camera, player, () => aero.group);
   let framingKey = '', framing = { back: 0, down: 0, side: 0 };
@@ -246,40 +246,6 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     }
     desiredCamera.addScaledVector(framingAxis,framing.back);
     lookTarget.addScaledVector(framingRight,framing.side).y-=framing.down;
-  }
-  function avoidShowcaseObstruction(distance) {
-    if(!showcaseOccluders?.visible)return;
-    const frame=trackFrame(trackId,distance);
-    const right=new THREE.Vector3(...frame.right);
-    const forward=new THREE.Vector3(...frame.forward);
-    // Offsets follow the chosen angle: "back" means away from the car, not along the road.
-    if(visual.view!=='drive') right.crossVectors(forward.copy(player.position).sub(desiredCamera).setY(0).normalize(),camera.up);
-    const offset=([side,up,back])=>right.clone().multiplyScalar(side).addScaledVector(forward,-back).add(new THREE.Vector3(0,up,0));
-    // One decision per mode; orbit judges each move around its whole circle and re-aims it as it turns.
-    const key=[trackId,visual.view,visual.airflow,visual.quality,camera.aspect.toFixed(3),garageHomePreview,garagePose?.mode].join(':');
-    if(key!==clearanceKey) {
-      clearanceKey=key;
-      clearancePlan=[0,0,0];
-      // Include road-relative bearings every 15° (and their midpoints) instead of eight samples tied to boot time.
-      const delta=desiredCamera.clone().sub(player.position);
-      const bearing=Math.atan2(delta.dot(new THREE.Vector3(...frame.right)),-delta.dot(new THREE.Vector3(...frame.forward)));
-      const turns=visual.view==='orbit'?Array.from({length:48},(_,i)=>i*Math.PI/24-bearing):[0];
-      const share=eye=>Math.min(...turns.map(a=>showroomClearShare(spin(eye,a),spin(lookTarget,a))));
-      let best=share(desiredCamera);
-      // Try a small dolly-back first: for a high landmark aim (Tokyo/Alpine),
-      // a tall camera can actually push the car BELOW the screen. Alternative
-      // lateral/height moves handle viaducts, facades and mountain shoulders;
-      // orbit never sidesteps, so it keeps circling the car itself.
-      // The per-track landmark target is never changed or removed.
-      if(best<.8) for(const plan of [[0,0,3],[0,0,5],[-4,0,3],[4,0,3],
-        [0,2.5,4],[-4,3,5],[4,3,5],[0,5,6],[-7,6,5],[7,6,5]]) {
-        if(plan[0]&&turns.length>1)continue;
-        const value=share(desiredCamera.clone().add(offset(plan)));
-        if(value>best) { best=value; clearancePlan=plan; }
-        if(value===1)break;
-      }
-    }
-    desiredCamera.add(offset(clearancePlan));
   }
   const effectFrame = (s, item) => trackFrame(trackId, s, trackId === FROSTBITE_ID && !!item && frostbiteObjectSpan(s, item.x, item.altitude));
   const circuitScene = createCircuitScene(scene), courseScene = createCourseRaceScene(scene, courseModelLoader(renderer)), measuredScenes = createMeasuredCourseScenes(scene);
@@ -699,7 +665,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const landingAge = car.landing ? race.elapsed - car.landing.time : 10; const landing = landingAge < 0.55 ? Math.exp(-landingAge * 8) * Math.min(1, car.landing.speed / 14) : 0;
       if (!reducedMotion && race.phase === 'racing') { desiredCamera.y -= landing * 0.3; desiredCamera.z += impact * 0.65; } // smooth sink and recoil; the shake is rigJolt, after the lerp
       if(preview && !garageCamera) {
-        if(TOUR_IDS.has(trackId))avoidShowcaseObstruction(distance);
+        if(TOUR_IDS.has(trackId))avoidShowcaseObstruction(distance, trackId, visual, garageHomePreview, garagePose?.mode);
         frameShowcaseCar(distance, homeFov, heroPose ? 'hero' : visual.view); // Fit the silhouette in the same lens that renders it.
       }
       // A manual rig switch is a camera cut, not travel through the car. Reuse the

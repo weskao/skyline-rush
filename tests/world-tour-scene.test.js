@@ -219,7 +219,9 @@ test('a road rebuild samples each row of the centreline once, not once per lane 
 test('the rebuilt road ribbon still sits on the shared centreline on every World Tour road',()=>{
   const scene=new THREE.Scene(),tour=createWorldTourScene(scene);
   const group=scene.getObjectByName('World Tour authored scenery');
-  const road=group.children.find(o=>o.isMesh&&o.geometry.attributes.position.count===139*2);
+  // The shared road stores its original rows first, plus a reserve for the grid approach.
+  const road=group.children.find(o=>o.isMesh&&!o.isInstancedMesh);
+  assert.ok(road.geometry.attributes.position.count>139*2,'grid approach capacity is preserved');
   for(const id of ids){
     tour.update(id,1213);
     const origin=1212,start=origin-160,positions=road.geometry.attributes.position.array;
