@@ -184,7 +184,8 @@ test('(g) a reset near either deck end seats the car clear of the girder and the
           stepRace(race, {}, DT);
           if (!car.recovery?.reseated && car.recovery) continue;
           assert.ok(!insideGirder(car), `seat ${car.distance.toFixed(1)} m, ${car.altitude.toFixed(2)} m clear of the girder`);
-          assert.ok(car.altitude + 1.8 <= UNDER, 'the landing body stays under the girder');
+          if(altitude===DECK&&inBand(station,x))assert.ok(car.altitude >= DECK, 'the landing body stays above the girder');
+          else assert.ok(car.altitude + 1.8 <= UNDER, 'the landing body stays below the girder');
           assert.ok(!race.props.some(prop => propTouches(prop, car, car.distance)), `seat ${car.distance.toFixed(1)} m clear of the train`);
         }
       }

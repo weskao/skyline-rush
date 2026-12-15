@@ -231,8 +231,9 @@ test('a crossing train launches the crash in its direction before a safe reset',
     assert.equal(Math.sign(car.recovery.impact.lateral), dir);
     for (let i = 0; i < hz / 2; i++) stepRace(race, { throttle: true, fly: true }, 1 / hz);
     assert.equal(car.recovery.reseated, false);
-    for (let i = 0; i < (PROP_HIT_RESET + 3) * hz && car.recovery; i++) stepRace(race, {}, 1 / hz);
-    assert.equal(car.altitude, 0, 'reset to the road');
+    for (let i = 0; i < (PROP_HIT_RESET + 15) * hz && car.recovery; i++) stepRace(race, {}, 1 / hz);
+    assert.equal(car.recovery, undefined);
+    assert.equal(car.altitude, bridge.height, 'reset to the same crossing deck');
     assert.ok(Math.abs(car.x) <= ROAD_LIMIT);
     assert.equal(car.collisions, 1, 'the reset lands clear: no second hit');
   }

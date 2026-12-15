@@ -44,6 +44,9 @@ function roofAt(race: RoofRace, distance: number, x?: number): Roof | undefined 
   if (race.roofs) for (const row of race.roofs) { if (row.from > distance) break; if (distance < row.to) return row; }
   return undefined;
 }
+/** Authored roof identity for the Tokyo reset solver; no changes to road/roof physics. */
+export const tokyoRecoveryRoofAt = (race:RoofRace, distance:number, x:number) =>
+  race.trackId==='tokyo'&&!race.endless ? roofAt(race,distance,x) : undefined;
 const surface = (roof: Roof, distance: number) => distance >= roof.innerFrom && distance < roof.innerTo ? roof.height : roof.deck;
 
 // Over the roof (or rising past it at the portal), so the tunnel's ceiling does not apply.

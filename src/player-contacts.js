@@ -1,3 +1,4 @@
+import { tokyoRailResetAnchor } from './tokyo-layer-recovery.ts';
 import { TOKYO_BRANCH_LIMIT } from './tokyo-shortcuts.ts';
 import { aiRetention, hitProp, knock, knockX, propTouches } from './car-collisions.js';
 import { carGap, syncCourseContact } from './course-race-step.ts';
@@ -221,10 +222,12 @@ export function resolvePlayerContacts(race, previousDistance, previousX, lateral
     if (prop) {
       const shielded = car.effects.shield > 0; // a shield spends itself on the hit: no knock, so nothing carries the car
       const centre = (prop.left + prop.right) / 2, speed = car.speed;
+      const movingTrain=(prop.kind==='train'||prop.kind==='line-train')&&(prop.speed||prop.drift);
+      const rail=movingTrain?tokyoRailResetAnchor(race,car):undefined;
       const hit = contact(race, 'barrier', centre, clamp((prop.drift ? Math.hypot(speed - (prop.speed ?? 0), prop.drift) : Math.abs(speed - (prop.speed ?? 0))) / 100, 0.25, 1), retention);
-      if (hit && !shielded && (prop.kind === 'train' || prop.kind === 'line-train') && (prop.speed || prop.drift)) {
+      if (hit && !shielded && movingTrain) {
         const impulse = trainImpactImpulse(speed, prop.speed ?? 0, prop.drift ?? 0, car.impact.side);
-        if (requestRaceReset(race, impulse)) return keepImpactClear(race); // the hit frame is drawn clear too
+        if (requestRaceReset(race, impulse, rail)) return keepImpactClear(race); // the hit frame is drawn clear too
       }
       if (!hit || shielded || !carryOn(car, prop)) stepAside(race, car, prop);
     }

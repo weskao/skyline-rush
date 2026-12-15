@@ -140,8 +140,7 @@ test('a moving train knocks the player into a visible crash, then uses the R res
     assert.ok(race.elapsed - at >= 1, 'the animation precedes the covered reseat');
     assert.ok(car.distance <= from - 28, 'uses the same backtrack as R');
     while (car.recovery) stepRace(race, {}, DT);
-    assert.equal(car.altitude, 0);
-    assert.equal(car.x, 0);
+    assert.equal(car.altitude, DECK, 'the original upper rail deck');
     assert.equal(car.collisions, 1);
     assert.equal(car.falls, falls);
     assert.ok(!race.props.some(prop => propTouches(prop, car, car.distance)), 'safe seat');
@@ -165,12 +164,12 @@ test('a high-speed head-on impact sends the player backward and a shield or ghos
   }
 });
 
-test('a train impact near the run-on deck joint also recovers to the road', () => {
+test('a train impact near the run-on deck joint remains on the upper deck', () => {
   const race = parked(1, TOKYO_RAIL.to - 8), car = race.player;
   for (let i = 0; i < 30 && !car.impact; i++) stepRace(race, {}, DT);
   assert.ok(car.recovery?.impact);
   while (car.recovery) stepRace(race, {}, DT);
-  assert.equal(car.altitude, 0);
+  assert.equal(car.altitude, DECK);
   assert.equal(car.falls, 0);
   assert.equal(car.collisions, 1);
 });

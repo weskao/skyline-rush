@@ -57,7 +57,7 @@ for (const [name, viewport, hasTouch] of VIEWPORTS) test.describe(`tokyo rail de
 
     // The train passes on race time (tokyo-train-motion.ts): jump the clock to the next pass running forward with its
     // tail on the deck at `tail`, and drive into it from behind: a barrier hit, never through the first car; then the
-    // impact animation plays and the automatic reset puts it back on the road.
+    // impact animation plays and the automatic reset puts it back on the same rail deck.
     const crash = await page.evaluate(async ({ tail, lane, deck }) => {
       cancelAnimationFrame(window.deckPin);
       const { tokyoTrainState } = await import('/src/tokyo-train-motion.ts');
@@ -82,11 +82,12 @@ for (const [name, viewport, hasTouch] of VIEWPORTS) test.describe(`tokyo rail de
         }
         await new Promise(requestAnimationFrame);
       }
-      return { ...hit, animated, reset, visibleImpact, rotation };
+      return { ...hit, animated, reset, visibleImpact, rotation, settledAltitude: car.altitude };
     }, { tail: nose.from + 60, lane: TOKYO_TRAIN.lateral, deck: DECK });
     expect(crash.hits, JSON.stringify(crash)).toBe(1);
     expect(crash.distance, JSON.stringify(crash)).toBeLessThan(crash.trainFrom);
     expect(crash.altitude).toBeCloseTo(DECK, 2);
+    expect(crash.settledAltitude).toBeCloseTo(DECK, 2);
     expect(crash.animated && crash.reset, `animated, then reset: ${JSON.stringify(crash)}`).toBe(true);
     expect(crash.visibleImpact, 'the unmasked impact stage is drawn').toBe(true);
     expect(crash.rotation, 'the rendered vehicle actually tumbles').toBeGreaterThan(.2);
@@ -175,4 +176,30 @@ test.describe('tokyo rail deck fallback', () => {
     await saveArtifact(page, { path: 'artifacts/tokyo-rail-deck/desktop-fallback-on-deck.jpeg', quality: 70 });
     await page.evaluate(() => cancelAnimationFrame(window.deckPin));
   });
+});
+
+test('R and the reset button both keep the player on the original Tokyo rail level', async ({ gameplayPage: page }) => {
+  test.setTimeout(ciTimeout(100_000));
+  await raceTokyo(page, 'low');
+  for (const [altitude, input] of [[DECK, 'key'], [0, 'key'], [DECK, 'button'], [0, 'button']]) {
+    const distance = 5010;
+    await page.evaluate(({distance,altitude})=>{
+      const {race}=window.gameplay;
+      Object.assign(race.player,{distance,altitude,x:6,speed:0,verticalSpeed:0,tokyoShortcut:undefined});
+    },{distance,altitude});
+    if(input==='key')await page.keyboard.press('r');
+    else {
+      const reset=page.locator('#vehicle-reset-button');
+      await expect(reset).toBeEnabled();
+      await reset.click();
+    }
+    await expect.poll(()=>page.evaluate(({distance})=>{
+      const car=window.gameplay.race.player;
+      return !car.recovery&&car.distance<distance-10;
+    },{distance}),{timeout:ciTimeout(15_000)}).toBe(true);
+    const seat=await page.evaluate(()=>({altitude:window.gameplay.race.player.altitude,distance:window.gameplay.race.player.distance}));
+    expect(seat.altitude).toBeCloseTo(altitude,2);
+    expect(seat.distance).toBeGreaterThan(4880);
+    if(process.env.UPDATE_ARTIFACTS)await saveArtifact(page,{path:`artifacts/tokyo-rail-deck/reset-${input}-${altitude?'upper':'lower'}.jpeg`,quality:85});
+  }
 });
