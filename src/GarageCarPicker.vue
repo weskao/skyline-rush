@@ -69,7 +69,8 @@ const artworkBase = import.meta.env.BASE_URL;
 #garage-screen .garage-car-options button:focus-visible { outline: 3px solid #dbffff; outline-offset: 2px; }
 /* The car not in use steps back, so the lit one reads as the choice at a glance. */
 #garage-screen .garage-car-art {
-  display: grid; place-items: center; width: min(100%, 144px); aspect-ratio: 144 / 66;
+  display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;
+  width: min(100%, 144px); min-width: 0; aspect-ratio: 144 / 66;
   background: radial-gradient(ellipse at 50% 70%, var(--car-light), transparent 68%);
   filter: saturate(.8) brightness(.8); transition: filter .18s ease;
 }

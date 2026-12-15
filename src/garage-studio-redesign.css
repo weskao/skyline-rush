@@ -136,7 +136,6 @@
 #garage-screen.studio-redesign .garage-car-options .garage-car-name { font-weight: 750; }
 #garage-screen.studio-redesign .garage-paints .paint-options > button,
 #garage-screen.studio-redesign #garage-vfx-catalog .garage-skin-card { border-radius: 4px 17px 4px 17px; }
-#garage-screen.studio-redesign .garage-paints .paint-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #garage-screen.studio-redesign .garage-layout[data-studio-workspace="full"] :is(.garage-coming, .garage-cosmetic) { display: none; }
 @media (orientation: portrait) and (width <= 1050px) {
   #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout:is([data-studio-workspace="feature"], [data-studio-workspace="inspect"]) {
@@ -319,6 +318,15 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
     grid-template-rows: minmax(208px, 47svh) minmax(0, 1fr);
   }
 }
+/* On tall phones leave room for the in-flow camera rail without shrinking the live preview. */
+@media (orientation: portrait) and (width <= 650px) and (height >= 780px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"]:not([data-garage-layout="segmented"]) .garage-layout[data-studio-workspace="inspect"][data-active-section="cars"] {
+    grid-template-rows: minmax(208px, 59svh) minmax(0, 1fr);
+  }
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"]:not([data-garage-layout="segmented"]) .garage-layout[data-studio-workspace="inspect"][data-active-section="cars"] .garage-car-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (orientation: landscape) and (height <= 525px) and (width <= 900px) {
   #garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-studio-heading {
     display: flex;
@@ -332,7 +340,7 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
   }
   #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout:is([data-studio-workspace="feature"], [data-studio-workspace="inspect"]) {
     padding-block-end: 6px;
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(132px, 25%);
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(132px, 23%);
   }
   /* Preserve the thumbnail inset and readable names in the narrower side rail. */
   #garage-screen.garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-layout[data-studio-workspace="feature"] .garage-car-options {
@@ -369,6 +377,18 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
   #garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"]) .garage-door-toggle > span { display: none; }
 }
 
+/* The Effects rail needs room for two native art frames, not smaller thumbnails. */
+@media (orientation: landscape) and (height <= 525px) and (720px <= width <= 900px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"])
+    .garage-layout:is([data-studio-workspace="feature"], [data-studio-workspace="inspect"])[data-active-section="effects"] {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 32%);
+  }
+}
+@media (orientation: portrait) and (width <= 440px) {
+  /* Save empty vertical space without tightening text or the Claim touch target. */
+  #garage-screen.studio-redesign .garage-period-card { padding-block: 4px; row-gap: 1px; }
+}
+
 /* The reading workspaces do not reserve empty space for the 3D stage. */
 #garage-screen.studio-redesign .garage-layout[data-studio-workspace="full"] :is(.garage-mission-board, .wave3-demo-collection) {
   margin-block: 0;
@@ -377,7 +397,10 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
   box-shadow: none;
 }
 #garage-screen.studio-redesign .garage-mission-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-#garage-screen.studio-redesign .garage-period-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+/* At 307px two compact cards fit; at desktop widths retain the roomy 220px floor. */
+#garage-screen.studio-redesign .garage-period-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, clamp(150px, calc(50% - 3.5px), 220px)), 1fr));
+}
 #garage-screen.studio-redesign :is(.garage-mission-card, .garage-period-card, .collection-item) {
   border-radius: 4px 22px 4px 17px;
   background: linear-gradient(127deg, #1d3a529e, #0a1827e0 72%);
