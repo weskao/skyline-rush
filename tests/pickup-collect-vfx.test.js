@@ -941,3 +941,36 @@ test('Aurora finishing tanks keep gold hoops, ground flash and particles without
     assert.deepEqual(sample({tier:'cell'}),sample({distance:9250,tier:'cell'}));
   }finally{delete globalThis.devicePixelRatio;}
 });
+
+test('Coast keeps the 3.350 km ground can before collection and cedes its spent model to the existing take effect',()=>{
+  globalThis.devicePixelRatio=1;
+  function capture({quality='high',track='coast',site=3350,alt=0,flight=false,endless=false,travel=3.165,carLane=0}={}){
+    const scene=new THREE.Scene(), pose=new THREE.Object3D(), race=createRace(track);
+    const effects=createEffects(scene,()=>0);
+    scene.add(pose);race.phase='racing';race.endless=endless;race.rings=[];
+    Object.assign(race.player,{distance:site-2,x:0,altitude:alt,inShortcut:flight});
+    const item={tier:'can',distance:site,x:0,altitude:alt};
+    race.pickups=[item];
+    const step=dt=>effects.update(race,dt,0,false,false,[pose],{quality});
+    const count=()=>drawnMarkers(scene.getObjectByName('Nitro pickups')).length;
+    try {
+      step(.016); const approach=count();
+      race.player.distance=site+travel; race.player.x=carLane;
+      Object.assign(item,{taken:true,downUntil:99});
+      step(5/60);
+      const collected=count();
+      const effectsRemain=scene.getObjectByName('energy shards')?.visible;
+      return {approach,collected,effectsRemain};
+    } finally {effects.dispose();}
+  }
+  try {
+    assert.equal(capture().approach,1);
+    assert.equal(capture().collected,0);
+    assert.equal(capture({quality:'medium'}).collected,0);
+    assert.equal(capture().effectsRemain,capture({site:3351}).effectsRemain);
+    for(const args of [{quality:'low'},{track:'coastal'},{site:3351},{alt:6},{flight:true},{endless:true},{travel:88.16},{carLane:3}]){
+      assert.equal(capture(args).approach,1);
+      assert.equal(capture(args).collected,1);
+    }
+  } finally {delete globalThis.devicePixelRatio;}
+});

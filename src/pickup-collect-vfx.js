@@ -292,11 +292,19 @@ export function createPickupCollectVfx(scene, player, camera) {
   function drawAbsorbing(marker, pool, frame, dt) {
     const { pose, reducedMotion, enabled } = frame;
     if (!enabled || reducedMotion || !pose) return;
+    const coastGroundDetail = frame.trackId === 'coast' && !frame.endless
+      && (frame.quality === 'high' || frame.quality === 'medium') && !frame.car?.inShortcut && frame.car?.altitude === 0;
     for (const tier of TIERS) for (const slot of slots[tier]) {
       const { event, markerTime, tierIndex } = slot;
       const age = slot.age + Math.max(0, dt);
       const span = ABSORB_SPANS[tierIndex];
       if (markerTime === undefined || slot.reducedMotion || age >= span) continue;
+      // Spent models can pass through the chase view; keep the existing take particles and reward.
+      const closeCoastGround = coastGroundDetail && slot.quality !== 'low' && event.altitude === 0
+        && Math.abs(frame.distance - event.distance) < 12 && Math.abs(frame.car.x - event.x) < 2.8;
+      const coastGroundCan = closeCoastGround && tier === 'can' && event.distance === 3350 && event.x === 0;
+      const coastGroundCell = closeCoastGround && tier === 'cell';
+      if (coastGroundCan || coastGroundCell) continue;
       itemPoint(event, frame, marker.position);
       animatePickup(marker, event, markerTime, false);
       vehicleFit.absorbTarget(pose, target);
