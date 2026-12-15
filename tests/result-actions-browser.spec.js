@@ -17,7 +17,7 @@ async function finishRace(page, { rivalsFirst = false, racing = 'RACING' } = {})
   }, rivalsFirst);
   await expect(page.locator('#race-overlay')).toBeVisible();
 }
-async function assertPodiumLayout(page, testInfo) {
+async function assertPodiumLayout(page, testInfo, medalFirst = false) {
   await selectLocale(page, 'zh-TW');
   await finishRace(page, { racing: '比賽中' });
   const stats = page.locator('#result-stats');
@@ -35,7 +35,9 @@ async function assertPodiumLayout(page, testInfo) {
   expect(rank.top).toBe(best.top);
   expect(rank.width).toBeCloseTo(time.width, 0);
   expect(rank.width).toBeCloseTo(best.width, 0);
-  expect(badge.top).toBeGreaterThanOrEqual(rank.bottom);
+  // The tall touch portrait scoreboard leads with the medal; every other layout keeps it after the metrics.
+  if (medalFirst) expect(badge.bottom).toBeLessThanOrEqual(rank.top);
+  else expect(badge.top).toBeGreaterThanOrEqual(rank.bottom);
   expect([rank, time, best, badge].every(stat => stat.fits)).toBe(true);
   const trophy = await stats.locator('.result-trophy-art').boundingBox();
   const medal = await stats.getByText('金牌', { exact: true }).boundingBox();
@@ -77,8 +79,8 @@ for (const [name, viewport, hasTouch] of [
     await expect(page.locator('body')).toHaveAttribute('data-phase', /countdown|racing/);
   });
 
-  test('podium metrics align above the placement badge', async ({ gameplayPage: page }, testInfo) =>
-    assertPodiumLayout(page, testInfo));
+  test(name === 'phone' ? 'portrait placement badge leads before the aligned podium metrics' : 'podium metrics align above the placement badge',
+    async ({ gameplayPage: page }, testInfo) => assertPodiumLayout(page, testInfo, name === 'phone'));
 
   test('NEXT covers Results before closing and waits for the new grid', async ({ gameplayPage: page }) => {
     test.setTimeout(ciTimeout(85_000));
