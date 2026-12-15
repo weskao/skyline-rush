@@ -137,7 +137,7 @@ const isPreviewingPaint = (id: string): boolean =>
     :data-garage-layout="layoutTier" :data-garage-nav="navPlacement" aria-labelledby="garage-title">
     <header class="garage-heading">
       <h2 id="garage-title" class="garage-visually-hidden">{{ copy.title }}</h2>
-      <div class="garage-studio-brand"><img :src="brandLogo" alt="Skyline Rush" width="155" height="32" /><span>{{ copy.brandSection }}</span></div>
+      <div class="garage-studio-brand"><img :src="brandLogo" alt="Skyline Rush" width="375" height="40" /><span>{{ copy.brandSection }}</span></div>
       <!-- Inspect mode is a state of the one Garage, not a second page: both buttons sit in the same spot. -->
       <button id="garage-studio-open" v-show="garageStudioView.page === 'home' && studioWorkspace !== 'full'" type="button" class="garage-entry garage-inspect-toggle"><MotorsportArtIcon name="inspect" fallback="⌕" /><span>{{ copy.open }}</span></button>
       <PanelNavButton v-show="garageStudioView.page === 'studio'" id="garage-studio-back" kind="back" glyph="finish" :label="copy.back"><template #text><span>{{ copy.back }}</span></template></PanelNavButton>

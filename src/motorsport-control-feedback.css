@@ -12,7 +12,7 @@
   @media (forced-colors: none) {
     /* A scrollable touch panel may not set :active until the tap is confirmed.
        Let the browser show a brief fill at activation without driving a timer. */
-    @media (pointer: coarse) { -webkit-tap-highlight-color: rgb(160 225 244 / .22); }
+    @media (pointer: coarse) { -webkit-tap-highlight-color: var(--motorsport-tap-fill, rgb(160 225 244 / .22)); }
     &:active {
       box-shadow: inset 0 2px 5px rgb(3 12 22 / .72), inset 0 -1px 0 rgb(204 234 245 / .36);
     }

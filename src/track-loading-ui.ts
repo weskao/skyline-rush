@@ -78,7 +78,10 @@ export function setupTrackLoading() {
     if (pending !== id) return;
     pending = null;
     clearTimeout(showTimer); clearTimeout(giveUpTimer);
-    if (root.hidden) return; // finished before the delay: nothing was ever shown
+    if (root.hidden) {
+      if (raceCover === id) raceCover = null;
+      return; // finished before the delay: nothing was ever shown
+    }
     leaveTimer = setTimeout(() => leave(ready), Math.max(0, MIN_VISIBLE_MS - (performance.now() - shownAt)));
   }
 
@@ -134,7 +137,22 @@ export function setupTrackLoading() {
       clear();
       return false;
     },
-    get raceCovered(): boolean { return raceCover !== null; },
+    /** Entering a race needs its own grid frame even when Home already painted this map. */
+    observeRaceGrid(race: { trackId: string; phase: string },
+      frames: { raceFramePending(state: typeof race): boolean; raceGridPending(state: typeof race): boolean },
+      allowCover: boolean): boolean {
+      const countdown = race.phase === 'countdown';
+      if (allowCover && (countdown || race.phase === 'racing') && frames.raceGridPending(race) &&
+        raceCover === null && document.querySelector('#startup[hidden]')) {
+        replacePending();
+        const id = race.trackId;
+        pending = raceCover = id;
+        if (root.hidden) showTimer = setTimeout(() => show(id), SHOW_AFTER_MS);
+        else show(id);
+      }
+      return countdown && frames.raceFramePending(race);
+    },
+    get raceCovered(): boolean { return raceCover !== null && !root.hidden; },
     coversPreviousRace(id: string): boolean { return raceCover !== null && raceCover !== id; },
     releaseRaceCover(): void { if (raceCover !== null) clear(); },
     observe(id: string, home: boolean, fallback?: HTMLImageElement): void {

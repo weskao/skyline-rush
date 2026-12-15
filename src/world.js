@@ -377,7 +377,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       player.userData.lightColor.fromArray(paint.light);
     },
     setRenderScale: sizing.setScale,
-    raceFramePending: frames.racePending,
+    raceFramePending: frames.racePending, raceGridPending: race => !frames.hasRaceFrame(race),
     configureVFX(options) {
       visual=vfxSettings(options); garageHomeVisual = { ...visual, airflow: true }; garageHiddenVisual = { ...visual, enabled: false }; garageStage?.configureVFX(visual);
       sizing.setQuality(visual.quality);

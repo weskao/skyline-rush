@@ -9,6 +9,7 @@
   --studio-ease: cubic-bezier(.2, .75, .25, 1);
   --studio-showroom: url('/feature-assets/garage-studio-design/showroom.webp');
   --studio-store: url('/feature-assets/garage-studio-design/store.webp');
+  --studio-heading-safe-start: env(safe-area-inset-top);
   --studio-left-inset: max(clamp(14px, 3vw, 48px), env(safe-area-inset-left));
   isolation: isolate;
   border: 0;
@@ -29,14 +30,14 @@
 }
 #garage-screen.studio-redesign[open]:has([data-active-section="store"])::before { background-image: var(--studio-store); opacity: .24; }
 #garage-screen.studio-redesign .garage-heading {
-  min-height: calc(76px + env(safe-area-inset-top));
-  padding-top: env(safe-area-inset-top);
+  min-height: calc(76px + var(--studio-heading-safe-start));
+  padding-top: var(--studio-heading-safe-start);
   border-bottom: 1px solid var(--studio-line);
   order: 0;
   gap: 12px;
 }
 .garage-studio-brand { display: flex; flex: 1; min-width: 0; align-items: center; gap: 15px; }
-.garage-studio-brand img { display: block; width: min(155px, 41vw); height: auto; }
+.garage-studio-brand img { display: block; width: 155px; max-inline-size: 100%; height: auto; }
 .garage-studio-brand span, .garage-studio-heading > span { color: var(--studio-cyan); font-size: 10px; font-weight: 750; letter-spacing: .18em; }
 .garage-studio-brand span { color: #c4d3e1; padding-inline-start: 13px; border-inline-start: 1px solid var(--studio-line); }
 #garage-screen.studio-redesign :is(.garage-heading .garage-entry, .garage-preview-controls button, .garage-camera-controls button) {
@@ -216,8 +217,8 @@
 }
 @media (width <= 610px) {
   #garage-screen.studio-redesign { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
-  #garage-screen.studio-redesign .garage-heading { min-height: calc(50px + env(safe-area-inset-top)); gap: 5px; }
-  .garage-studio-brand img { width: min(119px, 40vw); }
+  #garage-screen.studio-redesign .garage-heading { min-height: calc(50px + var(--studio-heading-safe-start)); gap: 5px; }
+  .garage-studio-brand img { width: clamp(146px, 45vw, 180px); }
   .garage-studio-brand span { display: none; }
   .garage-studio-heading { padding: 10px 0 7px; }
   .garage-studio-heading h3 { font-size: 29px; }
@@ -243,6 +244,14 @@
   #garage-screen.studio-redesign .garage-collection .garage-car-options button { min-height: 65px; padding: 4px 6px; }
   #garage-screen.studio-redesign .garage-car-options .garage-car-art { height: 47px; }
 }
+/* Protect the mobile top controls and bottom dock with one safe-area-aware edge gutter.
+   Folded panes already provide their own outer/hinge offsets. */
+@media (width <= 610px), (orientation: landscape) and (height <= 525px) {
+  body:not([data-fold-axis]) #garage-screen.studio-redesign {
+    --studio-heading-safe-start: 0px;
+    padding-block: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-bottom));
+  }
+}
 /* Keep the six touch targets unchanged. Center the text inside the
    usable face of the angled plate rather than on its rectangular hitbox. */
 @media (width <= 430px) and (orientation: portrait) {
@@ -267,8 +276,8 @@
   }
 }
 @media (height <= 525px) and (orientation: landscape) {
-  #garage-screen.studio-redesign .garage-heading { min-height: calc(45px + env(safe-area-inset-top)); }
-  .garage-studio-brand img { width: 118px; }
+  #garage-screen.studio-redesign .garage-heading { min-height: calc(45px + var(--studio-heading-safe-start)); }
+  .garage-studio-brand img { width: 184px; }
   /* The bottom tabs name the section and Done names Inspect, so the stage
      and its mode controls get this row, as on a horizontal fold. */
   .garage-studio-heading { display: none; }
@@ -537,7 +546,7 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
   --fold-garage-first-row: calc(var(--fold-pane-top-end) - max(7px, var(--safe-top)) - 52px);
 }
 body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-layout:not([data-studio-workspace="full"])) .garage-heading {
-  min-height: calc(52px + env(safe-area-inset-top));
+  min-height: calc(52px + var(--studio-heading-safe-start));
 }
 body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-layout:not([data-studio-workspace="full"])) .garage-studio-heading,
 body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .garage-showroom-brief :is(dl, small, progress),

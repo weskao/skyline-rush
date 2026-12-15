@@ -140,3 +140,87 @@ body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"]) 
     padding-block-start: 4px;
   }
 }
+
+/* Phone landscape is a two-column result, not a second dashboard. Keep the
+   result and timing together; the receipt, commands and cloud login retain
+   their DOM order and hit areas on the right. */
+@media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay.race-overlay:not([hidden]) {
+    --result-floor-inset: max(12px, var(--safe-bottom));
+
+    & .overlay-content { column-gap: clamp(14px, 3vw, 28px); }
+    & .overlay-summary { justify-content: flex-start; column-gap: 8px; text-align: start; min-inline-size: 0; }
+    & #overlay-title { font-size: clamp(25px, 7.8dvh, 38px); line-height: 1.06; }
+    & #overlay-copy {
+      margin-block: 2px 6px;
+      font-size: clamp(12px, 3.1dvh, 13px);
+      line-height: 1.5;
+      text-wrap: pretty;
+    }
+    & #result-stats:not([hidden]) {
+      row-gap: 3px;
+      column-gap: clamp(6px, 1vw, 12px);
+      margin-block: 0 4px;
+
+      &:has(> :nth-child(3):last-child, > .result-placement) {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        padding-inline: 6px;
+      }
+
+      & > div { padding: 3px 0; min-width: 0; gap: 2px; }
+      & > div:not(.result-placement) > strong { font-size: clamp(19px, 5.9dvh, 27px); line-height: 1; }
+      & > div:not(.result-placement) > span { overflow-wrap: anywhere; }
+      & > .result-placement {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+        gap: 6px;
+        padding: 2px 0;
+      }
+      & > .result-placement strong { font-size: 17px; line-height: 1.14; }
+      & .result-trophy-art { width: 29px; height: 29px; }
+    }
+    & #result-style {
+      justify-content: start;
+      margin-block: 4px 0;
+      gap: 2px 8px;
+      text-align: start;
+    }
+    & .overlay-buttons { row-gap: 6px; }
+    & #result-rewards .wave3-demo-results__toggle { min-inline-size: 44px; min-block-size: 44px; }
+    & #result-rewards:not(:empty) + .overlay-buttons > [data-primary-action] { margin-block-start: 4px; }
+  }
+
+  @media (forced-colors: none) {
+    body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay.race-overlay:not([hidden]) {
+      & #result-stats:not([hidden]) {
+        background: linear-gradient(152deg, #17293b8c, #1120335e);
+        border: 0;
+        box-shadow: none;
+
+        & > div,
+        &:has(> :first-child > strong > small) > :first-child {
+          border: 0;
+          background: none;
+          box-shadow: none;
+        }
+      }
+      & #result-rewards .wave3-demo-results {
+        background: #142233;
+        border-color: transparent;
+        box-shadow: none;
+      }
+    }
+  }
+}
+
+/* At 320px tall the map ends around 60px; don't reserve the taller
+   toolbar band again below it. Recover the space for the full cloud button
+   and style summary rather than reducing touch targets or type. */
+@media (max-width: 760px) and (max-height: 350px) and (orientation: landscape) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay.race-overlay:not([hidden]) {
+    --result-chrome-height: max(calc(var(--safe-top) + 65px), 66px);
+    --result-floor-inset: max(8px, var(--safe-bottom));
+    & .overlay-actions { gap: 5px; }
+  }
+}

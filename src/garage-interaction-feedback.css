@@ -13,18 +13,18 @@
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   body:not(.vfx-comfort, [data-vfx-enabled="false"]) #garage-screen {
     /* Press: every enabled control dims while held and eases back on release. */
-    & button:not(:disabled, .garage-hud-tab, .garage-skin-preview-hitarea, .demo-item-preview) {
+    & button:not(:disabled, .garage-hud-tab, .garage-skin-preview-hitarea, .demo-item-preview, .rim-card) {
       transition-property: background-color, border-color, box-shadow, color, filter;
       transition-duration: var(--dur-fast);
       transition-timing-function: var(--ease-out);
     }
-    & button:not(:disabled, .garage-hud-tab, .garage-skin-preview-hitarea, .demo-item-preview):active { filter: brightness(.86); transition-duration: 40ms; }
+    & button:not(:disabled, .garage-hud-tab, .garage-skin-preview-hitarea, .demo-item-preview, .rim-card):active { filter: brightness(.86); transition-duration: 40ms; }
     & :is(.store-action-button:enabled, .garage-mission-claim):active {
       box-shadow: 0 0 0 3px #ff824859, inset 0 2px 5px #220d0466;
     }
 
     /* Selection and equip: the newly matching state replays its flare once. */
-    & :is(button, [role="tab"], [role="option"])[aria-pressed="true"]:not(.garage-hud-tab, .garage-skin-preview-hitarea, .demo-item-preview, [data-car], [data-garage-section], [data-rim-panel="garage"] .rim-card),
+    & :is(button, [role="tab"], [role="option"])[aria-pressed="true"]:not(.garage-hud-tab, .garage-skin-preview-hitarea, .demo-item-preview, .rim-card, [data-car], [data-garage-section]),
     & .garage-skin-card[data-preview-active="true"] { animation: garage-select-pop var(--dur-slow) var(--ease-out); }
     & [data-paint][data-state="equipped"] .garage-paint-badge,
     & .garage-skin-card[data-state="equipped"] .garage-skin-equipped,
@@ -52,13 +52,13 @@
     & .garage-mission-claim { --desktop-hover-rim: #ffc2a2; --desktop-hover-lip: #ffd9c466; }
     & button:not(:disabled) { cursor: pointer; }
     & button:disabled:hover { cursor: not-allowed; }
-    & :is(button, [role="tab"]):not(:disabled, [aria-pressed="true"], [aria-selected="true"], .garage-hud-tab, .store-action-button, .garage-mission-claim, .garage-skin-preview-hitarea, .demo-item-preview, [data-car]):hover {
+    & :is(button, [role="tab"]):not(:disabled, [aria-pressed="true"], [aria-selected="true"], .garage-hud-tab, .store-action-button, .garage-mission-claim, .garage-skin-preview-hitarea, .demo-item-preview, .rim-card, [data-car]):hover {
       border-color: var(--garage-hover-edge);
       background-color: var(--garage-hover-fill);
       color: var(--garage-hover-ink);
       box-shadow: var(--garage-hover-glow);
     }
-    & :is(button, [role="tab"])[aria-pressed="true"]:not(:disabled, .garage-hud-tab, .demo-item-preview, [data-car]):hover { filter: brightness(1.1); }
+    & :is(button, [role="tab"])[aria-pressed="true"]:not(:disabled, .garage-hud-tab, .demo-item-preview, .rim-card, [data-car]):hover { filter: brightness(1.1); }
     & .collection-item:not(:disabled, [aria-pressed="true"]):hover {
       border-color: var(--garage-hover-edge);
       box-shadow: var(--garage-hover-glow);

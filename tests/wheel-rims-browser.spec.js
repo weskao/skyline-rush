@@ -82,7 +82,10 @@ test('Garage preview, Demo Store purchase, inspection, reload and actual race us
   await store.locator('[data-rim-confirm]').click();
   await expect(store).toContainText('Purchased. Apply');
   expect((await readSave(page)).demoEconomy).toMatchObject({ coins: 2040, diamonds: 7 });
-  await store.locator('[data-rim-apply]').click();
+  const apply = store.locator('[data-rim-apply]');
+  await expect(store.locator('.rim-option').filter({ has: page.locator('[data-rim-style="rim-arc-3"]') }).locator('[data-rim-apply]')).toHaveClass(/garage-skin-action/);
+  await expect(store.getByRole('button', { name: 'End preview', exact: true })).toHaveCount(0);
+  await apply.click();
   await expect(store).toContainText('This car will use it in races');
   await expect(world(page)).toHaveAttribute('data-wheel-rim-studio', 'rim-arc-3');
   expect((await readSave(page)).equippedWheelRims).toEqual({ roadster: 'rim-arc-3' });
