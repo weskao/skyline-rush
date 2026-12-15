@@ -124,3 +124,16 @@ test('wide stages show every switch inline and narrow Inspect stages use the pan
   assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-camera-actions \{ display: contents; \}/);
   assert.match(narrow, /#garage-zoom-out \{ order: -1; \}/);
 });
+
+test('a narrow Effects bar keeps the current category named and the others as icons', () => {
+  const catalog = read('src/GarageSkinCatalog.vue');
+  assert.match(catalog, /<span class="garage-vfx-chip-label">\{\{ categoryNames\[category\]/, 'each chip label is its own span');
+  assert.match(catalog, /:aria-label="categoryNames\[category\]\[locale === 'zh-TW' \? 'zh-TW' : 'en'\]" @click="jumpToCategory/, 'an icon tab keeps its name');
+  assert.match(catalog, /\.garage-vfx-catalog \{[^}]*container: garage-vfx \/ inline-size;/);
+  const narrow = catalog.slice(catalog.indexOf('@container garage-vfx (width < 520px)'));
+  assert.ok(narrow.length > 0, 'a container query for narrow panels');
+  assert.match(narrow, /\.garage-vfx-index:has\(\[aria-current="true"\]\) button:not\(\[aria-current="true"\]\) \.garage-vfx-chip-label \{ display: none; \}/,
+    'only once a category is current do the others fold to icons, keeping their accessible names');
+  const tiny = catalog.slice(catalog.indexOf('@container garage-vfx (width < 260px)'));
+  assert.match(tiny, /\.garage-vfx-index:has\(\[aria-current="true"\]\) \.garage-vfx-chip-label \{ display: none; \}/);
+});

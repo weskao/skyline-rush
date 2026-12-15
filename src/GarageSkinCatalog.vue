@@ -103,9 +103,9 @@ const statusText = (id: SkinId, locale: string) => {
         <span id="garage-vfx-index-label" class="garage-visually-hidden">{{ locale === 'zh-TW' ? '跳至特效分類' : 'Jump to effect category' }}</span>
         <GarageHudTab v-for="category in displayCategories" :key="category"
           :aria-controls="'garage-vfx-heading-' + category" :aria-current="garageEffectFocus === category ? 'true' : undefined"
-          @click="jumpToCategory(category, $event)">
+          :aria-label="categoryNames[category][locale === 'zh-TW' ? 'zh-TW' : 'en']" @click="jumpToCategory(category, $event)">
           <GarageSemanticIcon :icon="GARAGE_ICONS[`shop:${category}`]" />
-          <span>{{ categoryNames[category][locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</span>
+          <span class="garage-vfx-chip-label">{{ categoryNames[category][locale === 'zh-TW' ? 'zh-TW' : 'en'] }}</span>
         </GarageHudTab>
       </nav>
       <button id="garage-vfx-info" type="button" class="garage-vfx-info" :aria-expanded="termsOpen" aria-controls="garage-vfx-terms"
@@ -186,6 +186,7 @@ const statusText = (id: SkinId, locale: string) => {
 <style scoped>
 .garage-vfx-catalog {
   --garage-vfx-card-min: 112px;
+  container: garage-vfx / inline-size;
   border-top: 1px solid #35536a; margin-top: 14px; padding-top: 10px;
 }
 @media (width <= 430px), (max-height: 500px) and (orientation: landscape) {
@@ -208,6 +209,15 @@ const statusText = (id: SkinId, locale: string) => {
 .garage-vfx-index button {
   flex: 1 0 auto; white-space: nowrap; overflow-wrap: normal;
   display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+/* A narrow panel (phone, fold pane, compact landscape) names the current category and keeps
+   the others as icon tabs, as racing-game garages do; aria-label keeps every tab's name. */
+@container garage-vfx (width < 520px) {
+  .garage-vfx-index:has([aria-current="true"]) button:not([aria-current="true"]) .garage-vfx-chip-label { display: none; }
+  .garage-vfx-index button { flex: 0 0 auto; }
+}
+@container garage-vfx (width < 260px) {
+  .garage-vfx-index:has([aria-current="true"]) .garage-vfx-chip-label { display: none; }
 }
 .garage-vfx-info {
   box-sizing: border-box; display: grid; place-items: center;
