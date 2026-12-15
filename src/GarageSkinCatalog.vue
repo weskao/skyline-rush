@@ -210,15 +210,17 @@ const statusText = (id: SkinId, locale: string) => {
   flex: 1 0 auto; white-space: nowrap; overflow-wrap: normal;
   display: flex; align-items: center; justify-content: center; gap: 6px;
 }
-/* A narrow panel (phone, fold pane, compact landscape) names the current category and keeps
-   the others as icon tabs, as racing-game garages do; aria-label keeps every tab's name. */
+/* Fit the category controls on first entry as well as after selection.
+   Narrow lanes keep accessible category names and 44px targets. */
 @container garage-vfx (width < 520px) {
-  .garage-vfx-index:has([aria-current="true"]) button:not([aria-current="true"]) .garage-vfx-chip-label { display: none; }
-  .garage-vfx-index button { flex: 0 0 auto; }
+  .garage-vfx-index { flex-wrap: wrap; overflow: visible; }
+  .garage-vfx-index button { flex: 1 0 auto; }
+  .garage-vfx-index .garage-vfx-chip-label { display: none; }
 }
-@container garage-vfx (width < 260px) {
-  .garage-vfx-index:has([aria-current="true"]) .garage-vfx-chip-label { display: none; }
+@container garage-vfx (360px <= width < 520px) {
+  .garage-vfx-index [aria-current="true"] .garage-vfx-chip-label { display: inline; }
 }
+
 .garage-vfx-info {
   box-sizing: border-box; display: grid; place-items: center;
   inline-size: 44px; block-size: 44px; padding: 0;
@@ -226,6 +228,12 @@ const statusText = (id: SkinId, locale: string) => {
   background: radial-gradient(circle at 40% 25%, #2e5670, #10222f 70%);
   box-shadow: inset 0 1px #ffffff26, 0 2px 6px #0007;
   color: #cdeffd; font: italic 800 16px/1 Georgia, serif; cursor: pointer;
+}
+/* Five 44px tabs, 20px in gaps, and the 44px info key plus its 6px gutter
+   cannot share a line below 290px. Keep the nav full width in that case. */
+@container garage-vfx (width < 290px) {
+  .garage-vfx-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .garage-vfx-toolbar .garage-vfx-info { justify-self: end; }
 }
 .garage-vfx-info[aria-expanded="true"] { border-color: #74ebff; color: #fff; box-shadow: inset 0 1px #ffffff26, 0 0 10px #2bd4ff66; }
 .garage-vfx-info:active { box-shadow: inset 0 2px 5px #000a; }

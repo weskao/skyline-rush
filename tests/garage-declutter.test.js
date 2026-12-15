@@ -19,7 +19,7 @@ const rule = (css, selector) => {
   return css.slice(at, css.indexOf('}', at) + 1);
 };
 
-test('the Effects category bar stays fixed at the top of the catalog on one row', () => {
+test('the Effects category bar stays fixed at the top of the catalog without shrinking its controls', () => {
   assert.match(catalogTemplate, /<div class="garage-vfx-toolbar">\s*<nav class="garage-vfx-index"/);
   const bar = rule(catalogStyle, '.garage-vfx-toolbar');
   assert.match(bar, /position: sticky;/);
@@ -28,7 +28,7 @@ test('the Effects category bar stays fixed at the top of the catalog on one row'
   assert.match(bar, /background:/, 'cards scroll underneath an opaque bar');
   const nav = rule(catalogStyle, '.garage-vfx-index');
   assert.match(nav, /display: flex;/);
-  assert.match(nav, /overflow-x: auto;/, 'a phone scrolls the chips sideways instead of wrapping them');
+  assert.match(nav, /overflow-x: auto;/, 'wide catalogs retain a single rail as a fallback');
   const chip = rule(catalogStyle, '.garage-vfx-index button');
   assert.match(chip, /white-space: nowrap;/, 'a label never breaks as "甩尾痕 / 跡"');
   assert.match(chip, /flex: 1 0 auto;/);
@@ -136,8 +136,11 @@ test('a narrow Effects bar keeps the current category named and the others as ic
   assert.match(catalog, /\.garage-vfx-catalog \{[^}]*container: garage-vfx \/ inline-size;/);
   const narrow = catalog.slice(catalog.indexOf('@container garage-vfx (width < 520px)'));
   assert.ok(narrow.length > 0, 'a container query for narrow panels');
-  assert.match(narrow, /\.garage-vfx-index:has\(\[aria-current="true"\]\) button:not\(\[aria-current="true"\]\) \.garage-vfx-chip-label \{ display: none; \}/,
-    'only once a category is current do the others fold to icons, keeping their accessible names');
-  const tiny = catalog.slice(catalog.indexOf('@container garage-vfx (width < 260px)'));
-  assert.match(tiny, /\.garage-vfx-index:has\(\[aria-current="true"\]\) \.garage-vfx-chip-label \{ display: none; \}/);
+  assert.match(narrow, /\.garage-vfx-index \{ flex-wrap: wrap; overflow: visible; \}/);
+  assert.match(narrow, /\.garage-vfx-index \.garage-vfx-chip-label \{ display: none; \}/,
+    'unselected narrow catalogs show every icon without waiting for an active category');
+  assert.match(narrow, /aria-current="true"[^}]+display: inline;/,
+    'keep the current category named when the panel has room');
+  assert.match(narrow, /@container garage-vfx \(width < 290px\) \{\s*\.garage-vfx-toolbar \{ grid-template-columns: minmax\(0, 1fr\); \}/,
+    'separate Info from the rail before the minimum targets can overflow');
 });
