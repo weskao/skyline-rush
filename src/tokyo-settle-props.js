@@ -12,14 +12,21 @@ export function settleTokyoProps(items, chunk, endless, rawSceneryPlan, isSolidP
   const near = [chunk - 2, chunk - 1, chunk, chunk + 1].flatMap(c => rawSceneryPlan('tokyo', c, false, endless))
     .sort((a, b) => a.distance - b.distance)
     .map(item => ({ raw: item, item, solid: isSolidProp(item), slabs: tokyoPropSlabs(item) }));
-  const clear = (slabs, others) => others.every(o => clashDepth(slabs, o.slabs) <= TOKYO_CLASH_TOLERANCE);
+  // Scan the same ordered neighbours without copying two arrays per entry.
+  const clear = (slabs, index, before) => {
+    for (let j = 0; j < near.length; j++) {
+      const o = near[j];
+      if ((before ? j < index || o.solid : j > index && !o.solid)
+          && !(clashDepth(slabs, o.slabs) <= TOKYO_CLASH_TOLERANCE)) return false;
+    }
+    return true;
+  };
   near.forEach((entry, i) => {
-    const before = near.filter((o, j) => j < i || o.solid), after = near.filter((o, j) => j > i && !o.solid);
-    if (entry.solid || clear(entry.slabs, before)) return;
+    if (entry.solid || clear(entry.slabs, i, true)) return;
     for (const [out, along] of SETTLE_STEPS) {
       const item = { ...entry.raw, offset: entry.raw.offset + out, distance: entry.raw.distance + along };
       const slabs = tokyoPropSlabs(item);
-      if (clear(slabs, before) && clear(slabs, after)) return Object.assign(entry, { item, slabs });
+      if (clear(slabs, i, true) && clear(slabs, i, false)) return Object.assign(entry, { item, slabs });
     }
     // shortcut: no clear step within 32 m keeps the spot; the clearance test names any such pair.
   });
