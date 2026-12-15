@@ -41,10 +41,8 @@ import { cloudView } from './cloud-view-state.ts';
 </template>
 
 <style>
-/* Keep placement and clocks in a compact timing strip; styling reads the already settled outcome.
-   No changes to receipt height, action order, fold panes, tutorial, or the very short layouts. */
-@media (min-width: 380px) and (max-width: 760px) and (orientation: portrait),
-       (min-width: 761px) and (max-width: 1000px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) {
+/* Portrait timing strip; short landscape results use the shared results stylesheet. */
+@media (min-width: 380px) and (max-width: 760px) and (orientation: portrait) {
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats:not([hidden]):has(> :nth-child(3):last-child, > :nth-child(4):last-child .result-trophy-art) {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -78,14 +76,6 @@ import { cloudView } from './cloud-view-state.ts';
       background: var(--motorsport-control);
       border-color: var(--motorsport-edge);
     }
-  }
-}
-@media (min-width: 761px) and (max-width: 1000px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) {
-  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats:not([hidden]):has(> :nth-child(4):last-child .result-trophy-art) {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(80px, 1.4fr);
-  }
-  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats > div:has(.result-trophy-art) {
-    grid-column: auto;
   }
 }
 </style>
