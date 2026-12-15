@@ -334,7 +334,7 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
 }
 /* Keep the lighting switch beside the other controls rather than above the camera. */
 @media (orientation: portrait) and (360px < width <= 430px) {
-  #garage-screen.studio-redesign[data-page="home"]:not([data-garage-layout="segmented"])
+  #garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"])
     .garage-mode-controls button .collectible-icon { inline-size: 16px; block-size: 16px; flex-basis: 16px; }
 }
 /* A narrow portrait still needs room for the car and two in-flow toolbars. */
@@ -342,7 +342,7 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
   #garage-screen.garage-screen.studio-redesign[open][data-page="home"]:not([data-garage-layout="segmented"])
     .garage-layout[data-studio-workspace="feature"] { grid-template-rows: minmax(0, 55svh) minmax(0, 1fr); }
   #garage-screen.garage-screen.studio-redesign[open][data-page="studio"]:not([data-garage-layout="segmented"])
-    .garage-layout[data-studio-workspace="inspect"] { grid-template-rows: minmax(0, 60svh) minmax(0, 1fr); }
+    .garage-layout[data-studio-workspace="inspect"] { grid-template-rows: minmax(0, 64svh) minmax(0, 1fr); }
   #garage-screen.garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual { gap: 2px; }
   /* The preview retains its accessible camera instructions on narrow screens. */
   #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-hint { display: none; }
@@ -350,6 +350,29 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
   /* Ground and Flight still show their names; dropping redundant art keeps the light in the same row. */
   #garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"])
     #garage-pose-action > span .collectible-icon { display: none; }
+}
+/* Taller narrow screens can keep the main camera controls in one row and
+   use the saved space for the car. The angle rail still scrolls for extras. */
+@media (orientation: portrait) and (390px <= width <= 610px) and (height >= 780px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"]:not([data-garage-layout="segmented"])
+    .garage-layout[data-studio-workspace="inspect"][data-active-section="cars"] {
+    grid-template-rows: minmax(0, 65svh) minmax(0, 1fr);
+  }
+  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"])
+    :is(.garage-hint, .garage-studio-heading p) { display: none; }
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"]:not([data-garage-layout="segmented"])
+    .garage-layout[data-active-section="cars"] .garage-car-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-camera-controls {
+    flex-direction: row;
+  }
+  #garage-screen.studio-redesign[data-page="studio"]:not([data-garage-layout="segmented"]) #garage-angle-name {
+    min-inline-size: 0;
+    inline-size: 55px;
+    white-space: normal;
+    line-height: 1.15;
+  }
 }
 #garage-screen.studio-redesign #showcase-camera-dock { margin-inline-start: auto; }
 #garage-screen.studio-redesign .garage-camera-angles { flex: 1 0 44px; }
@@ -430,6 +453,25 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
     & > .garage-layout[data-studio-workspace="feature"] { display: contents; }
     & .garage-visual { grid-area: stage; gap: 2px; }
     & .garage-stage-header { padding-block: 1px; }
+    & .garage-collection { grid-area: catalog; }
+    & > #garage-portrait-nav { grid-area: categories; }
+    & > #garage-portrait-nav .garage-section-nav { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)); grid-auto-flow: row; }
+    & > #garage-portrait-nav .garage-section-nav button { min-width: 0; }
+  }
+}
+
+/* Beside the car list, the dock no longer consumes the camera row on
+   short inspection screens. The left stage keeps full-size controls in flow. */
+@media (orientation: landscape) and (height <= 380px) and (540px <= width <= 700px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"][data-garage-layout="mobile-landscape"]:has(.garage-layout[data-active-section="cars"]) {
+    display: grid;
+    grid-template: "heading heading" auto "stage catalog" minmax(0, 1fr) "stage categories" auto / minmax(0, 1fr) minmax(144px, 25%);
+    gap: 4px 8px;
+    & > .garage-heading { grid-area: heading; }
+    & > .garage-studio-heading { display: none; }
+    & > .garage-layout[data-studio-workspace="inspect"] { display: contents; }
+    & .garage-visual { grid-area: stage; gap: 2px; }
+    & .garage-stage-header { padding-block: 2px; }
     & .garage-collection { grid-area: catalog; }
     & > #garage-portrait-nav { grid-area: categories; }
     & > #garage-portrait-nav .garage-section-nav { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)); grid-auto-flow: row; }
