@@ -1,8 +1,14 @@
 # Shortcuts for the common skyline-rush commands. Run from the repo root.
 PNPM := pnpm
+
+# Blender release used to edit and save the .blend masters: the newest one on the owner's machine. Raise it here
+# (or override: `make blender-check BLENDER_VERSION=5.4`) when Blender updates. A master is re-saved in this release
+# only when it actually changes; untouched masters keep their version and converge over time, never in a bulk re-save.
+BLENDER_VERSION ?= 5.3
+BLEND_BASE ?= origin/develop
 .DEFAULT_GOAL := dev
 
-.PHONY: build help setup dev dev-diag dev-unlocked dev-feature test-unlocked phone phone-diag phone-unlocked perf perf-modes perf-phone run verify deploy publish-github publish-vercel deploy-netlify stop-old-dev reclaim-dev-port
+.PHONY: build help setup dev dev-diag dev-unlocked dev-feature test-unlocked phone phone-diag phone-unlocked perf perf-modes perf-phone run verify deploy publish-github publish-vercel deploy-netlify stop-old-dev reclaim-dev-port blender-version blender-check
 
 # Dev servers run inside local Auth/Firestore emulators: Google sign-in uses fake accounts and never
 # touches production saves. VITE_FIREBASE_EMULATOR points the page at them; Ctrl+C stops both.
@@ -131,6 +137,12 @@ verify: node_modules ## `make verify`: type checks, units, production build, bro
 	$(PNPM) run test:browser && pnpm exec playwright test --config=playwright.world-tour.config.js
 
 # Lists every target that carries a `## description`.
+blender-version: ## `make -s blender-version`: print the Blender release the .blend masters are saved in
+	@echo $(BLENDER_VERSION)
+
+blender-check: ## `make blender-check [BLEND_BASE=ref]`: changed .blend masters must be saved in BLENDER_VERSION
+	python3 scripts/assets/check-blend-version.py --version $(BLENDER_VERSION) --base $(BLEND_BASE)
+
 help: ## `make help`: list these commands
 	@awk -F':.*## ' '/^[a-z-]+:.*## /{printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
