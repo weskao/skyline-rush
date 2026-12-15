@@ -1,6 +1,7 @@
 import { clickLobbyOption } from './helpers/home-lobby.js';
 import { expect, gotoHome, waitForWorldFrame, test } from './helpers/test.js';
 
+const capturePortrait = process.env.CAPTURE_TRACK_LOADING_PORTRAIT === '1';
 const profiles = [
   { width: 1440, height: 900, locale: 'en', touch: false },
   { width: 320, height: 568, locale: 'en', touch: true },
@@ -15,7 +16,7 @@ for (const { width, height, locale, touch } of profiles) {
     test('uses one delayed overlay for a chooser route and the circuit mode route', async ({ page }) => {
       await page.addInitScript(value => {
         localStorage.setItem('skyline-rush-locale', value);
-        localStorage.setItem('skyline-rush-unlocked', '["coast","neon"]');
+        localStorage.setItem('skyline-rush-unlocked', '["coast","neon","tokyo"]');
         // Hold only real published completion events; the game still builds and paints the scene.
         const dispatch = HTMLCanvasElement.prototype.dispatchEvent;
         HTMLCanvasElement.prototype.dispatchEvent = function (event) {
@@ -85,6 +86,10 @@ for (const { width, height, locale, touch } of profiles) {
             };
           });
           expect(layout).toEqual({ accent: 'none', hasArt: true, clear: true, edgeSpace: true });
+          if (capturePortrait && id === 'tokyo') {
+            await expect(page.locator('#track-chooser')).not.toHaveJSProperty('open', true);
+            await page.screenshot({ path: test.info().outputPath('garage-ui-review-390x844-zh-TW-track-loading-tokyo.png') });
+          }
         }
         await page.evaluate(() => { window.trackLoadHold = null; window.trackLoadRelease(); });
         await expect(overlay).toBeHidden();
@@ -99,12 +104,19 @@ for (const { width, height, locale, touch } of profiles) {
         });
       }
 
-      await hold('neon');
+      const previewTrack = capturePortrait ? 'tokyo' : 'neon';
+      if (capturePortrait) await page.evaluate(async () => {
+        const base = document.baseURI;
+        const art = new Image();
+        art.src = new URL('track-teasers/tokyo.jpg', base).href;
+        await art.decode();
+      });
+      await hold(previewTrack);
       await page.locator('#lobby-tracks-toggle')[action]();
-      await page.locator('#track-chooser [data-track="neon"]')[action]();
+      await page.locator(`#track-chooser [data-track="${previewTrack}"]`)[action]();
       await page.locator('#track-choose-confirm')[action]();
       await expect.poll(() => page.evaluate(() => window.trackLoadCoveredAtClose)).toBe(true);
-      await verify('neon', /neon\.jpg/);
+      await verify(previewTrack, capturePortrait ? /tokyo\.jpg/ : /neon\.jpg/);
 
       await hold('harbor-circuit');
       await clickLobbyOption(page, 'button[data-race-mode="circuit"]', action);
