@@ -418,6 +418,25 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
     .garage-layout[data-active-section="cars"] .garage-stage-header { padding-block: 2px; }
 }
 
+/* On an ultrashort wide phone put the category dock under the car list,
+   so the turntable can keep its own height and its in-flow 44px controls. */
+@media (orientation: landscape) and (height <= 290px) and (720px <= width <= 900px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page="home"][data-garage-layout="mobile-landscape"]:has(.garage-layout[data-active-section="cars"]) {
+    display: grid;
+    grid-template: "heading heading" auto "stage catalog" minmax(0, 1fr) "stage categories" auto / minmax(0, 1fr) minmax(132px, 25%);
+    gap: 4px 8px;
+    & > .garage-heading { grid-area: heading; }
+    & > .garage-studio-heading { display: none; }
+    & > .garage-layout[data-studio-workspace="feature"] { display: contents; }
+    & .garage-visual { grid-area: stage; gap: 2px; }
+    & .garage-stage-header { padding-block: 1px; }
+    & .garage-collection { grid-area: catalog; }
+    & > #garage-portrait-nav { grid-area: categories; }
+    & > #garage-portrait-nav .garage-section-nav { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)); grid-auto-flow: row; }
+    & > #garage-portrait-nav .garage-section-nav button { min-width: 0; }
+  }
+}
+
 /* The reading workspaces do not reserve empty space for the 3D stage. */
 #garage-screen.studio-redesign .garage-layout[data-studio-workspace="full"] :is(.garage-mission-board, .wave3-demo-collection) {
   margin-block: 0;

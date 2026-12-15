@@ -96,6 +96,23 @@ test.describe('Garage landscape touch controls', () => {
       await expect(lighting).toHaveAttribute('data-lighting', 'dim');
       await next.tap();
       await expect(dock).toHaveAttribute('data-view', 'front');
+
+      if (height <= 290) {
+        const tabs = page.locator('#garage-portrait-nav .garage-section-nav button:visible');
+        const tabBoxes = await tabs.evaluateAll(buttons => buttons.map(button => {
+          const { x, y, width, height } = button.getBoundingClientRect();
+          return { x, y, width, height, hit: button.contains(document.elementFromPoint(x + width / 2, y + height / 2)) };
+        }));
+        expect(tabBoxes.length).toBeGreaterThanOrEqual(5);
+        for (const box of tabBoxes) {
+          expect(box.x).toBeGreaterThanOrEqual(car.x + car.width - 1);
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+          expect(box.x + box.width).toBeLessThanOrEqual(width);
+          expect(box.y + box.height).toBeLessThanOrEqual(height);
+          expect(box.hit).toBe(true);
+        }
+      }
     });
   }
 });
