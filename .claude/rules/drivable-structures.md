@@ -78,7 +78,7 @@ roof, a bridge, a gantry wide enough to land on.
 - **Relief on the top is flat.** Sleepers, joints and light pools are quads between the deck top and the drive
   surface (`src/tokyo-deck-detail.ts`, two draws, attached with the kit so the warm-up compiles them), never
   geometry a car could meet. Guard: `tests/tokyo-deck-detail.test.js`.
-- **Authored course only unless streamed.** Endless streams other sections over those
+- **Authored course only unless streamed.** Endless and Elimination stream other sections over those
   metres; a row is `finiteOnly` until the stream places the structure itself.
 - **Keep physical rails visible independently of the local train schedule.** The parallel viaduct draws its
   reachable run-on band at the physics height, then continues beyond both sides of the 3,000 m flight camera.

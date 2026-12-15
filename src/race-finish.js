@@ -44,10 +44,9 @@ export function finishRace(race, previousDistance, dt) {
       rings: car.rings, perfectLines: car.perfectLines, fuelOuts: car.fuelOuts, gapFalls: car.falls, score,
       stars: score >= race.length * 0.5 ? 3 : score >= race.length * 0.25 ? 2 : 1,
       success: race.checkpoint ? !race.checkpoint.expired && race.checkpoint.passed === race.checkpoint.gates.length :
-        race.elimination ? position === 1 : !(race.mode === 'time' && race.config.clean && car.collisions > 0),
+        !(race.mode === 'time' && race.config.clean && car.collisions > 0),
       ...(race.circuit ? { lapTimes: race.circuit.player.lapTimes } : {}),
-      ...(race.mode === 'stunt' || race.elimination ? { endReason: completion.reason } : {}) };
-    if (race.elimination) race.elimination.outcome = position === 1 ? 'won' : 'lost';
+      ...(race.mode === 'stunt' ? { endReason: completion.reason } : {}) };
     // The finish-line film belongs to a crossing, not to time or survival outcomes.
     if (completion.reason === 'route') routeFinishResults.add(race.result);
     race.phase = 'finished';
@@ -66,11 +65,6 @@ export function finishRecoveryFrame(race, dt, previousDistance = race.player.dis
 export function finishRaceFrame(race, previousDistance, dt, recovering = false) {
   const car = race.player;
   if (race.elimination) {
-    // If the line and knockout fall inside one step, settle whichever happened first.
-    if (courseFinished(race, car) && routeFinishTime(race, previousDistance, dt) <= race.elimination.nextAt) {
-      finishRace(race, previousDistance, dt);
-      return;
-    }
     const knockout = stepElimination(race.elimination,race);
     if (knockout?.outcome) {
       race.result = {position:knockout.outcome === 'won' ? 1 : race.rivals.length + 1, time:race.elapsed,

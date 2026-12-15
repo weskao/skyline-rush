@@ -195,8 +195,8 @@ reuse or transpose another course's loop.
   than applying simple linear-distance teleportation to flight-only branches.
 - Guard tests: throttle-only failure, BOOST and FLY success, failed recovery
   and reset, all three Sky Spiral gaps, Canyon FLY, 30/60/120 FPS, Low/high
-  geometry parity and enough acceleration distance. Elimination keeps authored gaps;
-  only Endless uses a traversable solid route instead.
+  geometry parity and enough acceleration distance. Endless/Elimination still
+  use solid classic roads in place of gaps, and remain traversable.
 
 ## Recovering from a gap or flight shortcut
 

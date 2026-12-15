@@ -44,8 +44,6 @@ export function normalizeRaceConfig(value: unknown = {}) {
     // MODE-07: only the mixed course is stored, so the original Gauntlet signature is unchanged.
     ...(mode === 'gauntlet' && value.layout === 'mixed' ? { layout: 'mixed' } : {}),
     ...(mode === 'time' && value.clean === true ? { clean: true } : {}),
-    // Finite Elimination times must not compete with legacy streamed-road bests.
-    ...(mode === 'elimination' ? { eliminationRoute: 'authored' as const } : {}),
     ...(mode === 'circuit' ? { laps: isOneOf(value.laps, [1, 3, 5]) ? value.laps : 3, topologyVersion: 1 } : {}),
     ...(mode === 'stunt' ? { duration: isOneOf(value.duration, [120, 180, 300]) ? value.duration : 120 } : {}),
     ...(mode === 'cup' && Array.isArray(value.cupTracks) && [3,5].includes(value.cupTracks.length) &&

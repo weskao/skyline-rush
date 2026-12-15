@@ -36,8 +36,8 @@ must show it. Before this, a gap was drawn as a solid road line, so the map hid 
   smallest phone map, so there the two caps read as one orange crossbar.
 - Strokes are `vector-effect: non-scaling-stroke` px widths in inline styles, like
   `route-elevation-cue`. Only standalone previews use the theme's `--map-bg` for the cut.
-- **Modes:** Only Endless clears sections (`prepareEndless`), so streaming maps draw no gap marks.
-  Elimination uses the same authored gap geometry as Classic. Measured courses (Monsoon, Volcanic, Stormline, Frostbite) have no
+- **Modes:** Endless and Elimination clear every section (`prepareEndless`), so streaming maps
+  draw no gap marks. Measured courses (Monsoon, Volcanic, Stormline, Frostbite) have no
   `noRoad`; their flight branches stay dashed `route-flight-line` edges. A new gap is marked
   only once the physics drops the car there.
 - A new track or course with a gap needs no map code: if its gap is in `sections` or

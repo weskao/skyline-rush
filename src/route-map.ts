@@ -147,14 +147,14 @@ const routeLabel = (trackId: string, locale: string = getLocale()): string => {
   return routeElevationCues(trackId).length ? `${label} · ${t('route.grade', undefined, locale)}` : label;
 };
 export const hasStreamingRouteMap = (trackId: string, mode: string): boolean =>
-  mode === 'endless' && (!!classicRoadRoute(trackId) || hasRoadProfile(trackId));
+  (mode === 'endless' || mode === 'elimination') && (!!classicRoadRoute(trackId) || hasRoadProfile(trackId));
 
 export function createRouteMap(trackId: string, { live = false, streaming = false }: { live?: boolean; streaming?: boolean } = {}) {
   const streamRoad = streaming && (trackId === 'spiral' || !!(classicRoadRoute(trackId) ?? profileRoad(trackId)));
   const element = svg('svg', { viewBox: live ? LIVE_VIEWBOX : '0 0 100 100', class: `route-overview theme-${trackId}`, role: 'img' }); // aria-label: relabel() below
   const initialScope = live ? readMinimapScope() : 'full';
   if (streamRoad) element.setAttribute('data-streaming', 'true');
-  // Endless clears authored sections, so a streaming map has no gap to mark.
+  // Endless/Elimination clear every section, so a streaming map has no gap to mark.
   const gaps = streamRoad ? null : routeGapPaths(trackId);
   const maskId = live && gaps ? `live-route-gap-${++nextGapMaskId}` : null;
   const roadLayer = maskId ? svg('g', { class: 'route-road-layer', mask: `url(#${maskId})` }) : element;

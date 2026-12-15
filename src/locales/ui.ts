@@ -4,11 +4,9 @@
 import { MOBILE_GUIDE_COPY } from '../mobile-guide-copy.ts';
 import { COLLECTIBLES_GUIDE_COPY } from '../collectibles-guide-copy.ts';
 import { FEATURE_COPY } from './feature-copy.ts';
-import { ELIMINATION_COPY } from './elimination.ts';
 import { TUTORIAL_COPY } from './tutorial-copy.ts';
 export const UI = Object.freeze({
   en: {
-    ...ELIMINATION_COPY.en,
     ...FEATURE_COPY.en,
     ...TUTORIAL_COPY.en,
     'release.eyebrow': 'SKYLINE RUSH / RELEASE NOTES', 'release.title': "What's new",
@@ -32,7 +30,12 @@ export const UI = Object.freeze({
     'mode.cupLength': 'Unique tracks (not laps)', 'mode.stuntMedal': 'STYLE MEDAL',
     'mode.medal.none': 'Keep the combo going!', 'mode.medal.bronze': 'BRONZE',
     'mode.medal.silver': 'SILVER', 'mode.medal.gold': 'GOLD',
-    'mode.comboSummary': 'Max x{combo} · Air {air}s',
+    'mode.comboSummary': 'Max x{combo} · Air {air}s', 'mode.elimination': 'Elimination',
+    'mode.description.elimination': 'Last driver standing · the slowest car is knocked out every 10s', 'mode.eliminationHud': '⚠ NEXT KNOCKOUT {seconds}s · {active} DRIVERS LEFT',
+    'mode.eliminationWon': 'LAST DRIVER STANDING!',
+    'mode.eliminationLost': 'ELIMINATED · TRY AGAIN',
+    'mode.eliminationSummary': '{n} drivers eliminated during this race.',
+    'mode.eliminationPosition': 'FINAL POSITION',
     'mode.stunt': 'Stunt Attack',
     'mode.description.stunt': 'Score big with air tricks, near-misses and drift chains',
     'mode.stuntRules': 'Stunt Attack duration',
@@ -557,7 +560,6 @@ export const UI = Object.freeze({
     'error.contextLost': 'The WebGL graphics connection was lost. Reload this page to start a new race.',
   },
   'zh-TW': {
-    ...ELIMINATION_COPY['zh-TW'],
     ...FEATURE_COPY['zh-TW'],
     ...TUTORIAL_COPY['zh-TW'],
     'release.eyebrow': 'SKYLINE RUSH / 版本新消息',
@@ -602,6 +604,13 @@ export const UI = Object.freeze({
     'mode.medal.silver': '銀牌',
     'mode.medal.gold': '金牌',
     'mode.comboSummary': '最高 x{combo} 連擊 · 滯空 {air} 秒',
+    'mode.elimination': '最後倖存競速',
+    'mode.description.elimination': '每 10 秒淘汰最後一名車手，直到剩下冠軍',
+    'mode.eliminationHud': '⚠ 下次淘汰倒數 {seconds} 秒 · 剩餘 {active} 名車手',
+    'mode.eliminationWon': '最後的王者就是你！',
+    'mode.eliminationLost': '已被淘汰 · 再接再厲',
+    'mode.eliminationSummary': '本次比賽已淘汰 {n} 名車手。',
+    'mode.eliminationPosition': '最終名次',
     'mode.stunt': '極限特技',
     'mode.description.stunt': '飛行特技、驚險擦身和連續甩尾，挑戰最高分',
     'mode.stuntRules': '極限特技時間',

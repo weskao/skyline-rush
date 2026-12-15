@@ -49,7 +49,7 @@ export function syncCourseContact(race: CourseRef, car: RaceCar): void {
 /** H1: graph courses get a runtime; rings, pickups and traffic move onto its edges (Q3 follow-up), hazards and sections
  * come from the spec. Every other track is left untouched. */
 export function attachCourse(race: CourseHost): void {
-  // Only Endless uses the streaming highway, never a finite CourseGraph FINISH gate.
+  // Both streaming modes use the shared highway, never a finite CourseGraph FINISH gate.
   if (race.endless) return;
   if (!isCourseRuntime(race.trackId)) {
     if (raceTrack(race.trackId)?.topology === 'course-graph') placeSectionBurst(race.rings, race.pickups, race.sections);

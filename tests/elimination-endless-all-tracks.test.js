@@ -1,110 +1,68 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRace, stepRace, RACE_TRACKS } from '../src/game.js';
-import { COURSE_TRACKS } from '../src/race-tracks.ts';
-import { finishRaceFrame, crossedFinishLine } from '../src/race-finish.js';
-import { hasStreamingRouteMap } from '../src/route-map.ts';
-import { loadModeBest, recordModeRace } from '../src/history-mode.ts';
+import { COURSE_TRACKS, raceTrack } from '../src/race-tracks.ts';
+import { ENDLESS_COLLISIONS, ENDLESS_CHUNK } from '../src/endless-highway.ts';
 
-test('Elimination keeps the real map on every shared track; only Endless streams', () => {
-  for (const id of [...Object.keys(RACE_TRACKS), ...Object.keys(COURSE_TRACKS)]) {
-    const classic = createRace(id), knockout = createRace(id, { mode: 'elimination' });
-    assert.ok(knockout.elimination);
-    assert.equal(knockout.trackId, classic.trackId);
-    assert.equal(knockout.endless, undefined, id);
-    assert.equal(knockout.length, classic.length, id);
-    assert.equal(knockout.layoutSeed, classic.layoutSeed, id);
-    assert.deepEqual(knockout.sections, classic.sections, id);
-    assert.equal(knockout.course?.graph, classic.course?.graph, id);
-    assert.equal(hasStreamingRouteMap(id, 'elimination'), false, id);
-    assert.ok(createRace(id, { mode: 'endless' }).endless, id);
+const allTracks = () => [...Object.keys(RACE_TRACKS), ...Object.keys(COURSE_TRACKS)];
+
+test('Elimination shares bounded Endless road streams on every current and future non-circuit track', () => {
+  const ids = allTracks();
+  assert.equal(ids.length, 16, 'ten classic routes and six upcoming routes in this integration');
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ids) {
+    const original = JSON.stringify(raceTrack(id));
+    const race = createRace(id, { mode: 'elimination' });
+    assert.ok(race.elimination && race.endless, id + ': knockout and infinite road coexist');
+    assert.equal(race.course, undefined, id + ': must not attach finite CourseGraph');
+    assert.deepEqual(race.sections, [], id + ': authored finish-only obstacles removed');
+    assert.ok(race.rings.length && race.pickups.length && race.traffic.length, id + ': shared streamed encounters');
+    assert.equal(race.rivals.length, 7, id + ': eight-driver knockout');
+    race.phase = 'racing';
+    const beyond = Math.max(race.length + 100, 85_000);
+    Object.assign(race.player, { distance: beyond, speed: 70, collisions: ENDLESS_COLLISIONS, cooldown: 5 });
+    stepRace(race, { throttle: true }, 1 / 60);
+    assert.equal(race.phase, 'racing', id + ': no collision-based or finish-based knockout');
+    assert.ok(race.player.distance > beyond, id + ': player passes authored finish');
+    assert.equal(race.endless.chunk, Math.floor(beyond / ENDLESS_CHUNK), id + ': highway keeps streaming');
+    assert.ok(race.rivals.every(r => r.finishTime === null), id + ': no false finish for opponents');
+    assert.ok(race.traffic.length <= 40 && race.pickups.length <= 100 && race.rings.length <= 65,
+      id + ': encounter arrays remain bounded');
+    assert.equal(JSON.stringify(raceTrack(id)), original, id + ': original sprint geometry is untouched');
   }
 });
 
-test('a finite Elimination podium follows the actual crossing order, not the survival clock', () => {
-  for (const [id, betterRivals] of [['coast', 2], ['neon', 0]]) {
+test('all sixteen elimination races keep going past the authored endpoint until the last ten-second knockout', () => {
+  for (const id of allTracks()) {
     const race = createRace(id, { mode: 'elimination' });
     race.phase = 'racing';
-    race.elapsed = 59.98;
-    race.elimination.nextAt = 60;
-    race.player.distance = race.length + 4;
-    for (let i = 0; i < betterRivals; i++) race.rivals[i].finishTime = 59 + i * .1;
-    finishRaceFrame(race, race.length - 4, .08);
-    assert.equal(race.phase, 'finished', id);
-    assert.equal(race.player.distance, race.length);
-    assert.equal(race.result.position, betterRivals + 1);
-    assert.equal(race.result.success, betterRivals === 0);
-    assert.equal(race.result.endReason, 'route');
-    assert.equal(crossedFinishLine(race.result), true);
-    assert.deepEqual(race.elimination.eliminated, []);
-    assert.ok(Math.abs(race.result.time - 59.94) < 1e-8);
+    for (let round = 0; round < 7; round++) {
+      const distance = Math.max(race.length + 1500, 100_000) + round * 500;
+      race.elapsed = 10 * (round + 1) - .05;
+      Object.assign(race.player, { distance, speed: 75, x: 0, altitude: 0, cooldown: 3, collisions: ENDLESS_COLLISIONS });
+      for (const [i, rival] of race.rivals.entries()) Object.assign(rival, { distance: distance - 250 - i * 20, speed: 75 });
+      stepRace(race, { throttle: true }, .06);
+      assert.equal(race.elimination.eliminated.length, round + 1, id + ': knockout #' + (round + 1));
+      assert.equal(race.rivals.length, 6 - round, id + ': only one rival knocked out');
+      assert.equal(race.phase, round === 6 ? 'finished' : 'racing', id + ': knockout clock controls finish');
+    }
+    assert.equal(race.result.success, true, id);
+    assert.equal(race.result.position, 1, id);
   }
 });
 
-test('a crossing before the knockout in the same frame takes precedence', () => {
-  const race = createRace('coast', { mode: 'elimination' });
-  race.phase = 'racing'; race.elapsed = 10.03;
-  race.player.distance = race.length + 6;
-  for (const rival of race.rivals) rival.distance = race.length + 12;
-  finishRaceFrame(race, race.length - 2, .08);
-  assert.deepEqual(race.elimination.eliminated, []);
-  assert.equal(race.result.endReason, 'route');
-  assert.ok(race.result.time < 10);
-});
-
-test('a longer map can still end by the regular final knockout, without traversing the whole course', () => {
-  const race = createRace('neon', { mode: 'elimination' });
-  race.phase = 'racing';
-  for (let round = 0; round < 7; round++) {
-    const distance = 500 + round * 800;
-    race.elapsed = 10 * (round + 1) - .03;
-    Object.assign(race.player, { distance, speed: 75, x: 0, altitude: 0, cooldown: 3, collisions: 5 });
-    for (const [i, rival] of race.rivals.entries()) Object.assign(rival, { distance: distance - 250 - i * 20, speed: 75 });
-    stepRace(race, { throttle: true }, .04);
-    assert.equal(race.elimination.eliminated.length, round + 1);
-    assert.equal(race.phase, round === 6 ? 'finished' : 'racing');
-  }
-  assert.equal(race.result.position, 1);
-  assert.equal(race.result.success, true);
-  assert.equal(crossedFinishLine(race.result), false);
-});
-
-test('finite Elimination records do not compete with old streamed-road best times', () => {
-  const storage = new Map(), api = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
-  const race = createRace('coast', { mode: 'elimination' });
-  const legacy = { rulesVersion: 1, mode: 'elimination', rivals: 7, traffic: 'normal', difficulty: 'normal', items: true };
-  race.result = { time: 9, position: 1, success: true };
-  recordModeRace({ ...race, config: legacy }, api);
-  assert.equal(loadModeBest(race.trackId, race.config, api), null);
-});
-
-test('on a CourseGraph, normalized rank beats raw odometers and knocked-out rivals vacate runtime slots', () => {
-  const grid = ['YOU', 'NOVA', 'ORBIT', 'APEX', 'VEGA', 'PULSE', 'COMET', 'RIFT'];
-  const race = createRace('dune-tempest', { mode: 'elimination' }, {}, grid);
-  const last = race.course.standings.at(-1).id;
-  assert.notEqual(last, 'YOU');
-  assert.ok(race.course.cars.has(last));
-  race.phase = 'racing'; race.elapsed = 10;
-  // Model a longer branch: the trailing driver has a higher odometer reading than everyone.
-  race.rivals.find(rival => rival.id === last).distance = 500;
-  race.player.distance = -100;
-  finishRaceFrame(race, race.player.distance, 1 / 60);
-  assert.deepEqual(race.elimination.eliminated, [last]);
-  assert.equal(race.rivals.some(rival => rival.id === last), false);
-  assert.equal(race.course.cars.has(last), false);
-  assert.equal(race.course.standings.some(standing => standing.id === last), false);
-  assert.ok(race.course.cars.has('YOU'));
-  assert.equal(race.phase, 'racing');
-});
-
-test('a knockout before a later crossing in the same frame still takes effect', () => {
-  const race = createRace('coast', { mode: 'elimination' });
-  race.phase = 'racing'; race.elapsed = 10.06;
-  race.player.distance = race.length + 1;
-  for (const rival of race.rivals) rival.distance = race.length + 12;
-  finishRaceFrame(race, race.length - 4, .08);
-  assert.deepEqual(race.elimination.eliminated, ['YOU']);
-  assert.equal(race.result.success, false);
-  assert.equal(race.result.position, 8);
-  assert.equal(crossedFinishLine(race.result), false);
+test('a newly added short track automatically uses the same elimination streaming rules', () => {
+  const id = 'future-short-track';
+  RACE_TRACKS[id] = { name: 'Future short track', length: 100, trafficDensity: 1,
+    seed: 37037, layoutVersion: 1, sections: [] };
+  try {
+    const race = createRace(id, { mode: 'elimination' });
+    assert.ok(race.endless && race.elimination && !race.course);
+    race.phase = 'racing';
+    Object.assign(race.player, { distance: 200, speed: 60, cooldown: 3 });
+    stepRace(race, { throttle: true }, .05);
+    assert.equal(race.phase, 'racing');
+    assert.ok(race.player.distance > 200);
+    assert.ok(race.rivals.every(rival => rival.finishTime === null));
+  } finally { delete RACE_TRACKS[id]; }
 });

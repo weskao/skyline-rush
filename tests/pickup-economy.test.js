@@ -118,7 +118,7 @@ test('the World Tour baseline is the per-metric median of its five tracks', () =
 // S4: modes and other generators. The modes below draw rings and pickups straight from the track, 4 per car, so
 // every mode with the same grid lays out the same rings and pickups; options that change rings on purpose
 // (gauntlet mixed layout, themes, bonus gates, active item rules) are left out.
-const SAME_GRID = [['classic', 'cup', 'elimination', { mode: 'custom', rivals: 7 }], ['time', 'free', 'gauntlet', 'checkpoint', 'stunt', { mode: 'custom', rivals: 0 }]];
+const SAME_GRID = [['classic', 'cup', { mode: 'custom', rivals: 7 }], ['time', 'free', 'gauntlet', 'checkpoint', 'stunt', { mode: 'custom', rivals: 0 }]];
 const CLASSIC_TRACKS = ['coast', 'neon', 'canyon', 'aurora', 'spiral'];
 const layoutOf = race => JSON.stringify({ rings: race.rings.map(r => [r.distance, r.x, r.altitude, r.type, r.group]), pickups: race.pickups.map(p => [p.distance, p.x, p.altitude, p.tier]) });
 
@@ -129,15 +129,14 @@ test('S4: every mode with the same grid keeps one ring and pickup layout on the 
   }
 });
 
-test('S4: Endless alone has a separate procedural highway layout on every classic theme', () => {
+test('S4: Elimination intentionally shares the Endless highway layout on every classic theme', () => {
   for (const id of CLASSIC_TRACKS) {
     const knockout = createRace(id, { mode: 'elimination' });
     const survival = createRace(id, { mode: 'endless' });
     assert.equal(knockout.rivals.length, 7, id);
     assert.equal(survival.rivals.length, 0, id);
-    assert.notEqual(layoutOf(knockout), layoutOf(survival), id + ': finite layout is not the procedural layout');
-    assert.ok(survival.rings.every(ring => Number.isInteger(ring.chunk)), id);
-    assert.ok(knockout.rings.every(ring => ring.chunk === undefined), id);
+    assert.deepEqual(layoutOf(knockout), layoutOf(survival), id + ': shared procedural ring/pickup layout');
+    assert.equal(knockout.traffic.length, survival.traffic.length, id + ': same streamed traffic budget');
   }
 });
 

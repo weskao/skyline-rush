@@ -49,7 +49,7 @@ export function createRaceObjective(config: ObjectiveConfig = {}): RaceObjective
   }
 }
 
-// Pure completion query. Elimination can settle by knockout before the authored finish.
+// Pure completion query. An Elimination win is determined by knockout rules, not route length.
 // A Checkpoint timeout is distinguishable from a physically completed course.
 // `routeEnd` defaults to the 1D rule; a graph course passes its FINISH-gate crossing instead (course-race-step.ts).
 export function raceCompletion(race: ObjectiveRace, routeEnd = race.player.distance >= race.length): RaceCompletion {
@@ -58,6 +58,7 @@ export function raceCompletion(race: ObjectiveRace, routeEnd = race.player.dista
     case 'valid-laps':
       return { done: race.circuit?.player.finishTime != null, reason: race.circuit?.player.finishTime != null ? 'route' : null };
     case 'no-auto-finish':
+    case 'survival':
     case 'distance-survival':
       return { done: false, reason: null };
     case 'checkpoint-timer':
@@ -70,7 +71,6 @@ export function raceCompletion(race: ObjectiveRace, routeEnd = race.player.dista
     case 'stage-points':
     case 'finish-time':
     case 'route-end':
-    case 'survival':
       return routeEnd ? { done: true, reason: 'route' } : { done: false, reason: null };
     default:
       throw new RangeError('Unknown race objective: ' + String((objective as { type: string }).type));

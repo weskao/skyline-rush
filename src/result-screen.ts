@@ -42,7 +42,7 @@ const row = (label: string, value: string | number): string => `<div><span>${lab
 function eliminationView(race: FinishedRace): ResultView {
   const { result } = race;
   return {
-    title: t(result.endReason === 'route' ? 'mode.eliminationFinish' : result.success ? 'mode.eliminationWon' : 'mode.eliminationLost'),
+    title: t(result.success ? 'mode.eliminationWon' : 'mode.eliminationLost'),
     copy: t('mode.eliminationSummary', { n: race.elimination.eliminated.length }),
     stats: `<div><span>${t('mode.eliminationPosition')}</span><strong>${result.position} / ${race.grid?.length ?? race.rivals.length + 1}</strong></div>
       <div><span>${t('mode.totalTime')}</span><strong>${timeString(result.time)}</strong></div>`,

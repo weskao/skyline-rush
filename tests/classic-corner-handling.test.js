@@ -30,13 +30,12 @@ test('corner load preserves the grid, slow handling, flight and tutorial steerin
   assert.equal(tick(createInteractiveTutorial().race, 330, 88), 0);
 });
 
-test('Endless preserves corner load beyond the original finish while Elimination retains the first lap', () => {
-  for (const mode of ['endless']) {
+test('both streaming modes carry corner load beyond the original finish', () => {
+  for (const mode of ['endless', 'elimination']) {
     const race = createRace('neon', { mode });
     // Neon is a closed lap (layout 7): the second lap bends the same way as the first.
     assert.ok(tick(race, RACE_TRACKS.neon.length + 800, 88) < -.005, mode);
   }
-  assert.ok(tick(createRace('neon', { mode: 'elimination' }), 800, 88) < -.005);
 });
 
 test('cornering responds consistently to 30, 60 and 120 Hz steering steps', () => {
