@@ -122,9 +122,11 @@
 
 #garage-screen #garage-pose-action > span .collectible-icon { flex: none; }
 
-/* Four vehicle controls share one row on small portrait screens. Keep the
-   door's action text accessible through its name/title without a second row. */
-@media (max-width: 430px) and (orientation: portrait) {
+/* Four vehicle controls share one row whenever the stage column is narrow:
+   a phone in portrait or one pane of a book-style fold. Keep the door's
+   action text accessible through its name/title without a second row.
+   .garage-visual is the inline-size container. */
+@container (width < 440px) {
   #garage-screen .garage-mode-controls { gap: 4px; }
   #garage-screen .garage-mode-controls #garage-wing { padding-inline: 4px; }
   #garage-screen .garage-mode-controls .garage-door-toggle {

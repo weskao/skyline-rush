@@ -365,10 +365,13 @@
   }
 }
 
-/* A tabletop storefront sees one short pane even when the whole viewport is tall. */
-body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-header { padding-block: 6px; }
-body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-title h3 { font-size: 23px; }
-body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-title p { display: none; }
+/* A tabletop storefront sees one short pane even when the whole viewport is tall,
+   and a phone in landscape sees the same short pane: both give the header's height to the offers. */
+:is(body[data-fold-axis="horizontal"] #garage-screen, #garage-screen[data-garage-layout="mobile-landscape"]).studio-redesign .wave3-demo-store .demo-header { padding-block: 6px; }
+:is(body[data-fold-axis="horizontal"] #garage-screen, #garage-screen[data-garage-layout="mobile-landscape"]).studio-redesign .wave3-demo-store .demo-title h3 { font-size: 23px; }
+:is(body[data-fold-axis="horizontal"] #garage-screen, #garage-screen[data-garage-layout="mobile-landscape"]).studio-redesign .wave3-demo-store .demo-title p { display: none; }
+/* The active filter already names the category; reclaim this row for price and art. */
+:is(body[data-fold-axis="horizontal"] #garage-screen, #garage-screen[data-garage-layout="mobile-landscape"]).studio-redesign .wave3-demo-store .demo-catalog::before { display: none; }
 body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-showroom:not([data-rim-store]) {
   grid-template: 'filters filters' 'catalog checkout' / minmax(0, 1fr) minmax(145px, 31%);
   gap: 5px;
@@ -381,8 +384,6 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-sto
 }
 body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-filters button { flex: none; white-space: nowrap; }
 body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store :is(.demo-detail-art, .demo-kicker) { display: none; }
-/* The active filter already names the category; reclaim this row for price and art. */
-body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-catalog::before { display: none; }
 body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .wave3-demo-store .demo-catalog .demo-item-preview {
   display: grid;
   grid-template-columns: minmax(42px, 32%) minmax(0, 1fr);

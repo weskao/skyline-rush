@@ -53,3 +53,23 @@ test('Trial Shop cards offer Redeem only when it can be pressed; otherwise the s
     'a disabled Redeem beside "Need 5 more" repeated the shortfall');
   assert.match(card, /<Wave3DemoShortfall v-else :currency="item\.currency"/, 'the shortfall still explains a locked card');
 });
+
+test('the four vehicle controls compact by the width of the stage column, so a fold pane keeps one row', () => {
+  const controlsCss = read('src/garage-preview-controls.css');
+  const narrowColumn = controlsCss.match(/@container \(width < 440px\) \{([\s\S]*?)\n\}/)?.[1] ?? '';
+  assert.match(narrowColumn, /\.garage-door-toggle \.garage-door-label \{ display: none; \}/,
+    'the door keeps its icon and switch; its name stays in aria-label and title');
+  assert.match(narrowColumn, /\.garage-mode-controls \.garage-door-toggle \{[^}]*width: 44px/, 'the touch target stays 44px');
+  assert.doesNotMatch(controlsCss, /@media \(max-width: 430px\) and \(orientation: portrait\) \{[^@]*garage-door-label/,
+    'a viewport rule missed a 404px fold pane on a wide screen');
+});
+
+test('a short landscape Trial Shop reuses the tabletop pane header, so the offers get the height', () => {
+  const storeCss = read('src/garage-studio-store.css');
+  const shortPane = ':is(body[data-fold-axis="horizontal"] #garage-screen, #garage-screen[data-garage-layout="mobile-landscape"]).studio-redesign .wave3-demo-store';
+  const rule = selector => new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(storeCss)?.[1] ?? '';
+  assert.match(rule(`${shortPane} .demo-catalog::before`), /display: none/, 'the pressed category chip already names the shelf');
+  assert.match(rule(`${shortPane} .demo-title h3`), /font-size: 23px/);
+  assert.match(rule(`${shortPane} .demo-title p`), /display: none/);
+  assert.match(rule(`${shortPane} .demo-header`), /padding-block: 6px/);
+});
