@@ -150,9 +150,10 @@ for (const {name, cars, stars} of CAPTURE_CARS) for (const viewport of [{width: 
         await page.locator('[data-paint="matte-gray"]').click();
       }
       await chooseGarageAngle(page, 'side');
+      // getByRole skips a folded View options panel, so open it before reading the switch.
+      await openViewOptions(page);
       await expect(doors).toHaveAttribute('aria-checked', 'false');
       const closed = await capture(id, 'closed');
-      await openViewOptions(page);
       await doors.click();
       await expect(doors).toHaveAttribute('aria-checked', 'true');
       const open = await capture(id, 'open');

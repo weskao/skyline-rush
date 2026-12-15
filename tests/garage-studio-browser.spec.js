@@ -292,6 +292,7 @@ for (const [width, height] of [[1440, 900], [820, 1180], [390, 844], [844, 390]]
       if (angle !== 'cinematic') continue;
       const doors = page.locator('#garage-doors');
       const yaw = await preview.getAttribute('data-camera-yaw');
+      await openViewOptions(page);
       await expect(doors).toBeEnabled();
       await doors.click();
       await expect(doors).toHaveAttribute('aria-checked', 'true');
@@ -311,6 +312,7 @@ for (const [width, height] of [[1440, 900], [820, 1180], [390, 844], [844, 390]]
       const wide = await bounds();
       expect(wide.inFrame, `${angle} stays in view with space for the trail`).toBe(true);
       expect(fill(wide)).toBeLessThan(fill(full) * .8);
+      await openViewOptions(page);
       await page.locator('#garage-reset').click();
       await expect(preview).toHaveAttribute('data-camera-zoom', '1.000');
     }
@@ -359,6 +361,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       await expect(name).toHaveAttribute('data-angle', 'cinematic');
       await expect(name).toHaveText(locale === 'en' ? '3/4 view' : '斜後方');
       await page.locator('#garage-angle-prev').click();
+      await openViewOptions(page);
       await page.locator('#garage-reset').click(); // Reset returns to the 3/4 view (src/garage-ui.ts)
       await expect(name).toHaveAttribute('data-angle', 'cinematic');
       await page.locator('#garage-studio-back').click();
