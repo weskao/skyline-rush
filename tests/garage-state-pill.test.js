@@ -122,12 +122,12 @@ test('effect and wheel-rim cards mark equipped with the shared fill and owned ri
   };
   for (const [file, selector] of [
     ['GarageSkinCatalog.vue', '.garage-skin-card[data-state="equipped"] .garage-skin-status'],
-    ['wheel-rim-showroom.css', '[data-rim-panel="store"] .rim-card-state[data-state="equipped"]'],
+    ['wheel-rim-showroom.css', '.rim-card-state[data-state="equipped"]'],
   ]) {
     const rule = block(file, selector);
     assert.match(rule, /color: var\(--garage-state-equipped-ink\)/, file);
     assert.match(rule, /background: var\(--garage-state-equipped-fill\)/, file);
   }
-  assert.match(block('wheel-rim-showroom.css', '[data-rim-panel="store"] .rim-card-state[data-state="owned"]'),
+  assert.match(block('wheel-rim-showroom.css', '.rim-card-state[data-state="owned"]'),
     /color: var\(--garage-state-owned-ink\)/);
 });

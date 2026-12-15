@@ -141,6 +141,34 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
 
   });
 
+  test('rim preview uses a stable card grid, distinct states and reversible actions', async ({ page }) => {
+    await page.goto(url);
+    await page.getByRole('button', { name: 'Wheel rims', exact: true }).click();
+    const shop = page.locator('[data-rim-panel="store"]');
+    const cards = shop.locator('[data-rim-style]');
+    const first = cards.first(), next = cards.nth(1);
+    const state = shop.locator('[data-rim-current-state]');
+    const sizes = () => cards.evaluateAll(nodes => nodes.map(el => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight]));
+    await expect(state).toHaveText('Applied', { timeout: 4000 });
+    const before = await sizes();
+    const frame = () => next.evaluate(el => getComputedStyle(el, '::before').backgroundColor);
+    const idle = await frame();
+    await next.hover();
+    await expect.poll(frame).not.toBe(idle);
+    await expect(next).toHaveAttribute('aria-pressed', 'false');
+    await page.mouse.down();
+    await expect(next).toHaveCSS('transform', 'none');
+    await page.mouse.up();
+    await expect(state).toHaveText('Preview only');
+    await expect(next).toHaveAttribute('aria-pressed', 'true');
+    await expect(first.locator('.rim-card-state')).toHaveText('Applied');
+    expect(await sizes()).toEqual(before);
+    await shop.getByRole('button', { name: 'End preview' }).click();
+    await expect(state).toHaveText('Applied', { timeout: 4000 });
+    await expect(first).toBeFocused();
+    await expect(first).toHaveAttribute('aria-pressed', 'true');
+  });
+
   test('wide preview aligns the primary action above the paired secondary actions', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(url);

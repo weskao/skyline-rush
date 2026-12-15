@@ -317,13 +317,13 @@ async function confirmRedemption(): Promise<void> {
             <Wave3DemoShortfall v-else-if="selected.currency" :currency="selected.currency" :amount="shortfall(selected)" :locale="locale" />
           </div>
           <div class="demo-actions">
-            <component v-if="GaragePlaytestEquip" :is="GaragePlaytestEquip" :id="selected.id" :locale="locale" />
+            <component v-if="GaragePlaytestEquip" :is="GaragePlaytestEquip" :id="selected.id" :locale="locale" class="garage-shop-action" />
             <StoreActionButton v-else kind="redeem" :locale="locale" class="demo-primary garage-shop-action"
               :pending="submitting" :disabled="submitting || redeemState !== 'ready'"
               :aria-describedby="hasActionReason(redeemState) ? actionId + '-detail' : undefined"
               @click="requestRedemption(selected, $event)">{{ tr('Demo redeem', '兌換') }}</StoreActionButton>
-            <button type="button" class="garage-shop-action" :disabled="submitting" @click="inspectPreview(selected)"><CollectibleIcon name="inspect" />{{ tr('Inspect preview', '檢視預覽') }}</button>
-            <button type="button" class="garage-shop-action" :disabled="submitting" @click="emit('open-collection')"><GarageSemanticIcon :icon="GARAGE_ICONS['shop:open-collection']" />{{ tr('Demo Collection', '試玩收藏') }}</button>
+            <button type="button" class="garage-shop-action" data-shop-action-tone="inspect" :disabled="submitting" @click="inspectPreview(selected)"><CollectibleIcon name="inspect" />{{ tr('Inspect preview', '檢視預覽') }}</button>
+            <button type="button" class="garage-shop-action" data-shop-action-tone="collection" :disabled="submitting" @click="emit('open-collection')"><GarageSemanticIcon :icon="GARAGE_ICONS['shop:open-collection']" />{{ tr('Demo Collection', '試玩收藏') }}</button>
           </div>
           <GarageDriftPreview v-if="active && driftPoster" :key="garageStudioView.car" :skin="selected.id"
             :locale="locale" :label="selected.name[locale === 'zh-TW' ? 'zh-TW' : 'en']" :poster="driftPoster" />

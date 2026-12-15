@@ -180,7 +180,7 @@
     --shop-action-light: #c6efff;
     -webkit-tap-highlight-color: #c6efff38;
   }
-  #garage-screen.studio-redesign .garage-shop-action:is(.demo-studio-details-action, .store-action-button) {
+  #garage-screen.studio-redesign .garage-shop-action:is(.demo-studio-details-action, .store-action-button, [data-shop-action-tone="test-equip"]) {
     --shop-action-face: var(--garage-action-button-face);
     --shop-action-ink: var(--garage-action-button-ink);
     --shop-action-edge: var(--garage-action-button-edge);
@@ -188,7 +188,7 @@
     --shop-action-heel: #a23f20b8;
     --shop-action-light: #fff0d3;
   }
-  #garage-screen.studio-redesign .garage-shop-action.demo-item-collection {
+  #garage-screen.studio-redesign .garage-shop-action:is(.demo-item-collection, [data-shop-action-tone="collection"]) {
     --shop-action-face: linear-gradient(155deg, #20554e, var(--garage-state-owned-face) 69%, #0a2a2b);
     --shop-action-ink: var(--garage-state-owned-ink);
     --shop-action-edge: #52a998;
@@ -196,7 +196,23 @@
     --shop-action-heel: #052524;
     --shop-action-light: #adffef;
   }
-  #garage-screen.studio-redesign :is(.wave3-demo-store, #garage-studio-overlay) .garage-shop-action:enabled {
+  #garage-screen.studio-redesign .garage-shop-action[data-shop-action-tone="inspect"] {
+    --shop-action-face: linear-gradient(155deg, #2c506c, #112b46 72%);
+    --shop-action-ink: #e0f4ff;
+    --shop-action-edge: #6bacc9;
+    --shop-action-light: #c3ebff;
+  }
+  #garage-screen.studio-redesign .garage-shop-action[data-shop-action-tone="equipped"] {
+    --shop-action-face: linear-gradient(155deg, #303b54, #1a243b 74%);
+    --shop-action-ink: #e0eaff;
+    --shop-action-edge: #8b9cbf;
+    --shop-action-lip: #cbdbff55;
+    --shop-action-heel: #111c2fa8;
+    opacity: 1;
+    cursor: default;
+  }
+  #garage-screen.studio-redesign :is(.wave3-demo-store, #garage-studio-overlay)
+    .garage-shop-action:is(:enabled, [data-shop-action-tone="equipped"]:disabled) {
     border-color: var(--shop-action-edge);
     border-radius: 5px 12px 5px 12px;
     background: var(--shop-action-face);

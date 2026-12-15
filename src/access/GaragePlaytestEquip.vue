@@ -16,7 +16,7 @@ function equip(): void {
 </script>
 
 <template>
-  <button type="button" data-garage-playtest-equip :disabled="equipped" @click="equip">
+  <button type="button" data-garage-playtest-equip :data-shop-action-tone="equipped ? 'equipped' : 'test-equip'" :disabled="equipped" @click="equip">
     <CollectibleIcon :name="equipped ? 'check' : 'tools'" />
     {{ equipped ? (locale === 'zh-TW' ? '已裝備' : 'Equipped') : (locale === 'zh-TW' ? '測試裝備' : 'Equip for testing') }}
   </button>

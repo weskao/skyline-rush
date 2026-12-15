@@ -129,3 +129,28 @@ test('unlocked Store equips each type of cosmetic directly without a balance or 
   expect(await balances()).toEqual(originalBalances);
   expect(await garagePreferences(page)).toEqual(before);
 });
+
+test('Store preview actions distinguish equipped, inspect and collection without resizing', async ({ page, gameplayURL }) => {
+  test.setTimeout(ciTimeout(90_000));
+  await enterGarage(page, gameplayURL, { width: 844, height: 390 });
+  await openGarageSection(page, 'store');
+  const detail = page.getByRole('region', { name: 'Cosmetic preview' });
+  const equip = detail.locator('[data-garage-playtest-equip]');
+  const inspect = detail.getByRole('button', { name: 'Inspect preview' });
+  const collection = detail.getByRole('button', { name: 'Demo Collection' });
+  const bounds = () => equip.evaluate(el => [el.offsetWidth, el.offsetHeight]);
+  const before = await bounds();
+  if (await equip.isEnabled()) await equip.click();
+  await expect(equip).toHaveText('Equipped');
+  await expect(equip).toBeDisabled();
+  await expect(equip).toHaveAttribute('data-shop-action-tone', 'equipped', { timeout: 4000 });
+  expect(await bounds()).toEqual(before);
+  for (const [button, tone] of [[inspect, 'inspect'], [collection, 'collection']]) {
+    await expect(button).toHaveAttribute('data-shop-action-tone', tone);
+    expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  }
+  const edges = await Promise.all([equip, inspect, collection].map(button =>
+    button.evaluate(el => getComputedStyle(el).borderTopColor)));
+  expect(new Set(edges).size).toBe(3);
+  await page.screenshot({ path: test.info().outputPath('store-preview-actions.png') });
+});
