@@ -11,7 +11,7 @@ import { createWorldTourPropMaterials } from './world-tour-prop-materials.js';
 import * as THREE from 'three';
 import { RACE_TRACKS, ROAD_LIMIT } from './game.js';
 import { settleTokyoProps } from './tokyo-settle-props.js';
-import { trackPoint, trackFrame } from './track-paths.ts';
+import { trackFrame } from './track-paths.ts';
 import { detailModels } from './world-tour-details.js';
 import { terrainHeight } from './world-tour-terrain-profile.js';
 import { setAlpineSlopeMask, styleAlpineGraniteBatch } from './alpine-granite-relief.ts';
@@ -302,7 +302,7 @@ export function createSceneryKit() {
   };
   const basis=new THREE.Matrix4(),right=new THREE.Vector3(),up=new THREE.Vector3(),forward=new THREE.Vector3();
   function place(group, trackId, distance, lateral, rise = 0, finiteDetails = true) {
-    const f=trackFrame(trackId,distance,true),p=trackPoint(trackId,distance,true);
+    const f=trackFrame(trackId,distance,true),p=f.point;
     if(finiteDetails&&trackId==='coastal'&&anchorCoastalWaterDetail(group,p,f.right,lateral))return group;
     right.fromArray(f.right);up.fromArray(f.up);forward.fromArray(f.forward).negate();
     basis.makeBasis(right,up,forward);
