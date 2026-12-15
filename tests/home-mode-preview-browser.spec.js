@@ -52,6 +52,9 @@ test('a Coming Soon map remains visible on Home when changing ordinary game mode
   await clickLobbyOption(page, 'button[data-race-mode="circuit"]');
   await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', 'harbor-circuit');
   await expect(page.locator('#home-mode-preview')).toHaveAttribute('data-mode', 'circuit');
+  await clickLobbyOption(page, 'button[data-race-mode="custom"]');
+  await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', 'dune-tempest');
+  await expect(page.locator('#start-button')).toBeDisabled();
 });
 
 test('the Event Lab authored race has its own Home mode preview before Start', async ({ page }) => {
@@ -68,4 +71,23 @@ test('the Event Lab authored race has its own Home mode preview before Start', a
   await expect(page.locator('#home-mode-preview-title')).not.toBeEmpty();
   await expect(page.locator('#world')).toBeVisible();
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
+});
+
+test('Harbor Circuit does not replace the chosen sprint route in the other modes', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('skyline-rush-music', 'off');
+    localStorage.setItem('skyline-rush-unlocked', '["coast","neon"]');
+  });
+  await gotoHome(page);
+  await clickLobbyOption(page, '[data-track="neon"]');
+  const home = page.locator('#intro'), map = page.locator('#lobby-hero-map');
+  await expect(home).toHaveAttribute('data-lobby-track', 'neon');
+  await clickLobbyOption(page, 'button[data-race-mode="circuit"]');
+  await expect(home).toHaveAttribute('data-lobby-track', 'harbor-circuit');
+  await expect(map).toHaveAttribute('data-theme', 'harbor-circuit');
+  for (const mode of ['time', 'classic', 'free']) {
+    await clickLobbyOption(page, `button[data-race-mode="${mode}"]`);
+    await expect(home).toHaveAttribute('data-lobby-track', 'neon');
+    await expect(map).toHaveAttribute('data-theme', 'neon');
+  }
 });

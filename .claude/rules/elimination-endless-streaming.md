@@ -9,10 +9,9 @@ paths:
   - "tests/elimination*.spec.js"
 ---
 
-# Endless roadway shared by survival modes
+# Classic route parity, Elimination, and Endless Road
 
-- `endless` and `elimination` share the same chunk-streamed road, pickups, rings, traffic, and scene extension. Apply to every registered track, including future ones, without per-track special cases or duplicate generators.
-- Only `endless` finishes after `ENDLESS_COLLISIONS`; `elimination` finishes on the scheduled last-driver knockout, never at `track.length` or a collision threshold.
-- Do not assign rival `finishTime` or cap player distance/speed in any streaming race. Classic finite sprint, CourseGraph, Circuit, and Daily finish paths remain unchanged.
-- Regression: all sixteen current track ids, one synthetic short future track, and a browser run beyond the old finish in `tests/elimination-endless-all-tracks.test.js` and `tests/elimination-endless-browser.spec.js`.
-- Actual WebGL road continuity and controls on phones remain a separate acceptance gate from deterministic tests.
+- Track modes use the same authored route and main geometry as Classic. Mode-specific rules, hazards, scoring, and optional dynamic additions may change the challenge without silently replacing the base route.
+- Elimination keeps the 10-second last-place knockout. If the player crosses the authored finish before being eliminated or becoming the last survivor, use actual crossing order among surviving drivers; a knockout after that crossing must not override the result.
+- Only Endless streams the independent highway and ends after `ENDLESS_COLLISIONS`. Keep its distance unbounded and do not assign streamed opponents false sprint finish times. Harbor Circuit remains the closed-lap course; Event Lab and the tutorial keep their own authored flows.
+- Guard: `tests/elimination-endless-all-tracks.test.js`, `tests/elimination-endless-browser.spec.js`, and `tests/home-mode-preview-browser.spec.js`. WebGL and physical-device verification are separate from deterministic tests.

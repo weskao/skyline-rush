@@ -22,10 +22,12 @@ test('every shipped mode has an explicit serializable objective', () => {
   assert.throws(() => createRaceObjective({ mode: 'bogus' }), /mode/i);
 });
 
-test('Elimination never auto-finishes at the authored route end', () => {
+test('Elimination can resolve the remaining field only when the authored finish is crossed', () => {
   const race = createRace('coast', { mode: 'elimination' });
-  race.player.distance = race.length;
+  race.player.distance = race.length - 1;
   assert.deepEqual(raceCompletion(race), { done: false, reason: null });
+  race.player.distance = race.length;
+  assert.deepEqual(raceCompletion(race), { done: true, reason: 'route' });
 });
 
 test('Free Drive finishes at the authored route end and not before', () => {

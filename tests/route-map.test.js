@@ -259,7 +259,7 @@ test('the streamed Sky Spiral minimap uses a bounded navigation window and fixed
   const { createRouteMap, hasStreamingRouteMap } = await import('../src/route-map.ts');
   await withFakeDom(() => {
     assert.equal(hasStreamingRouteMap('spiral', 'endless'), true);
-    assert.equal(hasStreamingRouteMap('spiral', 'elimination'), true);
+    assert.equal(hasStreamingRouteMap('spiral', 'elimination'), false);
     const { element, updateDrivers } = createRouteMap('spiral', { live: true, streaming: true });
     updateDrivers([{ id: 'YOU', distance: 1375 }, { id: 'NOVA', distance: 900 }]);
     assert.equal(element.find('route-finish').length, 0);

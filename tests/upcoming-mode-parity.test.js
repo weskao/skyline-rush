@@ -32,7 +32,7 @@ test('six approved courses reuse original modes without opening production Comin
       assert.equal(race.mode, mode, id + '/' + mode);
       assert.equal(race.trackId, id, id + '/' + mode);
       assert.equal(isModeTrack(id, mode), mode !== 'classic', id + '/' + mode + ' mode record eligibility');
-      if (mode === 'endless' || mode === 'elimination') {
+      if (mode === 'endless') {
         assert.ok(race.endless && !race.course, id + '/' + mode + ': unbounded highway, not a finite graph');
         assert.ok(race.rings.length && race.pickups.length && race.traffic.length, id + ': streamed encounters');
       } else if (COURSE_RUNTIMES[id]) assert.ok(race.course, id + '/' + mode + ': authored graph preserved');
@@ -80,4 +80,21 @@ test('Coming Soon mode selection goes through the common mode config, not a Clas
   const source = readFileSync(new URL('../src/race-select-ui.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /isUpcomingTrack\(trackId\)\s*\?\s*options\.createRace\(trackId\)/);
   assert.match(source, /options\.createRace\(trackId,\s*\{ mode: selectedMode/);
+});
+
+test('all shared sprint modes run the same authored route as Classic without erasing their own rules', () => {
+  const sharedModes = ['custom', 'free', 'time', 'gauntlet', 'checkpoint', 'cup', 'stunt', 'elimination'];
+  for (const id of [...Object.keys(RACE_TRACKS), ...Object.keys(COURSE_TRACKS)]) {
+    const classic = createRace(id);
+    for (const mode of sharedModes) {
+      const race = createRace(id, { mode });
+      assert.equal(race.mode, mode);
+      assert.equal(race.trackId, classic.trackId);
+      assert.equal(race.length, classic.length, `${id}/${mode}: same authored finish`);
+      assert.equal(race.layoutSeed, classic.layoutSeed);
+      assert.deepEqual(race.sections, classic.sections, `${id}/${mode}: same authored sections`);
+      assert.equal(race.course?.graph, classic.course?.graph);
+      assert.equal(race.endless, undefined);
+    }
+  }
 });

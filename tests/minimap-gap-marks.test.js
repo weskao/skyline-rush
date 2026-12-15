@@ -115,11 +115,13 @@ test('course gap marks sit on the noRoad span of their own graph edge', async ()
   });
 });
 
-test('Endless and Elimination streaming maps have no gap, so draw no gap marks', async () => {
-  const { createRouteMap } = await import('../src/route-map.ts');
+test('Endless hides gap markings while Elimination uses the Classic gap geometry', async () => {
+  const { createRouteMap, hasStreamingRouteMap } = await import('../src/route-map.ts');
   await withFakeDom(() => {
     for (const id of ['canyon', 'spiral']) {
-      const { element } = createRouteMap(id, { live: true, streaming: true });
+      const { element } = createRouteMap(id, { live: true, streaming: hasStreamingRouteMap(id, 'endless') });
+      const elimination = createRouteMap(id, { live: true, streaming: hasStreamingRouteMap(id, 'elimination') });
+      assert.ok(elimination.element.find('route-gap-caps').length > 0, id);
       assert.equal(element.find('route-gap-cut').length + element.find('route-gap-caps').length, 0, id);
     }
   });

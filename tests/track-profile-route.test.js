@@ -27,7 +27,7 @@ test('Canyon follows the design elevations and headings for a measured 10 km', (
 });
 
 test('finite Canyon modes follow the redesigned finish and checkpoint sequence', () => {
-  for (const mode of MODES.filter(id => !['endless', 'elimination', 'circuit'].includes(id))) {
+  for (const mode of MODES.filter(id => !['endless', 'circuit'].includes(id))) {
     const race = createRace('canyon', { mode });
     race.player.distance = 6000;
     assert.equal(raceCompletion(race).done, false, mode + ' passes the old finish');
@@ -46,8 +46,8 @@ test('finite Canyon modes follow the redesigned finish and checkpoint sequence',
   assert.notDeepEqual(routeMarker('canyon', 6000), routeMarker('canyon', 10000));
 });
 
-test('Canyon streaming modes cross the authored finish and continue with a smooth road frame', () => {
-  for (const mode of ['endless', 'elimination']) {
+test('Canyon Endless crosses the authored finish and continues with a smooth road frame', () => {
+  for (const mode of ['endless']) {
     const race = createRace('canyon', { mode });
     race.phase = 'racing';
     for (const finish of [10000, 20000, 50000]) {
@@ -81,7 +81,7 @@ for (const design of index.filter(track => track.id !== 'canyon')) {
     assert.ok(Math.abs(measured - distance) < 1, 'measured length ' + measured);
     assert.deepEqual(trackPoint(id, distance + 1), trackPoint(id, distance));
     assert.equal(routeSamples(id).at(-1).distance, distance);
-    for (const mode of MODES.filter(mode => !['endless', 'elimination', 'circuit'].includes(mode))) {
+    for (const mode of MODES.filter(mode => !['endless', 'circuit'].includes(mode))) {
       const race = createRace(id, { mode });
       race.player.distance = distance - .25;
       assert.equal(raceCompletion(race).done, false, mode);
@@ -92,8 +92,8 @@ for (const design of index.filter(track => track.id !== 'canyon')) {
     for (const daily of ['gold-rings', 'double-traffic']) assert.equal(createRace(id, daily).length, distance);
   });
 
-  test(id + ' continues through the shared profile in Endless and Elimination', () => {
-    for (const mode of ['endless', 'elimination']) {
+  test(id + ' continues through the shared profile in Endless', () => {
+    for (const mode of ['endless']) {
       assert.equal(hasStreamingRouteMap(id, mode), true);
       const race = createRace(id, { mode });
       race.phase = 'racing';

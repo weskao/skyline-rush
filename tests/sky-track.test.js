@@ -124,8 +124,8 @@ test('Sky Spiral has sweepers before and after the helix, with straight jump cor
   }
 });
 
-test('Sky Spiral streaming races drive through the former sprint gaps on solid road', () => {
-  for (const mode of ['endless', 'elimination']) {
+test('Sky Spiral Endless races drive through the former sprint gaps on solid road', () => {
+  for (const mode of ['endless']) {
     const race = createRace('spiral', { mode });
     race.phase = 'racing';
     for (const { gapFrom, gapTo } of SKY_JUMPS) {

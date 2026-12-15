@@ -33,14 +33,14 @@ for(const id of ['taipei', 'tokyo', 'alpine', 'coastal', 'cosmic']){
   });
 }
 
-test('all seven reprofiled roads render at the sprint finish and beyond it in streaming modes', async ({ page }) => {
+test('all seven reprofiled roads render the same Classic and Elimination finish, and continue beyond it in Endless', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/tests/fixtures/world-tour-mid-race.html');
   await page.waitForFunction(() => window.worldTourReady === true);
   for (const id of ['aurora', 'spiral', 'taipei', 'tokyo', 'alpine', 'coastal', 'cosmic']) {
     const { length } = RACE_TRACKS[id];
-    for (const [mode, distance] of [['classic', length - 30], ['endless', length + 250], ['elimination', 2 * length + 250]]) {
+    for (const [mode, distance] of [['classic', length - 30], ['endless', length + 250], ['elimination', length - 30]]) {
       expect(await page.evaluate(([id, distance, mode]) => window.worldTourProbe(id, distance, mode),
         [id, distance, mode])).toEqual({ id, distance });
     }
