@@ -6,7 +6,7 @@ export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMo
   const active = { value: 0 };
   const original = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
-  material.customProgramCacheKey = () => key + '|monsoon-ground-v1' + (ridgeMortar ? '|ridge-mortar-verge' : '') + (courtyard ? '|courtyard-weathering-v2' : '');
+  material.customProgramCacheKey = () => key + '|monsoon-ground-v1' + (ridgeMortar ? '|ridge-mortar-verge' : '') + (courtyard ? '|courtyard-weathering-v3' : '');
   material.onBeforeCompile = function (shader, renderer) {
     original.call(this, shader, renderer);
     shader.uniforms.monsoonGroundMix = active;
@@ -44,6 +44,11 @@ export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMo
               float stairContact=smoothstep(.588,.683,vMonsoonCourtyardWeathering)
                 *(1.-smoothstep(.735,.828,vMonsoonCourtyardWeathering));
               diffuseColor.rgb=mix(washed,moss,courtyardMoss*.80)*(1.-.28*stairContact);
+              if (vMonsoonCourtyardWeathering > 235.5/255. && vMonsoonCourtyardWeathering < 245.5/255.) {
+                float courtyardAshlarFoot=1.-smoothstep(236./255.,245./255.,vMonsoonCourtyardWeathering);
+                float dampSide=1.-smoothstep(.28,.77,vMonsoonGroundUp);
+                diffuseColor.rgb*=1.-courtyardAshlarFoot*dampSide*(.28+.15*wet+.07*courtyardMoss);
+              }
               if (abs(vMonsoonCourtyardWeathering-250./255.) < .005) {
                 // Damped recessed courses on the ruined doorway alone. The
                 // irregular stagger avoids a uniform stripe across the jambs.

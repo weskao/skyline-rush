@@ -119,7 +119,15 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
   }
   if (hasMonsoonCourtyardAshlar(from,to) || hasMonsoonCourtyardStair(from,to)) {
     const stone=new Uint8Array(positions.length/3);
-    for(const range of courtyard)stone.fill(255,range.firstVertex,range.firstVertex+range.vertices);
+    for(const range of courtyard){
+      const end=range.firstVertex+range.vertices;
+      const nearFoot=range.station===5184||range.station===5229;
+      stone.fill(nearFoot?245:255,range.firstVertex,end);
+      if(!nearFoot)continue;
+      // Each stone is four side quads followed by its cap. Tag only the actual lower side vertices.
+      for(let block=range.firstVertex;block<end;block+=20)
+        for(let face=block;face<block+16;face+=4)stone.fill(236,face,face+2);
+    }
     for(const range of geometry.userData.courtyardStairs??[]){
       stone.fill(224,range.firstVertex,range.firstVertex+range.vertices);
       // Seven broken jamb/lintel blocks follow the stair treads in this batch.
