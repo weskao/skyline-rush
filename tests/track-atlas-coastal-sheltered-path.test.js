@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ShaderLib } from 'three';
+import { coastalScrubGeometry } from '../src/coastal-bay-scrub.ts';
 import { createSceneryKit, SCENERY_CHUNK_METRES } from '../src/world-tour-scenery.js';
 
 test('the sheltered bay path stays on the original opaque bank, joining the shore across streamed chunks',()=>{
@@ -17,7 +18,8 @@ test('the sheltered bay path stays on the original opaque bank, joining the shor
     assert.equal(a.material.map,null);
     const original=plain.geometry.index.count;
     assert.deepEqual(b.geometry.index.array.slice(0,original),plain.geometry.index.array);
-    assert.equal(b.geometry.userData.coastalBayBluff.startIndex,original);
+    const marram=coastalScrubGeometry(chunk*SCENERY_CHUNK_METRES,(chunk+1)*SCENERY_CHUNK_METRES).points.length/3;
+    assert.equal(b.geometry.userData.coastalBayBluff.startIndex,original+marram,'the bluff follows the bank and its one-triangle marram blades');
     for(const key of ['position','normal','color'])assert.deepEqual(b.geometry.attributes[key].array.slice(0,plain.geometry.attributes[key].array.length),plain.geometry.attributes[key].array);
     assert.equal(attr.count,a.geometry.attributes.position.count);
     const next=b.geometry.getAttribute('coastalPathSite'), rows=plain.geometry.attributes.position.count/8;

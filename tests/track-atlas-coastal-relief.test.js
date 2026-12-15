@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { coastalScrubGeometry } from '../src/coastal-bay-scrub.ts';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createSceneryKit } from '../src/world-tour-scenery.js';
@@ -62,7 +63,8 @@ test('finite Coastal seawall slopes reuse the vertex palette and leave pavement,
     assert.deepEqual(low.geometry.attributes.color.array,lowOld.geometry.attributes.color.array);
     const originalBay=bayOld.geometry.attributes.color.array;
     assert.deepEqual(bay.geometry.attributes.color.array.subarray(0,originalBay.length),originalBay);
-    assert.equal(bay.geometry.userData.coastalBayBluff.first,originalBay.length/3);
+    // The bay bluff follows the original bank and the dune marram appended before it.
+    assert.equal(bay.geometry.userData.coastalBayBluff.first,originalBay.length/3+coastalScrubGeometry(57*120,58*120).points.length/3);
     const originalPositions=old.geometry.attributes.position.array,originalIndices=old.geometry.index.array;
     assert.deepEqual(wall.geometry.attributes.position.array.subarray(0,originalPositions.length),originalPositions,
       'original road-facing and upper shoreline positions are byte-identical');
