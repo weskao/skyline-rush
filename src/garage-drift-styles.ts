@@ -9,12 +9,12 @@ export const DRIFT_TRAIL_SKINS = [
 
 // Palette in sRGB, then converted by THREE.Color for the shader's linear blend.
 export const DRIFT_TRAIL_STYLES = [
-  { hue: 207, width: 0, height: 0, tint: '#626875', core: '#a6b1bc' },
-  { hue: 23, width: .94, height: .53, tint: '#f03b15', core: '#ffc261' },
-  { hue: 322, width: .98, height: .45, tint: '#a93de0', core: '#ff8dd5' },
-  { hue: 193, width: .85, height: .53, tint: '#24b4e6', core: '#d5f5ff' },
-  { hue: 263, width: .87, height: .37, tint: '#8041e9', core: '#decaff' },
-  { hue: 294, width: 1.04, height: .52, tint: '#a63bba', core: '#ffd7ef' },
+  { hue: 207, width: 0, height: 0, tint: '#939ca9', core: '#c0c7d0' },
+  { hue: 23, width: 1.02, height: .70, tint: '#f03b15', core: '#ffc261' },
+  { hue: 322, width: 1.04, height: .62, tint: '#a93de0', core: '#ff8dd5' },
+  { hue: 193, width: .96, height: .72, tint: '#24b4e6', core: '#d5f5ff' },
+  { hue: 263, width: .91, height: .47, tint: '#8041e9', core: '#decaff' },
+  { hue: 294, width: 1.18, height: .63, tint: '#a63bba', core: '#ffd7ef' },
 ] as const;
 
 export const driftTrailIndex = (id: unknown): number => Math.max(0, DRIFT_TRAIL_SKINS.findIndex(skin => skin.id === id));
