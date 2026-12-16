@@ -181,3 +181,23 @@
   #garage-screen[data-page="studio"] .garage-visual #garage-zoom-out { order: -1; }
   #garage-screen[data-page="studio"] .garage-visual #garage-zoom-in { order: 1; }
 }
+
+
+/* In the narrow full-width Cars dock, keep all camera keys in view by reusing
+   the existing View options panel on stages just above the normal width cut-off. */
+@media (orientation: landscape) and (height <= 390px) and (540px <= width < 720px) {
+  @container (440px <= width < 480px) {
+    #garage-screen[data-page="studio"][data-garage-layout="mobile-landscape"] .garage-layout[data-active-section="cars"] .garage-visual {
+      & .garage-mode-controls { position: relative; flex-wrap: nowrap; inline-size: 100%; }
+      & #garage-pose-action { flex: none; }
+      & #garage-view-options-toggle { display: inline-flex; flex: 1 1 auto; justify-content: center; }
+      & .garage-view-options { display: none; }
+      & .garage-view-options[data-open="true"] {
+        display: flex; position: absolute; z-index: 5; inset-inline: 0; inset-block-end: calc(100% + 6px);
+        flex-wrap: wrap; justify-content: center; gap: 6px; padding: 6px;
+        border: 1px solid #4b7894; border-radius: 12px; background: #0b1826f2;
+        box-shadow: 0 -6px 18px #000a, inset 0 1px #ffffff1f;
+      }
+    }
+  }
+}

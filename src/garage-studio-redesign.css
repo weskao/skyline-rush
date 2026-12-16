@@ -501,7 +501,31 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
       grid-auto-flow: row;
       grid-auto-columns: auto;
     }
-    & > #garage-portrait-nav .garage-section-nav button { min-width: 0; }
+    & > #garage-portrait-nav .garage-section-nav button {
+      min-width: 0;
+      /* Leave room for font metrics that bring one-line labels against the angled edge. */
+      @media (width >= 720px) { --garage-tab-label-inset: 8px; }
+    }
+    /* Keep the Cars pane visible as side-dock labels wrap. Above the
+       ultrashort layout, tighten only gaps and padding, not tap targets. */
+    @media (width >= 720px) and (height > 290px) {
+      & > #garage-portrait-nav { padding-block: 0; }
+      & > #garage-portrait-nav .garage-section-nav { row-gap: 3px; }
+      & > #garage-portrait-nav .garage-section-nav button {
+        min-height: 44px;
+        padding-block: 1px;
+        row-gap: 2px;
+      }
+    }
+  }
+}
+
+/* On narrow landscape Inspect, use the full bottom width for category labels.
+   The catalog keeps its own vertical scrollport and the stage its 44px tools. */
+@media (orientation: landscape) and (height <= 390px) and (540px <= width < 720px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"][data-garage-layout="mobile-landscape"]:has(.garage-layout[data-active-section="cars"]) {
+    grid-template-areas: "heading heading" "stage catalog" "categories categories";
+    & > #garage-portrait-nav { padding-block: 0; }
   }
 }
 

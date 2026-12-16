@@ -85,6 +85,9 @@ for (const [name, panel] of Object.entries(panels)) {
     await expect(page.locator('#performance-notice')).toBeVisible();
     await panel.open(page);
     await expect(page.locator('#performance-notice')).toBeHidden();
+    // The fixture skips Startup, so the settings control can appear before the first presented WebGL frame.
+    await waitForHome(page);
+    await waitForWorldFrame(page);
     const control = panel.control(page);
     if (panel.verify) await panel.verify(page, control);
     else await control.click({ timeout: ciTimeout(5000) });
