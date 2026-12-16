@@ -78,6 +78,11 @@ Chromium Low and Medium; held frames show composition, not timing or FPS.
   from the wheel into the full car, then rises into the same orbit without
   changing the framing at either beat marker. The real floor and lamp
   retain their authored materials rather than the concept's gloss.
+  During the orbit, the crimson and cobalt finish beats also show the
+  Garage's Champagne Fork and Crescent Arc rims on the four live wheel
+  pivots. Warming is optional; a slow or missing asset leaves the actual
+  fitted rim visible. The road cut, Skip and Home never change the player's
+  equipment or save. The locked build retains the stock finish policy.
 - **05–08:** Launch, Tokyo corridor, tire mist, and nitro use the actual track
   and selectable effect library, not the denser neon or haze of the concept.
   The establishing shot uses the real Tokyo Tower approach. The cut to the

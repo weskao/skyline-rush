@@ -42,11 +42,13 @@ export const RIM_CARS_BY_MODEL = new Map<string, CarId>(
 
 export function createRimFitter() {
   const cutouts = new Map<BufferGeometry, { geometry: BufferGeometry; release: () => void }>();
+  const retainedRubber = new WeakSet<BufferGeometry>();
 
   /** The Riftfin scan fuses the rim and tire in one mesh. Keep all rear faces and the original tread/sidewall;
    *  remove only the outboard face inside the new lip. The same cut indices work on both mirrored sides. */
   function retainRiftfinRubber(mesh: Mesh): BufferGeometry {
     const source = mesh.geometry;
+    if (retainedRubber.has(source)) return source; // an equipped rim may already have made the cutout
     const cached = cutouts.get(source);
     if (cached) return cached.geometry;
     const center = mesh.position.x; // factory left mesh is rotated 180° on Y
@@ -63,6 +65,7 @@ export function createRimFitter() {
       if (!forward || Math.hypot(y, z) >= radius) retained.push(...v);
     }
     const geometry = source.clone().setIndex(retained);
+    retainedRubber.add(geometry);
     const release = () => {
       source.removeEventListener('dispose', release);
       cutouts.delete(source);
@@ -73,7 +76,7 @@ export function createRimFitter() {
     return geometry;
   }
 
-  function mount(instance: Object3D, car: CarId, template: Mesh<BufferGeometry, MeshStandardMaterial>) {
+  function prepare(instance: Object3D, car: CarId, template: Mesh<BufferGeometry, MeshStandardMaterial>, name = 'custom_wheel_rim') {
     const fit = FIT[car];
     if (!fit) return null;
     const targets = CORNERS.map(corner => {
@@ -87,33 +90,56 @@ export function createRimFitter() {
       return factory ? { spin, factory, side: corner.endsWith('l') ? -1 : 1 } : null;
     });
     if (targets.some(target => target === null)) return null; // all four or factory, never a partial install
-    const restorers: (() => void)[] = [];
-    for (const { spin, factory, side } of targets as NonNullable<typeof targets[number]>[]) {
-      for (const { mesh: original, fused } of factory) {
-        if (fused) {
-          const source = original.geometry;
-          original.geometry = retainRiftfinRubber(original);
-          restorers.push(() => { original.geometry = source; });
-        } else {
-          const shown = original.visible;
-          original.visible = false;
-          restorers.push(() => { original.visible = shown; });
-        }
-      }
+    const placements = (targets as NonNullable<typeof targets[number]>[]).map(({ spin, factory, side }) => {
       const rim = template.clone(false);
-      rim.name = 'custom_wheel_rim';
+      rim.name = name;
       rim.position.x = side * fit.face;
       rim.scale.set(side * fit.radius, fit.radius, fit.depth);
       rim.rotation.y = side * Math.PI / 2;
-      // No separate shadow caster or extra render pass for the cosmetic.
-      spin.add(rim);
-      restorers.push(() => { rim.removeFromParent(); });
-    }
-    return () => { for (const restore of restorers) restore(); };
+      const parts = factory.map(({ mesh, fused }) => ({
+        mesh, rubber: fused ? retainRiftfinRubber(mesh) : undefined, visible: mesh.visible, geometry: mesh.geometry,
+      }));
+      return { spin, rim, parts, prior: undefined as Object3D | undefined, priorVisible: false };
+    });
+    return {
+      show() {
+        for (const placement of placements) {
+          const { spin, rim, parts } = placement;
+          placement.prior = name === 'custom_wheel_rim' ? undefined : spin.getObjectByName('custom_wheel_rim');
+          if (placement.prior) {
+            placement.priorVisible = placement.prior.visible;
+            placement.prior.visible = false;
+          }
+          for (const part of parts) {
+            part.visible = part.mesh.visible;
+            part.geometry = part.mesh.geometry;
+            if (part.rubber) part.mesh.geometry = part.rubber;
+            else part.mesh.visible = false;
+          }
+          spin.add(rim); // no separate shadow caster or render pass
+        }
+      },
+      hide() {
+        for (const { rim, parts, prior, priorVisible } of placements) {
+          if (prior) prior.visible = priorVisible;
+          for (const part of parts) {
+            if (part.rubber) part.mesh.geometry = part.geometry;
+            else part.mesh.visible = part.visible;
+          }
+          rim.removeFromParent();
+        }
+      },
+    };
+  }
+  function mount(instance: Object3D, car: CarId, template: Mesh<BufferGeometry, MeshStandardMaterial>) {
+    const placement = prepare(instance, car, template);
+    if (!placement) return null;
+    placement.show();
+    return placement.hide;
   }
 
   return {
-    mount,
+    mount, prepare,
     dispose() {
       for (const { release } of cutouts.values()) release();
     },

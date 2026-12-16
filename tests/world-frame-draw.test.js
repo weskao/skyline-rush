@@ -59,3 +59,29 @@ test('the opening publishes audio only for submitted live frames, from the road 
   draw(ready, .016, false, null);
   assert.equal(heard.length, 2);
 });
+
+test('opening rim changes use the actual paint orbit beats and only wrap the Garage draw', () => {
+  const canvas = { dataset: {} }, player = new Object3D(), camera = new PerspectiveCamera();
+  const renderer = { info: { reset() {} }, getContext: () => ({ isContextLost: () => false }) };
+  const frames = { wait() {}, presented() {} };
+  const seen = [];
+  let visible = 0;
+  const draw = frameModule.createWorldFrameDraw(renderer, { render: () => seen.push(visible) }, frames, null, {
+    canvas, player, camera, allowRaceMotion: () => true,
+    withOpeningRims(look, submit) {
+      visible = look;
+      try { return submit(); } finally { visible = 0; }
+    },
+  });
+  const opening = beginWorldOpening(canvas, 0, () => {});
+  const ready = { phase: 'ready', trackId: 'coast' };
+  const step = OPENING.findIndex(shot => shot.id === '04-orbital-camera');
+  const orbit = OPENING[step], start = OPENING.slice(0, step).reduce((sum, shot) => sum + shot.ms, 0);
+  for (const progress of [0, .34, .60, .94])
+    draw(ready, .016, true, null, { now: start + orbit.ms * progress, venue: 'garage' });
+  assert.deepEqual(seen, [0, 1, 2, 0]);
+  assert.equal(visible, 0, 'temporary rim appearance is already gone when composition returns');
+  opening.stop('skip');
+  draw(ready, .016);
+  assert.equal(seen.at(-1), 0);
+});

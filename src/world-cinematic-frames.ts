@@ -2,7 +2,7 @@ import { Quaternion, Vector3, type Color, type Object3D, type PerspectiveCamera 
 import { createCinematicDirector, type CinematicEnd, type CinematicPane } from './cinematic-director.ts';
 import { OPENING, PRE_RACE, finishShotsForViewport } from './cinematic-shots.ts';
 import { createFlightHighlightControl, createIgnitionPractical } from './cinematic-lighting.ts';
-import { createOpeningPaint } from './cinematic-paint.ts';
+import { createOpeningPaint, openingPaintAt, OPENING_PAINT_SHOT } from './cinematic-paint.ts';
 import { applyHomeArrivalDrive, createHomeArrival, type HomeArrivalCue } from './cinematic-home-arrival.ts';
 import { openingLocation } from './cinematic-locations.ts';
 import { createOpeningClock } from './cinematic-opening-clock.ts';
@@ -42,13 +42,14 @@ export interface WorldCinematicCamera {
   /** The car the menu camera is framing when it is not the race player (the Garage studio car). */
   getStageActor?: () => Object3D | undefined;
   onHomeArrivalEnd?: () => void;
+  withOpeningRims?: <T>(look: number, submit: () => T) => T;
 }
 
 // Without a fold pane the film is centred in the canvas: Home's own view offset never frames a film shot.
 const WHOLE_FRAME: CinematicPane = { x: 0, y: 0, width: 1, height: 1 };
 
 /** The usual World camera remains authoritative and is restored before leaving the actual draw. */
-export function createWorldCinematicFrames({ canvas, camera, player, finishTint, allowRaceMotion, getGarageView, getScenePane, reportNavigation, getStageActor }: WorldCinematicCamera) {
+export function createWorldCinematicFrames({ canvas, camera, player, finishTint, allowRaceMotion, getGarageView, getScenePane, reportNavigation, getStageActor, withOpeningRims }: WorldCinematicCamera) {
   const opening = createCinematicDirector(), grid = createCinematicDirector(), finish = createCinematicDirector();
   const practicals = new WeakMap<Object3D, ReturnType<typeof createIgnitionPractical>>();
   const paints = new WeakMap<Object3D, ReturnType<typeof createOpeningPaint>>();
@@ -108,8 +109,13 @@ export function createWorldCinematicFrames({ canvas, camera, player, finishTint,
             }
             const ignite = opening.shot === '01-awakening';
             const restore = ignite ? frame?.onIgnition?.(opening.progress) : undefined;
-            try { return paint.draw(opening.shot, opening.progress, () => practical.draw(opening.shot, opening.progress, submit, ignite && frame?.hdrPractical)); }
-            finally { restore?.(); }
+            try {
+              const look = frame?.venue === 'garage' && opening.shot === OPENING_PAINT_SHOT
+                ? Math.round(openingPaintAt(opening.progress)) : 0;
+              const lit = () => practical.draw(opening.shot, opening.progress, submit, ignite && frame?.hdrPractical);
+              return paint.draw(opening.shot, opening.progress, () =>
+                withOpeningRims && (look === 1 || look === 2) ? withOpeningRims(look, lit) : lit());
+            } finally { restore?.(); }
           } finally {
             if (centred) { camera.filmOffset = homeLens; camera.updateProjectionMatrix(); }
           }
