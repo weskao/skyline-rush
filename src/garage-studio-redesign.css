@@ -368,6 +368,15 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
   #garage-screen.studio-redesign[data-page]:not([data-garage-layout="segmented"])
     #garage-pose-action > span .collectible-icon { display: none; }
 }
+/* The two-row narrow category dock and sticky Effects toolbar must leave
+   space to scroll a card into an unobstructed touch target. The showroom
+   retains its own scrollport for the camera controls. */
+@media (orientation: portrait) and (width <= 360px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"])
+    .garage-layout:is([data-studio-workspace="feature"], [data-studio-workspace="inspect"])[data-active-section="effects"] {
+    grid-template-rows: minmax(0, 1fr) minmax(230px, 30%);
+  }
+}
 /* Taller touch phones can keep the main camera controls in one row and
    use the saved space for the car. The angle rail still scrolls for extras. */
 @media (orientation: portrait) and (390px <= width <= 610px) and (height >= 780px) and (pointer: coarse) {

@@ -1,4 +1,5 @@
 import { expect, gotoHome, openGarage, settled, test } from './helpers/test.js';
+import { ciTimeout } from './helpers/ci.js';
 
 const cases = [
   ['narrow phone', 320, 740, 'en', true], ['narrow phone', 320, 740, 'zh-TW', true],
@@ -53,7 +54,7 @@ for (const [device, width, height, locale, hasTouch, fold] of cases) {
   test.describe(`Garage tab RWD: ${device} ${width}×${height} ${locale}`, () => {
     test.use({ viewport: { width, height }, hasTouch, locale, reducedMotion: 'reduce' });
     test('complete labels remain inside the painted face in Garage and Inspect', async ({ page }, info) => {
-      test.setTimeout(160000);
+      test.setTimeout(ciTimeout(160000));
       await page.addInitScript(({ locale, fold }) => {
         localStorage.setItem('skyline-rush-locale', locale);
         if (!fold) return;
