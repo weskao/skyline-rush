@@ -165,7 +165,7 @@ const art = (file: string) => `${import.meta.env.BASE_URL}feature-assets/wheel-r
         </div>
         <h3 v-else class="rim-studio-title">
           <MotorsportArtIcon name="wheel" :size="22" fallback="◉" />
-          {{ tr('Wheel Rim Studio', '輪框工作室') }}
+          {{ tr('Wheel Rims', '輪框') }}
         </h3>
         <Wave3CurrencyAmount v-if="!garagePlaytestStorage" currency="coins" :amount="coins" :locale="locale" />
       </header>

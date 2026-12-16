@@ -1,3 +1,8 @@
+# Garage wheel rim heading
+
+- [x] Both 320 px Chrome cases failed on the old heading. All five wheel-rim layout cases passed with “Wheel Rims” in English and “輪框” in Traditional Chinese, including phone portrait, phone landscape, tablet and foldable touch layouts. The module-size check also passed.
+- [ ] Confirm `make verify` and the pushed commit's GitHub `quality-gate`.
+
 # Harbor Circuit portrait beacon (2026-12-16)
 
 - [x] RED. Both portrait Circuit flows failed on the pushed build with the rules expanded. The camera crop placed the beacon's crown centre at NDC y≈1.428. A unit fixture using the measured panel and car bounds placed the top of the beacon 206 CSS px above the viewport.
