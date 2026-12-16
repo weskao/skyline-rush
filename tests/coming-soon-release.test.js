@@ -109,11 +109,39 @@ test('all unlocked Make targets resolve the development-only policy', () => {
   assert.match(make, /dev-feature:[\s\S]*?scripts\/dev-feature\.mjs/);
 });
 
-test('direct start and restart paths fail closed for Coming Soon, including Daily mode', () => {
+test('direct start and restart paths fail closed for Coming Soon, including Daily mode', async () => {
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  assert.match(main, /const isUpcomingBlocked = id => isUpcomingTrack\(id\) && !isUpcomingEnterable\(id\);/);
-  assert.match(main, /function start\(\) \{\s*if \(raceSelect\.isUpcomingSelected\(\) \|\| isUpcomingBlocked\(race\.trackId\)\) return;/);
-  assert.match(main, /function restart\(trackId = race\.trackId\) \{\s*if \(raceSelect\.isUpcomingSelected\(\) \|\| isUpcomingBlocked\(trackId\)\) return;/);
+  const policy = main.match(/^const isUpcomingBlocked = [^;]+;/m);
+  const handlers = main.match(/^(?:async )?function start\(\)[\s\S]*?(?=^function pause\()/m);
+  assert.ok(policy && handlers, 'load the real launch handlers and build access predicate');
+  const reachedLaunch = new Error('passed the Coming Soon guard');
+  const next = () => { throw reachedLaunch; };
+  const race = { trackId: 'tokyo' };
+  let selectedUpcoming = false, unlocked = false;
+  const raceSelect = {
+    isUpcomingSelected: () => selectedUpcoming,
+    selectedMode: next,
+    canRace: () => true,
+  };
+  const { start, restart } = new Function('race', 'raceSelect', 'isUpcomingTrack', 'isUpcomingEnterable',
+    'tutorial', 'world', 'daily', 'contextLost', 'trackLoading',
+    policy[0] + '\n' + handlers[0] + '\nreturn { start, restart };')
+    (race, raceSelect, id => id === 'frostbite-canyon', () => unlocked,
+      null, {}, { id: 'daily' }, false, { get raceCovered() { return next(); } });
+
+  selectedUpcoming = true;
+  assert.equal(await start(), undefined, 'a Coming Soon selection blocks a released current track');
+  assert.equal(await restart('tokyo', true), undefined, 'Results Retry also checks the selected lock');
+  selectedUpcoming = false;
+  race.trackId = 'frostbite-canyon';
+  assert.equal(await start(), undefined, 'Daily cannot launch the locked current track');
+  assert.equal(await restart(), undefined, 'keyboard restart defaults to the current track');
+  race.trackId = 'tokyo';
+  assert.equal(await restart('frostbite-canyon', true), undefined, 'Retry also checks its explicit target');
+  await assert.rejects(start, error => error === reachedLaunch);
+  await assert.rejects(() => restart('tokyo', true), error => error === reachedLaunch);
+  unlocked = true;
+  await assert.rejects(() => restart('frostbite-canyon', true), error => error === reachedLaunch);
 });
 
 test('Frostbite home shares Stage 2 metadata and only accepts the explicit showroom URL', () => {

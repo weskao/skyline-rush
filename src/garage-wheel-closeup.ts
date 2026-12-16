@@ -13,6 +13,6 @@ export function followGarageWheelCloseup(dialog: HTMLDialogElement, refresh: () 
     event.preventDefault();
     event.stopImmediatePropagation();
     clear();
-    dialog.querySelector<HTMLButtonElement>('#garage-wheel-closeup')?.focus({ preventScroll: true });
+    dialog.querySelector<HTMLButtonElement>('#garage-wheel-detail')?.focus({ preventScroll: true });
   });
 }

@@ -452,6 +452,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       const caption = page.locator('#garage-preview [data-rim-live-status]');
       await expect(toggle).toBeVisible();
       const rim = page.locator('[data-rim-panel="garage"] [data-rim-style="rim-arc-3"]');
+      for (const control of [toggle, rim]) {
+        const size = await control.boundingBox();
+        expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(44);
+      }
       const span = () => page.evaluate(() => {
         const game = window.gameScene;
         const camera = game.composer.passes[0].camera;
@@ -486,6 +490,14 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       await expect(toggle).toHaveAttribute('aria-pressed', 'false');
       await expect(caption).toHaveCount(0);
       await expect.poll(async () => (await span())?.span ?? 2).toBeLessThan((before?.span ?? 0) * 1.2);
+      await toggle.tap();
+      await rim.press('Escape'); // dismiss the inner rim preview before the larger framing
+      await expect(world(page)).toHaveAttribute('data-wheel-rim-studio', 'rim-bridge-5');
+      await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      await toggle.press('Escape');
+      await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+      await expect(toggle).toBeFocused();
+      await expect(page.locator('#garage-screen')).toBeVisible();
       await toggle.tap();
       await page.locator('#garage-close').tap();
       await expect(page.locator('#garage-screen')).toBeHidden();

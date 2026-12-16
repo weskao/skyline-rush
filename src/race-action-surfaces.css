@@ -8,7 +8,7 @@
     --start-outline: polygon(24px 0, calc(100% - 6px) 0, 100% 6px, calc(100% - 16px) calc(100% - 4px), calc(100% - 24px) 100%, 6px 100%, 0 calc(100% - 7px), 17px 5px);
     --start-face: polygon(21px 0, calc(100% - 5px) 0, 100% 4px, calc(100% - 15px) calc(100% - 3px), calc(100% - 23px) 100%, 5px 100%, 0 calc(100% - 5px), 15px 4px);
 
-    position: relative; isolation: isolate; overflow: visible; justify-content: center;
+    isolation: isolate; overflow: visible; justify-content: center;
     border: 0; border-radius: 0; background: transparent; box-shadow: none;
     color: #fff8ec; font-weight: 850;
     filter: drop-shadow(0 1px 2px #ffe3a460) drop-shadow(0 3px 5px #e5520074);
@@ -81,7 +81,7 @@
 #again-button > .race-launch-chevron { display: none; }
 body[data-phase="finished"]:not([data-tutorial]) #race-overlay #again-button[data-primary-action] {
   --start-arrow: 19px;
-  gap: 8px;
+  position: relative; gap: 8px;
 
   & > .race-launch-chevron { display: block; }
   & > .result-retry-glyph { display: none; }
