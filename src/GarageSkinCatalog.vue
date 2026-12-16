@@ -179,6 +179,7 @@ const statusText = (id: SkinId, locale: string) => {
 <style scoped>
 .garage-vfx-catalog {
   --garage-vfx-card-min: 112px;
+  --garage-vfx-art-frame: 112px;
   container: garage-vfx / inline-size;
   border-top: 1px solid #35536a; margin-top: 14px; padding-top: 10px;
 }
@@ -257,11 +258,16 @@ const statusText = (id: SkinId, locale: string) => {
 .garage-vfx-category h4::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #456078, transparent); }
 /* One dense card grid for every category: it adds columns as the panel widens. */
 .garage-vfx-category ul {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--garage-vfx-card-min)), 1fr));
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--garage-vfx-art-frame) + 2px)), 1fr));
   gap: 6px; padding: 0; margin: 0; list-style: none;
 }
-/* Compact square art keeps five cards across a desktop panel and three on a phone. */
-.garage-vfx-category :deep(.garage-vfx-art) { width: min(100%, 104px); height: auto; aspect-ratio: 1; }
+/* A 96px image needs two 8px insets. The grid reserves two additional card-border pixels.
+   If the whole pane is smaller than one card, shrink both axes together instead of clipping. */
+.garage-vfx-category :deep(.garage-vfx-art) {
+  width: min(100%, var(--garage-vfx-art-frame)); height: auto; aspect-ratio: 1;
+  grid-template-columns: minmax(0, 1fr);
+}
+.garage-vfx-category :deep(.garage-vfx-art .artwork-img) { height: auto !important; aspect-ratio: 1; }
 .garage-vfx-category li.garage-skin-card {
   box-sizing: border-box; position: relative; isolation: isolate;
   min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;

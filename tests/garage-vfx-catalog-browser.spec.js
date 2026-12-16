@@ -500,11 +500,16 @@ for (const [width, height] of COMPACT_VIEWPORTS) {
     await skins.first().scrollIntoViewIfNeeded();
     const skin = await measureCards(skins);
     const touch = await skins.first().evaluate(el => {
-      const img = el.querySelector('.garage-vfx-art img').getBoundingClientRect();
-      return [img.width, img.height];
+      const image = el.querySelector('.garage-vfx-art img');
+      const img = image.getBoundingClientRect(), frame = image.parentElement.getBoundingClientRect();
+      return {
+        size: [img.width, img.height],
+        inset: Math.min(img.left - frame.left, img.top - frame.top, frame.right - img.right, frame.bottom - img.bottom),
+      };
     });
     const action = await skins.locator('.garage-skin-action:enabled').first().evaluate(el => el.getBoundingClientRect().toJSON());
-    expect(touch, 'art keeps its native 1x size').toEqual([96, 96]);
+    expect(touch.size, 'art keeps its native 1x size').toEqual([96, 96]);
+    expect(touch.inset, 'art frame preserves its safe padding on every side').toBeGreaterThanOrEqual(7.99);
     expect(action.height, 'Equip/Try touch height').toBeGreaterThanOrEqual(44);
     expect(action.width, 'Equip/Try touch width').toBeGreaterThanOrEqual(88);
     expect(skin.tallest, 'skin card height').toBeLessThanOrEqual(240);
