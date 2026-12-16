@@ -5,6 +5,10 @@ const walls = [
   {station:1185, offsets:[-11.9,-8.1,-4.4,0,4,7.85,11.6], heights:[1.2,2.25,3.17,3.65,3.28,2.42,1.43]},
   {station:1222, offsets:[-10.7,-6.9,-3.25,0,3.75,7.56,11.1], heights:[1.17,1.97,2.53,3.32,3.71,2.64,1.6]},
 ] as const;
+export const monsoonEntryWallWeathering = 120;
+export const hasMonsoonEntryRetainingWall = (from:number,to:number) =>
+  walls.some(({station})=>station>=from&&station<to);
+
 const floorTint = new Color('#46564d');
 const stoneTints = ['#748174','#646d66','#808279'].map(tone=>new Color(tone));
 const crestTint = new Color('#697d56');
@@ -12,7 +16,7 @@ type Corner = [along:number, across:number, metresAboveBank:number];
 
 /** Put two terraced courses below the treeline, using the existing left bank draw. */
 export function appendMonsoonEntryRetainingWall(from:number,to:number,side:-1|1,
-  xyz:number[],rgb:number[],indices:number[],bank:Color) {
+  xyz:number[],rgb:number[],indices:number[],bank:Color,weathered:number[]) {
   const ranges:{station:number;firstVertex:number;vertices:number;firstFace:number;faces:number}[]=[];
   if(side!==-1)return ranges;
   for(const [wall,{station,offsets,heights}] of walls.entries()){
@@ -38,6 +42,12 @@ export function appendMonsoonEntryRetainingWall(from:number,to:number,side:-1|1,
       const stone=stoneTints[key%stoneTints.length]!;
       for(let i=0;i<4;i++){
         const j=(i+1)%4;
+        // The double-sided batch has inward winding. Weather the actual near
+        // and upstream sides visible as racers approach; not the crest.
+        if(i===0||i===3){
+          const first=xyz.length/3;
+          weathered.push(first,first+1,first+2,first+3);
+        }
         quad([bottom[j]!,bottom[i]!,top[i]!,top[j]!],floorTint,stone);
       }
       quad(top,stone,crestTint);
