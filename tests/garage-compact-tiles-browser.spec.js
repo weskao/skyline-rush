@@ -4,7 +4,7 @@ import { selectLocale } from './helpers/locale-browser.js';
 import { SKIN_CATEGORIES } from '../src/garage-skin-catalog.ts';
 
 // Compact Garage tiles: VFX loadout, badge/rarity gallery and trophy showcase.
-// Less scrolling, but every artwork keeps its native 1x size and no tile is clipped.
+// Less scrolling: artwork stays sharp and square, and no tile is clipped.
 // shortcut: local copies of COMPACT_VIEWPORTS/measureCards from garage-vfx-catalog-browser.spec.js;
 // merge both into one shared helper once the parallel mission-card branch has landed.
 // Before: loadout 178, badge 156-165, trophy 160-162px; after 167-182, 126-146, 147px (a few px of CI font slack).
@@ -17,6 +17,17 @@ const measureCards = cards => cards.evaluateAll(els => {
     rows: new Set(boxes.map(b => Math.round(b.top))).size, tallest: Math.max(...boxes.map(b => b.height)),
     inside: boxes.every(b => b.left >= list.left - 1 && b.right <= list.right + 1),
     unclipped: els.every(el => el.scrollWidth <= el.clientWidth),
+    artworkBounds: els.filter(el => el.matches('.garage-vfx-loadout-tile')).map(el => {
+      const img = el.querySelector('img'), frame = img.parentElement.getBoundingClientRect();
+      const art = img.getBoundingClientRect(), card = el.getBoundingClientRect();
+      return { category: el.dataset.loadoutCategory, width: img.offsetWidth, height: img.offsetHeight, tileInnerWidth: el.clientWidth,
+        native: [img.naturalWidth, img.naturalHeight], raster: /@3x\.(png|webp)$/.test(img.currentSrc),
+        fits: art.top >= frame.top - 1 && art.bottom <= frame.bottom + 1 && art.left >= frame.left - 1 && art.right <= frame.right + 1
+          && frame.top >= card.top - 1 && frame.bottom <= card.bottom + 1 && frame.left >= card.left - 1 && frame.right <= card.right + 1,
+        centered: Math.abs((art.left + art.right) - (frame.left + frame.right)) <= 2,
+        captionBelow: el.querySelector('strong').getBoundingClientRect().top >= art.bottom,
+      };
+    }),
     // offsetWidth is the layout size: hover/rotate animations transform the visual box, not this.
     art: els.map(el => [el.querySelector('img').offsetWidth, el.querySelector('img').offsetHeight]),
     captionBelow: els.every(el => el.querySelector('figcaption, strong').getBoundingClientRect().top
@@ -56,12 +67,23 @@ for (const locale of ['en', 'zh-TW']) for (const [width, height] of COMPACT_VIEW
       await test.info().attach(`${key}-${width}x${height}-${locale}.png`, { path: shot, contentType: 'image/png' });
     }
     const { loadout, badge, trophy } = m;
-    console.log(JSON.stringify({ width, height, locale, ...m }, (k, v) => k === 'art' ? undefined : v));
-    expect(loadout.art, 'every loadout category keeps its native 1x art size').toEqual(SKIN_CATEGORIES.map(() => [96, 96]));
-    // Two columns fit the narrow tablet layout beside the 3D preview.
-    expect([loadout.perRow, loadout.rows], 'loadout tiles per row, rows').toEqual([2, Math.ceil(SKIN_CATEGORIES.length / 2)]);
+    console.log(JSON.stringify({ width, height, locale, ...m }, (k, v) => k === 'art' || k === 'artworkBounds' ? undefined : v));
+    expect(loadout.artworkBounds).toHaveLength(SKIN_CATEGORIES.length);
+    for (const art of loadout.artworkBounds) {
+      // Each card has 2px padding on either side, and the art frame has a 4px inset.
+      const side = Math.min(96, art.tileInnerWidth - 12);
+      expect(Math.abs(art.width - side)).toBeLessThanOrEqual(1);
+      expect(art.height).toBe(art.width);
+      expect([art.fits, art.centered, art.captionBelow], art.category).toEqual([true, true, true]);
+      if (art.raster) expect(art.native).toEqual([288, 288]);
+    }
+    expect(loadout.artworkBounds.filter(art => art.raster).map(art => art.category)).toEqual(
+      expect.arrayContaining(['thruster', 'airflow', 'drift-trail']));
+    const compact = width <= 430 || (width > height && height <= 500);
+    const columns = Math.max(1, Math.min(SKIN_CATEGORIES.length, Math.floor((loadout.listWidth + 6) / ((compact ? 96 : 112) + 6))));
+    expect([loadout.perRow, loadout.rows], 'loadout tiles per row, rows').toEqual([columns, Math.ceil(SKIN_CATEGORIES.length / columns)]);
     expect(loadout.tallest, 'loadout tile height').toBeLessThanOrEqual(LOADOUT_MAX);
-    expect([loadout.inside, loadout.unclipped], 'loadout tiles fit their grid').toEqual([true, true]);
+    expect([loadout.inside, loadout.unclipped, loadout.captionBelow], 'loadout fits its grid, captions below art').toEqual([true, true, true]);
 
     expect(badge.art, 'badge art keeps its native 1x size').toEqual(Array(11).fill([72, 72]));
     expect(badge.perRow, 'badge cards per row').toBeGreaterThanOrEqual(badge.listWidth >= 324 ? 3 : 2);

@@ -1,5 +1,6 @@
 import { test, expect, openGarage } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
+import { expectVfxOfferArtwork } from './helpers/garage-vfx-offer-layout.js';
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) {
   test(`Airflow variants use independent native 3x transparent PNG thumbnails at ${viewport.width}x${viewport.height}`, async ({ page }) => {
@@ -30,13 +31,12 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
           count++; left = Math.min(left, x); top = Math.min(top, y);
           right = Math.max(right, x); bottom = Math.max(bottom, y);
         }
-        const box = displayed.getBoundingClientRect();
-        return { size: [canvas.width, canvas.height], box: [box.width, box.height],
+        return { size: [canvas.width, canvas.height],
           count, margins: [left, top, canvas.width - 1 - right, canvas.height - 1 - bottom],
           cornerAlpha: pixels[3], src: img.currentSrc };
       });
       expect(result.size).toEqual([288, 288]);
-      expect(result.box).toEqual([96, 96]);
+      await expectVfxOfferArtwork(image);
       expect(result.count).toBeGreaterThan(400);
       expect(Math.min(...result.margins)).toBeGreaterThanOrEqual(16);
       expect(result.cornerAlpha).toBe(0);

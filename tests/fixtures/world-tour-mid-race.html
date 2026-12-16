@@ -58,6 +58,7 @@
   import { FROSTBITE_ID, frostbiteObjectSpan } from '../../src/courses/frostbite-race.ts';
   import { legacyClassicRoad } from '../../src/classic-road-routes.ts';
   import { streamEndless } from '../../src/endless-highway.ts';
+  import { endlessGraphFrame, endlessGraphRoad } from '../../src/endless-opening.ts';
   import { groundOffset, projectCourseItems } from '../../src/course-items.ts';
   import { placeCourseCar } from '../../src/course-race.ts';
   import { routeLength, sampleRoute } from '../../src/course-route-frame.ts';
@@ -101,11 +102,15 @@
       const audit = createRace(id, { mode, ...(id === CIRCUIT_ID ? { laps: 3 } : {}) });
       audit.phase = 'racing';
       const graph = audit.course?.spec.graph, length = audit.length;
+      const highway = audit.mode === 'endless' && !audit.endless?.practice ? endlessGraphRoad(id) : undefined;
       const frameFor = ring => {
         // Skyfall aligns rendered items to the lane's projected deck, not the
         // unprojected collision/replay frame. Compare actual matrices to that road.
         if (graph?.id === 'skyfall-archipelago') return skyfallVisualFrame(ring.edgeId, ring.localS, ring.x);
         if (graph) return sampleRoute(graph, ring.edgeId, ring.localS);
+        // Authored Endless graph courses use their sampled road and a rolling continuation.
+        // Elimination/practice retain the legacy generator and still check its tangent below.
+        if (highway) return endlessGraphFrame(highway, ring.distance);
         if (audit.endless && !Object.hasOwn(RACE_TRACKS, id)) {
           const h = legacyClassicRoad.heading(ring.distance);
           return { forward: [Math.sin(h), 0, -Math.cos(h)] };

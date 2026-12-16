@@ -1,4 +1,4 @@
-import { RACE_TRACKS } from './game.js';
+import { unlockChain } from './unlock-chain.ts';
 import { HISTORY_LIMIT } from './history-policy.ts';
 import { layoutField } from './record-layout.ts';
 import { readStored as read, writeStored as write, type HistoryStorage } from './history-storage.ts';
@@ -29,7 +29,7 @@ export function loadHistory(storage?: HistoryStorage): ClassicRun[] {
   return (Array.isArray(history) ? history.filter(record => record && typeof record === 'object') : []) as ClassicRun[];
 }
 export function loadUnlocks(storage?: HistoryStorage, history: readonly ClassicRun[] = loadHistory(storage)): string[] {
-  const tracks = Object.keys(RACE_TRACKS);
+  const tracks = unlockChain();
   const saved = read(UNLOCKED_KEY, storage);
   const unlocked = new Set<string>(Array.isArray(saved) ? saved.filter((id: unknown): id is string =>
     typeof id === 'string' && tracks.includes(id)) : []);
