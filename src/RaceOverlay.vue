@@ -3,6 +3,7 @@
 import './race-pause-panel.css';
 import CloseButton from './CloseButton.vue';
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
+import RaceLaunchChevron from './RaceLaunchChevron.vue';
 import SignInButton from './SignInButton.vue';
 import { cloudView } from './cloud-view-state.ts';
 
@@ -28,7 +29,7 @@ import { cloudView } from './cloud-view-state.ts';
         <button class="primary-button" id="resume-button" aria-label="Resume race" data-i18n-aria-label="resume.aria"><span data-i18n="resume.label">Continue racing</span><MotorsportArtIcon name="play" fallback="›" /></button>
         <button class="primary-button next-button" id="next-stage" hidden>Next stage</button>
         <button class="primary-button next-button" id="next-button" hidden><span><span data-i18n="result.next">Next ·</span> <b id="next-track"></b></span><MotorsportArtIcon name="play" fallback="›" /></button>
-        <button class="text-button" id="again-button"><span data-i18n="result.again">Race again</span> <MotorsportArtIcon name="retry" fallback="↻" /></button>
+        <button class="text-button" id="again-button"><span data-i18n="result.again">Race again</span> <MotorsportArtIcon class="result-retry-glyph" name="retry" fallback="↻" /><RaceLaunchChevron /></button>
         <button type="button" class="text-button" id="pause-leave" data-i18n="leave.action" hidden>Leave race</button>
         <button type="button" class="text-button route-preview-trigger" id="pause-route-map" aria-haspopup="dialog" aria-controls="route-map-preview" data-i18n="route.viewFull" hidden>View course map</button>
         <button type="button" class="text-button" id="photo-open" hidden><MotorsportArtIcon name="camera" :size="22" fallback="▣" /><span data-i18n="photo.open">PHOTO STUDIO</span></button>

@@ -1,38 +1,9 @@
-/* Reference finish: keep the native rectangular controls and their focus/hit areas.
-   The bevel, face, and art are paint-only. Forced colors retain the original controls. */
+/* Lobby layout and reference art; race-action-surfaces.css owns shared action paint. */
 @media (forced-colors: none) {
   body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) {
-    --start-outline: polygon(24px 0, calc(100% - 6px) 0, 100% 6px, calc(100% - 16px) calc(100% - 4px), calc(100% - 24px) 100%, 6px 100%, 0 calc(100% - 7px), 17px 5px);
-    --start-face: polygon(21px 0, calc(100% - 5px) 0, 100% 4px, calc(100% - 15px) calc(100% - 3px), calc(100% - 23px) 100%, 5px 100%, 0 calc(100% - 5px), 15px 4px);
     --start-gap: 15px; --start-arrow: 28px;
-    isolation: isolate; overflow: visible; container-type: inline-size;
-    justify-content: center; padding-inline: 21px; gap: var(--start-gap);
-    border: 0; border-radius: 0; background: transparent; box-shadow: none;
-    color: #fff8ec;
-    font-size: clamp(23px, 5.2vw, 31px); font-weight: 850;
-    filter: drop-shadow(0 1px 2px #ffe3a460) drop-shadow(0 3px 5px #e5520074);
-    text-shadow: 0 2px 2px #541804;
-  }
-  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled)::before,
-  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled)::after {
-    content: ''; position: absolute; z-index: -1; pointer-events: none;
-    animation: none; translate: none;
-  }
-  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled)::before {
-    inset: 0;
-    clip-path: var(--start-outline);
-    background: linear-gradient(180deg, #fff4cf 0%, #ffda76 15%, #ffaa28 48%, #993004 81%, #ff6d0c 93%, #ffc065);
-  }
-  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled)::after {
-    inset: 2px 3px 5px;
-    clip-path: var(--start-face);
-    /* One Start face across viewports. Match the checkered inlay on the left
-       without placing the motif under the label or outside the button. */
-    background:
-      linear-gradient(180deg, #fff0b870 0%, #ffc05b09 22%, transparent 56%, #7719009e 100%),
-      linear-gradient(90deg, transparent 4%, #c04500a8 13%, #b73c00 25%, #b33800 71%, #e96a05 100%),
-      repeating-conic-gradient(from 0deg, #fb881a7d 0% 25%, #711a123d 0% 50%) left center / 22px 20px,
-      linear-gradient(138deg, #ff8f13, #c74303 62%, #ac3502);
+    container-type: inline-size; padding-inline: 21px; gap: var(--start-gap);
+    font-size: clamp(23px, 5.2vw, 31px);
   }
   body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) > span {
     /* Current translations fit on one line; longer copy can wrap without
@@ -47,28 +18,6 @@
     /* Fit the longer label to the button's content box, not the viewport.
        Reserve the arrow, flex gap and room for the italic glyph overhang. */
     font-size: clamp(12px, calc((100cqi - var(--start-gap) - var(--start-arrow) - 12px) / 7.35), 1em);
-  }
-  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) > svg {
-    width: var(--start-arrow); height: var(--start-arrow); padding: 0;
-    border-radius: 0; background: none; color: inherit;
-  }
-  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:active:not(:disabled) {
-    filter: brightness(.82) drop-shadow(0 1px 4px #f87c2970);
-  }
-  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:active:not(:disabled)::after {
-    inset-block: 4px 3px;
-  }
-  html:not([data-input="pointer"]) body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled):focus-visible {
-    outline-color: transparent;
-  }
-  html:not([data-input="pointer"]) body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled):focus-visible::after {
-    box-shadow: var(--button-face-focus);
-  }
-  body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact .intro-actions :is(.garage-button, .history-button, .practice-button) {
-    border: 1px solid #607888; border-bottom-color: #203843; border-radius: 4px;
-    background: linear-gradient(160deg, #314452 0%, #162635 42%, #0d1622 80%, #182936);
-    box-shadow: inset 0 1px 0 #e2f4ff47, inset 0 -3px #02090e73, 0 2px 3px #020a1180;
-    color: #edf5fc;
   }
   html[lang="en"] body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact .intro-actions :is(.garage-button, .history-button, .practice-button) {
     font-style: italic; font-weight: 750; letter-spacing: .035em;
@@ -100,14 +49,6 @@
   body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact .daily-card-start {
     background: linear-gradient(150deg, #523122, #231c21 64%, #36201d);
     box-shadow: inset 0 1px 0 #ffd7b663, inset 0 -2px #13080b;
-  }
-  @media (hover: hover) {
-    body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:hover:not(:disabled, :active)::after {
-      filter: brightness(1.16);
-    }
-    body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact .intro-actions :is(.garage-button, .history-button, .practice-button):hover {
-      border-color: #a6c6d3; box-shadow: inset 0 1px 0 #e9f7ff99, inset 0 -3px #071016;
-    }
   }
   @media (max-width: 760px) and (min-height: 640px) and (orientation: portrait) {
     body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button:not(:disabled) {
@@ -403,18 +344,6 @@ body.airflow-active[data-phase="ready"] #intro #start-button > span {
   html[lang="zh-TW"] body[data-phase="ready"]:not([data-fold-axis], .airflow-active)
     #intro.lobby-compact :is(.intro-controls > div, .flight-tip) { font-size: 12px !important; }
 }
-
-/* A single gentle warm-up on the existing bevel, with no moving hit target. */
-@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  body[data-phase="ready"]:not(.airflow-active, .vfx-comfort) #intro.lobby-compact #start-button:not(:disabled)::before {
-    animation: lobby-start-glint 1.9s ease-in-out .35s 1;
-  }
-}
-@keyframes lobby-start-glint {
-  0%, 100% { filter: brightness(1); }
-  46% { filter: brightness(1.25); }
-}
-
 
 /* Keep the selected mode visible on the smallest portrait inset without placing
    its duplicated description across the live car. Full rules remain in Mode. */
