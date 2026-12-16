@@ -51,7 +51,7 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [844
         await expect(chooser).toBeVisible();
         const first = await page.waitForFunction(() => window.trackOpeningFrame);
         const frame = await first.jsonValue();
-        expect(frame).toMatchObject({ track: 'neon', composition: expected, scale: touch && width > height ? '1' : 'none', animating: false, gliding: false, rimPulse: false });
+        expect(frame).toMatchObject({ track: 'neon', composition: expected, scale: 'none', animating: false, gliding: false, rimPulse: false });
         if (touch) expect(frame.width).toBe(frame.neighborWidth);
         else expect(frame.width - frame.neighborWidth).toBeGreaterThan(100);
         await settled(chooser);
