@@ -27,7 +27,7 @@ test('quick, initial and same-map loads never flash the overlay; slow routes use
     },
     setAttribute() {}, removeAttribute() {}, focus() {},
   };
-  const canvas = new EventTarget();
+  const canvas = Object.assign(new EventTarget(), { attrs: new Set(), hasAttribute(name) { return this.attrs.has(name); } });
   const remember = (key, value) => {
     const original = Object.getOwnPropertyDescriptor(globalThis, key);
     Object.defineProperty(globalThis, key, { configurable: true, value });
@@ -91,6 +91,30 @@ test('quick, initial and same-map loads never flash the overlay; slow routes use
   loading.releaseRaceCover();
   t.mock.timers.tick(1000);
   assert.equal(root.hidden, true, 'a cancelled race cannot leave its old show timer active');
+
+  // A waiting race frame hides the canvas behind a bare still (a plain gradient until its teaser decodes).
+  // The cover replaces it in that same task: a long scene-attach or shader-warmup frame can starve any timer.
+  const viewWaits = () => { canvas.attrs.add('data-frame-loading'); canvas.dispatchEvent(new Event('skyline:frame-wait')); };
+  const viewShows = () => canvas.attrs.delete('data-frame-loading');
+  const settle = () => { t.mock.timers.tick(700); t.mock.timers.tick(250); };
+  wait();
+  viewWaits();
+  assert.equal(root.hidden, false, 'the race view never gives way to a bare still');
+  assert.equal(loading.raceCovered, true);
+  assert.match(text.get('.track-loading-name').textContent, /Coast|海岸/);
+  grid('coast'); viewShows(); settle();
+  assert.equal(root.hidden, true);
+  viewWaits();
+  wait();
+  assert.equal(root.hidden, false, 'a race that starts while Home is still loading is covered at once');
+  grid('coast'); viewShows(); settle();
+  wait('countdown', false);
+  viewWaits();
+  viewShows();
+  viewWaits();
+  t.mock.timers.tick(1000);
+  assert.equal(root.hidden, true, 'tutorial, Home and post-grid waits do not take the race cover');
+  viewShows();
   loading.observe('neon', true);
   t.mock.timers.tick(100);
   paint('neon');
