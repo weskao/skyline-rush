@@ -101,7 +101,7 @@ function drawn(layer, bridge, quality) {
   prop.traverse(mesh => {
     if (!mesh.isMesh || mesh.userData.dynamic) return;
     const box = new Box3().setFromObject(mesh);
-    boxes.push({ left: item.side * item.offset + box.min.x, right: item.side * item.offset + box.max.x, bottom: box.min.y, top: box.max.y, deep: box.max.z - box.min.z });
+    boxes.push({ left: item.side * item.offset + box.min.x, right: item.side * item.offset + box.max.x, bottom: box.min.y, top: box.max.y, deep: box.max.z - box.min.z, material: mesh.material });
   });
   return { prop, boxes, item };
 }
@@ -109,10 +109,16 @@ function drawn(layer, bridge, quality) {
 test('the bridge is drawn kerb to kerb at the deck height on every tier, clear of the cars beneath', async () => {
   const layer = await kitLayer();
   try {
+    assert.equal(kit.material('#9398a2').flatShading, true, 'normal-mode material cache leaves default shading alone');
+    assert.equal(kit.material('#626c78').flatShading, true, 'the adjacent rail bed keeps default shading');
     for (const quality of ['low', 'medium', 'high']) for (const bridge of bridges) {
       const at = `${name(bridge)} (${quality})`, { boxes } = drawn(layer, bridge, quality);
-      assert.ok(boxes.some(b => b.left < -3000 && b.right > 3000 && b.deep < .2),
-        `${at}: rail heads must continue across both flight-view boundaries`);
+      const railHeads = boxes.filter(b => b.left < -3000 && b.right > 3000 && b.deep < .2);
+      assert.equal(railHeads.length, 2, at + ': both rail heads still continue past the flight-view boundaries');
+      for (const head of railHeads) {
+        assert.equal(head.material.color.getHexString(), '9398a2', at + ': original rail-head metal stays');
+        assert.equal(head.material.flatShading, false, at + ': slender faces use their stable box normals');
+      }
       // Deck level: what a car would stand on, sampled every half metre across the road and its shoulders.
       for (let x = -PROP_REACH; x <= PROP_REACH; x += .5) {
         const deck = boxes.filter(b => b.left <= x + 1e-6 && b.right >= x - 1e-6 && b.top > bridge.height - .5 * bridge.size && b.bottom < bridge.height);
