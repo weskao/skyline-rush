@@ -88,13 +88,20 @@ export function setupGarageUI({
     if (equipped && garageScreen.open && !garageStudioView.effectsVisible) garageStudioView.effectsReminder++;
   });
   subscribeAccount(accountId => { setGarageSkinAccount(accountId); setWave3DemoAccount(accountId); });
-  const dockObserver = new MutationObserver(records => {
+  function invalidatePreviewInspection() {
     if (!garageScreen.open) return;
-    if (records.some(record => record.target === dock)) { refreshGaragePresentation(); return; }
     previewInspection.invalidate();
     delete preview.dataset.carInFrame;
     delete preview.dataset.carBounds;
     previewInspection.inspect();
+  }
+  // A narrow resize can leave the same Studio layout, camera mode and GLB.
+  // Observe its CSS box (not the adaptive drawing buffer) and sample the new rendered fit.
+  const previewResizeObserver = new ResizeObserver(invalidatePreviewInspection);
+  const dockObserver = new MutationObserver(records => {
+    if (!garageScreen.open) return;
+    if (records.some(record => record.target === dock)) { refreshGaragePresentation(); return; }
+    invalidatePreviewInspection();
   });
   function showGarage(id: string = previewing): void {
     const stars = getStars();
@@ -295,6 +302,7 @@ export function setupGarageUI({
     dockObserver.observe(canvas, { attributes: true, attributeFilter: ['data-garage-model-instances', 'data-frame-loading'] });
     cue?.('ui');
     preview.append(canvas);
+    previewResizeObserver.observe(preview);
     previewControls.append(dock);
     world.resize();
     previewPaint(getEquippedPaint());
@@ -330,6 +338,7 @@ export function setupGarageUI({
     gestures.clear();
     previewInspection.cancel();
     dockObserver.disconnect();
+    previewResizeObserver.disconnect();
     studioViewport.removeEventListener('change', refreshGaragePresentation);
     window.removeEventListener('foldablelayoutchange', refreshGaragePresentation);
     delete garageScreen.dataset.showroom;

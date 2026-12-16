@@ -170,6 +170,7 @@ body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"]) 
 
       & > div { padding: 3px 0; min-width: 0; gap: 2px; }
       & > div:not(.result-placement) > strong { font-size: clamp(19px, 5.9dvh, 27px); line-height: 1; }
+      & > div:not(.result-placement) { padding-block-start: 4px; }
       & > div:not(.result-placement) > span { overflow-wrap: anywhere; }
       & > .result-placement {
         grid-column: 1 / -1;

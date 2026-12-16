@@ -142,9 +142,17 @@ for (const [width, height] of [[568, 320], [1440, 900]]) {
       await page.keyboard.press('Tab');
       await inspect.focus();
       expect(await buttonPaint(inspect)).toMatchObject({ focus: 'solid', inset: -3 });
-      const locked = shop.locator('[data-demo-offer="thruster-plasma"] button:disabled').first();
+      const plasma = shop.locator('[data-demo-offer="thruster-plasma"] .demo-item-preview');
+      await expect(plasma).toBeEnabled();
+      await plasma.click();
+      const detail = shop.locator('.demo-detail');
+      await expect(detail.getByRole('heading', { name: 'Plasma helix', exact: true })).toBeVisible();
+      await expect(detail.locator('[data-demo-shortfall]')).toContainText(/Need\s+50/);
+      const locked = detail.getByRole('button', { name: 'Demo redeem', exact: true });
+      await expect(locked).toBeVisible();
       await expect(locked).toBeDisabled();
       expect((await buttonPaint(locked)).shadow).toBe('none');
+      await expect(shop.getByRole('dialog', { name: 'Confirm demo redemption' })).toHaveCount(0);
     });
   });
 }

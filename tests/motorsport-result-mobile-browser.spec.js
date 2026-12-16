@@ -54,7 +54,14 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       await expect(stats).toHaveCSS('display', 'grid');
       const accent = stats.locator(':scope > div').first();
       await expect(accent.locator('strong')).toHaveCSS('color', 'rgb(255, 208, 123)');
+      const landscape = viewport.width > viewport.height;
       const gold = await accent.evaluate(card => getComputedStyle(card).borderBlockStartColor);
+      if (landscape) {
+        // The landscape panel deliberately flattens individual cards.
+        await expect(accent).toHaveCSS('box-shadow', 'none');
+        await expect(accent.locator('strong')).toHaveText(/^1\s*\/\s*8$/);
+        await expect(stats.locator('.result-trophy-art')).toBeVisible();
+      }
       await expect(next).toBeFocused();
       await canTap(next);
       await canTap(again);
@@ -64,7 +71,13 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       await finish(true);
       await expect(title).toHaveAttribute('data-outcome', 'complete');
       await expect(stats).toHaveCSS('display', 'grid');
-      await expect(accent).not.toHaveCSS('border-block-start-color', gold);
+      if (landscape) {
+        await expect(accent).toHaveCSS('box-shadow', 'none');
+        await expect(accent.locator('strong')).toHaveCSS('color', 'rgb(212, 247, 255)');
+        await expect(accent.locator('strong')).toHaveText(/^[2-8]\s*\/\s*8$/);
+      } else {
+        await expect(accent).not.toHaveCSS('border-block-start-color', gold);
+      }
       await expect(stats.locator('.result-trophy-art')).toHaveCount(0);
       // The earlier win unlocked Neon; an ordinary finish does not revoke that progress.
       await expect(next).toBeFocused();

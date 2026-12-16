@@ -517,7 +517,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
           const img = card.querySelector('img[src*="/car-picker/"]');
           const image = img.getBoundingClientRect();
           const name = card.querySelector('.garage-car-name').getBoundingClientRect();
-          const { left, right, height } = card.getBoundingClientRect();
+          const { left, right, height, bottom } = card.getBoundingClientRect();
           const canvas = Object.assign(document.createElement('canvas'), { width: img.naturalWidth, height: img.naturalHeight });
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0);
@@ -534,7 +534,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
             }
           }
           return { left, right, height, imageLeft: image.left, imageRight: image.right,
-            imageWidth: image.width, imageBottom: image.bottom, nameTop: name.top, nameLeft: name.left, clipped,
+            imageWidth: image.width, imageBottom: image.bottom, nameTop: name.top, nameLeft: name.left,
+            nameRight: name.right, nameBottom: name.bottom, cardBottom: bottom, clipped,
             artFill: (maxX - minX + 1) / canvas.width };
         });
         expect(bounds.clipped).toBe(0);
@@ -546,8 +547,15 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
         expect(bounds.imageRight).toBeLessThanOrEqual(bounds.right - 8);
         expect(bounds.imageWidth).toBeGreaterThan(0);
         expect(bounds.imageWidth).toBeLessThanOrEqual(144);
-        // These Studio car rails put the caption beside the car at every tested size.
-        expect(bounds.nameLeft).toBeGreaterThanOrEqual(bounds.imageRight);
+        if (viewport.width < 900) {
+          // The current phone picker reserves a row under the full thumbnail.
+          expect(bounds.nameTop).toBeGreaterThanOrEqual(bounds.imageBottom);
+          expect(bounds.nameLeft).toBeGreaterThanOrEqual(bounds.left + 3);
+          expect(bounds.nameRight).toBeLessThanOrEqual(bounds.right - 3);
+          expect(bounds.nameBottom).toBeLessThanOrEqual(bounds.cardBottom - 1);
+        } else {
+          expect(bounds.nameLeft).toBeGreaterThanOrEqual(bounds.imageRight);
+        }
       }
       await attach(page, `car-picker-${viewport.width}x${viewport.height}`);
     });
