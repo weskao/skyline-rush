@@ -356,7 +356,7 @@
     background: var(--garage-select-face);
     box-shadow: inset 0 1px #b3ffff66, var(--garage-select-rail), var(--garage-select-glow);
   }
-  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-car-options:has(> button[data-car-preview="true"]) > button[aria-pressed="true"]:not([data-car-preview="true"]) {
+  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-car-options:has(> button[data-car-preview="true"]) > button[data-car-equipped="true"]:not([data-car-preview="true"]) {
     border-color: #466078; background: linear-gradient(155deg, #21313f, #111e2b 72%);
     box-shadow: inset 0 1px #b7d5e326;
   }
@@ -484,9 +484,9 @@
   body:not([data-fold-axis]) #track-chooser[open] #track-choose-brief:not(:empty) {
     display: block; color: var(--motorsport-muted, #b2d6e6);
     font-size: 12px; line-height: 1.3;
-    /* A two-line briefing must not move the footer and keyboard shelf.
-       Let longer copy or enlarged text grow instead of clipping it. */
-    min-block-size: 2lh;
+    /* Reserve the expected briefing lines without clipping longer copy
+       or enlarged text, keeping the footer and shelf stable on a pick. */
+    min-block-size: var(--atlas-brief-min-block, 2lh);
   }
   @media (forced-colors: none) {
     body:not([data-fold-axis]) #track-chooser[open] .track-chooser-heading {

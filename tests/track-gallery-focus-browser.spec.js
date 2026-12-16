@@ -465,7 +465,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       const card = dialog.locator('.track-card-select').nth(1);
       const picture = card.locator('.track-preview img');
       const panorama = viewport.width === 390;
-      await expect(picture).toHaveCSS('scale', panorama ? '1.095' : '1');
+      await expect(picture).toHaveCSS('scale', '1.095');
       const layout = () => card.evaluate(node => {
         const shell = node.parentElement;
         return [shell.offsetLeft, shell.offsetTop, shell.offsetWidth, shell.offsetHeight];
@@ -474,7 +474,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       const scrollBefore = await scrollPosition(shelf);
       await card.tap();
       await expect(card).toHaveAttribute('aria-pressed', 'true');
-      await expect(picture).toHaveCSS('scale', panorama ? 'none' : '1');
+      await expect(picture).toHaveCSS('scale', 'none');
       expect(await layout()).toEqual(before);
       const scrollAfter = await scrollPosition(shelf);
       if (panorama) expect(scrollAfter).toEqual(scrollBefore);

@@ -35,7 +35,8 @@
     & .track-select .track-card-select > span:last-child { padding-inline-end: 0; flex-wrap: wrap; }
     & .track-select .track-card-select > .track-route-map { width: 44px; height: 44px; }
     & .track-select .track-card-select .track-preview img {
-      block-size: 100%; mask-image: none; scale: 1; filter: none;
+      /* Use the shared in-card pullback instead of flattening the unselected cover. */
+      block-size: 100%; mask-image: none; filter: none;
     }
     & .track-select .track-pack-action { inset-inline-end: 11px; inset-block-end: 6px; }
     & .track-select .route-card-preview { inset-inline-start: 10px; inset-block-end: 6px; }
@@ -52,7 +53,7 @@
       gap: 5px; padding: 0; border: 0; background: none;
     }
     & #track-choose-art[src] {
-      position: static; z-index: auto; height: 44px; border-radius: 4px; filter: none;
+      position: static; z-index: auto; height: 44px; border-radius: 4px;
     }
     & #track-choose-map { width: 44px; height: 44px; }
     & #track-choose-selection { font-size: 15px; line-height: 1.15; overflow-wrap: anywhere; }
@@ -75,6 +76,10 @@
       /* The angled amber layer is the entire selection frame. */
       border-color: transparent; box-shadow: none;
     }
+  }
+  @media (orientation: portrait) {
+    /* The tablet briefing column wraps the existing route copy to three lines. */
+    body:not([data-fold-axis]) #track-chooser[open] { --atlas-brief-min-block: 3lh; }
   }
   @media (max-height: 500px) and (orientation: landscape) {
     body:not([data-fold-axis]) #track-chooser[open] #track-choose-brief:not(:empty) { display: none; }

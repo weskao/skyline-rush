@@ -75,7 +75,7 @@ test('all Garage cars can change rims with both doors open, then close and resto
     expect(installed.rims).toHaveLength(4);
     expect(new Set(installed.rims).size).toBe(1);
     expect(installed.tyres).toEqual(before.tyres);
-    await panel.locator('[data-rim-apply]').click();
+    await panel.locator(`[data-rim-apply="${car.rim}"]`).click();
     await expect(style(car.rim)).toContainText('Applied');
     choices[car.id]=car.rim;
     expect(await equipped()).toEqual(choices);

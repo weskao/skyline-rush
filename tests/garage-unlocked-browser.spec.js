@@ -77,11 +77,14 @@ test('unlocked Garage and Store apply every rim directly and keep picks for the 
   await page.locator('#garage-studio-open').click();
   const apply = async (panel, id) => {
     const card = panel.locator(`[data-rim-style="${id}"]`);
-    await card.click();
+    await expect(card).toHaveAttribute('aria-pressed', 'false');
+    const equip = panel.locator(`[data-rim-apply="${id}"]`);
+    await expect(equip).toBeVisible();
     await expect(panel.locator('[data-rim-review]')).toHaveCount(0);
     await expect(panel.locator('[data-rim-confirm]')).toHaveCount(0);
-    await panel.locator('[data-rim-apply]').click();
+    await equip.click();
     await expect(card.locator('[data-state="equipped"]')).toBeVisible();
+    await expect(equip).toHaveCount(0);
     await expect(world).toHaveAttribute('data-wheel-rim-studio', id);
   };
   await apply(garage, WHEEL_RIMS[0].id);

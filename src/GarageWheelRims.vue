@@ -31,8 +31,8 @@ const owns = (id: WheelRimPick) => snapshot.value.demoInventory.includes(id);
 const canApply = (id: WheelRimPick) => garagePlaytestStorage || id === 'factory' || owns(id);
 const message = ref('');
 const quote = shallowRef<(DemoRedemptionQuote & { item: WheelRimPick }) | null>(null);
-const showEquip = computed(() => !quote.value && picked.value !== equipped.value &&
-  canApply(picked.value) && garageCars.access[car.value] !== 'locked');
+const carLocked = computed(() => garageCars.access[car.value] === 'locked');
+const showEquip = (id: WheelRimPick) => id !== equipped.value && canApply(id) && !carLocked.value;
 const panel = ref<HTMLElement>();
 const action = ref<InstanceType<typeof GarageEquipButton>>();
 const confirm = ref<InstanceType<typeof GarageEquipButton>>();
@@ -108,21 +108,24 @@ async function buy() {
     if (quote.value === request) {
       quote.value = null;
       await nextTick();
-      (panel.value?.querySelector<HTMLButtonElement>('[data-rim-apply]') ?? action.value)?.focus();
+      (panel.value?.querySelector<HTMLButtonElement>(`[data-rim-apply="${request.item}"]`) ?? action.value)?.focus();
     }
   }
 }
-async function apply() {
-  const target = car.value, style = picked.value;
+async function apply(style: WheelRimPick) {
+  const target = car.value;
   const requestScope = props.port.getOperationScope();
-  if (pending.value || !canApply(style) || garageCars.access[target] === 'locked') return;
+  if (pending.value || quote.value || !showEquip(style)) return;
   pending.value = true;
   try {
     const result = await props.port.equipWheelRim?.(target, style, requestScope);
     if (!props.active || target !== car.value || !sameDemoScope(requestScope, props.port.getOperationScope())) return;
     if (result?.status === 'completed' || result?.status === 'duplicate') {
       if (props.store) close();
-      else clearWheelRimPreview();
+      else {
+        selection.value = style;
+        clearWheelRimPreview();
+      }
       message.value = tr('Applied. This car will use it in races.', '已套用。這台車比賽時會使用此輪框。');
       cue('equip-confirmed');
       await nextTick();
@@ -166,7 +169,7 @@ const art = (file: string) => `${import.meta.env.BASE_URL}feature-assets/wheel-r
         </h3>
         <Wave3CurrencyAmount v-if="!garagePlaytestStorage" currency="coins" :amount="coins" :locale="locale" />
       </header>
-      <p v-if="store">{{ tr('Select a rim to preview it, then choose Equip. Select the equipped rim to return to it.', '點選輪框先預覽，再按裝備。點回已裝備輪框即可結束預覽。') }}</p>
+      <p v-if="store">{{ tr('Select a rim to preview it, or choose Equip to apply it directly.', '點選輪框可預覽，也可直接按裝備套用。') }}</p>
       <p v-if="store && garagePlaytestStorage">{{ tr('Test any rim. Picks reset on reload.', '可試用任一輪框，重新載入後重設。') }}</p>
       <p v-else-if="store">{{ tr('Buy once with Demo Coins. Apply separately to each car. No real-money payment.', '使用試玩金幣購買一次，每台車可各自套用。不涉及真實貨幣付款。') }}</p>
       <div class="rim-options" role="group" :aria-label="tr('Preview wheel rims', '預覽輪框')">
@@ -179,16 +182,18 @@ const art = (file: string) => `${import.meta.env.BASE_URL}feature-assets/wheel-r
               <span v-else class="rim-factory-icon" aria-hidden="true"></span>
             </span>
             <span class="rim-card-name">{{ choice.name }}</span>
-            <span class="rim-card-meta" :class="{ 'rim-card-meta-hidden': showEquip && picked === choice.id }">
+            <span class="rim-card-meta" :class="{ 'rim-card-meta-hidden': showEquip(choice.id) }">
               <small v-if="equipped === choice.id" class="rim-card-state" data-state="equipped">{{ tr('Applied', '已套用') }}</small>
-              <small v-else-if="!store && picked === choice.id" class="rim-card-state" data-state="preview">{{ t('car.previewing', undefined, locale) }}</small>
+              <small v-else-if="carLocked && canApply(choice.id)" class="rim-card-state">{{ tr('Car locked', '車輛未解鎖') }}</small>
+              <small v-else-if="!store && picked === choice.id && canApply(choice.id)" class="rim-card-state" data-state="preview">{{ t('car.previewing', undefined, locale) }}</small>
               <small v-else-if="owns(choice.id)" class="rim-card-state" data-state="owned">{{ tr('Purchased', '已購買') }}</small>
               <Wave3CurrencyAmount v-else-if="choice.rim && !garagePlaytestStorage" currency="coins" :amount="choice.rim.cost" :locale="locale" />
               <small v-else-if="store">{{ tr('Available', '可套用') }}</small>
             </span>
           </button>
-          <div v-if="showEquip && picked === choice.id" class="rim-card-equip">
-            <GarageEquipButton tone="preview" data-rim-apply :disabled="pending" @click="apply">
+          <div v-if="showEquip(choice.id)" class="rim-card-equip">
+            <GarageEquipButton tone="preview" :data-rim-apply="choice.id" :disabled="pending || Boolean(quote)"
+              :aria-label="tr('Equip', '裝備') + ': ' + choice.name" @click="apply(choice.id)">
               <CollectibleIcon name="tools" />{{ tr('Equip', '裝備') }}
             </GarageEquipButton>
           </div>
@@ -213,12 +218,12 @@ const art = (file: string) => `${import.meta.env.BASE_URL}feature-assets/wheel-r
         <GarageEquipButton ref="confirm" compact tone="purchase" data-rim-confirm :disabled="pending" @click="buy">{{ tr('Confirm purchase', '確認購買') }}</GarageEquipButton>
         <GarageEquipButton compact tone="secondary" :disabled="pending" @click="cancel">{{ tr('Cancel', '取消') }}</GarageEquipButton>
       </div>
-      <div v-else-if="!canApply(picked) || garageCars.access[car] === 'locked'" class="rim-actions">
+      <div v-else-if="!canApply(picked) || carLocked" class="rim-actions">
         <GarageEquipButton v-if="offer && !canApply(picked)" ref="action" compact tone="purchase" data-rim-review
           :disabled="pending || coins < offer.cost" @click="review">
           {{ tr('Buy rim', '購買輪框') }} · <Wave3CurrencyAmount currency="coins" :amount="offer.cost" :locale="locale" />
         </GarageEquipButton>
-        <p v-if="canApply(picked) && garageCars.access[car] === 'locked'">{{ tr('Unlock this car or start its test drive to apply.', '解鎖或開始試駕後即可套用。') }}</p>
+        <p v-if="canApply(picked) && carLocked">{{ tr('Unlock this car or start its test drive to apply.', '解鎖或開始試駕後即可套用。') }}</p>
         <p v-else-if="offer && !canApply(picked) && coins < offer.cost">{{ tr('Demo Coins needed:', '尚缺試玩金幣：') }}
           <Wave3CurrencyAmount currency="coins" :amount="offer.cost - coins" :locale="locale" />
         </p>

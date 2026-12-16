@@ -38,6 +38,12 @@ jobs:
       - name: Ensure Traditional Chinese glyph coverage
         run: bash scripts/motorsport-visual-install-cjk.sh
       - run: node scripts/build-garage-browser.mjs
+      - name: Capture the phone portrait Tokyo loading screen
+        if: matrix.locale == 'zh-TW'
+        continue-on-error: true # the independent Garage captures still run if this preview cannot be made
+        env:
+          CAPTURE_TRACK_LOADING_PORTRAIT: '1'
+        run: pnpm exec playwright test tests/track-loading-browser.spec.js --grep 'track hand-off at 390×844' --retries=1
       - name: Capture
         env:
           GARAGE_UI_REVIEW: '1'

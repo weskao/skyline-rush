@@ -102,6 +102,15 @@ button.garage-hud-tab:focus-visible { outline: 2px solid var(--tab-focus); outli
   html:not([data-input="pointer"]) button.garage-hud-tab:focus-visible::after {
     box-shadow: inset 0 2px var(--tab-focus);
   }
+  /* Showroom selection and keyboard focus are separate on the same bevel.
+     Keep the selected metal rim lit; the inner face still marks focus only. */
+  #garage-screen[data-showroom="true"] .garage-section-nav > button.garage-hud-tab[aria-pressed="true"]::before {
+    box-shadow: inset 0 -3px var(--garage-selection);
+  }
+  html:not([data-input="pointer"]) #garage-screen[data-showroom="true"] .garage-section-nav > button.garage-hud-tab[aria-pressed="true"]:focus-visible {
+    --tab-rim: var(--tab-rim-lit);
+    --tab-focus: #d6f8ff;
+  }
 }
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
   button.garage-hud-tab:hover:not(:disabled) {
