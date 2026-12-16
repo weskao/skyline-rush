@@ -13,6 +13,7 @@ export function placeWorldTourLandmarks(group,id,pose,origin,finiteDetails,lowCa
     // The detailed exterior service ring is a landmark, not a driveable or scored gate.
     const mount=(finiteDetails&&allowDetailedMount?entry.detailedMount:null)??entry;
     if(id==='taipei')hero.userData.gateUplight?.(finiteDetails);
+    if(id==='taipei'&&hero.userData.gateUpperRedStrength)hero.userData.gateUpperRedStrength.value=finiteDetails?1:0;
     if(id==='taipei'&&hero.userData.officeArcadeStrength)hero.userData.officeArcadeStrength.value=finiteDetails?1:0;
     if(id==='taipei'&&hero.userData.officeBrickStrength)hero.userData.officeBrickStrength.value=finiteDetails?1:0;
     if(id==='taipei')hero.userData.templeWingStrength?.setEnabled(finiteDetails);

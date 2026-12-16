@@ -113,7 +113,7 @@ export function createVolcanicCrownRaceScene(scene: THREE.Scene) {
   const end = volcanicFrame(offset), last = graph.edges.find(e => e.id === graph.groundRoute.at(-1))!;
   const runout = createRoadRunout({ ...end, point: [end.point.x, end.point.y, end.point.z] },
     { width: last.width, length: VIEW_RADIUS, road: { color: '#342e32', roughness: .88, metalness: .07 },
-      rail: '#ff8d4e', mark: '#d9c9b8', bed: '#1b1b20' });
+      rail: '#8f7565', mark: '#d9c9b8', bed: '#1b1b20' });
   const bed=runout.group.getObjectByName('road-runout-bed');
   if(bed instanceof THREE.Mesh) dressVolcanicFinishBank(bed);
   chunks.push({ group: runout.group, x: runout.centre.x, z: runout.centre.z, radius: VIEW_RADIUS / 2,
