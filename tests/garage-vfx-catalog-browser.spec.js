@@ -485,8 +485,10 @@ for (const viewport of [{ width: 390, height: 844 }]) { // pixels only: one view
 // Period challenge cards are two-line quest rows. Checked from a 320px phone to desktop, both orientations.
 const COMPACT_VIEWPORTS = [[320, 568], [360, 740], [390, 844], [430, 932], [768, 1024], [844, 390], [1024, 768], [1440, 900]];
 const measureCards = cards => cards.evaluateAll(els => {
-  const list = els[0].parentElement.getBoundingClientRect(), boxes = els.map(el => el.getBoundingClientRect());
-  return { listWidth: list.width, perRow: boxes.filter(b => Math.round(b.top) === Math.round(boxes[0].top)).length,
+  const grid = els[0].parentElement;
+  const list = grid.getBoundingClientRect(), boxes = els.map(el => el.getBoundingClientRect());
+  return { listWidth: list.width, gap: parseFloat(getComputedStyle(grid).columnGap),
+    count: boxes.length, perRow: boxes.filter(b => Math.round(b.top) === Math.round(boxes[0].top)).length,
     tallest: Math.max(...boxes.map(b => b.height)),
     inside: boxes.every(b => b.left >= list.left - 1 && b.right <= list.right + 1),
     unclipped: els.every(el => el.scrollWidth <= el.clientWidth) };
@@ -516,8 +518,10 @@ for (const [width, height] of COMPACT_VIEWPORTS) {
     expect(action.height, 'Equip/Try touch height').toBeGreaterThanOrEqual(44);
     expect(action.width, 'Equip/Try touch width').toBeGreaterThanOrEqual(88);
     expect(skin.tallest, 'skin card height').toBeLessThanOrEqual(240);
-    // The Garage column is ~260px beside the 3D preview on tablets and landscape phones: two cards there.
-    expect(skin.perRow, 'skin cards per row').toBeGreaterThanOrEqual(skin.listWidth >= 354 ? 3 : 2);
+    // Keep the compact track count while the artwork scales inside each card.
+    const minimum = width <= 430 || (width > height && height <= 500) ? 96 : 112;
+    const columns = Math.max(1, Math.floor((skin.listWidth + skin.gap) / (minimum + skin.gap)));
+    expect(skin.perRow, 'catalog fills all available columns at its compact minimum').toBe(Math.min(skin.count, columns));
     expect([skin.inside, skin.unclipped], 'skin cards fit their list').toEqual([true, true]);
     await openGarageSection(page, 'missions');
     const periods = page.locator('.garage-mission-board .garage-period-card');
