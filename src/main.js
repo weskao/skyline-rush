@@ -154,7 +154,7 @@ function leaveIntro() {
   animation.finished.catch(() => {}).then(() => { ui.intro.inert = false; ui.intro.hidden = race.phase !== 'ready'; });
 }
 const renderResult = setupResultScreen(() => renderWave3DemoResults(race, getLocale()), () => { chooseTrack(); $('#garage-button').click(); });
-const overlayActions = setupOverlayActions();
+const overlayActions = setupOverlayActions({ calm: calmMotion, quality: () => vfx.settings().quality });
 const notice = setupPerformanceNotice({ downgraded: vfx.deviceSelection.downgraded, quality: vfx.deviceSelection.settings.quality });
 
 const { renderReleaseNotes, maybeShowReleaseNotes, finishStartupReleaseNotes } = setupReleaseNotesUI({
