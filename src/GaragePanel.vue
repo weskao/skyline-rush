@@ -196,7 +196,7 @@ const isPreviewingPaint = (id: string): boolean =>
         <div class="garage-preview-controls">
           <div class="garage-mode-controls">
             <button id="garage-pose-action" type="button" role="switch" :aria-label="copy.flight"
-              :aria-checked="garageStudioView.mode === 'flight'" :data-garage-mode="nextPose">
+              :aria-checked="garageStudioView.mode === 'flight'" :data-garage-mode="nextPose" :title="copy[garageStudioView.mode]">
               <span v-for="pose in (['ground', 'flight'] as const)" :key="pose" :data-active="pose === garageStudioView.mode" aria-hidden="true">
                 <CollectibleIcon :name="pose" />
                 {{ copy[pose] }}
