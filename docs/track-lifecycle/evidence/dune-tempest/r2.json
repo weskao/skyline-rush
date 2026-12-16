@@ -1,0 +1,55 @@
+{
+  "evidenceClass": "Software WebGL (SwiftShader), scripted input, not physical",
+  "sha": "57c7ce0ac1571797db935310359a2ddec852f562",
+  "collisionAndFall": {
+    "initial": {
+      "rivals": 7,
+      "collisions": 0,
+      "falls": 0
+    },
+    "seen": [
+      "sunset-start",
+      "dune-s-bends",
+      "winding-wadi",
+      "rock-gate-descent",
+      "canyon-approach",
+      "canyon-air-crossing"
+    ],
+    "recovery": "fall",
+    "fall": 1,
+    "collisions": 5,
+    "phase": "racing"
+  },
+  "finish": {
+    "recovered": {
+      "edge": "canyon-switchbacks",
+      "active": false,
+      "altitude": 0
+    },
+    "phase": "finished",
+    "result": {
+      "position": 2,
+      "time": 145.8720854062205,
+      "collisions": 7,
+      "nearMisses": 57,
+      "nitroUses": 0,
+      "nitroChain": 0,
+      "longestCombo": 5,
+      "rings": 54,
+      "perfectLines": 5,
+      "fuelOuts": 0,
+      "gapFalls": 1,
+      "score": 35200,
+      "stars": 3,
+      "success": true
+    },
+    "rejections": 0
+  },
+  "record": {
+    "historyCount": 1,
+    "keys": [
+      "dune-tempest@t2l1"
+    ]
+  },
+  "errors": []
+}

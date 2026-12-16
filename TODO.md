@@ -41,6 +41,26 @@
 - [x] The World Tour ring-plane audit passed on all 17 tracks, including Dune Tempest and Skyfall Endless. The two linked Garage feature branch failures already passed on their replacement runs.
 - [x] All 12 sprint preview cases passed after the upstream 2×2 layout fix, covering English and Traditional Chinese on desktop and both phone orientations. All three touch track selection cases and the showroom/Inspect catalog case passed in Chrome.
 - [ ] Complete `make verify` and confirm the GitHub `quality-gate` for the pushed commit. Phone coverage uses Chrome touch emulation.
+# Dune 車庫取景的相機投影（2026-12-16）
+
+- [x] Chromium 在 Dune 重現 Crimson GT 正面錯誤回報出框。單元測試以真實 Three.js 相機重現重設畫布比例後、下一次繪製前檢查到了不同投影，水平投影從 ±0.90 變成 ±2.49。
+- [x] 取景檢查沿用上一幀實際繪製時的投影。單元及模組檢查 10 項通過，Chromium 的 Crimson GT 正側背、Roadster 桌面運鏡與手機直向縮放共 3 項通過。型別檢查與試用版建置也通過。
+- [ ] GitHub `quality-gate` 與手機實機。
+
+# Dune local browser follow-up (2026-12-16)
+
+- [x] GPU reference passes. The original `make verify` and the focused Chromium rerun both failed to resolve `three` from raw dependency URLs. The GPU fixture imports through Vite and pre-bundles the two reference passes before the game starts. Both original MSAA and pixel comparisons pass with their existing limits.
+- [x] Phone Roadster framing. At 390×844 the bounding box crossed the `-0.94` margin at `-0.972`, while the closest visible mesh vertex was within `-0.830`. Confirm coarse misses with the existing vertex projection before reporting clipping. The original Studio case passes at 390×844 and after resizing to 360×844.
+- [ ] Complete the full browser and World Tour runs, exact-commit GitHub quality gate, and physical phone acceptance.
+
+# Dune browser regressions (2026-12-16)
+
+- [x] Trial Store wordmark. CI run `49717844389` on `b34c98a` measured 62.94 CSS px at 320×740. With wider control-label metrics, Chromium measured 63 CSS px before the gap change and 72 CSS px after it. The original SVG stayed clear of the 44 CSS px touch targets.
+- [x] Settings input. The same run timed out on Auto accelerate and Visual style. Local Chromium reproduced both 15-second failures while the notice was hidden and the controls passed hit testing. With the same delayed first frame, waiting for it before clicking passed both cases. Visual style still opens its list without changing the URL.
+- [x] English car picker. The 844×390 Studio wrapped Cyan Widebody GT to three lines. In Chromium with wider glyph metrics the label returned to two lines after reducing inline padding. The button remained 78 CSS px tall and the title cleared the thumbnail.
+- [x] Chromium passed all 54 cases across the original specs and adjacent settings, first-frame, showroom, camera and dense-layout suites. Diagnostic screenshots and logs are in `.artifacts/dec16-dune/`.
+- [x] The locked trial build and 63 focused Node tests passed, including the module-size guard.
+- [ ] Complete `make verify`, physical phone acceptance, and the GitHub `quality-gate` for the final commit.
 
 # 車庫手機版車門開關
 

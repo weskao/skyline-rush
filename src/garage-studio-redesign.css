@@ -609,7 +609,7 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .garage-stage-h
 @media (orientation: landscape) and (height <= 525px) and (720px <= width <= 900px) {
   #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"])
     .garage-layout[data-active-section="cars"]:lang(en) .garage-car-options > button[data-car] {
-    padding-inline: 5px;
+    padding-inline: 3px;
     row-gap: 3px;
   }
   /* The side rail is narrow. Recover a few pixels for long localized names

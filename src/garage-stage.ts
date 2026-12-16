@@ -304,6 +304,8 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
         for (let i = 0; i < positions.count; i++) {
           point.fromBufferAttribute(positions, i).applyMatrix4(worldProjection);
           addPoint();
+          // Bounds only grow, so the first vertex past the margin settles a non-articulated miss.
+          if (neutralBounds && !inFrame()) return { ...neutralBounds, inFrame: false };
         }
       }
       if (neutralBounds) return { ...neutralBounds, inFrame: inFrame() };

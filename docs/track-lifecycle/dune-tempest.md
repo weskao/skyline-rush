@@ -3,10 +3,33 @@
 stage: preview
 
 - [ ] R1 Desktop and phone complete real WebGL driving (all routes) — sha:
-- [ ] R2 Collision, eight rivals, recovery, result and save — sha:
+- [x] R2 Collision, full eight-car grid (player + seven AI), recovery, result and save — sha: 57c7ce0ac1571797db935310359a2ddec852f562
 - [ ] R3 p50/p95 desktop/phone at Low, Medium, High — sha:
 - [ ] R4 make verify — sha:
 - [ ] R5 exact-HEAD full quality-gate CI — sha:
 - [ ] R6 User visual approval (race and Coming Soon card) — sha:
 
 released-at:
+
+## Evidence in progress — 2026-12-16 (Taipei)
+
+Baseline: `57c7ce0ac1571797db935310359a2ddec852f562` on
+`feature/release-dune-tempest`. R2 is checked on this exact baseline. All other evidence below is supplementary until its gate is checked.
+
+| Gate | Evidence on the baseline | Still required |
+| --- | --- | --- |
+| R1 | **LOCAL-NODE, CPU only:** eight complete fork combinations cover all 14 graph edges, including the flight edge. **Software WebGL, Linux Chromium/SwiftShader:** unlocked START to results on the existing desktop and emulated phone ground-route browser cases; separately, the desktop flight test reached checkpoint 3. Reused single-process browser contexts caused two launch retries, so the combined run is not a clean three-case pass. | Real desktop and phone WebGL coverage across the full route matrix. Emulation is not a phone. |
+| R2 | **Software WebGL, Linux Chromium/SwiftShader:** the unlocked real app started a full grid of eight (player plus seven AI). Scripted inputs produced contacts, fell once from the flight path, recovered to the canyon switchbacks at road height, and finished second. The results screen rendered; one history row and best key `dune-tempest@t2l1` were read from browser storage. Zero graph rejections or page errors. [Grid](evidence/dune-tempest/r2-grid.png) · [Results](evidence/dune-tempest/r2-saved-result.png) · [Receipt](evidence/dune-tempest/r2.json). | Verified; this is not physical-device or release approval evidence. |
+| R3 | No physical frame-time samples have been collected. | p50/p95 at Low, Medium and High on both physical device classes, with device, browser, render settings and SHA. |
+| R4 | The exact baseline type checks and locked production build passed. The targeted Dune, lifecycle, unlock-chain and module-size run passed 28 tests. | A successful complete `make verify`, including both browser suites. |
+| R5 | [Baseline CI 49631646505](https://github.com/weskao/skyline-rush/actions/runs/49631646505) passed the focused feature-branch gate. Browser and World Tour were skipped. | Exact final HEAD full `quality-gate` with its run URL; the baseline run is not sufficient. |
+
+Reproduction: `node --test tests/{dune-tempest-race,track-lifecycle,unlock-chain,module-size}.test.js`.
+The CPU matrix uses `botRace(60, path, { second, traffic: false, rivals: false })` from
+`tests/helpers/dune-tempest-race-helpers.js` for all four `PATHS` and both second forks.
+The unlocked browser spec is `tests/dune-tempest-race-browser.spec.js`; rebuild first and set
+`PLAYWRIGHT_PORT=5196` and `DUNE_CAPTURE_DIR=artifacts/dune-release` to capture
+`desktop-dune-finish.png` and `phone-dune-finish.png`. The paths are capture outputs, not
+physical-device evidence.
+
+R6 and the release approval remain user-owned. No catalog or Coming Soon changes were made.
