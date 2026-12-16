@@ -84,6 +84,7 @@ test('wheel studio shares the Effects action face and uses restrained pointer fe
   await equip.hover();
   await expect(equip).toHaveCSS('filter', 'brightness(1.11)');
   await panel.screenshot({ path: test.info().outputPath('wheel-studio-hover.png'), scale: 'css' });
+  await equip.hover();
   await page.mouse.down();
   await expect(equip).toHaveCSS('filter', 'brightness(0.86)');
   await page.mouse.move(1, 1);
@@ -292,6 +293,38 @@ test('saved rim warms while the cold Roadster loads and is mounted at GO', async
 
 test.describe('compact touch Garage', () => {
   test.use({ viewport: { width: 320, height: 740 }, hasTouch: true, isMobile: true });
+  test('owned rims equip directly by touch in Garage and Store and persist into a race', async ({ page, gameplayURL }) => {
+    test.setTimeout(ciTimeout(100_000));
+    await setup(page, gameplayURL, 'low', ['rim-arc-3', 'rim-slot-8']);
+    await openGarage(page, 'tap');
+    await page.locator('#garage-studio-open').tap();
+    const garage = page.locator('[data-rim-panel="garage"]');
+    await expect(garage.locator('[data-rim-style="rim-arc-3"]')).toHaveAttribute('aria-pressed', 'false');
+    await expect(garage.locator('[data-rim-apply="rim-fork-6"]')).toHaveCount(0);
+    await garage.locator('[data-rim-apply="rim-arc-3"]').tap();
+    await expect.poll(async () => (await readSave(page)).equippedWheelRims).toEqual({ roadster: 'rim-arc-3' });
+    await page.screenshot({ path: test.info().outputPath('touch-garage-equipped.png') });
+    await page.locator('[data-garage-section="store"]').tap();
+    await page.locator('[data-rim-open-store]').tap();
+    const store = page.locator('[data-rim-panel="store"]');
+    await expect(store.locator('[data-rim-style="rim-slot-8"]')).toHaveAttribute('aria-pressed', 'false');
+    await expect(store.locator('[data-rim-apply="rim-fork-6"]')).toHaveCount(0);
+    await store.locator('[data-rim-apply="rim-slot-8"]').tap();
+    await expect.poll(async () => (await readSave(page)).equippedWheelRims).toEqual({ roadster: 'rim-slot-8' });
+    await page.screenshot({ path: test.info().outputPath('touch-store-equipped.png') });
+    await page.locator('#garage-close').tap();
+    await page.reload();
+    if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').tap();
+    await openGarage(page, 'tap');
+    await page.locator('#garage-studio-open').tap();
+    await expect(garage.locator('[data-rim-style="rim-slot-8"] .rim-card-state')).toHaveText('Applied');
+    await page.locator('#garage-close').tap();
+    await page.locator('#start-button').tap();
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(30_000) });
+    await expect(world(page)).toHaveAttribute('data-wheel-rim-home', 'rim-slot-8');
+    expect(await wheelsOn(page, 'race')).toHaveLength(4);
+    await page.screenshot({ path: test.info().outputPath('touch-race.png') });
+  });
   test('a missing rim stays factory without blocking a race or leaking the preview', async ({ page, gameplayURL }) => {
     test.setTimeout(ciTimeout(100_000));
     let loads = 0;
