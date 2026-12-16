@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { ciTimeout } from './helpers/ci.js';
 import { openGarageSection } from './helpers/garage-browser.js';
+import { summarizeGaragePerf } from './helpers/garage-perf-metrics.js';
 import { test, expect } from './helpers/test.js';
 
 // Owner-run Garage interaction sample (`make garage-perf`): one cycle through the six tabs and two Trial Shop
@@ -15,11 +16,7 @@ const PROFILES = [
   { name: 'phone', viewport: { width: 412, height: 915 }, mobile: true, cpu: 6 },
 ];
 const TABS = ['cars', 'paints', 'effects', 'missions', 'store', 'collection'];
-const percentile = (values, p) => {
-  if (!values.length) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1)];
-};
+const mb = bytes => bytes === null ? null : Number((bytes / 2 ** 20).toFixed(1));
 
 for (const profile of PROFILES) {
   test.describe(`${profile.name} Garage interaction`, () => {
@@ -28,17 +25,27 @@ for (const profile of PROFILES) {
     test(`records frames, long tasks and heap over a tab cycle and Trial Shop scroll (${profile.name})`, async ({ page }, info) => {
       test.setTimeout(ciTimeout(120000));
       await page.addInitScript(() => {
-        window.garagePerf = { longTasks: [], frames: [] };
+        // Music and sound stay off: the offline music loop render is not Garage work.
+        for (const [key, value] of [['music', 'off'], ['sound', 'off']]) localStorage.setItem(`skyline-rush-${key}`, value);
+        window.garagePerf = { longTasks: [], frames: [], steps: [] };
         new PerformanceObserver(list => {
           for (const { startTime, duration } of list.getEntries()) window.garagePerf.longTasks.push({ startTime, duration });
         }).observe({ type: 'longtask', buffered: true });
       });
+      await page.addLocatorHandler(page.locator('#music-prompt'), () => page.locator('#music-no').click());
       await page.goto('/');
       await page.locator('#garage-button').click();
       await expect(page.locator('#garage-preview #world')).toBeVisible();
       const cdp = await page.context().newCDPSession(page);
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: profile.cpu });
-      const heapBefore = await page.evaluate(() => performance.memory?.usedJSHeapSize ?? null);
+      // Heap readings follow a forced collection, so they compare retained memory, not GC timing.
+      const heap = async () => {
+        await cdp.send('HeapProfiler.collectGarbage');
+        return page.evaluate(() => performance.memory?.usedJSHeapSize ?? null);
+      };
+      const step = name => page.evaluate(label => window.garagePerf.steps.push({ name: label, at: performance.now() }), name);
+      await cdp.send('HeapProfiler.enable');
+      const heapBefore = await heap();
       await page.evaluate(() => {
         const perf = window.garagePerf;
         perf.longTasks.length = 0;
@@ -48,12 +55,15 @@ for (const profile of PROFILES) {
         requestAnimationFrame(tick);
       });
       for (const tab of TABS) {
+        await step(tab);
         await openGarageSection(page, tab);
         await page.waitForTimeout(600);
       }
+      await step('store-return');
       await openGarageSection(page, 'store');
       const scroller = page.locator('#garage-catalog-scroll');
       for (let i = 0; i < 2; i += 1) {
+        await step(`store-scroll-${i + 1}`);
         await scroller.hover();
         await page.mouse.wheel(0, 600);
         await page.waitForTimeout(700);
@@ -62,18 +72,16 @@ for (const profile of PROFILES) {
         const perf = window.garagePerf;
         perf.stop = true;
         return { frames: perf.frames.slice(1), longTasks: perf.longTasks.filter(task => task.startTime >= perf.start),
-          heapAfter: performance.memory?.usedJSHeapSize ?? null };
+          steps: perf.steps, end: performance.now() };
       });
+      const heapAfter = await heap();
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
       const result = {
         profile: profile.name, viewport: profile.viewport, cpuThrottle: profile.cpu,
-        frames: sample.frames.length,
-        frameP50Ms: Number(percentile(sample.frames, 0.5).toFixed(1)),
-        frameP95Ms: Number(percentile(sample.frames, 0.95).toFixed(1)),
-        longTasks: sample.longTasks.length,
-        longTaskTotalMs: Math.round(sample.longTasks.reduce((sum, task) => sum + task.duration, 0)),
-        heapBeforeMB: heapBefore === null ? null : Number((heapBefore / 2 ** 20).toFixed(1)),
-        heapAfterMB: sample.heapAfter === null ? null : Number((sample.heapAfter / 2 ** 20).toFixed(1)),
+        ...summarizeGaragePerf(sample),
+        heapBeforeMB: mb(heapBefore),
+        heapAfterMB: mb(heapAfter),
+        heapGrowthMB: heapBefore === null || heapAfter === null ? null : mb(heapAfter - heapBefore),
       };
       mkdirSync('test-results', { recursive: true });
       writeFileSync(`test-results/garage-interaction-perf-${profile.name}-${info.repeatEachIndex}.json`, JSON.stringify(result, null, 2));

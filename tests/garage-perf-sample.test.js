@@ -22,3 +22,23 @@ test('the sample is opt-in, so `make garage-qa` skips it, and covers the six tab
   assert.match(spec, /usedJSHeapSize/);
   assert.match(spec, /page\.mouse\.wheel\(0, 600\)/);
 });
+
+test('the sample pins music and sound off, so an offline music render cannot land in the window', () => {
+  const spec = read('tests/garage-interaction-perf-browser.spec.js');
+  assert.match(spec, /\['music', 'off'\], \['sound', 'off'\]/);
+  assert.match(spec, /addLocatorHandler\(page\.locator\('#music-prompt'\)/);
+});
+
+test('heap readings follow a forced garbage collection, and each tab and scroll is marked as its own step', () => {
+  const spec = read('tests/garage-interaction-perf-browser.spec.js');
+  assert.match(spec, /HeapProfiler\.collectGarbage/);
+  assert.match(spec, /summarizeGaragePerf/);
+  assert.match(spec, /window\.garagePerf\.steps\.push/);
+  assert.match(spec, /heapGrowthMB/);
+});
+
+test('the Makefile can compare two result folders', () => {
+  const make = read('Makefile');
+  assert.match(make, /^\.PHONY:.* garage-perf-compare\b/m);
+  assert.match(make, /garage-perf-compare:.*\n\tnode scripts\/garage-perf-compare\.mjs \$\(A\) \$\(B\)/);
+});
