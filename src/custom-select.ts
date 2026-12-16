@@ -108,8 +108,13 @@ export function customSelect(select: HTMLSelectElement): () => void {
   // Programmatic `select.value = …` (saved settings, reopened History) must redraw the label too.
   Object.defineProperty(select, 'value', { get: () => getNativeValue.call(select), set: (value: string) => { setNativeValue.call(select, value); sync(); } });
 
-  // Enter and Space click the button: open when closed, pick the highlighted option when open.
-  button.addEventListener('click', () => (list.hidden ? toggle(true) : commit(active)));
+  // The trigger opens or dismisses on pointer activation. A keyboard or
+  // assistive-tech activation confirms the highlighted option when already open.
+  button.addEventListener('click', event => {
+    if (list.hidden) toggle(true);
+    else if (event.detail === 0) commit(active);
+    else toggle(false);
+  });
   button.addEventListener('blur', () => toggle(false));
   button.addEventListener('keydown', event => {
     const destinations: Record<string, number> = { ArrowDown: active + 1, ArrowUp: active - 1, Home: 0, End: options.length - 1 };

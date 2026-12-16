@@ -75,7 +75,8 @@ for (const [viewport, axis] of [
       expect(overflow[horizontal ? 'vertical' : 'horizontal']).toBeLessThanOrEqual(3);
       await expect(shelf).toHaveAttribute('data-scroll-more', horizontal ? 'right' : 'bottom');
       await expect(shelf).not.toHaveCSS('mask-image', 'none');
-      expect(await poster.evaluate(node => getComputedStyle(node, '::after').backgroundImage)).toMatch(/0\.78\).*67%/);
+      expect(await poster.evaluate(node => getComputedStyle(node, '::after').backgroundImage))
+        .toMatch(/0\.78\).*(?:transparent|rgba\(0, 0, 0, 0\)) 67%/);
       await expect(poster).toHaveCSS('opacity', '1');
       if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath('touch-scroll-art.png'), scale: 'css' });
       if (horizontal) {

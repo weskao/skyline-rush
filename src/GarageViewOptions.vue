@@ -22,7 +22,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeOutside, true
 
 <template>
   <button v-show="inspect" id="garage-view-options-toggle" type="button" class="garage-view-options-toggle"
-    :aria-expanded="viewOptionsOpen" aria-controls="garage-view-options" @click="viewOptionsOpen = !viewOptionsOpen">
+    :aria-label="label" :aria-expanded="viewOptionsOpen" aria-controls="garage-view-options" @click="viewOptionsOpen = !viewOptionsOpen">
     <CollectibleIcon name="tools" /><span>{{ label }}</span>
   </button>
   <div id="garage-view-options" ref="root" class="garage-view-options" role="group" :aria-label="label"

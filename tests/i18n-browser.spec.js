@@ -19,6 +19,7 @@ import { resizeTo } from './helpers/viewport.js';
 const SHOT_DIR = process.env.I18N_SHOT_DIR ?? 'test-results/i18n-shots';
 const LOCALES = [['en', 'en-US', 'en'], ['zh-TW', 'zh-TW', 'zh-TW']]; // [catalog, Playwright (system) locale, <html lang>]
 const VIEWPORTS = [['desktop', { width: 1440, height: 900 }, false], ['phone', { width: 390, height: 844 }, true]];
+const FIRST_COUNTDOWN = '#countdown[data-step="3"]';
 const MIN_CJK_PX = 10;
 const CJK = /[㐀-鿿豈-﫿　-〿]/;
 const KEY_PREFIXES = [...new Set(Object.keys(CATALOGS.en).map(key => key.split('.')[0]))];
@@ -149,6 +150,9 @@ async function check(cx, step, { hud = false, all = false, live = false } = {}) 
   if (!live) await settle(page); // live: a callout is gone once its animation ends, so capture it straight away
   const shot = `${cx.dir}/${String(++cx.n).padStart(2, '0')}-${step}.png`;
   await page.screenshot({ path: shot });
+  if (step === 'countdown') {
+    expect(await page.locator(FIRST_COUNTDOWN).isVisible(), `${cx.id} countdown capture shows the first numeral`).toBe(true);
+  }
   const strings = await collectStrings(page, all);
   const bad = { rawKeys: [], cjkInEn: [], strayEnglish: [], tinyCjk: [] };
   const hiddenStray = []; // whole-DOM scan: markup placeholders that main.js rewrites before they are shown; logged, not asserted
@@ -258,6 +262,14 @@ for (const [vpName, viewport, hasTouch] of VIEWPORTS) for (const [locale, system
 
       // Unlock every track so all ten route maps render, then walk them.
       await page.evaluate(ids => localStorage.setItem('skyline-rush-unlocked', JSON.stringify(ids)), Object.keys(RACE_TRACKS));
+      // Keep the first numeral available for the screenshot and layout audit on slow WebGL frames.
+      await page.route(url => url.pathname === '/src/frame-pacing.ts', async route => {
+        const response = await route.fetch();
+        const source = await response.text();
+        const tick = 'race.countdown = Math.max(0, race.countdown - elapsed);';
+        if (source.split(tick).length !== 2) throw new Error('Expected one countdown clock');
+        await route.fulfill({ response, body: source.replace(tick, 'if (!window.__holdLocaleCountdown) ' + tick) });
+      });
       await reloadHome(page);
       await check(cx, 'tracks-unlocked');
       for (const [id] of Object.entries(RACE_TRACKS)) {
@@ -288,8 +300,12 @@ for (const [vpName, viewport, hasTouch] of VIEWPORTS) for (const [locale, system
       await page.locator('#history-close').click();
 
       // Race: countdown, HUD, airflow, flight, callouts.
+      await page.evaluate(() => { window.__holdLocaleCountdown = true; });
       await page.locator('#start-button').click();
+      await expect(page.locator(FIRST_COUNTDOWN)).toBeVisible({ timeout: ciTimeout(30000) });
+      await expect(page.locator('#intro')).toBeHidden();
       await check(cx, 'countdown');
+      await page.evaluate(() => { window.__holdLocaleCountdown = false; });
       await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
       await expect(page.locator('#countdown')).toBeHidden();
       await check(cx, 'race-hud', { hud: true });

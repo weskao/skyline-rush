@@ -4,6 +4,14 @@ Base: develop `d0341e1d1035e2668dd8d638bb7c75105bf6850a` (2026-12-02). Implement
 
 > Current storyboard repair checkpoint (2026-12-03): reviewed the local [high-fidelity deck](docs/designs/motorsport-ui-overhaul/visual-overhaul-preview.html) independently of the earlier provisional counts. Wide gallery production-browser runs confirmed 10 new native portrait WebPs, desktop/phone 3× density, hinge behavior and the original JPG fallback. Tall phone Mode maintains the native Start dock and a 44px Back control. The gallery now waits for its own Back entry to pop before reopening; the deterministic prior-build regression reproduced the stale history entry and the corrected browser run passed, including the full zh-TW desktop language-switch flow. Start's painted face darkens without changing its hit area. These are local checkpoints, not full visual or physical-device acceptance; exact revision CI and A/B evidence remain required.
 
+## 2026-12-16 車庫檢視工位
+
+- [x] 在[設計總覽](visual-overhaul-preview.html#garage-inspection-workshop)直接嵌入桌機與手機設計稿。
+- [x] 同一 Canvas 渲染檢視工位及既有車模；共用原有鏡頭、車款和外觀操作。
+- [x] 修正窄手機檢視選單遮住鏡頭按鈕，以及 568×320 短橫向控制被裁切。
+- [x] 平板直向加大車模檢視區，首個車款仍可直接操作。
+- [ ] 在實體手機、平板及折疊裝置驗收；確認完整 CI 與低階 GPU 的幀時。
+
 ## 2026-12-16 — Targeted browser regressions
 
 - [x] Shard 2: reproduce all three failures from Actions run `49734322525` in local Chromium. Keep the compact zh-TW Results label inset at 4 px through Retry, verify the native horizontal touch swipe and photo-foot shade at 844 × 390, and keep the tablet card, shelf, and footer stable when its photo pulls back. All three focused cases passed after the changes.

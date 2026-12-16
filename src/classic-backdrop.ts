@@ -1,4 +1,5 @@
 import { CIRCUIT_ID } from './circuit-track.ts';
+import { isTaipeiRiverInRange, TAIPEI_RIVER_WATER_Y } from './taipei-riverbank.ts';
 import { CLASSIC_SKY_FRAGMENT } from './classic-sky-fragment.ts';
 import { coastalShelteredSky, coastalSeawallCrest } from './coastal-skyline.ts';
 export { coastalShelteredSky } from './coastal-skyline.ts';
@@ -274,6 +275,11 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     sea.position.y=cosmicRunoutHorizonY(id,endless,distance)-alpineChuteFloorDrop(id,preset,endless,quality,distance)
       -cosmicHyperdriveFloorDrop(id,preset,endless,quality,distance)
       -canyonFinishFloorDrop(id,preset,endless,quality,distance);
+    // The quay is at an absolute water level; this fallback follows a floating road origin.
+    const originY = origin?.y;
+    if (id === 'taipei' && !endless && isTaipeiRiverInRange(distance) && typeof originY === 'number' && Number.isFinite(originY)) {
+      sea.position.y=Math.min(sea.position.y, TAIPEI_RIVER_WATER_Y - originY - .25);
+    }
     const entryWeight = floorStrength && Number.isFinite(origin?.y) && distance >= 0 && distance < 1420
       ? 1-THREE.MathUtils.smoothstep(distance,1320,1420) : 0;
     const ledgeWeight = floorStrength && Number.isFinite(origin?.y) && distance > 1420 && distance < 2650

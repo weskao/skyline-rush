@@ -294,7 +294,9 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
       dummy.position.set(pos.x, height / 2, pos.z);
       dummy.scale.set(width, height, depth);
       if (facade) {
-        facade[i*3] = Math.max(4, Math.round(dummy.scale.x / 3.6));
+        const columns = Math.max(4, Math.round(dummy.scale.x / 3.6));
+        // Existing +X approach faces only, independent of the current stream slice.
+        facade[i*3] = edgeId === 'hairpin-east' && (s === 315 || s === 777) ? -columns : columns;
         facade[i*3+1] = Math.max(8, Math.round(height / 4.3));
         facade[i*3+2] = .01 + hash(index + 17) * .98;
       }

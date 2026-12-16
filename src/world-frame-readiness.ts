@@ -32,7 +32,11 @@ export function createWorldFrameReadiness(canvas: HTMLCanvasElement) {
   canvas.setAttribute('data-frame-loading', '');
   function wait(snapshot = false): false {
     if (!snapshot) {
-      if (!loading) canvas.setAttribute('data-frame-loading', '');
+      if (!loading) {
+        canvas.setAttribute('data-frame-loading', '');
+        // Announced in the task that hides the view, so a loading cover can replace the bare still before it paints.
+        canvas.dispatchEvent(new Event('skyline:frame-wait'));
+      }
       loading = true;
     }
     return false;

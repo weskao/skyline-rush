@@ -109,7 +109,7 @@ const artworkBase = import.meta.env.BASE_URL;
           &::before { transition: opacity var(--dur-fast) var(--ease-out); }
           & > .garage-car-art { transition: transform var(--dur-fast) var(--ease-out); }
           &:hover:not(:where(:disabled, :active, [aria-disabled="true"])) > .garage-car-art {
-            transform: translateY(-2px) scale(1.035);
+            transform: translateY(-2px);
           }
         }
       }

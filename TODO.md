@@ -1,3 +1,72 @@
+# Garage wheel rim heading
+
+- [x] Both 320 px Chrome cases failed on the old heading. All five wheel-rim layout cases passed with “Wheel Rims” in English and “輪框” in Traditional Chinese, including phone portrait, phone landscape, tablet and foldable touch layouts. The module-size check also passed.
+- [ ] Confirm `make verify` and the pushed commit's GitHub `quality-gate`.
+
+# Harbor Circuit portrait beacon (2026-12-16)
+
+- [x] RED. Both portrait Circuit flows failed on the pushed build with the rules expanded. The camera crop placed the beacon's crown centre at NDC y≈1.428. A unit fixture using the measured panel and car bounds placed the top of the beacon 206 CSS px above the viewport.
+- [x] GREEN. When the usual panel clearance cannot fit both the car and an in-frame landmark, the Home fit tries a tighter gap. The unit regression preserves the 0.62 minimum scale and checks at least 6 CSS px of clearance from both bordering panels.
+- [x] All 58 focused unit checks, 6 Circuit browser checks, and 15 Home camera checks passed. Both full-resolution 390×844 Circuit flows passed and were visually reviewed. Both Cosmic low-gravity cases passed without retries after the earlier Vite reload.
+- [ ] Complete `make verify` and confirm the pushed commit's GitHub `quality-gate`.
+
+# 比賽倒數雙語截圖（2026-12-16）
+
+- [x] 在 `f4074759` 的 390×844 Chromium 流程重現按下開始後的截圖仍顯示賽前動畫或載入。原有流程能通過，截圖卻未涵蓋倒數。
+- [x] 截圖等待倒數第一個數字，並在擷取與排版檢查期間保留該畫格。英語與繁中完整比賽流程各通過一次，73 項本機 Node 檢查通過。
+- [ ] 最終提交的 GitHub `quality-gate` 和手機實機。
+
+# Compact Garage Studio car labels (2026-12-16)
+
+- [x] RED. Chrome showed three lines for Cyan Widebody GT in Studio at 800×390 and 844×390. The existing 844×390 case reproduced on four additional runs.
+- [x] GREEN. The Cars catalog uses two columns only when both cards have room for their labels. All 21 Chrome/WebGL thumbnail, showroom, and dense-layout checks passed. The suite checks both locales, full 3× thumbnails, and real camera and catalog controls.
+- [x] Full-resolution Chrome captures show the complete Cyan Widebody GT name and artwork after touch selection in both locales at 844×390. The showroom measured 70.25% of the viewport width, and no page errors were reported.
+- [ ] Complete `make verify` and confirm the pushed commit's GitHub `quality-gate`.
+
+# Preview Studio framing after canvas resize (2026-12-16)
+
+- [x] RED. The full local Chromium run reported the front of the Crimson GT out of frame on both attempts. The screenshot showed the complete car. A regression using the shipped model reproduced the false result when the shared canvas resized before the next Studio draw.
+- [x] GREEN. Framing inspection uses the projection from the last Studio draw. The test checks the old frame immediately after resize and the newly framed view after the next draw. All 20 focused Studio, Home framing, effects, and module-size checks passed.
+- [x] Eight Chrome/WebGL regressions passed on the trial build at 1440×900, 820×1180, 390×844 and 844×390. Reviewed the Crimson GT front capture with the whole car in frame.
+- [ ] Complete `make verify` and verify the pushed commit's GitHub `quality-gate`.
+
+# Develop first-launch and Garage browser regressions (2026-12-16)
+
+- [x] RED. On `40b2b56`, CI lost the real Visual style click before dispatch, rendered the phone Store wordmark at 62.94 CSS px, and reported 68.37% showroom width. Local Chromium reproduced the click timeout by controlling first-frame timing, the wordmark failure with wider label metrics (63 CSS px), and the showroom at both landscape sizes.
+- [x] GREEN. Wait for the first presented Home frame in the fixture that skips Startup. Opening Settings dismisses the notice, the real click opens Visual style, and the URL stays fixed.
+- [x] GREEN. The original trial Store SVG measured 80.38 and 150.38 CSS px at 320×740 and 390×844, with separate 44 CSS px controls. The wider-label case measured 72 CSS px. The showroom measured 70.25% and 69.68% at 844×390 and 667×375, with real camera taps at both sizes.
+- [x] The trial build and module-size guard passed. Chromium covered the three original specs and adjacent first-frame, camera-dock, and dense-layout specs.
+- [ ] Record full `make verify`, physical phone acceptance, and the GitHub `quality-gate` for the final commit.
+
+# Develop CI regressions (2026-12-16)
+
+- [x] RED. The original Develop CI failed in Playwright and the World Tour ring audit. On newer Develop, the portrait Roadster still reported a clipped car in Inspect, even though the Chrome/WebGL screenshot showed the full model.
+- [x] GREEN. The framing probe now checks the visible mesh vertices when conservative bounds touch the camera margin. The original portrait Roadster test passed with the existing margin. Garage and Results coverage checks the equipped car, direct reward navigation, keyboard focus, and working retry controls.
+- [x] The full unit stage caught a change to the neutral zoom fill measurement. Keep that measurement consistent across zoom levels and use visible vertices to confirm clipping. The focused framing, zoom, cosmetic isolation, and module-size checks passed.
+- [x] The World Tour ring-plane audit passed on all 17 tracks, including Dune Tempest and Skyfall Endless. The two linked Garage feature branch failures already passed on their replacement runs.
+- [x] All 12 sprint preview cases passed after the upstream 2×2 layout fix, covering English and Traditional Chinese on desktop and both phone orientations. All three touch track selection cases and the showroom/Inspect catalog case passed in Chrome.
+- [ ] Complete `make verify` and confirm the GitHub `quality-gate` for the pushed commit. Phone coverage uses Chrome touch emulation.
+# Dune 車庫取景的相機投影（2026-12-16）
+
+- [x] Chromium 在 Dune 重現 Crimson GT 正面錯誤回報出框。單元測試以真實 Three.js 相機重現重設畫布比例後、下一次繪製前檢查到了不同投影，水平投影從 ±0.90 變成 ±2.49。
+- [x] 取景檢查沿用上一幀實際繪製時的投影。單元及模組檢查 10 項通過，Chromium 的 Crimson GT 正側背、Roadster 桌面運鏡與手機直向縮放共 3 項通過。型別檢查與試用版建置也通過。
+- [ ] GitHub `quality-gate` 與手機實機。
+
+# Dune local browser follow-up (2026-12-16)
+
+- [x] GPU reference passes. The original `make verify` and the focused Chromium rerun both failed to resolve `three` from raw dependency URLs. The GPU fixture imports through Vite and pre-bundles the two reference passes before the game starts. Both original MSAA and pixel comparisons pass with their existing limits.
+- [x] Phone Roadster framing. At 390×844 the bounding box crossed the `-0.94` margin at `-0.972`, while the closest visible mesh vertex was within `-0.830`. Confirm coarse misses with the existing vertex projection before reporting clipping. The original Studio case passes at 390×844 and after resizing to 360×844.
+- [ ] Complete the full browser and World Tour runs, exact-commit GitHub quality gate, and physical phone acceptance.
+
+# Dune browser regressions (2026-12-16)
+
+- [x] Trial Store wordmark. CI run `49717844389` on `b34c98a` measured 62.94 CSS px at 320×740. With wider control-label metrics, Chromium measured 63 CSS px before the gap change and 72 CSS px after it. The original SVG stayed clear of the 44 CSS px touch targets.
+- [x] Settings input. The same run timed out on Auto accelerate and Visual style. Local Chromium reproduced both 15-second failures while the notice was hidden and the controls passed hit testing. With the same delayed first frame, waiting for it before clicking passed both cases. Visual style still opens its list without changing the URL.
+- [x] English car picker. The 844×390 Studio wrapped Cyan Widebody GT to three lines. In Chromium with wider glyph metrics the label returned to two lines after reducing inline padding. The button remained 78 CSS px tall and the title cleared the thumbnail.
+- [x] Chromium passed all 54 cases across the original specs and adjacent settings, first-frame, showroom, camera and dense-layout suites. Diagnostic screenshots and logs are in `.artifacts/dec16-dune/`.
+- [x] The locked trial build and 63 focused Node tests passed, including the module-size guard.
+- [ ] Complete `make verify`, physical phone acceptance, and the GitHub `quality-gate` for the final commit.
+
 # UI 分支後續 CI 回歸（2026-12-16）
 
 - [x] 檢查 `6f63df55` 的 [CI 失敗分片](https://github.com/weskao/skyline-rush/actions/runs/49734322525)，快轉至 `7db93cc8` 後重跑。車庫鍵盤焦點與結算 HUD 共 7 項通過，商城字標也通過 320×740 與 390×844 的既有門檻。

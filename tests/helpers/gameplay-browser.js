@@ -41,8 +41,10 @@ export async function watchRequests(page, pattern) {
 export const test = base.extend({
   // `make dev-unlocked`'s module alias (src/access/dev-unlocked.ts): enters gated Coming Soon runtimes.
   unlockedAccess: [false, { option: true, scope: 'worker' }],
-  gameplayURL: [async ({ unlockedAccess }, use) => {
+  gameplayViteConfig: [{}, { option: true, scope: 'worker' }],
+  gameplayURL: [async ({ unlockedAccess, gameplayViteConfig }, use) => {
     const server = await createServer({
+      ...gameplayViteConfig,
       root: fileURLToPath(new URL('../../', import.meta.url)),
       ...(unlockedAccess && { configFile: fileURLToPath(new URL('../../vite.unlocked.config.js', import.meta.url)) }),
       server: { host: '127.0.0.1', port: 0 },

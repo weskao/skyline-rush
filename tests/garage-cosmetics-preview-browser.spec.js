@@ -1,6 +1,24 @@
 import { openGarageSection } from './helpers/garage-browser.js';
 import { test, expect } from './helpers/test.js';
 
+// Observe the real rendered burst from before the click; artwork decoding and
+// a later camera sample can outlast the burst on a CPU-rendered CI worker.
+async function watchLaunchPreview(preview, skin, pattern) {
+  await preview.evaluate((element, expected) => {
+    delete element.dataset.testObservedLaunch;
+    const sample = () => {
+      if (element.dataset.skinPreviewLaunchFlare !== expected.skin ||
+          element.dataset.gpuLaunchPattern !== expected.pattern ||
+          element.dataset.launchPreviewActive !== 'true') return;
+      element.dataset.testObservedLaunch = expected.skin;
+      observer.disconnect();
+    };
+    const observer = new MutationObserver(sample);
+    observer.observe(element, { attributeFilter: ['data-gpu-launch-pattern', 'data-launch-preview-active'] });
+  }, { skin, pattern });
+  return () => expect(preview).toHaveAttribute('data-test-observed-launch', skin);
+}
+
 // Both Garage pages must show the real player car with live, selectable Aero VFX.
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
   test(`Garage Home and Studio preview every effect on the car at ${viewport.width}x${viewport.height}`, async ({ page }) => {
@@ -34,10 +52,11 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       ['launch-flare-ring', '2'], ['launch-flare-pulse', '3'],
     ]) {
       const option = catalog.locator(`[data-skin="${skin}"]`);
+      const played = await watchLaunchPreview(preview, skin, pattern);
       await option.getByRole('button', { name: /preview|預覽/i }).click();
       await expect(option).toHaveAttribute('data-preview-active', 'true');
       await expect(preview).toHaveAttribute('data-gpu-launch-pattern', pattern);
-      await expect(preview).toHaveAttribute('data-launch-preview-active', 'true');
+      await played();
       await expect(preview).toHaveAttribute('data-skin-equipped-launch-flare', 'launch-flare-basic');
       await test.info().attach(`garage-${skin}-studio-${viewport.width}x${viewport.height}.png`, {
         body: await car.screenshot(), contentType: 'image/png',
@@ -92,12 +111,13 @@ test('new original Gold/Crimson/Cyan/Magenta/White launch flares and Purple trai
   const preview = page.locator('#garage-preview');
   for (const [id, name, mode] of cases) {
     await openGarageSection(page, 'effects');
+    const played = id.startsWith('launch-flare-') ? await watchLaunchPreview(preview, id, mode) : null;
     await page.locator(`[data-skin="${id}"]`).getByRole('button', { name: /preview|預覽/i }).click();
     await expect(preview).toHaveAttribute(name, mode);
     await expect(page.locator(`[data-skin="${id}"]`)).toHaveAttribute('data-preview-active', 'true');
     const img = page.locator(`[data-skin="${id}"] .garage-vfx-art img`);
     await expect(img).toHaveJSProperty('naturalWidth', 288);
-    if (id.startsWith('launch-flare-')) await expect(preview).toHaveAttribute('data-launch-preview-active', 'true');
+    if (played) await played();
   }
 });
 

@@ -1,7 +1,7 @@
 import { openSettingsSection } from './helpers/settings-browser.js';
 import { toggleSettingsSection } from './helpers/settings-browser.js';
 import { selectLocale } from './helpers/locale-browser.js';
-import { test,expect,settled } from './helpers/test.js';
+import { test,expect,settled,waitForHome,waitForWorldFrame } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 
 test('browser specs start at Low with no notice unless they opt out', async ({ page }) => {
@@ -54,7 +54,12 @@ const panels = {
   audio: { open: page => page.locator('#settings-button').click(), control: page => page.getByRole('switch', { name: 'Sound effects' }) },
   controls: { open: page => openSettingsSection(page, 'driving'), control: page => page.locator('#controls-panel button:visible').first() },
   vfx: {
-    open: page => toggleSettingsSection(page, 'display'),
+    async open(page) {
+      // The lobby fixture skips Startup, so the notice can precede the first WebGL frame.
+      await waitForHome(page);
+      await waitForWorldFrame(page);
+      await toggleSettingsSection(page, 'display');
+    },
     control: page => page.getByRole('combobox', { name: 'Visual style' }),
     async verify(page, control) {
       const url = page.url();
@@ -80,6 +85,9 @@ for (const [name, panel] of Object.entries(panels)) {
     await expect(page.locator('#performance-notice')).toBeVisible();
     await panel.open(page);
     await expect(page.locator('#performance-notice')).toBeHidden();
+    // The fixture skips Startup, so the settings control can appear before the first presented WebGL frame.
+    await waitForHome(page);
+    await waitForWorldFrame(page);
     const control = panel.control(page);
     if (panel.verify) await panel.verify(page, control);
     else await control.click({ timeout: ciTimeout(5000) });

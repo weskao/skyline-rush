@@ -200,6 +200,37 @@ test('the landmark hold reaches its smallest scale from any bay size (Harbor por
   }
 });
 
+test('Harbor portrait keeps the beacon when the open rules leave a narrower car bay', () => {
+  const w = 390, h = 844, beacon = { x: 328, y: 36.4 };
+  const car = rect(56.93, 572.59, 315.42, 687.63);
+  const ui = [rect(0, 0, 390, 82), rect(12, 76, 378, 125), rect(12, 430, 378, 605), rect(14, 216, 376, 284),
+    rect(14, 292, 376, 342), rect(209.4, 132, 381, 257.4), rect(14, 604, 376, 656), rect(12, 605, 378, 796)];
+  const crop = fitHomeCar(car, rect(0, 0, w, h), ui, w, h, 1.95, beacon);
+  const anchor = transform(rect(beacon.x, beacon.y, beacon.x, beacon.y), crop, w, h);
+  assert.ok(anchor.top >= w * .035, `beacon top at ${anchor.top} CSS px`);
+  assert.ok(crop.scale >= .62);
+  const moved = transform(car, crop, w, h);
+  assert.ok(moved.top >= 348 - 1e-6 && moved.bottom <= 424 + 1e-6, JSON.stringify(moved));
+});
+
+test('Harbor keeps its landmark and static silhouette clear when preferred headroom misses by one pixel', () => {
+  // 390 × 840 Home, Reduced Motion, Circuit rules open to three laps.
+  const w = 390, h = 840, beacon = { x: 327.34, y: 36.68 };
+  const car = rect(56.83, 566.43, 314.67, 694.29);
+  const rules = rect(12, 426, 378, 601);
+  const ui = [rect(0, 0, 390, 82), rect(12, 76, 378, 125), rules,
+    rect(14, 430, 376, 498), rect(14, 506, 376, 556), rect(209.4, 132, 381, 257.44),
+    rect(14, 673, 376, 725), rect(14, 768, 376, 820), rect(12, 601, 378, 792), rect(14, 729, 376, 792)];
+  // At the .62 floor, normal landmark headroom would push the car too close to Rules.
+  assert.ok(w * .035 + .62 * (car.bottom - beacon.y) > rules.top - 6);
+  const crop = fitHomeCar(car, rect(0, 0, w, h), ui, w, h, 1.95, beacon);
+  const anchor = transform(rect(beacon.x, beacon.y, beacon.x, beacon.y), crop, w, h);
+  const moved = transform(car, crop, w, h);
+  assert.ok(anchor.top >= 8 - 1e-6 && anchor.top < w * .035, JSON.stringify(anchor));
+  assert.ok(crop.scale >= .62);
+  assert.ok(moved.top >= 257.44 + 6 - 1e-6 && moved.bottom <= rules.top - 6 + 1e-6, JSON.stringify(moved));
+});
+
 test('the tabletop Garage crop stays fixed during door travel and refits on vehicle change', t => {
   stubBrowser(t);
   const camera = new PerspectiveCamera(50, 4.8, .1, 100);

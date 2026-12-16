@@ -111,7 +111,21 @@ test.describe('phone portrait', () => {
     await expect(world(page)).toHaveAttribute('data-garage-model', 'model', { timeout: ciTimeout(20000) });
     await attach(page, 'roadster-phone-home');
     await page.locator('#garage-studio-open').click();
+    await expect(world(page)).toHaveAttribute('data-garage-model-instances', /"studio":"/);
     await expect(page.locator('#garage-preview')).toHaveAttribute('data-car-in-frame', 'true');
     await attach(page, 'roadster-phone-studio');
+    // A viewport change within the same portrait layout must invalidate the last
+    // car-bounds receipt, even if nothing about the model or the camera controls changes.
+    const preview = page.locator('#garage-preview');
+    const previous = await preview.getAttribute('data-car-bounds');
+    expect(previous).not.toBeNull();
+    await page.setViewportSize({ width: 360, height: 844 });
+    await expect(preview).toHaveAttribute('data-car-in-frame', 'true');
+    await expect.poll(async () => {
+      const current = await preview.getAttribute('data-car-bounds');
+      return current !== null && current !== previous;
+    }).toBe(true);
+    await expect(preview).toHaveAttribute('data-car-in-frame', 'true');
+
   });
 });

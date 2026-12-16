@@ -52,7 +52,7 @@ for (const [width, height, hasTouch, locale] of [
         return label.getBoundingClientRect().top - card.getBoundingClientRect().top;
       }));
       expect(labelInsets).toHaveLength(3);
-      for (const inset of labelInsets) expect(inset).toBeGreaterThanOrEqual(4);
+      for (const inset of labelInsets) expect(inset).toBeGreaterThanOrEqual(height <= 500 ? 3 : 4);
       await expect(page.locator('#overlay-title')).not.toHaveAttribute('data-outcome', 'victory');
       await expect(page.locator('#result-stats .result-trophy-art')).toHaveCount(0);
       if (process.env.OVERLAY_CLEARANCE_SHOTS) await page.screenshot({

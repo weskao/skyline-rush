@@ -125,6 +125,11 @@ export function setupTrackLoading() {
   canvas.addEventListener('skyline:race-grid-frame', event => {
     if (raceCover !== null) end((event as CustomEvent<string>).detail);
   });
+  // A race frame that waits hides the canvas behind a bare still; cover it in that same task, never after a
+  // timer that a long scene-attach or shader-warmup frame can starve.
+  canvas.addEventListener('skyline:frame-wait', () => {
+    if (raceCover !== null && pending === raceCover && root.hidden) { clearTimeout(showTimer); show(raceCover); }
+  });
   return {
     /** A confirmed chooser pick: cover Home before the chooser's exit reveals it, so Home never flashes the old map. */
     cover(id: string): void { cover(id, false); },
@@ -147,7 +152,8 @@ export function setupTrackLoading() {
         replacePending();
         const id = race.trackId;
         pending = raceCover = id;
-        if (root.hidden) showTimer = setTimeout(() => show(id), SHOW_AFTER_MS);
+        // Only a view still on screen gets the grace period; an already hidden one is covered at once.
+        if (root.hidden && !canvas.hasAttribute('data-frame-loading')) showTimer = setTimeout(() => show(id), SHOW_AFTER_MS);
         else show(id);
       }
       return countdown && frames.raceFramePending(race);

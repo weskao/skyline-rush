@@ -8,7 +8,7 @@ BLENDER_VERSION ?= 5.3
 BLEND_BASE ?= origin/develop
 .DEFAULT_GOAL := dev
 
-.PHONY: build help setup dev dev-diag dev-unlocked dev-feature test-unlocked phone phone-diag phone-unlocked perf perf-modes perf-phone run verify deploy publish-github publish-vercel deploy-netlify stop-old-dev reclaim-dev-port garage-art garage-qa garage-perf blender-version blender-check
+.PHONY: build help setup dev dev-diag dev-unlocked dev-feature test-unlocked phone phone-diag phone-unlocked perf perf-modes perf-phone run verify deploy publish-github publish-vercel deploy-netlify stop-old-dev reclaim-dev-port garage-art garage-qa garage-perf garage-perf-compare blender-version blender-check
 
 # Dev servers run inside local Auth/Firestore emulators: Google sign-in uses fake accounts and never
 # touches production saves. VITE_FIREBASE_EMULATOR points the page at them; Ctrl+C stops both.
@@ -153,6 +153,9 @@ garage-qa: node_modules garage-art ## `make garage-qa`: Garage unit tests, then 
 garage-perf: node_modules ## `make garage-perf [ROUNDS=3]`: Garage tab-cycle and Trial Shop scroll sample (frames, long tasks, heap) on desktop and a 6x-throttled phone
 	node scripts/build-garage-browser.mjs
 	GARAGE_PERF=1 pnpm exec playwright test tests/garage-interaction-perf-browser.spec.js --workers=1 --repeat-each=$(or $(ROUNDS),3)
+
+garage-perf-compare: ## `make garage-perf-compare A=perf/on B=perf/off`: per-profile medians of two `make garage-perf` result folders and the B minus A change
+	node scripts/garage-perf-compare.mjs $(A) $(B)
 
 # Lists every target that carries a `## description`.
 blender-version: ## `make -s blender-version`: print the Blender release the .blend masters are saved in

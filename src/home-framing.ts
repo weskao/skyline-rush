@@ -6,6 +6,9 @@ type Rect = { left: number; top: number; right: number; bottom: number };
 type Crop = { scale: number; x: number; y: number };
 const HOME_LENS_HANDOFF_MS = 220;
 const GARAGE_ROAD_MAX_CROP = 3.6;
+const PANEL_CLEARANCE = 9;
+const COMPACT_PANEL_CLEARANCE = 6;
+const COMPACT_LANDMARK_MARGIN = 8;
 const identity: Crop = { scale: 1, x: 0, y: 0 };
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const intersects = (a: Rect, b: Rect) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -14,21 +17,29 @@ const inset = (rect: Rect, pad: number) => ({
 });
 
 /** Fill the usable camera bay, not the physical viewport; keep the current composition centre where possible.
- * `keep` is the framed landmark's anchor (screen px): when it starts on screen it stays there, unless no bay allows both. */
+ * `keep` is the framed landmark's anchor (screen px). */
 export function fitHomeCar(
   car: Rect, pane: Rect, panels: readonly Rect[], width: number, height: number, maxScale: number,
   keep?: { x: number; y: number },
 ): Crop {
+  return fitHomeComposition(car, pane, panels, width, height, maxScale, keep, PANEL_CLEARANCE);
+}
+
+function fitHomeComposition(
+  car: Rect, pane: Rect, panels: readonly Rect[], width: number, height: number, maxScale: number,
+  keep: { x: number; y: number } | undefined, clearance: number, compactLandmark = false,
+): Crop {
   const carW = car.right - car.left, carH = car.bottom - car.top;
   if (!(width > 0 && height > 0 && carW > 0 && carH > 0) || ![carW, carH].every(Number.isFinite)) return identity;
   const safe = inset(pane, clamp(Math.min(pane.right - pane.left, pane.bottom - pane.top) * .035, 10, 26));
-  const obstacles = panels.map(panel => inset(panel, -9)).filter(panel => intersects(panel, safe));
+  const obstacles = panels.map(panel => inset(panel, -clearance)).filter(panel => intersects(panel, safe));
   const yEdges = [...new Set([safe.top, safe.bottom, ...obstacles.flatMap(({ top, bottom }) => [
     clamp(top, safe.top, safe.bottom), clamp(bottom, safe.top, safe.bottom),
   ])])].sort((a, b) => a - b);
   const cx = (car.left + car.right) / 2, cy = (car.top + car.bottom) / 2;
-  const m = .035 * Math.min(width, height);
-  const held = keep && keep.x >= m && keep.x <= width - m && keep.y >= m && keep.y <= height - m ? keep : undefined;
+  const preferred = .035 * Math.min(width, height);
+  const held = keep && keep.x >= preferred && keep.x <= width - preferred && keep.y >= preferred && keep.y <= height - preferred ? keep : undefined;
+  const m = compactLandmark ? Math.min(preferred, COMPACT_LANDMARK_MARGIN) : preferred;
   let best = identity, bestScore = -Infinity;
   const consider = (left: number, top: number, right: number, bottom: number) => {
     const start = Math.min(maxScale, (right - left) / carW, (bottom - top) / carH);
@@ -62,7 +73,14 @@ export function fitHomeCar(
     }
     consider(left, top, safe.right, bottom);
   }
-  if (held && best === identity) return fitHomeCar(car, pane, panels, width, height, maxScale);
+  if (held && best === identity) {
+    // A rules panel can leave just enough room for both with a tighter gap.
+    if (clearance === PANEL_CLEARANCE) return fitHomeComposition(car, pane, panels, width, height, maxScale, held, COMPACT_PANEL_CLEARANCE);
+    // A taller static silhouette (Reduced Motion) can miss by a CSS pixel even here.
+    // Keep the car's clearance and zoom floor; use only the landmark's spare viewport margin.
+    if (!compactLandmark) return fitHomeComposition(car, pane, panels, width, height, maxScale, held, clearance, true);
+    return fitHomeComposition(car, pane, panels, width, height, maxScale, undefined, PANEL_CLEARANCE);
+  }
   if (Math.abs(best.scale - 1) < .002 && Math.abs(best.x) < .002 && Math.abs(best.y) < .002) return identity;
   return best;
 }

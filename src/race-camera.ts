@@ -265,7 +265,7 @@ let tokyoApproachRail: TokyoRailBridge | null | undefined;
 export function orientTokyoRailChase(
   eye: Vector3, look: Vector3, car: Vector3, right: readonly number[],
   sections: readonly TrackSection[], distance: number, altitude: number, aspect: number,
-  forward: readonly number[] = [0,0,-1], inShortcut = true, launching = false, lateral = 0,
+  forward: readonly number[] = [0,0,-1], inShortcut = true, launching = false, lateral = 0, normalMotion = true,
 ): number {
   const shortcut=sections.find(s=>s.type==='shortcut'&&distance>=s.from-155&&distance<=s.to);
   if (!shortcut) return 0;
@@ -286,23 +286,25 @@ export function orientTokyoRailChase(
   }
   const strength=tokyoFlightRailWeight(shortcut,distance,aspect,true,altitude);
   if (!(strength>0)) return 0;
-  const higherPortraitDeck=aspect<.8&&tokyoFlightRails?.some(rail=>
-    rail.under>=7.2&&distance>rail.from-20&&distance<rail.to+32);
-  if (higherPortraitDeck) {
-    // A right-side view crosses the first deck's near column. Stay behind
-    // the car on the inland side, easing back to the ordinary chase.
+  const inlandRail=tokyoFlightRails?.find(rail=>distance>rail.from-20&&distance<rail.to+32&&
+    (rail.under>=7.2?aspect<.8:normalMotion&&aspect>=.8));
+  // The lower span's outboard abutment blocks a low-flying car from the
+  // wide side eye. Reuse the inland pose only with room under the soffit.
+  const inward=inlandRail?(inlandRail.under>=7.2?1:MathUtils.smoothstep(inlandRail.under-altitude,1.6,1.9)):0;
+  const x=eye.x,y=eye.y,z=eye.z;
+  if(inward<1){
+    applyTokyoFlightSideEye(eye,look,car,right,strength);
+    for (const rail of tokyoFlightRails??[]) {
+      if (rail.under>=7.2) continue;
+      const below=MathUtils.smoothstep(distance,rail.at-9,rail.at-4)*(1-MathUtils.smoothstep(distance,rail.at+3,rail.at+9));
+      eye.y-=.6*below;
+    }
+  } else look.lerp(car,strength);
+  if(inward>0){
     const back=9/(Math.hypot(forward[0]!,forward[2]!)||1);
-    eye.x=MathUtils.lerp(eye.x,car.x-right[0]!*3-forward[0]!*back,strength);
-    eye.y=MathUtils.lerp(eye.y,car.y+1.7,strength);
-    eye.z=MathUtils.lerp(eye.z,car.z-right[2]!*3-forward[2]!*back,strength);
-    look.lerp(car,strength);
-    return strength;
-  }
-  applyTokyoFlightSideEye(eye,look,car,right,strength);
-  for (const rail of tokyoFlightRails??[]) {
-    if (rail.under>=7.2) continue;
-    const below=MathUtils.smoothstep(distance,rail.at-9,rail.at-4)*(1-MathUtils.smoothstep(distance,rail.at+3,rail.at+9));
-    eye.y-=.6*below;
+    eye.x=MathUtils.lerp(eye.x,MathUtils.lerp(x,car.x-right[0]!*3-forward[0]!*back,strength),inward);
+    eye.y=MathUtils.lerp(eye.y,MathUtils.lerp(y,car.y+1.7,strength),inward);
+    eye.z=MathUtils.lerp(eye.z,MathUtils.lerp(z,car.z-right[2]!*3-forward[2]!*back,strength),inward);
   }
   return strength;
 }

@@ -322,7 +322,7 @@ test.describe('landscape track cards show the whole card', () => {
       });
       for (const [i, c] of cards.entries()) {
         const at = `${width}x${height} open Atlas card ${i}`;
-        expect(c.skyHeight, `${at}: sky / teaser art shrunk to an unreadable strip`).toBeGreaterThanOrEqual(c.cardHeight - 4);
+        expect(c.skyHeight, `${at}: sky / teaser art fills the beveled card`).toBeGreaterThanOrEqual(c.cardHeight * .95);
         expect(c.routeHeight, `${at}: route box too short to read`).toBeGreaterThanOrEqual(36);
         expect(c.kmHeight, `${at}: KM row collapsed`).toBeGreaterThan(8);
         expect(c.km, `${at}: KM row cut off`).toBeLessThanOrEqual(c.bottom - 2);

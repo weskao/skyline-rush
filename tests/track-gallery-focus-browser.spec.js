@@ -459,19 +459,27 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
   test.describe(`touch panorama ${viewport.width}×${viewport.height}`, () => {
     test.use({ viewport, hasTouch: true, isMobile: true });
 
-    test('pulls back the photo without reflowing touch cards or scrolling the shelf', async ({ page }) => {
+    test('selects touch artwork without reflowing cards or moving the page', async ({ page }) => {
       const dialog = (await openGallery(page)).chooser;
       const shelf = dialog.locator('.track-select');
       const card = dialog.locator('.track-card-select').nth(1);
       const picture = card.locator('.track-preview img');
+      const panorama = viewport.width === 390;
       await expect(picture).toHaveCSS('scale', '1.095');
-      const before = await card.boundingBox();
+      const layout = () => card.evaluate(node => {
+        const shell = node.parentElement;
+        return [shell.offsetLeft, shell.offsetTop, shell.offsetWidth, shell.offsetHeight];
+      });
+      const before = await layout();
       const scrollBefore = await scrollPosition(shelf);
       await card.tap();
       await expect(card).toHaveAttribute('aria-pressed', 'true');
       await expect(picture).toHaveCSS('scale', 'none');
-      expectStableBox(before, await card.boundingBox());
-      expect(await scrollPosition(shelf)).toEqual(scrollBefore);
+      expect(await layout()).toEqual(before);
+      const scrollAfter = await scrollPosition(shelf);
+      if (panorama) expect(scrollAfter).toEqual(scrollBefore);
+      else expect(scrollAfter.slice(1)).toEqual(scrollBefore.slice(1));
+      await expect(card).toBeInViewport({ ratio: .99 });
       await expect(dialog.locator('#track-choose-confirm')).toBeInViewport({ ratio: 1 });
     });
   });

@@ -1,4 +1,6 @@
+import { disposeGarageStageAero } from './garage-stage-disposal.ts';
 import { createGarageWheelCamera } from './garage-wheel-camera.ts';
+import { createGarageInspectionBay } from './garage-inspection-bay.ts';
 import { createGarageStudioBackdrop } from './garage-studio-backdrop.ts';
 import { PORTRAIT_GARAGE_SHOWROOM } from './garage-showroom-layout.ts';
 import * as THREE from 'three';
@@ -126,6 +128,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   const look = carCenter.clone();
   const neutralCenter = carCenter.clone(), neutralHalf = carHalf.clone();
   const inspectionLens = createGarageInspectionLens();
+  const studioViewProjection = new THREE.Matrix4();
   const doorEnvelope: GarageDoorEnvelope = { width: 0, bottom: 0, top: 0, front: 0, rear: 0 };
   const turntable = [platform, ...stageRims];
   const wheelCamera = createGarageWheelCamera(car, (car.userData.wheels as THREE.Object3D[]).find(wheel => wheel.position.x > 0 && wheel.position.z < 0));
@@ -143,18 +146,17 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   const portraitComposition = globalThis.matchMedia?.(PORTRAIT_GARAGE_SHOWROOM);
   const posterComposition = globalThis.matchMedia?.('(min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none)');
 
-  let wasShowroom = false, filmingOpening = false;
+  let finishMode = '', filmingOpening = false, bay: ReturnType<typeof createGarageInspectionBay> | undefined;
   function update(camera: THREE.PerspectiveCamera, state: GarageCamera, time: number, reducedMotion: boolean, doors = 0) {
-    const showroom = state.showroom === true;
+    const showroom = state.showroom === true, inspection = state.inspection === true && !showroom && !filmingOpening;
     studioBackdrop.show(showroom && !filmingOpening, camera.aspect);
-    if (showroom !== wasShowroom) {
-      wasShowroom = showroom;
-      // The landing preview uses dark metal; keep the existing bright paint
-      // booth materials when the player enters interactive Studio.
-      platform.material.color.set(showroom ? '#10212f' : '#172a36');
-      platform.material.roughness = showroom ? .52 : .36;
-      floor.material.color.set(showroom ? '#0b1320' : '#101923');
-      floor.material.roughness = showroom ? .72 : .55;
+    const nextFinish = showroom ? 'showroom' : inspection ? 'workshop' : 'neutral';
+    if (nextFinish !== finishMode) {
+      finishMode = nextFinish;
+      platform.material.color.set(inspection ? '#16222c' : showroom ? '#10212f' : '#172a36');
+      platform.material.roughness = inspection ? .55 : showroom ? .52 : .36;
+      floor.material.color.set(inspection ? '#1a2026' : showroom ? '#0b1320' : '#101923');
+      floor.material.roughness = inspection ? .76 : showroom ? .72 : .55;
     }
     const dt = Number.isFinite(lastTime) ? Math.max(0, Math.min(0.05, time - lastTime)) : 1 / 60;
     lastTime = time;
@@ -165,6 +167,8 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     previousOrbitYaw = state.autoRotate ? state.yaw : undefined;
     const yaw = state.yaw + orbitOffset;
     renderedYaw = yaw;
+    if (inspection && !bay) { bay = createGarageInspectionBay(); scene.add(bay.root); }
+    bay?.show(inspection, yaw);
     // Frame the actual projected car bounds at every angle, including narrow portrait.
     const flying = state.mode === 'flight';
     const hover = flying ? 1.5 + (reducedMotion ? 0 : Math.sin(time * 1.8) * .12) : 0;
@@ -239,6 +243,8 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     }
     if (state.wheelCloseup) wheelCamera.aim(camera);
     camera.updateMatrixWorld(true);
+    // Canvas resize can reset the shared lens between a Studio draw and its framing inspection.
+    studioViewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     // The preview repeats real ignition/trail behaviour with a small, bounded motion.
     // Move only the emission sample briefly; keep the rendered car perfectly centred.
     car.position.z = reducedMotion ? 0 : Math.sin(time * 2) * 0.65;
@@ -270,7 +276,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
           for (const z of [box.min.z, box.max.z]) {
             point.set(x, y, z);
             if (transform) point.applyMatrix4(transform);
-            point.project(camera);
+            point.applyMatrix4(studioViewProjection);
             addPoint();
           }
     }
@@ -286,26 +292,28 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
       if (!box || box.isEmpty()) return;
       // An opened door or wing does not extend across the full car length.
       // Project each oriented part, rather than counting the empty corners of their combined box.
-      if (articulated) {
-        visibleMeshes.push(object);
-        project(box, object.matrixWorld);
-      } else bounds.union(scratch.copy(box).applyMatrix4(object.matrixWorld));
+      visibleMeshes.push(object);
+      if (articulated) project(box, object.matrixWorld);
+      else bounds.union(scratch.copy(box).applyMatrix4(object.matrixWorld));
     });
     if (!bounds.isEmpty()) project(bounds);
     if (!Number.isFinite(minX)) return { minX: 0, maxX: 0, minY: 0, maxY: 0, inFrame: false };
-    if (articulated && !inFrame()) {
-      // If a loose mesh box touches the margin, sample its visible vertices before reporting clipping.
+    if (!inFrame()) {
+      // Use the silhouette to confirm clipping. Keep the same neutral-box fill metric across zoom levels.
+      const neutralBounds = articulated ? null : { minX, maxX, minY, maxY };
       minX = minY = Infinity; maxX = maxY = -Infinity;
-      const viewProjection = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       const worldProjection = new THREE.Matrix4();
       for (const mesh of visibleMeshes) {
         const positions = mesh.geometry.getAttribute('position');
-        worldProjection.multiplyMatrices(viewProjection, mesh.matrixWorld);
+        worldProjection.multiplyMatrices(studioViewProjection, mesh.matrixWorld);
         for (let i = 0; i < positions.count; i++) {
           point.fromBufferAttribute(positions, i).applyMatrix4(worldProjection);
           addPoint();
+          // Bounds only grow, so the first vertex past the margin settles a non-articulated miss.
+          if (neutralBounds && !inFrame()) return { ...neutralBounds, inFrame: false };
         }
       }
+      if (neutralBounds) return { ...neutralBounds, inFrame: inFrame() };
     }
     return { minX, maxX, minY, maxY, inFrame: inFrame() };
   }
@@ -318,24 +326,8 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   }
 
   function dispose() {
-    studioBackdrop.dispose();
-    // Aero geometry is per-stage, unlike globally shared car-model geometry.
-    const released = new Set<THREE.BufferGeometry>();
-    const releaseVfx = (geometry: THREE.BufferGeometry) => {
-      if (released.has(geometry)) return;
-      released.add(geometry);
-      geometry.dispose();
-    };
-    aero.group.traverse(object => {
-      if (object instanceof THREE.Mesh) releaseVfx(object.geometry);
-    });
-    aero.worldEffects.traverse(object => {
-      if (object instanceof THREE.Mesh || object instanceof THREE.Points || object instanceof THREE.LineSegments) {
-        releaseVfx(object.geometry);
-        const materials = Array.isArray(object.material) ? object.material : [object.material];
-        materials.forEach(material => material.dispose());
-      }
-    });
+    studioBackdrop.dispose(); bay?.dispose();
+    disposeGarageStageAero(aero);
     // The car model borrows global box, lamp, spoke and body geometry from car-model.js.
     // Disposing those would invalidate race meshes sharing the same WebGL context.
     for (const mesh of stageMeshes) {

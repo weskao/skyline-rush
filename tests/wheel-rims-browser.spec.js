@@ -375,6 +375,7 @@ for (const [width, height, locale, fold] of [
       await openGarage(page, 'tap');
       if (fold) await expect(page.locator('body')).toHaveAttribute('data-fold-axis', 'vertical');
       const panel = page.locator('[data-rim-panel="garage"]');
+      await expect(panel.getByRole('heading', { name: locale === 'zh-TW' ? '輪框' : 'Wheel Rims', exact: true })).toBeVisible();
       const cards = panel.locator('[data-rim-style]');
       const bounds = () => cards.evaluateAll(nodes => nodes.map(el => [el.offsetWidth, el.offsetHeight]));
       const before = await bounds();

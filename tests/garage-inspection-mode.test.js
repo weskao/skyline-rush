@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   defaultGarageCamera, garagePreset, setGarageMode, garageFramedDistance,
   dragGarageCamera, zoomGarageCamera, GARAGE_MAX_ZOOM, GARAGE_EXHAUST_REACH,
@@ -86,6 +87,60 @@ test('Garage Studio frames the full Ground and Flight vehicle at all camera pres
           assert.equal(bounds.inFrame, true,
             `${mode} ${angle} aspect=${aspect} projected=${JSON.stringify(bounds)}`);
         }
+  } finally { stage.dispose(); }
+});
+
+test('Crimson GT framing measures the last Studio view when the canvas resizes between draws', async () => {
+  const THREE = await import('three');
+  const { createGarageStage } = await import('../src/garage-stage.ts');
+  const { fitToRoadsterSize } = await import('../src/car-display-size.ts');
+  const { parseGlb } = await import('../scripts/assets/check-glb.mjs');
+  const { scene: model } = await parseGlb(readFileSync(new URL('../public/models/cars/crimson-gt/crimson-gt.glb', import.meta.url)));
+  fitToRoadsterSize(model);
+  const stage = createGarageStage(new THREE.Texture(), new THREE.Texture());
+  try {
+    const { car, keep, fitAirflow } = stage.modelHost;
+    for (const part of car.children) {
+      if (part !== keep) part.traverse(node => node.layers.set(31));
+    }
+    fitAirflow(model);
+    car.add(model);
+    const camera = new THREE.PerspectiveCamera(49, 1.77, .1, 3000);
+    const front = { ...garagePreset('front'), car: 'crimson-gt' };
+    stage.update(camera, front, 0, true);
+    const framed = stage.inspectBounds(camera);
+    assert.equal(framed.inFrame, true);
+
+    camera.aspect = 1.8;
+    camera.updateProjectionMatrix(); // observeRenderSize resets the shared lens before the next draw.
+    assert.deepEqual(stage.inspectBounds(camera), framed);
+
+    stage.update(camera, front, .05, true);
+    const resized = stage.inspectBounds(camera);
+    assert.equal(resized.inFrame, true);
+    assert.notDeepEqual(resized, framed);
+  } finally { stage.dispose(); }
+});
+
+test('Studio framing keeps the drawn projection when the shared camera is resized', async () => {
+  const THREE = await import('three');
+  const { createGarageStage } = await import('../src/garage-stage.ts');
+  const stage = createGarageStage(new THREE.Texture(), new THREE.Texture());
+  const camera = new THREE.PerspectiveCamera(49, 1.8, .1, 100);
+  const pose = garagePreset('front');
+  try {
+    stage.update(camera, pose, 0, true);
+    const drawn = stage.inspectBounds(camera);
+    assert.equal(drawn.inFrame, true);
+
+    camera.aspect = .65;
+    camera.updateProjectionMatrix();
+    assert.deepEqual(stage.inspectBounds(camera), drawn);
+
+    stage.update(camera, pose, 1 / 60, true);
+    const next = stage.inspectBounds(camera);
+    assert.equal(next.inFrame, true);
+    assert.notDeepEqual(next, drawn);
   } finally { stage.dispose(); }
 });
 

@@ -9,6 +9,8 @@ export interface GarageCamera {
   showroom?: boolean;
   /** Framing only: inspect the live front wheel without saving a camera change. */
   wheelCloseup?: boolean;
+  /** Physical workshop around the interactive inspection camera. */
+  inspection?: boolean;
   /** Static door clearance for the selected player car; cinematic lenses omit it. */
   car?: CarId;
   mode: 'ground' | 'flight';

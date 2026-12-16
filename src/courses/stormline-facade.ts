@@ -13,7 +13,8 @@ export function addStormlineFacade(material: MeshStandardMaterial, enabled: { va
         varying float atlasFacadeSeed;
       `)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        atlasFacadeCoords = vec4(uv, atlasStormFacade.xy * (1.0 - abs(normal.y)));
+        float columns = normal.x > 0.5 ? atlasStormFacade.x : abs(atlasStormFacade.x);
+        atlasFacadeCoords = vec4(uv, vec2(columns, atlasStormFacade.y) * (1.0 - abs(normal.y)));
         atlasFacadeSeed = ${canopySoffit
           ? 'atlasStormFacade.z >= 0. || normal.y < -.5 ? atlasStormFacade.z : 0.'
           : 'atlasStormFacade.z'};
@@ -43,9 +44,10 @@ export function addStormlineFacade(material: MeshStandardMaterial, enabled: { va
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         ${canopySoffit ? 'totalEmissiveRadiance += vec3(.75,.34,.08)*atlasCanopySoffitInsert;' : ''}
         // The shared box batch also holds yard steel, encoded as a zero facade size.
-        if (atlasStormFacadeEnabled > 0.5 && atlasFacadeCoords.z > 0.5) {
+        if (atlasStormFacadeEnabled > 0.5 && abs(atlasFacadeCoords.z) > 0.5) {
           vec2 facadeUv = atlasFacadeCoords.xy;
-          vec2 grid = facadeUv * atlasFacadeCoords.zw;
+          vec2 facadeSize = vec2(abs(atlasFacadeCoords.z), atlasFacadeCoords.w);
+          vec2 grid = facadeUv * facadeSize;
           vec2 pixel = fwidth(grid);
           vec2 cell = floor(grid);
           vec2 pane = abs(fract(grid) - 0.5);
@@ -80,6 +82,21 @@ export function addStormlineFacade(material: MeshStandardMaterial, enabled: { va
           totalEmissiveRadiance += strength * (vec3(0.82, 0.30, 0.065) * atlasPodiumBelt
             + vec3(0.047, 0.45, 0.57) * atlasGlazingSpine);
           ` : ''}
+          if (atlasFacadeCoords.z < -0.5) {
+            // A single service entrance in the lower two stories of the marked approach face.
+            // Keep its highlight inside the doorway, not across the tower.
+            float horizontal = abs(facadeUv.x - 0.51);
+            float edgeX = clamp(pixel.x / facadeSize.x, 0.001, 0.04);
+            float edgeY = clamp(pixel.y, 0.03, 0.30);
+            float jamb = 1.0 - smoothstep(0.17, 0.21 + edgeX, horizontal);
+            float opening = jamb * smoothstep(0.32, 0.44 + edgeY, grid.y)
+              * (1.0 - smoothstep(1.95, 2.14 + edgeY, grid.y));
+            float serviceLamp = (1.0 - smoothstep(0.115, 0.153 + edgeX, horizontal))
+              * (1.0 - smoothstep(0.08, 0.16 + edgeY, abs(grid.y - 1.86)));
+            lighted *= 1.0 - 0.88 * opening;
+            totalEmissiveRadiance += strength * (vec3(0.22, 0.10, 0.028) * opening
+              + vec3(0.78, 0.30, 0.056) * serviceLamp);
+          }
           float frameLight = 0.015 * (1.0 - border.x) + 0.006 * (1.0 - border.y);
           totalEmissiveRadiance += strength * (windowHue * (1.0-border.x) * (1.0-border.y) * lighted
             + vec3(0.29,0.43,0.61) * frameLight);

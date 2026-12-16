@@ -53,7 +53,10 @@ test('the Effects page drops text that the cards already explain and keeps the t
 });
 
 test('effect cards and the current loadout share one dense grid that adds columns with width', () => {
-  assert.doesNotMatch(catalogStyle, /:has\(> li:nth-child\(4\):last-child\)/, 'four cards are not blown up to a 2x2 block');
+  assert.doesNotMatch(catalogStyle, /\.garage-vfx-category ul:has\(> li:nth-child\(4\):last-child\)/,
+    'four-item categories are not all forced into a 2×2 block');
+  const sprint = rule(catalogStyle, '.garage-vfx-category:is([data-vfx-category="thruster"], [data-vfx-category="airflow"]) > ul:has(> li:nth-child(4):last-child)');
+  assert.match(sprint, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
   const cards = rule(catalogStyle, '.garage-vfx-category ul');
   const loadout = rule(catalogStyle, '.garage-vfx-loadout-grid');
   for (const grid of [cards, loadout]) assert.match(grid, /grid-template-columns: repeat\(auto-fill, minmax\(min\(100%, var\(--garage-vfx-card-min\)\), 1fr\)\);/);
@@ -124,7 +127,7 @@ test('wide stages show every switch inline and narrow Inspect stages use the pan
   const narrow = containerBodies(controlsCss, /\(width < 440px\)/);
   assert.match(narrow, /\[data-page="studio"\] \.garage-visual #garage-view-options-toggle \{[^}]*display: inline-flex;/);
   assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-view-options \{[^}]*display: none;/);
-  assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-view-options\[data-open="true"\] \{[^}]*display: flex;[^}]*position: absolute;/);
+  assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-view-options\[data-open="true"\] \{[^}]*display: flex;[^}]*flex: 0 0 100%;/);
   assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-hint \{ display: none; \}/, 'drag and pinch are learnt by doing');
   assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-camera-actions \{ display: contents; \}/);
   assert.match(narrow, /#garage-zoom-out \{ order: -1; \}/);

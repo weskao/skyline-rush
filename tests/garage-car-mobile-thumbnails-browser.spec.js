@@ -6,6 +6,7 @@ const mobileViewports = [
   { width: 320, height: 740 },
   { width: 390, height: 844 },
   { width: 568, height: 320 },
+  { width: 800, height: 390 },
   { width: 844, height: 390 },
 ];
 
@@ -68,7 +69,7 @@ for (const { width, height } of mobileViewports) for (const locale of SUPPORTED_
           // leaves a shorter, but still fully used, art frame.
           expect(size.imageWidth, id).toBeGreaterThanOrEqual(size.labelLines > 1 || size.narrowFrame ? 60 : 78);
           expect(size.imageHeight, id).toBeGreaterThanOrEqual(size.labelLines > 1 || size.narrowFrame ? 28 : 36);
-          expect(size.labelLines, id).toBeLessThanOrEqual(2);
+          expect(size.labelLines, `${studio ? 'Studio' : 'Garage'} / ${id}`).toBeLessThanOrEqual(2);
           expect(size.cardHeight, id).toBeGreaterThanOrEqual(44);
           expect(size.cardHeight, id).toBeLessThanOrEqual(width > height && !studio ? 68 : width > height ? 78 : 65);
         }
