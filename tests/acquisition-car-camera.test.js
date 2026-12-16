@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CAR_REVEAL_MS, carRevealShot } from '../src/acquisition-car-camera.ts';
+import { advanceRevealFrame, CAR_REVEAL_MS, PAINT_REVEAL_MS, carRevealShot, paintRevealShot } from '../src/acquisition-car-camera.ts';
 
 test('the premiere reads detail, then silhouette, then the destination framing', () => {
   const beats = [];
@@ -24,5 +24,30 @@ test('one continuous camera: no jump cut anywhere in the premiere', () => {
       assert.ok(Math.abs(next[axis] - last[axis]) < limit, `${axis} jumps at ${ms} ms: ${last[axis]} -> ${next[axis]}`);
     }
     last = next;
+  }
+});
+
+test('regular frames and small gaps retain the authored camera time', () => {
+  assert.equal(advanceRevealFrame(960, 30), 990, 'a frame can cross a single beat boundary normally');
+  assert.equal(advanceRevealFrame(5200, 900), CAR_REVEAL_MS, 'an already shown hero can finish');
+  assert.equal(advanceRevealFrame(1680, 75, true), 1755);
+  assert.equal(advanceRevealFrame(4700, 900, true), PAINT_REVEAL_MS);
+  assert.equal(advanceRevealFrame(500, -1), 500, 'don’t rewind the presentation clock');
+});
+
+test('long frames always leave a drawn frame for each car or paint beat', () => {
+  for (const [paint, getShot, expected, length] of [
+    [false, carRevealShot, ['signature', 'thrusters', 'profile', 'hero'], CAR_REVEAL_MS],
+    [true, paintRevealShot, ['flake', 'clearcoat', 'hero'], PAINT_REVEAL_MS],
+  ]) {
+    let elapsed = 0;
+    const visited = [getShot(elapsed).name];
+    for (let frame = 1; frame < expected.length; frame++) {
+      elapsed = advanceRevealFrame(elapsed, 10000, paint);
+      assert.ok(elapsed < length, 'the unshown final beat plays before the still');
+      visited.push(getShot(elapsed).name);
+    }
+    assert.deepEqual(visited, expected);
+    assert.equal(advanceRevealFrame(elapsed, 10000, paint), length);
   }
 });

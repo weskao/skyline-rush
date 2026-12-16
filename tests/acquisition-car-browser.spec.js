@@ -28,6 +28,47 @@ test('the shared reveal plays the actual vehicle and holds the final angle', asy
     .toEqual(['acquisition-stop', 'acquisition-item']);
 });
 
+test('one long animation frame preserves every acquisition shot and its matching cue', async ({ page, gameplayURL }) => {
+  await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window);
+    let signatureFrame;
+    let offset = 0;
+    window.revealFrameGap = 0;
+    window.revealShots = [];
+    const stage = () => document.querySelector('#acquisition-reveal [data-cinematic]');
+    new MutationObserver(() => {
+      const shot = stage()?.dataset.shot;
+      if (shot && window.revealShots.at(-1) !== shot) window.revealShots.push(shot);
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-shot'] });
+    window.requestAnimationFrame = callback => raf(time => {
+      // One synthetic long frame, observed by every callback on the same rAF timestamp.
+      // Keep timestamps monotonic afterwards without sleeping or blocking the browser.
+      if (!offset && signatureFrame !== undefined && time > signatureFrame) {
+        offset = 2300;
+        window.revealFrameGap = time - signatureFrame + offset;
+      }
+      callback(time + offset);
+      if (stage()?.dataset.shot === 'signature') signatureFrame ??= time;
+    });
+  });
+  await page.setViewportSize({ width: 1100, height: 740 });
+  await page.goto(fixture(gameplayURL));
+  await page.getByRole('button', { name: 'Present reward' }).click();
+  const stage = page.locator('#acquisition-reveal [data-cinematic]');
+  await expect(stage).toHaveAttribute('data-cinematic', 'still', { timeout: ciTimeout(26000) });
+  const trace = await page.evaluate(() => ({
+    frameGap: window.revealFrameGap,
+    shots: window.revealShots,
+    cues: window.revealCues.map(([name]) => name),
+  }));
+  expect(trace.frameGap).toBeGreaterThanOrEqual(2300);
+  expect(trace.shots).toEqual(['signature', 'thrusters', 'profile', 'hero']);
+  expect(trace.cues).toEqual([
+    'acquisition-car', 'acquisition-car-signature', 'acquisition-car-thrusters',
+    'acquisition-car-profile', 'acquisition-car-hero',
+  ]);
+});
+
 test('vehicle title and continue fit in both mobile orientations with reduced motion', async ({ page, gameplayURL }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 844 });
