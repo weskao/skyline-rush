@@ -224,11 +224,12 @@ test.describe('track artwork on touch displays', () => {
     }
     await page.emulateMedia({ forcedColors: 'active' });
     await expect(art).toHaveCSS('filter', 'none');
+    await expect(brief).toHaveCSS('filter', 'none');
     const dim = ['brightness(0.86)', 'brightness(0.86)', 'none', 'none'];
     expect(results).toEqual({
       desktop: ['none', 'none', 'none', 'none'],
       portrait: dim,
-      landscape: ['brightness(0.86)', 'none', 'none', 'none'],
+      landscape: dim,
     });
   });
 });
