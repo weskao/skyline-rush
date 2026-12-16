@@ -31,6 +31,9 @@ export interface AudioRace extends ModeAudioRace {
   };
 }
 export interface AudioImpulse { intensity: number; landing: boolean; barrier: boolean; train?: true }
+export const vehicleBoosting = (car: { boosting?: boolean; nitroTime?: number; miniBoost?: number }): boolean =>
+  !!car.boosting || (car.nitroTime ?? 0) > 0 || (car.miniBoost ?? 0) > 0;
+export const landingImpulse = (speed: number): AudioImpulse => ({ intensity: Math.min(1, speed / 14), landing: true, barrier: false });
 export interface RaceAudioFrame {
   /** Stop ringing cues before playing this frame's sounds (new race or entering pause). */
   silence: boolean;
@@ -63,7 +66,7 @@ export function createRaceAudioEvents() {
       const recovery = car.recovery, reseated = recovery?.reseated === true;
       const item = active || race.phase === 'paused' ? itemHit(race, car) : null;
       const empUntil = car.empUntil ?? 0, freezeUntil = car.freezeUntil ?? 0;
-      const boosting = !!car.boosting || car.nitroTime > 0 || car.miniBoost > 0;
+      const boosting = vehicleBoosting(car);
       const freshRace = race !== previousRace;
       const count = race.phase === 'countdown' && !waitingForScenery && !skipsCountdown(race) ? Math.ceil(race.countdown) : null;
       const modeEvents = modeAudioCues(race, modeAudioState);
@@ -110,7 +113,7 @@ export function createRaceAudioEvents() {
             sounds.push({ intensity: car.impact.intensity, landing: false, barrier: car.impact.kind === 'barrier',
               ...(recovery?.impact && !reseated && recovery !== priorRecovery ? { train: true as const } : {}) });
           if (car.landing && car.landing !== lastLanding && race.elapsed - car.landing.time < 0.2) {
-            sounds.push({ intensity: Math.min(1, car.landing.speed / 14), landing: true, barrier: false });
+            sounds.push(landingImpulse(car.landing.speed));
             if (car.landing.chain) sounds.push('chain-land');
           }
           if (car.nearMiss && car.nearMiss !== lastNearMiss) sounds.push('near');

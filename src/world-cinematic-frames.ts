@@ -3,24 +3,28 @@ import { createCinematicDirector, type CinematicEnd, type CinematicPane } from '
 import { OPENING, PRE_RACE, finishShotsForViewport } from './cinematic-shots.ts';
 import { createFlightHighlightControl, createIgnitionPractical } from './cinematic-lighting.ts';
 import { createOpeningPaint } from './cinematic-paint.ts';
-import { createHomeArrival, type HomeArrivalCue } from './cinematic-home-arrival.ts';
+import { applyHomeArrivalDrive, createHomeArrival, type HomeArrivalCue } from './cinematic-home-arrival.ts';
 import { openingLocation } from './cinematic-locations.ts';
 import { createOpeningClock } from './cinematic-opening-clock.ts';
 import { createNavigationMotion, type CinematicNavigationMove } from './cinematic-navigation.ts';
 import { createRaceDeparture } from './cinematic-departure.ts';
 import { makeVictoryGrade } from './cinematic-victory-grade.ts';
 import type { CinematicRaceClock } from './cinematic-race-clock.ts';
+import type { OpeningAudioCar, OpeningAudioFrame } from './cinematic-audio.ts';
 
-export interface OpeningDrawFrame { now: number; actor?: Object3D; venue: string; hdrPractical?: boolean; onIgnition?: (progress: number) => (() => void) | undefined; onArrival?: (cue: HomeArrivalCue) => (() => void) | undefined }
+export interface OpeningDrawFrame { now: number; actor?: Object3D; venue: string; road?: { player: OpeningAudioCar; pickups: readonly NonNullable<OpeningAudioFrame['pickup']>[] } | null; hdrPractical?: boolean; onIgnition?: (progress: number) => (() => void) | undefined; onArrival?: (cue: HomeArrivalCue) => (() => void) | undefined }
 
 type Controller = ReturnType<typeof createCinematicDirector>;
-const initialized = new WeakMap<HTMLCanvasElement, { director: Controller; clock: ReturnType<typeof createOpeningClock> }>();
+type OpeningSession = { director: Controller; clock: ReturnType<typeof createOpeningClock>; sound?: (frame: OpeningAudioFrame) => void };
+const initialized = new WeakMap<HTMLCanvasElement, OpeningSession>();
 
-export function beginWorldOpening(canvas: HTMLCanvasElement, now: number, clear: (reason: CinematicEnd) => void): Controller | null {
+export function beginWorldOpening(canvas: HTMLCanvasElement, now: number, clear: (reason: CinematicEnd) => void,
+  sound?: OpeningSession['sound']): Controller | null {
   const session = initialized.get(canvas);
   if (!session || session.director.active) return null;
+  session.sound = sound;
   session.clock.start(now);
-  session.director.start(OPENING, now, clear);
+  session.director.start(OPENING, now, reason => { session.sound = undefined; clear(reason); });
   return session.director;
 }
 
@@ -52,7 +56,10 @@ export function createWorldCinematicFrames({ canvas, camera, player, finishTint,
   const arrive = createHomeArrival(), flightHighlights = createFlightHighlightControl(player);
   const facing = new Vector3(), position = new Vector3(), rotation = new Quaternion();
   const clock = createOpeningClock(), navigation = createNavigationMotion();
-  initialized.set(canvas, { director: opening, clock });
+  const session: OpeningSession = { director: opening, clock };
+  initialized.set(canvas, session);
+  const homeAudio: OpeningAudioCar = { speed: 0, altitude: 0, boosting: false, drift: null };
+  const openingAudio: OpeningAudioFrame = { shot: '', car: null };
   let lastPhase: string | null = null;
   let reportedMove: CinematicNavigationMove | null = null;
   let finishShots: ReturnType<typeof finishShotsForViewport> | undefined;
@@ -94,6 +101,7 @@ export function createWorldCinematicFrames({ canvas, camera, player, finishTint,
             flightHighlights.clear();
             if (opening.shot === '12-main-menu' && frame?.venue === 'home') {
               return arrive(actor, camera, opening.progress, cue => {
+                applyHomeArrivalDrive(homeAudio, cue);
                 const restoreLayer = frame.onArrival?.(cue);
                 try { return submit(); } finally { restoreLayer?.(); }
               });
@@ -152,6 +160,14 @@ export function createWorldCinematicFrames({ canvas, camera, player, finishTint,
     return render(grid, time, departSubmit as () => T, player, pane, laneX);
   }
   return Object.assign(draw, {
+    /** A rehearsal draw may use the snapshot path; audio still belongs only to submitted film frames. */
+    presentOpening(frame: OpeningDrawFrame) {
+      if (!opening.shot || opening.presentedElapsed === null || !session.sound) return;
+      openingAudio.shot = opening.shot;
+      openingAudio.car = frame.road?.player ?? (frame.venue === 'home' ? homeAudio : null);
+      openingAudio.pickup = frame.road?.pickups[0];
+      session.sound(openingAudio);
+    },
     needsFrame(race: CinematicRaceClock, finishMs?: number | null) {
       return opening.active || finish.active || grid.active || race.phase !== lastPhase ||
         race.phase === 'ready' || race.phase === 'countdown' || (race.phase === 'finished' && typeof finishMs === 'number');

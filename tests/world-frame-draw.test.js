@@ -1,5 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { Object3D, PerspectiveCamera } from 'three';
+import { OPENING } from '../src/cinematic-shots.ts';
+import { homeArrivalCue } from '../src/cinematic-home-arrival.ts';
+import { beginWorldOpening } from '../src/world-cinematic-frames.ts';
 import * as frameModule from '../src/world-frame-readiness.ts';
 
 const race = { phase: 'racing', trackId: 'stormline' };
@@ -27,4 +31,31 @@ test('context loss waits instead of publishing the frame', () => {
   const { calls, draw } = harness(true);
   assert.equal(draw(race, .016, false), false);
   assert.deepEqual(calls, ['reset', ['deep', .016], ['wait', false]]);
+});
+
+test('the opening publishes audio only for submitted live frames, from the road car and Home arrival cue', () => {
+  const canvas = { dataset: {} }, camera = new PerspectiveCamera(), player = new Object3D(), heard = [];
+  const cues = [];
+  let lost = true;
+  const renderer = { info: { reset() {} }, getContext: () => ({ isContextLost: () => lost }) };
+  const composer = { render() {} }, frames = { wait: () => false, presented() {} };
+  const draw = frameModule.createWorldFrameDraw(renderer, composer, frames, null, { canvas, camera, player, allowRaceMotion: () => true });
+  const ready = { phase: 'ready', trackId: 'coast' }, audio = frame => heard.push([frame.shot, frame.car?.speed, frame.car?.boosting]);
+  const opening = beginWorldOpening(canvas, 0, () => {}, audio);
+  const starts = id => OPENING.slice(0, OPENING.findIndex(shot => shot.id === id)).reduce((sum, shot) => sum + shot.ms, 0);
+  const road = { player: { speed: 71, altitude: 0, boosting: true }, pickups: [] };
+  assert.equal(draw(ready, .016, true, null, { now: starts('08-nitro'), venue: 'tokyo', road }), false);
+  assert.deepEqual(heard, []);
+  lost = false;
+  draw(ready, .016, true, null);
+  assert.deepEqual(heard, [], 'a trial with no opening frame does not publish stale shots');
+  draw(ready, .016, true, null, { now: starts('08-nitro') + 5, venue: 'tokyo', road });
+  assert.deepEqual(heard, [['08-nitro', 71, true]]);
+  const home = OPENING.at(-1), progress = .25;
+  draw(ready, .016, false, null, { now: starts(home.id) + home.ms * progress, venue: 'home', onArrival: cue => { cues.push(cue); } });
+  assert.deepEqual(cues, [homeArrivalCue(progress)]);
+  assert.deepEqual(heard.at(-1), [home.id, cues[0].speed, cues[0].nitro]);
+  opening.stop('skip');
+  draw(ready, .016, false, null);
+  assert.equal(heard.length, 2);
 });

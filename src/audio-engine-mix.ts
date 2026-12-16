@@ -47,6 +47,14 @@ const EPS = { pitch: 0.3, cutoff: 3, engine: 0.0002, thrust: 0.001, wind: 0.0005
 /** The continuous engine/music targets for this frame (the former unconditional block of sound.update()). */
 export function writeEngineParams(mixer: ReturnType<typeof createParamMixer>, n: EngineNodes, car: EngineCar,
   active: boolean, boosting: boolean, musicTarget: number, skidTier: number, now: number, race: Parameters<typeof tokyoTrainAudioState>[0]): void {
+  writeVehicleParams(mixer, n, car, active, boosting, skidTier, now);
+  writeTrainVoice(mixer, n.train, tokyoTrainAudioState(race, trainMix), now);
+  mixer.set(n.music.gain, musicTarget, 0.1, now, EPS.music);
+}
+
+/** Opening and racing share the same continuous vehicle voices and envelope. */
+export function writeVehicleParams(mixer: ReturnType<typeof createParamMixer>, n: EngineNodes, car: EngineCar,
+  active: boolean, boosting: boolean, skidTier: number, now: number): void {
   mixer.set(n.oscillator.frequency, 35 + car.speed * 1.5 + (boosting ? 45 : 0), 0.12, now, EPS.pitch);
   mixer.set(n.filter.frequency, boosting ? 850 : 180 + car.speed * 3, 0.15, now, EPS.cutoff);
   mixer.set(n.gain.gain, active ? 0.014 + car.speed * 0.00016 : 0, 0.06, now, EPS.engine);
@@ -54,6 +62,4 @@ export function writeEngineParams(mixer: ReturnType<typeof createParamMixer>, n:
   mixer.set(n.windGain.gain, active ? (car.speed / 102) ** 2 * 0.07 : 0, 0.1, now, EPS.wind);
   const skid = car.drift ? 0.035 + skidTier * 0.012 : car.braking ? 0.035 : 0;
   mixer.set(n.skidGain.gain, active && car.altitude < 0.2 && car.speed > 15 ? skid : 0, 0.06, now, EPS.skid);
-  writeTrainVoice(mixer, n.train, tokyoTrainAudioState(race, trainMix), now);
-  mixer.set(n.music.gain, musicTarget, 0.1, now, EPS.music);
 }
