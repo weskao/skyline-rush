@@ -24,7 +24,10 @@ for (const [width,height,touch,locale] of [
       const [car,controls,vehicle]=await Promise.all([preview.boundingBox(),camera.boundingBox(),pose.boundingBox()]);
       expect(controls.y,'camera dock stays outside the live car').toBeGreaterThanOrEqual(car.y+car.height-1);
       expect(vehicle.y,'vehicle controls follow the camera dock').toBeGreaterThanOrEqual(controls.y+controls.height-1);
-      console.log(JSON.stringify({width,height,locale,car,controls,vehicle}));
+      if (width === 820) {
+        expect(car.height / car.width, 'portrait tablet shows a useful working area, not a letterbox').toBeGreaterThanOrEqual(.44);
+        await expect(garage.locator('.garage-car-options button').first()).toBeInViewport({ratio:.95});
+      }
       const advance=garage.locator('#garage-angle-next');
       for (const button of [advance,garage.locator('#garage-zoom-in'),garage.locator('#garage-pose-action')]) {
         await expect(button).toBeInViewport({ratio:.95});

@@ -52,6 +52,14 @@
 #garage-screen.studio-redesign[data-page="studio"]:has(.garage-layout[data-studio-workspace="inspect"]) .garage-studio-heading {
   display: none;
 }
+/* Upright tablets can devote more height to Inspect while retaining usable
+   catalog space below. Phones and segmented layouts keep their own fit rules. */
+@media (orientation: portrait) and (650px < width <= 1050px) {
+  #garage-screen[data-page="studio"]:not([data-garage-layout="segmented"])
+    [data-studio-workspace="inspect"] {
+    --garage-portrait-stage-height: 53svh;
+  }
+}
 @media (min-width: 1100px) and (min-height: 650px) and (orientation: landscape) {
   #garage-screen.garage-screen.studio-redesign[open][data-page="studio"]:not([data-garage-layout="segmented"])
     .garage-layout[data-studio-workspace="inspect"][data-active-section="cars"] {
