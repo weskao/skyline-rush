@@ -255,10 +255,14 @@ const statusText = (id: SkinId, locale: string) => {
 .garage-vfx-category { margin: 12px 0; }
 .garage-vfx-category h4 { font-size: 13px; margin: 0 0 7px; display: flex; gap: 8px; align-items: center; }
 .garage-vfx-category h4::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #456078, transparent); }
-/* One dense card grid for every category: it adds columns as the panel widens. */
+/* Dense by default: the catalog adds columns as the panel widens. */
 .garage-vfx-category ul {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--garage-vfx-card-min)), 1fr));
   gap: 6px; padding: 0; margin: 0; list-style: none;
+}
+/* Keep the four sprint-preview choices together, without changing larger catalogs. */
+.garage-vfx-category:is([data-vfx-category="thruster"], [data-vfx-category="airflow"]) > ul:has(> li:nth-child(4):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 /* Keep the shared 112px frame (96px art plus two 8px insets) when it fits.
    Constrain both dimensions in narrower offer cards, not just the inline width. */

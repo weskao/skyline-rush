@@ -95,6 +95,13 @@ for (const { viewport, touch } of [
       expect(new Set(layout.map(card => card.top)).size).toBe(2);
       expect(new Set(layout.map(card => card.left)).size).toBe(2);
       for (const card of layout) expect(card.rowHeight).toBeGreaterThanOrEqual(44);
+      const airflow = page.locator('[data-vfx-category="airflow"] .garage-skin-card');
+      await expect(airflow).toHaveCount(4);
+      expect(await airflow.evaluateAll(items => {
+        const boxes = items.map(item => item.getBoundingClientRect());
+        return [new Set(boxes.map(box => Math.round(box.top))).size,
+          new Set(boxes.map(box => Math.round(box.left))).size];
+      })).toEqual([2, 2]);
       const equipped = layout.filter(card => card.equipped);
       expect(equipped).toHaveLength(1);
       expect(equipped[0]).toMatchObject({ action: locale === 'zh-TW' ? '已裝備' : 'Equipped', hasAction: false });
