@@ -448,7 +448,9 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       updateWorldTourLamps(roadsideLamps, trackId, distance, reducedMotion, trackLocalPosition, sunny, opening?.venue === 'tokyo' && visual.enabled);
       sea.material.uniforms.time.value = reducedMotion ? 0 : time;
       updateAuroraIce(auroraIce, trackId, origin, distance, endlessActive, visual.quality);
-      const hasReferencePlanet=updateSky(trackId,photoView&&photoView.sky!=='original'?photoView.sky:visualPreset,endlessActive,visual.quality,reducedMotion ? 0 : time,distance,origin);
+      const reducedDuneTravel = trackId==='dune-tempest' && reducedMotion && visual.enabled && !preview && !garageHomePreview
+        ? race.course?.cars.get('YOU')?.travel : undefined;
+      const hasReferencePlanet=updateSky(trackId,photoView&&photoView.sky!=='original'?photoView.sky:visualPreset,endlessActive,visual.quality,reducedMotion ? 0 : time,distance,origin,reducedDuneTravel);
       const touch = touchPreference.matches;
       const raining = isRaining(visualPreset, trackId);
       weather.visible = !reducedMotion && visual.enabled && (raining || visualPreset === 'snow' || blizzard > 0 || (visualPreset === 'track' && (trackId === 'aurora' || trackId === FROSTBITE_ID)));
