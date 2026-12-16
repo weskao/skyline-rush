@@ -10,6 +10,7 @@ import type { SkinCategory, SkinId } from './garage-skin-catalog.ts';
 import type { GaragePose } from './track-preview.ts';
 import { garageSectionView, garageCars, garageStudioView, updateGarageStudioView, updateGarageView } from './garage-view-state.ts';
 import { followGarageEffect } from './garage-effect-camera.ts';
+import { followGarageWheelCloseup, garageWheelCloseup } from './garage-wheel-closeup.ts';
 import { defaultGarageCamera, dragGarageCamera, garagePreset, stepGarageAngle, toggleGarageOrbit, zoomGarageCamera, setGarageMode, toggleGarageWing, garageSectionCamera } from './garage-camera.ts';
 import { setupGarageStudioGestures } from './garage-studio-gestures.ts';
 import { createGaragePreviewInspection, type GarageInspectionWorld } from './garage-preview-inspection.ts';
@@ -154,7 +155,7 @@ export function setupGarageUI({
     showroomButton.setAttribute('aria-pressed', String(showroom));
     if (showroom) garageScreen.dataset.showroom = 'true';
     else delete garageScreen.dataset.showroom;
-    getWorld()?.setGarageCamera(studio ? { ...camera, car } : showroom ? {
+    getWorld()?.setGarageCamera(garageWheelCloseup.value ? { ...camera, car, autoRotate: false, wheelCloseup: true } : studio ? { ...camera, car } : showroom ? {
       ...camera, car, yaw: -Math.PI * .74, pitch: .22, zoom: .82, autoRotate: false, showroom: true,
     } : null);
     getWorld()?.setGaragePose?.(studio || showroom ? null : { mode: camera.mode, wing: camera.wing });
@@ -187,6 +188,7 @@ export function setupGarageUI({
     preview.dataset.cameraYaw = camera.yaw.toFixed(3);
     delete preview.dataset.carInFrame;
     delete preview.dataset.carBounds;
+    garageWheelCloseup.value = false;
     updateGarageStudioView({ angle, autoRotate: camera.autoRotate, mode: camera.mode, wing: camera.wing });
     syncWorldCamera();
     previewInspection.inspect();
@@ -236,6 +238,7 @@ export function setupGarageUI({
     if (next) setCamera(next.camera, next.angle);
   }
   followGarageEffect();
+  followGarageWheelCloseup(garageScreen, refreshGaragePresentation);
 
   function equipPaint(id: string): boolean {
     if (!owned().includes(id)) return false;

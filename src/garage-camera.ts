@@ -7,6 +7,8 @@ export interface GarageCamera {
   autoRotate: boolean;
   /** Wide Garage landing composition; independent of the interactive Studio lens. */
   showroom?: boolean;
+  /** Framing only: inspect the live front wheel without saving a camera change. */
+  wheelCloseup?: boolean;
   /** Static door clearance for the selected player car; cinematic lenses omit it. */
   car?: CarId;
   mode: 'ground' | 'flight';

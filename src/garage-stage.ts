@@ -1,3 +1,4 @@
+import { createGarageWheelCamera } from './garage-wheel-camera.ts';
 import { createGarageStudioBackdrop } from './garage-studio-backdrop.ts';
 import { PORTRAIT_GARAGE_SHOWROOM } from './garage-showroom-layout.ts';
 import * as THREE from 'three';
@@ -127,7 +128,9 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   const inspectionLens = createGarageInspectionLens();
   const doorEnvelope: GarageDoorEnvelope = { width: 0, bottom: 0, top: 0, front: 0, rear: 0 };
   const turntable = [platform, ...stageRims];
+  const wheelCamera = createGarageWheelCamera(car, (car.userData.wheels as THREE.Object3D[]).find(wheel => wheel.position.x > 0 && wheel.position.z < 0));
   function fitVehicle(model?: THREE.Object3D) {
+    wheelCamera.setModel(model);
     const bounds = aero.fitAirflow(model);
     if (model) {
       bounds.getCenter(neutralCenter);
@@ -170,7 +173,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     poseCar(flying, wingTilt);
     doorTravel = doors;
     articulated = doors > 0 || flying || wingTilt > 0;
-    const nextEffects = effectsVisible && doorTravel === 0;
+    const nextEffects = effectsVisible && doorTravel === 0 && !state.wheelCloseup;
     if (nextEffects !== displayedEffects) { aero.setVisible(nextEffects); displayedEffects = nextEffects; }
     previewDriver.altitude = flying ? 2 : 0;
     const sprint = previewTierInputs();
@@ -234,6 +237,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
       if (poster) lens[9]! -= .025;
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     }
+    if (state.wheelCloseup) wheelCamera.aim(camera);
     camera.updateMatrixWorld(true);
     // The preview repeats real ignition/trail behaviour with a small, bounded motion.
     // Move only the emission sample briefly; keep the rendered car perfectly centred.
