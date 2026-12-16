@@ -217,7 +217,7 @@
 }
 @media (width <= 610px) {
   #garage-screen.studio-redesign { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
-  #garage-screen.studio-redesign .garage-heading { min-height: calc(50px + var(--studio-heading-safe-start)); gap: 5px; }
+  #garage-screen.studio-redesign .garage-heading { min-height: calc(50px + var(--studio-heading-safe-start)); gap: 2px; }
   .garage-studio-brand img { width: clamp(146px, 45vw, 180px); }
   .garage-studio-brand span { display: none; }
   .garage-studio-heading { padding: 10px 0 7px; }
@@ -602,7 +602,7 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .garage-stage-h
 @media (orientation: landscape) and (height <= 525px) and (720px <= width <= 900px) {
   #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"])
     .garage-layout[data-active-section="cars"]:lang(en) .garage-car-options > button[data-car] {
-    padding-inline: 5px;
+    padding-inline: 3px;
     row-gap: 3px;
   }
   /* The side rail is narrow. Recover a few pixels for long localized names

@@ -1,3 +1,12 @@
+# Dune browser regressions (2026-12-16)
+
+- [x] Trial Store wordmark. CI run `49717844389` on `b34c98a` measured 62.94 CSS px at 320×740. With wider control-label metrics, Chromium measured 63 CSS px before the gap change and 72 CSS px after it. The original SVG stayed clear of the 44 CSS px touch targets.
+- [x] Settings input. The same run timed out on Auto accelerate and Visual style. Local Chromium reproduced both 15-second failures while the notice was hidden and the controls passed hit testing. With the same delayed first frame, waiting for it before clicking passed both cases. Visual style still opens its list without changing the URL.
+- [x] English car picker. The 844×390 Studio wrapped Cyan Widebody GT to three lines. In Chromium with wider glyph metrics the label returned to two lines after reducing inline padding. The button remained 78 CSS px tall and the title cleared the thumbnail.
+- [x] Chromium passed all 54 cases across the original specs and adjacent settings, first-frame, showroom, camera and dense-layout suites. Diagnostic screenshots and logs are in `.artifacts/dec16-dune/`.
+- [x] The locked trial build and 63 focused Node tests passed, including the module-size guard.
+- [ ] Complete `make verify`, physical phone acceptance, and the GitHub `quality-gate` for the final commit.
+
 # 車庫手機版車門開關
 
 - [x] 車庫首頁與檢視模式沿用 `garage-device-layout.ts` 的版型，手機直向和橫向省略車門開關。桌面、平板與摺疊版型保留操作。
