@@ -47,3 +47,12 @@ body[data-phase="finished"]:not([data-tutorial]) #race-overlay.race-overlay:not(
   line-height: 1.2;
   white-space: nowrap;
 }
+
+/* The desktop block flow has no parent gap. Keep the expanded reward off
+   the Retry plate without adding another gap to phone/fold reading panes. */
+@media (min-width: 761px) and (min-height: 501px) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay.race-overlay:not([data-action-rail])
+    .result-rewards:has(> .wave3-demo-results--earned:not([hidden])) + .overlay-buttons:has(> #again-button[data-primary-action]) {
+    margin-block-start: 10px;
+  }
+}
