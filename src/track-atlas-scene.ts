@@ -23,9 +23,11 @@ const earthTrim: Readonly<Record<string,string>> = { canyon: '#934f39', aurora: 
 const streetFooting: Readonly<Record<string,string>> = { taipei: '#42474b', cosmic: '#3b3d59' };
 const bankFooting: Readonly<Record<string,string>> = { 'skyfall-archipelago': '#606f6b', 'volcanic-crown': '#2b2429' };
 
+const ROUTE_BANK_RISE = 23;
+
 /** Raise the street-facing body out of the road silhouette. Fuse its submerged
  * foundation into one existing opaque primitive, preserving material and draw budgets. */
-function groundRaisedMesh(node: import('three').Object3D, extent: Vector3, center: Vector3, floor: number, color: string, fit: number, coastWall: boolean, routeBank: boolean): BufferGeometry | null {
+function groundRaisedMesh(node: import('three').Object3D, extent: Vector3, center: Vector3, floor: number, color: string, fit: number, coastWall: boolean, routeBank: boolean, routeBankRise: number): BufferGeometry | null {
   let solid: Mesh | undefined;
   node.traverse(o => {
     const m = o as Mesh;
@@ -37,7 +39,7 @@ function groundRaisedMesh(node: import('three').Object3D, extent: Vector3, cente
   const mesh = solid;
   const source = mesh.geometry.clone();
   const colorAttr = source.getAttribute('color');
-  const depth = (coastWall || routeBank ? 26 : 6.15) / (.83 * fit);
+  const depth = (coastWall ? 26 : routeBank ? routeBankRise + 3 : 6.15) / (.83 * fit);
   // Blender atlas vertices are aligned to their parent station. Map stage-local
   // footing geometry into this primitive's local frame before merging.
   node.updateMatrixWorld(true);
@@ -129,12 +131,17 @@ export function createTrackAtlasScene(scene: Scene, { baseUrl, loadCache }: Opti
             const fit = Math.min(1, 19 / Math.hypot(size.x,size.z));
             const coastWall = id === 'coastal' && i === 2, routeBank = Object.hasOwn(bankFooting,id);
             const supportColor = coastWall ? '#69717b' : streetFooting[id] ?? bankFooting[id];
+            // This terrace sits below the upper road at the first Skyfall split.
+            // Raise its existing merged footing enough to expose the landmark,
+            // with the same three metres of burial at the smallest tier scale.
+            const routeBankRise = id === 'skyfall-archipelago' && i === 1 ? 34 : ROUTE_BANK_RISE;
             if (supportColor) {
-              const safe = groundRaisedMesh(mesh,size,midpoint,bounds.min.y,supportColor,fit,coastWall,routeBank);
+              const safe = groundRaisedMesh(mesh,size,midpoint,bounds.min.y,supportColor,fit,coastWall,routeBank,routeBankRise);
               if (safe) {
                 rebasedGeometry.push(safe);
                 stage.userData.streetFoot = !coastWall && !routeBank;
-                stage.userData.coastWall = coastWall; stage.userData.routeBank = routeBank;
+                stage.userData.coastWall = coastWall;
+                stage.userData.routeBankRise = routeBank ? routeBankRise : 0;
               }
             }
             stage.add(mesh);
@@ -229,7 +236,7 @@ export function createTrackAtlasScene(scene: Scene, { baseUrl, loadCache }: Opti
       const scale = stage.userData.fit * (quality === 'medium' ? .83 : 1), footing = stage.userData.footing as Mesh | undefined;
       let y = backdrop ? stage.userData.streetFoot ? -.4 : ground : ground - origin.y;
       if (stage.userData.coastWall) y = Math.max(y, anchor.y - origin.y - 1.25);
-      if (stage.userData.routeBank) y = Math.max(y, Math.min(y + 23, anchor.y - origin.y - .85));
+      if (stage.userData.routeBankRise) y = Math.max(y, Math.min(y + stage.userData.routeBankRise, anchor.y - origin.y - .85));
       if (footing) {
         // The old Canyon/Aurora backdrop is a plane at -6 m. Seat the visible roadside
         // kit nearer the shoulder on a recessed rock plinth; don't float it above that plane.
