@@ -10,6 +10,7 @@ import { cupStandings, cupComplete, cupTotalTime, type CupState } from './champi
 import type { Settlement } from './race-results.ts';
 import type { ChallengeMedalId } from './history-challenge-medals.ts';
 import type { StuntRun } from './stunt-attack.ts';
+import { createVictoryConfetti, type VictoryConfettiOptions } from './victory-confetti.ts';
 
 // The simulation race comes from plain-JS game.js; only its finished result fields are read here.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -226,7 +227,7 @@ export function setupResultScreen(afterRender: () => void = () => {}, openGarage
 }
 
 /** Highlights and focuses the same action the result's visible controls offer. */
-export function setupOverlayActions() {
+export function setupOverlayActions({ calm, quality }: Omit<VictoryConfettiOptions, 'active'> = { calm: () => true, quality: () => 'low' }) {
   const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
   const resume = button('resume-button'), again = button('again-button'), leave = button('pause-leave');
   const photo = button('photo-open');
@@ -240,6 +241,11 @@ export function setupOverlayActions() {
   let primary = resume;
   const overlay = document.getElementById('race-overlay')!;
   const reader = document.getElementById('result-reader')!;
+  const title = overlay.querySelector('#overlay-title');
+  const victory = () => title?.getAttribute('data-outcome') === 'victory';
+  // Rains only over a real 1st-place result; leaving it (retry, Home, pause) stops it on the next frame.
+  const confetti = createVictoryConfetti({ calm, quality,
+    active: () => document.body.dataset.phase === 'finished' && !overlay.hidden && victory() });
   // Short portrait Chromium can scroll the page instead of the focused reader.
   // Keep driving shortcuts out and handle directional scrolling on the reader.
   reader.addEventListener('keydown', event => {
@@ -299,7 +305,7 @@ export function setupOverlayActions() {
   function syncDesktopRail() {
     setDesktopRail(widePodium.matches && document.body.dataset.phase === 'finished' &&
       !document.body.matches('[data-fold-axis], [data-tutorial]') &&
-      overlay.querySelector('#overlay-title')?.getAttribute('data-outcome') === 'victory' && !nextTrack.hidden);
+      victory() && !nextTrack.hidden);
   }
   widePodium.addEventListener('change', syncDesktopRail);
   window.addEventListener('foldablelayoutchange', syncDesktopRail);
@@ -346,6 +352,9 @@ export function setupOverlayActions() {
       setPrimary(settlement.intermediateStage ? nextStage : settlement.next ? nextTrack :
         settlement.series.cup || mode === 'free' ? choose : again);
     },
-    focus() { syncDesktopRail(); reader.scrollTop = 0; primary.focus({ preventScroll: true }); },
+    focus() {
+      syncDesktopRail(); reader.scrollTop = 0; primary.focus({ preventScroll: true });
+      if (victory()) confetti.start();
+    },
   };
 }
