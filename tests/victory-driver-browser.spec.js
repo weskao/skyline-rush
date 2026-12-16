@@ -33,6 +33,19 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [844
       await expect(phase).toHaveAttribute('data-phase', 'finished');
       await expect(page.locator('#overlay-title')).toHaveAttribute('data-outcome', 'complete');
       expect(await background()).not.toContain('victory-driver@3x.webp');
+      const reward = page.locator('.wave3-demo-results--earned');
+      await expect(reward).toBeVisible();
+      const details = reward.locator('.wave3-demo-results__toggle');
+      if (await details.isVisible()) {
+        await (touch ? details.tap() : details.click());
+        await expect(details).toHaveAttribute('aria-expanded', 'true');
+      }
+      await expect.poll(() => retry.evaluate(button => {
+        const card = document.querySelector('.wave3-demo-results--earned');
+        const reader = card.closest('#result-reader');
+        const bottom = Math.min(card.getBoundingClientRect().bottom, reader?.getBoundingClientRect().bottom ?? Infinity);
+        return button.getBoundingClientRect().top - bottom;
+      }), { message: 'The earned reward must leave breathing room above the primary Retry action' }).toBeGreaterThanOrEqual(5);
 
       await retry.click();
       await ready();
@@ -43,6 +56,13 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [844
       await expect.poll(background).toContain('victory-driver@3x.webp');
       expect((await driverResponse).ok()).toBe(true);
       await settled(page.locator('#race-overlay .overlay-content'));
+      const portraitHeight = await paint.evaluate(el => parseFloat(getComputedStyle(el, '::before').height));
+      expect(portraitHeight, 'the full raised-fist pose has a readable slot').toBeGreaterThanOrEqual(touch ? 48 : 220);
+      const trophy = page.locator('#result-stats .result-trophy-art');
+      await expect(trophy).toBeVisible();
+      await expect(trophy).toHaveJSProperty('complete', true);
+      expect(await trophy.evaluate(el => el.naturalWidth)).toBeGreaterThan(0);
+      expect(await trophy.evaluate(el => el.offsetHeight), 'the placement trophy reads as art, not a tiny icon').toBeGreaterThanOrEqual(44);
       if (process.env.MOTORSPORT_VISUAL) {
         await page.screenshot({ path: info.outputPath('winner.png'), scale: 'css' });
       }

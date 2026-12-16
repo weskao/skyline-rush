@@ -203,19 +203,28 @@
   }
 }
 
-/* Only the live winner gets the driver cutout. Keep a compact version next
-   to the headline where the split desktop podium would obstruct the dock. */
+/* Give the live winner a readable portrait in the existing headline slot
+   when there is no room for the split desktop podium. */
 @media (forced-colors: none) {
   #race-overlay { --victory-driver-art: url('/feature-assets/race-results/victory-driver@3x.webp'); }
   body[data-phase="finished"]:not([data-tutorial]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"]::before {
     content: '';
     display: inline-block;
-    inline-size: clamp(24px, 5.5vmin, 35px);
-    block-size: clamp(31px, 7vmin, 45px);
+    inline-size: clamp(38px, 11.6vmin, 51px);
+    aspect-ratio: 17 / 22;
     margin-inline-end: .22em;
     vertical-align: middle;
-    background: var(--victory-driver-art) center / contain no-repeat;
+    background:
+      var(--victory-driver-art) center / contain no-repeat,
+      radial-gradient(ellipse at 50% 56%, #c8774466, transparent 72%);
+    filter: brightness(1.16);
     pointer-events: none;
+  }
+  body[data-phase="finished"]:not([data-tutorial]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats .result-trophy-art {
+    inline-size: var(--portrait-medal-art-size, clamp(48px, 12vmin, 64px));
+    block-size: var(--portrait-medal-art-size, clamp(48px, 12vmin, 64px));
+    max-inline-size: none;
+    max-block-size: none;
   }
 }
 @media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) and (forced-colors: none) {
@@ -282,11 +291,6 @@
     font-size: clamp(36px, 4vw, 58px);
     line-height: 1;
     font-style: italic;
-  }
-  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats .result-trophy-art {
-    display: inline-block;
-    width: 42px;
-    height: 42px;
   }
 }
 
