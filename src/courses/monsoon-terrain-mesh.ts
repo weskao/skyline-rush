@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { dressMonsoonGorge, monsoonFallsYaw } from './monsoon-gorge.ts';
+import { dressMonsoonGorge, includesMonsoonGorgeBacking, monsoonFallsYaw } from './monsoon-gorge.ts';
 import { appendMonsoonCourtyardApproach } from './monsoon-courtyard-approach.ts';
 import { appendMonsoonCourtyardAshlar, hasMonsoonCourtyardAshlar } from './monsoon-courtyard-ashlar.ts';
 import { appendMonsoonCourtyardStair, hasMonsoonCourtyardStair } from './monsoon-courtyard-stair.ts';
@@ -112,6 +112,12 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
   }
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  if(includesMonsoonGorgeBacking(from,to)){
+    // Both banks use this material. Only the original appended backing gets the mask.
+    const rock=new Uint8Array(positions.length/3);
+    rock.fill(255,gorgeStart,gorgeStart+gorgeCount);
+    geometry.setAttribute('monsoonGorgeRock',new THREE.Uint8BufferAttribute(rock,1,true));
+  }
   if (mortar) {
     const packed = new Uint16Array(positions.length/3*2);
     packed.set(mortar); // non-wall vertices remain zero

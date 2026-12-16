@@ -2,6 +2,7 @@ import { Color, MathUtils, type BoxGeometry } from 'three';
 import { MONSOON_WATERFALL_PLACEMENT, monsoonTerrainHeight, sampleMonsoonRoute } from './monsoon-ruins.ts';
 
 export const {distance:MONSOON_FALLS_STATION,lateral:MONSOON_FALLS_LATERAL} = MONSOON_WATERFALL_PLACEMENT;
+export const includesMonsoonGorgeBacking = (from: number, to: number) => from <= MONSOON_FALLS_STATION && MONSOON_FALLS_STATION < to;
 const cliffX = [-44, -35, -25, -17, -8, 1, 10, 21, 30, 40];
 const ridges = [-20, .08, .39, .48, .78, .84, 1];
 const tones = ['#56605e','#697875','#56625d','#63716b','#545f59','#76816b','#75866c'];
@@ -55,7 +56,7 @@ export function monsoonGorgeClearing(station:number,lateral:number): number {
 /** An opaque basalt backing, baked into the terrain draw behind the three water sheets. */
 export function dressMonsoonGorge(from:number,to:number,side:-1|1,
   xyz:number[], colors:number[], faces:number[]): void {
-  if(side<0||MONSOON_FALLS_STATION<from||MONSOON_FALLS_STATION>=to)return;
+  if(side<0||!includesMonsoonGorgeBacking(from,to))return;
   const [x,y,z]=monsoonFallsAnchor(), n=cliffX.length, origin=xyz.length/3;
   const tint=new Color(), yaw=monsoonFallsYaw(), c=Math.cos(yaw), s=Math.sin(yaw);
   const record=(dx:number,dy:number,dz:number,color:string,luma:number)=>{
