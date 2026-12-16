@@ -53,26 +53,6 @@ import { cloudView } from './cloud-view-state.ts';
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats > div:has(.result-trophy-art) { grid-column: 1 / -1; }
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats > div:not(:has(.result-trophy-art)) > span { overflow-wrap: anywhere; }
   @media (forced-colors: none) {
-    body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats:has(> :nth-child(3):last-child, > :nth-child(4):last-child .result-trophy-art) {
-      background: none;
-      box-shadow: none;
-      --result-highlight: var(--motorsport-telemetry);
-    }
-    body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats {
-      --result-highlight: var(--motorsport-warning);
-    }
-    body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="failed"] ~ #result-stats {
-      --result-highlight: #ffaaa3;
-    }
-    body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats:has(> :nth-child(3):last-child, > :nth-child(4):last-child .result-trophy-art) > div {
-      background: var(--motorsport-surface);
-      padding: 4px;
-      border-radius: 4px;
-      border-block-start: 1px solid var(--motorsport-edge);
-    }
-    body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats:has(> :nth-child(3):last-child, > :nth-child(4):last-child .result-trophy-art) > div:first-child {
-      border-block-start-color: var(--result-highlight);
-    }
     body[data-phase="paused"]:not([data-tutorial], [data-fold-axis]) #race-overlay .overlay-actions .text-button {
       background: var(--motorsport-control);
       border-color: var(--motorsport-edge);

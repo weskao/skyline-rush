@@ -74,6 +74,8 @@ import './desktop-button-hover.css';
 import './button-focus.css';
 import './motorsport-control-feedback.css';
 import './race-action-surfaces.css';
+import './result-action-dock.css';
+import './result-scoreboard.css';
 import RaceLaunchChevron from './RaceLaunchChevron.vue';
 import './scroll-cues.css';
 import './race-setup-atmosphere.css';
