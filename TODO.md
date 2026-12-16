@@ -1,3 +1,10 @@
+# Harbor Circuit portrait beacon (2026-12-16)
+
+- [x] RED. Both portrait Circuit flows failed on the pushed build with the rules expanded. The camera crop placed the beacon's crown centre at NDC y≈1.428. A unit fixture using the measured panel and car bounds placed the top of the beacon 206 CSS px above the viewport.
+- [x] GREEN. When the usual panel clearance cannot fit both the car and an in-frame landmark, the Home fit tries a tighter gap. The unit regression preserves the 0.62 minimum scale and checks at least 6 CSS px of clearance from both bordering panels.
+- [x] All 58 focused unit checks, 6 Circuit browser checks, and 15 Home camera checks passed. Both full-resolution 390×844 Circuit flows passed and were visually reviewed. Both Cosmic low-gravity cases passed without retries after the earlier Vite reload.
+- [ ] Complete `make verify` and confirm the pushed commit's GitHub `quality-gate`.
+
 # 比賽倒數雙語截圖（2026-12-16）
 
 - [x] 在 `f4074759` 的 390×844 Chromium 流程重現按下開始後的截圖仍顯示賽前動畫或載入。原有流程能通過，截圖卻未涵蓋倒數。
