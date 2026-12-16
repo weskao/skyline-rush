@@ -340,6 +340,13 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
 }
 #garage-studio-page-actions { display: contents; }
 #garage-screen.studio-redesign .garage-heading .wave3-store-back { border-radius: 999px; }
+/* Leave the wordmark room when both labelled navigation buttons share a narrow header.
+   Trim only side padding; the shared nav button keeps its 44px minimum and full name. */
+@media (orientation: portrait) and (width <= 365px) {
+  #garage-screen.studio-redesign:has(.garage-layout[data-demo-catalog]) .garage-heading :is(#garage-studio-back, .wave3-store-back) {
+    padding-inline: 6px;
+  }
+}
 /* Keep the wide inspection heading above the stage in a single, readable row. */
 @media (min-width: 1200px) and (orientation: landscape) {
   #garage-screen.studio-redesign[data-page="studio"] .garage-studio-heading {
@@ -487,7 +494,7 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
 @media (orientation: landscape) and (height <= 390px) and (540px <= width <= 900px) {
   #garage-screen.garage-screen.studio-redesign[open][data-page="studio"][data-garage-layout="mobile-landscape"]:has(.garage-layout[data-active-section="cars"]) {
     display: grid;
-    grid-template: "heading heading" auto "stage catalog" minmax(0, 1fr) "stage categories" auto / minmax(0, 1fr) minmax(144px, 25%);
+    grid-template: "heading heading" auto "stage catalog" minmax(0, 1fr) "stage categories" auto / minmax(0, 1fr) minmax(144px, 24%);
     gap: 4px 8px;
     & > .garage-heading { grid-area: heading; }
     & > .garage-layout[data-studio-workspace="inspect"] { display: contents; }
