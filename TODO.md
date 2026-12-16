@@ -1,3 +1,10 @@
+# Preview Studio framing after canvas resize (2026-12-16)
+
+- [x] RED. The full local Chromium run reported the front of the Crimson GT out of frame on both attempts. The screenshot showed the complete car. A regression using the shipped model reproduced the false result when the shared canvas resized before the next Studio draw.
+- [x] GREEN. Framing inspection uses the projection from the last Studio draw. The test checks the old frame immediately after resize and the newly framed view after the next draw. All 20 focused Studio, Home framing, effects, and module-size checks passed.
+- [x] Eight Chrome/WebGL regressions passed on the trial build at 1440×900, 820×1180, 390×844 and 844×390. Reviewed the Crimson GT front capture with the whole car in frame.
+- [ ] Complete `make verify` and verify the pushed commit's GitHub `quality-gate`.
+
 # Develop first-launch and Garage browser regressions (2026-12-16)
 
 - [x] RED. On `40b2b56`, CI lost the real Visual style click before dispatch, rendered the phone Store wordmark at 62.94 CSS px, and reported 68.37% showroom width. Local Chromium reproduced the click timeout by controlling first-frame timing, the wordmark failure with wider label metrics (63 CSS px), and the showroom at both landscape sizes.
