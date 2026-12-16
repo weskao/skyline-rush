@@ -53,7 +53,7 @@
       gap: 5px; padding: 0; border: 0; background: none;
     }
     & #track-choose-art[src] {
-      position: static; z-index: auto; height: 44px; border-radius: 4px; filter: none;
+      position: static; z-index: auto; height: 44px; border-radius: 4px;
     }
     & #track-choose-map { width: 44px; height: 44px; }
     & #track-choose-selection { font-size: 15px; line-height: 1.15; overflow-wrap: anywhere; }

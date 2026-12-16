@@ -59,7 +59,7 @@ async function openChooser(page, input) {
 test.describe('portrait to landscape on the phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'zh-TW', reducedMotion: 'reduce' });
 
-  test('keeps the original phone portrait cards and uses the poster shelf only at roomier touches', async ({ page }, info) => {
+  test('keeps the native brief pinned through the portrait picker and touch poster shelf', async ({ page }, info) => {
     test.setTimeout(ciTimeout(90_000));
     const { chooser, opener } = await openChooser(page, 'tap');
     const neon = chooser.locator('[data-track="neon"]');
@@ -152,7 +152,7 @@ test.describe('portrait to landscape on the phone', () => {
             briefWidth: panel.getBoundingClientRect().width,
           };
         });
-        expect(layers.posterVeil).toMatch(shelf ? /linear-gradient\(0deg,.*rgba\(0, 0, 0, 0\) 75%\)/ : /linear-gradient\(to top,.*rgba\(0, 0, 0, 0\) 67%\)/);
+        expect(layers.posterVeil).toMatch(/linear-gradient\(to top,.*0\.78\).*rgba\(0, 0, 0, 0\) 67%\)/);
         expect(layers.artOpacity).toBe('1');
         expect(layers.briefVeil).toBe('none');
         expect(layers.copyBacking === 'none').toBe(shelf);

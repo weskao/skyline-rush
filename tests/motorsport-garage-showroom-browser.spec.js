@@ -5,6 +5,7 @@ import { openViewOptions } from './helpers/garage-browser.js';
 for (const { width, height, showroomRatio } of [
   { width: 390, height: 844, showroomRatio: .44 },
   { width: 844, height: 390, showroomRatio: .69 },
+  { width: 667, height: 375, showroomRatio: .69 },
 ]) {
   const portrait = height > width;
   test.describe(`Motorsport Garage showroom ${width}x${height}`, () => {

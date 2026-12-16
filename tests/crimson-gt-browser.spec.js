@@ -507,6 +507,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
     test('each car has a distinct, fully visible 3x thumbnail and a caption', async ({ gameplayPage: page, gameplayURL }) => {
       await prepare(page, gameplayURL);
       await openGarage(page);
+      // The opening click can land over a thumbnail when the Garage appears.
+      await page.mouse.move(0, 0);
       for (const id of ['roadster', 'crimson-gt']) {
         const button = carButton(page, id);
         const image = button.locator('img[src*="/car-picker/"]');
@@ -546,8 +548,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
         expect(bounds.imageRight).toBeLessThanOrEqual(bounds.right - 8);
         expect(bounds.imageWidth).toBeGreaterThan(0);
         expect(bounds.imageWidth).toBeLessThanOrEqual(144);
-        // These Studio car rails put the caption beside the car at every tested size.
-        expect(bounds.nameLeft).toBeGreaterThanOrEqual(bounds.imageRight);
+        if (viewport.width <= 900) expect(bounds.nameTop).toBeGreaterThanOrEqual(bounds.imageBottom);
+        else expect(bounds.nameLeft).toBeGreaterThanOrEqual(bounds.imageRight);
       }
       await attach(page, `car-picker-${viewport.width}x${viewport.height}`);
     });
