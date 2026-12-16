@@ -255,13 +255,15 @@ const statusText = (id: SkinId, locale: string) => {
 .garage-vfx-category { margin: 12px 0; }
 .garage-vfx-category h4 { font-size: 13px; margin: 0 0 7px; display: flex; gap: 8px; align-items: center; }
 .garage-vfx-category h4::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #456078, transparent); }
-/* Leave room for the card's 112px frame and its two border pixels.
-   Loadout tiles use their separate adaptive track size above. */
+/* Keep the same responsive density as the loadout; narrow cards scale the square art. */
 .garage-vfx-category ul {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 114px), 1fr));
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--garage-vfx-card-min)), 1fr));
   gap: 6px; padding: 0; margin: 0; list-style: none;
 }
 .garage-vfx-category[data-vfx-category="thruster"] ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Preserve the shared 8px inset and 96px target while both axes fit narrow cards. */
+.garage-vfx-category :deep(.garage-vfx-art) { height: auto; aspect-ratio: 1; grid-template-columns: minmax(0, 1fr); }
+.garage-vfx-category :deep(.garage-vfx-art .artwork-img) { height: auto !important; aspect-ratio: 1; }
 .garage-vfx-category li.garage-skin-card {
   box-sizing: border-box; position: relative; isolation: isolate;
   min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;

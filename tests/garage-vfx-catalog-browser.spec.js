@@ -480,12 +480,13 @@ for (const viewport of [{ width: 390, height: 844 }]) { // pixels only: one view
   });
 }
 
-// Compact cards: fewer rows to scroll, but the art stays native 96px and Equip/Try keeps a 44px touch target.
+// Compact cards: fewer rows to scroll, but the art fits up to its 96px display target and Equip/Try keeps a 44px touch target.
 // Period challenge cards are two-line quest rows. Checked from a 320px phone to desktop, both orientations.
 const COMPACT_VIEWPORTS = [[320, 568], [360, 740], [390, 844], [430, 932], [768, 1024], [844, 390], [1024, 768], [1440, 900]];
 const measureCards = cards => cards.evaluateAll(els => {
   const list = els[0].parentElement.getBoundingClientRect(), boxes = els.map(el => el.getBoundingClientRect());
-  return { listWidth: list.width, perRow: boxes.filter(b => Math.round(b.top) === Math.round(boxes[0].top)).length,
+  return { listWidth: list.width, gap: parseFloat(getComputedStyle(els[0].parentElement).columnGap),
+    count: els.length, perRow: boxes.filter(b => Math.round(b.top) === Math.round(boxes[0].top)).length,
     tallest: Math.max(...boxes.map(b => b.height)),
     inside: boxes.every(b => b.left >= list.left - 1 && b.right <= list.right + 1),
     unclipped: els.every(el => el.scrollWidth <= el.clientWidth) };
@@ -499,12 +500,20 @@ for (const [width, height] of COMPACT_VIEWPORTS) {
     const skins = page.locator('#garage-vfx-catalog [data-skin^="launch-flare-"]');
     await skins.first().scrollIntoViewIfNeeded();
     const skin = await measureCards(skins);
+    const minCard = width <= 430 || (width > height && height <= 500) ? 96 : 112;
+    const columns = Math.max(1, Math.floor((skin.listWidth + skin.gap) / (minCard + skin.gap)));
+    expect(skin.perRow, 'catalog uses the available columns').toBe(Math.min(skin.count, columns));
     const touch = await skins.first().evaluate(el => {
-      const img = el.querySelector('.garage-vfx-art img').getBoundingClientRect();
-      return [img.width, img.height];
+      const art = el.querySelector('.garage-vfx-art img');
+      const img = art.getBoundingClientRect(), frame = art.parentElement.getBoundingClientRect();
+      return { size: [img.width, img.height], available: art.closest('.garage-skin-preview-hitarea').clientWidth,
+        inset: Math.min(img.left - frame.left, img.top - frame.top, frame.right - img.right, frame.bottom - img.bottom) };
     });
     const action = await skins.locator('.garage-skin-action:enabled').first().evaluate(el => el.getBoundingClientRect().toJSON());
-    expect(touch, 'art keeps its native 1x size').toEqual([96, 96]);
+    expect(touch.size[0], 'art stays square').toBeCloseTo(touch.size[1], 1);
+    expect(touch.inset, 'art keeps 8px safe space').toBeGreaterThanOrEqual(7.99);
+    const target = Math.min(112, touch.available) - 16;
+    expect(Math.abs(touch.size[0] - target), 'art uses 96px when the insets fit').toBeLessThanOrEqual(0.5);
     expect(action.height, 'Equip/Try touch height').toBeGreaterThanOrEqual(44);
     expect(action.width, 'Equip/Try touch width').toBeGreaterThanOrEqual(88);
     expect(skin.tallest, 'skin card height').toBeLessThanOrEqual(240);

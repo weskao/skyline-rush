@@ -3,10 +3,8 @@ import { garagePresentation } from './garage-presentation.ts';
 export { garagePresentation } from './garage-presentation.ts';
 import { PAINTS, type PaintPreset } from './appearance.ts';
 import { defaultPaint, equippedCar, loadCarPaint, reloadCar, validateEquippedCar, type CarId } from './car-catalog.ts';
-import { setWave3DemoAccount } from '#wave3-demo-race';
-import { SKIN_CATEGORIES } from './garage-skin-catalog.ts';
-import { currentGarageSkins, selectedGarageSkins, cancelGarageSkinPreview, subscribeGarageSkins, setGarageSkinAccount } from '#garage-skin-runtime';
-import type { SkinCategory, SkinId } from './garage-skin-catalog.ts';
+import { cancelGarageSkinPreview } from '#garage-skin-runtime';
+import { setupGarageSkinPreview, type GarageSkinPreviewWorld } from './garage-skin-preview.ts';
 import type { GaragePose } from './track-preview.ts';
 import { garageSectionView, garageCars, garageStudioView, updateGarageStudioView, updateGarageView } from './garage-view-state.ts';
 import { followGarageEffect } from './garage-effect-camera.ts';
@@ -19,7 +17,7 @@ import { t } from './i18n.ts';
 import { setupGarageCarActions } from './garage-car-actions.ts';
 import { acquisitionGarageActions } from './acquisition-garage-actions.ts';
 type Paint = PaintPreset;
-interface GarageWorld extends GarageInspectionWorld {
+interface GarageWorld extends GarageInspectionWorld, GarageSkinPreviewWorld {
   previewAppearance(paint: Paint): void;
   resize(): void;
   setGarageCamera(camera: GarageCamera | null): void;
@@ -29,8 +27,6 @@ interface GarageWorld extends GarageInspectionWorld {
   setGarageDoors?(request: { car: CarId; open: boolean } | null): void;
   /** Sun (bright) / moon (dim) lighting for Garage Home and the Studio; racing is unaffected. */
   setGarageLighting?(level: GarageLighting): void;
-  setCosmeticSkins?(ids: Record<SkinCategory, SkinId>): void;
-  setGarageSkinPreview?(ids: Record<SkinCategory, SkinId>, home?: boolean, visible?: boolean): void;
 }
 interface GarageDependencies {
   getWorld(): GarageWorld | null | undefined;
@@ -69,25 +65,9 @@ export function setupGarageUI({
   let camera = defaultGarageCamera();
   const doorControl = createGarageDoorControl();
   const previewInspection = createGaragePreviewInspection(garageScreen, preview, getWorld);
-  function syncSkins(): void {
-    const equipped = currentGarageSkins();
-    const inGarage = garageScreen.open;
-    const selected = inGarage ? selectedGarageSkins() : equipped;
-    getWorld()?.setCosmeticSkins?.(equipped);
-    getWorld()?.setGarageSkinPreview?.(
-      selected, inGarage && garageStudioView.page === 'home', !inGarage || garageStudioView.effectsVisible,
-    );
-    for (const category of SKIN_CATEGORIES) {
-      preview.setAttribute(`data-skin-preview-${category}`, selected[category]);
-      preview.setAttribute(`data-skin-equipped-${category}`, equipped[category]);
-    }
-    previewInspection.inspect();
-  }
-  subscribeGarageSkins(equipped => {
-    syncSkins();
-    if (equipped && garageScreen.open && !garageStudioView.effectsVisible) garageStudioView.effectsReminder++;
+  const syncSkins = setupGarageSkinPreview({
+    garageScreen, preview, getWorld, inspect: previewInspection.inspect, subscribeAccount,
   });
-  subscribeAccount(accountId => { setGarageSkinAccount(accountId); setWave3DemoAccount(accountId); });
   function invalidatePreviewInspection() {
     if (!garageScreen.open) return;
     previewInspection.invalidate();
