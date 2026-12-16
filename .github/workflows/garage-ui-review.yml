@@ -10,6 +10,7 @@ on:
       - 'tests/garage-*browser.spec.js'
       - 'tests/wave3-demo-store-browser.spec.js'
       - 'tests/cinematic-navigation-browser.spec.js'
+      - 'tests/result-launch-button-browser.spec.js'
       - 'src/**'
   workflow_dispatch:
 permissions:
@@ -44,6 +45,12 @@ jobs:
         env:
           CAPTURE_TRACK_LOADING_PORTRAIT: '1'
         run: pnpm exec playwright test tests/track-loading-browser.spec.js --grep 'track hand-off at 390×844' --retries=1
+      - name: Capture the Results screen
+        if: matrix.locale == 'zh-TW'
+        continue-on-error: true # evidence for the Results dock, timing strip and 1st-place confetti; gates nothing
+        env:
+          RESULT_STATS_SHOTS: '1'
+        run: pnpm exec playwright test tests/result-launch-button-browser.spec.js --retries=1
       - name: Capture
         env:
           GARAGE_UI_REVIEW: '1'
@@ -55,7 +62,7 @@ jobs:
       - name: Print captures to the log
         if: always()
         run: |
-          find test-results -name 'garage-ui-review-*' \( -name '*.png' -o -name '*.json' \) | sort | while read -r file; do
+          find test-results \( -name 'garage-ui-review-*' -o -name 'results-review-*' \) \( -name '*.png' -o -name '*.json' \) | sort | while read -r file; do
             name=$(basename "$file")
             echo "::group::$name"
             echo "BEGIN-CAPTURE $name"
@@ -73,6 +80,7 @@ jobs:
           name: garage-ui-review-${{ matrix.locale }}
           path: |
             test-results/**/garage-ui-review-*.png
+            test-results/**/results-review-*.png
             test-results/**/garage-ui-review-*.json
             test-results/**/*.webm
           if-no-files-found: warn
