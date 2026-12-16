@@ -4,6 +4,13 @@
 - [x] 截圖等待倒數第一個數字，並在擷取與排版檢查期間保留該畫格。英語與繁中完整比賽流程各通過一次，73 項本機 Node 檢查通過。
 - [ ] 最終提交的 GitHub `quality-gate` 和手機實機。
 
+# Compact Garage Studio car labels (2026-12-16)
+
+- [x] RED. Chrome showed three lines for Cyan Widebody GT in Studio at 800×390 and 844×390. The existing 844×390 case reproduced on four additional runs.
+- [x] GREEN. The Cars catalog uses two columns only when both cards have room for their labels. All 21 Chrome/WebGL thumbnail, showroom, and dense-layout checks passed. The suite checks both locales, full 3× thumbnails, and real camera and catalog controls.
+- [x] Full-resolution Chrome captures show the complete Cyan Widebody GT name and artwork after touch selection in both locales at 844×390. The showroom measured 70.25% of the viewport width, and no page errors were reported.
+- [ ] Complete `make verify` and confirm the pushed commit's GitHub `quality-gate`.
+
 # Preview Studio framing after canvas resize (2026-12-16)
 
 - [x] RED. The full local Chromium run reported the front of the Crimson GT out of frame on both attempts. The screenshot showed the complete car. A regression using the shipped model reproduced the false result when the shared canvas resized before the next Studio draw.
