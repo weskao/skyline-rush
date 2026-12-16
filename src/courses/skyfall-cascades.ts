@@ -13,18 +13,27 @@ const ENTRY_FALL = ['approach',.102,-76,25,12,89] as const;
 // The left bank spans the backdrop of both straight cable-deck crossings.
 const BRIDGE_BACKDROP = ['midway-one',1300,-240,148,152,300] as const;
 const FRACTIONS = [0,.045,.13,.27,.47,.71,1];
+// The front of the nine-facet descent lip varies by ribbon. Seat its crest and
+// first falling row on that face, then keep the native third row and drop.
+const DESCENT_LIP = [
+  [-9.972617,-9.149946,-8.487597,-7.971018],
+  [-9.358986,-8.178926,-8.116059,-6.865904],
+  [-8.387965,-7.565294,-7.215421,-6.343884],
+] as const;
 
 /** A narrow crest separates into sheets and fans out as it falls clear of the cliff. */
-function cascadeRibbons(width: number, drop: number) {
+function cascadeRibbons(width: number, drop: number, seatDescent = false) {
   const positions: number[] = [], tex: number[] = [], tris: number[] = [];
   for(let band=-1;band<=1;band++){
     const start=positions.length/3;
-    for(const t of FRACTIONS){
+    const lip=seatDescent?DESCENT_LIP[band+1]:undefined;
+    for(const [row,t] of FRACTIONS.entries()){
       const center=band*width*(.235+.14*t);
       const spread=width*(band === 0 ? .175 : .122)*(1+1.32*t);
       const sweep=-1.6-18*Math.sqrt(t)-4*t*t;
       const y=-drop*t*(.88+.12*t)*(band === 0 ? 1 : .92);
-      positions.push(center-spread,y,sweep+band*1.35*t,center+spread,y,sweep-band*1.35*t);
+      positions.push(center-spread,y,lip?.[row*2]??(sweep+band*1.35*t),
+        center+spread,y,lip?.[row*2+1]??(sweep-band*1.35*t));
       tex.push(0,1-t,1,1-t);
     }
     for(let i=0;i<FRACTIONS.length-1;i++){
@@ -65,7 +74,7 @@ export function addSkyfallCascades(group: THREE.Group, layeredRock=true) {
     const station=backdrop?at:getSkyfallEdgeLength(id)*at;
     const frame=sampleSkyfallRoad(id,station);
     const outward=new THREE.Vector3(frame.right[0],0,frame.right[2]).normalize().multiplyScalar(Math.sign(setback));
-    const waterfall=new THREE.Mesh(cascadeRibbons(width,drop),cascade);
+    const waterfall=new THREE.Mesh(cascadeRibbons(width,drop,layeredRock&&index===2),cascade);
     waterfall.name='Skyfall hanging waterfall';
     if(backdrop)waterfall.userData.skyfallCascade='bridge-backdrop';
     waterfall.position.set(frame.point.x,frame.point.y+crest,frame.point.z).addScaledVector(outward,Math.abs(setback));
