@@ -8,6 +8,12 @@ import { createRimFitter, RIM_CARS_BY_MODEL } from './wheel-rim-fit.ts';
 type RimMesh = Mesh<BufferGeometry, MeshStandardMaterial>;
 type Work = { instance: Object3D; pick: WheelRimId | undefined; clear?: () => void; applied?: WheelRimId };
 type Finish = { material: MeshStandardMaterial; ready: Promise<boolean> };
+const OPENING_RIMS = ['rim-fork-6', 'rim-arc-3'] as const satisfies readonly WheelRimId[];
+type OpeningHost = {
+  assets: Map<WheelRimId, { original: RimMesh; satin: Finish }>;
+  instance?: Object3D;
+  placements: Map<WheelRimId, ReturnType<ReturnType<typeof createRimFitter>['prepare']>>;
+};
 
 export function createWheelRimRenderer(baseUrl: string, compile: (object: Object3D, scene: Scene) => Promise<unknown>,
   dataset: Record<string, string | undefined>) {
@@ -15,6 +21,7 @@ export function createWheelRimRenderer(baseUrl: string, compile: (object: Object
   const fitter = createRimFitter();
   const hosts = new Map<GarageModelHost, Work>();
   const finishes = new Map<GarageModelHost, Finish>();
+  const openingHosts = new Map<GarageModelHost, OpeningHost>();
   let picks = wave3DemoExperience?.getSnapshot().equippedWheelRims;
   const unsubscribe = wave3DemoExperience?.subscribe(snapshot => { picks = snapshot.equippedWheelRims; });
   let disposed = false;
@@ -137,8 +144,44 @@ export function createWheelRimRenderer(baseUrl: string, compile: (object: Object
     });
   }
 
+  function prepareOpening(host: GarageModelHost): void {
+    if (!wave3DemoExperience || disposed || openingHosts.has(host)) return;
+    const shot: OpeningHost = { assets: new Map(), placements: new Map() };
+    openingHosts.set(host, shot);
+    for (const pick of OPENING_RIMS) void load(pick).then(async original => {
+      if (!original || openingHosts.get(host) !== shot) return;
+      const satin = finish(host, original, (host.car.userData.body as RimMesh | undefined)?.material);
+      if (await satin.ready && openingHosts.get(host) === shot) shot.assets.set(pick, { original, satin });
+    });
+  }
+
+  function drawOpening<T>(host: GarageModelHost, look: number, submit: () => T): T {
+    const pick = OPENING_RIMS[look - 1], shot = openingHosts.get(host);
+    const asset = pick && shot?.assets.get(pick);
+    if (!pick || !shot || !asset) return submit();
+    const instance = host.car.children.find(part => part.userData.garageModel);
+    const car = instance && RIM_CARS_BY_MODEL.get(instance.userData.garageModel);
+    if (!instance || !car) return submit();
+    if (shot.instance !== instance) { shot.instance = instance; shot.placements.clear(); }
+    const { original, satin } = asset;
+    if (!shot.placements.has(pick)) shot.placements.set(pick,
+      fitter.prepare(instance, car, new Mesh(original.geometry, satin.material), 'opening_wheel_rim'));
+    const placement = shot.placements.get(pick);
+    if (!placement) return submit();
+    const { roughness, metalness } = satin.material;
+    satin.material.roughness = original.material.roughness;
+    satin.material.metalness = original.material.metalness;
+    placement.show();
+    try { return submit(); } finally {
+      placement.hide();
+      satin.material.roughness = roughness;
+      satin.material.metalness = metalness;
+    }
+  }
+
   return {
-    frame, clear,
+    frame, clear, prepareOpening, drawOpening,
+    endOpening(host?: GarageModelHost) { if (host) openingHosts.delete(host); },
     prepare(host: GarageModelHost, model: string, canWarm: () => boolean) {
       const car = RIM_CARS_BY_MODEL.get(model);
       const pick = car ? picks?.[car] : undefined;
@@ -151,6 +194,7 @@ export function createWheelRimRenderer(baseUrl: string, compile: (object: Object
       });
     },
     release(host: GarageModelHost) {
+      openingHosts.delete(host);
       clear(host);
       finishes.get(host)?.material.dispose();
       finishes.delete(host);
@@ -162,6 +206,7 @@ export function createWheelRimRenderer(baseUrl: string, compile: (object: Object
     },
     dispose() {
       disposed = true;
+      openingHosts.clear();
       unsubscribe?.();
       for (const host of hosts.keys()) clear(host);
       fitter.dispose();

@@ -57,11 +57,10 @@ test('shot sizes alternate so no two neighbours repeat one framing', () => {
   }
 });
 
-test('every feature beat has its own sound accent on its own shot', () => {
-  for (const id of ['01-awakening', '03-vehicle-reveal', '05-launch', '07-drift', '08-nitro', '08b-boost', '09-rocket-flight', '11-logo-reveal', '12-main-menu']) {
-    assert.ok(OPENING_CUES[id], id);
-  }
-  assert.notEqual(OPENING_CUES['08b-boost'], OPENING_CUES['08-nitro'], 'BOOST does not sound like NITRO');
+test('editorial accents belong to real shots; driving, drift and flight use the displayed car instead', () => {
+  for (const id of ['01-awakening', '03-vehicle-reveal', '11-logo-reveal']) assert.ok(OPENING_CUES[id], id);
+  for (const id of ['05-launch', '07-drift', '08-nitro', '08b-boost', '09-rocket-flight', '12-main-menu'])
+    assert.equal(OPENING_CUES[id], undefined, `${id} does not play an unrelated shot-start sound`);
   for (const id of Object.keys(OPENING_CUES)) assert.ok(ids.includes(id), `${id} is a shot`);
 });
 

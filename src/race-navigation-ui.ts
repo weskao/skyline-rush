@@ -1,5 +1,17 @@
 import { applyI18n } from './i18n.ts';
 
+type Sound = ReturnType<typeof import('./audio.js').createSound>;
+
+export function playRaceLaunchCue(sound: Pick<Sound, 'cue'>): void {
+  sound.cue('ui');
+}
+
+export function resetRaceLaunchAudio(sound: Pick<Sound, 'cue' | 'update'>, race: Parameters<Sound['update']>[0], replay: boolean): void {
+  // Reset now; only a grid frame may start the countdown cues.
+  sound.update(race, false, true);
+  if (replay) playRaceLaunchCue(sound);
+}
+
 /** Home/leave navigation shared by the running race and recovered Cup sessions. */
 export function focusRace(): void {
   (document.activeElement as HTMLElement | null)?.blur();

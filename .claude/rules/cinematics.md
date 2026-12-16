@@ -42,6 +42,13 @@ paths:
   wherever the route passes that slot. Trap (2026-12-13): the Tokyo tower approach drove through rival 1
   parked on the centre line at 3557 m. Guard: `tests/cinematic-opening-world.test.js` (*no rival drawn in a
   film road shot ever stands inside the film car*).
+- The cut into the grounded Home arrival discards the previous venue's world particles and
+  suppresses background lift jets only during that shot. Keep the hero's shared NITRO and drift
+  effects, and restore the normal showcase on handoff or skip.
+- Cinematic wheel changes are drawn only at the shared opening paint beats. Use the Garage
+  wheel catalog, fitted spin pivots and warmed finish; restore the visible hardware on every
+  draw, including failure. A missing or gated rim keeps the player's actual wheel visible.
+  Do not write preview equipment, add a second timeline, or delay opening on cosmetic loads.
 - Mark editorial light dips at authored camera beats, not at arbitrary DOM/UI
   changes. Sample them from the submitted live frame; they must not load another
   scene, affect stage timing, or dim the Skip control. Across a fold, keep the

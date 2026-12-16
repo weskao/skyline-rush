@@ -81,7 +81,10 @@ export function createWorldFrameDraw(
     } else if (deepPerf && !snapshot) deepPerf.draw(dt);
     else composer.render(dt);
     if (renderer.getContext().isContextLost()) return frames.wait(snapshot);
-    if (opening && cinematicCamera) cinematicCamera.canvas.dataset.openingVenue = opening.venue;
+    if (opening && cinematicCamera) {
+      cinematicCamera.canvas.dataset.openingVenue = opening.venue;
+      cinematic?.presentOpening(opening);
+    }
     if (!snapshot) frames.presented(race, showcaseId);
     return true;
   }

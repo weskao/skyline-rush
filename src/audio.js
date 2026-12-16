@@ -5,7 +5,9 @@ import { audioSessionInterrupted, createAudioContextHealth } from './audio-conte
 import { FEEDBACK_SOUNDS, FEEDBACK_TEXTURES, STINGERS, playTrainCrash } from './feedback-sounds.ts';
 import { musicForMode } from './mode-audio.ts'; import { driftTier } from './drive-rules.ts';
 import { createRaceAudioEvents } from './race-audio-events.ts';
-import { createParamMixer, writeEngineParams } from './audio-engine-mix.ts';
+import { finishCrowdIntensity, playFinishCrowd } from './finish-crowd-audio.ts';
+import { createParamMixer, writeEngineParams, writeVehicleParams } from './audio-engine-mix.ts';
+import { createOpeningAudioState } from './cinematic-audio.ts';
 import { sprintFactor } from './music-tracks.ts';
 import { startTone } from './audio-tone.ts';
 import { createMusicPlayback } from './music-playback.ts';
@@ -14,7 +16,8 @@ import { createMusicPlayback } from './music-playback.ts';
 export function createSound(gapWarning = () => null) {
   let context, oscillator, gain, filter, master, noiseBuffer, thrustGain, windGain, skidGain, train;
   let music, musicPlayback;
-  let opening = false;
+  let opening = false, playingOpeningCue = false;
+  const openingAudio = createOpeningAudioState(), openingVoices = new Set();
   let enabled = false, musicOn = false, hidden = false, current = null;
   // Slider levels map to gain on a squared curve so the lower half of the slider stays audibly useful.
   let effectsLevel = 1, musicLevel = 1, duckUntil = 0, duckFrom = 0, duckRatio = .43, acquisitionDuck = false;
@@ -38,13 +41,15 @@ export function createSound(gapWarning = () => null) {
 
   function track(source, nodes, end) {
     voices.add(source);
-    source.onended = () => { voices.delete(source); acquisitionVoices.delete(source); source.disconnect(); nodes.forEach(node => node.disconnect()); };
+    if (playingOpeningCue) openingVoices.add(source);
+    source.onended = () => { voices.delete(source); acquisitionVoices.delete(source); openingVoices.delete(source); source.disconnect(); nodes.forEach(node => node.disconnect()); };
     source.stop(end);
   }
   function silenceCues() {
     for (const voice of voices) voice.stop();
     voices.clear();
     acquisitionVoices.clear();
+    openingVoices.clear();
     duckUntil = 0;
     acquisitionDuck = false;
   }
@@ -160,7 +165,10 @@ export function createSound(gapWarning = () => null) {
       return;
     }
     if (name === 'go') { tone(660, 880, 0.4); tone(990, 1320, 0.4, 0, 0.025); }
-    else if (name === 'finish') [523, 659, 784, 1047].forEach((pitch, i) => tone(pitch, pitch, 0.35, i * 0.13));
+    else if (name === 'finish') { // the line arpeggio first, then a grandstand swell under it in the voices left
+      [523, 659, 784, 1047].forEach((pitch, i) => tone(pitch, pitch, 0.35, i * 0.13));
+      playFinishCrowd({ context, destination: master, noise: noiseBuffer, track }, finishCrowdIntensity(current), 24 - voices.size);
+    }
     else if (name === 'boost' || name === 'whoosh') {
       if (name === 'boost') tone(95, 42, 0.23, 0, 0.045);
       if (enabled && voices.size < 24) {
@@ -305,7 +313,26 @@ export function createSound(gapWarning = () => null) {
     setOpening(next) {
       if (opening === next) return;
       opening = next;
+      openingAudio.reset();
+      if (!opening && context) {
+        for (const voice of openingVoices) { voice.stop(); voices.delete(voice); }
+        openingVoices.clear();
+        writeVehicleParams(mixer, engine, openingAudio.mix.car, false, false, 0, context.currentTime);
+      }
       if (context && musicOn) { musicPlayback.select(null, true); prelude(); }
+    },
+    /** @param {import('./cinematic-audio.ts').OpeningAudioFrame} frame */
+    presentOpening(frame) {
+      if (!opening) return;
+      const events = openingAudio.present(frame);
+      if (!enabled || !running()) return;
+      playingOpeningCue = true;
+      try {
+        for (const event of events) {
+          if (typeof event === 'string') cue(event);
+          else impulse(event.intensity, event.landing, event.barrier);
+        }
+      } finally { playingOpeningCue = false; }
     },
     // Refill the existing bounded lookahead before the first drawing frame.
     // World setup may already have used part of the initial buffer. Do not
@@ -341,8 +368,12 @@ export function createSound(gapWarning = () => null) {
         const now = context.currentTime;
         const musicMix = opening ? .32 : race.phase === 'paused' ? .25 : active ? .5 : .65;
         // Both off: master and music gains are already 0, so the audio thread has nothing to hear and nothing is written.
-        if (enabled || musicOn) writeEngineParams(mixer, engine, car, active, boosting,
-          musicOn ? musicLevel * musicMix * (now >= duckFrom && now < duckUntil ? duckRatio : 1) : 0, car.drift ? driftTier(car.drift.time) : 0, now, race);
+        if (enabled || musicOn) {
+          const film = opening ? openingAudio.mix : null;
+          writeEngineParams(mixer, engine, film?.car ?? car, film ? film.active && audible : active, film?.boosting ?? boosting,
+            musicOn ? musicLevel * musicMix * (now >= duckFrom && now < duckUntil ? duckRatio : 1) : 0,
+            film?.skidTier ?? (car.drift ? driftTier(car.drift.time) : 0), now, race);
+        }
         const name = !musicOn ? null : opening ? 'opening' : musicForMode(race);
         musicPlayback.select(name);
         const urgency = race.mode === 'checkpoint' && race.checkpoint?.timeLeft < 10 ? 1.1 :

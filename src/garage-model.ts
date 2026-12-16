@@ -277,13 +277,18 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
     if (state) canvas.dataset.garageCarArrival = state;
     else delete canvas.dataset.garageCarArrival;
   }
-  const restored = (): void => { void model?.warmAgain(); };
+  let lastOpeningStudio: GarageModelHost | null = null;
+  const restored = (): void => { rims.endOpening(lastOpeningStudio ?? undefined); void model?.warmAgain(); };
   canvas.addEventListener('webglcontextrestored', restored);
   return {
     /** Per frame, before posing: dresses the car on screen. `studio` only while the Preview Studio camera is on;
      *  `showcase` only while the Coming Soon stage renders the Home preview; `home` is the Home/race player car. */
     frame(quality: ModelQuality, phase: string, garageOpen: boolean, studio: GarageModelHost | null, showcase: GarageModelHost | null, home: GarageModelHost, startingRace = false, opening = false, presentation?: { time: number; animate: boolean }): boolean {
       const inGarage = garageOpen && phase === 'ready';
+      const openingStudio = opening ? studio : null;
+      if (openingStudio) rims.prepareOpening(openingStudio);
+      else if (lastOpeningStudio) rims.endOpening(lastOpeningStudio);
+      lastOpeningStudio = openingStudio;
       const held = phase === 'racing' && !startingRace;
       const equipped = (inGarage && !opening ? garagePreviewModel() : undefined) ?? carModel();
       const wanted = equipped === CARS.roadster.model ? (proceduralRoadster ? null : phase === 'ready' && probe ? probe : equipped) : equipped;
@@ -308,6 +313,7 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
       return pending;
     },
     instanceKey: (host: GarageModelHost): string | undefined => model?.instanceKey(host),
+    drawOpeningRims: rims.drawOpening,
     release(host: GarageModelHost): void { shimmer.release(host); model?.release(host); rims.release(host); },
     dispose() {
       showArrival();

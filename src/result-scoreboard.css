@@ -1,0 +1,52 @@
+/* Results timing strip, as in most racing games: rank, your time and best sit in
+   three even columns on one soft band, with no outline, dividers or boxed cells.
+   Labels are small tracked caps above large numbers; the rank keeps its accent ink
+   from result-fullscreen.css. The wide victory podium (whose rules also key
+   on the title's outcome), the desktop action rail and Circuit's split tiles keep their own
+   layouts. */
+body[data-phase="finished"]:not([data-tutorial], [data-race-mode="circuit"]) #race-overlay.race-overlay:not([data-action-rail]) .overlay-content #result-stats.result-stats:not([hidden]):has(> :nth-child(3)) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  column-gap: clamp(8px, 2vw, 24px);
+  row-gap: 6px;
+  box-sizing: border-box;
+  inline-size: min(100%, 560px);
+  margin-inline: auto;
+  padding-block: clamp(8px, 1.4vmin, 14px);
+  padding-inline: clamp(12px, 3vw, 32px);
+  border: 0;
+  border-radius: 8px;
+  box-shadow: none;
+}
+body[data-phase="finished"]:not([data-tutorial], [data-race-mode="circuit"]) #race-overlay.race-overlay:not([data-action-rail]) .overlay-content #result-stats.result-stats:not([hidden]):has(> :nth-child(3)) > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: center;
+}
+body[data-phase="finished"]:not([data-tutorial], [data-race-mode="circuit"]) #race-overlay.race-overlay:not([data-action-rail]) .overlay-content #result-stats.result-stats:not([hidden]):has(> :nth-child(3)) > div > span {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+body[data-phase="finished"]:not([data-tutorial], [data-race-mode="circuit"]) #race-overlay.race-overlay:not([data-action-rail]) .overlay-content #result-stats.result-stats:not([hidden]):has(> :nth-child(3)) > div > strong {
+  line-height: 1;
+  white-space: nowrap;
+}
+body[data-phase="finished"]:not([data-tutorial], [data-race-mode="circuit"]) #race-overlay.race-overlay:not([data-action-rail]) .overlay-content #result-stats.result-stats:not([hidden]):has(> :nth-child(3)) > .result-placement {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: center;
+  gap: 8px;
+  padding-block-start: 4px;
+  text-align: start;
+}

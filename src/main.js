@@ -61,7 +61,7 @@ const isUpcomingBlocked = id => isUpcomingTrack(id) && !isUpcomingEnterable(id);
 import { timeString } from './time-format.ts';
 import { createGhostStore } from './ghost-store.ts';
 import { setupCupRecovery } from './cup-recovery-ui.ts';
-import { focusRace, setupRaceNavigation } from './race-navigation-ui.ts';
+import { focusRace, playRaceLaunchCue, resetRaceLaunchAudio, setupRaceNavigation } from './race-navigation-ui.ts';
 import { startup } from './startup-screen.ts';
 startup.step(1);
 // mount() renders synchronously, so the DOM queries below find the App.vue markup.
@@ -154,7 +154,7 @@ function leaveIntro() {
   animation.finished.catch(() => {}).then(() => { ui.intro.inert = false; ui.intro.hidden = race.phase !== 'ready'; });
 }
 const renderResult = setupResultScreen(() => renderWave3DemoResults(race, getLocale()), () => { chooseTrack(); $('#garage-button').click(); });
-const overlayActions = setupOverlayActions();
+const overlayActions = setupOverlayActions({ calm: calmMotion, quality: () => vfx.settings().quality });
 const notice = setupPerformanceNotice({ downgraded: vfx.deviceSelection.downgraded, quality: vfx.deviceSelection.settings.quality });
 
 const { renderReleaseNotes, maybeShowReleaseNotes, finishStartupReleaseNotes } = setupReleaseNotesUI({
@@ -302,18 +302,18 @@ async function start() {
   raceSelect.rememberTrack(race.trackId);
   leaveIntro();
   startRace(race);
-  sound.cue('ui');
+  playRaceLaunchCue(sound);
   focusRace();
 }
 
-async function restart(trackId = race.trackId) {
+async function restart(trackId = race.trackId, fromAgain = false) {
   if (raceSelect.isUpcomingSelected() || isUpcomingBlocked(trackId)) return;
   if (tutorial) { beginTutorial(); return; }
   if (!world || (!daily && !raceSelect.canRace(trackId))) return;
   if (contextLost) { location.reload(); return; }
   const leavingRace = race;
   if (trackLoading.raceCovered || !await raceSelect.requireUpdated(trackId)) return;
-  if (race !== leavingRace || trackLoading.raceCovered || deferWave3RaceStart(() => restart(trackId))) return;
+  if (race !== leavingRace || trackLoading.raceCovered || deferWave3RaceStart(() => restart(trackId, fromAgain))) return;
   if (trackId !== leavingRace.trackId) {
     if (!await trackLoading.coverRace(trackId, () => race === leavingRace && !contextLost)) return;
   } else raceWipe($('#race-wipe'));
@@ -328,7 +328,7 @@ async function restart(trackId = race.trackId) {
   goUntil = 0;
   startRace(race);
   showTracks();
-  sound.update(race, false, true); // Reset race audio now; only a grid frame may start the countdown cues.
+  resetRaceLaunchAudio(sound, race, fromAgain && leavingRace.phase === 'finished');
   if (!trackLoading.raceCovered) focusRace();
 }
 
@@ -376,11 +376,11 @@ document.addEventListener('keydown', event => {
 document.querySelectorAll('[data-control]').forEach(button => controls.bindButton(button, button.dataset.control));
 ui['again-button'].addEventListener('click', () => {
   if (sprintSeries) sprintSeries = createSprintSeries(sprintSeries.count);
-  if (cup) { cup = cupRecovery.start(cup.tracks[0], cup.tracks.length); restart(cup.tracks[0]); }
+  if (cup) { cup = cupRecovery.start(cup.tracks[0], cup.tracks.length); restart(cup.tracks[0], true); }
   else if (stunt) {
     stunt = createStuntRun(stunt.trackId, stunt.duration);
-    restart(stunt.trackId);
-  } else restart();
+    restart(stunt.trackId, true);
+  } else restart(undefined, true);
 });
 $('#next-stage').addEventListener('click', () => {
   if (sprintSeries && race.phase === 'finished' && sprintSeries.results.length < sprintSeries.count) restart();

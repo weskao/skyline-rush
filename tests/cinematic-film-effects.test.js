@@ -9,6 +9,7 @@ import { createCinematicRehearsal } from '../src/cinematic-rehearsal.ts';
 import { openingLocation } from '../src/cinematic-locations.ts';
 import { OPENING } from '../src/cinematic-shots.ts';
 import { vfxSettings } from '../src/vfx-settings.ts';
+import { createHomeArrivalEffects, homeArrivalCue } from '../src/cinematic-home-arrival.ts';
 
 // Film time of a moment inside a shot, so retiming the table moves the sample with it.
 const filmMs = (id, ms) => OPENING.slice(0, OPENING.findIndex(shot => shot.id === id)).reduce((sum, shot) => sum + shot.ms, 0) + ms;
@@ -138,4 +139,37 @@ test('a real race keeps its pickup and landing paths: nothing on the grid, the s
   assert.ok(dust >= 65);
   go();
   assert.ok(racing.alive() <= dust, 'a racing landing still bursts once');
+});
+
+
+test('the Home arrival cuts away inherited lift vapor and stops the showcase flyer without losing the hero trail', t => {
+  const { effects, scene, opts } = bench(t);
+  const player = scene.children.find(node => node.userData.jets);
+  const flyer = makeCar(CAR_STYLES.roadster);
+  scene.add(flyer);
+  player.userData.jets.visible = false;
+  flyer.position.set(0, 5, -8);
+  flyer.userData.jets.visible = true;
+  const race = createRace('coast');
+  const vehicles = [player, flyer];
+  const { alpha, kind } = effects.previewParticles.geometry.attributes;
+  const cores = scene.getObjectByName('Lift gas cores').children;
+  const visible = filter => alpha.array.some((value, index) => value > 0 && filter(kind.getX(index)));
+  const frame = (state, film) => effects.update(state, 1 / 60, 0, true, false, vehicles, opts, null, true, film);
+  for (let i = 0; i < 10; i++) frame(race, true);
+  assert.ok(visible(particle => particle === 1), 'the preceding road shot leaves live lift exhaust');
+  assert.ok(cores.some(core => core.visible));
+
+  const arrival = createHomeArrivalEffects(() => {});
+  for (let i = 0; i < 7; i++) {
+    frame(arrival.begin(race, homeArrivalCue(.18)), 'home-arrival');
+    assert.ok(!visible(particle => particle === 1), 'no lift exhaust survives or respawns in the Home shot');
+    assert.ok(cores.every(core => !core.visible), 'lift cores disappear on the first submitted Home frame');
+  }
+  assert.ok(visible(particle => particle !== 1), 'hero NITRO sparks are still submitted');
+  for (let i = 0; i < 10; i++) frame(arrival.begin(race, homeArrivalCue(.63)), 'home-arrival');
+  assert.ok(visible(particle => particle === 2), 'hero drift mist still plays');
+  arrival.stop();
+  for (let i = 0; i < 10; i++) frame(race, false);
+  assert.ok(visible(particle => particle === 1), 'ordinary live Home still shows the flyer');
 });

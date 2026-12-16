@@ -3,6 +3,7 @@
 import './race-pause-panel.css';
 import CloseButton from './CloseButton.vue';
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
+import RaceLaunchChevron from './RaceLaunchChevron.vue';
 import SignInButton from './SignInButton.vue';
 import { cloudView } from './cloud-view-state.ts';
 
@@ -28,7 +29,7 @@ import { cloudView } from './cloud-view-state.ts';
         <button class="primary-button" id="resume-button" aria-label="Resume race" data-i18n-aria-label="resume.aria"><span data-i18n="resume.label">Continue racing</span><MotorsportArtIcon name="play" fallback="›" /></button>
         <button class="primary-button next-button" id="next-stage" hidden>Next stage</button>
         <button class="primary-button next-button" id="next-button" hidden><span><span data-i18n="result.next">Next ·</span> <b id="next-track"></b></span><MotorsportArtIcon name="play" fallback="›" /></button>
-        <button class="text-button" id="again-button"><span data-i18n="result.again">Race again</span> <MotorsportArtIcon name="retry" fallback="↻" /></button>
+        <button class="text-button" id="again-button"><span data-i18n="result.again">Race again</span> <MotorsportArtIcon class="result-retry-glyph" name="retry" fallback="↻" /><RaceLaunchChevron /></button>
         <button type="button" class="text-button" id="pause-leave" data-i18n="leave.action" hidden>Leave race</button>
         <button type="button" class="text-button route-preview-trigger" id="pause-route-map" aria-haspopup="dialog" aria-controls="route-map-preview" data-i18n="route.viewFull" hidden>View course map</button>
         <button type="button" class="text-button" id="photo-open" hidden><MotorsportArtIcon name="camera" :size="22" fallback="▣" /><span data-i18n="photo.open">PHOTO STUDIO</span></button>
@@ -52,26 +53,6 @@ import { cloudView } from './cloud-view-state.ts';
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats > div:has(.result-trophy-art) { grid-column: 1 / -1; }
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats > div:not(:has(.result-trophy-art)) > span { overflow-wrap: anywhere; }
   @media (forced-colors: none) {
-    body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats:has(> :nth-child(3):last-child, > :nth-child(4):last-child .result-trophy-art) {
-      background: none;
-      box-shadow: none;
-      --result-highlight: var(--motorsport-telemetry);
-    }
-    body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats {
-      --result-highlight: var(--motorsport-warning);
-    }
-    body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="failed"] ~ #result-stats {
-      --result-highlight: #ffaaa3;
-    }
-    body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats:has(> :nth-child(3):last-child, > :nth-child(4):last-child .result-trophy-art) > div {
-      background: var(--motorsport-surface);
-      padding: 4px;
-      border-radius: 4px;
-      border-block-start: 1px solid var(--motorsport-edge);
-    }
-    body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #result-stats:has(> :nth-child(3):last-child, > :nth-child(4):last-child .result-trophy-art) > div:first-child {
-      border-block-start-color: var(--result-highlight);
-    }
     body[data-phase="paused"]:not([data-tutorial], [data-fold-axis]) #race-overlay .overlay-actions .text-button {
       background: var(--motorsport-control);
       border-color: var(--motorsport-edge);

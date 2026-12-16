@@ -63,6 +63,13 @@ const actionLabel = computed(() => {
 });
 const car = computed(() => item.value?.kind === 'car' && isCar(item.value.id) ? item.value.id : undefined);
 const loadout = computed(() => item.value && revealLoadout(item.value, equippedCar));
+const wideFrame = computed(() => active.value?.items.some(reward => revealLoadout(reward, equippedCar)));
+const hasBatchAction = computed(() => {
+  const batch = active.value;
+  if (!batch) return false;
+  const resolve = garageAction();
+  return batch.items.some(reward => reward.action || resolve?.(reward));
+});
 const artwork = computed(() => item.value?.artwork ?? (car.value && { src: carArtwork(car.value), style: 'cutout' }));
 const art = computed(() => artwork.value && new URL(artwork.value.src, new URL(import.meta.env.BASE_URL, location.href)).href);
 const quantity = computed(() => item.value?.quantity === undefined ? '' : '+' + item.value.quantity.toLocaleString(locale.value));
@@ -175,7 +182,8 @@ function continueGame(): void {
 
 <template>
   <Teleport to="body">
-    <dialog id="acquisition-reveal" ref="dialog" class="acquisition-reveal" data-scroll-cue :aria-label="copy.title"
+    <dialog id="acquisition-reveal" ref="dialog" class="acquisition-reveal" :data-wide-frame="wideFrame || undefined"
+      :data-batch-action="hasBatchAction || undefined" :aria-label="copy.title"
       aria-describedby="acquisition-name" @cancel.prevent="continueGame">
       <template v-if="item && active">
         <section :key="active.id + ':' + selected" class="acquisition-hero" :data-kind="item.kind"

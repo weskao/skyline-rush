@@ -36,10 +36,25 @@ for (const { width, height, locale, touch } of profiles) {
             const style = getComputedStyle(target);
             if (style.visibility !== 'visible') return; // the open chooser intentionally covers it
             const text = selector => target.querySelector(selector).textContent.trim();
+            // Measure the same painted frame as the copy, before the cover can give up on a slow track.
+            const elements = [
+              '.track-loading-poster', '.track-loading-copy', '.track-loading-name',
+              '.track-loading-status', '.track-loading-rail',
+            ].map(selector => target.querySelector(selector));
+            const [poster, copy, name, status, rail] = elements.map(element => element.getBoundingClientRect());
+            const inside = rect => rect.left >= copy.left && rect.right <= copy.right &&
+              rect.top >= copy.top && rect.bottom <= copy.bottom;
             const paint = window.trackLoadFirstPaint = {
               route, opacity: style.opacity, busy: target.getAttribute('aria-busy'),
               kicker: text('.track-loading-kicker'), name: text('.track-loading-name'), meta: text('.track-loading-meta'),
               art: target.style.getPropertyValue('--track-loading-art'), bodyRatio: null,
+              layout: {
+                accent: getComputedStyle(target, '::before').display,
+                hasArt: getComputedStyle(elements[0]).visibility === 'visible' &&
+                  poster.height >= 100 && poster.width >= 260,
+                clear: poster.bottom < copy.top && inside(name) && inside(status) && inside(rail),
+                edgeSpace: copy.left >= 12 && copy.right <= innerWidth - 12 && copy.bottom <= innerHeight - 16,
+              },
             };
             const observer = new IntersectionObserver(([entry]) => {
               observer.disconnect();
@@ -66,42 +81,26 @@ for (const { width, height, locale, touch } of profiles) {
       const action = touch ? 'tap' : 'click';
       const hold = id => page.evaluate(route => { window.trackLoadHold = route; delete window.trackLoadRelease; }, id);
       async function verify(id, art) {
-        await expect.poll(() => page.evaluate(() => typeof window.trackLoadRelease)).toBe('function');
-        if (height > width && width <= 600) {
-          const poster = overlay.locator('.track-loading-poster');
-          await expect(poster).toBeVisible();
-          const layout = await overlay.evaluate(root => {
-            const box = selector => root.querySelector(selector).getBoundingClientRect();
-            const [art, copy, name, status, rail] = [
-              '.track-loading-poster', '.track-loading-copy', '.track-loading-name',
-              '.track-loading-status', '.track-loading-rail',
-            ].map(box);
-            const inside = rect => rect.left >= copy.left && rect.right <= copy.right &&
-              rect.top >= copy.top && rect.bottom <= copy.bottom;
-            return {
-              accent: getComputedStyle(root, '::before').display,
-              hasArt: art.height >= 100 && art.width >= 260,
-              clear: art.bottom < copy.top && inside(name) && inside(status) && inside(rail),
-              edgeSpace: copy.left >= 12 && copy.right <= innerWidth - 12 && copy.bottom <= innerHeight - 16,
-            };
-          });
-          expect(layout).toEqual({ accent: 'none', hasArt: true, clear: true, edgeSpace: true });
-          if (capturePortrait && id === 'tokyo') {
-            await expect(page.locator('#track-chooser')).not.toHaveJSProperty('open', true);
-            await page.screenshot({ path: test.info().outputPath('garage-ui-review-390x844-zh-TW-track-loading-tokyo.png') });
-          }
+        if (capturePortrait && id === 'tokyo' && height > width && width <= 600) {
+          await expect(overlay.locator('.track-loading-poster')).toBeVisible();
+          await expect(page.locator('#track-chooser')).not.toHaveJSProperty('open', true);
+          await page.screenshot({ path: test.info().outputPath('garage-ui-review-390x844-zh-TW-track-loading-tokyo.png') });
         }
+        await expect.poll(() => page.evaluate(() => typeof window.trackLoadRelease)).toBe('function');
         await page.evaluate(() => { window.trackLoadHold = null; window.trackLoadRelease(); });
         await expect(overlay).toBeHidden();
         await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', id);
         // Assert what the player actually saw, even if the completed overlay has since been hidden.
-        const paint = await page.evaluate(() => window.trackLoadFirstPaint);
+        const { layout, ...paint } = await page.evaluate(() => window.trackLoadFirstPaint ?? {});
         expect(paint).toEqual({
           route: id, opacity: '1', busy: 'true', bodyRatio: 1,
           kicker: locale === 'en' ? 'LOADING TRACK' : '載入賽道',
           name: (await page.locator('#lobby-track-name').textContent()).trim(),
           meta: expect.stringMatching(/^[\d.]+ KM$/), art: expect.stringMatching(art),
         });
+        if (height > width && width <= 600) {
+          expect(layout).toEqual({ accent: 'none', hasArt: true, clear: true, edgeSpace: true });
+        }
       }
 
       const previewTrack = capturePortrait ? 'tokyo' : 'neon';
