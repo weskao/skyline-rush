@@ -5,6 +5,7 @@ import { audioSessionInterrupted, createAudioContextHealth } from './audio-conte
 import { FEEDBACK_SOUNDS, FEEDBACK_TEXTURES, STINGERS, playTrainCrash } from './feedback-sounds.ts';
 import { musicForMode } from './mode-audio.ts'; import { driftTier } from './drive-rules.ts';
 import { createRaceAudioEvents } from './race-audio-events.ts';
+import { finishCrowdIntensity, playFinishCrowd } from './finish-crowd-audio.ts';
 import { createParamMixer, writeEngineParams, writeVehicleParams } from './audio-engine-mix.ts';
 import { createOpeningAudioState } from './cinematic-audio.ts';
 import { sprintFactor } from './music-tracks.ts';
@@ -164,7 +165,10 @@ export function createSound(gapWarning = () => null) {
       return;
     }
     if (name === 'go') { tone(660, 880, 0.4); tone(990, 1320, 0.4, 0, 0.025); }
-    else if (name === 'finish') [523, 659, 784, 1047].forEach((pitch, i) => tone(pitch, pitch, 0.35, i * 0.13));
+    else if (name === 'finish') { // the line arpeggio first, then a grandstand swell under it in the voices left
+      [523, 659, 784, 1047].forEach((pitch, i) => tone(pitch, pitch, 0.35, i * 0.13));
+      playFinishCrowd({ context, destination: master, noise: noiseBuffer, track }, finishCrowdIntensity(current), 24 - voices.size);
+    }
     else if (name === 'boost' || name === 'whoosh') {
       if (name === 'boost') tone(95, 42, 0.23, 0, 0.045);
       if (enabled && voices.size < 24) {

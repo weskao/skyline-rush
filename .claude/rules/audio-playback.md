@@ -21,6 +21,8 @@ paths:
   - "src/user-activation.ts"
   - "src/result-audio.ts"
   - "src/feedback-sounds.ts"
+  - "src/finish-crowd-audio.ts"
+  - "tests/finish-crowd-audio.test.js"
   - "src/ui-click-audio.ts"
   - "src/mode-audio.ts"
   - "tests/audio*.test.js"
