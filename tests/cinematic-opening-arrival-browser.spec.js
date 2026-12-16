@@ -50,6 +50,7 @@ for (const { width, height, touch } of layouts) {
       await page.goto(gameplayURL);
       await page.getByRole('button', { name: 'Enter game', exact: true }).click();
       await expect(page.locator('#cinematic-opening')).toHaveAttribute('data-shot', '12-main-menu');
+      await expect(page.locator('#startup')).toBeHidden();
       await expect.poll(() => page.evaluate(() => window.arrivalFrames?.length ?? 0)).toBeGreaterThanOrEqual(6);
       const frames = await page.evaluate(() => window.arrivalFrames);
       expect(frames.every(frame => frame.cores === 0 && frame.lift === 0), JSON.stringify(frames.slice(0, 12))).toBe(true);
