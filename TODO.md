@@ -1,3 +1,9 @@
+# 比賽倒數雙語截圖（2026-12-16）
+
+- [x] 在 `f4074759` 的 390×844 Chromium 流程重現按下開始後的截圖仍顯示賽前動畫或載入。原有流程能通過，截圖卻未涵蓋倒數。
+- [x] 截圖等待倒數第一個數字，並在擷取與排版檢查期間保留該畫格。英語與繁中完整比賽流程各通過一次，73 項本機 Node 檢查通過。
+- [ ] 最終提交的 GitHub `quality-gate` 和手機實機。
+
 # Preview Studio framing after canvas resize (2026-12-16)
 
 - [x] RED. The full local Chromium run reported the front of the Crimson GT out of frame on both attempts. The screenshot showed the complete car. A regression using the shipped model reproduced the false result when the shared canvas resized before the next Studio draw.
