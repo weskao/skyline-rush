@@ -127,7 +127,7 @@ test('wide stages show every switch inline and narrow Inspect stages use the pan
   const narrow = containerBodies(controlsCss, /\(width < 440px\)/);
   assert.match(narrow, /\[data-page="studio"\] \.garage-visual #garage-view-options-toggle \{[^}]*display: inline-flex;/);
   assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-view-options \{[^}]*display: none;/);
-  assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-view-options\[data-open="true"\] \{[^}]*display: flex;[^}]*position: absolute;/);
+  assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-view-options\[data-open="true"\] \{[^}]*display: flex;[^}]*flex: 0 0 100%;/);
   assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-hint \{ display: none; \}/, 'drag and pinch are learnt by doing');
   assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-camera-actions \{ display: contents; \}/);
   assert.match(narrow, /#garage-zoom-out \{ order: -1; \}/);

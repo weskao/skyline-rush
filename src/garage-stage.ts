@@ -1,3 +1,4 @@
+import { createGarageInspectionBay } from './garage-inspection-bay.ts';
 import { createGarageStudioBackdrop } from './garage-studio-backdrop.ts';
 import { PORTRAIT_GARAGE_SHOWROOM } from './garage-showroom-layout.ts';
 import * as THREE from 'three';
@@ -140,7 +141,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   const portraitComposition = globalThis.matchMedia?.(PORTRAIT_GARAGE_SHOWROOM);
   const posterComposition = globalThis.matchMedia?.('(min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none)');
 
-  let wasShowroom = false, filmingOpening = false;
+  let wasShowroom = false, filmingOpening = false, bay: ReturnType<typeof createGarageInspectionBay> | undefined;
   function update(camera: THREE.PerspectiveCamera, state: GarageCamera, time: number, reducedMotion: boolean, doors = 0) {
     const showroom = state.showroom === true;
     studioBackdrop.show(showroom && !filmingOpening, camera.aspect);
@@ -162,6 +163,9 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     previousOrbitYaw = state.autoRotate ? state.yaw : undefined;
     const yaw = state.yaw + orbitOffset;
     renderedYaw = yaw;
+    const inspection = state.inspection === true && !showroom && !filmingOpening;
+    if (inspection && !bay) { bay = createGarageInspectionBay(); scene.add(bay.root); }
+    bay?.show(inspection, yaw);
     // Frame the actual projected car bounds at every angle, including narrow portrait.
     const flying = state.mode === 'flight';
     const hover = flying ? 1.5 + (reducedMotion ? 0 : Math.sin(time * 1.8) * .12) : 0;
@@ -315,7 +319,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   }
 
   function dispose() {
-    studioBackdrop.dispose();
+    studioBackdrop.dispose(); bay?.dispose();
     // Aero geometry is per-stage, unlike globally shared car-model geometry.
     const released = new Set<THREE.BufferGeometry>();
     const releaseVfx = (geometry: THREE.BufferGeometry) => {
