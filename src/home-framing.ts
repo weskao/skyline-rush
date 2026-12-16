@@ -8,6 +8,7 @@ const HOME_LENS_HANDOFF_MS = 220;
 const GARAGE_ROAD_MAX_CROP = 3.6;
 const PANEL_CLEARANCE = 9;
 const COMPACT_PANEL_CLEARANCE = 6;
+const COMPACT_LANDMARK_MARGIN = 8;
 const identity: Crop = { scale: 1, x: 0, y: 0 };
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const intersects = (a: Rect, b: Rect) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -26,7 +27,7 @@ export function fitHomeCar(
 
 function fitHomeComposition(
   car: Rect, pane: Rect, panels: readonly Rect[], width: number, height: number, maxScale: number,
-  keep: { x: number; y: number } | undefined, clearance: number,
+  keep: { x: number; y: number } | undefined, clearance: number, compactLandmark = false,
 ): Crop {
   const carW = car.right - car.left, carH = car.bottom - car.top;
   if (!(width > 0 && height > 0 && carW > 0 && carH > 0) || ![carW, carH].every(Number.isFinite)) return identity;
@@ -36,8 +37,9 @@ function fitHomeComposition(
     clamp(top, safe.top, safe.bottom), clamp(bottom, safe.top, safe.bottom),
   ])])].sort((a, b) => a - b);
   const cx = (car.left + car.right) / 2, cy = (car.top + car.bottom) / 2;
-  const m = .035 * Math.min(width, height);
-  const held = keep && keep.x >= m && keep.x <= width - m && keep.y >= m && keep.y <= height - m ? keep : undefined;
+  const preferred = .035 * Math.min(width, height);
+  const held = keep && keep.x >= preferred && keep.x <= width - preferred && keep.y >= preferred && keep.y <= height - preferred ? keep : undefined;
+  const m = compactLandmark ? Math.min(preferred, COMPACT_LANDMARK_MARGIN) : preferred;
   let best = identity, bestScore = -Infinity;
   const consider = (left: number, top: number, right: number, bottom: number) => {
     const start = Math.min(maxScale, (right - left) / carW, (bottom - top) / carH);
@@ -74,6 +76,9 @@ function fitHomeComposition(
   if (held && best === identity) {
     // A rules panel can leave just enough room for both with a tighter gap.
     if (clearance === PANEL_CLEARANCE) return fitHomeComposition(car, pane, panels, width, height, maxScale, held, COMPACT_PANEL_CLEARANCE);
+    // A taller static silhouette (Reduced Motion) can miss by a CSS pixel even here.
+    // Keep the car's clearance and zoom floor; use only the landmark's spare viewport margin.
+    if (!compactLandmark) return fitHomeComposition(car, pane, panels, width, height, maxScale, held, clearance, true);
     return fitHomeComposition(car, pane, panels, width, height, maxScale, undefined, PANEL_CLEARANCE);
   }
   if (Math.abs(best.scale - 1) < .002 && Math.abs(best.x) < .002 && Math.abs(best.y) < .002) return identity;
