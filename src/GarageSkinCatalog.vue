@@ -260,8 +260,10 @@ const statusText = (id: SkinId, locale: string) => {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--garage-vfx-card-min)), 1fr));
   gap: 6px; padding: 0; margin: 0; list-style: none;
 }
-/* Compact square art keeps five cards across a desktop panel and three on a phone. */
-.garage-vfx-category :deep(.garage-vfx-art) { width: min(100%, 104px); height: auto; aspect-ratio: 1; }
+/* Keep the shared 112px frame (96px art plus two 8px insets) when it fits.
+   Constrain both dimensions in narrower offer cards, not just the inline width. */
+.garage-vfx-category :deep(.garage-vfx-art) { height: auto; aspect-ratio: 1; }
+.garage-vfx-category :deep(.garage-vfx-art .artwork-img) { height: auto !important; aspect-ratio: 1; }
 .garage-vfx-category li.garage-skin-card {
   box-sizing: border-box; position: relative; isolation: isolate;
   min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;

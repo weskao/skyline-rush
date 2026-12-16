@@ -1,5 +1,6 @@
 import { test, expect, openGarage } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
+import { expectVfxOfferArtwork } from './helpers/garage-vfx-offer-layout.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 
@@ -480,7 +481,7 @@ for (const viewport of [{ width: 390, height: 844 }]) { // pixels only: one view
   });
 }
 
-// Compact cards: fewer rows to scroll, but the art stays native 96px and Equip/Try keeps a 44px touch target.
+// Compact cards: fewer rows to scroll, but the art fits up to its native 96px display size and Equip/Try keeps a 44px touch target.
 // Period challenge cards are two-line quest rows. Checked from a 320px phone to desktop, both orientations.
 const COMPACT_VIEWPORTS = [[320, 568], [360, 740], [390, 844], [430, 932], [768, 1024], [844, 390], [1024, 768], [1440, 900]];
 const measureCards = cards => cards.evaluateAll(els => {
@@ -493,18 +494,25 @@ const measureCards = cards => cards.evaluateAll(els => {
 for (const [width, height] of COMPACT_VIEWPORTS) {
   test(`skin and period cards stay compact, unclipped and touchable at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await openGarage(page);
     await openGarageSection(page, 'effects');
     const skins = page.locator('#garage-vfx-catalog [data-skin^="launch-flare-"]');
     await skins.first().scrollIntoViewIfNeeded();
     const skin = await measureCards(skins);
-    const touch = await skins.first().evaluate(el => {
-      const img = el.querySelector('.garage-vfx-art img').getBoundingClientRect();
-      return [img.width, img.height];
-    });
+    // The standard item intentionally uses category SVG art. The Blue Flare ships a real
+    // native 3x WebP. Exercise both and require the raster variant never to fall back.
+    const standard = skins.filter({ has: page.getByRole('button', { name: 'Preview Standard launch flare', exact: true }) }).locator('.garage-vfx-art img');
+    await expect(standard).toHaveAttribute('src', /\/garage-vfx-skins\/launch-flare\.svg$/);
+    await expectVfxOfferArtwork(standard);
+    const blue = skins.filter({ has: page.getByRole('button', { name: 'Preview Blue flare', exact: true }) }).locator('.garage-vfx-art img');
+    await blue.scrollIntoViewIfNeeded();
+    await expect(blue).toHaveAttribute('src', /\/raster\/flare-blue@3x\.webp$/);
+    await expect(blue).toHaveJSProperty('naturalWidth', 288);
+    await expect(blue).toHaveJSProperty('naturalHeight', 288);
+    await expectVfxOfferArtwork(blue);
     const action = await skins.locator('.garage-skin-action:enabled').first().evaluate(el => el.getBoundingClientRect().toJSON());
-    expect(touch, 'art keeps its native 1x size').toEqual([96, 96]);
     expect(action.height, 'Equip/Try touch height').toBeGreaterThanOrEqual(44);
     expect(action.width, 'Equip/Try touch width').toBeGreaterThanOrEqual(88);
     expect(skin.tallest, 'skin card height').toBeLessThanOrEqual(240);
