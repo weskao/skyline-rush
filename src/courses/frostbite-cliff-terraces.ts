@@ -45,13 +45,28 @@ export function buildFrostbiteCliffTerraces(tile:number,ground:Ground):Map<strin
       const bucket=pieces.get(key)??{position:[],colors:[],faces:[]};
       pieces.set(key,bucket);
       const first=bucket.position.length/3;
+      // The two middle rift-exit crests leave a blank slot in the chase view.
+      // Extend only their facing tips, preserving a natural fissure and the
+      // existing opposite flanks, major peaks and terrain draw.
+      const neighbor=station===6990&&(i===2||i===3)?(i===2?3:2):undefined;
+      let joinX=0,joinZ=0;
+      if(neighbor!==undefined){
+        const f=frostbiteFrame(station+(neighbor-2)*21),k=side*(57+neighbor%3*4);
+        const dx=f.point.x+f.right[0]*k-x,dz=f.point.z+f.right[2]*k-z,d=Math.hypot(dx,dz);
+        joinX=dx/d;joinZ=dz/d;
+      }
       for(const [row,[scale,level]] of [[1,0],[.86,.38],[.72,1]].entries()){
         for(let k=0;k<5;k++){
           const a=(k+(site%3)*.103+row*.05)*Math.PI*2/5;
           const widthAt=Math.cos(a)*width*scale+row*side*1.18;
           // Ice caps reach along the slope nearly as far as the buried foot.
           const alongAt=Math.sin(a)*length*(row===2?.96:scale)+row*.43;
-          const px=x+right[0]*widthAt+forward[0]*alongAt,pz=z+right[2]*widthAt+forward[2]*alongAt;
+          let px=x+right[0]*widthAt+forward[0]*alongAt,pz=z+right[2]*widthAt+forward[2]*alongAt;
+          if(neighbor!==undefined){
+            const t=Math.max(0,Math.min(1,((px-x)*joinX+(pz-z)*joinZ)/9));
+            const advance=3.4*t*t*(3-2*t);
+            px+=joinX*advance;pz+=joinZ*advance;
+          }
           const bed=ground(px,pz,base),y= row===0 ? bed-1.75 : Math.max(bed+.32,base+level*height)+Math.sin(k*1.17+i)*.65;
           bucket.position.push(px,y,pz);
           paint.copy(ICE[(site+k)%ICE.length]!).lerp(SNOW,row===2?.77:row===1?.07:.22);
