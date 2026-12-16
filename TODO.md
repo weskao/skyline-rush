@@ -1,3 +1,9 @@
+# Garage inspection CI regressions (2026-12-16)
+
+- [x] CI 49753403027: the English compact-landscape car name exceeded two lines; reclaim 4px per card using the same padding already present on Develop, retaining the two-line limit and adding section context to the assertion.
+- [x] RED/GREEN: two regression guards isolate competing device profiles / pre-GO keyboard input and the unbounded Coming Soon mode sweep. Use one context device profile for storage-blocked practice, assert automatic Low, wait for GO, and split the mode sweep without dropping transitions or the Circuit round trip. Both guards failed before the changes and passed afterward; 55 browser infrastructure checks, 3 module-size checks and typecheck passed.
+- [ ] Confirm the affected browser flows and full quality-gate on the new exact commit. The original car wrap failure did not reproduce with the local Chromium version; GitHub CI remains authoritative.
+
 # Develop CI regressions (2026-12-16)
 
 - [x] RED. The original Develop CI failed in Playwright and the World Tour ring audit. On newer Develop, the portrait Roadster still reported a clipped car in Inspect, even though the Chrome/WebGL screenshot showed the full model.
