@@ -2,6 +2,7 @@ import { RACE_TRACKS, DAILY_MODIFIERS } from './game.js';
 import { MEDALS, HISTORY_LIMIT } from './history.ts';
 import { MODE_NAMES } from './cloud-mode-bests.ts';
 import { COURSE_TRACKS, isModeTrack } from './race-tracks.ts';
+import { unlockChain } from './unlock-chain.ts';
 import { validCircuitRecord } from './circuit-records.ts';
 import type { LapTime } from './circuit-laps.ts';
 import { validStars } from './history-stats.ts';
@@ -43,7 +44,7 @@ const raceFields = ['collisions', 'nearMisses', 'rings', 'perfectLines', 'nitroU
 
 export function mergeUnlocks(local: unknown, remote: unknown): string[] {
   const unlocked = new Set<unknown>(['coast', ...(Array.isArray(local) ? local : []), ...(Array.isArray(remote) ? remote : [])]);
-  return Object.keys(RACE_TRACKS).filter(id => unlocked.has(id));
+  return unlockChain().filter(id => unlocked.has(id));
 }
 
 export const claimCloudOwner = (owner: unknown, uid: string): string | null =>

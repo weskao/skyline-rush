@@ -1,4 +1,4 @@
-import { RACE_TRACKS } from './game.js';
+import { unlockChain } from './unlock-chain.ts';
 import { recordRace, recordBest, recordModeRace, loadModeHistory, recordMedals, recordStars, starTotal, recordDaily, dailyBoard, LEGACY_BEST_KEY } from './history.ts';
 import { addSprintStage, sprintTotal, type SprintSeries } from './sprint-series.ts';
 import { addCupResult, cupStandings, cupComplete, cupTotalTime, type CupState } from './championship-cup.ts';
@@ -125,7 +125,7 @@ function settleOnce(race: FinishedRace, { series, progress, ghosts, daily, trace
   } else {
     const recordRun = recordRace(race);
     progress.history = [...progress.history, recordRun].slice(-50);
-    const tracks = Object.keys(RACE_TRACKS);
+    const tracks = unlockChain();
     const following = tracks[tracks.indexOf(race.trackId) + 1];
     // NEXT drives progression only: hidden once every track was already open before this run.
     const campaignDone = tracks.every(id => progress.unlocked.has(id));

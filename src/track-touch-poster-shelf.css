@@ -78,6 +78,13 @@
   }
   @media (max-height: 500px) and (orientation: landscape) {
     body:not([data-fold-axis]) #track-chooser[open] #track-choose-brief:not(:empty) { display: none; }
+    @media (forced-colors: none) {
+      body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"] {
+        /* Reuse the compact mark dimensions and follow the touch poster's shorter bevel. */
+        --track-mark-width: initial; --track-mark-height: initial; --track-mark-glyph: initial;
+        --track-mark-cut: polygon(0 0, calc(100% - 4px) 0, 100% 5px, calc(100% - 3px) 100%, 7px 100%);
+      }
+    }
   }
   @media (max-width: 650px) {
     body:not([data-fold-axis]) #track-chooser[open] {

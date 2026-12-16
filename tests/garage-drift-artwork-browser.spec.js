@@ -1,5 +1,6 @@
 import { expect, openGarage, test } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
+import { expectVfxOfferArtwork } from './helpers/garage-vfx-offer-layout.js';
 
 const variants = ['flame', 'rainbow', 'ice', 'arc', 'stardust'];
 const viewports = [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1440, height: 900 }];
@@ -30,24 +31,15 @@ for (const viewport of viewports) {
           left = Math.min(left, x); top = Math.min(top, y);
           right = Math.max(right, x); bottom = Math.max(bottom, y);
         }
-        const art = img.getBoundingClientRect();
-        const frame = img.parentElement.getBoundingClientRect();
-        const caption = img.closest('button').querySelector('strong').getBoundingClientRect();
         return {
-          native: [width, height], size: [art.width, art.height].map(Math.round),
-          insets: [left, top, width - right - 1, height - bottom - 1],
+          native: [width, height], insets: [left, top, width - right - 1, height - bottom - 1],
           visibleWidth: right - left + 1,
-          padding: Math.round(Math.min(art.left - frame.left, art.top - frame.top, frame.right - art.right, frame.bottom - art.bottom)),
-          captionBelow: caption.top >= frame.bottom, fit: getComputedStyle(img).objectFit,
         };
       });
       expect(layout.native, variant).toEqual([288, 288]);
-      expect(layout.size, variant).toEqual([96, 96]);
       expect(Math.min(...layout.insets), variant).toBeGreaterThanOrEqual(22);
       expect(layout.visibleWidth, variant).toBeGreaterThanOrEqual(210);
-      expect(layout.padding, variant).toBeGreaterThanOrEqual(8);
-      expect(layout.captionBelow, variant).toBe(true);
-      expect(layout.fit, variant).toBe('contain');
+      await expectVfxOfferArtwork(image);
     }
     await category.locator('h4').scrollIntoViewIfNeeded();
     const screenshot = await page.locator('#garage-screen').screenshot();

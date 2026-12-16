@@ -238,11 +238,12 @@ const statusText = (id: SkinId, locale: string) => {
   background: radial-gradient(ellipse at center 24%, hsl(var(--card-hue) 52% 43% / .17), transparent 72%), #0e1c2a;
 }
 .garage-loadout-art {
-  width: 88px; height: 88px; max-width: 100%; padding: 4px; box-sizing: border-box;
-  display: grid; place-items: center; position: relative;
+  width: min(100%, 104px); padding: 4px; box-sizing: border-box;
+  display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; position: relative;
   border-radius: 10px; background: radial-gradient(circle, hsl(var(--card-hue) 66% 51% / .14), transparent 76%);
 }
-.garage-loadout-art :deep(.artwork-img) { object-fit: contain; max-width: 100%; max-height: 100%; }
+/* The image sets its native size inline; allow its height to follow a narrow slot. */
+.garage-loadout-art :deep(.artwork-img) { height: auto !important; aspect-ratio: 1; object-fit: contain; max-width: 100%; }
 .garage-vfx-loadout-tile strong { color: #e8faff; font-size: 12px; line-height: 1.25; }
 .garage-loadout-name { font-size: 11px; line-height: 1.3; color: #d3e7f4; overflow-wrap: anywhere; }
 .garage-loadout-status { font-size: 11px; font-weight: 750; color: #83f0da; }
@@ -259,8 +260,10 @@ const statusText = (id: SkinId, locale: string) => {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--garage-vfx-card-min)), 1fr));
   gap: 6px; padding: 0; margin: 0; list-style: none;
 }
-/* Compact square art keeps five cards across a desktop panel and three on a phone. */
-.garage-vfx-category :deep(.garage-vfx-art) { width: min(100%, 104px); height: auto; aspect-ratio: 1; }
+/* Keep the shared 112px frame (96px art plus two 8px insets) when it fits.
+   Constrain both dimensions in narrower offer cards, not just the inline width. */
+.garage-vfx-category :deep(.garage-vfx-art) { height: auto; aspect-ratio: 1; }
+.garage-vfx-category :deep(.garage-vfx-art .artwork-img) { height: auto !important; aspect-ratio: 1; }
 .garage-vfx-category li.garage-skin-card {
   box-sizing: border-box; position: relative; isolation: isolate;
   min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;

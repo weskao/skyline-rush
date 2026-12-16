@@ -9,7 +9,7 @@ import { homeTrackStatus, isUpcomingTrack, upcomingTrackInfo, upcomingTrackName,
 import { stage2PreviewRequest } from './stage2-tracks.ts';
 import { raceTrack } from './race-tracks.ts';
 import { t, trackName, getLocale } from './i18n.ts';
-import { RACE_TRACKS } from './game.js';
+import { unlockChain } from './unlock-chain.ts';
 import { RULE_PRESETS } from './race-config.ts';
 import { DEFAULT_RULES, lobbyDriverLabel, lobbyStartState } from './mode-setup.ts';
 import { renderRaceRulesSetup } from './mode-rules-summary-ui.ts';
@@ -173,7 +173,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
       const status = locked ? 'locked' : !upcomingSelection && id === race.trackId ? 'selected' : 'available';
       button.dataset.trackState = status;
       button.querySelector('small')!.textContent = t(status === 'available' ? 'track.open' : `track.${status}`);
-      const previous = Object.keys(RACE_TRACKS)[Object.keys(RACE_TRACKS).indexOf(id) - 1]!;
+      const previous = unlockChain()[unlockChain().indexOf(id) - 1]!;
       button.title = button.disabled ? t('mode.description.endless') : locked ? t('track.unlockHint', { track: trackName(previous, getLocale()) }) : t(`track.note.${id}`);
     }
     for (const button of upcomingButtons()) {
@@ -196,7 +196,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     const startButton = ui['start-button'] as HTMLButtonElement;
     const upcoming = upcomingSelection ? upcomingTrackInfo(upcomingSelection) : null;
     const name = upcomingSelection ? upcomingTrackName(upcomingSelection, getLocale()) : trackName(race.trackId, getLocale());
-    const tracks = Object.keys(RACE_TRACKS);
+    const tracks = unlockChain();
     const trackIndex = tracks.indexOf(race.trackId);
     const next = tracks[trackIndex + 1];
     const { disabled, trackStatusKey, startLabelKey: labelKey, accessNote } = lobbyStartState({
@@ -334,7 +334,7 @@ export function setupRaceSelectUI(options: RaceSelectOptions) {
     changeRaceSelection();
   });
   function restoreTrack(id: string | null): string {
-    const canSelect = (id: string): boolean => isUpcomingTrack(id) ? playable(id) : Object.hasOwn(RACE_TRACKS, id);
+    const canSelect = (id: string): boolean => isUpcomingTrack(id) ? playable(id) : unlockChain().includes(id);
     const choice = restoreHomeTrack(id, getRace().trackId, canSelect, isUpcomingTrack);
     loadMetrics.select(choice.upcoming ?? choice.trackId);
     upcomingSelection = choice.upcoming as PreviewTrackId | null;
