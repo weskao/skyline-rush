@@ -5,6 +5,7 @@ import { openViewOptions } from './helpers/garage-browser.js';
 for (const { width, height, showroomRatio } of [
   { width: 390, height: 844, showroomRatio: .44 },
   { width: 844, height: 390, showroomRatio: .69 },
+  { width: 667, height: 375, showroomRatio: .69 },
 ]) {
   const portrait = height > width;
   test.describe(`Motorsport Garage showroom ${width}x${height}`, () => {
@@ -24,6 +25,9 @@ for (const { width, height, showroomRatio } of [
 
       const showroom = await preview.boundingBox();
       const catalog = await collection.boundingBox();
+      const grid = await garage.evaluate(el => ({ layout: el.dataset.garageLayout, columns: getComputedStyle(el).gridTemplateColumns,
+        workspace: getComputedStyle(el.querySelector('.garage-layout')).gridTemplateColumns }));
+      await writeFile(info.outputPath('early-geometry.json'), JSON.stringify({ showroom, catalog, grid }, null, 2));
       if (portrait) {
         expect(showroom.height / height, 'showroom height share').toBeGreaterThanOrEqual(showroomRatio);
         expect(catalog.y).toBeGreaterThanOrEqual(showroom.y + showroom.height);

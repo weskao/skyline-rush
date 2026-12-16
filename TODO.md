@@ -1,3 +1,11 @@
+# Develop first-launch and Garage browser regressions (2026-12-16)
+
+- [x] RED. On `40b2b56`, CI lost the real Visual style click before dispatch, rendered the phone Store wordmark at 62.94 CSS px, and reported 68.37% showroom width. Local Chromium reproduced the click timeout by controlling first-frame timing, the wordmark failure with wider label metrics (63 CSS px), and the showroom at both landscape sizes.
+- [x] GREEN. Wait for the first presented Home frame in the fixture that skips Startup. Opening Settings dismisses the notice, the real click opens Visual style, and the URL stays fixed.
+- [x] GREEN. The original trial Store SVG measured 80.38 and 150.38 CSS px at 320×740 and 390×844, with separate 44 CSS px controls. The wider-label case measured 72 CSS px. The showroom measured 70.25% and 69.68% at 844×390 and 667×375, with real camera taps at both sizes.
+- [x] The trial build and module-size guard passed. Chromium covered the three original specs and adjacent first-frame, camera-dock, and dense-layout specs.
+- [ ] Record full `make verify`, physical phone acceptance, and the GitHub `quality-gate` for the final commit.
+
 # Develop CI regressions (2026-12-16)
 
 - [x] RED. The original Develop CI failed in Playwright and the World Tour ring audit. On newer Develop, the portrait Roadster still reported a clipped car in Inspect, even though the Chrome/WebGL screenshot showed the full model.

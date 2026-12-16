@@ -1,5 +1,6 @@
 import { test, expect, gotoHome, openGarage } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
+import { writeFile } from 'node:fs/promises';
 
 test('Studio entry motion settles and honours Comfort, effects off, and reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference', forcedColors: 'none' });
@@ -80,8 +81,21 @@ async function checkStudioOffer(page, info, [width, height], action) {
   const [logo, done, back] = await Promise.all([
     brand.boundingBox(), header.locator('#garage-studio-back').boundingBox(), nav.boundingBox(),
   ]);
+  const close = await header.locator('#garage-close').boundingBox();
+  const imageSource = await brand.getAttribute('src');
+  await writeFile(info.outputPath(`store-header-${width}.json`), JSON.stringify({ logo, done, back, close, imageSource }, null, 2));
+  await page.screenshot({ path: info.outputPath(`store-header-${width}.png`), scale: 'css' });
+  expect(imageSource).toContain('skyline-rush-wide.svg');
+  for (const box of [done, back, close]) {
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
   expect(logo.width, 'wordmark stays legible').toBeGreaterThanOrEqual(70);
   expect(logo.x + logo.width, 'wordmark must not underlap header controls').toBeLessThanOrEqual(Math.min(done.x, back.x));
+  expect(logo.x + logo.width).toBeLessThanOrEqual(close.x);
+  for (const button of [header.locator('#garage-studio-back'), nav, header.locator('#garage-close')]) {
+    await button[action]({ trial: true });
+  }
   expect(back.width).toBeGreaterThanOrEqual(44);
   expect(back.height).toBeGreaterThanOrEqual(44);
   const offer = garage.locator('button[data-demo-id="thruster-ion"]');

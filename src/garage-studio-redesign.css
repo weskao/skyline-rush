@@ -217,7 +217,7 @@
 }
 @media (width <= 610px) {
   #garage-screen.studio-redesign { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
-  #garage-screen.studio-redesign .garage-heading { min-height: calc(50px + var(--studio-heading-safe-start)); gap: 5px; }
+  #garage-screen.studio-redesign .garage-heading { min-height: calc(50px + var(--studio-heading-safe-start)); gap: 2px; }
   .garage-studio-brand img { width: clamp(146px, 45vw, 180px); }
   .garage-studio-brand span { display: none; }
   .garage-studio-heading { padding: 10px 0 7px; }
@@ -487,7 +487,7 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
 @media (orientation: landscape) and (height <= 390px) and (540px <= width <= 900px) {
   #garage-screen.garage-screen.studio-redesign[open][data-page="studio"][data-garage-layout="mobile-landscape"]:has(.garage-layout[data-active-section="cars"]) {
     display: grid;
-    grid-template: "heading heading" auto "stage catalog" minmax(0, 1fr) "stage categories" auto / minmax(0, 1fr) minmax(144px, 25%);
+    grid-template: "heading heading" auto "stage catalog" minmax(0, 1fr) "stage categories" auto / minmax(0, 1fr) minmax(144px, 23%);
     gap: 4px 8px;
     & > .garage-heading { grid-area: heading; }
     & > .garage-layout[data-studio-workspace="inspect"] { display: contents; }
