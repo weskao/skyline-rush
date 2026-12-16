@@ -7,6 +7,7 @@ const FROM=7040, CORE_END=9560, RUNOUT_END=10220, SPAN=24, SHORE_WATER=76.7;
 const HIGH_RANGE_BACK=480, RETURN_FRONT_PAD=40;
 export const TAIPEI_RIVER_NAME='Taipei continuous quay and level river';
 export const TAIPEI_RIVER_WATER_Y=-3.25;
+export const isTaipeiRiverInRange = (distance:number) => distance>FROM-1100 && distance<RUNOUT_END+560;
 const STONE=new THREE.Color('#6d7277'), WALL=new THREE.Color('#777b78'), CAP=new THREE.Color('#92918a');
 const WALK=new THREE.Color('#7a827d'), FOOT=new THREE.Color('#4f6060');
 const SHALLOW=new THREE.Color('#3c6370'), DEEP=new THREE.Color('#244151');
@@ -265,7 +266,7 @@ export function createTaipeiRiverbank(parent:THREE.Group,shaderParent:THREE.Grou
     },
     update(track:string,s:number,quality:string,time:number,reducedMotion:boolean,endless:boolean):void {
       if(track!=='taipei'||endless){dispose();return;}
-      if(!(s>FROM-1100&&s<RUNOUT_END+560)){
+      if(!isTaipeiRiverInRange(s)){
         if(mesh)mesh.visible=false;
         prepare();
         return;
