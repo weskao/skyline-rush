@@ -41,6 +41,7 @@ function prepareCoast(land: CircleGeometry): Float32Array {
 function makeSea(radii: Float32Array): Mesh<BufferGeometry,MeshBasicMaterial> {
   const n=radii.length, count=n*SEA_RADII.length;
   const vertices=new Float32Array(count*3), colors=new Float32Array(vertices.length);
+  const shoreOffsets=new Float32Array(count);
   const indices=new Uint16Array((SEA_RADII.length-1)*n*6);
   const shallow=new Color('#486b6b'), offshore=new Color('#304d58'), shade=new Color();
   let j=0;
@@ -48,6 +49,7 @@ function makeSea(radii: Float32Array): Mesh<BufferGeometry,MeshBasicMaterial> {
     const offset=SEA_RADII[ring]!, dark=1-Math.exp(-Math.max(offset,0)/165);
     for(let i=0;i<n;i++){
       const a=i*FULL_TURN/n, radius=radii[i]!+offset, inner=ring*n+i, pos=inner*3;
+      shoreOffsets[inner]=offset;
       vertices[pos]=CIRCUIT_RADIUS+Math.cos(a)*radius;
       vertices[pos+1]=SEA_LEVEL;
       vertices[pos+2]=-Math.sin(a)*radius;
@@ -62,6 +64,7 @@ function makeSea(radii: Float32Array): Mesh<BufferGeometry,MeshBasicMaterial> {
   const geometry=new BufferGeometry();
   geometry.setAttribute('position',new BufferAttribute(vertices,3));
   geometry.setAttribute('color',new BufferAttribute(colors,3));
+  geometry.setAttribute('harborShoreOffset',new BufferAttribute(shoreOffsets,1));
   geometry.setIndex(new BufferAttribute(indices,1));
   geometry.computeBoundingSphere();
   const mesh=new Mesh(geometry,new MeshBasicMaterial({vertexColors:true,fog:true}));
@@ -116,6 +119,41 @@ function makeRocks(radii:Float32Array):Mesh<BufferGeometry,MeshStandardMaterial>
   return rocks;
 }
 
+/** Add broken wave crests to the existing opaque sea. Low keeps its stock shader. */
+function prepareHarborSurf(material:MeshBasicMaterial){
+  const clock={value:0};
+  let detailed=false, held=false, offset=0;
+  material.customProgramCacheKey=()=>detailed?'harbor-surf-v1':'harbor-sea-low';
+  material.onBeforeCompile=shader=>{
+    if(!detailed)return;
+    shader.uniforms.harborSurfTime=clock;
+    shader.vertexShader='attribute float harborShoreOffset; varying float vHarborShore; varying vec2 vHarborSea;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvHarborShore=harborShoreOffset;vHarborSea=position.xz;');
+    shader.fragmentShader='uniform float harborSurfTime; varying float vHarborShore; varying vec2 vHarborSea;\n'+shader.fragmentShader
+      .replace('#include <color_fragment>',`#include <color_fragment>
+        float edge=max(0.,vHarborShore);
+        float shore=smoothstep(.0,.6,edge)*(1.-smoothstep(5.,13.,edge));
+        float warp=sin(dot(vHarborSea,vec2(.034,.045)));
+        float wave=sin(edge*.65+warp*.9-harborSurfTime*1.14);
+        float streak=.55+.45*sin(dot(vHarborSea,vec2(.11,-.065))+warp*.8);
+        float foam=smoothstep(.57,.93,wave)*streak*shore;
+        float openWater=(1.-smoothstep(40.,115.,edge))*smoothstep(4.,20.,edge);
+        float swell=.5+.5*sin(dot(vHarborSea,vec2(.07,.16))+warp*.7+harborSurfTime*.74);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.63,.76,.73),.34*foam+.12*openWater*smoothstep(.48,.96,swell));
+      `);
+  };
+  return (next:boolean,time:number,reduced:boolean)=>{
+    if(next!==detailed){detailed=next;material.needsUpdate=true;}
+    if(!detailed)return;
+    const at=Number.isFinite(time)?time:0;
+    if(reduced){held=true;}
+    else{
+      if(held){offset=clock.value-at;held=false;}
+      clock.value=at+offset;
+    }
+  };
+}
+
 /** Once per selected scene. The caller's land material, scene transform and road remain unchanged. */
 export function prepareHarborRockyWaterfront(land:CircleGeometry){
   const radii=prepareCoast(land), rocks=makeRocks(radii);
@@ -146,5 +184,6 @@ export function prepareHarborRockyWaterfront(land:CircleGeometry){
     color.needsUpdate=true;
     detailed=next;
   }
-  return {sea:makeSea(radii),rocks,setRockFootTone};
+  const sea=makeSea(radii),updateSurf=prepareHarborSurf(sea.material);
+  return {sea,rocks,setRockFootTone,updateSurf};
 }
