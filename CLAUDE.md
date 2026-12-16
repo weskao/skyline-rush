@@ -17,6 +17,13 @@ specs, configs, tests, logs). Use repo-relative paths, `$HOME`/`~`, or a placeho
 
 ## Rules and pointers
 
+**Responsive button labels.** Keep the full localized label and keyboard focus inside the *painted*
+face, including angled or clipped corners, with a 44 × 44 CSS px minimum touch target. Let copy wrap
+and move controls to another column or row before reducing readable space. Do not truncate, clip,
+scale, or squeeze glyphs to fit. Check rendered text bounds in all supported locales, with longer and
+enlarged copy, on narrow portrait, short landscape, tablet, desktop, and both fold orientations.
+Shared details: [button surfaces and focus](.claude/rules/button-focus-and-surfaces.md).
+
 File-scoped rules live in `.claude/rules/` and load only with the files they cover. A rule that
 only matters for certain files goes there with `paths:`, not here; one home per rule, never a
 copy in both. A "→ Read `<file>`" line names a situation: open that file only then, follow it
@@ -46,7 +53,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 | Animated Garage/HUD/Store/VFX art (GIF, sprite sheet) | `.claude/rules/animated-image-production.md`, `.claude/rules/raster-artwork.md` |
 | Garage/Store access in `make *unlocked` | `.claude/rules/unlock-separation.md` |
 | Track teaser JPEGs under `public/track-teasers/` | `.claude/rules/track-teaser-artwork.md` |
-| Button design, hover/press, focus and button borders | `.claude/rules/button-focus-and-surfaces.md` |
+| Button design, translated labels, hover/press, focus and button borders | `.claude/rules/button-focus-and-surfaces.md` |
 | Mode picker icons or layout; desktop Track Chooser poster derivatives | `.claude/rules/race-gallery-artwork.md` |
 | Dressing a map with trees, rocks, lamps or other props; building, changing or moving any procedurally built 3D model, existing or new | `.claude/rules/prop-reuse.md` (one parametric builder per species, vary per instance first, prove defaults with `scripts/assets/glb_ab.py`) |
 | Blender, GLB/PBR, 3D asset, player car folder paths, rendering quality, a Three.js upgrade | `docs/designs/3d-pipeline/phases/README.md` (phase index; new car = `task-7-concept-hero-car.md`), then `.claude/rules/3d-asset-pipeline.md` |

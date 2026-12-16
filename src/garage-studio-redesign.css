@@ -236,7 +236,7 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: 3px 1px;
+    padding: 4px var(--garage-tab-label-inset);
     font-size: 10px;
   }
   #garage-screen.studio-redesign .garage-section-nav button > .garage-section-icon { inline-size: 19px; block-size: 19px; }
@@ -252,27 +252,14 @@
     padding-block: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-bottom));
   }
 }
-/* Keep the six touch targets unchanged. Center the text inside the
-   usable face of the angled plate rather than on its rectangular hitbox. */
-@media (width <= 430px) and (orientation: portrait) {
-  #garage-screen.studio-redesign #garage-portrait-nav .garage-section-nav button {
-    --tab-slant: 6px;
-  }
-  #garage-screen.studio-redesign #garage-portrait-nav .garage-section-label {
-    font: 700 10px/1.05 Arial, sans-serif;
-    letter-spacing: -.025em;
-    padding-inline-end: 0;
-    transform: translateX(-2px);
-  }
-  #garage-screen.studio-redesign #garage-portrait-nav [data-garage-section="store"] .garage-section-label {
-    max-inline-size: 4.25em;
-  }
-}
+/* At the narrowest width, give translated labels more room rather than
+   squeezing their glyphs or letting the text cross the angled face. */
 @media (width <= 360px) and (orientation: portrait) {
-  /* Condense only the longer unbroken captions on the smallest screens;
-     retain the full names and the same icon and button dimensions. */
-  #garage-screen.studio-redesign #garage-portrait-nav :is([data-garage-section="missions"], [data-garage-section="collection"], [data-garage-section="store"]:lang(zh)) .garage-section-label {
-    transform: translateX(-2px) scaleX(.82);
+  #garage-screen.studio-redesign #garage-portrait-nav .garage-section-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(44px, 1fr));
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
   }
 }
 @media (height <= 525px) and (orientation: landscape) {
@@ -477,7 +464,12 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
     & .garage-stage-header { padding-block: 1px; }
     & .garage-collection { grid-area: catalog; }
     & > #garage-portrait-nav { grid-area: categories; }
-    & > #garage-portrait-nav .garage-section-nav { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)); grid-auto-flow: row; }
+    & > #garage-portrait-nav .garage-section-nav {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(66px, 1fr));
+      grid-auto-flow: row;
+      grid-auto-columns: auto;
+    }
     & > #garage-portrait-nav .garage-section-nav button { min-width: 0; }
   }
 }
@@ -494,7 +486,12 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
     & .garage-visual { grid-area: stage; }
     & .garage-collection { grid-area: catalog; }
     & > #garage-portrait-nav { grid-area: categories; }
-    & > #garage-portrait-nav .garage-section-nav { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)); grid-auto-flow: row; }
+    & > #garage-portrait-nav .garage-section-nav {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(66px, 1fr));
+      grid-auto-flow: row;
+      grid-auto-columns: auto;
+    }
     & > #garage-portrait-nav .garage-section-nav button { min-width: 0; }
   }
 }

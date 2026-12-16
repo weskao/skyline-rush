@@ -14,14 +14,16 @@
   gap: 3px;
 }
 #garage-screen #garage-portrait-nav .garage-section-nav button {
+  --tab-slant: 6px;
+  --garage-tab-label-inset: 6px;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   text-align: center;
-  gap: 1px;
+  gap: 4px;
   min-height: 50px;
-  padding: 3px 1px;
+  padding: 4px var(--garage-tab-label-inset);
   font-size: 11px;
-  line-height: 1.05;
+  line-height: 1.2;
 }
 #garage-screen #garage-portrait-nav .garage-section-nav button .garage-section-label { text-align: center; }
 @media (min-width: 390px) and (max-width: 550px) and (min-height: 780px) and (orientation: portrait) and (pointer: coarse) {
@@ -66,7 +68,7 @@
   #garage-screen[data-page="studio"][data-garage-nav="dock"] .garage-layout[data-active-section="cars"] {
     & .garage-section-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     & .garage-section-nav button {
-      grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 2px; font-size: 11px; line-height: 1;
+      grid-template-columns: minmax(0, 1fr); justify-items: center; font-size: 11px; line-height: 1.1;
     }
     & .garage-section-nav button > .garage-section-icon { inline-size: 20px; block-size: 20px; }
     & #garage-cars-title { margin-block: 0 2px; }
