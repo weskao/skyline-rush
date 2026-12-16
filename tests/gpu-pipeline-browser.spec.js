@@ -1,6 +1,12 @@
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
 
+// Pre-bundle the reference passes so Vite does not reload the page during a frame comparison.
+test.use({ gameplayViteConfig: {
+  cacheDir: 'node_modules/.vite-gpu-pipeline',
+  optimizeDeps: { include: ['three/addons/postprocessing/OutputPass.js', 'three/addons/postprocessing/Pass.js'] },
+} });
+
 // docs/performance/gpu-pipeline.md: the lens pass tone-maps and encodes straight to the screen. These checks hold the
 // merged chain to the old Lens -> MSAA HalfFloat target -> OutputPass chain on the same frozen frame.
 const SETS = {
@@ -11,7 +17,7 @@ const SETS = {
 const compare = (page, set) => page.evaluate(async set => {
   const { composer, renderer } = window.gameScene, gl = renderer.getContext(), passes = [...composer.passes];
   const lens = passes.find(pass => pass.uniforms?.saturation);
-  const { OutputPass } = await import('/node_modules/three/examples/jsm/postprocessing/OutputPass.js');
+  const { OutputPass } = await import('/tests/fixtures/gpu-pipeline-reference.js');
   for (const [key, value] of Object.entries(set)) {
     const uniform = lens.uniforms[key].value;
     if (Array.isArray(value)) uniform.fromArray(value); else lens.uniforms[key].value = value;
@@ -46,7 +52,7 @@ const compare = (page, set) => page.evaluate(async set => {
 const compareBloomFold = (page, set) => page.evaluate(async set => {
   const { composer, renderer } = window.gameScene, gl = renderer.getContext(), passes = [...composer.passes];
   const lens = passes.at(-1), bloom = passes.find(pass => pass.blendMaterial);
-  const { FullScreenQuad } = await import('/node_modules/three/examples/jsm/postprocessing/Pass.js');
+  const { FullScreenQuad } = await import('/tests/fixtures/gpu-pipeline-reference.js');
   for (const [key, value] of Object.entries(set)) {
     if (Array.isArray(value)) lens.uniforms[key].value.fromArray(value); else lens.uniforms[key].value = value;
   }

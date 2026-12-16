@@ -1,3 +1,9 @@
+# Dune local browser follow-up (2026-12-16)
+
+- [x] GPU reference passes. The original `make verify` and the focused Chromium rerun both failed to resolve `three` from raw dependency URLs. The GPU fixture imports through Vite and pre-bundles the two reference passes before the game starts. Both original MSAA and pixel comparisons pass with their existing limits.
+- [x] Phone Roadster framing. At 390×844 the bounding box crossed the `-0.94` margin at `-0.972`, while the closest visible mesh vertex was within `-0.830`. Confirm coarse misses with the existing vertex projection before reporting clipping. The original Studio case passes at 390×844 and after resizing to 360×844.
+- [ ] Complete the full browser and World Tour runs, exact-commit GitHub quality gate, and physical phone acceptance.
+
 # Dune browser regressions (2026-12-16)
 
 - [x] Trial Store wordmark. CI run `49717844389` on `b34c98a` measured 62.94 CSS px at 320×740. With wider control-label metrics, Chromium measured 63 CSS px before the gap change and 72 CSS px after it. The original SVG stayed clear of the 44 CSS px touch targets.

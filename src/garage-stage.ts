@@ -282,28 +282,28 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
       if (!box || box.isEmpty()) return;
       // An opened door or wing does not extend across the full car length.
       // Project each oriented part, rather than counting the empty corners of their combined box.
-      if (articulated) {
-        visibleMeshes.push(object);
-        project(box, object.matrixWorld);
-      } else bounds.union(scratch.copy(box).applyMatrix4(object.matrixWorld));
+      visibleMeshes.push(object);
+      if (articulated) project(box, object.matrixWorld);
+      else bounds.union(scratch.copy(box).applyMatrix4(object.matrixWorld));
     });
     if (!bounds.isEmpty()) project(bounds);
     if (!Number.isFinite(minX)) return { minX: 0, maxX: 0, minY: 0, maxY: 0, inFrame: false };
-    if (articulated && !inFrame()) {
-      // If a loose mesh box touches the margin, sample its visible vertices before reporting clipping.
-      minX = minY = Infinity; maxX = maxY = -Infinity;
-      const viewProjection = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-      const worldProjection = new THREE.Matrix4();
-      for (const mesh of visibleMeshes) {
-        const positions = mesh.geometry.getAttribute('position');
-        worldProjection.multiplyMatrices(viewProjection, mesh.matrixWorld);
-        for (let i = 0; i < positions.count; i++) {
-          point.fromBufferAttribute(positions, i).applyMatrix4(worldProjection);
-          addPoint();
-        }
+    const coarse = { minX, maxX, minY, maxY, inFrame: inFrame() };
+    if (coarse.inFrame) return coarse;
+    // Empty box corners can cross the margin while the whole car fits. Keep the neutral zoom metric.
+    minX = minY = Infinity; maxX = maxY = -Infinity;
+    const viewProjection = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    const worldProjection = new THREE.Matrix4();
+    for (const mesh of visibleMeshes) {
+      const positions = mesh.geometry.getAttribute('position');
+      worldProjection.multiplyMatrices(viewProjection, mesh.matrixWorld);
+      for (let i = 0; i < positions.count; i++) {
+        point.fromBufferAttribute(positions, i).applyMatrix4(worldProjection);
+        addPoint();
+        if (!articulated && !inFrame()) return coarse;
       }
     }
-    return { minX, maxX, minY, maxY, inFrame: inFrame() };
+    return articulated ? { minX, maxX, minY, maxY, inFrame: inFrame() } : { ...coarse, inFrame: true };
   }
 
   function setPaint(paint: PaintPreset) {
