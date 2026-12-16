@@ -4,7 +4,7 @@ import { createScenicMist, createScenicWaterfall, updateScenicFlow } from '../sc
 import { isMonsoonEntryFigChunk, MONSOON_ENTRY_FIG } from './monsoon-entry-fig.ts';
 import { monsoonTempleClearing } from './monsoon-temple-clearing.ts';
 import { makeMonsoonPatinaBox } from './monsoon-ruin-patina.ts';
-import { chipMonsoonCascadeLedge, monsoonCascadeAt, monsoonFallsAnchor, monsoonFallsYaw, monsoonGorgeClearing, MONSOON_FALLS_STATION } from './monsoon-gorge.ts';
+import { chipMonsoonCascadeLedge, includesMonsoonGorgeBacking, monsoonCascadeAt, monsoonFallsAnchor, monsoonFallsYaw, monsoonGorgeClearing, MONSOON_FALLS_STATION } from './monsoon-gorge.ts';
 import { acquireMonsoonCanopy, measureMonsoonFullCanopyBounds } from './monsoon-canopy-shape.ts';
 import { makeMonsoonCanopyToggle, monsoonLowerCrown, shiftMonsoonCrown } from './monsoon-lower-canopy.ts';
 import { monsoonTerrainMesh, setMonsoonDrainQuality } from './monsoon-terrain-mesh.ts';
@@ -291,7 +291,8 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
         new THREE.Vector3(bridge[0], baseY + height / 2, bridge[2]), stone);
     }
   }
-  const togglePatina=edgeId==='ground' ? setupMonsoonGroundPatina(terrain, hasMonsoonRidgeMortar(from,to), hasMonsoonCourtyardAshlar(from,to)||hasMonsoonCourtyardStair(from,to)) : undefined;
+  const togglePatina=edgeId==='ground' ? setupMonsoonGroundPatina(terrain, hasMonsoonRidgeMortar(from,to),
+    hasMonsoonCourtyardAshlar(from,to)||hasMonsoonCourtyardStair(from,to), includesMonsoonGorgeBacking(from,to)) : undefined;
   const banks: THREE.Mesh[] = [];
   let forest: ReturnType<typeof makeForest> | undefined;
   if (edgeId === 'ground') {

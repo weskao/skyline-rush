@@ -653,7 +653,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
           lookTarget.set((race.course?p[0]-o[0]:p.x-o.x)+f.right[0]*visualCar.x,(race.course?p[1]-o[1]:p.y-o.y)+visualCar.altitude+look,(race.course?p[2]-o[2]:p.z-o.z)+f.right[2]*visualCar.x);
           if ((trackId === 'volcanic-crown' || trackId === 'skyfall-archipelago') && portrait && !first) frameChaseSightline(desiredCamera, lookTarget, player.position, camera.aspect, view.fov);
           if (trackId==='tokyo'&&!endlessActive&&!first&&(car.inShortcut||input.fly)&&race.phase==='racing')
-            tokyoRailBlend=orientTokyoRailChase(desiredCamera,lookTarget,player.position,frame.right,race.sections,distance,visualCar.altitude,camera.aspect,frame.forward,!!car.inShortcut,!!input.fly,visualCar.x);
+            tokyoRailBlend=orientTokyoRailChase(desiredCamera,lookTarget,player.position,frame.right,race.sections,distance,visualCar.altitude,camera.aspect,frame.forward,!!car.inShortcut,!!input.fly,visualCar.x,!reducedMotion);
         } else frameFlatRaceCamera(desiredCamera,lookTarget,visualCar.x,visualCar.altitude,
           roadCenter(distance+(first?view.ahead:30)),center,view,back,height,look,cameraSwing,first);
       }

@@ -1,27 +1,56 @@
 import type { MeshStandardMaterial } from 'three';
+import { monsoonCascadeAt, monsoonFallsAnchor, monsoonFallsYaw } from './monsoon-gorge.ts';
+
+/** Local quarry strata on the vertical dry flanks, not the lip or water curtain. */
+function gorgeWeathering() {
+  const anchor=monsoonFallsAnchor(), yaw=monsoonFallsYaw();
+  const outer=monsoonCascadeAt(2).x+monsoonCascadeAt(2).width/2;
+  const gl=(value:number)=>value.toFixed(7);
+  return `
+    if (vMonsoonGorgeRock > .5) {
+      vec3 rock=vMonsoonGround-vec3(${anchor.map(gl).join(',')});
+      float across=dot(rock.xz,vec2(${gl(Math.cos(yaw))},${gl(-Math.sin(yaw))}));
+      float gorgeDryFlank=smoothstep(${gl(outer+1.55)},${gl(outer+4.65)},abs(across));
+      float face=1.-smoothstep(.33,.70,vMonsoonGroundUp);
+      float course=(rock.y+.65*sin(across*.26)+.36*sin(across*.73+rock.z*.52))/3.3;
+      float px=fwidth(course);
+      float joint=(1.-smoothstep(.047,.115+px,abs(fract(course+.5)-.5)))
+        *(1.-smoothstep(.17,.56,px));
+      float slate=.5+.5*sin(floor(course)*2.57+.25*sin(across*.38));
+      float seep=.5+.5*sin(across*.62+.36*sin(rock.y*.39));
+      vec3 layered=mix(vec3(1.37,1.44,1.50),vec3(2.52,2.41,2.35),slate);
+      diffuseColor.rgb*=mix(vec3(1.),layered*(1.-.47*joint-.14*seep),
+        gorgeDryFlank*face*smoothstep(-.5,3.4,rock.y));
+    }
+  `;
+}
 
 /** Damp mottled banks, anchored before floating-origin translation. No texture
  * or second material; fade fine surface grain when it becomes sub-pixel. */
-export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMortar = false, courtyard = false) {
+export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMortar = false, courtyard = false, gorge = false) {
   const active = { value: 0 };
+  let strata = false;
   const original = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
-  material.customProgramCacheKey = () => key + '|monsoon-ground-v1' + (ridgeMortar ? '|ridge-mortar-verge' : '') + (courtyard ? '|courtyard-weathering-v3' : '');
+  material.customProgramCacheKey = () => key + '|monsoon-ground-v1' + (ridgeMortar ? '|ridge-mortar-verge' : '') + (courtyard ? '|courtyard-weathering-v3' : '') + (strata ? '|gorge-dry-strata-v1' : '');
   material.onBeforeCompile = function (shader, renderer) {
     original.call(this, shader, renderer);
     shader.uniforms.monsoonGroundMix = active;
     shader.vertexShader = 'varying vec3 vMonsoonGround; varying float vMonsoonGroundUp;\n' +
       (ridgeMortar ? 'attribute vec2 monsoonRidgeMortar; varying vec2 vMonsoonRidgeMortar;\n' : '') +
       (courtyard ? 'attribute float monsoonCourtyardWeathering; varying float vMonsoonCourtyardWeathering;\n' : '') +
+      (strata ? 'attribute float monsoonGorgeRock; varying float vMonsoonGorgeRock;\n' : '') +
       shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         vMonsoonGround=position;
         vMonsoonGroundUp=abs(normal.y);
         ${ridgeMortar ? 'vMonsoonRidgeMortar=monsoonRidgeMortar;' : ''}
         ${courtyard ? 'vMonsoonCourtyardWeathering=monsoonCourtyardWeathering;' : ''}
+        ${strata ? 'vMonsoonGorgeRock=monsoonGorgeRock;' : ''}
       `);
     shader.fragmentShader = 'uniform float monsoonGroundMix; varying vec3 vMonsoonGround; varying float vMonsoonGroundUp;\n' +
       (ridgeMortar ? 'varying vec2 vMonsoonRidgeMortar;\n' : '') +
       (courtyard ? 'varying float vMonsoonCourtyardWeathering;\n' : '') +
+      (strata ? 'varying float vMonsoonGorgeRock;\n' : '') +
       shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
         if (monsoonGroundMix > 0.0) {
           vec2 q=mat2(.8,-.6,.6,.8)*vMonsoonGround.xz;
@@ -67,6 +96,7 @@ export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMo
             }
           ` : ''}
 
+          ${strata ? gorgeWeathering() : ''}
           ${ridgeMortar ? `
             if(vMonsoonRidgeMortar.x>.49){
               float height=vMonsoonRidgeMortar.y*1.8;
@@ -99,5 +129,12 @@ export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMo
           ` : ''}
         }`);
   };
-  return (enabled: boolean) => { active.value = +enabled; };
+  return (enabled: boolean) => {
+    active.value = +enabled;
+    // Low retains the original compiled program as well as its original colour.
+    if(gorge && strata!==enabled){
+      strata=enabled;
+      material.needsUpdate=true;
+    }
+  };
 }
