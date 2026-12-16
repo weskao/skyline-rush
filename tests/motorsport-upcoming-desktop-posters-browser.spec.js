@@ -195,10 +195,10 @@ test.describe('upcoming track desktop posters', () => {
   });
 });
 
-test.describe('compact track panoramas', () => {
+test.describe('mobile track gallery artwork', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
 
-  test('both mobile orientations keep the same original panoramas', async ({ page }, info) => {
+  test('portrait keeps panoramas and landscape uses native tall posters', async ({ page }, info) => {
     test.setTimeout(ciTimeout(105_000));
     const desktopRequests = [];
     page.on('request', request => {
@@ -207,17 +207,20 @@ test.describe('compact track panoramas', () => {
     const chooser = await openChooser(page);
     for (const [width, height] of [[390, 844], [844, 390]]) {
       if (width !== 390) await resizeTo(page, width, height);
-      for (const [id] of rebuiltPosters.filter(([id]) => !previewIds.includes(id))) {
+      const tall = width > height;
+      for (const [id, , file, dimensions] of rebuiltPosters.filter(([id]) => !previewIds.includes(id))) {
         const card = chooser.locator('[data-track="' + id + '"]');
         await card.scrollIntoViewIfNeeded();
         await expect.poll(() => card.locator('img').evaluate(async element => {
           await element.decode();
           return [new URL(element.currentSrc).pathname, element.naturalWidth, element.naturalHeight];
-        })).toEqual([expect.stringContaining(bannerPath(id)), 1136, 410]);
+        })).toEqual(tall
+          ? [expect.stringContaining('/feature-assets/track-posters/' + file), ...dimensions]
+          : [expect.stringContaining(bannerPath(id)), 1136, 410]);
       }
-      for (const id of previewIds) await expectImage(previewCard(chooser, id), id, false);
+      for (const id of previewIds) await expectImage(previewCard(chooser, id), id, tall);
+      if (!tall) expect(desktopRequests).toEqual([]);
       if (process.env.MOTORSPORT_VISUAL) await chooser.screenshot({ path: info.outputPath('upcoming-panoramas-' + width + '.png'), scale: 'css' });
     }
-    expect(desktopRequests).toEqual([]);
   });
 });

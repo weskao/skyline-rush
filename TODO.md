@@ -1,3 +1,12 @@
+# Develop CI regressions (2026-12-16)
+
+- [x] RED. The original Develop CI failed in Playwright and the World Tour ring audit. On newer Develop, the portrait Roadster still reported a clipped car in Inspect, even though the Chrome/WebGL screenshot showed the full model.
+- [x] GREEN. The framing probe now checks the visible mesh vertices when conservative bounds touch the camera margin. The original portrait Roadster test passed with the existing margin. Garage and Results coverage checks the equipped car, direct reward navigation, keyboard focus, and working retry controls.
+- [x] The full unit stage caught a change to the neutral zoom fill measurement. Keep that measurement consistent across zoom levels and use visible vertices to confirm clipping. The focused framing, zoom, cosmetic isolation, and module-size checks passed.
+- [x] The World Tour ring-plane audit passed on all 17 tracks, including Dune Tempest and Skyfall Endless. The two linked Garage feature branch failures already passed on their replacement runs.
+- [x] All 12 sprint preview cases passed after the upstream 2×2 layout fix, covering English and Traditional Chinese on desktop and both phone orientations. All three touch track selection cases and the showroom/Inspect catalog case passed in Chrome.
+- [ ] Complete `make verify` and confirm the GitHub `quality-gate` for the pushed commit. Phone coverage uses Chrome touch emulation.
+
 # 車庫手機版車門開關
 
 - [x] 車庫首頁與檢視模式沿用 `garage-device-layout.ts` 的版型，手機直向和橫向省略車門開關。桌面、平板與摺疊版型保留操作。

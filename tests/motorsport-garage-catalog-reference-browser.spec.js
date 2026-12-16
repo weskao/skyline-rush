@@ -37,13 +37,13 @@ test('showroom catalog gives the real categories a metal plate without changing 
   await expect(paints).toHaveAttribute('aria-pressed', 'true');
   await expect(paints).toBeFocused();
   const focus = await paints.evaluate(el => {
-    const face = getComputedStyle(el, '::before');
-    return { keyboard: el.matches(':focus-visible'), rim: face.boxShadow };
+    const face = getComputedStyle(el, '::after');
+    const glow = getComputedStyle(el.querySelector('.garage-hud-tab-light'), '::after');
+    return { keyboard: el.matches(':focus-visible'), rim: face.boxShadow, selected: glow.opacity };
   });
   expect(focus.keyboard).toBe(true);
-  expect(focus.rim).toMatch(/rgb\(214, 248, 255\).*inset/);
-  // Selection is the shared cyan rail (orange is reserved for primary actions), still distinct from the focus ring.
-  expect(focus.rim).toContain('rgb(109, 230, 244)');
+  expect(focus.rim).toMatch(/rgb\(214, 238, 255\).*inset/);
+  expect(focus.selected).toBe('1');
   await expect(garage.locator('.garage-paints')).toBeVisible();
   // Non-Cars sections deliberately return the catalog to the side rail.
   expect(await reachable(paints)).toBe(true);
@@ -51,10 +51,14 @@ test('showroom catalog gives the real categories a metal plate without changing 
   await expect(garage.locator('.garage-cars')).toBeVisible();
   await gt.click();
   await expect(gt).toHaveAttribute('data-car-preview', 'true');
-  await expect(roadster).toHaveAttribute('aria-pressed', 'true');
+  await expect(gt).toHaveAttribute('aria-pressed', 'true');
+  await expect(roadster).toHaveAttribute('data-car-equipped', 'true');
+  await expect(roadster).toHaveAttribute('aria-pressed', 'false');
   expect(await warmth(roadster)).not.toContain('rgb(255, 230, 166)');
   expect(await warmth(roadster)).not.toContain(cyanFace);
-  expect(await roadster.evaluate(el => getComputedStyle(el).borderTopColor)).toBe('rgb(70, 96, 120)');
+  const selectedBorder = await gt.evaluate(el => getComputedStyle(el).borderTopColor);
+  await expect(roadster).not.toHaveCSS('border-top-color', selectedBorder);
+  await expect(roadster.locator('.garage-car-badge')).toHaveText('In use');
   expect(await warmth(gt)).toContain(cyanFace);
   expect(await warmth(gt)).not.toContain('rgb(255, 230, 166)');
   if (process.env.MOTORSPORT_GARAGE_VISUAL) {
@@ -65,5 +69,7 @@ test('showroom catalog gives the real categories a metal plate without changing 
   await page.emulateMedia({ forcedColors: 'none' });
   await garage.locator('#garage-studio-open').click();
   await expect(garage).toHaveAttribute('data-page', 'studio');
-  expect((await plate(cars)).shape).toBe('none');
+  await expect(cars).toHaveAttribute('aria-pressed', 'true');
+  expect(await plate(cars)).toEqual(steel);
+  expect(await reachable(cars)).toBe(true);
 });

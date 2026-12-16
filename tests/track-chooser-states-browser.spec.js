@@ -228,7 +228,7 @@ test.describe('track artwork on touch displays', () => {
     expect(results).toEqual({
       desktop: ['none', 'none', 'none', 'none'],
       portrait: dim,
-      landscape: dim,
+      landscape: ['brightness(0.86)', 'none', 'none', 'none'],
     });
   });
 });

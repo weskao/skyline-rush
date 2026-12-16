@@ -282,15 +282,15 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
       if (!box || box.isEmpty()) return;
       // An opened door or wing does not extend across the full car length.
       // Project each oriented part, rather than counting the empty corners of their combined box.
-      if (articulated) {
-        visibleMeshes.push(object);
-        project(box, object.matrixWorld);
-      } else bounds.union(scratch.copy(box).applyMatrix4(object.matrixWorld));
+      visibleMeshes.push(object);
+      if (articulated) project(box, object.matrixWorld);
+      else bounds.union(scratch.copy(box).applyMatrix4(object.matrixWorld));
     });
     if (!bounds.isEmpty()) project(bounds);
     if (!Number.isFinite(minX)) return { minX: 0, maxX: 0, minY: 0, maxY: 0, inFrame: false };
-    if (articulated && !inFrame()) {
-      // If a loose mesh box touches the margin, sample its visible vertices before reporting clipping.
+    if (!inFrame()) {
+      // Use the silhouette to confirm clipping. Keep the same neutral-box fill metric across zoom levels.
+      const neutralBounds = articulated ? null : { minX, maxX, minY, maxY };
       minX = minY = Infinity; maxX = maxY = -Infinity;
       const viewProjection = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       const worldProjection = new THREE.Matrix4();
@@ -302,6 +302,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
           addPoint();
         }
       }
+      if (neutralBounds) return { ...neutralBounds, inFrame: inFrame() };
     }
     return { minX, maxX, minY, maxY, inFrame: inFrame() };
   }

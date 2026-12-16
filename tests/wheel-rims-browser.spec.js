@@ -81,6 +81,7 @@ test('wheel studio shares the Effects action face and uses restrained pointer fe
   await equip.hover();
   await expect(equip).toHaveCSS('filter', 'brightness(1.11)');
   await panel.screenshot({ path: test.info().outputPath('wheel-studio-hover.png'), scale: 'css' });
+  await equip.hover();
   await page.mouse.down();
   await expect(equip).toHaveCSS('filter', 'brightness(0.86)');
   await page.mouse.move(1, 1);

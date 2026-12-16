@@ -53,23 +53,24 @@ test.describe('browse cues on actual racing UI', () => {
 for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 820, height: 1180 }]) {
   test.describe(`touch track art at ${viewport.width}×${viewport.height}`, () => {
     test.use({ viewport, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
-    test('only the photo foot is shaded and the continuation follows vertical scrolling', async ({ page }, info) => {
+    test('only the photo foot is shaded and the continuation follows the shelf axis', async ({ page }, info) => {
       await gotoHome(page);
       await page.locator('#lobby-tracks-toggle').tap();
       const dialog = page.locator('#track-chooser');
       await settled(dialog);
       const shelf = dialog.locator('#lobby-track-options');
       const poster = shelf.locator('.track-preview').first();
-      const overflows = await shelf.evaluate(node => node.scrollHeight - node.clientHeight > 3);
-      if (viewport.width !== 820) expect(overflows).toBe(true);
-      if (overflows) await expect(shelf).toHaveAttribute('data-scroll-more', 'bottom');
-      else await expect(shelf).not.toHaveAttribute('data-scroll-more', /.+/);
-      expect(await poster.evaluate(node => getComputedStyle(node, '::after').backgroundImage)).toMatch(/0\.78\).*67%/);
+      const horizontal = viewport.width > 760;
+      await expect(shelf).toHaveAttribute('data-scroll-more', horizontal ? 'right' : 'bottom');
+      expect(await poster.evaluate(node => getComputedStyle(node, '::after').backgroundImage))
+        .toMatch(horizontal ? /rgba\(0, 0, 0, 0\) 75%/ : /0\.78\).*(?:transparent|rgba\(0, 0, 0, 0\)) 67%/);
       await expect(poster).toHaveCSS('opacity', '1');
       if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath('touch-scroll-art.png'), scale: 'css' });
-      await shelf.evaluate(node => { node.scrollTop = node.scrollHeight; });
-      if (overflows) await expect(shelf).toHaveAttribute('data-scroll-more', 'top');
-      else await expect(shelf).not.toHaveAttribute('data-scroll-more', /.+/);
+      await shelf.evaluate((node, horizontal) => {
+        if (horizontal) node.scrollLeft = node.scrollWidth;
+        else node.scrollTop = node.scrollHeight;
+      }, horizontal);
+      await expect(shelf).toHaveAttribute('data-scroll-more', horizontal ? 'left' : 'top');
       await expect(dialog.locator('#track-choose-confirm')).toBeInViewport();
     });
   });

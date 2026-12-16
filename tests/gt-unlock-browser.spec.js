@@ -97,28 +97,27 @@ test('the 18th Career star reveals the GT in the shared dialog and opens the Gar
 
 test.describe('reward Garage entrance with motion', () => {
   test.use({ reducedMotion: 'no-preference', lowGraphics: false });
-  test('Go to Garage from Results uses the Garage camera move', async ({ page, gameplayURL }) => {
+  test('Go to Garage from Results cuts directly to the live Garage', async ({ page, gameplayURL }) => {
     test.setTimeout(ciTimeout(115_000));
     await page.addInitScript(() => {
       localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'medium', enabled: true, comfortable: false }));
       localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1');
     });
     await earnGtAndReachResults(page, gameplayURL);
-    await page.evaluate(() => {
-      window.rewardGarageCut = null;
-      const canvas = document.querySelector('#world');
-      const observer = new MutationObserver(() => {
-        const cut = canvas.dataset.cinematicNavigation;
-        if (!cut) return;
-        window.rewardGarageCut = cut;
-        observer.disconnect();
-      });
-      observer.observe(canvas, { attributes: true, attributeFilter: ['data-cinematic-navigation'] });
+    const canvas = page.locator('#world');
+    await canvas.evaluate(el => {
+      window.rewardGarageMoves = [];
+      new MutationObserver(records => {
+        for (const record of records) if (record.oldValue) window.rewardGarageMoves.push(record.oldValue);
+        if (el.dataset.cinematicNavigation) window.rewardGarageMoves.push(el.dataset.cinematicNavigation);
+      }).observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ['data-cinematic-navigation'] });
     });
     await page.locator('#result-car-garage').click();
-    await expect(page.locator('#garage-screen')).toBeVisible();
-    await expect.poll(() => page.evaluate(() => window.rewardGarageCut), { timeout: ciTimeout(15_000) }).not.toBeNull();
-    expect(await page.evaluate(() => window.rewardGarageCut)).toBe('garage');
+    const garage = page.locator('#garage-screen');
+    await expect(garage).toBeVisible();
+    await expect(garage.locator('#world')).toBeVisible();
+    await expect(garage.locator('#garage-preview')).toHaveAttribute('data-car-bounds', /.+/);
+    expect(await page.evaluate(() => window.rewardGarageMoves)).toEqual([]);
     await openGarageSection(page, 'cars');
     await expect(gt(page)).toHaveAttribute('data-car-access', 'owned');
   });

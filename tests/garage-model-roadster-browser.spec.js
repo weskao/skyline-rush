@@ -111,6 +111,7 @@ test.describe('phone portrait', () => {
     await expect(world(page)).toHaveAttribute('data-garage-model', 'model', { timeout: ciTimeout(20000) });
     await attach(page, 'roadster-phone-home');
     await page.locator('#garage-studio-open').click();
+    await expect(world(page)).toHaveAttribute('data-garage-model-instances', /"studio":"/);
     await expect(page.locator('#garage-preview')).toHaveAttribute('data-car-in-frame', 'true');
     await attach(page, 'roadster-phone-studio');
   });
