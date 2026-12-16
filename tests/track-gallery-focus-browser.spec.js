@@ -476,3 +476,48 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
     });
   });
 }
+
+for (const viewport of [{ width: 820, height: 1180 }, { width: 768, height: 1024 }]) {
+  test.describe(`portrait tablet composition ${viewport.width}×${viewport.height}`, () => {
+    test.use({ viewport, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+
+    test('uses wider angled posters without losing the next route cue or briefing actions', async ({ page }) => {
+      const { chooser, shelf, cards } = await openGallery(page);
+      await expect(chooser.locator('.track-gallery-filters button').first()).toBeInViewport({ ratio: 1 });
+      const card = cards.nth(1);
+      await card.tap();
+      await expect(card).toHaveAttribute('aria-pressed', 'true');
+      await expect(chooser.locator('#track-choose-confirm')).toBeInViewport({ ratio: 1 });
+      const layout = await shelf.evaluate(node => {
+        const root = node.closest('dialog');
+        const box = el => el.getBoundingClientRect();
+        const filters = box(root.querySelector('.track-gallery-filters'));
+        const poster = box(node.querySelector('.track-card-select'));
+        const next = box(node.querySelectorAll('.track-card-select')[2]);
+        const dock = box(root.querySelector('.track-chooser-footer'));
+        const image = box(root.querySelector('#track-choose-art'));
+        return {
+          topGap: poster.top - filters.bottom,
+          bottomGap: dock.top - poster.bottom,
+          posterHeight: poster.height,
+          posterWidth: poster.width,
+          nextPoster: box(node).right - next.left,
+          slant: Number.parseFloat(getComputedStyle(node.querySelector(".track-card-select"), "::before").clipPath.match(/polygon\(([^ ]+)/)?.[1] ?? "0"),
+          thumbnail: image.height,
+          verticalScroll: node.scrollHeight - node.clientHeight,
+        };
+      });
+      expect(layout.topGap).toBeLessThan(80);
+      expect(layout.bottomGap).toBeLessThan(110);
+      expect(layout.posterHeight).toBeGreaterThan(viewport.height * .54);
+      expect(layout.posterWidth).toBeGreaterThanOrEqual(viewport.width * .32);
+      expect(layout.posterHeight / layout.posterWidth).toBeLessThan(2.85);
+      expect(layout.slant).toBeGreaterThanOrEqual(36);
+      expect(layout.nextPoster).toBeGreaterThanOrEqual(44);
+      expect(layout.nextPoster).toBeLessThan(layout.posterWidth);
+      expect(layout.thumbnail).toBeGreaterThanOrEqual(60);
+      expect(layout.verticalScroll).toBeLessThanOrEqual(1);
+      await page.screenshot({ path: test.info().outputPath('portrait-tablet-atlas.png'), scale: 'css' });
+    });
+  });
+}
