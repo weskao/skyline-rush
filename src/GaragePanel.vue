@@ -95,7 +95,7 @@ const copy = computed(() => locale.value === 'zh-TW' ? {
   trial: '試用中', finish: '目前車漆', access: '車款資格', included: '標準配備', starGate: (need: number) => `${need} 顆星解鎖`,
   doorUnavailable: '此車款不支援開門展示',
   hint: '拖曳旋轉，雙指或滾輪縮放', angles: ['車頭', '車尾', '側面', '俯視', '斜後方'], free: '自由視角', angle: '鏡頭角度', prevAngle: '上一個角度', nextAngle: '下一個角度',
-  zoomIn: '放大', zoomOut: '縮小', viewOptions: '顯示選項',
+  zoomIn: '放大', zoomOut: '縮小', viewOptions: '顯示選項', camera: '鏡頭控制',
   auto: '環繞', reset: '重設鏡頭', undo: '復原車漆', ground: '平地', flight: '飛行', wing: '尾翼', collection: '車漆收藏',
   coming: GARAGE_RELEASE_MODE === 'coming-soon' ? '外觀特效即將推出' : GARAGE_RELEASE_MODE === 'trial' ? '外觀特效免費試用中：重新載入後記住此帳號最後的選擇；不代表永久擁有' : '外觀特效已開放，裝備須具備擁有權', equipped: '已裝備', owned: '已擁有', locked: '未解鎖',
   cosmetic: '外觀不影響車輛性能', restore: '恢復預設車漆',
@@ -106,7 +106,7 @@ const copy = computed(() => locale.value === 'zh-TW' ? {
   trial: 'On trial', finish: 'Current finish', access: 'Vehicle access', included: 'Standard issue', starGate: (need: number) => `${need} stars to unlock`,
   doorUnavailable: 'Door preview unavailable',
   hint: 'Drag to rotate. Pinch or scroll to zoom.', angles: ['Front', 'Rear', 'Side', 'Top', '3/4 view'], free: 'Free view', angle: 'Camera angle', prevAngle: 'Previous angle', nextAngle: 'Next angle',
-  zoomIn: 'Zoom in', zoomOut: 'Zoom out', viewOptions: 'View options',
+  zoomIn: 'Zoom in', zoomOut: 'Zoom out', viewOptions: 'View options', camera: 'Camera controls',
   auto: 'Orbit', reset: 'Reset camera', undo: 'Undo paint', ground: 'Ground', flight: 'Flight', wing: 'Wing', collection: 'Paint collection',
   coming: GARAGE_RELEASE_MODE === 'coming-soon' ? 'Cosmetic VFX coming soon' : GARAGE_RELEASE_MODE === 'trial' ? 'Try VFX for free. Your last pick is remembered on reload for this account; no permanent ownership.' : 'Cosmetic VFX is available; equip requires ownership', equipped: 'Equipped', owned: 'Owned', locked: 'Locked',
   cosmetic: 'Appearance does not change performance', restore: 'Restore default paint',
@@ -137,7 +137,7 @@ const isPreviewingPaint = (id: string): boolean =>
     :data-garage-layout="layoutTier" :data-garage-nav="navPlacement" aria-labelledby="garage-title">
     <header class="garage-heading">
       <h2 id="garage-title" class="garage-visually-hidden">{{ copy.title }}</h2>
-      <div class="garage-studio-brand"><img :src="brandLogo" alt="Skyline Rush" width="375" height="40" /><span>{{ copy.brandSection }}</span></div>
+      <div class="garage-studio-brand"><img :src="brandLogo" alt="Skyline Rush" width="375" height="40" /><span>{{ isInspect ? copy.open : copy.brandSection }}</span></div>
       <!-- Inspect mode is a state of the one Garage, not a second page: both buttons sit in the same spot. -->
       <button id="garage-studio-open" v-show="garageStudioView.page === 'home' && studioWorkspace !== 'full'" type="button" class="garage-entry garage-inspect-toggle"><MotorsportArtIcon name="inspect" fallback="⌕" /><span>{{ copy.open }}</span></button>
       <PanelNavButton v-show="garageStudioView.page === 'studio'" id="garage-studio-back" kind="back" glyph="finish" :label="copy.back"><template #text><span>{{ copy.back }}</span></template></PanelNavButton>
@@ -154,7 +154,7 @@ const isPreviewingPaint = (id: string): boolean =>
       <section v-show="studioWorkspace !== 'full'" class="garage-visual" data-scroll-cue :aria-label="copy.showroom">
         <header class="garage-stage-header">
           <aside class="garage-showroom-brief" :aria-label="copy.vehicle">
-            <span>{{ copy.studioLabel }}</span>
+            <span>{{ isInspect ? studioHeading.kicker : copy.studioLabel }}</span>
             <h3>{{ shownCarName }}</h3>
             <p>{{ t(garageCars.previewCar ? 'car.preview' : 'car.inUse', undefined, locale) }}</p>
             <dl>
@@ -179,28 +179,8 @@ const isPreviewingPaint = (id: string): boolean =>
         </div>
         <p id="garage-door-availability" class="garage-door-availability" role="status">{{ doorAvailability }}</p>
         <p v-show="garageStudioView.page === 'studio'" class="garage-hint">{{ copy.hint }}</p>
-        <div class="garage-preview-controls">
-          <div class="garage-mode-controls">
-            <button id="garage-pose-action" type="button" role="switch" :aria-label="copy.flight"
-              :aria-checked="garageStudioView.mode === 'flight'" :data-garage-mode="nextPose">
-              <span v-for="pose in (['ground', 'flight'] as const)" :key="pose" :data-active="pose === garageStudioView.mode" aria-hidden="true">
-                <CollectibleIcon :name="pose" />
-                {{ copy[pose] }}
-              </span>
-            </button>
-            <GarageDoorToggle v-if="canPreviewDoors"
-              :locale="locale" :open="garageStudioView.doorsOpen" :disabled="garageStudioView.mode === 'flight'" />
-            <GarageViewOptions :label="copy.viewOptions" :inspect="isInspect">
-              <button type="button" id="garage-wing" role="switch" :aria-checked="garageStudioView.wing">
-                <CollectibleIcon name="wing" />{{ copy.wing }}<span class="garage-switch-track" aria-hidden="true"></span>
-              </button>
-              <GarageLightingToggle :locale="locale" />
-              <button v-show="garageStudioView.page === 'studio'" type="button" id="garage-auto-rotate" :aria-pressed="garageStudioView.autoRotate" :aria-label="copy.auto" :title="copy.auto"><CollectibleIcon name="orbit" /></button>
-              <button v-show="garageStudioView.page === 'studio'" type="button" id="garage-reset" :aria-label="copy.reset" :title="copy.reset"><CollectibleIcon name="reset" /></button>
-            </GarageViewOptions>
-          </div>
-        </div>
-        <nav v-show="garageStudioView.page === 'studio'" class="garage-camera-controls" :aria-label="locale === 'zh-TW' ? '鏡頭控制' : 'Camera controls'">
+        <nav v-show="garageStudioView.page === 'studio'" class="garage-camera-controls" :aria-label="copy.camera">
+          <span class="garage-camera-caption" aria-hidden="true">{{ copy.camera }}</span>
           <div class="garage-camera-actions">
             <button type="button" id="garage-zoom-out" :aria-label="copy.zoomOut" :title="copy.zoomOut"><CollectibleIcon name="zoom-out" /></button>
             <button type="button" id="garage-zoom-in" :aria-label="copy.zoomIn" :title="copy.zoomIn"><CollectibleIcon name="zoom-in" /></button>
@@ -213,6 +193,27 @@ const isPreviewingPaint = (id: string): boolean =>
             </span>
           </div>
         </nav>
+        <div class="garage-preview-controls">
+          <div class="garage-mode-controls">
+            <button id="garage-pose-action" type="button" role="switch" :aria-label="copy.flight"
+              :aria-checked="garageStudioView.mode === 'flight'" :data-garage-mode="nextPose" :title="copy[garageStudioView.mode]">
+              <span v-for="pose in (['ground', 'flight'] as const)" :key="pose" :data-active="pose === garageStudioView.mode" aria-hidden="true">
+                <CollectibleIcon :name="pose" />
+                {{ copy[pose] }}
+              </span>
+            </button>
+            <GarageDoorToggle v-if="canPreviewDoors"
+              :locale="locale" :open="garageStudioView.doorsOpen" :disabled="garageStudioView.mode === 'flight'" />
+            <GarageViewOptions :label="copy.viewOptions" :inspect="isInspect">
+              <button type="button" id="garage-wing" role="switch" :aria-label="copy.wing" :aria-checked="garageStudioView.wing">
+                <CollectibleIcon name="wing" />{{ copy.wing }}<span class="garage-switch-track" aria-hidden="true"></span>
+              </button>
+              <GarageLightingToggle :locale="locale" />
+              <button v-show="garageStudioView.page === 'studio'" type="button" id="garage-auto-rotate" :aria-pressed="garageStudioView.autoRotate" :aria-label="copy.auto" :title="copy.auto"><CollectibleIcon name="orbit" /></button>
+              <button v-show="garageStudioView.page === 'studio'" type="button" id="garage-reset" :aria-label="copy.reset" :title="copy.reset"><CollectibleIcon name="reset" /></button>
+            </GarageViewOptions>
+          </div>
+        </div>
       </section>
       <aside class="garage-collection">
         <Teleport :to="navTarget ?? '#garage-desktop-nav'" :disabled="!navTarget" defer>
@@ -395,3 +396,4 @@ const isPreviewingPaint = (id: string): boolean =>
 <style src="./garage-interaction-feedback.css"></style>
 
 <style src="./garage-car-arrival.css"></style>
+<style src="./garage-inspection.css"></style>

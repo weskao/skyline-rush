@@ -204,7 +204,7 @@
 @media (orientation: portrait) and (width <= 1050px) {
   #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"]) .garage-layout:is([data-studio-workspace="feature"], [data-studio-workspace="inspect"]) {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(185px, 37svh) minmax(0, 1fr);
+    grid-template-rows: minmax(185px, var(--garage-portrait-stage-height, 37svh)) minmax(0, 1fr);
   }
   #garage-screen.studio-redesign .garage-collection .garage-car-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #garage-screen.studio-redesign .garage-collection .garage-car-options button { grid-template-columns: 38% minmax(0, 1fr); }
@@ -340,6 +340,13 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
 }
 #garage-studio-page-actions { display: contents; }
 #garage-screen.studio-redesign .garage-heading .wave3-store-back { border-radius: 999px; }
+/* Leave the wordmark room when both labelled navigation buttons share a narrow header.
+   Trim only side padding; the shared nav button keeps its 44px minimum and full name. */
+@media (orientation: portrait) and (width <= 365px) {
+  #garage-screen.studio-redesign:has(.garage-layout[data-demo-catalog]) .garage-heading :is(#garage-studio-back, .wave3-store-back) {
+    padding-inline: 6px;
+  }
+}
 /* Keep the wide inspection heading above the stage in a single, readable row. */
 @media (min-width: 1200px) and (orientation: landscape) {
   #garage-screen.studio-redesign[data-page="studio"] .garage-studio-heading {

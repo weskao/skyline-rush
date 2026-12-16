@@ -18,7 +18,11 @@ differently on iOS, Android and desktop.
   select in `src/main.js`). Never opt one out with `data-native-select`.
   Shared lists open above clipped Home and dialog scrollers and stay within a visible viewport
   segment. A short viewport can use two columns; longer lists scroll inside the listbox.
-  Keyboard highlighting scrolls that list alone. Guard: `tests/dropdown-viewport-browser.spec.js`.
+  Keyboard highlighting scrolls that list alone and does not change the setting.
+  Select an option or confirm with Enter/Space to apply it; tapping the open trigger again,
+  clicking outside or pressing Escape only dismisses. Keep these rules in the shared controller,
+  not page-specific event handlers. Guards: `tests/dropdown-viewport-browser.spec.js` and
+  `tests/custom-controls-browser.spec.js`.
 - **Search / suggestions** → a styled text input and a page listbox; never `type="search"` or
   `<datalist>`.
 - **File pickers** stay a hidden `<input type="file">` opened by a game button

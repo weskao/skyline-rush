@@ -154,7 +154,7 @@ export function setupGarageUI({
     showroomButton.setAttribute('aria-pressed', String(showroom));
     if (showroom) garageScreen.dataset.showroom = 'true';
     else delete garageScreen.dataset.showroom;
-    getWorld()?.setGarageCamera(studio ? { ...camera, car } : showroom ? {
+    getWorld()?.setGarageCamera(studio ? { ...camera, car, inspection: true } : showroom ? {
       ...camera, car, yaw: -Math.PI * .74, pitch: .22, zoom: .82, autoRotate: false, showroom: true,
     } : null);
     getWorld()?.setGaragePose?.(studio || showroom ? null : { mode: camera.mode, wing: camera.wing });

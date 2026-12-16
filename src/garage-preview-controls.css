@@ -164,8 +164,10 @@
   #garage-screen[data-page="studio"] .garage-visual #garage-doors .garage-door-label { display: inline; }
   #garage-screen[data-page="studio"] .garage-visual #garage-view-options-toggle { display: inline-flex; flex: 1 1 auto; justify-content: center; }
   #garage-screen[data-page="studio"] .garage-visual .garage-view-options { display: none; }
+  #garage-screen[data-page="studio"] .garage-visual .garage-mode-controls:has(> .garage-view-options[data-open="true"]) { flex-wrap: wrap; }
+  /* Expand below the mode row instead of covering the car or the camera dock. */
   #garage-screen[data-page="studio"] .garage-visual .garage-view-options[data-open="true"] {
-    display: flex; position: absolute; z-index: 5; inset-inline: 0; inset-block-end: calc(100% + 6px);
+    display: flex; flex: 0 0 100%; box-sizing: border-box;
     flex-wrap: wrap; justify-content: center; gap: 6px; padding: 6px;
     border: 1px solid #4b7894; border-radius: 12px; background: #0b1826f2;
     box-shadow: 0 -6px 18px #000a, inset 0 1px #ffffff1f;
@@ -180,4 +182,23 @@
   #garage-screen[data-page="studio"] .garage-visual .garage-camera-controls .garage-angle-stepper > #garage-angle-name { inline-size: auto; min-inline-size: 4.5em; white-space: nowrap; }
   #garage-screen[data-page="studio"] .garage-visual #garage-zoom-out { order: -1; }
   #garage-screen[data-page="studio"] .garage-visual #garage-zoom-in { order: 1; }
+}
+
+/* Very short landscape has horizontal room but cannot afford a third toolbar.
+   Expand the same options inline as named 44px icons rather than covering the camera. */
+@media (orientation: landscape) and (height <= 340px) and (540px <= width <= 650px) {
+  #garage-screen[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual .garage-mode-controls:has(> .garage-view-options[data-open="true"]) {
+    flex-wrap: nowrap; column-gap: 2px;
+  }
+  #garage-screen[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual .garage-view-options[data-open="true"] { display: contents; }
+  #garage-screen[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual #garage-pose-action {
+    flex: 0 0 52px; width: 52px; min-width: 52px; padding-inline: 0; font-size: 0;
+  }
+  #garage-screen[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual #garage-pose-action > [data-active="false"] { display: none; }
+  #garage-screen[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual .garage-mode-controls
+    :is(#garage-doors, #garage-wing, #garage-lighting, #garage-auto-rotate, #garage-reset, #garage-view-options-toggle) {
+    flex: 0 0 44px; inline-size: 44px; padding-inline: 0; font-size: 0; gap: 0;
+  }
+  #garage-screen[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual .garage-mode-controls
+    :is(.garage-door-label, #garage-wing .garage-switch-track, #garage-view-options-toggle > span) { display: none; }
 }
