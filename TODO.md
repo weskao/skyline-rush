@@ -1,3 +1,9 @@
+# Dune 車庫取景的相機投影（2026-12-16）
+
+- [x] Chromium 在 Dune 重現 Crimson GT 正面錯誤回報出框。單元測試以真實 Three.js 相機重現重設畫布比例後、下一次繪製前檢查到了不同投影，水平投影從 ±0.90 變成 ±2.49。
+- [x] 取景檢查沿用上一幀實際繪製時的投影。單元及模組檢查 10 項通過，Chromium 的 Crimson GT 正側背、Roadster 桌面運鏡與手機直向縮放共 3 項通過。型別檢查與試用版建置也通過。
+- [ ] GitHub `quality-gate` 與手機實機。
+
 # Dune local browser follow-up (2026-12-16)
 
 - [x] GPU reference passes. The original `make verify` and the focused Chromium rerun both failed to resolve `three` from raw dependency URLs. The GPU fixture imports through Vite and pre-bundles the two reference passes before the game starts. Both original MSAA and pixel comparisons pass with their existing limits.

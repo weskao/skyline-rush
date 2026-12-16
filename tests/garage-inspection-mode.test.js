@@ -89,6 +89,28 @@ test('Garage Studio frames the full Ground and Flight vehicle at all camera pres
   } finally { stage.dispose(); }
 });
 
+test('Studio framing keeps the drawn projection when the shared camera is resized', async () => {
+  const THREE = await import('three');
+  const { createGarageStage } = await import('../src/garage-stage.ts');
+  const stage = createGarageStage(new THREE.Texture(), new THREE.Texture());
+  const camera = new THREE.PerspectiveCamera(49, 1.8, .1, 100);
+  const pose = garagePreset('front');
+  try {
+    stage.update(camera, pose, 0, true);
+    const drawn = stage.inspectBounds(camera);
+    assert.equal(drawn.inFrame, true);
+
+    camera.aspect = .65;
+    camera.updateProjectionMatrix();
+    assert.deepEqual(stage.inspectBounds(camera), drawn);
+
+    stage.update(camera, pose, 1 / 60, true);
+    const next = stage.inspectBounds(camera);
+    assert.equal(next.inFrame, true);
+    assert.notDeepEqual(next, drawn);
+  } finally { stage.dispose(); }
+});
+
 test('Studio orbit starts at the selected angle, advances smoothly and resumes from the adjusted view', async () => {
   const THREE = await import('three');
   const { createGarageStage } = await import('../src/garage-stage.ts');

@@ -125,6 +125,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   const look = carCenter.clone();
   const neutralCenter = carCenter.clone(), neutralHalf = carHalf.clone();
   const inspectionLens = createGarageInspectionLens();
+  const lastViewProjection = new THREE.Matrix4();
   const doorEnvelope: GarageDoorEnvelope = { width: 0, bottom: 0, top: 0, front: 0, rear: 0 };
   const turntable = [platform, ...stageRims];
   function fitVehicle(model?: THREE.Object3D) {
@@ -235,6 +236,8 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     }
     camera.updateMatrixWorld(true);
+    // A resize can reset the shared camera lens before the drawn frame is inspected.
+    lastViewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     // The preview repeats real ignition/trail behaviour with a small, bounded motion.
     // Move only the emission sample briefly; keep the rendered car perfectly centred.
     car.position.z = reducedMotion ? 0 : Math.sin(time * 2) * 0.65;
@@ -266,7 +269,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
           for (const z of [box.min.z, box.max.z]) {
             point.set(x, y, z);
             if (transform) point.applyMatrix4(transform);
-            point.project(camera);
+            point.applyMatrix4(lastViewProjection);
             addPoint();
           }
     }
@@ -292,11 +295,10 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     if (coarse.inFrame) return coarse;
     // Empty box corners can cross the margin while the whole car fits. Keep the neutral zoom metric.
     minX = minY = Infinity; maxX = maxY = -Infinity;
-    const viewProjection = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     const worldProjection = new THREE.Matrix4();
     for (const mesh of visibleMeshes) {
       const positions = mesh.geometry.getAttribute('position');
-      worldProjection.multiplyMatrices(viewProjection, mesh.matrixWorld);
+      worldProjection.multiplyMatrices(lastViewProjection, mesh.matrixWorld);
       for (let i = 0; i < positions.count; i++) {
         point.fromBufferAttribute(positions, i).applyMatrix4(worldProjection);
         addPoint();
