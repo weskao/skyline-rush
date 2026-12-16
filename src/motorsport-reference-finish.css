@@ -356,7 +356,7 @@
     background: var(--garage-select-face);
     box-shadow: inset 0 1px #b3ffff66, var(--garage-select-rail), var(--garage-select-glow);
   }
-  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-car-options:has(> button[data-car-preview="true"]) > button[aria-pressed="true"]:not([data-car-preview="true"]) {
+  body:not([data-fold-axis]) #garage-screen[data-showroom="true"] .garage-car-options:has(> button[data-car-preview="true"]) > button[data-car-equipped="true"]:not([data-car-preview="true"]) {
     border-color: #466078; background: linear-gradient(155deg, #21313f, #111e2b 72%);
     box-shadow: inset 0 1px #b7d5e326;
   }

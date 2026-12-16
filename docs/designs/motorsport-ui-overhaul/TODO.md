@@ -4,6 +4,13 @@ Base: develop `d0341e1d1035e2668dd8d638bb7c75105bf6850a` (2026-12-02). Implement
 
 > Current storyboard repair checkpoint (2026-12-03): reviewed the local [high-fidelity deck](docs/designs/motorsport-ui-overhaul/visual-overhaul-preview.html) independently of the earlier provisional counts. Wide gallery production-browser runs confirmed 10 new native portrait WebPs, desktop/phone 3× density, hinge behavior and the original JPG fallback. Tall phone Mode maintains the native Start dock and a 44px Back control. The gallery now waits for its own Back entry to pop before reopening; the deterministic prior-build regression reproduced the stale history entry and the corrected browser run passed, including the full zh-TW desktop language-switch flow. Start's painted face darkens without changing its hit area. These are local checkpoints, not full visual or physical-device acceptance; exact revision CI and A/B evidence remain required.
 
+## 2026-12-16 — Targeted browser regressions
+
+- [x] Shard 2: reproduce all three failures from Actions run `49734322525` in local Chromium. Keep the compact zh-TW Results label inset at 4 px through Retry, verify the native horizontal touch swipe and photo-foot shade at 844 × 390, and keep the tablet card, shelf, and footer stable when its photo pulls back. All three focused cases passed after the changes.
+- [x] Shard 5: restore the showroom's separate keyboard focus and cyan selection rails with unchanged 44 px minimum hit areas. Style the equipped car independently of the preview card. Original catalog reference spec passed after reproducing the missing rails and neutral equipped border.
+- [x] Verify the original wheel-rim touch, unlock, save/reopen and live-race cases on `6f63df5`. Three focused browser cases passed; no wheel-rim code changes were needed.
+- [ ] Verify the full hosted CI for the final revision and accept on physical phones, tablets and foldables. Chromium emulation does not satisfy this item.
+
 ## Source and provenance
 
 - Owner reference: https://chatgpt.com/share/6b0ef622-7b64-83ee-aac6-cecf21b14abd — direct retrieval failed. Exact contents, images and share-ID association remain unverified.
