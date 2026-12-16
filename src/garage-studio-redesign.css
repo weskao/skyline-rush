@@ -40,6 +40,19 @@
 .garage-studio-brand img { display: block; width: 155px; max-inline-size: 100%; height: auto; }
 .garage-studio-brand span, .garage-studio-heading > span { color: var(--studio-cyan); font-size: 10px; font-weight: 750; letter-spacing: .18em; }
 .garage-studio-brand span { color: #c4d3e1; padding-inline-start: 13px; border-inline-start: 1px solid var(--studio-line); }
+/* This one masthead stays mounted across Showroom, Inspect and the catalog.
+   Increase its optical size within the existing header; do not steal viewport
+   height from the vehicle or catalogs on phones and hinged panes. */
+@media (min-width: 761px) and (min-height: 550px) {
+  body:not([data-fold-axis]) #garage-screen.studio-redesign .garage-studio-brand img {
+    inline-size: clamp(205px, 20vw, 265px);
+  }
+  body:not([data-fold-axis]) #garage-screen.studio-redesign .garage-studio-brand span {
+    font-size: 13px;
+    line-height: 1.35;
+    letter-spacing: .105em;
+  }
+}
 #garage-screen.studio-redesign :is(.garage-heading .garage-entry, .garage-preview-controls button, .garage-camera-controls button) {
   min-height: 44px;
   border-radius: 999px;
