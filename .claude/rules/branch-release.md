@@ -23,6 +23,9 @@ paths:
   `pre-merge-commit` and `pre-commit`) blocks any other merge on `main`; fast-forwards run no hook,
   so merge with `--no-ff`. CI's `main-merge-source` job (`scripts/check-main-merges.sh`) enforces
   the same rule on every push to `main`.
+- **Every merge commit passes the module-size gate.** `.githooks/merge-module-size-guard` (same
+  hooks) refuses a merge whose combined tree pushes a file past its limit; split it inside the
+  merge (`module-size.md`, Merges).
 - Direct pushes cannot be prevented by Markdown; branch rulesets are required for
   server-enforced status protection.
 

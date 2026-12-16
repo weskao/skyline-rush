@@ -28,6 +28,20 @@ responsibility), not by line count alone.
   than adjusting tests or concealing excessive growth. Do not collapse unrelated statements
   onto one line merely to comply; keep code readable and split by actual responsibility.
 
+## Merges
+
+- **Two branches can each keep a file under its limit and still break it once merged.** Trap
+  (2026-12-17, `feature/skyline-rush-ui-overhaul` into `develop`): `GaragePanel.vue` 399 + 399 →
+  401 and `garage-stage.ts` 399 + 396 → 403, found only after the conflicts were resolved.
+- **Enforced by `.githooks/merge-module-size-guard`**, run by `pre-merge-commit` (clean merge) and
+  by `pre-commit` while `MERGE_HEAD` exists (resolved conflict): the merge commit is refused and
+  the merge stays open. Guard: `tests/merge-module-size-guard.test.js`.
+- Resolve inside that merge with a move-only split by responsibility (a data table to its own
+  module, one self-contained function out of a factory), plus a test that imports the new module.
+  Never squeeze lines, raise a ceiling or revert one side's feature to fit.
+- A file within ~10 lines of its limit is split before a change adds to it: another branch is
+  probably growing it too.
+
 ## Where the seams are
 
 - **Pure logic vs. side effects.** Decide *what* happens in a pure, typed `.ts` function you can
