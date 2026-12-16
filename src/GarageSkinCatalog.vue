@@ -258,11 +258,11 @@ const statusText = (id: SkinId, locale: string) => {
 .garage-vfx-category h4::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #456078, transparent); }
 /* One dense card grid for every category: it adds columns as the panel widens. */
 .garage-vfx-category ul {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--garage-vfx-art-frame) + 2px)), 1fr));
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--garage-vfx-card-min)), 1fr));
   gap: 6px; padding: 0; margin: 0; list-style: none;
 }
-/* A 96px image needs two 8px insets. The grid reserves two additional card-border pixels.
-   If the whole pane is smaller than one card, shrink both axes together instead of clipping. */
+/* Use the full 96px art plus two 8px insets when the card can fit it.
+   Let smaller cards shrink the art on both axes before reducing the catalog density. */
 .garage-vfx-category :deep(.garage-vfx-art) {
   width: min(100%, var(--garage-vfx-art-frame)); height: auto; aspect-ratio: 1;
   grid-template-columns: minmax(0, 1fr);
