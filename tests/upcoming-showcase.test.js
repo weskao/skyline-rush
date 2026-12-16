@@ -209,6 +209,9 @@ test('the alternate Home stage uses the same timed arrival cues and clears them 
   try {
     const race = createRace('coast'), camera = new THREE.PerspectiveCamera(), effects = { quality: 'medium', enabled: true, airflow: true };
     preview.update(camera, 0, effects, false, null, 50, true);
+    const flyer = preview.scene.children.find(node => node !== preview.modelHost.car && node.userData.jets && node.position.y > 1);
+    assert.ok(flyer, 'the normal preview has a background flyer');
+    assert.equal(flyer.userData.jets.visible, false, 'its jets are off during the hero arrival');
     const smoke = [];
     preview.scene.traverse(node => {
       if (node.isPoints && node.material.uniforms?.nitroMix) smoke.push(node.material.uniforms.nitroMix);
@@ -227,5 +230,6 @@ test('the alternate Home stage uses the same timed arrival cues and clears them 
     preview.update(camera, 1, effects, false);
     assert.equal(preview.scene.getObjectByName('Skid marks'), undefined, 'release temporary geometry on return or skip');
     assert.equal(preview.inspectCosmetics().airflowPattern, 2, 'restore the selected showroom style');
+    assert.equal(flyer.userData.jets.visible, true, 'normal Home restores the flying car’s jets');
   } finally { preview.dispose(); }
 });

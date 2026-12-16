@@ -536,6 +536,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
           mesh.visible = i < 3; if (!mesh.visible) return; // Preserve Wave 1 showcase.
           const standIn = { x: [-7.5, -2.5, 7.5][i], distance: 0, speed: 0, altitude: 0, steering: 0 };
           updateCar(mesh, opening?.rivals?.[i] || previewRival(trackId,i,race.rivals[i] ?? standIn,idleTime,reducedMotion,!!heroPose),distance,center,time,dt); // the film's staged cars, else the Home slots
+          if (opening?.venue === 'home') mesh.userData.jets.visible = false;
         });
         traffic.forEach((mesh,i)=>{
           mesh.visible=i<race.traffic.length;
@@ -713,7 +714,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const finishFilm = configureRaceFilmBloom(bloom, visual.quality, bloom.strength, bloom.threshold, !!opening?.protectHighlights, presentation, !isRaceFilmView());
       if (warmupPending && !opening) { warmupPending = false; warmupShaders(renderer, scene, camera, composer.readBuffer); } if (garageHomePreview && !modelPending && !snapshot) garagePaintWarmup.prepare(scene, player, composer.readBuffer, trackId);
       const showroomFrame = homeShowroom.begin(showroom && (!opening || opening.venue === 'home'), snapshot);
-      try { if (!drawFrame(race, dt, snapshot, garageHomePreview ? null : race.trackId, opening?.venue === 'home' && !reducedMotion && visual.enabled ? { ...opening, onArrival: cue => { const standIn = arrivalEffects.begin(race, cue); effects.update(standIn, motionDt, center, true, reducedMotion, flightVehicles, frameEffects, origin, true, true); aero.update(standIn, motionDt, origin ?? aeroOrigin.set(center, 0, -distance), visual, reducedMotion, null, false, false, true); return showroomFrame ? arrivalLayers() : undefined; } } : opening ?? undefined, finishFilm, isRaceFilmView() ? presentation.preRaceCameraMs : null)) return false; }
+      try { if (!drawFrame(race, dt, snapshot, garageHomePreview ? null : race.trackId, opening?.venue === 'home' && !reducedMotion && visual.enabled ? { ...opening, onArrival: cue => { const standIn = arrivalEffects.begin(race, cue); effects.update(standIn, motionDt, center, true, reducedMotion, flightVehicles, frameEffects, origin, true, 'home-arrival'); aero.update(standIn, motionDt, origin ?? aeroOrigin.set(center, 0, -distance), visual, reducedMotion, null, false, false, true); return showroomFrame ? arrivalLayers() : undefined; } } : opening ?? undefined, finishFilm, isRaceFilmView() ? presentation.preRaceCameraMs : null)) return false; }
       finally { if (showroomFrame) homeShowroom.end(); }
       photoCapture.flush();
       return true;
