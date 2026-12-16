@@ -255,7 +255,7 @@ The reference matches the live Tokyo Tower approach; the low rear-quarter pose a
 - **Trajectory and lens:** Track with the car as it rotates, rising slightly to the corner exit. Vertical FOV: 50–51.
 - **Live framing:** A pure side-on view cannot hold the whole car inside a portrait, tablet or folded pane, so the live shot sits on the rear three-quarter.
 - **Timing:** 7.90 s cue, 1.25 s duration. Ease-in-out.
-- **Lighting and grade:** Reflect rail colors on the road. Tyre marks and contact-patch mist from the real drift effect; hold car sharp.
+- **Lighting and grade:** Reflect rail colors on the road. Shared tyre marks and mist, with the Garage Embercut ribbon and embers in trial builds; hold car sharp.
 - **Audio:** Tire scrub + brief lift.
 - **Entry and exit:** Beat cut → the corner exit is the NITRO shot's first frame.
 - **Integration owner:** opening director and existing World camera.

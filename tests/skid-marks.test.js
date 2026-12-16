@@ -304,3 +304,37 @@ test('particle placements follow distance with short or long valid road samples'
   assert.deepEqual(contacts(.8), contacts(4.8));
   assert.ok(contacts(.8).length > 20);
 });
+
+test('opening drifts use the Garage flame ribbon and embers without changing the equipped trail', t => {
+  globalThis.devicePixelRatio = 1;
+  t.after(() => { delete globalThis.devicePixelRatio; });
+  const scene = new Scene(), car = makeCar(CAR_STYLES.roadster), race = createRace();
+  scene.add(car);
+  const effects = createEffects(scene, () => 0, { player: car });
+  const trail = scene.getObjectByName('Drift trail'), accents = scene.getObjectByName('Drift trail accents');
+  race.pickups = []; race.rings = [];
+  race.player.drift = drift(1);
+  effects.setDriftTrail('drift-trail-ice');
+  const run = (film, options = {}, reduced = false) => {
+    race.phase = film ? 'ready' : 'racing';
+    for (let i = 0; i < 16; i++) {
+      race.player.distance += 1;
+      effects.update(race, 1 / 60, 0, Boolean(film), reduced, [car], options, null, false, film);
+    }
+  };
+  for (const film of [true, 'home-arrival']) {
+    effects.reset();
+    run(film);
+    assert.equal(trail.material.uniforms.style.value, 1, 'use Garage flame instead of the equipped ice');
+    assert.ok(trail.visible && accents.visible, 'both ribbon and sparks actually emit');
+    run(film, { comfortable: true });
+    assert.equal(trail.visible, false, 'Comfort disables the opening trail');
+    run(film, {}, true);
+    assert.equal(trail.visible, false, 'reduced motion disables the opening trail');
+    run(film);
+    run(film, { enabled: false });
+    assert.equal(trail.visible, false, 'VFX Off disables the opening trail');
+    run(false);
+    assert.equal(trail.material.uniforms.style.value, 3, 'gameplay resumes with equipped ice');
+  }
+});

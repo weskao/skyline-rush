@@ -84,6 +84,7 @@ export function createDriftAccents(scene, shared) {
   }
 
   return {
+    mesh,
     setQuality(nextQuality) {
       if (quality === nextQuality) return;
       quality = nextQuality;
