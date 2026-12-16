@@ -12,6 +12,38 @@ const BODY = [
   [8, 10, 18, 22.5, 65, -15],
 ] as const;
 
+/** Keep joints on the opaque wall itself; the face, stairs and pillars keep their own stone. */
+function wetGuardianMasonry(material: Material) {
+  const masonry = material.clone();
+  const original = material.onBeforeCompile;
+  const key = material.customProgramCacheKey();
+  masonry.customProgramCacheKey = () => key + '|monsoon-guardian-masonry-v1';
+  masonry.onBeforeCompile = function (shader, renderer) {
+    original.call(this, shader, renderer);
+    const varying = 'varying vec3 vGuardianStone; varying vec3 vGuardianNormal;\n';
+    shader.vertexShader = varying + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vGuardianStone = position;
+      vGuardianNormal = normal;
+    `);
+    shader.fragmentShader = varying + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 stonePos = vGuardianStone;
+      float across = abs(vGuardianNormal.z) >= abs(vGuardianNormal.x) ? stonePos.x : stonePos.z;
+      float course = stonePos.y / 3.6 + .051 * sin(across * .83);
+      vec2 cells = vec2(across / 7.7 + .5 * mod(floor(course), 2.), course);
+      vec2 edge = abs(fract(cells + .5) - .5);
+      vec2 guardianMortar = 1. - smoothstep(vec2(.014,.03), vec2(.046,.076) + fwidth(cells), edge);
+      float front = 1. - smoothstep(.35,.72,abs(vGuardianNormal.y));
+      float coarse = 1. - smoothstep(.15,.54,max(fwidth(cells.x),fwidth(cells.y)));
+      float block = .5 + .5 * sin(floor(cells.x)*2.4 + floor(cells.y)*1.6);
+      float seep = smoothstep(.12,.70,sin(across*.71 + .45*sin(stonePos.y*.48)));
+      vec3 slate = mix(vec3(.91,1.02,.94),vec3(1.49,1.43,1.22),block);
+      float recess = max(guardianMortar.x * .72, guardianMortar.y) * coarse;
+      diffuseColor.rgb *= mix(vec3(1.),slate * (1. - .56*recess - .18*seep),front);
+    `);
+  };
+  return masonry;
+}
+
 /** One reusable opaque draw behind the existing columns and carved face. */
 export function buildMonsoonGuardianBacking(material: Material) {
   const tint = new Color();
@@ -32,7 +64,7 @@ export function buildMonsoonGuardianBacking(material: Material) {
   });
   const geometry = mergeGeometries(pieces)!;
   for(const g of pieces)g.dispose();
-  const mesh = new Mesh(geometry,material);
+  const mesh = new Mesh(geometry,wetGuardianMasonry(material));
   mesh.name = 'guardian fractured backing';
   mesh.receiveShadow = true;
   return mesh;
