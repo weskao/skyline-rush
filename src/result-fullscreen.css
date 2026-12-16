@@ -168,7 +168,7 @@ body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"]) 
         padding-inline: 6px;
       }
 
-      & > div { padding: 3px 0; min-width: 0; gap: 2px; }
+      & > div { padding: 4px 0 3px; min-width: 0; gap: 2px; }
       & > div:not(.result-placement) > strong { font-size: clamp(19px, 5.9dvh, 27px); line-height: 1; }
       & > div:not(.result-placement) > span { overflow-wrap: anywhere; }
       & > .result-placement {

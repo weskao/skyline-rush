@@ -466,12 +466,12 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       const picture = card.locator('.track-preview img');
       await expect(picture).toHaveCSS('scale', '1.095');
       const before = await card.boundingBox();
-      const scrollBefore = await shelf.evaluate(node => node.scrollTop);
+      const scrollBefore = await scrollPosition(shelf);
       await card.tap();
       await expect(card).toHaveAttribute('aria-pressed', 'true');
       await expect(picture).toHaveCSS('scale', 'none');
       expectStableBox(before, await card.boundingBox());
-      expect(await shelf.evaluate(node => node.scrollTop)).toBe(scrollBefore);
+      expect(await scrollPosition(shelf)).toEqual(scrollBefore);
       await expect(dialog.locator('#track-choose-confirm')).toBeInViewport({ ratio: 1 });
     });
   });
