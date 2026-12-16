@@ -1,5 +1,5 @@
 import { toggleSettingsSection } from './helpers/settings-browser.js';
-import { test, expect } from './helpers/test.js';
+import { test, expect, settled } from './helpers/test.js';
 
 const open = async page => {
   await page.goto('/');
@@ -63,6 +63,41 @@ test('the dropdown is fully keyboard operable and keeps keys away from driving',
   await expect(quality).toHaveText('High'); // one above the last option, Ultra
   await expect(page.locator('#speed')).toHaveText('0');
 });
+
+for (const [device, touch, viewport] of [
+  ['mouse', false, { width: 1280, height: 800 }],
+  ['touch with keyboard', true, { width: 390, height: 844 }],
+]) {
+  test.describe(device, () => {
+    test.use({ hasTouch: touch, isMobile: touch, viewport, reducedMotion: 'reduce' });
+    test('closing a dropdown with the pointer does not confirm its highlighted option', async ({ page }) => {
+      await open(page);
+      await openVFX(page);
+      const picker = page.getByRole('combobox', { name: 'Aerodynamics', exact: true });
+      const list = page.getByRole('listbox', { name: 'Aerodynamics' });
+      const low = list.getByRole('option', { name: 'Low drag' });
+      const high = list.getByRole('option', { name: 'High downforce' });
+      const activate = () => touch ? picker.tap() : picker.click();
+      await settled(picker);
+      await expect(picker).toHaveText('Low drag');
+
+      await activate();
+      await page.keyboard.press('End');
+      await expect(picker).toHaveAttribute('aria-activedescendant', await high.getAttribute('id'));
+      await expect(low).toHaveAttribute('aria-selected', 'true');
+      await activate();
+      await expect(list).toBeHidden();
+      await expect(picker).toHaveText('Low drag');
+      await expect(picker).not.toHaveAttribute('aria-activedescendant', /.+/);
+
+      await picker.press('Enter');
+      await picker.press('End');
+      await picker.press('Space');
+      await expect(list).toBeHidden();
+      await expect(picker).toHaveText('High downforce');
+    });
+  });
+}
 
 test('History track filter uses the web dropdown and reflects the opened track', async ({ page }) => {
   await open(page);
