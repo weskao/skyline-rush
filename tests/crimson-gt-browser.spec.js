@@ -560,12 +560,14 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       await attach(page, `car-picker-${viewport.width}x${viewport.height}`);
     });
 
-    test('the car in use is unmistakable and the other car offers a select pill', async ({ gameplayPage: page, gameplayURL }) => {
+    test('the car in use stays distinguishable in the compact and full pickers', async ({ gameplayPage: page, gameplayURL }) => {
+      const compactPicker = viewport.width < 900;
       await prepare(page, gameplayURL, { storage: OWNED_GT });
       await openGarage(page);
       const look = id => carButton(page, id).evaluate(card => {
         const style = getComputedStyle(card), pill = card.querySelector('.garage-car-badge'), pillStyle = getComputedStyle(pill);
         return { frame: style.borderTopColor, glow: style.boxShadow, height: card.getBoundingClientRect().height,
+          width: card.getBoundingClientRect().width,
           pillShown: pillStyle.visibility === 'visible' && pill.getBoundingClientRect().width > 0,
           pillFilled: pillStyle.backgroundImage !== 'none', pillText: pill.textContent.trim() };
       });
@@ -576,17 +578,24 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
         // The frame colour and glow ease in: poll until they settle on the selected look.
         await expect.poll(async () => { const [on, off] = [await look(inUse), await look(other)]; return on.frame !== off.frame && on.glow !== off.glow; }).toBe(true);
         const [on, off] = [await look(inUse), await look(other)];
-        expect(on.pillShown && off.pillShown).toBe(true);
-        expect([on.pillFilled, off.pillFilled]).toEqual([true, false]);
-        expect(on.pillText).not.toBe(off.pillText);
+        await expect(carButton(page, inUse)).toHaveAttribute('data-car-equipped', 'true');
+        await expect(carButton(page, other)).toHaveAttribute('data-car-equipped', 'false');
+        // The compact picker trades the spare pill row for a larger car thumbnail.
+        expect([on.pillShown, off.pillShown]).toEqual([!compactPicker, !compactPicker]);
+        if (!compactPicker) {
+          expect([on.pillFilled, off.pillFilled]).toEqual([true, false]);
+          expect(on.pillText).not.toBe(off.pillText);
+        }
         expect(on.height).toBe(off.height);
+        expect(on.height).toBeGreaterThanOrEqual(44);
+        expect(Math.min(on.width, off.width)).toBeGreaterThanOrEqual(44);
       }
       await attach(page, `car-picker-selected-${viewport.width}x${viewport.height}`);
     });
   });
 }
 
-// Deep Crimson uses the same full-bleed 960×510 layout as the rest of the paint collection.
+// Deep Crimson uses the shared 960×510 artwork and the collection’s responsive tile layout.
 for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) {
   test.describe(`Deep Crimson card ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
@@ -616,7 +625,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
         return {
           minAlpha, redShare: red / (data.length / 4),
           image: rect('[data-paint="crimson"] img.garage-paint-image'), preview: rect('[data-paint="crimson"] .garage-paint-preview'),
-          button: rect('[data-paint="crimson"]'), name: rect('[data-paint="crimson"] .garage-paint-name'), pearl: rect('[data-paint="pearl"] .garage-paint-preview'),
+          button: rect('[data-paint="crimson"]'), name: rect('[data-paint="crimson"] .garage-paint-name'),
+          pearl: rect('[data-paint="pearl"] .garage-paint-preview'), pearlButton: rect('[data-paint="pearl"]'),
+          meta: rect('[data-paint="crimson"] .garage-paint-meta'), pearlMeta: rect('[data-paint="pearl"] .garage-paint-meta'),
         };
       });
       expect(facts.minAlpha, 'full-bleed card, no transparent edge').toBe(255);
@@ -624,7 +635,19 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       expect(Math.abs(facts.image.width - facts.preview.width)).toBeLessThan(1);
       expect(Math.abs(facts.image.height - facts.preview.height)).toBeLessThan(1);
       expect(Math.abs(facts.preview.width - facts.pearl.width), 'same frame as the paint cards').toBeLessThan(1);
-      expect(Math.abs(facts.preview.height - facts.pearl.height)).toBeLessThan(1);
+      if (viewport.width >= 980) {
+        // In the stacked square tiles, long captions can legitimately take another line.
+        // Check equal outer tiles and the complete art/caption stack, not equal art heights.
+        expect(Math.abs(facts.button.width - facts.pearlButton.width)).toBeLessThan(1);
+        for (const [card, art, meta] of [[facts.button, facts.preview, facts.meta], [facts.pearlButton, facts.pearl, facts.pearlMeta]]) {
+          expect(Math.abs(card.height - card.width)).toBeLessThan(1);
+          expect(art.height).toBeGreaterThan(0);
+          expect(meta.top).toBeGreaterThanOrEqual(art.bottom - .5);
+          expect(meta.bottom).toBeLessThanOrEqual(card.bottom + .5);
+        }
+      } else {
+        expect(Math.abs(facts.preview.height - facts.pearl.height)).toBeLessThan(1);
+      }
       expect(facts.preview.left).toBeGreaterThanOrEqual(facts.button.left);
       expect(facts.preview.right).toBeLessThanOrEqual(facts.button.right);
       expect(facts.name.top, 'the name sits below the artwork').toBeGreaterThanOrEqual(facts.image.bottom);
