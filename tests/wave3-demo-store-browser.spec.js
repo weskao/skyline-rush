@@ -128,7 +128,7 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     await expect(crescent).toHaveCSS('outline-style', 'solid');
     await expect(crescent).toHaveCSS('transition-duration', '0s');
     await page.evaluate(() => window.__wave3DemoFixture.fundRimTest(500));
-    const equip = crescent.locator('..').getByRole('button', { name: 'Equip', exact: true });
+    const equip = crescent.locator('..').getByRole('button', { name: 'Equip: Crescent Arc', exact: true });
     await expect(equip).toHaveCount(0);
     const buy = shop.getByRole('button', { name: /Buy rim.*160/ });
     await buy.click();

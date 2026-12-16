@@ -61,6 +61,11 @@
 - [x] Chromium passed all 54 cases across the original specs and adjacent settings, first-frame, showroom, camera and dense-layout suites. Diagnostic screenshots and logs are in `.artifacts/dec16-dune/`.
 - [x] The locked trial build and 63 focused Node tests passed, including the module-size guard.
 - [ ] Complete `make verify`, physical phone acceptance, and the GitHub `quality-gate` for the final commit.
+# 裝備已解鎖輪框的觸控回歸（2026-12-16）
+
+- [x] Chrome 重現輪框按壓回饋測試失敗。截圖捲動面板後重新將游標移至裝備按鈕，保留原本的按壓樣式斷言。
+- [x] 輪框和解鎖車庫兩套 Chrome 測試共 18 項通過。320×740 觸控模擬連續三次通過，直接裝備車庫與試玩商城的已擁有輪框，等候存檔完成，確認未解鎖輪框沒有裝備動作、重開保留選擇，以及比賽載入四個已裝備輪框。
+- [ ] 完整 `make verify`、手機實機驗收與提交對應的 GitHub `quality-gate`。
 
 # 車庫手機版車門開關
 
