@@ -141,18 +141,17 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   const portraitComposition = globalThis.matchMedia?.(PORTRAIT_GARAGE_SHOWROOM);
   const posterComposition = globalThis.matchMedia?.('(min-width: 1400px) and (min-height: 880px) and (pointer: fine) and (forced-colors: none)');
 
-  let wasShowroom = false, filmingOpening = false, bay: ReturnType<typeof createGarageInspectionBay> | undefined;
+  let finishMode = '', filmingOpening = false, bay: ReturnType<typeof createGarageInspectionBay> | undefined;
   function update(camera: THREE.PerspectiveCamera, state: GarageCamera, time: number, reducedMotion: boolean, doors = 0) {
-    const showroom = state.showroom === true;
+    const showroom = state.showroom === true, inspection = state.inspection === true && !showroom && !filmingOpening;
     studioBackdrop.show(showroom && !filmingOpening, camera.aspect);
-    if (showroom !== wasShowroom) {
-      wasShowroom = showroom;
-      // The landing preview uses dark metal; keep the existing bright paint
-      // booth materials when the player enters interactive Studio.
-      platform.material.color.set(showroom ? '#10212f' : '#172a36');
-      platform.material.roughness = showroom ? .52 : .36;
-      floor.material.color.set(showroom ? '#0b1320' : '#101923');
-      floor.material.roughness = showroom ? .72 : .55;
+    const nextFinish = showroom ? 'showroom' : inspection ? 'workshop' : 'neutral';
+    if (nextFinish !== finishMode) {
+      finishMode = nextFinish;
+      platform.material.color.set(inspection ? '#16222c' : showroom ? '#10212f' : '#172a36');
+      platform.material.roughness = inspection ? .55 : showroom ? .52 : .36;
+      floor.material.color.set(inspection ? '#1a2026' : showroom ? '#0b1320' : '#101923');
+      floor.material.roughness = inspection ? .76 : showroom ? .72 : .55;
     }
     const dt = Number.isFinite(lastTime) ? Math.max(0, Math.min(0.05, time - lastTime)) : 1 / 60;
     lastTime = time;
@@ -163,7 +162,6 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
     previousOrbitYaw = state.autoRotate ? state.yaw : undefined;
     const yaw = state.yaw + orbitOffset;
     renderedYaw = yaw;
-    const inspection = state.inspection === true && !showroom && !filmingOpening;
     if (inspection && !bay) { bay = createGarageInspectionBay(); scene.add(bay.root); }
     bay?.show(inspection, yaw);
     // Frame the actual projected car bounds at every angle, including narrow portrait.

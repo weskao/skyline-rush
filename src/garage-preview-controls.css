@@ -183,3 +183,18 @@
   #garage-screen[data-page="studio"] .garage-visual #garage-zoom-out { order: -1; }
   #garage-screen[data-page="studio"] .garage-visual #garage-zoom-in { order: 1; }
 }
+
+/* Very short landscape has horizontal room but cannot afford a third toolbar.
+   Expand the same options inline as named 44px icons rather than covering the camera. */
+@media (orientation: landscape) and (height <= 340px) and (540px <= width <= 650px) {
+  #garage-screen[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual .garage-mode-controls:has(> .garage-view-options[data-open="true"]) {
+    flex-wrap: nowrap; column-gap: 2px;
+  }
+  #garage-screen[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual .garage-view-options[data-open="true"] { display: contents; }
+  #garage-screen[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual .garage-mode-controls
+    :is(#garage-doors, #garage-wing, #garage-lighting, #garage-auto-rotate, #garage-reset, #garage-view-options-toggle) {
+    flex: 0 0 44px; inline-size: 44px; padding-inline: 0; font-size: 0; gap: 0;
+  }
+  #garage-screen[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual .garage-mode-controls
+    :is(.garage-door-label, #garage-wing .garage-switch-track, #garage-view-options-toggle > span) { display: none; }
+}

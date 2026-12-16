@@ -205,7 +205,7 @@ const isPreviewingPaint = (id: string): boolean =>
             <GarageDoorToggle v-if="canPreviewDoors"
               :locale="locale" :open="garageStudioView.doorsOpen" :disabled="garageStudioView.mode === 'flight'" />
             <GarageViewOptions :label="copy.viewOptions" :inspect="isInspect">
-              <button type="button" id="garage-wing" role="switch" :aria-checked="garageStudioView.wing">
+              <button type="button" id="garage-wing" role="switch" :aria-label="copy.wing" :aria-checked="garageStudioView.wing">
                 <CollectibleIcon name="wing" />{{ copy.wing }}<span class="garage-switch-track" aria-hidden="true"></span>
               </button>
               <GarageLightingToggle :locale="locale" />
