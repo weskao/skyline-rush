@@ -94,6 +94,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Ensure Traditional Chinese glyph coverage
         run: bash scripts/motorsport-visual-install-cjk.sh
+      - run: node scripts/build-garage-browser.mjs
       - name: Capture
         env:
           RESULT_STATS_SHOTS: '1'
