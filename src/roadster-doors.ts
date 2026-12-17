@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { createDoorLinkSolver, movingDoorParts, setDoorHardwareVisible } from './door-hardware.ts';
 import { CARS, type CarId } from './car-catalog.ts';
-import { doorAperture, roadsterFit, gtFit, riftfinFit, cyanFit, type DoorFit, type DoorPlane } from './roadster-door-aperture.ts';
+import { doorAperture, roadsterFit, gtFit, riftfinFit, cyanFit, solarFit, type DoorFit, type DoorPlane } from './roadster-door-aperture.ts';
 
 // Model-space apertures traced from the displayed prototype; not factory hinge dimensions.
 type Vertex = { root: T.Vector3; attr: number[][] };
@@ -122,6 +122,11 @@ export const GARAGE_DOOR_MODELS = new Map([
     fit: riftfinFit,
     create: createRiftfinDoorPreview,
     meshes: ['body', 'glass_canopy'],
+  }],
+  ['solar-vortex-gt', {
+    fit: solarFit,
+    create: () => createDoorPreview(solarFit),
+    meshes: ['body'],
   }],
   ['cyan-widebody-gt', {
     fit: cyanFit,

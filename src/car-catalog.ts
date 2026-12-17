@@ -8,15 +8,17 @@ import { garagePlaytestStorage } from '#garage-playtest-storage';
 
 export const GT_UNLOCK_STARS = 18;
 export const RIFTFIN_UNLOCK_STARS = 24;
+export const SOLAR_VORTEX_PRICE = 1_400;
 /** model: MODEL_MANIFEST id drawn over the procedural fallback.
  *  defaultPaint: a shared paint shown until the player picks one for this car.
  *  No size field: car-display-size.ts measures each GLB and shows it at the Roadster's size. */
-interface CarEntry { model: string; defaultPaint: string; stars: number }
+type CarEntry = { model: string; defaultPaint: string } & ({ stars: number } | { stars: null; points: number });
 export const CARS = Object.freeze({
   roadster: { model: 'roadster2', defaultPaint: 'pearl', stars: 0 },
   'crimson-gt': { model: 'crimson-gt', defaultPaint: 'crimson', stars: GT_UNLOCK_STARS },
   'riftfin-t2': { model: 'riftfin-t2', defaultPaint: 'matte-gray', stars: RIFTFIN_UNLOCK_STARS },
   'cyan-widebody-gt': { model: 'cyan-widebody-gt', defaultPaint: 'matte-gray', stars: 0 },
+  'solar-vortex-gt': { model: 'solar-vortex-gt', defaultPaint: 'pearl', stars: null, points: SOLAR_VORTEX_PRICE },
 } satisfies Record<string, CarEntry>);
 export type CarId = keyof typeof CARS;
 export const CAR_KEY = 'skyline-rush-car';
@@ -66,7 +68,13 @@ export const hasDoors = (id: string): boolean => isCar(id);
 export const defaultPaint = (car: CarId): string => CARS[car].defaultPaint;
 export const carArtwork = (id: CarId): string => `feature-assets/garage-public/car-picker/${id}@3x.webp`;
 export const earnedCars = (stars: number): CarId[] =>
-  Object.keys(CARS).filter(isCar).filter(id => stars >= CARS[id].stars);
+  Object.keys(CARS).filter(isCar).filter(id => CARS[id].stars !== null && stars >= CARS[id].stars);
+
+// Only the active Wave 3 checkpoint grants points cars. Locked builds never bind an inventory.
+let inventory: readonly string[] = [];
+export function syncCarInventory(snapshot: { demoInventory: readonly string[] }): void {
+  inventory = snapshot.demoInventory;
+}
 
 /** The car this device's player picked; undefined until they pick one. */
 export function savedCar(storage?: HistoryStorage): CarId | undefined {
@@ -75,7 +83,8 @@ export function savedCar(storage?: HistoryStorage): CarId | undefined {
 }
 /** trialStart: this car's own trial start (savedTrial), if it has one. */
 export function carAccess(id: CarId, stars: number, trialStart?: number, now = Date.now()): CarAccess {
-  if (garagePlaytestStorage || stars >= CARS[id].stars) return 'owned';
+  const need = CARS[id].stars;
+  if (garagePlaytestStorage || (need === null ? inventory.includes(id) : stars >= need)) return 'owned';
   return hasTrial(id) && trialStart !== undefined && trialStart <= now && now < trialEndsAt(trialStart) ? 'trial' : 'locked';
 }
 function canUseCar(id: CarId, stars: number, storage?: HistoryStorage): boolean {

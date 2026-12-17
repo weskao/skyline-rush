@@ -3,9 +3,10 @@ import type { DoorLink } from './door-hardware.ts';
 import roadsterFit from '../assets-src/cars/roadster2/door-fit.json' with { type: 'json' };
 import gtFit from '../assets-src/cars/crimson-gt/door-fit.json' with { type: 'json' };
 import riftfinFit from '../assets-src/cars/riftfin-t2/door-fit.json' with { type: 'json' };
+import solarFit from '../assets-src/cars/solar-vortex-gt/door-fit.json' with { type: 'json' };
 import cyanFit from '../assets-src/cars/cyan-widebody-gt/door-fit.json' with { type: 'json' };
 
-export {roadsterFit,gtFit,riftfinFit,cyanFit};
+export {roadsterFit,gtFit,riftfinFit,cyanFit,solarFit};
 export type DoorFit=Omit<typeof gtFit,'links'|'hardware'> & { canopyInnerX?: number; seatCenterX?: number;
   /** A front shut line that bends: the lower edge (frontZ, frontSlope) carries the hinges near-vertical up to
    *  frontBreakY, then rakes back to the A-pillar at frontUpperSlope. Absent: one straight front plane. */

@@ -1,4 +1,5 @@
 import { openGarageSection, useGarageRoadView } from './helpers/garage-browser.js';
+import { seedAllCars } from './helpers/gt-progress.js';
 import { test, glbRoots, programs, modelInstances as instances, dressedAs as dressed, watchRequests } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { expect } from '@playwright/test';
@@ -94,12 +95,14 @@ test('every shared paint previews on the Riftfin T2', async ({ gameplayPage: pag
 
 test('every player model previews and equips the same Matte Gray', async ({ gameplayPage: page, gameplayURL }) => {
   test.setTimeout(ciTimeout(120000));
-  const { errors } = await prepare(page, gameplayURL, { storage: OWNED });
+  await seedAllCars(page);
+  const { errors } = await prepare(page, gameplayURL);
   await page.locator('#garage-button').click();
   await useGarageRoadView(page);
   for (const [id, { model }] of Object.entries(CARS)) {
     await openGarageSection(page, 'cars');
     await carButton(page, id).click();
+    await expect(carButton(page, id)).toHaveAttribute('data-car-equipped', 'true');
     await expect.poll(() => dressed(page)).toBe(model);
     await openGarageSection(page, 'paints');
     const matte = page.locator('[data-paint="matte-gray"]');

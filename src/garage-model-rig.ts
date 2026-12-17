@@ -2,7 +2,7 @@
 // (wheels, active wing, lift fans, paint, rear LED). GLB pivots sit at the procedural pivots, so each bound node
 // copies its partner's local TRS. Per frame: copies only, no allocation.
 import type { Color, Material, Mesh, Object3D, ShaderMaterial, Vector4 } from 'three';
-import { setMatte } from './appearance.ts';
+import { bindLivery, setMatte } from './appearance.ts';
 
 interface Tinted extends Material { color?: Color; emissive?: Color; emissiveIntensity?: number; metalness?: number; roughness?: number }
 interface CarParts {
@@ -79,6 +79,7 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
     paint.onBeforeCompile = finish.onBeforeCompile;
     paint.customProgramCacheKey = finish.customProgramCacheKey;
   }
+  paints.forEach(bindLivery);
   // Effects that wrap the body (`followsBody`: the launch flare glow) wrap the GLB body instead. Moved in update(), not
   // here: a re-dress binds the new rig before the old one lets go.
   const glbBody = instance.getObjectByName('body') as Mesh | undefined;

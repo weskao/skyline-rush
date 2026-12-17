@@ -135,3 +135,34 @@ test('the vehicle premiere moves from signature to rear and side, then pulls bac
   assert.deepEqual(carRevealShot(5050), end, 'the title holds on the finished composition');
   assert.deepEqual(carRevealShot(CAR_REVEAL_MS + 2000), end);
 });
+
+test('a new Solar Vortex purchase premieres once and cannot equip across demo profiles', async () => {
+  const { demoCarAcquisitionBatch, acquisitionGarageActions } = await import('../src/acquisition-garage-actions.ts');
+  const port = createWave3LocalDemo();
+  const scope = port.getOperationScope();
+  const id = 'solar-vortex-gt';
+  const receipt = { status: 'completed', operationId: 'buy-car', snapshot: { ...port.getSnapshot(), demoInventory: [id] } };
+  const batch = patch => demoCarAcquisitionBatch(id, scope, { ...receipt, ...patch }, port);
+  assert.equal(typeof demoCarAcquisitionBatch, 'function');
+  for (const status of ['duplicate', 'insufficient-demo-points', 'expired']) assert.equal(batch({ status }), undefined);
+  assert.equal(batch({ operationId: undefined }), undefined);
+  assert.equal(batch({ snapshot: port.getSnapshot() }), undefined);
+  const reveal = batch();
+  const queue = createAcquisitionQueue();
+  assert.equal(reveal.id, demoAcquisitionId('store', scope, 'buy-car'));
+  assert.equal(queue.present(reveal), true);
+  assert.equal(queue.present(batch()), false);
+  const [reward] = reveal.items;
+  assert.deepEqual(reward.name, { en: 'Solar Vortex GT', 'zh-TW': '日渦 GT' });
+  assert.equal(reward.kind, 'car');
+  assert.equal(reward.scope, 'demo');
+  assert.equal(reward.artwork.src, 'feature-assets/garage-public/car-picker/solar-vortex-gt@3x.webp');
+  const picks = [];
+  const drive = acquisitionGarageActions({ equipCar: car => { picks.push(car); return true; } })(reward);
+  assert.deepEqual(picks, []);
+  assert.equal(drive.apply(), true);
+  port.resetDemo();
+  assert.equal(drive.apply(), false);
+  assert.deepEqual(picks, [id]);
+  assert.equal(batch(), undefined);
+});

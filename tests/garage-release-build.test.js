@@ -296,3 +296,18 @@ test('locked jet effects accept a different car’s ports without allocating eff
   for (const effect of [beams, trail]) effect.setPorts(ports);
   assert.deepEqual([beams.mesh, trail.streaks, trail.halo, trail.pool].map(part => part.visible), [false, false, false, false]);
 });
+
+test('only the trial car picker contains the points purchase action when the Wave 3 switch is off', async () => {
+  const { build } = await import('vite');
+  const { default: vue } = await import('@vitejs/plugin-vue');
+  for (const mode of ['coming-soon', 'released', 'trial']) {
+    const bundle = await build({
+      configFile: false, plugins: [vue()], logLevel: 'silent',
+      resolve: { alias: selectGarageReleaseBuild('production', mode, '0').aliases },
+      build: { write: false, copyPublicDir: false, lib: { entry: 'src/GarageCarPicker.vue', formats: ['es'] } },
+    });
+    const code = bundle.flatMap(result => result.output).filter(o => o.type === 'chunk').map(o => o.code).join('');
+    assert.equal(code.includes('data-car-buy'), mode === 'trial', mode);
+    assert.equal(code.includes('Preview only in this version.'), mode !== 'trial', mode);
+  }
+});

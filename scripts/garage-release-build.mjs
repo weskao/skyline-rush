@@ -42,6 +42,7 @@ export function selectGarageReleaseBuild(viteMode, explicit = undefined, wave3Fl
       '#wave3-preview-store': source(wave3FirestoreEnabled ? 'wave3-preview-firestore.ts' : 'wave3-preview-disabled.ts'),
       '#wave3-demo-race': source(demoEnabled ? 'wave3-race-events.ts' : 'wave3-demo-race-locked.ts'),
       '#wave3-demo-ui': source(demoEnabled ? 'Wave3DemoEntry.vue' : 'Wave3DemoLocked.vue'),
+      '#garage-car-offer': source(demoEnabled ? 'GarageCarOffer.vue' : 'GarageCarOfferLocked.vue'),
       '#wheel-rim-ui': source(demoEnabled ? 'GarageWheelRims.vue' : 'GarageWheelRimsLocked.vue'),
       '#wheel-rim-renderer': source(demoEnabled ? 'wheel-rim-renderer.ts' : 'wheel-rim-renderer-locked.ts'),
       '#wave3-demo-mission-ui': source(demoEnabled ? 'GarageMissionBoard.vue' : 'GarageMissionBoardLocked.vue'),

@@ -99,7 +99,7 @@ const canPreviewDoors = computed(() => hasDoors(shownCar.value));
 const doorAvailability = computed(() => canPreviewDoors.value ? '' : copy.value.doorUnavailable);
 const shownPaint = computed(() => garageCars.previewCar
   ? loadCarPaint(shownCar.value, garageStudioView.ownedPaints) : garageView.selected);
-const starGate = computed(() => CARS[shownCar.value].stars);
+const starGate = computed(() => CARS[shownCar.value].stars ?? 0);
 const showStarGate = computed(() => starGate.value > 0 && garageCars.access[shownCar.value] !== 'owned');
 const shownFinish = computed(() => t('paint.' + shownPaint.value, undefined, locale.value));
 const angleName = computed(() => copy.value.angles[GARAGE_ANGLES.indexOf(garageStudioView.angle as typeof GARAGE_ANGLES[number])] ?? copy.value.free);
@@ -139,7 +139,7 @@ const isPreviewingPaint = (id: string): boolean =>
             <p>{{ t(garageCars.previewCar ? 'car.preview' : 'car.inUse', undefined, locale) }}</p>
             <dl>
               <div><dt>{{ copy.finish }}</dt><dd>{{ shownFinish }}</dd></div>
-              <div><dt>{{ copy.access }}</dt><dd>{{ starGate === 0 ? copy.included : copy[garageCars.access[shownCar]] }}</dd></div>
+              <div><dt>{{ copy.access }}</dt><dd>{{ CARS[shownCar].stars === 0 ? copy.included : copy[garageCars.access[shownCar]] }}</dd></div>
             </dl>
             <progress v-if="showStarGate" :value="Math.min(garageCars.stars, starGate)" :max="starGate" :aria-label="copy.starGate(starGate)" />
             <small v-if="showStarGate">{{ copy.starGate(starGate) }} · {{ Math.min(garageCars.stars, starGate) }}/{{ starGate }}</small>
@@ -186,7 +186,7 @@ const isPreviewingPaint = (id: string): boolean =>
             <GarageDoorToggle v-if="canPreviewDoors"
               :locale="locale" :open="garageStudioView.doorsOpen" :disabled="garageStudioView.mode === 'flight'" />
             <GarageViewOptions :label="copy.viewOptions" :inspect="isInspect">
-              <button type="button" id="garage-wing" role="switch" :aria-label="copy.wing" :aria-checked="garageStudioView.wing">
+              <button v-show="shownCar !== 'solar-vortex-gt'" type="button" id="garage-wing" role="switch" :aria-label="copy.wing" :aria-checked="garageStudioView.wing">
                 <CollectibleIcon name="wing" />{{ copy.wing }}<span class="garage-switch-track" aria-hidden="true"></span>
               </button>
               <GarageLightingToggle :locale="locale" />

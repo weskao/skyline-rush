@@ -33,6 +33,7 @@ const FIT = {
   roadster: { radius: .357, face: .144, depth: .31, replace: ['barrel', 'blades', 'hub', 'inset'] },
   'crimson-gt': { radius: .255, face: .112, depth: .18, replace: ['barrel', 'hub', 'spokes'] },
   'riftfin-t2': { radius: .365, face: .134, depth: .25, replace: ['wheel'] },
+  'solar-vortex-gt': { radius: .315, face: .128, depth: .17, replace: ['rim'] },
   'cyan-widebody-gt': { radius: .321, face: .147, depth: .27, replace: [] },
 } as const satisfies Record<CarId, { radius: number; face: number; depth: number; replace: readonly string[] }>;
 

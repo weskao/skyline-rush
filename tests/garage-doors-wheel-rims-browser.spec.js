@@ -8,6 +8,7 @@ import { encodeWave3DemoCheckpoint } from '../src/wave3-demo-storage.ts';
 
 const KEY = 'skyline-rush-wave3-demo:v1:guest';
 const candidates = [
+  { id: 'solar-vortex-gt', model: 'solar-vortex-gt', rim: 'rim-slot-8', doors: ['Solar Vortex GT left door hinge','Solar Vortex GT right door hinge'] },
   { id: 'roadster', model: 'roadster2', rim: 'rim-arc-3', doors: ['Roadster left dihedral door','Roadster right dihedral door'] },
   { id: 'crimson-gt', model: 'crimson-gt', rim: 'rim-fork-6', doors: ['Vantaire GT left door hinge','Vantaire GT right door hinge'] },
   { id: 'riftfin-t2', model: 'riftfin-t2', rim: 'rim-bridge-5', doors: ['Riftfin T2 left door hinge','Riftfin T2 right door hinge'] },
@@ -39,7 +40,7 @@ test('all Garage cars can change rims with both doors open, then close and resto
   await widenModelDeadline(page, true);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const demo = createWave3LocalDemo(), checkpoint = demo.getCheckpoint();
-  demo.restoreCheckpoint({ ...checkpoint, snapshot: { ...checkpoint.snapshot, demoInventory: candidates.map(car => car.rim) } });
+  demo.restoreCheckpoint({ ...checkpoint, snapshot: { ...checkpoint.snapshot, demoInventory: ['solar-vortex-gt', ...candidates.map(car => car.rim)] } });
   const raw = encodeWave3DemoCheckpoint(demo.getCheckpoint(), Date.now());
   const stars = Object.fromEntries(Object.keys(RACE_TRACKS).map(id => [id,3]));
   await page.addInitScript(({ raw, stars, key }) => {
@@ -72,6 +73,7 @@ test('all Garage cars can change rims with both doors open, then close and resto
     await expect(page.locator('#world')).toHaveAttribute('data-wheel-rim-studio',car.rim);
     const installed = await mountState(page,car);
     expect(installed.open).toEqual([true,true]);
+    if (car.id === 'solar-vortex-gt') await page.screenshot({ path: test.info().outputPath('solar-doors.png') });
     expect(installed.rims).toHaveLength(4);
     expect(new Set(installed.rims).size).toBe(1);
     expect(installed.tyres).toEqual(before.tyres);

@@ -40,7 +40,7 @@ test('the Garage refresh reports every car\'s access and each trial car\'s own s
   const { actions, panel } = setup(20);
   actions.refresh();
   assert.deepEqual(Object.keys(garageCars.access), Object.keys(CARS));
-  assert.deepEqual({ ...garageCars.access }, { roadster: 'owned', 'crimson-gt': 'owned', 'riftfin-t2': 'locked', 'cyan-widebody-gt': 'owned' });
+  assert.deepEqual({ ...garageCars.access }, { roadster: 'owned', 'crimson-gt': 'owned', 'riftfin-t2': 'locked', 'cyan-widebody-gt': 'owned', 'solar-vortex-gt': 'locked' });
   assert.equal(garageCars.trials['riftfin-t2'], undefined);
   store.set(CAR_TRIALS['riftfin-t2'].key, String(Date.now() - 1000));
   actions.refresh();
@@ -116,4 +116,41 @@ test('the open Garage schedules the Riftfin trial\'s own expiry and the expiry l
 test('the car-actions module names no single trial car: every trial car flows through CAR_TRIALS', () => {
   const source = readFileSync(new URL('../src/garage-car-actions.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /'crimson-gt'|'riftfin-t2'/);
+});
+
+test('points car updates refresh purchases and restore only a previously selected car on profile changes', async () => {
+  const { watchCarInventory } = await import('../src/garage-car-actions.ts');
+  const { syncCarInventory, reloadCar, CAR_KEY, SOLAR_VORTEX_PRICE } = await import('../src/car-catalog.ts');
+  const { createWave3BrowserExperience } = await import('../src/wave3-browser-experience.ts');
+  const { createWave3LocalDemo } = await import('../src/wave3-local-demo.ts');
+  const { createWave3DemoStorage } = await import('../src/wave3-demo-storage.ts');
+  const { actions } = setup(99);
+  const id = 'solar-vortex-gt';
+  store.clear();
+  store.set(CAR_KEY, JSON.stringify(id));
+  const cache = createWave3DemoStorage({ storage: localStorage });
+  const original = createWave3LocalDemo().getCheckpoint();
+  cache.saveCheckpoint({ ...original, snapshot: { ...original.snapshot, demoPoints: SOLAR_VORTEX_PRICE } }, 'guest');
+  const port = createWave3BrowserExperience({ cache, locks: { request: (_, run) => run() } });
+  port.subscribe(syncCarInventory);
+  actions.refresh();
+  let restores = 0;
+  assert.equal(typeof watchCarInventory, 'function');
+  const dispose = watchCarInventory(port, actions.refresh, () => { restores++; reloadCar(); actions.refresh(); });
+  const receipt = await port.redeemPreview(id, { scope: port.getOperationScope(), cost: SOLAR_VORTEX_PRICE,
+    catalogVersion: original.snapshot.catalogVersion, currency: 'points', expiresAt: Date.now() + 30000 });
+  assert.equal(receipt.status, 'completed');
+  assert.equal(garageCars.access[id], 'owned');
+  assert.equal(restores, 0, 'receiving a purchase must never select a car');
+  actions.equip(id);
+  port.setAccount('second-profile');
+  assert.equal(garageCars.access[id], 'locked');
+  assert.equal(restores, 1);
+  port.setAccount(null);
+  assert.equal(garageCars.access[id], 'owned');
+  assert.equal(restores, 2);
+  assert.equal(equippedCar(), id);
+  await port.resetDemo();
+  assert.equal(equippedCar(), 'roadster');
+  dispose();
 });

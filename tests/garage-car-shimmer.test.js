@@ -10,6 +10,8 @@ test('each car uses one indexed, texture-free silhouette geometry', () => {
     const shape = createGarageShimmerGeometry(model);
     assert.ok(shape, model);
     assert.ok(shape.index?.count > 30, model);
+    assert.equal(shape.index.count % 3, 0);
+    assert.ok(Math.max(...shape.index.array) < shape.attributes.position.count, model);
     assert.equal(shape.groups.length, 0);
     assert.equal(shape.attributes.uv, undefined);
     shape.computeBoundingBox();

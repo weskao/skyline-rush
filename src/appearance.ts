@@ -1,4 +1,4 @@
-import type { Mesh, MeshStandardMaterial, Object3D } from 'three';
+import type { Material, Mesh, MeshStandardMaterial, Object3D } from 'three';
 // Paint catalog; `stars` is the total best-run stars (summed over tracks) that unlocks it. Visual only.
 /** matte: a flat finish; the paint drops the car material's clearcoat while it is worn. */
 export interface PaintPreset { name: string; paint: string; light: [number, number, number]; stars: number; metalness: number; roughness: number; matte?: true }
@@ -31,11 +31,34 @@ export function applyPaintFinish(material: PaintMaterial, paint: PaintPreset, ro
   material.roughness = roughness;
   setMatte(material, paint.matte === true);
 }
+/** Solar's single atlas includes windows, carbon and gold. Pearl keeps the factory livery. */
+export function bindLivery(material: Material): void {
+  if (material.name !== 'solar_paint') return;
+  const key = material.customProgramCacheKey();
+  if (key.endsWith(':solar')) return;
+  const previous = material.onBeforeCompile.bind(material);
+  const pearl = (material as MeshStandardMaterial).color.clone().set(PAINTS.pearl!.paint).toArray().join(',');
+  material.customProgramCacheKey = () => key + ':solar';
+  material.onBeforeCompile = (shader, renderer) => {
+    previous(shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+      #include <map_fragment>
+      #ifdef USE_MAP
+        vec3 base = sampledDiffuseColor.rgb;
+        float solarMask = smoothstep(0.02, 0.12, min(base.r, base.g) - base.b);
+        float repaint = smoothstep(0.0, 0.1, distance(diffuse, vec3(${pearl})));
+        diffuseColor.rgb = mix(base, diffuse * base.r, solarMask * repaint);
+      #endif`);
+  };
+}
 /** Paints a car model that has no procedural body to follow (the car premiere): every `<x>_paint` material. */
 export function paintCarModel(root: Object3D, paint: PaintPreset): void {
   root.traverse(object => {
     for (const material of [(object as Mesh).material ?? []].flat()) {
-      if (material.name.endsWith('_paint')) applyPaintFinish(material as MeshStandardMaterial, paint);
+      if (material.name.endsWith('_paint')) {
+        bindLivery(material);
+        applyPaintFinish(material as MeshStandardMaterial, paint);
+      }
     }
   });
 }

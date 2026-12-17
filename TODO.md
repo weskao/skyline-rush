@@ -1,3 +1,12 @@
+# Solar Vortex GT (2026-12-17)
+
+- [x] Reviewed the supplied scan, reference views, Garage equipment, acquisition, asset and release rules. See [build and pricing notes](assets-src/cars/solar-vortex-gt/README.md) for the source hash, fixed wing and 1,400-point estimate.
+- [x] RED before integration included missing model/door registrations, shimmer and offer, a visible fixed-wing switch, gold bleeding into matte paint, and a Low hinge vertex 36 mm outside. Added regressions for checkout, account isolation, reveal, door travel, rims, paint, jets, LODs and untouched source copies.
+- [x] GREEN in Blender and WebGL. Packaged High/Low 46,971/25,409 triangles, 673,764/395,104 bytes, 41 draws each. Standard re-export matched the raw GLB byte-for-byte. Blender version and module-size checks passed. Proxy packing preserves all four previous cars’ vertex/index arrays when regenerated from their Low GLBs.
+- [x] Chrome desktop and emulated phone passed the 10-track matrix with HERO_CAR=solar-vortex-gt (collision, BOOST, NITRO, FLY, land, finish and retry). Re-ran three phone tracks interrupted by Vite reload. Checked all paints and skin categories, wheel swap with both doors open, Studio and Home, no mid-race shader compilation, purchase, cancel, reload and both languages. Local captures under .artifacts/solar/{focused,resume,phone} include solar-doors, solar-premiere, race-nitro-purple and race-fly-void. Firebase emulators passed 5 rules and 18 browser tests on an isolated source snapshot.
+- [x] Locked and trial builds passed. make verify passed type checks and units (6,577 passed, 4 skipped), then built trial and ran 22 passing browser cases before the 2,673-case serial browser stage was stopped for targeted coverage.
+- [ ] Complete the full browser and World Tour suites and physical-device acceptance. Check the pushed SHA's focused CI separately.
+
 # Compact portrait countdown HUD Nitro label (2026-12-17)
 
 - [x] Reproduced English countdown text clipping at 360×800 on `6fcd99d`: the full 110 px string started at x254 and extended beyond the viewport.

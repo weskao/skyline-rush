@@ -9,6 +9,7 @@ import { circuitLapKey } from '../src/circuit-records.ts';
 import { recordTrackId, recordTrackIds } from '../src/record-layout.ts';
 import { RACE_TRACKS, COURSE_TRACKS } from '../src/race-tracks.ts';
 import { mergeModeBests } from '../src/cloud-mode-bests.ts';
+import { CARS } from '../src/car-catalog.ts';
 
 test('cloud saves are private and accept only valid map progress', { skip: !process.env.FIRESTORE_EMULATOR_HOST }, async t => {
   const env = await initializeTestEnvironment({
@@ -65,7 +66,7 @@ test('cloud saves are private and accept only valid map progress', { skip: !proc
   await assertFails(setDoc(save, { ...progress, stars: { [recordTrackId('coast')]: 3 } }));
   await assertFails(setDoc(save, { ...progress, medals: { 'first-win': 'not-a-date' } }));
   // Optional equipped car (Task 7): the catalog's ids only; a save without it stays valid for older clients.
-  for (const car of ['roadster', 'crimson-gt', 'riftfin-t2', 'cyan-widebody-gt']) await assertSucceeds(setDoc(save, { ...progress, car }), `car ${car}`);
+  for (const car of Object.keys(CARS)) await assertSucceeds(setDoc(save, { ...progress, car }), `car ${car}`);
   await assertSucceeds(setDoc(save, { ...progress, gtTrialStartedAt: 1_700_000_000_000, riftfinTrialStartedAt: 1_700_000_000_001 }));
   for (const bad of [0, -1, 2.5, '1700000000000', null])
     await assertFails(setDoc(save, { ...progress, riftfinTrialStartedAt: bad }), `Riftfin trial start ${bad}`);

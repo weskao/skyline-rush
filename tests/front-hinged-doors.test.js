@@ -1,4 +1,4 @@
-// Front-hinged Garage doors (Riftfin T2, Cyan Widebody GT): independent swing doors on both LODs. Each leaf is cut from
+// Front-hinged Garage doors: independent swing doors on both LODs. Each leaf is cut from
 // the packaged meshes by the planes in assets-src/cars/<id>/door-fit.json; its shut lines and pull ship as `door_handle_l/r`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,8 +10,12 @@ import { MODEL_MANIFEST } from '../src/model-manifest.ts';
 import { doorAperture, doorFrontZ } from '../src/roadster-door-aperture.ts';
 import { addPlayerCarTrim } from '../src/player-car-appearance.ts';
 
-// Hubs (build.py) and a point on the trailing edge at belt height. Tyre radius is 0.46 on both.
+// Hubs (build.py) and a point on the trailing edge at belt height. The third component overrides the standard 0.46 m tyre radius.
 const CARS = {
+  'solar-vortex-gt': {
+    tyres: [[-.945, -1.335, .395], [.945, -1.335, .395], [-.965, 1.525, .407], [.965, 1.525, .407]],
+    trailing: [.99, .8, .195],
+  },
   'riftfin-t2': { tyres: [[-1.03, -1.49], [1.03, -1.49], [-1.03, 1.62], [1.03, 1.62]], trailing: [1.1, .8, .95] },
   'cyan-widebody-gt': { tyres: [[-1.05, -1.35], [1.05, -1.35], [-1.05, 1.42], [1.05, 1.42]], trailing: [1.1, .8, .38] },
 };
@@ -23,6 +27,22 @@ const load = async url => {
   scene.updateMatrixWorld(true);
   return scene;
 };
+
+// Every swing ray stays horizontal. Bucket the non-indexed shell triangles by height to keep
+// full travel checks practical for dense scans. Include both sides of a band boundary.
+const band = y => Math.floor(y * 40);
+function heightIndex(geometry, matrix) {
+  const positions = geometry.getAttribute('position'), indices = new Map(), point = new Three.Vector3();
+  const height = i => point.fromBufferAttribute(positions, i).applyMatrix4(matrix).y;
+  for (let i = 0; i < positions.count; i += 3) {
+    const a = height(i), b = height(i + 1), c = height(i + 2);
+    for (let y = band(Math.min(a, b, c) - 1e-6); y <= band(Math.max(a, b, c) + 1e-6); y++) {
+      if (!indices.has(y)) indices.set(y, []);
+      indices.get(y).push(i, i + 1, i + 2);
+    }
+  }
+  return new Map(Array.from(indices, ([y, list]) => [y, new Three.Uint32BufferAttribute(list, 1)]));
+}
 
 for (const [id, { tyres, trailing }] of Object.entries(CARS)) {
   const entry = MODEL_MANIFEST[id], { fit, create, meshes } = GARAGE_DOOR_MODELS.get(id);
@@ -157,6 +177,7 @@ for (const [id, { tyres, trailing }] of Object.entries(CARS)) {
       const raycaster = new Three.Raycaster();
       const solids = shells.map(([g, matrix]) => {
         const m = new Three.Mesh(g, new Three.MeshBasicMaterial({ side: Three.DoubleSide }));
+        m.userData.bands = heightIndex(g, matrix);
         m.matrixAutoUpdate = false; m.matrix.copy(matrix); m.updateMatrixWorld(true);
         return m;
       });
@@ -172,11 +193,13 @@ for (const [id, { tyres, trailing }] of Object.entries(CARS)) {
           const rest = p.fromBufferAttribute(position, i).applyMatrix4(matrix);
           const frontStrip = rest.z <= doorFrontZ(rest.y, fit) + .06;
           if (i % 25 && !frontStrip) continue;
+          for (const m of solids) m.geometry.setIndex(m.userData.bands.get(band(rest.y)) ?? null);
           let prev = at(i, 0).clone();
           for (let s = 1; s <= STEPS; s++) {
             const here = at(i, s / STEPS).clone();
-            for (const [x, z] of tyres) {
-              if (Math.abs(here.x - x) < .15) assert.ok(Math.hypot(here.y - .46, here.z - z) > .46, `leaf point inside the tyre at ${x},${z} (travel ${s / STEPS})`);
+            assert.ok(Math.abs(here.y - prev.y) < 1e-8, 'a front hinge stays horizontal');
+            for (const [x, z, radius = .46] of tyres) {
+              if (Math.abs(here.x - x) < .15) assert.ok(Math.hypot(here.y - radius, here.z - z) > radius, `leaf point inside the tyre at ${x},${z} (travel ${s / STEPS})`);
             }
             dir.subVectors(here, prev);
             const length = dir.length();

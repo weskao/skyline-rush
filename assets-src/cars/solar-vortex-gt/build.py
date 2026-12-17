@@ -1,0 +1,158 @@
+"""Rebuild the Solar Vortex GT from its untouched packed scan. Run from the repository root."""
+import math
+import subprocess
+import sys
+from pathlib import Path
+
+import bpy
+import numpy as np
+from mathutils import Matrix
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / 'roadster2/build')]
+from roadster_geom import cylinder, loft, merge, node, part
+from roadster_materials import make_materials
+from roadster_parts import LIFT_PORTS, WING_POS
+
+WORK = Path('.artifacts/solar').resolve()
+WORK.mkdir(exist_ok=True, parents=True)
+HUBS = {'f': (.945, .395, -1.335), 'r': (.965, .407, 1.525)}
+
+
+def reduce_scan(scan):
+    mesh = scan.data
+    points = np.empty(len(mesh.vertices) * 3, 'f')
+    mesh.vertices.foreach_get('co', points)
+    points.tofile(WORK / 'positions')
+    faces = np.empty(len(mesh.loops), 'i')
+    mesh.loops.foreach_get('vertex_index', faces)
+    faces.tofile(WORK / 'faces')
+    subprocess.run(['node', HERE / 'reduce.mjs', WORK], check=True)
+    indices = np.fromfile(WORK / 'reduced', 'i')
+    used, inverse = np.unique(indices, return_inverse=True)
+    reduced = bpy.data.meshes.new('shell')
+    reduced.from_pydata(points.reshape(-1, 3)[used].tolist(), [], inverse.reshape(-1, 3).tolist())
+    body = bpy.data.objects.new('body', reduced)
+    bpy.context.scene.collection.objects.link(body)
+    bpy.ops.object.select_all(action='DESELECT')
+    bpy.context.view_layer.objects.active = body
+    body.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.remove_doubles(threshold=.000001)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(63), island_margin=.002, margin_method='FRACTION')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    return body
+
+
+def bake(scan, body):
+    # Reproject diffuse only. Illumination and clearcoat come from the active track and paint.
+    tree = scan.active_material.node_tree
+    color = next(n for n in tree.nodes if n.type == 'TEX_IMAGE' and n.image.name.endswith('_basecolor'))
+    emit = tree.nodes.new('ShaderNodeEmission')
+    tree.links.new(color.outputs[0], emit.inputs[0])
+    tree.links.new(emit.outputs[0], next(n for n in tree.nodes if n.type == 'OUTPUT_MATERIAL').inputs[0])
+    paint = make_materials({'solar_paint': ((1, 1, 1), .56, .19, {'coat': .36, 'coat_rough': .22})})['solar_paint']
+    body.data.materials.append(paint)
+    target = paint.node_tree
+    tex = target.nodes.new('ShaderNodeTexImage')
+    tex.image = bpy.data.images.new('Solar livery', 1024, 1024, alpha=False)
+    target.nodes.active = tex
+    scan.select_set(True)
+    scene = bpy.context.scene
+    scene.render.engine = 'CYCLES'
+    scene.cycles.samples = 1
+    bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=.002,
+                        max_ray_distance=.006, margin=4, margin_type='EXTEND')
+    tex.image.pack()
+    target.links.new(tex.outputs[0], next(n for n in target.nodes if n.type == 'BSDF_PRINCIPLED').inputs[0])
+    bpy.data.objects.remove(scan, do_unlink=True)
+    body.data.transform(Matrix.Diagonal((-5, -5, 5, 1)))
+    body.data.polygons.foreach_set('use_smooth', [True] * len(body.data.polygons))
+    body.data.set_sharp_from_angle(angle=math.radians(42))
+    bpy.data.libraries.write(str(WORK / 'shell.blend'), {scene})
+
+
+def cut_wells(body, collection, material):
+    # Four blind cuts leave a solid, dark liner behind the rolling tires.
+    wells = []
+    for _, radius, z in HUBS.values():
+        for side in (-1, 1):
+            r = radius + .028
+            wells.append(cylinder((side * .72, radius, z), (side * 1.4, radius, z), r, r, 64))
+    tool = part('well_tool', collection, *merge(*wells), material)
+    body.data.materials.append(material)
+    cut = body.modifiers.new('Wheel wells', 'BOOLEAN')
+    cut.object = tool
+    cut.solver = 'EXACT'
+    cut.material_mode = 'TRANSFER'
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.modifier_apply(modifier=cut.name)
+    bpy.data.objects.remove(tool, do_unlink=True)
+    # Keep body a single Mesh for the Garage leaf partition and the flare shader.
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.separate(type='MATERIAL')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    liner = next(o for o in collection.all_objects if o.active_material == material)
+    liner.name = 'well_liners'
+    shell = next(o for o in collection.all_objects if o != liner)
+    shell.name = 'body'
+    shell.data.validate()  # Boolean intersections can leave duplicate triangles.
+    shell.data.update()
+    return shell
+
+
+def exhaust(collection, mats):
+    fans = node('lift_fans', collection)
+    for i, (x, z) in enumerate(LIFT_PORTS, 1):
+        pivot = node(f'thruster_{i:02}', collection, pos=(x, .115, z))
+        part(f'jet_{i}', collection, *cylinder((0, 0, 0), (0, .06, 0), .06, .065, 16), mats['solar_nozzle'], pivot)
+        pivot = node(f'lift_fan_{i:02}', collection, pos=(x, .11, z), parent=fans)
+        part(f'fan_{i}', collection, *cylinder((0, 0, 0), (0, .01, 0), .05, .05, 16), mats['solar_fan'], pivot)
+    rings = [[(r * math.sin(j * math.pi / 12), r * math.cos(j * math.pi / 12), z) for j in range(24)]
+             for r, z in ((.069, -.13), (.069, -.006), (.063, 0), (.055, 0), (.055, -.03))]
+    for i, x in enumerate((-.213, -.071, .071, .213), 1):
+        pivot = node(f'nozzle_rear_{i:02}', collection, pos=(x, .336, 2.50))
+        part(f'pipe_{i}', collection, *loft(rings, False), mats['solar_nozzle'], pivot)
+        part(f'throat_{i}', collection, *cylinder((0, 0, -.04), (0, 0, -.02), .056, .056, 24), mats['solar_trim'], pivot)
+
+
+def assemble():
+    import hardware
+    bpy.ops.wm.open_mainfile(filepath=str(WORK / 'shell.blend'))
+    scene = bpy.context.scene
+    body = scene.objects['body']
+    collection = scene.collection
+    mats = make_materials({
+        'solar_trim': ((.008, .009, .012), .12, .54, {}),
+        'solar_nozzle': ((.26, .24, .22), .89, .27, {}),
+        'solar_fan': ((.18, .24, .28), .7, .46, {}),
+        'solar_light': ((.2, .002, .001), .22, .28, {'emit': (1, .01, .01), 'emit_strength': 2}),
+    })
+    body = cut_wells(body, collection, mats['solar_trim'])
+    hardware.build(collection, body, HUBS)
+    exhaust(collection, mats)
+    # The scan carries its own fixed GT aerofoil. Leave the adaptive wing pivots unloaded.
+    wing = node('wing', collection, pos=WING_POS)
+    blade = node('wing_blade', collection, parent=wing)
+    for side in ('l', 'r'):
+        node('wing_tip_' + side, collection, parent=blade)
+    node('wing_rams', collection, parent=wing)
+    # Follow the curve of the original centre stop lamp.
+    strip = []
+    for x in np.linspace(-.245, .245, 13):
+        hit, location, _, _ = body.ray_cast((x, -4, .96), (0, 1, 0))
+        assert hit and 2.3 < -location.y < 2.4
+        strip.append((x, .96, -location.y + .005))
+    bars = [cylinder(a, b, .011, .011, 8) for a, b in zip(strip, strip[1:])]
+    part('brake_strip', collection, *merge(*bars), mats['solar_light'])
+    # Save only the scene so Blender's UI state cannot leak the local home directory.
+    bpy.data.libraries.write(str(HERE / 'solar-vortex-gt.blend'), {scene}, compress=False)
+
+
+if '--assemble' not in sys.argv:
+    bpy.ops.wm.open_mainfile(filepath=str(HERE / 'solar-vortex-gt-tripo.blend'))
+    source = next(o for o in bpy.context.scene.objects if o.type == 'MESH')
+    bake(source, reduce_scan(source))
+assemble()

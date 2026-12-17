@@ -1,0 +1,33 @@
+{
+  "innerX": 0.69,
+  "sillY": 0.38,
+  "frontZ": -0.78,
+  "frontSlope": 0,
+  "frontBreakY": 1.012,
+  "frontUpperSlope": 1.92,
+  "rearZ": 0.145,
+  "rearSlope": -0.12,
+  "pivot": [0.993, 0.6, -0.865],
+  "release": [0, 0],
+  "euler": [0, 1.10, 0],
+  "style": "conventional front hinge",
+  "yawAfterRelease": true,
+  "fixedAxis": true,
+  "framing": [1.3, 0.06, 0.05],
+  "label": "Solar Vortex GT",
+  "sideDetails": "Solar Vortex GT side details",
+  "seatCenterX": 0.41,
+  "cabin": { "sill": [1.03, -0.3], "bulkheadZ": 0.73 },
+  "hinges": ["Solar Vortex GT left door hinge", "Solar Vortex GT right door hinge"],
+  "hardware": {
+    "hingeY": [0.47, 0.69],
+    "knuckleR": 0.013,
+    "knuckleH": 0.027,
+    "thickness": 0.095,
+    "beltY": 0.767,
+    "latchY": 0.61,
+    "seal": 0.006,
+    "pillarGap": 0.008,
+    "pillarDepth": 0.12
+  }
+}

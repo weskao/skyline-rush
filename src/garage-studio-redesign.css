@@ -171,11 +171,11 @@
 }
 @container (width >= 600px) {
   #garage-screen.studio-redesign .garage-stage-header .garage-showroom-brief {
-    grid-template: 'kicker details' 'name name' 'state disclaimer' / minmax(0, 1fr) minmax(0, auto);
+    grid-template: 'kicker details' 'name name' 'state disclaimer' / minmax(min-content, 1fr) minmax(0, auto);
   }
-  #garage-screen.studio-redesign .garage-showroom-brief > span { grid-area: kicker; }
+  #garage-screen.studio-redesign .garage-showroom-brief > span { grid-area: kicker; overflow-wrap: normal; }
   #garage-screen.studio-redesign .garage-showroom-brief h3 { grid-area: name; }
-  #garage-screen.studio-redesign .garage-showroom-brief p { grid-area: state; }
+  #garage-screen.studio-redesign .garage-showroom-brief p { grid-area: state; overflow-wrap: normal; }
   #garage-screen.studio-redesign .garage-showroom-brief dl { grid-area: details; align-self: center; }
   #garage-screen.studio-redesign .garage-showroom-brief small:last-child { grid-area: disclaimer; }
 }

@@ -57,8 +57,10 @@ def changed_blends(base):
         return subprocess.run(["git", *args], cwd=ROOT, text=True, capture_output=True)
     if git("rev-parse", "--verify", "--quiet", base).returncode:
         raise SystemExit(f"Base ref {base} was not found; pass BLEND_BASE=<ref> (or --base <ref>).")
-    names = set(git("diff", "--name-only", "--diff-filter=AM", f"{base}...HEAD", "--", "*.blend").stdout.split())
-    names |= set(git("diff", "--name-only", "--diff-filter=AM", "HEAD", "--", "*.blend").stdout.split())
+    # An unchanged scan copied aside while its old path becomes the game master is a C100.
+    diff = ("diff", "--find-copies=100%", "--name-only", "--diff-filter=AM")
+    names = set(git(*diff, f"{base}...HEAD", "--", "*.blend").stdout.splitlines())
+    names |= set(git(*diff, "HEAD", "--", "*.blend").stdout.splitlines())
     return sorted(ROOT / name for name in names)
 
 
