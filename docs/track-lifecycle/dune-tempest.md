@@ -6,7 +6,7 @@ stage: preview
 - [x] R2 Collision, full eight-car grid (player + seven AI), recovery, result and save — sha: 57c7ce0ac1571797db935310359a2ddec852f562
 - [ ] R3 p50/p95 desktop/phone at Low, Medium, High — sha:
 - [ ] R4 make verify — sha:
-- [ ] R5 exact-HEAD full quality-gate CI — sha:
+- [x] R5 exact-HEAD full quality-gate CI — sha: a3f16a300297efe1cd7945d99a3797261131c196
 - [ ] R6 User visual approval (race and Coming Soon card) — sha:
 
 released-at:
@@ -22,7 +22,7 @@ Baseline: `57c7ce0ac1571797db935310359a2ddec852f562` on
 | R2 | **Software WebGL, Linux Chromium/SwiftShader:** the unlocked real app started a full grid of eight (player plus seven AI). Scripted inputs produced contacts, fell once from the flight path, recovered to the canyon switchbacks at road height, and finished second. The results screen rendered; one history row and best key `dune-tempest@t2l1` were read from browser storage. Zero graph rejections or page errors. [Grid](evidence/dune-tempest/r2-grid.png) · [Results](evidence/dune-tempest/r2-saved-result.png) · [Receipt](evidence/dune-tempest/r2.json). | Verified; this is not physical-device or release approval evidence. |
 | R3 | No physical frame-time samples have been collected. | p50/p95 at Low, Medium and High on both physical device classes, with device, browser, render settings and SHA. |
 | R4 | The exact baseline type checks and locked production build passed. The targeted Dune, lifecycle, unlock-chain and module-size run passed 28 tests. | A successful complete `make verify`, including both browser suites. |
-| R5 | [Baseline CI 49631646505](https://github.com/weskao/skyline-rush/actions/runs/49631646505) passed the focused feature-branch gate. Browser and World Tour were skipped. | Exact final HEAD full `quality-gate` with its run URL; the baseline run is not sufficient. |
+| R5 | [Full CI 49768845306](https://github.com/weskao/skyline-rush/actions/runs/49768845306) passed on tested SHA `a3f16a300297efe1cd7945d99a3797261131c196` at 2026-12-16 14:04 UTC. Unit, Cloud Save, both World Tour shards, all 16 browser shards and the [final quality gate](https://github.com/weskao/skyline-rush/actions/runs/49768845306/job/153479666234) passed; 35/35 mandatory software-WebGL track/viewport receipts were checked. | Verified on the tested SHA; a different final HEAD needs its own full CI. This is not R1, R3, or R4 evidence. |
 
 Reproduction: `node --test tests/{dune-tempest-race,track-lifecycle,unlock-chain,module-size}.test.js`.
 The CPU matrix uses `botRace(60, path, { second, traffic: false, rivals: false })` from

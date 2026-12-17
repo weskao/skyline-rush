@@ -65,14 +65,8 @@ body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"]) 
   body[data-phase="finished"][data-race-mode="classic"]:not([data-tutorial])
     #race-overlay #result-stats:not([hidden]) {
     --result-rank-ink: #d4f7ff;
-    --result-rank-rim: #79bed9a6;
-    --result-rank-face: #24536c4d;
     --result-time-ink: #f5faff;
 
-    &:has(> :first-child > strong > small) > :first-child {
-      box-shadow: inset 0 1px var(--result-rank-rim);
-      background-image: linear-gradient(163deg, var(--result-rank-face), transparent 80%);
-    }
     &:has(> :first-child > strong > small) > :first-child > strong {
       color: var(--result-rank-ink);
       font-weight: 800;
@@ -88,8 +82,6 @@ body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"]) 
   body[data-phase="finished"][data-race-mode="classic"]:not([data-tutorial])
     #race-overlay:has(#overlay-title[data-outcome="victory"]) #result-stats:not([hidden]) {
     --result-rank-ink: #ffd07b;
-    --result-rank-rim: #f7bc6ca6;
-    --result-rank-face: #66411d56;
   }
 
   /* The reward and its real amounts stay visible. Its cooler, quieter shell
@@ -168,7 +160,7 @@ body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"]) 
         padding-inline: 6px;
       }
 
-      & > div { padding: 3px 0; min-width: 0; gap: 2px; }
+      & > div { padding: 4px 0 3px; min-width: 0; gap: 2px; }
       & > div:not(.result-placement) > strong { font-size: clamp(19px, 5.9dvh, 27px); line-height: 1; }
       & > div:not(.result-placement) { padding-block-start: 4px; }
       & > div:not(.result-placement) > span { overflow-wrap: anywhere; }

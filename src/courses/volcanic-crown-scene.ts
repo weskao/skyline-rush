@@ -78,13 +78,13 @@ void main(){
 const material=(color:string)=>new THREE.MeshStandardMaterial({color,roughness:.94,side:THREE.DoubleSide,flatShading:true});
 const to3=(p:readonly number[])=>new THREE.Vector3(p[0],p[1],p[2]);
 function ribbon(edgeId:string, from:number, to:number, halfWidth:number,
-  rows:number, center=0, drop=0, widthAt?:(s:number)=>number, uvOffset=0):THREE.BufferGeometry {
+  rows:number, center=0, drop=0, widthAt?:(s:number)=>number, uvOffset=0, centerAt?:(s:number)=>number):THREE.BufferGeometry {
   const vertices:number[]=[],uvs:number[]=[],indices:number[]=[];
   for(let i=0;i<=rows;i++){
     const s=from+(to-from)*i/rows;
     const f=sampleVolcanicRoute(edgeId,s);
     for(const sign of [-1,1]){
-      const lat=center+sign*(widthAt?.(s)??halfWidth);
+      const lat=(centerAt?.(s)??center)+sign*(widthAt?.(s)??halfWidth);
       vertices.push(...f.point.map((v,k)=>v+f.right[k]*lat-f.up[k]*drop));
       // Absolute distance makes flowing magma continuous across streamed chunks.
       uvs.push(sign<0?0:1,(uvOffset+s)/VOLCANIC_CHUNK_METERS);
@@ -250,7 +250,13 @@ export function createVolcanicCrownChunk(
         uDistanceOrigin:{value:(roadUvOffset.get(edgeId)??0)/VOLCANIC_CHUNK_METERS}},
       vertexShader:LAVA_VERTEX,fragmentShader:LAVA_FRAGMENT,side:THREE.DoubleSide,
     });
-    const lava=new THREE.Mesh(ribbon(edgeId,from,to,11,rows,edge.width/2+47,18),riverMaterial);
+    // At the two overflow joins, ease the lava ribbon to the same centre
+    // on both sides. Keep the 22 m width, drop, strip UVs and earlier joins.
+    const reach=VOLCANIC_CROWN_COURSE_GRAPH.groundJoinBlend;
+    const moltenCentre=(s:number)=>47+(edgeId==='ground-6'||
+      (edgeId==='ground-5'&&s>length-reach)||(edgeId==='ground-7'&&s<reach)
+      ?widthAt(s):edge.width/2);
+    const lava=new THREE.Mesh(ribbon(edgeId,from,to,11,rows,edge.width/2+47,18,undefined,0,moltenCentre),riverMaterial);
     lava.name='lava-river';group.add(lava);
   }else addFlightGuide(group,edgeId,from,to,rock);
   let flame:THREE.ShaderMaterial|undefined;

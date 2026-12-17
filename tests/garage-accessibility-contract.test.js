@@ -5,8 +5,8 @@ import test from 'node:test';
 const source = name => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8');
 const minHeight = (text, selector) => {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const body = text.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
-  return Number(body.match(/min-height:\s*(\d+)px/)?.[1] ?? 0);
+  const body = text.match(new RegExp(`^\\s*${escaped}\\s*\\{([^}]*)\\}`, 'm'))?.[1] ?? '';
+  return Number(body.match(/min-(?:height|block-size):\s*(\d+)px/)?.[1] ?? 0);
 };
 
 test('Garage tabs, dock tabs, shop, collection and rim controls keep 44px touch targets', () => {
@@ -14,7 +14,9 @@ test('Garage tabs, dock tabs, shop, collection and rim controls keep 44px touch 
   assert.ok(minHeight(source('garage-portrait-navigation.css'), '#garage-screen #garage-portrait-nav .garage-section-nav button') >= 44);
   assert.ok(minHeight(source('wave3-demo-store.css'), 'button') >= 44);
   assert.ok(minHeight(source('Wave3DemoCollection.vue'), 'button') >= 44);
-  assert.match(source('wheel-rim-showroom.css'), /\.rim-card \{[^}]*min-block-size: 113px;/);
+  const rim = source('wheel-rim-showroom.css');
+  assert.ok(minHeight(rim, '.rim-card') >= 44, 'rim catalog cards meet the touch minimum');
+  assert.ok(minHeight(rim, '.wheel-shop[data-rim-panel="garage"] .rim-card') >= 44, 'compact Garage cards meet the same minimum');
   assert.ok(minHeight(source('GarageEquipButton.vue'), '.garage-skin-action') >= 44);
   assert.match(source('StoreActionButton.vue'), /min-height:\s*44px/);
 });

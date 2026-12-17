@@ -5,7 +5,7 @@ const unavailable = ':disabled, [aria-disabled="true"], [aria-busy="true"], [hid
 // These handlers play their own sound after a download, transition, capture or reward.
 // Synchronous cues are detected per event instead, so new buttons can opt in without a list.
 const ownsFeedback = [
-  '[data-click-sfx="own"]', '#startup-enter', '#start-button', '#guide-start-race', '#daily-start', '#daily-card-start', '#cup-resume',
+  '[data-click-sfx="own"]', '#startup-enter', '#start-button', 'body[data-phase="finished"] #again-button', '#guide-start-race', '#daily-start', '#daily-card-start', '#cup-resume',
   '#track-choose-confirm', '#photo-save', '#photo-close', '#vehicle-reset-button', '#activate-item', '[data-wave3-reset]',
   '.acquisition-apply', '.demo-confirm .demo-primary', '.garage-mission-claim',
   // Native change events happen after click bubbles and already play the selection cue.

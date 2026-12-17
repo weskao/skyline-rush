@@ -167,7 +167,15 @@ for (const [axis, viewport] of [['vertical', { width: 844, height: 390 }], ['hor
         await expectInsidePane(page.locator(selector), panes);
       const daily = await page.locator('#daily-card').boundingBox();
       const camera = await page.locator('#showcase-camera-dock').boundingBox();
-      const start = await page.locator('#start-button').boundingBox();
+      const launch = page.locator('#start-button');
+      await expect(launch).toHaveCSS('position', 'fixed');
+      const start = await launch.boundingBox();
+      for (const button of [launch, page.locator('#garage-button')]) {
+        expect(await button.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        })).toBe(true);
+      }
       expect(daily.y + daily.height).toBeLessThanOrEqual(camera.y);
       expect(camera.y + camera.height).toBeLessThanOrEqual(start.y);
       await page.screenshot({ path: test.info().outputPath(`foldable-home-${axis}.png`) });

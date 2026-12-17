@@ -19,6 +19,19 @@ export function homeArrivalCue(progress: number) {
 }
 export type HomeArrivalCue = ReturnType<typeof homeArrivalCue>;
 
+const arrivalDrift = Object.freeze({ time: .8, dir: -1, grace: 0, nitro: 0 });
+/** One projection of the arrival cue onto the shared vehicle effect and audio inputs. */
+export function applyHomeArrivalDrive(car: {
+  speed: number; steering?: number; boosting?: boolean; nitroTime?: number; drift?: { time: number } | null;
+}, cue: HomeArrivalCue): void {
+  car.speed = cue.speed;
+  car.steering = cue.steer;
+  car.boosting = cue.nitro;
+  car.nitroTime = cue.nitro ? 1 : 0;
+  car.drift = cue.drift ? arrivalDrift : null;
+}
+
+
 /** Express the approach in camera widths, then restore the true preview even on skip or a failed draw. */
 export function createHomeArrival() {
   const base = new Vector3(), world = new Vector3(), target = new Vector3();
@@ -70,10 +83,7 @@ export function createHomeArrivalEffects(apply: (ids: Skins) => void) {
     begin(race: Race, cue: HomeArrivalCue) {
       if (!active) { active = true; apply(HOME_ARRIVAL_SKINS); }
       if (base !== race) { base = race; preview = { ...race, player: { ...race.player } }; }
-      Object.assign(preview.player, {
-        speed: cue.speed, steering: cue.steer, boosting: cue.nitro, nitroTime: cue.nitro ? 1 : 0,
-        drift: cue.drift ? { time: .8, dir: -1, grace: 0, nitro: 0 } : null,
-      });
+      applyHomeArrivalDrive(preview.player, cue);
       return preview;
     },
     stop() {

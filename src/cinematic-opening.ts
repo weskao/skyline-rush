@@ -1,7 +1,6 @@
 import type { createSound } from './audio.js';
 import { SKYLINE_EMBLEM_PATH, skylineWordmarkUrl } from './brand-art.ts';
 import { beginWorldOpening } from './world-cinematic-frames.ts';
-import { OPENING_CUES } from './cinematic-audio.ts';
 import { createOpeningCutPlayback } from './cinematic-shots.ts';
 import { mountCinematicCutLight } from './cinematic-cut-light.ts';
 import { createOpeningWatchdog } from './cinematic-opening-clock.ts';
@@ -15,7 +14,7 @@ const copy = {
   en: { title: 'Skyline Rush opening', skip: 'Skip opening' },
   'zh-TW': { title: 'Skyline Rush 開場動畫', skip: '跳過開場' },
 } as const;
-type OpeningSound = Pick<ReturnType<typeof createSound>, 'setOpening' | 'cue'>;
+type OpeningSound = Pick<ReturnType<typeof createSound>, 'setOpening' | 'presentOpening'>;
 const gameCanvas = (): HTMLCanvasElement | null => document.querySelector('#world');
 const motionBlock = (reduced: MediaQueryList) => {
   if (reduced.matches) return 'cinematic.replayReduced';
@@ -123,7 +122,7 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
     };
     const started = performance.now();
     const watchdog = createOpeningWatchdog(started);
-    const director = beginWorldOpening(canvas, started, finish);
+    const director = beginWorldOpening(canvas, started, finish, sound.presentOpening);
     if (!director) return notReady;
     try {
       overlay.id = 'cinematic-opening';
@@ -166,8 +165,6 @@ export function setupCinematicOpening(app: HTMLElement, sound: OpeningSound) {
           if (shot) {
             overlay.dataset.shot = shot;
             logo.hidden = shot !== '11-logo-reveal';
-            const cue = OPENING_CUES[shot];
-            if (cue) sound.cue(cue);
           }
           previousShot = shot;
         }

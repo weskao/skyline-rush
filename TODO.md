@@ -1,3 +1,41 @@
+# Portrait tablet Track Atlas spacing (2026-12-17)
+
+- [x] Reproduced excessive top clearance at 820×1180 and 768×1024 on develop (164.39px and 88.81px, both above the existing 80px limit).
+- [x] Reuse the UI branch tablet shelf fix: expand the card, keep 3× raster density on the capped photo and preserve the existing scroll, next-route cue and action rules. The full 21-case Chromium track gallery spec passed.
+- [ ] Verify the exact pushed commit in full GitHub CI; physical-device acceptance is separate.
+
+# Compact portrait countdown HUD Nitro label (2026-12-17)
+
+- [x] Reproduced English countdown text clipping at 360×800 on `6fcd99d`: the full 110 px string started at x254 and extended beyond the viewport.
+- [x] Keep existing font, icon and dock width; wrap the full localized status inside the tall touch portrait charge rail. Add English and Traditional Chinese regression coverage using the existing first-numeral hold and viewport audit.
+- [ ] Verify the exact pushed commit's full GitHub quality gate. Physical devices remain separate.
+
+# Compact portrait pause HUD Nitro label (2026-12-17)
+
+- [x] RED on `d7373b8`: the original English phone i18n flow reported `.telemetry 347>344` when paused. A diagnostic replay identified a 107 px Nitro status and 24 px icon gutter inside the 128 px fuel box.
+- [x] The paused fuel box now fits the full label and retains its minimum size without clipping, shortening or reducing type. The original English and Traditional Chinese phone journeys passed (2/2, zero retries), plus 14 focused static checks.
+- [ ] Verify the exact pushed commit's full GitHub `quality-gate`. Physical devices remain separate.
+
+# Develop browser CI regressions (2026-12-17)
+
+- [x] On `600457c`, [full GitHub CI](https://github.com/weskao/skyline-rush/actions/runs/49883770099) reported 45 original failures across 15 browser shards. Local Chromium reproduced the Garage wheel control overlapping the preview, the opaque Home action, and the missing Results scoreboard background and timing alignment.
+- [x] The integrated trial build passed the original Home glass and portrait motif checks, the touch track artwork and rotation checks, and the 844×390 Results readability and portrait Retry checks. The static size, layout and palette checks passed.
+- [x] The unchanged no-storage first-start tutorial passed once in Chromium with native keyboard input and zero retries. The reported GitHub failure did not reproduce locally; no tutorial code or timing limits changed.
+- [x] The integrated trial build passed 22 original Garage clearance, Effects motion and shared-surface checks, including both hinge orientations, desktop and phones, tablet, forced colors and reduced motion. The separate Home, track and Results regression run passed 27 more checks without retries. The TypeScript, Vue and JavaScript check and locked production build passed.
+- [x] Hydrated the exact Riftfin source object by the committed Git LFS SHA-256 and reran the independent model-manifest check (17/17); no model or manifest is in this patch.
+- [ ] Verify the integrated production build, type checks and tests, and the exact pushed commit's GitHub `quality-gate`. Physical phone, tablet and foldable acceptance is separate.
+
+# Garage wheel rim heading
+
+- [x] Both 320 px Chrome cases failed on the old heading. All five wheel-rim layout cases passed with “Wheel Rims” in English and “輪框” in Traditional Chinese, including phone portrait, phone landscape, tablet and foldable touch layouts. The module-size check also passed.
+- [ ] Confirm `make verify` and the pushed commit's GitHub `quality-gate`.
+
+# UI overhaul 本機合併（2026-12-16）
+
+- [x] 在本機 `develop` 的 `1ed9b56c0` 暫存合併功能分支遠端 tip `c44736c82`。保留車庫檢視工位、輪框近拍與平板 Atlas，手機橫向目錄欄維持 `minmax(144px, 23%)`。
+- [x] `pnpm run typecheck`、`pnpm test`（6,497 通過，4 跳過）、`node --test tests/module-size.test.js`（3 通過）及 `pnpm run build` 通過。
+- [ ] 由使用者確認衝突解法後提交。依本次要求未執行瀏覽器或 Playwright 測試案例。
+
 # Harbor Circuit portrait beacon (2026-12-16)
 
 - [x] RED. Both portrait Circuit flows failed on the pushed build with the rules expanded. The camera crop placed the beacon's crown centre at NDC y≈1.428. A unit fixture using the measured panel and car bounds placed the top of the beacon 206 CSS px above the viewport.
@@ -61,6 +99,16 @@
 - [x] Chromium passed all 54 cases across the original specs and adjacent settings, first-frame, showroom, camera and dense-layout suites. Diagnostic screenshots and logs are in `.artifacts/dec16-dune/`.
 - [x] The locked trial build and 63 focused Node tests passed, including the module-size guard.
 - [ ] Complete `make verify`, physical phone acceptance, and the GitHub `quality-gate` for the final commit.
+
+# UI 分支後續 CI 回歸（2026-12-16）
+
+- [x] 檢查 `6f63df55` 的 [CI 失敗分片](https://github.com/weskao/skyline-rush/actions/runs/49734322525)，快轉至 `7db93cc8` 後重跑。車庫鍵盤焦點與結算 HUD 共 7 項通過，商城字標也通過 320×740 與 390×844 的既有門檻。
+- [x] `7db93cc8` 在 Chromium 重現賽道橫向頁尾照片失去 0.86 亮度，以及圖稿測試仍要求舊的 75% 遮罩。恢復照片的亮度規則，驗證目前 67% 遮罩與原生觸控捲動，13 項相關案例及 61 項 Node 防回歸檢查通過。
+- [x] 390×844 選車測試的開啟點擊讓游標停在車圖上，量到 `144 × 1.035 = 149.04px` 的懸停樣式。將游標移到空白處量靜止的縮圖，保留 144px 上限、原始像素和車名不重疊的檢查。
+- [x] 844×390 預覽由 68.37% 增至 70.25%，667×375 為 69.68%，兩者都通過實際點按相機與分類。英文車名內距縮小後，844×390 的 Cyan Widebody GT 恢復在兩行以內。縮圖、商城及車輛預覽共 17 項回歸通過。
+- [x] 兩套輪框與解鎖車庫規格重新執行。16 項在整批中通過，另兩項原樣隔離重跑通過，包含折疊視窗 884×720 的真實點按。320×740 的一鍵裝備、重開與比賽驗證也再次通過。
+- [ ] 手機實機、完整 `make verify` 與最終提交的 GitHub `quality-gate`。
+
 # 裝備已解鎖輪框的觸控回歸（2026-12-16）
 
 - [x] Chrome 重現輪框按壓回饋測試失敗。截圖捲動面板後重新將游標移至裝備按鈕，保留原本的按壓樣式斷言。
@@ -345,6 +393,7 @@
 - [x] 使用現有車型及賽道畫面作為生成參考；製作 22 張 16:9 PNG、兩張總覽及 [分鏡鏡頭表](docs/cinematics/storyboards/README.md)。缺檔測試先失敗，補齊後 4 項素材完整性測試通過。
 - [x] 18 秒即時開場已接入現有 Garage、Coast 與 Tokyo 場景。車輛以獨立呈現狀態起步、漂移、加速及飛行；首次可跳過、之後直接進首頁，並可從設定重播。
 - [x] 開場最後一鏡以標準氮氣尾跡和經典胎紋，讓車輛從畫面外加速駛入、甩尾定位；不修改玩家裝備。
+- [x] 車庫環拍換色時，同步預覽兩款真 3D 四輪輪框；在公路前恢復原輪框，不改存檔。桌面與手機直向 Chromium 已驗證實際四輪模型及跳過還原；實機驗收另列。
 - [ ] 逐鏡驗收開場構圖、光影、聲音、減少動態、低畫質和現有鏡頭交接；修到參考稿要求。
   - [x] `b317343` 的 22 鏡已用實際遊戲畫面逐張比對，另驗證兩種畫質的自然開場播放，以及跳過後的真實倒數與結算名次、時間。詳見[分鏡實作檢視](docs/cinematics/storyboards/README.md#live-implementation-review)；這不等同實機效能或像素一致。
   - [x] 第 9 鏡從真實海岸賽道低角度取景，手機直向在起飛初段不再被護欄遮擋；已查閱同一時點的實際遊戲前後對照，並以兩種折疊模擬確認。

@@ -8,6 +8,7 @@ import { garagePlaytestStorage } from '#garage-playtest-storage';
 import { t } from './i18n.ts';
 import { garageCars, garageStudioView } from './garage-view-state.ts';
 import { clearWheelRimPreview, previewWheelRim } from './wheel-rim-preference.ts';
+import { garageWheelCloseup } from './garage-wheel-closeup.ts';
 import { WHEEL_RIMS, wheelRim, type WheelRimPick } from './wheel-rim-catalog.ts';
 import { DEMO_QUOTE_LIFETIME_MS, sameDemoScope, type DemoRedemptionQuote, type Wave3ExperiencePort } from './wave3-experience-contract.ts';
 
@@ -23,6 +24,10 @@ const pending = ref(false);
 const selection = ref<WheelRimPick | null>(null);
 const picked = computed(() => selection.value ?? equipped.value);
 const offer = computed(() => wheelRim(picked.value));
+const equippedName = computed(() => wheelRim(equipped.value)?.name[lang.value] ?? tr('Factory', '原廠'));
+const pickedName = computed(() => offer.value?.name[lang.value] ?? tr('Factory', '原廠'));
+const applied = computed(() => picked.value === equipped.value);
+const pickedState = computed(() => applied.value ? tr('Applied', '已套用') : tr('Preview only', '僅預覽'));
 const choices = computed(() => [
   { id: 'factory' as const, name: tr('Factory', '原廠'), rim: null },
   ...WHEEL_RIMS.map(rim => ({ id: rim.id, name: rim.name[lang.value], rim })),
@@ -157,6 +162,12 @@ const art = (file: string) => `${import.meta.env.BASE_URL}feature-assets/wheel-r
 
 <template>
   <section ref="panel" class="wheel-shop" :data-rim-panel="store ? 'store' : 'garage'">
+    <Teleport v-if="!store && active && garageWheelCloseup" to="#garage-preview">
+      <div class="rim-live-caption" data-rim-live-status aria-hidden="true">
+        <strong>{{ pickedName }}</strong>
+        <small class="rim-card-state" :data-state="applied ? 'equipped' : 'preview'">{{ pickedState }}</small>
+      </div>
+    </Teleport>
     <div class="wheel-shop-content" @keydown.esc="dismiss">
       <header class="rim-pit-rail">
         <div v-if="store" class="rim-pit-identity">
@@ -165,18 +176,36 @@ const art = (file: string) => `${import.meta.env.BASE_URL}feature-assets/wheel-r
         </div>
         <h3 v-else class="rim-studio-title">
           <MotorsportArtIcon name="wheel" :size="22" fallback="◉" />
-          {{ tr('Wheel Rim Studio', '輪框工作室') }}
+          {{ tr('Wheel Rims', '輪框') }}
         </h3>
         <Wave3CurrencyAmount v-if="!garagePlaytestStorage" currency="coins" :amount="coins" :locale="locale" />
       </header>
-      <p v-if="store">{{ tr('Select a rim to preview it, or choose Equip to apply it directly.', '點選輪框可預覽，也可直接按裝備套用。') }}</p>
+      <p>{{ tr('Tap a rim to preview. Equip to apply.', '點輪框預覽，按裝備才套用。') }}</p>
       <p v-if="store && garagePlaytestStorage">{{ tr('Test any rim. Picks reset on reload.', '可試用任一輪框，重新載入後重設。') }}</p>
       <p v-else-if="store">{{ tr('Buy once with Demo Coins. Apply separately to each car. No real-money payment.', '使用試玩金幣購買一次，每台車可各自套用。不涉及真實貨幣付款。') }}</p>
+      <div class="rim-detail" :data-rim-accent="picked" aria-live="polite">
+        <div class="rim-detail-heading">
+          <strong>{{ offer?.name[lang] ?? tr('Factory', '原廠') }}</strong>
+          <small class="rim-card-state" data-rim-current-state :data-state="picked === equipped ? 'equipped' : 'preview'">
+            {{ picked === equipped ? tr('Applied', '已套用') : tr('Preview only', '僅預覽') }}
+          </small>
+        </div>
+        <div class="rim-detail-specs">
+          <div class="rim-finish" data-rim-finish>
+            <span>{{ tr('Finish', '金屬表面') }}</span>
+            <strong>{{ offer?.finish[lang] ?? tr('Original finish', '原廠表面') }}</strong>
+          </div>
+          <div class="rim-finish" data-rim-installed>
+            <span>{{ tr('On this car', '目前裝備') }}</span>
+            <strong>{{ equippedName }}</strong>
+          </div>
+        </div>
+      </div>
       <div class="rim-options" role="group" :aria-label="tr('Preview wheel rims', '預覽輪框')">
         <div v-for="(choice, index) in choices" :key="choice.id" class="rim-option" :data-rim-accent="choice.id">
           <button type="button" class="rim-card"
             :data-rim-style="choice.id" :aria-pressed="picked === choice.id" :disabled="pending" @click="select(choice.id)">
-            <span v-if="store" class="rim-card-code" aria-hidden="true">{{ index ? '0' + index : 'OEM' }}</span>
+            <span class="rim-card-code" aria-hidden="true">{{ String(index).padStart(2, '0') }}</span>
             <span class="rim-card-art">
               <img v-if="choice.rim" :src="art(choice.rim.file)" width="72" height="72" alt="" :loading="store ? 'eager' : 'lazy'" draggable="false">
               <span v-else class="rim-factory-icon" aria-hidden="true"></span>
@@ -197,18 +226,6 @@ const art = (file: string) => `${import.meta.env.BASE_URL}feature-assets/wheel-r
               <CollectibleIcon name="tools" />{{ tr('Equip', '裝備') }}
             </GarageEquipButton>
           </div>
-        </div>
-      </div>
-      <div class="rim-detail" aria-live="polite">
-        <div class="rim-detail-heading">
-          <strong>{{ offer?.name[lang] ?? tr('Factory', '原廠') }}</strong>
-          <small class="rim-card-state" data-rim-current-state :data-state="picked === equipped ? 'equipped' : 'preview'">
-            {{ picked === equipped ? tr('Applied', '已套用') : tr('Preview only', '僅預覽') }}
-          </small>
-        </div>
-        <div class="rim-finish" data-rim-finish>
-          <span>{{ tr('Finish', '金屬表面') }}</span>
-          <strong>{{ offer?.finish[lang] ?? tr('Original finish', '原廠表面') }}</strong>
         </div>
       </div>
       <div v-if="quote" class="rim-actions" role="group" :aria-label="tr('Confirm wheel rim purchase', '確認購買輪框')">

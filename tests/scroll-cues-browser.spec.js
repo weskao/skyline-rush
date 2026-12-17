@@ -50,24 +50,49 @@ test.describe('browse cues on actual racing UI', () => {
   });
 });
 
-for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 820, height: 1180 }]) {
+for (const [viewport, axis] of [
+  [{ width: 390, height: 844 }, 'vertical'],
+  [{ width: 844, height: 390 }, 'horizontal'],
+  [{ width: 820, height: 1180 }, 'horizontal'],
+]) {
   test.describe(`touch track art at ${viewport.width}×${viewport.height}`, () => {
     test.use({ viewport, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
-    test('only the photo foot is shaded and the continuation follows the shelf axis', async ({ page }, info) => {
+    test('only the photo foot is shaded and the continuation follows native scrolling', async ({ page }, info) => {
       await gotoHome(page);
       await page.locator('#lobby-tracks-toggle').tap();
       const dialog = page.locator('#track-chooser');
       await settled(dialog);
       const shelf = dialog.locator('#lobby-track-options');
       const poster = shelf.locator('.track-preview').first();
-      const horizontal = viewport.width > 760;
+      // The full-height phone uses the compact grid; phone landscape and the
+      // tablet use the shared sideways poster shelf, not a second vertical list.
+      const horizontal = axis === 'horizontal';
+      const overflow = await shelf.evaluate(node => ({
+        horizontal: node.scrollWidth - node.clientWidth,
+        vertical: node.scrollHeight - node.clientHeight,
+      }));
+      expect(overflow[axis]).toBeGreaterThan(3);
+      expect(overflow[horizontal ? 'vertical' : 'horizontal']).toBeLessThanOrEqual(3);
       await expect(shelf).toHaveAttribute('data-scroll-more', horizontal ? 'right' : 'bottom');
+      await expect(shelf).not.toHaveCSS('mask-image', 'none');
       expect(await poster.evaluate(node => getComputedStyle(node, '::after').backgroundImage))
-        .toMatch(horizontal ? /rgba\(0, 0, 0, 0\) 75%/ : /0\.78\).*(?:transparent|rgba\(0, 0, 0, 0\)) 67%/);
+        .toMatch(/0\.78\).*(?:transparent|rgba\(0, 0, 0, 0\)) 67%/);
       await expect(poster).toHaveCSS('opacity', '1');
       if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath('touch-scroll-art.png'), scale: 'css' });
-      await shelf.evaluate((node, horizontal) => {
-        if (horizontal) node.scrollLeft = node.scrollWidth;
+      if (horizontal) {
+        const box = await shelf.boundingBox();
+        const touch = await page.context().newCDPSession(page);
+        const points = fraction => [{ x: box.x + box.width * fraction, y: box.y + box.height / 2, id: 1 }];
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(.72) });
+        for (const fraction of [.62, .52, .42, .32]) {
+          await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(fraction) });
+        }
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await touch.detach();
+        await expect.poll(() => shelf.evaluate(node => node.scrollLeft)).toBeGreaterThan(3);
+      }
+      await shelf.evaluate((node, across) => {
+        if (across) node.scrollLeft = node.scrollWidth;
         else node.scrollTop = node.scrollHeight;
       }, horizontal);
       await expect(shelf).toHaveAttribute('data-scroll-more', horizontal ? 'left' : 'top');

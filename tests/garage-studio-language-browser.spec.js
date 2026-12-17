@@ -24,3 +24,30 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     });
   });
 }
+
+test.describe('shared Studio masthead at 1187×650', () => {
+  test.use({ viewport: { width: 1187, height: 650 }, locale: 'zh-TW', reducedMotion: 'reduce' });
+
+  test('the larger wordmark stays the same size across Garage, Effects, Collection and Trial Store', async ({ page }) => {
+    await gotoHome(page);
+    await openGarage(page);
+    const screen = page.locator('#garage-screen');
+    const logo = screen.locator('.garage-studio-brand img');
+    const title = screen.locator('.garage-studio-brand span');
+    await expect(title).toHaveText('01 / 賽車工作室');
+    await expect(logo).toHaveJSProperty('complete', true);
+    const size = async () => {
+      const rect = await logo.boundingBox();
+      return { width: rect.width, height: rect.height };
+    };
+    const start = await size();
+    expect(start.width).toBeGreaterThanOrEqual(205);
+    expect(start.height).toBeGreaterThanOrEqual(21);
+    for (const section of ['effects', 'collection', 'store']) {
+      await openGarageSection(page, section);
+      await expect.poll(size).toEqual(start);
+      await expect(screen.locator('#garage-close')).toBeInViewport({ ratio: 1 });
+    }
+    await page.screenshot({ path: test.info().outputPath('garage-shared-masthead.png'), scale: 'css' });
+  });
+});

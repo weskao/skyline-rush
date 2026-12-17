@@ -5,6 +5,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { effectScope } from 'vue';
 import { defaultGarageCamera, dragGarageCamera, garageSectionCamera } from '../src/garage-camera.ts';
 import { followGarageEffect } from '../src/garage-effect-camera.ts';
+import { followGarageWheelCloseup } from '../src/garage-wheel-closeup.ts';
 import { garageEffectFocus, garageSectionView } from '../src/garage-view-state.ts';
 import { setAttributeIfChanged, setHiddenIfChanged } from '../src/hud-dom.ts';
 
@@ -80,16 +81,17 @@ test('Garage category selection and effect focus preserve the Studio camera', ()
   const initialEffect = garageEffectFocus.value;
   const catalog = { value: { scrollTop: 123 } };
   section.value = 'paints';
-  const screen = { open: true }, studio = { page: 'studio' };
+  const screen = Object.assign(new EventTarget(), { open: true }), studio = { page: 'studio' };
   const adjusted = dragGarageCamera(defaultGarageCamera(), 75, 15);
-  let applied = 0;
+  let applied = 0, refreshes = 0;
   const { selectSection } = garageNavigationFixture({ section, catalog, demo: { value: null }, wave3DemoEnabled: false });
   try {
     const camera = scope.run(() => new Function('garageSectionView', 'garageScreen', 'garageStudioView',
-      'garageSectionCamera', 'followGarageEffect', 'initial', 'onApply',
+      'garageSectionCamera', 'followGarageEffect', 'followGarageWheelCloseup', 'refreshGaragePresentation', 'initial', 'onApply',
       'let camera = initial; function setCamera(next) { camera = next; onApply(); }\n' +
       source('garage-ui.ts', '  function followSection(', '  function equipPaint') + '\nreturn () => camera;')
-      (section, screen, studio, garageSectionCamera, followGarageEffect, adjusted, () => applied++));
+      (section, screen, studio, garageSectionCamera, followGarageEffect, followGarageWheelCloseup,
+        () => refreshes++, adjusted, () => applied++));
     selectSection('paints');
     assert.equal(camera(), adjusted);
     assert.equal(applied, 0);
@@ -100,6 +102,7 @@ test('Garage category selection and effect focus preserve the Studio camera', ()
     assert.equal(catalog.value.scrollTop, 0);
     for (const effect of ['drift-trail', 'thruster', 'airflow']) garageEffectFocus.value = effect;
     assert.equal(applied, 0, 'an effect tab or card keeps the manual camera');
+    assert.equal(refreshes, 0, 'ordinary category navigation does not start a wheel refresh');
     assert.equal(camera(), adjusted);
     selectSection('effects');
     assert.equal(applied, 0);

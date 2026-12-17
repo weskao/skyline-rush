@@ -35,7 +35,8 @@
     & .track-select .track-card-select > span:last-child { padding-inline-end: 0; flex-wrap: wrap; }
     & .track-select .track-card-select > .track-route-map { width: 44px; height: 44px; }
     & .track-select .track-card-select .track-preview img {
-      block-size: 100%; mask-image: none; scale: 1; filter: none;
+      /* Use the shared in-card pullback instead of flattening the unselected cover. */
+      block-size: 100%; mask-image: none; filter: none;
     }
     & .track-select .track-pack-action { inset-inline-end: 11px; inset-block-end: 6px; }
     & .track-select .route-card-preview { inset-inline-start: 10px; inset-block-end: 6px; }
@@ -76,6 +77,10 @@
       border-color: transparent; box-shadow: none;
     }
   }
+  @media (orientation: portrait) {
+    /* The tablet briefing column wraps the existing route copy to three lines. */
+    body:not([data-fold-axis]) #track-chooser[open] { --atlas-brief-min-block: 3lh; }
+  }
   @media (max-height: 500px) and (orientation: landscape) {
     body:not([data-fold-axis]) #track-chooser[open] #track-choose-brief:not(:empty) { display: none; }
     @media (forced-colors: none) {
@@ -96,6 +101,92 @@
       & #track-choose-download-all { grid-column: 1; }
       & #track-choose-confirm { grid-column: 2; }
       & #track-choose-download-all[hidden] + #track-choose-confirm { grid-column: 1 / -1; }
+    }
+  }
+}
+
+/* Portrait tablets have enough height for a proper poster wall. Keep one
+   horizontal scroll owner and use actual track art, not a second gallery. */
+@media (pointer: coarse) and (orientation: portrait) and (width > 760px) and (min-height: 900px) {
+  body:not([data-fold-axis]) #track-chooser[open] {
+    --atlas-gutter: clamp(16px, 3vw, 34px);
+    --track-shelf-limit: clamp(570px, 62dvh, 755px);
+    --atlas-tablet-slant: clamp(36px, 5.6vw, 55px);
+    & .track-chooser-heading {
+      justify-content: flex-start;
+      gap: 14px;
+      padding: max(12px, var(--safe-top)) max(var(--atlas-gutter), var(--safe-right)) 12px max(min(var(--atlas-gutter), 23px), var(--safe-left));
+    }
+    & #track-choose-close { width: 48px; height: 48px; }
+    & .track-chooser-title-group { display: grid; gap: 3px; min-inline-size: 0; }
+    & .track-chooser-title-group .track-mobile-kicker {
+      display: block; color: #a4d9ec; font-size: 11px; font-weight: 800; letter-spacing: .13em;
+    }
+    & .track-chooser-heading h2 { font-size: clamp(24px, 3.7vw, 34px); line-height: 1.05; }
+    & .track-gallery-filters {
+      justify-content: safe start;
+      gap: 8px;
+      padding: 10px max(var(--atlas-gutter), var(--safe-right)) 10px max(var(--atlas-gutter), var(--safe-left));
+    }
+    & .track-gallery-filters > button { min-height: 46px; padding-inline: clamp(12px, 2vw, 22px); font-size: 14px; }
+    & .track-select {
+      --track-poster-width: clamp(242px, 34vw, 326px);
+      gap: clamp(10px, 1.45vw, 17px);
+      padding: 13px max(var(--atlas-gutter), var(--safe-right)) 15px max(var(--atlas-gutter), var(--safe-left));
+    }
+    & .track-select .track-card-select { gap: 5px; padding: 10px calc(var(--atlas-tablet-slant) + 9px) 10px 17px; }
+    & .track-select .track-card-select > strong { font-size: clamp(18px, 2.5vw, 25px); }
+    & .track-select .route-card-preview { inset-inline-start: 17px; inset-block-end: 10px; }
+    & .track-select .track-pack-action { inset-inline-end: calc(var(--atlas-tablet-slant) + 9px); inset-block-end: 10px; }
+    & .track-chooser-footer {
+      grid-template-columns: minmax(0, 1fr) minmax(136px, 22vw) minmax(160px, 26vw);
+      gap: 10px;
+      padding: 12px max(var(--atlas-gutter), var(--safe-right)) max(14px, var(--safe-bottom)) max(var(--atlas-gutter), var(--safe-left));
+    }
+    & .track-chooser-footer > div:has(#track-choose-selection) {
+      grid-column: 1 / -1;
+      grid-template-columns: clamp(100px, 16vw, 152px) 48px minmax(0, 1fr);
+      gap: 10px;
+    }
+    & #track-choose-art[src] { height: 66px; border-radius: 6px; }
+    & #track-choose-map { width: 48px; height: 48px; }
+    & #track-choose-selection { font-size: clamp(18px, 2.35vw, 24px); }
+    & #track-choose-pack-summary { grid-column: 1; text-align: start; font-size: 12px; }
+    & #track-choose-download-all { grid-column: 2; }
+    & #track-choose-confirm { grid-column: 3; }
+    & :is(#track-choose-confirm, #track-choose-download-all) { min-block-size: 48px; padding-inline: 11px; }
+    & .track-chooser-footer .track-brief-copy { padding-inline-start: 4px; }
+  }
+  @media (forced-colors: none) {
+    body:not([data-fold-axis]) #track-chooser[open] {
+      /* Let the card fill the shelf, but put its caption on a matte instead of
+         stretching the source. 535px leaves 3× pixels with 1.095× overscan. */
+      & .track-select .track-card-select .track-preview {
+        background: rgb(9 22 33);
+      }
+      & .track-select .track-card-select .track-preview img {
+        max-block-size: 535px;
+        mask-image: linear-gradient(black 73%, transparent);
+      }
+      background:
+        radial-gradient(ellipse at 75% 22%, #23425b 0, transparent 53%),
+        linear-gradient(155deg, #142338 4%, #0a1522 68%, #11283b);
+      & .track-gallery-filters {
+        background: linear-gradient(100deg, #142b42, #101d2c 82%);
+        border-block-end: 1px solid #91c5df35;
+      }
+      & .track-select .track-card-select {
+        --poster-outline: polygon(var(--atlas-tablet-slant) 0, calc(100% - 5px) 0, 100% 6px,
+          calc(100% - var(--atlas-tablet-slant)) 100%, 5px 100%, 0 calc(100% - 6px));
+      }
+      & .track-chooser-footer {
+        border-block-start-color: #719ebc77;
+        background: linear-gradient(110deg, #1a334a, #101d2c 60%, #17283a);
+      }
+      & .track-chooser-footer > div:has(#track-choose-selection) {
+        box-shadow: 0 1px #8eb5cd36;
+        padding-block-end: 8px;
+      }
     }
   }
 }

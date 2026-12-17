@@ -1,0 +1,58 @@
+/* Results action dock, modelled on the Home Start dock: Retry is one full-width
+   launch plate and the secondary links share a single even row under it.
+   Geometry only; race-action-surfaces.css owns the paint. Scoped to the layouts
+   where Retry is the primary action; Next-track docks and the wide victory rail
+   keep their own arrangement. */
+body[data-phase="finished"]:not([data-tutorial]) #race-overlay.race-overlay:not([data-action-rail]) .overlay-buttons:has(> #again-button[data-primary-action]) {
+  --result-dock-gap: clamp(8px, 1.4vmin, 12px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--result-dock-gap);
+  box-sizing: border-box;
+  inline-size: min(100%, 360px);
+  margin-inline: auto;
+}
+body[data-phase="finished"]:not([data-tutorial]) #race-overlay.race-overlay:not([data-action-rail]) .overlay-buttons:has(> #again-button[data-primary-action]) > #again-button[data-primary-action] {
+  --start-arrow: clamp(20px, 2.4vmin + 8px, 26px);
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: clamp(48px, 5vh + 18px, 58px);
+  margin: 0;
+  padding-inline: 28px 22px;
+  gap: 10px;
+  font-size: clamp(17px, .6vw + 13px, 21px);
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+body[data-phase="finished"]:not([data-tutorial]) #race-overlay.race-overlay:not([data-action-rail]) .overlay-buttons:has(> #again-button[data-primary-action]) > #result-links {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: inherit;
+  margin: 0;
+}
+body[data-phase="finished"]:not([data-tutorial]) #race-overlay.race-overlay:not([data-action-rail]) .overlay-buttons:has(> #again-button[data-primary-action]) > #result-links > .text-button {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: clamp(44px, 3vh + 22px, 50px);
+  margin: 0;
+  padding: 6px 12px;
+  gap: 6px;
+  justify-content: center;
+  font-size: 15px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* The desktop block flow has no parent gap. Keep the expanded reward off
+   the Retry plate without adding another gap to phone/fold reading panes. */
+@media (min-width: 761px) and (min-height: 501px) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay.race-overlay:not([data-action-rail])
+    .result-rewards:has(> .wave3-demo-results--earned:not([hidden])) + .overlay-buttons:has(> #again-button[data-primary-action]) {
+    margin-block-start: 17px;
+  }
+}

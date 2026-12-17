@@ -177,3 +177,28 @@ test('Riftfin split primitives replace only four factory rims, preserving tyres 
     assert.equal(scene.getObjectByName('custom_wheel_rim'), undefined);
   } finally { fitter.dispose(); }
 });
+
+test('temporary film rims use the four real pivots and never remove a saved rim or the factory tyre', async () => {
+  const { mount, prepare, dispose } = createRimFitter();
+  const car = 'riftfin-t2', model = CARS[car].model;
+  const { scene } = await read(`models/cars/${model}/${model}-low.glb`);
+  const equipped = (await read('models/wheel-rims/bridge-5.glb')).scene.getObjectByName('rim_finish');
+  const film = (await read('models/wheel-rims/fork-6.glb')).scene.getObjectByName('rim_finish');
+  const undo = mount(scene, car, equipped);
+  const spins = corners.map(c => scene.getObjectByName(`wheel_${c}_spin`));
+  const assets = spins.map(spin => spin.getObjectByName('custom_wheel_rim'));
+  const before = spins.map(spin => [...spin.children]);
+  const show = prepare(scene, car, film, 'opening_wheel_rim');
+  assert.deepEqual(spins.map(spin => [...spin.children]), before, 'preparing a shot does not alter the live rig');
+  try {
+    show.show();
+    try {
+      for (const [i, spin] of spins.entries()) {
+        assert.equal(spin.getObjectByName('opening_wheel_rim')?.geometry, film.geometry);
+        assert.equal(assets[i].visible, false);
+      }
+    } finally { show.hide(); }
+    assert.deepEqual(spins.map(spin => [...spin.children]), before);
+    assert.ok(assets.every(rim => rim.visible && rim.geometry === equipped.geometry));
+  } finally { undo(); dispose(); }
+});

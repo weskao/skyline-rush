@@ -1065,3 +1065,37 @@ test('train crash layers scale with impact strength and honor the shared voice b
   assert.deepEqual(capture(1, 21), [], 'never partially schedule a crash when over budget');
   assert.deepEqual(capture(2), capture(1), 'clamped to prevent overload');
 });
+
+test('opening vehicle voices borrow the live mixer, then Skip stops only the film sound', t => {
+  const { nodes, made, sound } = installTracked(t);
+  const race = createRace();
+  sound.setEnabled(true);
+  sound.update(race);
+  const oscillator = nodes.find(node => node.kind === 'oscillator' && node.type === 'sawtooth');
+  const motor = oscillator.destination.destination.gain;
+  const themedLift = nodes.find(node => node.kind === 'filter' && node.frequency.value === 950);
+  assert.equal(motor.value, 0);
+  sound.cue('ui');
+  const unrelated = nodes.find(node => node.kind === 'oscillator' && node.stopped > 0);
+  const normalEnd = unrelated.stopped;
+  sound.setOpening(true);
+  const before = nodes.length;
+  const flight = { shot: '09-rocket-flight', car: { speed: 66, altitude: 4, thrusting: true } };
+  made[0].currentTime = .1;
+  sound.presentOpening(flight);
+  sound.update(race);
+  assert.equal(oscillator.frequency.value, 35 + 66 * 1.5);
+  assert.ok(motor.value > 0);
+  assert.equal(themedLift.destination.gain.value, .055);
+  const filmVoices = nodes.slice(before).filter(node => node.stopped > 0);
+  assert.ok(filmVoices.length > 0);
+  sound.setOpening(false);
+  assert.equal(motor.value, 0);
+  assert.equal(themedLift.destination.gain.value, 0);
+  assert.equal(unrelated.stopped, normalEnd);
+  assert.ok(filmVoices.every(node => node.stopped === undefined));
+  const count = nodes.length;
+  sound.presentOpening(flight);
+  sound.update(race);
+  assert.equal(nodes.length, count, 'a frame published after Skip cannot restart the effect');
+});

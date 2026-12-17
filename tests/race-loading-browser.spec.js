@@ -36,8 +36,19 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
       const selectedMapName = (await page.locator('#lobby-track-name').textContent()).trim();
       expect(selectedMapName).not.toBe('');
       await page.evaluate(() => { window.holdTestGrid = true; });
+      // Read the screen in the task that hid the race view, before it can paint: a timer-raised cover leaves the bare
+      // still (a plain gradient until its teaser decodes) on screen for as long as a scene-attach or warmup frame runs.
+      await page.evaluate(() => {
+        const canvas = document.querySelector('#world'), loader = document.querySelector('#track-loading');
+        new MutationObserver((records, observer) => {
+          if (!canvas.hasAttribute('data-frame-loading')) return;
+          window.firstRaceWait = { coverShown: !loader.hidden, name: loader.querySelector('.track-loading-name').textContent };
+          observer.disconnect();
+        }).observe(canvas, { attributes: true, attributeFilter: ['data-frame-loading'] });
+      });
       await page.locator('#start-button').click();
       await expect.poll(() => page.evaluate(() => window.testGridHeld)).toBe(true);
+      await expect.poll(() => page.evaluate(() => window.firstRaceWait)).toEqual({ coverShown: true, name: selectedMapName });
       await expect(cover).toBeVisible({ timeout: ciTimeout(3000) });
       await expect(cover).toHaveAttribute('aria-busy', 'true');
       await expect(cover.locator('.track-loading-name')).toHaveText(selectedMapName);

@@ -51,7 +51,7 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [844
         await expect(chooser).toBeVisible();
         const first = await page.waitForFunction(() => window.trackOpeningFrame);
         const frame = await first.jsonValue();
-        expect(frame).toMatchObject({ track: 'neon', composition: expected, scale: touch && width > height ? '1' : 'none', animating: false, gliding: false, rimPulse: false });
+        expect(frame).toMatchObject({ track: 'neon', composition: expected, scale: 'none', animating: false, gliding: false, rimPulse: false });
         if (touch) expect(frame.width).toBe(frame.neighborWidth);
         else expect(frame.width - frame.neighborWidth).toBeGreaterThan(100);
         await settled(chooser);
@@ -465,7 +465,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       const card = dialog.locator('.track-card-select').nth(1);
       const picture = card.locator('.track-preview img');
       const panorama = viewport.width === 390;
-      await expect(picture).toHaveCSS('scale', panorama ? '1.095' : '1');
+      await expect(picture).toHaveCSS('scale', '1.095');
       const layout = () => card.evaluate(node => {
         const shell = node.parentElement;
         return [shell.offsetLeft, shell.offsetTop, shell.offsetWidth, shell.offsetHeight];
@@ -474,13 +474,66 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       const scrollBefore = await scrollPosition(shelf);
       await card.tap();
       await expect(card).toHaveAttribute('aria-pressed', 'true');
-      await expect(picture).toHaveCSS('scale', panorama ? 'none' : '1');
+      await expect(picture).toHaveCSS('scale', 'none');
       expect(await layout()).toEqual(before);
       const scrollAfter = await scrollPosition(shelf);
       if (panorama) expect(scrollAfter).toEqual(scrollBefore);
       else expect(scrollAfter.slice(1)).toEqual(scrollBefore.slice(1));
       await expect(card).toBeInViewport({ ratio: .99 });
       await expect(dialog.locator('#track-choose-confirm')).toBeInViewport({ ratio: 1 });
+    });
+  });
+}
+
+for (const viewport of [{ width: 820, height: 1180 }, { width: 768, height: 1024 }]) {
+  test.describe(`portrait tablet composition ${viewport.width}×${viewport.height}`, () => {
+    test.use({ viewport, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+
+    test('uses wider angled posters without losing the next route cue or briefing actions', async ({ page }) => {
+      const { chooser, shelf, cards } = await openGallery(page);
+      await expect(chooser.locator('.track-gallery-filters button').first()).toBeInViewport({ ratio: 1 });
+      const card = cards.nth(1);
+      await card.tap();
+      await expect(card).toHaveAttribute('aria-pressed', 'true');
+      await expect(chooser.locator('#track-choose-confirm')).toBeInViewport({ ratio: 1 });
+      const layout = await shelf.evaluate(node => {
+        const root = node.closest('dialog');
+        const box = el => el.getBoundingClientRect();
+        const filters = box(root.querySelector('.track-gallery-filters'));
+        const poster = box(node.querySelector('.track-card-select'));
+        const next = box(node.querySelectorAll('.track-card-select')[2]);
+        const dock = box(root.querySelector('.track-chooser-footer'));
+        const image = box(root.querySelector('#track-choose-art'));
+        return {
+          topGap: poster.top - filters.bottom,
+          bottomGap: dock.top - poster.bottom,
+          posterHeight: poster.height,
+          posterWidth: poster.width,
+          nextPoster: box(node).right - next.left,
+          slant: Number.parseFloat(getComputedStyle(node.querySelector(".track-card-select"), "::before").clipPath.match(/polygon\(([^ ]+)/)?.[1] ?? "0"),
+          thumbnail: image.height,
+          verticalScroll: node.scrollHeight - node.clientHeight,
+        };
+      });
+      expect(layout.topGap).toBeLessThan(80);
+      expect(layout.bottomGap).toBeLessThan(110);
+      expect(layout.posterHeight).toBeGreaterThan(viewport.height * .54);
+      expect(layout.posterWidth).toBeGreaterThanOrEqual(viewport.width * .32);
+      expect(layout.posterHeight / layout.posterWidth).toBeLessThan(2.85);
+      expect(layout.slant).toBeGreaterThanOrEqual(36);
+      expect(layout.nextPoster).toBeGreaterThanOrEqual(44);
+      expect(layout.nextPoster).toBeLessThan(layout.posterWidth);
+      expect(layout.thumbnail).toBeGreaterThanOrEqual(60);
+      expect(layout.verticalScroll).toBeLessThanOrEqual(1);
+      for (const id of ['coast', 'neon']) {
+        const density = await shelf.locator(`[data-track="${id}"] .track-preview img`).evaluate(async image => {
+          await image.decode();
+          const { width, height } = image.getBoundingClientRect();
+          return Math.min(image.naturalWidth / width, image.naturalHeight / height);
+        });
+        expect(density, `${id} uses native 3× art even on the tall card`).toBeGreaterThanOrEqual(3);
+      }
+      await page.screenshot({ path: test.info().outputPath('portrait-tablet-atlas.png'), scale: 'css' });
     });
   });
 }

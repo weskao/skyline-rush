@@ -32,18 +32,37 @@ test('showroom catalog gives the real categories a metal plate without changing 
     return Math.min(r.width, r.height) >= 44 && el.contains(center);
   });
   expect(await reachable(paints)).toBe(true);
-  await paints.focus();
+  const rails = button => button.evaluate(el => ({
+    keyboard: el.matches(':focus-visible'),
+    selection: getComputedStyle(el, '::before').boxShadow,
+    steel: getComputedStyle(el, '::before').backgroundImage,
+    focus: getComputedStyle(el, '::after').boxShadow,
+    glow: getComputedStyle(el.querySelector('.garage-hud-tab-light'), '::after').opacity,
+  }));
+  const cyanRail = /rgb\(109, 230, 244\).*inset/;
+  // The shared beveled face paints focus inside its inner layer, separate from the selected rail.
+  await cars.click();
+  expect((await rails(cars)).selection).toMatch(cyanRail);
+  expect((await rails(cars)).focus).toBe('none');
+  await cars.press('Tab');
+  await expect(paints).toBeFocused();
+  await expect(paints).toHaveAttribute('aria-pressed', 'false');
+  expect((await rails(paints)).selection).toBe('none');
+  expect((await rails(paints)).focus).toMatch(/inset/);
   await page.keyboard.press('Enter');
   await expect(paints).toHaveAttribute('aria-pressed', 'true');
   await expect(paints).toBeFocused();
-  const focus = await paints.evaluate(el => {
-    const face = getComputedStyle(el, '::after');
-    const glow = getComputedStyle(el.querySelector('.garage-hud-tab-light'), '::after');
-    return { keyboard: el.matches(':focus-visible'), rim: face.boxShadow, selected: glow.opacity };
-  });
-  expect(focus.keyboard).toBe(true);
-  expect(focus.rim).toMatch(/rgb\(214, 238, 255\).*inset/);
-  expect(focus.selected).toBe('1');
+  const focusedSelection = await rails(paints);
+  expect(focusedSelection.keyboard).toBe(true);
+  expect(focusedSelection.focus).toMatch(/rgb\(214, 248, 255\).*inset/);
+  expect(focusedSelection.selection).toMatch(cyanRail);
+  expect(focusedSelection.glow).toBe('1');
+  // Keyboard focus must not flatten the selected metallic gradient into a single color.
+  expect(focusedSelection.steel).toContain('rgb(25, 212, 248)');
+  expect((await rails(cars)).selection).toBe('none');
+  if (process.env.MOTORSPORT_GARAGE_VISUAL) {
+    await garage.locator('.garage-section-nav').screenshot({ path: info.outputPath('garage-catalog-focus-cyan.png'), scale: 'css' });
+  }
   await expect(garage.locator('.garage-paints')).toBeVisible();
   // Non-Cars sections deliberately return the catalog to the side rail.
   expect(await reachable(paints)).toBe(true);
@@ -52,8 +71,10 @@ test('showroom catalog gives the real categories a metal plate without changing 
   await gt.click();
   await expect(gt).toHaveAttribute('data-car-preview', 'true');
   await expect(gt).toHaveAttribute('aria-pressed', 'true');
-  await expect(roadster).toHaveAttribute('data-car-equipped', 'true');
+  await expect(gt).toHaveAttribute('data-car-equipped', 'false');
   await expect(roadster).toHaveAttribute('aria-pressed', 'false');
+  await expect(roadster).toHaveAttribute('data-car-equipped', 'true');
+  await expect(garage.locator('.garage-car-options button[aria-pressed="true"]')).toHaveCount(1);
   expect(await warmth(roadster)).not.toContain('rgb(255, 230, 166)');
   expect(await warmth(roadster)).not.toContain(cyanFace);
   const selectedBorder = await gt.evaluate(el => getComputedStyle(el).borderTopColor);
@@ -69,7 +90,10 @@ test('showroom catalog gives the real categories a metal plate without changing 
   await page.emulateMedia({ forcedColors: 'none' });
   await garage.locator('#garage-studio-open').click();
   await expect(garage).toHaveAttribute('data-page', 'studio');
+  await expect(garage).not.toHaveAttribute('data-showroom', 'true');
   await expect(cars).toHaveAttribute('aria-pressed', 'true');
-  expect(await plate(cars)).toEqual(steel);
+  // Studio keeps its shared bevel, not the showroom-only selected rail.
+  expect(await plate(cars)).toMatchObject({ shape: steel.shape, pointer: steel.pointer });
+  expect((await rails(cars)).selection).toBe('none');
   expect(await reachable(cars)).toBe(true);
 });

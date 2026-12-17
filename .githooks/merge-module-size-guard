@@ -1,0 +1,13 @@
+#!/bin/sh
+# Both sides of a merge can grow the same file and each stay within its limit, so only the merged
+# tree breaks it (2026-12-17: GaragePanel.vue 401, garage-stage.ts 403). Check the merge result
+# before the merge commit exists, not at push time. Called by pre-merge-commit (clean merges) and
+# by pre-commit while MERGE_HEAD exists (committing a resolved conflict).
+[ -f tests/module-size.test.js ] || exit 0 # a tree without the gate has nothing to check
+echo "merge: checking source module sizes of the merged tree (tests/module-size.test.js)..." >&2
+node --test tests/module-size.test.js >&2 && exit 0
+echo "merge: BLOCKED - the merged tree exceeds a module-size limit (both sides grew the same file)." >&2
+echo "  Rules: .claude/rules/module-size.md (Merges): split the named file by responsibility, move-only." >&2
+echo "  The merge is still in progress: split, git add, then git commit." >&2
+echo "  Recheck: node --test tests/module-size.test.js" >&2
+exit 1

@@ -169,7 +169,7 @@ export function createUpcomingShowcase(
       // The hero looks back along the road (+z): its rivals follow the player, as on the live tracks.
       if (behind) rival.position.set(behind.x, i === 1 ? 4.5 : .06, behind.back);
       else rival.position.set(x, i === 1 ? 4.5 : .06, -6 - i * 8);
-      rival.userData.jets.visible = i === 1 && !calm;
+      rival.userData.jets.visible = i === 1 && !calm && !cinematicArrival;
     }
     // The Garage has no home panel beside the car: centre it, as the classic Home path does (world.js).
     const centred = portrait || !!garageSkins;

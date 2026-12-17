@@ -375,12 +375,26 @@ for (const [width, height, locale, fold] of [
       await openGarage(page, 'tap');
       if (fold) await expect(page.locator('body')).toHaveAttribute('data-fold-axis', 'vertical');
       const panel = page.locator('[data-rim-panel="garage"]');
+      await expect(panel.getByRole('heading', { name: locale === 'zh-TW' ? '輪框' : 'Wheel Rims', exact: true })).toBeVisible();
       const cards = panel.locator('[data-rim-style]');
       const bounds = () => cards.evaluateAll(nodes => nodes.map(el => [el.offsetWidth, el.offsetHeight]));
       const before = await bounds();
+      const finishLights = await cards.evaluateAll(nodes => nodes.map(el => {
+        const art = el.querySelector('.rim-card-art');
+        return {
+          width: art.getBoundingClientRect().width,
+          light: getComputedStyle(art, '::before').backgroundImage,
+        };
+      }));
+      expect(finishLights.every(({ width }) => width >= 48)).toBe(true);
+      expect(new Set(finishLights.map(({ light }) => light)).size).toBe(finishLights.length);
       const rim = panel.locator('[data-rim-style="rim-arc-3"]');
       await rim.tap();
       await expect(panel.locator('[data-rim-current-state]')).toHaveText(locale === 'zh-TW' ? '僅預覽' : 'Preview only');
+      await expect(panel.locator('[data-rim-installed] strong')).toHaveText(locale === 'zh-TW' ? '原廠' : 'Factory');
+      const stateAboveCards = await panel.evaluate(el =>
+        Boolean(el.querySelector('.rim-detail').compareDocumentPosition(el.querySelector('.rim-options')) & Node.DOCUMENT_POSITION_FOLLOWING));
+      expect(stateAboveCards).toBe(true);
       await expect(rim.locator('img')).toHaveJSProperty('naturalWidth', 216);
       expect(await bounds()).toEqual(before);
       for (const card of await cards.all()) {
@@ -421,6 +435,75 @@ for (const [width, height, locale, fold] of [
       await expect(panel.locator('[data-rim-current-state]')).toHaveText(locale === 'zh-TW' ? '已套用' : 'Applied');
       expect((await readSave(page)).equippedWheelRims).toEqual({ roadster: 'rim-arc-3' });
       await panel.screenshot({ path: test.info().outputPath('garage-wheel-studio.png'), scale: 'css' });
+    });
+  });
+}
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+  test.describe(`live wheel close-up ${viewport.width}×${viewport.height}`, () => {
+    test.use({ viewport, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+
+    test('magnifies the actual chosen front wheel and returns to the previous framing', async ({ page, gameplayURL }) => {
+      test.setTimeout(ciTimeout(90_000));
+      const zh = viewport.width > viewport.height;
+      await page.addInitScript(locale => localStorage.setItem('skyline-rush-locale', locale), zh ? 'zh-TW' : 'en');
+      await setup(page, gameplayURL, 'low', ['rim-arc-3', 'rim-bridge-5'], 'cyan-widebody-gt', { 'cyan-widebody-gt': 'rim-bridge-5' });
+      await openGarage(page, 'tap');
+      const toggle = page.getByRole('button', { name: zh ? '輪框近拍' : 'Wheel close-up' });
+      const caption = page.locator('#garage-preview [data-rim-live-status]');
+      await expect(toggle).toBeVisible();
+      const rim = page.locator('[data-rim-panel="garage"] [data-rim-style="rim-arc-3"]');
+      for (const control of [toggle, rim]) {
+        const size = await control.boundingBox();
+        expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(44);
+      }
+      const span = () => page.evaluate(() => {
+        const game = window.gameScene;
+        const camera = game.composer.passes[0].camera;
+        const spin = game.composer.passes[0].scene.getObjectByName('wheel_fr_spin');
+        const mesh = spin?.getObjectByName('custom_wheel_rim');
+        if (!mesh) return null;
+        const vertices = mesh.geometry.getAttribute('position');
+        const point = mesh.position.clone();
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (let i = 0; i < vertices.count; i++) {
+          point.fromBufferAttribute(vertices, i).applyMatrix4(mesh.matrixWorld).project(camera);
+          minX = Math.min(minX, point.x); maxX = Math.max(maxX, point.x);
+          minY = Math.min(minY, point.y); maxY = Math.max(maxY, point.y);
+        }
+        return { span: maxY - minY, clear: Math.max(-minX, maxX, -minY, maxY) < .94 };
+      });
+      await expect.poll(async () => (await span())?.span ?? 0).toBeGreaterThan(.025);
+      const before = await span();
+      await toggle.tap();
+      await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(async () => (await span())?.span ?? 0).toBeGreaterThan((before?.span ?? 0) * 2.1);
+      await expect.poll(async () => (await span())?.clear).toBe(true);
+      await rim.tap();
+      await expect(world(page)).toHaveAttribute('data-wheel-rim-studio', 'rim-arc-3');
+      await expect(page.locator('[data-rim-panel="garage"] [data-rim-current-state]')).toHaveText(zh ? '僅預覽' : 'Preview only');
+      await expect(caption.locator('strong')).toHaveText(zh ? '裂月三孔' : 'Crescent Arc');
+      await expect(caption).toBeInViewport({ ratio: 1 });
+      expect((await readSave(page)).equippedWheelRims).toEqual({ 'cyan-widebody-gt': 'rim-bridge-5' });
+      await expect.poll(async () => (await span())?.clear).toBe(true);
+      await page.screenshot({ path: test.info().outputPath('live-wheel-closeup.png'), scale: 'css' });
+      await toggle.tap();
+      await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+      await expect(caption).toHaveCount(0);
+      await expect.poll(async () => (await span())?.span ?? 2).toBeLessThan((before?.span ?? 0) * 1.2);
+      await toggle.tap();
+      await rim.press('Escape'); // dismiss the inner rim preview before the larger framing
+      await expect(world(page)).toHaveAttribute('data-wheel-rim-studio', 'rim-bridge-5');
+      await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      await toggle.press('Escape');
+      await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+      await expect(toggle).toBeFocused();
+      await expect(page.locator('#garage-screen')).toBeVisible();
+      await toggle.tap();
+      await page.locator('#garage-close').tap();
+      await expect(page.locator('#garage-screen')).toBeHidden();
+      await openGarage(page, 'tap');
+      await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     });
   });
 }

@@ -1,11 +1,11 @@
-.acquisition-reveal:has([data-car-showcase]) {
+.acquisition-reveal[data-wide-frame] {
   --reveal-width: 960px;
   border-color: #51617c;
   border-radius: 9px;
   background: #080e18;
 }
 .acquisition-hero[data-car-showcase] {
-  grid-template: "stage" minmax(0, 1fr) "copy" auto / minmax(0, 1fr);
+  grid-template: "stage" minmax(0, 2fr) "copy" minmax(0, 1fr) / minmax(0, 1fr);
   min-height: 0;
   background: #080e18;
 }
@@ -15,7 +15,7 @@
   inset: auto;
   z-index: 0;
   min-width: 0;
-  height: clamp(225px, min(48vw, 52dvh), 489px);
+  height: 100%;
   background: radial-gradient(ellipse at 50% 45%, #364358, #172135 48%, #0b1321 80%);
 }
 [data-car-showcase] .acquisition-stage::after {
@@ -96,7 +96,6 @@
 
 @media (min-width: 561px) and (min-height: 501px) {
   .acquisition-hero[data-car-showcase] { grid-template: "stage" minmax(0, 1fr) / minmax(0, 1fr); }
-  [data-car-showcase] .acquisition-stage { height: clamp(300px, min(52vw, 67dvh), 525px); }
   [data-car-showcase] .acquisition-copy {
     grid-area: stage;
     align-self: end;
@@ -107,14 +106,12 @@
   [data-car-showcase] .acquisition-copy::before { top: 26px; }
 }
 @media (max-width: 560px) and (orientation: portrait) {
-  [data-car-showcase] .acquisition-stage { height: clamp(198px, 67vw, 332px); }
   [data-car-showcase] .acquisition-copy h2 { font-size: clamp(2.2rem, 10vw, 3.55rem); }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .acquisition-hero[data-car-showcase] {
     grid-template: "stage copy" minmax(0, 1fr) / minmax(0, 1.9fr) minmax(145px, 1fr);
   }
-  [data-car-showcase] .acquisition-stage { height: clamp(135px, 59dvh, 300px); }
   [data-car-showcase] .acquisition-copy {
     display: flex;
     flex-direction: column;

@@ -21,6 +21,8 @@ paths:
   - "src/user-activation.ts"
   - "src/result-audio.ts"
   - "src/feedback-sounds.ts"
+  - "src/finish-crowd-audio.ts"
+  - "tests/finish-crowd-audio.test.js"
   - "src/ui-click-audio.ts"
   - "src/mode-audio.ts"
   - "tests/audio*.test.js"
@@ -66,6 +68,11 @@ separate causes, each now removed in `src/audio.js` / `src/audio-ui.ts`:
   shader compilation and long render stalls. Keep the live lookahead bounded and retain it if offline rendering fails.
   Guard: `tests/music-loading-browser.spec.js` reads actual PCM during a blocked main thread with the map cover visible
   and in a live race.
+- The opening vehicle mix takes its speed, drift, thrust, boost and contact from the successfully submitted
+  rehearsal actor or the same Home arrival cue that drives the rendered car. Reuse the race's engine/air/tyre
+  mix and physical cues; only editorial accents key off shot IDs. Trial frames and context-loss frames must
+  not publish sound. Completion, Skip and cancel release the film's cues without touching other SFX.
+  Guards: `tests/world-frame-draw.test.js`, `tests/cinematic-vehicle-audio-browser.spec.js`.
 - Retire the old loop and cancel queued live notes on a song change. The shared Home intro plays across course selections.
   Muting cuts the bus to zero and cancels playback immediately. A page suspension keeps the loop position.
 - **A unit-test mock `AudioContext` freezes wall time with its clock.** Its `currentTime` never moves, so

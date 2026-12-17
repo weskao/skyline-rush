@@ -19,8 +19,6 @@ import { CHASE_CLEAR_PICKUPS, chasePickupTier, closePickupScale, pickupHasGround
 import { createGateFacing } from './ring-gate-facing.ts';
 import { blue, bonusStyles, driftMistLook, gas, gold, mist, orange, pickupColors, purple, ringColors } from './effects-palette.ts';
 
-// These finite routes have a verified near-camera pickup absorption occlusion.
-
 const COUNT = 480, flatShadow = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
 export const RING_POOL_CAPACITY = 48; // densest 900 m view of one colour: 18 with trains and rows (tests/ring-rows.test.js)
 
@@ -62,6 +60,8 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
   let lastImpact = null, lastLanding = null, lastShieldBlock = null;
   const emissions = new Float64Array(RACE_DRIVER_IDS.length), strengths = new Float64Array(RACE_DRIVER_IDS.length);
   const nozzles = new Uint8Array(RACE_DRIVER_IDS.length);
+  const resetLift = () => { emissions.fill(0); strengths.fill(0); nozzles.fill(0); };
+  let wasHomeArrival = false;
   const nozzlePosition = new THREE.Vector3(), nozzleVelocity = new THREE.Vector3();
   const point = [0, 0, 0]; // worldPoint `out`, read before the next call
   const ringGeometry = new THREE.TorusGeometry(1, 0.012, 6, 64);
@@ -131,7 +131,12 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
     setDriftTrail(id) { skids?.setSkin(id); },
     setNitroTrail(ids) { nitroSparks.setSkin(ids); },
     // `origin`: the scene's floating origin (scene + origin = absolute; world.js), defaulting to the flat road's.
+    /** @param {boolean | 'home-arrival'} cinematicRoad */
     update(race, dt, center, preview, reducedMotion, vehicles, options = {}, origin = null, clearCarBay = false, cinematicRoad = false) {
+      const homeArrival = cinematicRoad === 'home-arrival';
+      // The road and showroom are separate venues; don't carry the previous shot's world particles across the cut.
+      if (homeArrival && !wasHomeArrival) { pool.reset(); resetLift(); }
+      wasHomeArrival = homeArrival;
       dt = Math.max(0, dt);
       flowTime += dt;
       // Loaded pickup models replace the stand-ins only between races: their shaders compile before GO, never mid-race.
@@ -155,10 +160,9 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
         const pool = source === 0 ? pickupPool : ringPool;
         pool.begin();
         for (const item of items) {
-          // The close Home introduction hides pickup markers only in this
-          // preview draw. Assets and live race state remain unchanged.
-          // The film road carries only its staged pickup (no gates), clear of the Home car bay; Comfort and VFX Off hide it with the rest of the beat.
-          if (cinematicRoad ? source === 1 || !filmFx : source === 0 && preview && clearCarBay) break;
+          // A film road shows only its staged pickup, and only with effects enabled.
+          // The Home arrival has no track markers; this does not change live race state.
+          if (homeArrival || (cinematicRoad ? source === 1 || !filmFx : source === 0 && preview && clearCarBay)) break;
           const collected = source === 0 ? item.taken : item.hit;
           const ringType = bonusStyles[item.type] ?? item.type;
           // A respawned item receives another effect; the take's deadline identifies its generation.
@@ -259,7 +263,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
       for (let source = 0; source <= race.rivals.length; source++) {
         const driver = source === 0 ? car : race.rivals[source - 1];
         const pose = vehicles?.[source];
-        const active = enabled && (preview || race.phase === 'racing') && (preview ? source < 2 && (!pose || pose.userData.jets.visible) : driver.thrusting) && pose?.visible !== false;
+        const active = enabled && !homeArrival && (preview || race.phase === 'racing') && (preview ? source < 2 && (!pose || pose.userData.jets.visible) : driver.thrusting) && pose?.visible !== false;
         strengths[source] = THREE.MathUtils.damp(strengths[source], active ? 1 : 0, active ? 12 : 9, dt);
         for (let port = 0; port < LIFT_PORTS.length; port++) {
           const jet = cores.children[source * LIFT_PORTS.length + port];
@@ -383,13 +387,13 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
       for (const mat of Object.values(ringMaterials)) mat.dispose();
     },
     reset() {
-      pool.reset();
+      pool.reset(); wasHomeArrival = false;
       rings.forEach(ring => { ring.userData.event = null; ring.visible = false; });
       magnetRing.visible = false;
       lastImpact = lastLanding = lastShieldBlock = null;
       seen = new WeakMap(); previousRace = null; driftEmission = sprayEmission = 0;
       collectVfx.reset(); driftCharge?.reset(); skids?.reset(); miniBoostStreaks?.reset(); statusTint.reset();
-      emissions.fill(0); strengths.fill(0); nozzles.fill(0);
+      resetLift();
       cores.children.forEach(jet => { jet.visible = false; });
     },
   };

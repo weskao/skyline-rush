@@ -10,6 +10,7 @@ on:
       - 'tests/garage-*browser.spec.js'
       - 'tests/wave3-demo-store-browser.spec.js'
       - 'tests/cinematic-navigation-browser.spec.js'
+      - 'tests/result-launch-button-browser.spec.js'
       - 'src/**'
   workflow_dispatch:
 permissions:
@@ -75,6 +76,49 @@ jobs:
             test-results/**/garage-ui-review-*.png
             test-results/**/garage-ui-review-*.json
             test-results/**/*.webm
+          if-no-files-found: warn
+  # Results dock, timing strip and 1st-place confetti at the UI brief's viewports
+  # (tests/result-launch-button-browser.spec.js with RESULT_STATS_SHOTS). Its own job, so
+  # the Garage capture's Playwright run cannot clear these files; gates nothing.
+  results:
+    name: Capture Results zh-TW
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Ensure Traditional Chinese glyph coverage
+        run: bash scripts/motorsport-visual-install-cjk.sh
+      - run: node scripts/build-garage-browser.mjs
+      - name: Capture
+        env:
+          RESULT_STATS_SHOTS: '1'
+        run: pnpm exec playwright test tests/result-launch-button-browser.spec.js --retries=1
+      - name: Print captures to the log
+        if: always()
+        run: |
+          find test-results -name 'results-review-*.png' | sort | while read -r file; do
+            name=$(basename "$file")
+            echo "::group::$name"
+            echo "BEGIN-CAPTURE $name"
+            if command -v convert >/dev/null; then
+              convert "$file" -resize '900x900>' -quality 72 jpg:- | base64 -w 120
+            else
+              base64 -w 120 "$file"
+            fi
+            echo "END-CAPTURE $name"
+            echo "::endgroup::"
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-review-zh-TW
+          path: test-results/**/results-review-*.png
           if-no-files-found: warn
   # The acceptance specs this branch changes, so they run on each push without
   # waiting for the full 16-shard regression on develop/main.

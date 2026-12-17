@@ -2,6 +2,7 @@
 # Keep README.zh-TW.md in step with README.md: translate the staged README and stage the result.
 # Bypass once with SKIP_README_ZH=1 git commit ...
 "$(dirname "$0")/main-merge-guard" || exit 1
+if [ -f "$(git rev-parse --git-path MERGE_HEAD)" ]; then "$(dirname "$0")/merge-module-size-guard" || exit 1; fi
 # Public repo: a private key (e.g. the Firestore service account) is blocked whatever the file is named.
 if git diff --cached -G'-----BEGIN [A-Z ]*PRIVATE KEY-----' --name-only | command grep . >&2; then
   echo "pre-commit: BLOCKED - private key in the staged file(s) above; unstage and keep it outside the repo." >&2
