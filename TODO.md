@@ -1,3 +1,9 @@
+# Portrait Results Next arrow (2026-12-18)
+
+- [x] RED on `912ecf06`: the full browser run and a focused rerun measured the phone portrait Next chevron at 19 px instead of 24 px. The shared launch style picked up Retry's compact arrow size.
+- [x] GREEN: restore the 24 px chevron for portrait Next. The existing browser guard now passes at 390×844 and the repeat layout at 320×568 keeps the full English track label legible and starts Neon Downtown. Reviewed the captured button. Type checks, the locked production build and 15 focused unit checks passed.
+- [ ] Confirm the exact pushed commit's full GitHub `quality-gate` and physical-device acceptance.
+
 # UI overhaul validation integrated into Develop (2026-12-18)
 
 - [x] Merged the reviewed UI integration tip `c6ea8ada` cleanly. Its GitHub focused gate passed. The combined tree passed TypeScript, Vue and JavaScript checks, the module-size gate, the production trial build and 6,575 unit tests with 4 skipped.
