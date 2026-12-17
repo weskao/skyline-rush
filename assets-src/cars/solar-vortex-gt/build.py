@@ -129,7 +129,7 @@ def exhaust(collection, mats):
 
 
 def assemble():
-    import hardware, hardtop, surface
+    import glazing, hardware, hardtop, surface
     bpy.ops.wm.open_mainfile(filepath=str(WORK / 'shell.blend'))
     scene = bpy.context.scene
     body = scene.objects['body']
@@ -162,8 +162,10 @@ def assemble():
     bpy.ops.object.modifier_apply(modifier=mirror.name)
     surface.fair_shell(body)
     body = cut_wells(body, collection, mats['solar_trim'])
+    glazing.build(body, collection)
     hardware.build(collection, body, HUBS)
     hardtop.build(body, collection, mats)
+    glazing.vents(collection, mats)
     exhaust(collection, mats)
     # The scan carries its own fixed GT aerofoil. Leave the adaptive wing pivots unloaded.
     wing = node('wing', collection, pos=WING_POS)

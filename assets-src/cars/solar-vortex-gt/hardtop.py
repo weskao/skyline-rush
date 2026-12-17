@@ -52,8 +52,8 @@ def panel(body, collection, name, limits, hinge):
 
 def build(body, collection, mats):
     panel(body, collection, 'solar_roof', [(2, 1, 1.267), (1, -1, .20), (1, 1, -.414)], (0, 1.29, .1))
-    panel(body, collection, 'solar_deck', [(2, 1, .985), (1, -1, -.46), (1, 1, -1.58),
-                                         (0, 1, -.65), (0, -1, .65)], (0, 1.02, 1.58))
+    panel(body, collection, 'solar_deck', [(2, 1, .985), (1, -1, -.46), (1, 1, -1.75),
+                                         (0, 1, -.65), (0, -1, .65)], (0, 1.02, 1.75))
 
     def pad(x, y, z, w, h, d, tilt=0):
         return extrude([(x - w / 2, y + a, z + b + tilt * a)

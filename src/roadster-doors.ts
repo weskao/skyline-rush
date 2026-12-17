@@ -149,7 +149,7 @@ export const GARAGE_DOOR_MODELS = new Map([
   ['solar-vortex-gt', {
     fit: solarFit,
     create: () => createDoorPreview(solarFit),
-    meshes: ['body'],
+    meshes: ['body', 'glass_canopy'],
   }],
   ['cyan-widebody-gt', {
     fit: cyanFit,

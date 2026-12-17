@@ -7,10 +7,10 @@ export const SOLAR_GT_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/cars/solar-vortex-gt/solar-vortex-gt.blend',
     script: 'assets-src/cars/solar-vortex-gt/build.py',
-    masterSha256: 'c55d758929fa899ec120ec7010bd8491704065a76734568779140c32c34256fb',
-    scriptSha256: '4a7a9f623a78883ca622b3c61a950a3f7bdc48237394f738e1994a6306a78353',
+    masterSha256: '7adbe4a0d0d4ca3cf82c3bc0cf27a25691ed0783372cb8e48f6653d9c0554804',
+    scriptSha256: '33c173f3e75d76eb8dd698a8b91c0970ccb3f3a772cada6c6519d6e9ab77bf1e',
   },
-  glb: { sha256: '2c66785784f0c6add0c844275003d8fd0d5acc0d3476ab8b71f8cbc3cc0ff949', bytes: 786724 },
+  glb: { sha256: '1eb77039c4ef6fe9a753306a1e7ab468561619b111dc389a2f724a578c2e40ee', bytes: 780404 },
   license: { id: 'project-supplied', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.3.1', exporter: '5.3.43', gltfTransform: '4.5.1',
@@ -26,12 +26,13 @@ export const SOLAR_GT_MODEL: ModelManifestEntry = {
   },
   nodes: [
     'body', 'wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr', 'wheel_fl_spin', 'wheel_fr_spin', 'wheel_rl_spin', 'wheel_rr_spin',
+    'glass_canopy', 'solar_hatch', 'solar_louvres',
     'solar_roof', 'solar_deck', 'solar_cockpit', 'nozzle_aux_01', 'nozzle_aux_02', 'nozzle_aux_03', 'nozzle_aux_04',
     'wing', 'wing_blade', 'wing_tip_l', 'wing_tip_r', 'wing_rams', 'brake_strip',
     'thruster_01', 'thruster_02', 'thruster_03', 'thruster_04', 'nozzle_rear_01', 'nozzle_rear_02', 'nozzle_rear_03', 'nozzle_rear_04',
     'lift_fans', 'lift_fan_01', 'lift_fan_02', 'lift_fan_03', 'lift_fan_04',
   ],
-  materials: ['solar_stitch', 'solar_paint', 'solar_light', 'solar_shutline', 'solar_interior', 'solar_fan', 'solar_nozzle', 'solar_trim',
+  materials: ['solar_glass', 'solar_stitch', 'solar_paint', 'solar_light', 'solar_shutline', 'solar_interior', 'solar_fan', 'solar_nozzle', 'solar_trim',
     'solar_caliper', 'solar_disc', 'solar_rim', 'solar_tire'],
   lods: [{ quality: 'low', url: 'models/cars/solar-vortex-gt/solar-vortex-gt-low.glb' }],
   fallback: 'procedural-car',

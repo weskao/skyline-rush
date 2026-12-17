@@ -46,11 +46,16 @@ test('Solar Vortex retains its livery, editable paint, four grounded wheels and 
       assert.equal(shader.fragmentShader.split("solarMask =").length, 2, "install once across paint changes");
     }
     scene.updateMatrixWorld(true);
-    // Scan both sides of the glass for ridges left by the baked-in wipers.
+    const glass = scene.getObjectByName('glass_canopy');
+    assert.equal(glass?.material.name, 'solar_glass');
+    assert.ok(glass.material.transparent && !glass.material.map, 'reflections come from the scene');
+    // The crown should stay continuous across the old wiper ridges and the rear vent surround.
     for (const z of [-.65, -.78, -.85]) {
       const height = Array.from({ length: 21 }, (_, i) => {
         const ray = new Raycaster(new Vector3((i - 10) * .05, 2, z), new Vector3(0, -1, 0));
-        return ray.intersectObject(body)[0].point.y;
+        const pane = ray.intersectObject(glass)[0];
+        assert.ok(pane && !(ray.intersectObject(body)[0]?.distance < pane.distance), 'unobstructed windscreen');
+        return pane.point.y;
       });
       for (let i = 1; i < height.length - 1; i++) {
         assert.ok(Math.abs(height[i] - (height[i - 1] + height[i + 1]) / 2) < .006, 'smooth glass across the cabin');
@@ -147,6 +152,7 @@ test('retractable hardtop clears its deck, stows behind the seats and closes wit
   for (const url of [entry.url, entry.lods[0].url]) {
     const { scene } = await parseGlb(await readFile(new URL('../public/' + url, import.meta.url)));
     const roof = scene.getObjectByName('solar_roof'), deck = scene.getObjectByName('solar_deck');
+    for (const name of ['solar_hatch', 'solar_louvres']) assert.ok(scene.getObjectByName(name)?.parent === deck, name + ' moves with the deck');
     assert.ok(new Box3().setFromObject(deck, true).max.y < 1.41, 'smooth rear deck without a mast');
     const start = new Box3().setFromObject(roof, true);
     const pose = bindHardtop(scene);

@@ -1,3 +1,10 @@
+# Solar Vortex GT glazing and engine cover (2026-12-18)
+
+- [x] Reproduced two raised strips across the windscreen, faceted side glass and a distorted engine cover under neutral lighting from above. The earlier model failed the separate glass check.
+- [x] Replaced the affected scan surfaces with curved panes and paired louvres. Matched shading across the hardtop seams. Confirmed the assembled scene in Blender material preview with all three textures packed.
+- [x] Both GLBs passed validation. High has 59,712 triangles and 780,404 bytes. Low has 32,634 triangles and 480,392 bytes. Each has 59 draws. All 13 Solar fit and motion checks and 22 shared door, trim and module checks passed.
+- [x] The preceding wheel and tread revision passed both ten-track matrices and both carousels before the interrupted run. Verify the latest packaging in focused browser checks. The full browser suite, World Tour, physical phones and remote CI remain separate.
+
 # Solar Vortex GT reference and motion pass (2026-12-18)
 
 - [x] Rechecked the supplied scan and the annotated door, rear, wheel and side views. Compared neutral and painted Blender renders. Removed the mast and smoothed the glass, roof and body without rounding off the intake. Kept the fixed wing.
