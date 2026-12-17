@@ -1,3 +1,9 @@
+# Compact portrait pause HUD Nitro label (2026-12-17)
+
+- [x] RED on `d7373b8`: the original English phone i18n flow reported `.telemetry 347>344` when paused. A diagnostic replay identified a 107 px Nitro status and 24 px icon gutter inside the 128 px fuel box.
+- [x] The paused fuel box now fits the full label and retains its minimum size without clipping, shortening or reducing type. The original English and Traditional Chinese phone journeys passed (2/2, zero retries), plus 14 focused static checks.
+- [ ] Verify the exact pushed commit's full GitHub `quality-gate`. Physical devices remain separate.
+
 # Develop browser CI regressions (2026-12-17)
 
 - [x] On `600457c`, [full GitHub CI](https://github.com/weskao/skyline-rush/actions/runs/49883770099) reported 45 original failures across 15 browser shards. Local Chromium reproduced the Garage wheel control overlapping the preview, the opaque Home action, and the missing Results scoreboard background and timing alignment.
