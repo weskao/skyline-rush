@@ -360,6 +360,25 @@ test('every full practice run declares the full-practice budget', () => {
   assert.match(spec, /real touch controls finish practice[\s\S]{0,400}test\.setTimeout\(FULL_PRACTICE_BUDGET\)/);
 });
 
+test('storage-blocked practice uses one deterministic device profile and starts driving only after GO', () => {
+  const fixture = readFileSync(new URL('./helpers/test.js', import.meta.url), 'utf8');
+  const spec = readFileSync(new URL('./interactive-tutorial-browser.spec.js', import.meta.url), 'utf8');
+  assert.match(fixture, /deviceProfile: \[CI_DEVICE, \{ option: true \}\]/);
+  assert.match(fixture, /\}, deviceProfile\);/);
+  assert.match(spec, /test\.use\(\{ deviceProfile: \{ cores: 2, memoryGiB: 2 \} \}\)/);
+  assert.doesNotMatch(spec, /Object\.defineProperty\(navigator, 'hardwareConcurrency'/);
+  const keyboard = spec.slice(spec.indexOf('const keyboardToNitro'), spec.indexOf("test('practice opens"));
+  assert.match(keyboard, /toHaveAttribute\('data-phase', 'racing'/);
+  assert.ok(keyboard.indexOf("'data-phase', 'racing'") < keyboard.indexOf("keyStep(page, 'w'"));
+});
+
+test('the Coming Soon mode sweep is split into independently reported, bounded sequences', () => {
+  const spec = readFileSync(new URL('./home-mode-preview-browser.spec.js', import.meta.url), 'utf8');
+  assert.match(spec, /for \(const modes of UPCOMING_MODE_SEQUENCES\)/);
+  assert.match(spec, /test\.step\(`switch to \$\{mode\}`/);
+  assert.match(spec, /UPCOMING_MODE_SEQUENCES = \[\s*\['custom', 'free', 'time', 'gauntlet', 'checkpoint'\],\s*\['cup', 'stunt', 'endless', 'elimination', 'classic'\]/);
+});
+
 test('detailed Coast and Neon specs give the countdown an explicit CI budget', () => {
   // CPU-only CI draws a detailed Coast or Neon frame in ~0.5 s and the 3 s countdown needs ~70 frames (each clamped to 0.05 s),
   // so GO came after the 30 s default expect on develop (CI 42525271964, 42538999660).

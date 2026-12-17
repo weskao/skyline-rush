@@ -52,7 +52,22 @@ test('first visit chooses Low for constrained device, explains it in either lang
 // any panel puts it away: the reader is already in the settings it points to.
 const panels = {
   audio: { open: page => page.locator('#settings-button').click(), control: page => page.getByRole('switch', { name: 'Sound effects' }) },
-  controls: { open: page => openSettingsSection(page, 'driving'), control: page => page.locator('#controls-panel button:visible').first() },
+  controls: {
+    async open(page) {
+      // The downgrade notice can precede the first WebGL frame on a CPU runner.
+      await waitForHome(page);
+      await waitForWorldFrame(page);
+      await openSettingsSection(page, 'driving');
+    },
+    control: page => page.locator('#controls-panel #assist-button'),
+    async verify(page, control) {
+      const previous = await control.getAttribute('aria-pressed');
+      expect(previous).toMatch(/^(true|false)$/);
+      await settled(control);
+      await control.click({ timeout: ciTimeout(5000) });
+      await expect(control).toHaveAttribute('aria-pressed', String(previous === 'false'));
+    },
+  },
   vfx: {
     async open(page) {
       // The lobby fixture skips Startup, so the notice can precede the first WebGL frame.
