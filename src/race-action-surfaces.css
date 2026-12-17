@@ -63,7 +63,7 @@
     body[data-phase="finished"]:not([data-tutorial]) #race-overlay:not([data-action-rail]) .overlay-buttons #result-links > .text-button
   ):not(:disabled, [aria-disabled="true"], [aria-busy="true"], [data-primary-action]) {
     border: 1px solid #607888; border-bottom-color: #203843; border-radius: 4px;
-    background: linear-gradient(160deg, #314452 0%, #162635 42%, #0d1622 80%, #182936);
+    background: var(--motorsport-glass-face, linear-gradient(160deg, #314452 0%, #162635 42%, #0d1622 80%, #182936));
     box-shadow: inset 0 1px 0 #e2f4ff47, inset 0 -3px #02090e73, 0 2px 3px #020a1180;
     color: #edf5fc;
     &:is(:active, .is-pressed) {
