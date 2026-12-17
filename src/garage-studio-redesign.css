@@ -526,6 +526,13 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
   #garage-screen.garage-screen.studio-redesign[open][data-page="studio"][data-garage-layout="mobile-landscape"]:has(.garage-layout[data-active-section="cars"]) {
     grid-template-areas: "heading heading" "stage catalog" "categories categories";
     & > #garage-portrait-nav { padding-block: 0; }
+    /* At 320px tall the full-width dock takes exactly the camera row's space.
+       Put categories back under the catalog without shrinking the preview or controls. */
+    @media (height <= 340px) {
+      grid-template-areas: "heading heading" "stage catalog" "stage categories";
+      & .garage-visual { gap: 2px; }
+      & > #garage-portrait-nav .garage-section-nav { gap: 2px; }
+    }
   }
 }
 
