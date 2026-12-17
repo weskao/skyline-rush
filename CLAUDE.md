@@ -95,20 +95,17 @@ eligibility and saves. Follow `.claude/rules/unlock-separation.md` for build iso
 
 ## Shared Garage paint artwork (all cars and finishes)
 
-Garage and inspection / Studio mode must use one model-independent paint-card visual
-family. This is a project-wide invariant for existing and future cars and paints.
+**Always use the same car and change only the body paint colors.** This applies
+to every new or regenerated paint card in Garage and Studio, for all current
+and future cars, including paints introduced with a new vehicle.
 
-- When adding or replacing a paint-card image, use an existing approved paint card
-  as the image-edit reference. Change only the body paint color and its finish
-  (gloss, satin or matte) to match the corresponding `PAINTS` preset in
-  `src/appearance.ts`. Preserve the reference car silhouette, close-up crop, camera,
-  perspective, composition, background, lighting direction, headlights, glass,
-  wheels and trim. Keep matte reflections soft and restrained; do not turn the
-  entire image grayscale, substitute a different car or use a model-specific
-  showroom render as the paint card.
-- For Matte Gray (`matte-gray`, 消光灰), use the approved shared Coral card as the
-  reference and the catalog color `#52575f`. The same rule applies to every future
-  color or finish; use the catalog as the source of truth, not a guessed swatch.
+- Start every edit from the original [Coral card](public/feature-assets/garage-public/paint-cards/coral@3x.webp).
+  Never generate a new car, use a showroom render or recolor a previous variant.
+  Use the colors from `PAINTS` in `src/appearance.ts` (Matte Gray uses `#52575f`).
+  For multicolor paints, apply the specified colors only to the painted panels.
+- Compare against Coral before export. Keep the car model, silhouette, crop,
+  camera, perspective, background, lighting, reflections, headlights, glass,
+  wheels and trim unchanged. Reject any change outside the painted panels.
 - Store exactly one shared native 960 × 510 (320 × 170 logical, 3×) WebP per paint
   ID under `public/feature-assets/garage-public/paint-cards/<id>@3x.webp`.
   Reuse `GaragePaintPreview.vue` and the shared catalog in Garage and Studio;
