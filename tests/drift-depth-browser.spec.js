@@ -74,11 +74,12 @@ test('the equipped Garage trail draws world-anchored geometry during a native ra
   await expect(body).toHaveAttribute('data-phase', 'countdown');
   await page.evaluate(() => { window.gameplay.race.countdown = .01; });
   await expect(body).toHaveAttribute('data-phase', 'racing');
-  // Seed only the approach speed. Native brake and steer must start the game's own drift.
-  await page.evaluate(() => { window.gameplay.race.player.speed = 82; });
   await page.keyboard.down('ArrowDown');
   await page.keyboard.down('ArrowLeft');
   try {
+    // Hold both native inputs before seeding speed: the race can fall below
+    // drift entry speed while the test is still delivering the second key.
+    await page.evaluate(() => { window.gameplay.race.player.speed = 82; });
     await expect.poll(() => page.evaluate(() => {
       const root = window.gameScene.scene;
       const layer = root.getObjectByName('Drift trail accents');
