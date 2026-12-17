@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { test, captureHooks, widenModelDeadline } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
-import { openGarage } from './helpers/test.js';
+import { openGarage, waitForHome } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
 import { chooseGarageAngle } from './helpers/garage-angle.js';
 import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
@@ -313,7 +313,9 @@ test.describe('compact touch Garage', () => {
     await expect.poll(async () => (await readSave(page)).equippedWheelRims).toEqual({ roadster: 'rim-slot-8' });
     await page.screenshot({ path: test.info().outputPath('touch-store-equipped.png') });
     await page.locator('#garage-close').tap();
-    await page.reload();
+    // Wait for the garage's actual entry point, not decorative startup images.
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await waitForHome(page);
     if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').tap();
     await openGarage(page, 'tap');
     await page.locator('#garage-studio-open').tap();
