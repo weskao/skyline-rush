@@ -1,3 +1,9 @@
+# Browser ring audio measurement (2026-12-18)
+
+- [x] RED: the full browser run measured the Mystery ring at 0.088 against a 0.067 ceiling. Scheduling the near-miss and shield cues on the same frame reproduced the loudness failure in a focused run (0.128 against 0.108).
+- [x] GREEN: the solo meter taps the named cue, while the six-ring train still measures overlapping cues. The test-only Vite transform keeps the original playback and avoids an extra audio-module request. All 16 desktop and phone runs passed under CI timing without retries, along with 168 unit and infrastructure checks.
+- [ ] Confirm the pushed commit's full GitHub `quality-gate`.
+
 # Portrait Results Next arrow (2026-12-18)
 
 - [x] RED on `912ecf06`: the full browser run and a focused rerun measured the phone portrait Next chevron at 19 px instead of 24 px. The shared launch style picked up Retry's compact arrow size.
