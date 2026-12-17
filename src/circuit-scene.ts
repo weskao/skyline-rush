@@ -53,7 +53,7 @@ function buildCircuitScenery(group: THREE.Group) {
   const ground = new THREE.Mesh(new THREE.CircleGeometry(CIRCUIT_RADIUS + 160, 96),
     new THREE.MeshStandardMaterial({ color: LAND_COLOR.low, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(CIRCUIT_RADIUS, -.08, 0); group.add(ground);
-  const {sea,rocks,setRockFootTone}=prepareHarborRockyWaterfront(ground.geometry);group.add(sea,rocks);
+  const {sea,rocks,setRockFootTone,updateSurf}=prepareHarborRockyWaterfront(ground.geometry);group.add(sea,rocks);
   // A tall beacon gives the new venue a distinct, visible home landmark clear of the road.
   const beacon = new THREE.Group(); beacon.name = 'Harbor beacon';
   const beaconFrame = circuitFrame(CIRCUIT_BEACON.at);
@@ -65,7 +65,7 @@ function buildCircuitScenery(group: THREE.Group) {
   column.position.y = 16; beacon.add(column);
   const crown = new THREE.Mesh(new THREE.ConeGeometry(4, 8, 12), new THREE.MeshStandardMaterial({ color: '#ed9959' }));
   crown.position.y = 36; beacon.add(crown); group.add(beacon);
-  return {beacon,gallery:attachHarborBeaconGallery(crown),land:ground.material,setLanternQuality,setRockFootTone};
+  return {beacon,gallery:attachHarborBeaconGallery(crown),land:ground.material,setLanternQuality,setRockFootTone,updateSurf};
 }
 
 export function createCircuitScene(scene: THREE.Scene) {
@@ -80,7 +80,8 @@ export function createCircuitScene(scene: THREE.Scene) {
   return {
     update(distance: number,quality:string='low',time=0,reduced=false): void {
       if(disposed)return;
-      const {gallery,land,setLanternQuality,setRockFootTone}=ensureScenery(), nextLandTier=quality==='low'?'low':'detailed';
+      const {gallery,land,setLanternQuality,setRockFootTone,updateSurf}=ensureScenery(), nextLandTier=quality==='low'?'low':'detailed';
+      updateSurf(quality!=='low',time,reduced);
       if(quality!==lanternTier){setLanternQuality(quality);lanternTier=quality;}
       if(nextLandTier!==landTier){
         land.color.set(LAND_COLOR[nextLandTier]);

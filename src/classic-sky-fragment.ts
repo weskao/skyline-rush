@@ -1,15 +1,16 @@
 import { AURORA_CURTAIN_GLSL } from './aurora-sky-curtains.ts';
 import { COASTAL_LOW_CLOUD_GLSL } from './coastal-marine-clouds.ts';
 import { COSMIC_PLANET_GLSL } from './courses/cosmic-sky.ts';
-import { DUNE_DUST_WALL_GLSL } from './courses/dune-atmosphere.ts';
+import { DUNE_DUST_WALL_GLSL, DUNE_REDUCED_RING_DUST_GLSL } from './courses/dune-atmosphere.ts';
 
 /** Fragment source for the shared sky dome; the backdrop owns all live uniforms. */
-export const CLASSIC_SKY_FRAGMENT = `varying vec3 vPosition; uniform vec3 top; uniform vec3 horizon,cloudTint; uniform float warmth,aurora,time,cloudOpacity,cloudSun,taipeiDusk,cloudStructure,skyfallBridgeBlue,duneClear,duneDust,auroraCurtains,coastalBayLight,coastalMarineCloud,cosmicFlightDust;
+export const CLASSIC_SKY_FRAGMENT = `varying vec3 vPosition; uniform vec3 top; uniform vec3 horizon,cloudTint; uniform float warmth,aurora,time,cloudOpacity,cloudSun,taipeiDusk,cloudStructure,skyfallBridgeBlue,duneClear,duneDust,duneRingDust,auroraCurtains,coastalBayLight,coastalMarineCloud,cosmicFlightDust;
       float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
       ${COSMIC_PLANET_GLSL}
       ${DUNE_DUST_WALL_GLSL}
+      ${DUNE_REDUCED_RING_DUST_GLSL}
       ${AURORA_CURTAIN_GLSL}
       void main(){vec3 dir=normalize(vPosition);float h=dir.y;
         vec3 skyHorizon=horizon, skyTop=top, clouds=cloudTint;
@@ -123,6 +124,7 @@ export const CLASSIC_SKY_FRAGMENT = `varying vec3 vPosition; uniform vec3 top; u
           col=mix(col,clouds+vec3(.32,.12,.02)*light*cloudSun*(1.-.82*duneClear),smoothstep(.45,.75,cloud)*band*.6*cloudOpacity);
         }
         if (duneDust > .001) col = duneDustWall(dir,col,duneDust,time);
+        if (duneRingDust > .001) col = duneReducedRingDustSky(dir,col,duneRingDust);
         if (cosmicPlanet && cosmicFlightDust > .001) col = cosmicDustSky(dir,col,cosmicFlightDust,time,cloud);
         if (cosmicPlanet) col = cosmicPlanetSky(dir,col);
         if (!polarDaylight && aurora > 0.0) {

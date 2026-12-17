@@ -1,4 +1,4 @@
-import { test, expect, openGarage } from './helpers/test.js';
+import { test, expect, gotoHome, openGarage, settled } from './helpers/test.js';
 import { openGarageSection, openViewOptions } from './helpers/garage-browser.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { chooseGarageAngle } from './helpers/garage-angle.js';
@@ -152,6 +152,71 @@ for (const size of [{ width: 320, height: 740 }, { width: 667, height: 375 }, { 
     await expect(preview).toHaveAttribute('data-car-in-frame', 'true');
   });
 }
+
+for (const { width, height } of [{ width: 844, height: 390 }, { width: 756, height: 265 }, { width: 667, height: 375 }]) {
+  for (const locale of ['en', 'zh-TW']) {
+    test.describe(`Studio landscape tabs ${width}×${height} ${locale}`, () => {
+      test.use({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+
+      test('full labels fit their angled faces and controls receive touch', async ({ page }) => {
+        await page.addInitScript(value => localStorage.setItem('skyline-rush-locale', value), locale);
+        await gotoHome(page);
+        await expect(page.locator('html')).toHaveAttribute('lang', locale === 'en' ? /^en(?:-|$)/ : locale);
+        await openGarage(page, 'tap');
+        await page.locator('#garage-studio-open').tap();
+        const garage = page.locator('#garage-screen');
+        const tabs = garage.locator('#garage-portrait-nav .garage-section-nav');
+        await expect(garage.locator('#garage-preview')).toHaveAttribute('data-car-in-frame', 'true');
+        await page.evaluate(() => document.fonts.ready);
+        await settled(tabs);
+
+        const faces = await tabs.locator('button:visible').evaluateAll(buttons => buttons.map(button => {
+          const face = button.getBoundingClientRect();
+          const label = button.querySelector('.garage-section-label');
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const lines = [...range.getClientRects()].filter(rect => rect.width > 0 && rect.height > 0);
+          const paint = getComputedStyle(button, '::after');
+          const slant = Number(paint.clipPath.match(/^polygon\(([\d.]+)px/)?.[1] ?? 0);
+          const rim = parseFloat(paint.top) || 0;
+          const innerHeight = Math.max(1, face.height - 2 * rim);
+          // Measure against the sloped painted sides, not the rectangular hitbox.
+          const clearance = Math.min(...lines.map(rect => Math.min(
+            rect.left - face.left - rim - slant * (face.bottom - rim - rect.top) / innerHeight,
+            face.right - rim - rect.right - slant * (rect.bottom - face.top - rim) / innerHeight,
+          )));
+          const hit = document.elementFromPoint(face.x + face.width / 2, face.y + face.height / 2);
+          return {
+            name: button.getAttribute('aria-label'), label: label.textContent.trim(), lines: lines.length,
+            slant, clearance, width: face.width, height: face.height, hit: button.contains(hit),
+            vertical: lines.every(rect => rect.top >= face.top + rim && rect.bottom <= face.bottom - rim),
+          };
+        }));
+        expect(faces).toHaveLength(6);
+        for (const face of faces) {
+          expect.soft(face.label, face.name).toBe(face.name);
+          expect.soft(face.lines, face.name).toBeGreaterThan(0);
+          expect.soft(face.slant, face.name).toBeGreaterThan(0);
+          expect.soft(face.clearance, `${face.name} painted clearance`).toBeGreaterThanOrEqual(.75);
+          expect.soft(Math.min(face.width, face.height), face.name).toBeGreaterThanOrEqual(43.99);
+          expect.soft(face, face.name).toMatchObject({ hit: true, vertical: true });
+        }
+
+        if (width === 667) {
+          const next = garage.locator('#garage-angle-next');
+          await expect(next).toBeInViewport({ ratio: .99 });
+          expect(await next.evaluate(button => {
+            const { x, y, width, height } = button.getBoundingClientRect();
+            return Math.min(width, height) >= 44 && button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+          }), 'camera Next is a full, unobstructed target before scrolling').toBe(true);
+          await next.tap();
+          await expect(garage.locator('#garage-angle-name')).toHaveAttribute('data-angle', 'front');
+        }
+      });
+    });
+  }
+}
+
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
   test(`Studio pinch keeps the adjusted zoom in a fixed view ${viewport.width}×${viewport.height}`, async ({ page }) => {

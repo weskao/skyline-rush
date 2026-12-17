@@ -517,6 +517,46 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
   }
 }
 
+/* Keep the short side rail wide enough for complete labels on its angled faces. */
+@media (orientation: landscape) and (height <= 290px) and (720px <= width <= 900px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"][data-garage-layout="mobile-landscape"]:has(.garage-layout[data-active-section="cars"]) {
+    grid-template-columns: minmax(0, 1fr) minmax(237px, 24%);
+    & .garage-mode-controls { column-gap: 2px; }
+    & .garage-mode-controls button { padding-inline: 2px; }
+    & > #garage-portrait-nav .garage-section-nav button { --tab-slant: 6px; }
+    & > #garage-portrait-nav [data-garage-section="store"] .garage-section-label { max-inline-size: 64px; }
+  }
+}
+
+/* Allow another row rather than putting long text over the angled edge. */
+@media (orientation: landscape) and (290px < height <= 390px) and (720px <= width <= 900px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"][data-garage-layout="mobile-landscape"]:has(.garage-layout[data-active-section="cars"]) {
+    /* The two-card shelf needs 184px plus the catalog scrollbar gutter. */
+    @media (min-width: 840px) and (min-height: 385px) {
+      grid-template-columns: minmax(0, 1fr) minmax(190px, 23%);
+      & .garage-car-options { grid-template-columns: repeat(auto-fit, minmax(min(100%, 89px), 1fr)); }
+    }
+    & > #garage-portrait-nav .garage-section-nav { grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); }
+    & > #garage-portrait-nav .garage-section-nav button { --tab-slant: 8px; }
+    & > #garage-portrait-nav [data-garage-section="store"] .garage-section-label { max-inline-size: 64px; }
+  }
+}
+
+/* Keep the stage and its camera row intact beside the narrowest tablet-style rail. */
+@media (orientation: landscape) and (375px <= height <= 390px) and (540px <= width < 720px) {
+  #garage-screen.garage-screen.studio-redesign[open][data-page="studio"][data-garage-layout="mobile-landscape"]:has(.garage-layout[data-active-section="cars"]) {
+    /* Reclaim outer decoration, not room for the two-column labels. */
+    padding-inline: max(clamp(12px, 2.4vw, 48px), env(safe-area-inset-left))
+      max(clamp(12px, 2.4vw, 48px), env(safe-area-inset-right));
+    grid-template-columns: minmax(0, 1fr) minmax(155px, 24%);
+    & .garage-cars h3 { margin-block-end: 3px; }
+    & > #garage-portrait-nav { padding-block: 0; }
+    & > #garage-portrait-nav .garage-section-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; }
+    & > #garage-portrait-nav .garage-section-nav button { --tab-slant: 6px; row-gap: 1px; padding-block: 1px; }
+    & > #garage-portrait-nav [data-garage-section="store"] .garage-section-label { max-inline-size: 64px; }
+  }
+}
+
 /* Give Cars more room without shrinking the two native Effects art columns. */
 @media (orientation: landscape) and (height <= 525px) and (720px <= width <= 900px) {
   #garage-screen.garage-screen.studio-redesign[open][data-page]:not([data-garage-layout="segmented"])
