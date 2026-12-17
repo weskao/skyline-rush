@@ -52,9 +52,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       await finish();
       await expect(title).toHaveAttribute('data-outcome', 'victory');
       await expect(stats).toHaveCSS('display', 'grid');
-      const accent = stats.locator(':scope > div').first();
-      await expect(accent.locator('strong')).toHaveCSS('color', 'rgb(255, 208, 123)');
-      const gold = await accent.evaluate(card => getComputedStyle(card).borderBlockStartColor);
+      const position = stats.locator(':scope > div').first().locator('strong');
+      await expect(position).toHaveCSS('color', 'rgb(255, 208, 123)');
       await expect(next).toBeFocused();
       await canTap(next);
       await canTap(again);
@@ -64,7 +63,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
       await finish(true);
       await expect(title).toHaveAttribute('data-outcome', 'complete');
       await expect(stats).toHaveCSS('display', 'grid');
-      await expect(accent).not.toHaveCSS('border-block-start-color', gold);
+      await expect(position).toHaveCSS('color', 'rgb(212, 247, 255)');
       await expect(stats.locator('.result-trophy-art')).toHaveCount(0);
       // The earlier win unlocked Neon; an ordinary finish does not revoke that progress.
       await expect(next).toBeFocused();

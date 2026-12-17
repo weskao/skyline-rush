@@ -142,9 +142,9 @@ for (const [width, height] of [[568, 320], [1440, 900]]) {
       await page.keyboard.press('Tab');
       await inspect.focus();
       expect(await buttonPaint(inspect)).toMatchObject({ focus: 'solid', inset: -3 });
-      const locked = shop.locator('[data-demo-offer="thruster-plasma"] button:disabled').first();
-      await expect(locked).toBeDisabled();
-      expect((await buttonPaint(locked)).shadow).toBe('none');
+      const locked = shop.locator('[data-demo-offer="thruster-plasma"]');
+      await expect(locked.locator('[data-demo-shortfall]')).toContainText(/Need .+ more/s);
+      await expect(locked.locator('.demo-item-redeem')).toHaveCount(0);
     });
   });
 }

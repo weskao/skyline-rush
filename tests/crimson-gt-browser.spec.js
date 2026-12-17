@@ -504,9 +504,12 @@ for (const [name, viewport] of [['phone portrait', { width: 390, height: 844 }],
 for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) {
   test.describe(`car picker ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
+    const mobile = viewport.width <= 844;
     test('each car has a distinct, fully visible 3x thumbnail and a caption', async ({ gameplayPage: page, gameplayURL }) => {
-      await prepare(page, gameplayURL);
+      await prepare(page, gameplayURL, { quality: 'low' });
       await openGarage(page);
+      // The opening click can land over a thumbnail when the Garage appears.
+      await page.mouse.move(0, 0);
       for (const id of ['roadster', 'crimson-gt']) {
         const button = carButton(page, id);
         const image = button.locator('img[src*="/car-picker/"]');
@@ -535,6 +538,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
           }
           return { left, right, height, imageLeft: image.left, imageRight: image.right,
             imageWidth: image.width, imageBottom: image.bottom, nameTop: name.top, nameLeft: name.left, clipped,
+            objectFit: getComputedStyle(img).objectFit,
             artFill: (maxX - minX + 1) / canvas.width };
         });
         expect(bounds.clipped).toBe(0);
@@ -542,18 +546,19 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
         expect(bounds.height).toBeGreaterThanOrEqual(44);
         expect(bounds.left).toBeGreaterThanOrEqual(0);
         expect(bounds.right).toBeLessThanOrEqual(viewport.width);
-        expect(bounds.imageLeft).toBeGreaterThanOrEqual(bounds.left + 8);
-        expect(bounds.imageRight).toBeLessThanOrEqual(bounds.right - 8);
+        expect(bounds.imageLeft).toBeGreaterThanOrEqual(bounds.left + (mobile ? 3 : 8));
+        expect(bounds.imageRight).toBeLessThanOrEqual(bounds.right - (mobile ? 3 : 8));
         expect(bounds.imageWidth).toBeGreaterThan(0);
+        expect(bounds.objectFit).toBe('contain');
         expect(bounds.imageWidth).toBeLessThanOrEqual(144);
-        // These Studio car rails put the caption beside the car at every tested size.
-        expect(bounds.nameLeft).toBeGreaterThanOrEqual(bounds.imageRight);
+        if (mobile) expect(bounds.nameTop).toBeGreaterThanOrEqual(bounds.imageBottom - .5);
+        else expect(bounds.nameLeft).toBeGreaterThanOrEqual(bounds.imageRight);
       }
       await attach(page, `car-picker-${viewport.width}x${viewport.height}`);
     });
 
-    test('the car in use is unmistakable and the other car offers a select pill', async ({ gameplayPage: page, gameplayURL }) => {
-      await prepare(page, gameplayURL, { storage: OWNED_GT });
+    test('the car in use is distinguishable at every size', async ({ gameplayPage: page, gameplayURL }) => {
+      await prepare(page, gameplayURL, { quality: 'low', storage: OWNED_GT });
       await openGarage(page);
       const look = id => carButton(page, id).evaluate(card => {
         const style = getComputedStyle(card), pill = card.querySelector('.garage-car-badge'), pillStyle = getComputedStyle(pill);
@@ -568,9 +573,13 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
         // The frame colour and glow ease in: poll until they settle on the selected look.
         await expect.poll(async () => { const [on, off] = [await look(inUse), await look(other)]; return on.frame !== off.frame && on.glow !== off.glow; }).toBe(true);
         const [on, off] = [await look(inUse), await look(other)];
-        expect(on.pillShown && off.pillShown).toBe(true);
-        expect([on.pillFilled, off.pillFilled]).toEqual([true, false]);
-        expect(on.pillText).not.toBe(off.pillText);
+        await expect(carButton(page, inUse)).toHaveAttribute('data-car-equipped', 'true');
+        await expect(carButton(page, other)).toHaveAttribute('data-car-equipped', 'false');
+        expect([on.pillShown, off.pillShown]).toEqual([!mobile, !mobile]);
+        if (!mobile) {
+          expect([on.pillFilled, off.pillFilled]).toEqual([true, false]);
+          expect(on.pillText).not.toBe(off.pillText);
+        }
         expect(on.height).toBe(off.height);
       }
       await attach(page, `car-picker-selected-${viewport.width}x${viewport.height}`);

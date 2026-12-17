@@ -131,8 +131,9 @@
       opacity: 1; max-width: none; max-height: none;
     }
     #track-chooser .track-select .track-card-select .track-preview::after {
-      background: linear-gradient(to top, rgb(var(--track-art-shade) / .78),
+      --atlas-photo-foot: linear-gradient(to top, rgb(var(--track-art-shade) / .78),
         rgb(var(--track-art-shade) / .48) 37%, rgb(var(--track-art-shade) / .20) 53%, transparent 67%);
+      background: var(--atlas-photo-foot);
     }
     #track-chooser .track-card-select > :is(strong, span:last-child),
     #track-chooser .track-chooser-footer > div:has(#track-choose-art[src]) .track-brief-copy {
