@@ -222,8 +222,10 @@ test.describe('track artwork on touch displays', () => {
       results[name] = filters;
       await page.screenshot({ path: info.outputPath(`track-art-tone-${name}.png`), scale: 'css' });
     }
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ forcedColors: 'active' });
     await expect(art).toHaveCSS('filter', 'none');
+    await expect(brief).toHaveCSS('filter', 'none');
     const dim = ['brightness(0.86)', 'brightness(0.86)', 'none', 'none'];
     expect(results).toEqual({
       desktop: ['none', 'none', 'none', 'none'],
