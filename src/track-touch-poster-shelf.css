@@ -110,8 +110,7 @@
 @media (pointer: coarse) and (orientation: portrait) and (width > 760px) and (min-height: 900px) {
   body:not([data-fold-axis]) #track-chooser[open] {
     --atlas-gutter: clamp(16px, 3vw, 34px);
-    /* The shortest original is 1768px; keep 3× density even with 1.095× overscan. */
-    --track-shelf-limit: clamp(460px, 52dvh, 535px);
+    --track-shelf-limit: clamp(570px, 62dvh, 755px);
     --atlas-tablet-slant: clamp(36px, 5.6vw, 55px);
     & .track-chooser-heading {
       justify-content: flex-start;
@@ -139,6 +138,7 @@
     & .track-select .track-card-select > strong { font-size: clamp(18px, 2.5vw, 25px); }
     & .track-select .route-card-preview { inset-inline-start: 17px; inset-block-end: 10px; }
     & .track-select .track-pack-action { inset-inline-end: calc(var(--atlas-tablet-slant) + 9px); inset-block-end: 10px; }
+    & .track-select .track-card-select .track-preview img { max-block-size: 535px; }
     & .track-chooser-footer {
       grid-template-columns: minmax(0, 1fr) minmax(136px, 22vw) minmax(160px, 26vw);
       gap: 10px;
@@ -160,6 +160,14 @@
   }
   @media (forced-colors: none) {
     body:not([data-fold-axis]) #track-chooser[open] {
+      /* Let the card fill the shelf, but put its caption on a matte instead of
+         stretching the source. 535px leaves 3× pixels with 1.095× overscan. */
+      & .track-select .track-card-select .track-preview {
+        background: rgb(9 22 33);
+      }
+      & .track-select .track-card-select .track-preview img {
+        mask-image: linear-gradient(black 73%, transparent);
+      }
       background:
         radial-gradient(ellipse at 75% 22%, #23425b 0, transparent 53%),
         linear-gradient(155deg, #142338 4%, #0a1522 68%, #11283b);
