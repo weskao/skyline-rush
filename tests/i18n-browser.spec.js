@@ -193,6 +193,35 @@ const reloadHome = async page => {
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
 };
 
+const holdFirstCountdown = async page => {
+  // Keep the first numeral available for the screenshot and layout audit on slow WebGL frames.
+  await page.route(url => url.pathname === '/src/frame-pacing.ts', async route => {
+    const response = await route.fetch();
+    const source = await response.text();
+    const tick = 'race.countdown = Math.max(0, race.countdown - elapsed);';
+    if (source.split(tick).length !== 2) throw new Error('Expected one countdown clock');
+    await route.fulfill({ response, body: source.replace(tick, 'if (!window.__holdLocaleCountdown) ' + tick) });
+  });
+};
+
+for (const [locale, system, htmlLang] of LOCALES) {
+  test.describe(`narrow portrait countdown ${locale}`, () => {
+    test.use({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true, locale: system });
+
+    test('keeps the full localized cockpit status inside the viewport', async ({ gameplayPage: page }) => {
+      const cx = makeContext(page, `${locale}-360x800`, locale, htmlLang);
+      await holdFirstCountdown(page);
+      await reloadHome(page);
+      await page.evaluate(() => { window.__holdLocaleCountdown = true; });
+      await page.locator('#start-button').click();
+      await expect(page.locator(FIRST_COUNTDOWN)).toBeVisible({ timeout: ciTimeout(30000) });
+      await expect(page.locator('#intro')).toBeHidden();
+      await expect(page.locator('#nitro-status')).toBeVisible();
+      await check(cx, 'countdown');
+    });
+  });
+}
+
 test.describe('phone touch layout audit', () => {
   test.use({ viewport: VIEWPORTS[1][1], hasTouch: true, isMobile: true });
 
@@ -262,14 +291,7 @@ for (const [vpName, viewport, hasTouch] of VIEWPORTS) for (const [locale, system
 
       // Unlock every track so all ten route maps render, then walk them.
       await page.evaluate(ids => localStorage.setItem('skyline-rush-unlocked', JSON.stringify(ids)), Object.keys(RACE_TRACKS));
-      // Keep the first numeral available for the screenshot and layout audit on slow WebGL frames.
-      await page.route(url => url.pathname === '/src/frame-pacing.ts', async route => {
-        const response = await route.fetch();
-        const source = await response.text();
-        const tick = 'race.countdown = Math.max(0, race.countdown - elapsed);';
-        if (source.split(tick).length !== 2) throw new Error('Expected one countdown clock');
-        await route.fulfill({ response, body: source.replace(tick, 'if (!window.__holdLocaleCountdown) ' + tick) });
-      });
+      await holdFirstCountdown(page);
       await reloadHome(page);
       await check(cx, 'tracks-unlocked');
       for (const [id] of Object.entries(RACE_TRACKS)) {

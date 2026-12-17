@@ -1,3 +1,15 @@
+# Portrait tablet Track Atlas spacing (2026-12-17)
+
+- [x] Reproduced excessive top clearance at 820×1180 and 768×1024 on develop (164.39px and 88.81px, both above the existing 80px limit).
+- [x] Reuse the UI branch tablet shelf fix: expand the card, keep 3× raster density on the capped photo and preserve the existing scroll, next-route cue and action rules. The full 21-case Chromium track gallery spec passed.
+- [ ] Verify the exact pushed commit in full GitHub CI; physical-device acceptance is separate.
+
+# Compact portrait countdown HUD Nitro label (2026-12-17)
+
+- [x] Reproduced English countdown text clipping at 360×800 on `6fcd99d`: the full 110 px string started at x254 and extended beyond the viewport.
+- [x] Keep existing font, icon and dock width; wrap the full localized status inside the tall touch portrait charge rail. Add English and Traditional Chinese regression coverage using the existing first-numeral hold and viewport audit.
+- [ ] Verify the exact pushed commit's full GitHub quality gate. Physical devices remain separate.
+
 # Compact portrait pause HUD Nitro label (2026-12-17)
 
 - [x] RED on `d7373b8`: the original English phone i18n flow reported `.telemetry 347>344` when paused. A diagnostic replay identified a 107 px Nitro status and 24 px icon gutter inside the 128 px fuel box.
@@ -17,6 +29,12 @@
 
 - [x] Both 320 px Chrome cases failed on the old heading. All five wheel-rim layout cases passed with “Wheel Rims” in English and “輪框” in Traditional Chinese, including phone portrait, phone landscape, tablet and foldable touch layouts. The module-size check also passed.
 - [ ] Confirm `make verify` and the pushed commit's GitHub `quality-gate`.
+
+# UI overhaul 本機合併（2026-12-16）
+
+- [x] 在本機 `develop` 的 `1ed9b56c0` 暫存合併功能分支遠端 tip `c44736c82`。保留車庫檢視工位、輪框近拍與平板 Atlas，手機橫向目錄欄維持 `minmax(144px, 23%)`。
+- [x] `pnpm run typecheck`、`pnpm test`（6,497 通過，4 跳過）、`node --test tests/module-size.test.js`（3 通過）及 `pnpm run build` 通過。
+- [ ] 由使用者確認衝突解法後提交。依本次要求未執行瀏覽器或 Playwright 測試案例。
 
 # Harbor Circuit portrait beacon (2026-12-16)
 
