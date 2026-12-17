@@ -6,6 +6,8 @@ paths:
   - "src/coast-look.ts"
   - "src/garage-model-rig.ts"
   - "src/garage-model.ts"
+  - "src/rear-light.ts"
+  - "src/tail-light-sweep.ts"
   - "src/upcoming-lighting.ts"
   - "src/world.js"
 ---
@@ -16,3 +18,21 @@ paths:
 - Apply the shared outdoor roughness response in `src/car-reflections.ts` to player, rival and traffic materials. Include procedural fallbacks and GLB instances. Give each GLB instance its own materials before adjusting the finish. Use the same outdoor response when the player changes paint.
 - Keep the track's light direction, scenery exposure and luminous cues readable. At Coast dusk, keep the broad wet-road and horizon highlights below the bloom threshold where they cross the driving sightline.
 - Compare day, dusk, rain and night as applicable. Check both selectable car models and the graphics fallback. The guards are `tests/car-reflections.test.js`, `tests/garage-model.test.js` and `tests/coast-look.test.js`.
+
+## Tail lights spread outward when the count starts
+
+At the 3 of 3-2-1 the player's tail lights light up from the middle (or from each lamp's inner end) to both outer
+tips, on every car whose model has a lit tail lamp.
+
+- `src/rear-light.ts` owns the timing and draws the procedural LED. `src/tail-light-sweep.ts` applies the same spread
+  to every GLB mesh whose material is named `<x>_light`; a new car gets it from that name alone.
+- **Trap: a GLB car hides the procedural car, so an animation on a hidden part is not on screen.** The rig copied the
+  LED's colour and power but not its width, and the scan vanished from every GLB car while its tests stayed green.
+  A new animation on a procedural part needs its GLB half in `src/garage-model-rig.ts` and a test on the real GLBs.
+- **The count is the clock, never frame time.** A clock that ran on frames finished behind the loading cover or the
+  pre-race film, before the 3 appeared.
+- Lamps can share one geometry (Cyan GT rings): keep per-lamp data in its material, never in a geometry attribute.
+- Reduced motion, Comfort and VFX Off keep the lights steady.
+
+Guards: `tests/tail-light-sweep.test.js` (every car and LOD; a car without a lit lamp is listed in `UNLIT` on
+purpose), `tests/rear-light.test.js`.

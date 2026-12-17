@@ -140,6 +140,8 @@ interface StartingGrid {
 export const skipsCountdown = (race: Pick<StartingGrid, 'mode' | 'standingStart'>): boolean =>
   race.mode === 'free' && !race.standingStart;
 
+export const COUNTDOWN_SECONDS = 3;
+
 /** Run the scene up to race time zero while the countdown holds the simulation. */
 export function countdownSceneOffset(race: Pick<StartingGrid, 'phase' | 'countdown' | 'mode' | 'standingStart'>, pausedPhase: string): number {
   const phase = race.phase === 'paused' ? pausedPhase : race.phase;

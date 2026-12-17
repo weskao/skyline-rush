@@ -1,3 +1,11 @@
+# Countdown tail-light sweep on the GLB cars (2026-12-18)
+
+- [x] Root cause: the sweep still ran, but only on the procedural rear LED that the GLB car hides, and its frame clock finished behind the loading cover or pre-race film. The new unit tests failed on `b5b22a7`.
+- [x] The tail lights of the Roadster, Crimson GT and Cyan GT spread outward from the first frame of the 3, for 0.75 s. One shared mask covers every `*_light` material in both model detail levels.
+- [x] Typecheck, unit suite (6,561 passed, 4 skipped), locked production build and 32 related Chromium tests passed. Checked real GPU captures of the three cars on desktop, the Roadster and Cyan GT in phone portrait, and the Roadster and Crimson GT in phone landscape.
+- [ ] Riftfin T2 has no lit tail lamp in its approved model, so it has no sweep. Adding lamps needs an owner decision.
+- [ ] Verify the exact pushed commit's full GitHub `quality-gate`. Physical devices remain separate.
+
 # Portrait tablet Track Atlas spacing (2026-12-17)
 
 - [x] Reproduced excessive top clearance at 820×1180 and 768×1024 on develop (164.39px and 88.81px, both above the existing 80px limit).
