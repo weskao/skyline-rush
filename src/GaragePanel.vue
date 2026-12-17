@@ -23,7 +23,7 @@ import Wave3DemoEntry from '#wave3-demo-ui';
 import GarageArtworkImage from './GarageArtworkImage.vue';
 import GarageLightingToggle from './GarageLightingToggle.vue';
 import GarageViewOptions from './GarageViewOptions.vue';
-import { solarRoofOpen } from './solar-hardtop.ts';
+import { garageRoofModel, solarRoofOpen } from './solar-hardtop.ts';
 import GarageDoorToggle from './GarageDoorToggle.vue';
 import GarageEffectsToggle from './GarageEffectsToggle.vue';
 import GarageSkinCatalog from '#garage-skin-ui';
@@ -190,7 +190,7 @@ const isPreviewingPaint = (id: string): boolean =>
               <button v-show="shownCar !== 'solar-vortex-gt'" type="button" id="garage-wing" role="switch" :aria-label="copy.wing" :aria-checked="garageStudioView.wing">
                 <CollectibleIcon name="wing" />{{ copy.wing }}<span class="garage-switch-track" aria-hidden="true"></span>
               </button>
-              <button v-if="shownCar === 'solar-vortex-gt'" type="button" id="garage-roof" role="switch"
+              <button v-if="garageRoofModel === CARS[shownCar].model" type="button" id="garage-roof" role="switch"
                 :aria-label="copy.roof" :aria-checked="solarRoofOpen" aria-controls="garage-preview"
                 :disabled="garageStudioView.mode === 'flight'" @click="solarRoofOpen = !solarRoofOpen">
                 <svg viewBox="0 0 28 20" width="24" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

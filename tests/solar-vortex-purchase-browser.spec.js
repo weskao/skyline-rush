@@ -130,6 +130,11 @@ test('Solar carries its open roof into the race and steps from four to six to ei
   await page.screenshot({ path: info.outputPath('solar-retract.png') });
   await expect.poll(deck).toBe(0);
   await page.screenshot({ path: info.outputPath('solar-open.png') });
+  await page.locator('#garage-studio-open').click();
+  await expect(page.locator('#garage-screen')).toHaveAttribute('data-page', 'studio');
+  await expect(roof).toBeVisible();
+  await expect(roof).toHaveAttribute('aria-checked', 'true');
+  await page.screenshot({ path: info.outputPath('solar-inspect-roof-open.png') });
   await page.locator('#garage-close').click();
   await page.locator('#start-button').click();
   await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(20000) });
@@ -220,12 +225,45 @@ test('Solar roof responds to touch in both orientations on Tokyo', async ({ page
   expect(errors).toEqual([]);
 });
 
-test('Roadster has no roof control during a race', async ({ page, gameplayURL }) => {
+test('Roadster has no roof control in Garage, Inspect or a race', async ({ page, gameplayURL }, info) => {
   await captureHooks(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await gotoHome(page, gameplayURL);
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
-  await page.locator('#start-button').click();
+  await openGarage(page, 'tap');
+  const garage = page.locator('#garage-screen');
+  await expect(garage.locator('#garage-roof')).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('roadster-garage.png') });
+  await garage.locator('#garage-studio-open').tap();
+  await expect(garage).toHaveAttribute('data-page', 'studio');
+  const options = garage.locator('#garage-view-options-toggle');
+  if (await options.isVisible()) await options.tap();
+  await expect(garage.locator('#garage-lighting')).toBeVisible();
+  await expect(garage.locator('#garage-roof')).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('roadster-inspect.png') });
+  await garage.locator('#garage-close').tap();
+  await page.locator('#start-button').tap();
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(20_000) });
   await expect.poll(() => dressedAs(page)).toBe('roadster2');
   await expect(page.locator('#race-roof')).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('roadster-race.png') });
+});
+
+test('a Solar preview without its working roof model has no roof control', async ({ page, gameplayURL }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route(/\/models\/cars\/solar-vortex-gt\/solar-vortex-gt(?:-low)?\.glb$/, route => route.abort('failed'));
+  await gotoHome(page, gameplayURL);
+  if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
+  await openGarage(page);
+  const garage = page.locator('#garage-screen');
+  await garage.locator('[data-car="solar-vortex-gt"]').click();
+  await expect(page.locator('#world')).toHaveAttribute('data-garage-car-arrival', 'unavailable');
+  const roof = garage.locator('#garage-roof');
+  await page.screenshot({ path: info.outputPath('solar-roof-unavailable.png') });
+  await expect.soft(roof, 'Garage fallback has no functional roof').toHaveCount(0);
+  await garage.locator('#garage-studio-open').click();
+  await expect(garage).toHaveAttribute('data-page', 'studio');
+  await expect(page.locator('#world')).toHaveAttribute('data-garage-car-arrival', 'unavailable');
+  await expect(roof, 'Inspect fallback has no functional roof').toHaveCount(0);
 });

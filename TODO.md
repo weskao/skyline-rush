@@ -6,6 +6,8 @@
 
 # Retractable roof during races
 
+- [x] RED: failed Solar model requests left a roof switch in Garage and Inspect. GREEN: both views and the race HUD now use the mounted model's roof binding. Chrome passed seven scenarios, including the Roadster on a phone, Solar roof travel through Garage, Inspect and Coast, and touch on Tokyo in both orientations.
+- [ ] Complete the full browser and World Tour suites, physical-device checks and the pushed commit's quality gate for roof availability.
 - [x] The Coast browser test reached racing with the roof open from Garage and failed because the race toolbar had no roof control. With the control in place, mouse and Space closed and opened the real roof, with intermediate deck travel and the existing exhaust checks passing.
 - [x] Chrome touch emulation passed on Tokyo at 320×640 and 743×340 in Traditional Chinese with reduced motion. Checked 44 px targets, neighboring controls, pause and resume, and the control's absence on Roadster. Type checks, locked build and 42 focused unit tests passed.
 - [ ] Complete full browser, World Tour, pushed-commit CI and physical-device verification.
