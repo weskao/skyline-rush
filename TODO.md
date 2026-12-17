@@ -1,3 +1,9 @@
+# Portrait tablet Track Atlas spacing (2026-12-17)
+
+- [x] Reproduced excessive top clearance at 820×1180 and 768×1024 on develop (164.39px and 88.81px, both above the existing 80px limit).
+- [x] Reuse the UI branch tablet shelf fix: expand the card, keep 3× raster density on the capped photo and preserve the existing scroll, next-route cue and action rules. The full 21-case Chromium track gallery spec passed.
+- [ ] Verify the exact pushed commit in full GitHub CI; physical-device acceptance is separate.
+
 # Compact portrait countdown HUD Nitro label (2026-12-17)
 
 - [x] Reproduced English countdown text clipping at 360×800 on `6fcd99d`: the full 110 px string started at x254 and extended beyond the viewport.
