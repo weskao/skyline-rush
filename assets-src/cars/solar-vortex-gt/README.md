@@ -3,9 +3,18 @@
 The original project-supplied Tripo scan is preserved as `solar-vortex-gt-tripo.blend`
 (Git LFS SHA-256 `0def56b81d0f558f63d0247db2b62e0d7ddd3c2443398434f01de1d35518916d`).
 Open `solar-vortex-gt.blend` for the editable game car. Its atlas is packed.
-Pearl shows the original black and gold finish. Other paints recolor the gold panels.
-The wing is fixed. The Garage cuts both front-hinged leaves from the actual body
-using `door-fit.json` at runtime. The file opens with the doors closed.
+The factory finish is Eclipse Yellow (日蝕黃). The Garage keeps the current paint
+when changing cars. Restore the factory finish to see the original yellow and black
+livery. Other finishes recolor just the yellow panels.
+
+The file opens with both doors and the hardtop closed. The Garage cuts the paired
+scissor doors from the shell using `door-fit.json`. The roof retracts under the
+rear clamshell. Its position carries into driving for this session. Reduced motion
+skips the transition. The rear wing stays fixed.
+
+The four centre outlets fire for BOOST. NITRO adds the nearer pair of side outlets.
+Combining both lights all eight. Auxiliary jets are shorter so that the equipped
+trail remains legible behind the car.
 
 ## Rebuild
 
@@ -13,18 +22,25 @@ Run the commands in `src/model-manifest-solar-gt.ts` from the repository root
 with the source hydrated, the Blender release from `make -s blender-version`,
 pnpm dependencies and the project KTX tools.
 The Blender step replaces the game master. It projects the original diffuse texture
-onto a reduced shell, cuts the wheel wells and fits the rolling gear and hardware.
-The intermediate bake lives in `.artifacts/solar/`. For hardware-only changes, append
+onto a reduced shell, mirrors the flank and smooths small surface ripples while
+protecting the intake and door pivots. It then cuts the wheel wells and roof panels
+and fits the cockpit, rolling gear and hardware. The five recessed Y spokes are
+part of the replaceable face. The rotating tyres keep their paired tread maps
+during rim swaps. Four circumferential channels and staggered shoulder slots use
+tangent-space normals and diffuse shading. They do not change handling.
+The intermediate bake lives in `.artifacts/solar/`. For assembly-only changes, append
 `-- --assemble` to the Blender command to reuse that bake. Recheck the manifest
 hashes, both GLBs and the generated shimmer geometry after rebuilding.
 
-For the transparent picker, reuse the existing Garage studio lighting and camera.
+For the transparent picker and paint card, reuse the existing Garage studio lighting and camera.
 
 ```sh
 mkdir -p .artifacts/solar
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets-src/cars/riftfin-t2/card/render_cards.py -- picker "$PWD/.artifacts/solar/picker.png" "$PWD/assets-src/cars/solar-vortex-gt/solar-vortex-gt.blend"
 magick .artifacts/solar/picker.png -trim +repage -resize 418x184 -background none -gravity center -extent 432x198 .artifacts/solar/card.png
 cwebp -q 93 -alpha_q 100 -exact .artifacts/solar/card.png -o public/feature-assets/garage-public/car-picker/solar-vortex-gt@3x.webp
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets-src/cars/riftfin-t2/card/render_cards.py -- card "$PWD/.artifacts/solar/render-card.png" "$PWD/assets-src/cars/solar-vortex-gt/solar-vortex-gt.blend"
+cwebp -q 90 .artifacts/solar/render-card.png -o public/feature-assets/garage-public/paint-cards/eclipse-yellow@3x.webp
 ```
 
 ## Price and access

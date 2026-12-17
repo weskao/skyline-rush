@@ -1,3 +1,11 @@
+# Solar Vortex GT reference and motion pass (2026-12-18)
+
+- [x] Rechecked the supplied scan and the annotated door, rear, wheel and side views. Compared neutral and painted Blender renders. Removed the mast and smoothed the glass, roof and body without rounding off the intake. Kept the fixed wing.
+- [x] RED included a Low door crossing the intake at 5% travel, exposed brackets, ten separate spokes at the hub, missing tread maps, a floating Low rear tire and no intermediate deck motion on Low. Restored clearance, fitted the forked rim and tread, and separated roof motion from the shimmer quality switch.
+- [x] GREEN on both packaged models. The 13 vehicle, door sweep and hardware checks passed. Wheel centres are recessed, five roots split into ten tips and both LODs sit within 2.1 mm of the road. High has 59,876 triangles and 786,724 bytes. Low has 32,648 triangles and 483,364 bytes. Each has 56 draws. Blender version, type and module-size checks passed.
+- [x] Chrome exercised first purchase, phone shortfalls, both doors, roof movement on Low, race carry-over and 4/6/8 jets. Re-ran Aurora, Tokyo and Alpine phone failures in isolation. The final rim-swap check preserved all four tread normal maps and restored the factory preview. See the [rebuild and access notes](assets-src/cars/solar-vortex-gt/README.md).
+- [ ] Full browser and World Tour coverage, physical devices and the pushed commit's GitHub quality gate remain separate from the focused local checks.
+
 # Solar Vortex GT (2026-12-17)
 
 - [x] Reviewed the supplied scan, reference views, Garage equipment, acquisition, asset and release rules. See [build and pricing notes](assets-src/cars/solar-vortex-gt/README.md) for the source hash, fixed wing and 1,400-point estimate.

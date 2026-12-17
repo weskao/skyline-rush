@@ -18,7 +18,9 @@ choices that affect the result. For delegated choices, record the decision and i
 
 - Which master and references define the car? Are modification and redistribution
   rights clear? Which silhouette, livery, factory finish and door motion must be preserved?
-  Does this car have a fixed or adjustable wing?
+  Which details can change or be removed? Which side should guide symmetry?
+- Is the wing fixed or adjustable? Is the roof fixed or retractable? Which Garage
+  actions should carry into driving? Which exhausts fire for BOOST, NITRO and both?
 - What stable ID should saves use? What names should players see in English and zh-TW?
 - How does the player unlock it (free, Career stars, points or another existing reward)?
   Which threshold or currency and price apply? Is a test drive included, and for how long?
@@ -30,8 +32,12 @@ choices that affect the result. For delegated choices, record the decision and i
   keep a reproducible Blender build and pin source, license, High and Low GLBs in the
   manifest. Compare proportions, paint, glass, trim and lights against the references
   in daylight and at night. Check Roadster display scale, tire contact and load fallback.
+- [ ] Inspect broad curves under strip lights and in neutral gray before applying paint.
+  Preserve body creases and intakes. Compare factory rim depth, spoke taper and fork
+  position against side and oblique references. Keep brake calipers fixed as wheels turn.
 - [ ] Register the car in `CARS`, its factory paint, both locales, a transparent 3× picker
-  render and `GARAGE_LOADING_COLORS`. Verify preview, selection and equipped appearance
+  render and `GARAGE_LOADING_COLORS`. Render a 3× paint card for a new finish.
+  Check the factory reset and preserve the selected finish on car changes. Verify preview, selection and equipped appearance
   across Garage, Inspect, Home, the starting grid and races. Warm the model before GO.
 - [ ] Follow `garage-equipment.md` on both LODs. Fit steering and spin pivots, replaceable
   rims and rear and lift ports. Only show the wing switch for a working active wing.
@@ -41,7 +47,8 @@ choices that affect the result. For delegated choices, record the decision and i
   collisions and controls. Check effect origins throughout motion.
 - [ ] Fit both doors to this body with moving handles, shut lines, hinges and a backed
   cabin. Inspect closed, intermediate and open poses in both directions for gaps,
-  clipping or exposed hardware. Run `tests/garage-door-contract.test.js` and
+  clipping or exposed hardware. Keep seams visible without high-contrast outlines.
+  Exercise any movable roof and deck together with the doors and cockpit. Run `tests/garage-door-contract.test.js` and
   `tests/door-hardware-contract.test.js` on the packaged models.
 - [ ] Enforce eligibility on selection, reload, cloud restore and race start. Preview
   and a saved selection grant no ownership. Follow `unlock-separation.md` and
