@@ -28,7 +28,7 @@ import { cloudView } from './cloud-view-state.ts';
       <div class="overlay-buttons">
         <button class="primary-button" id="resume-button" aria-label="Resume race" data-i18n-aria-label="resume.aria"><span data-i18n="resume.label">Continue racing</span><MotorsportArtIcon name="play" fallback="›" /></button>
         <button class="primary-button next-button" id="next-stage" hidden>Next stage</button>
-        <button class="primary-button next-button" id="next-button" hidden><span><span data-i18n="result.next">Next ·</span> <b id="next-track"></b></span><MotorsportArtIcon name="play" fallback="›" /></button>
+        <button class="primary-button next-button" id="next-button" hidden><span><span data-i18n="result.next">Next ·</span> <b id="next-track"></b></span><RaceLaunchChevron /></button>
         <button class="text-button" id="again-button"><span data-i18n="result.again">Race again</span> <MotorsportArtIcon class="result-retry-glyph" name="retry" fallback="↻" /><RaceLaunchChevron /></button>
         <button type="button" class="text-button" id="pause-leave" data-i18n="leave.action" hidden>Leave race</button>
         <button type="button" class="text-button route-preview-trigger" id="pause-route-map" aria-haspopup="dialog" aria-controls="route-map-preview" data-i18n="route.viewFull" hidden>View course map</button>

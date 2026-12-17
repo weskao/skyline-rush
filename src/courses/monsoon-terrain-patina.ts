@@ -1,4 +1,5 @@
 import type { MeshStandardMaterial } from 'three';
+import { monsoonEntryWallWeathering } from './monsoon-entry-retaining-wall.ts';
 import { monsoonCascadeAt, monsoonFallsAnchor, monsoonFallsYaw } from './monsoon-gorge.ts';
 
 /** Local quarry strata on the vertical dry flanks, not the lip or water curtain. */
@@ -27,29 +28,30 @@ function gorgeWeathering() {
 
 /** Damp mottled banks, anchored before floating-origin translation. No texture
  * or second material; fade fine surface grain when it becomes sub-pixel. */
-export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMortar = false, courtyard = false, gorge = false) {
+export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMortar = false, courtyard = false, gorge = false, entryWall = false) {
   const active = { value: 0 };
   let strata = false;
+  const markedStone = courtyard || entryWall;
   const original = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
-  material.customProgramCacheKey = () => key + '|monsoon-ground-v1' + (ridgeMortar ? '|ridge-mortar-verge' : '') + (courtyard ? '|courtyard-weathering-v3' : '') + (strata ? '|gorge-dry-strata-v1' : '');
+  material.customProgramCacheKey = () => key + '|monsoon-ground-v1' + (ridgeMortar ? '|ridge-mortar-verge' : '') + (courtyard ? '|courtyard-weathering-v3' : '') + (strata ? '|gorge-dry-strata-v1' : '') + (entryWall ? '|entry-retaining-wet-v1' : '');
   material.onBeforeCompile = function (shader, renderer) {
     original.call(this, shader, renderer);
     shader.uniforms.monsoonGroundMix = active;
     shader.vertexShader = 'varying vec3 vMonsoonGround; varying float vMonsoonGroundUp;\n' +
       (ridgeMortar ? 'attribute vec2 monsoonRidgeMortar; varying vec2 vMonsoonRidgeMortar;\n' : '') +
-      (courtyard ? 'attribute float monsoonCourtyardWeathering; varying float vMonsoonCourtyardWeathering;\n' : '') +
+      (markedStone ? 'attribute float monsoonCourtyardWeathering; varying float vMonsoonCourtyardWeathering;\n' : '') +
       (strata ? 'attribute float monsoonGorgeRock; varying float vMonsoonGorgeRock;\n' : '') +
       shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         vMonsoonGround=position;
         vMonsoonGroundUp=abs(normal.y);
         ${ridgeMortar ? 'vMonsoonRidgeMortar=monsoonRidgeMortar;' : ''}
-        ${courtyard ? 'vMonsoonCourtyardWeathering=monsoonCourtyardWeathering;' : ''}
+        ${markedStone ? 'vMonsoonCourtyardWeathering=monsoonCourtyardWeathering;' : ''}
         ${strata ? 'vMonsoonGorgeRock=monsoonGorgeRock;' : ''}
       `);
     shader.fragmentShader = 'uniform float monsoonGroundMix; varying vec3 vMonsoonGround; varying float vMonsoonGroundUp;\n' +
       (ridgeMortar ? 'varying vec2 vMonsoonRidgeMortar;\n' : '') +
-      (courtyard ? 'varying float vMonsoonCourtyardWeathering;\n' : '') +
+      (markedStone ? 'varying float vMonsoonCourtyardWeathering;\n' : '') +
       (strata ? 'varying float vMonsoonGorgeRock;\n' : '') +
       shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
         if (monsoonGroundMix > 0.0) {
@@ -96,6 +98,22 @@ export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMo
             }
           ` : ''}
 
+          ${entryWall ? `
+            if (abs(vMonsoonCourtyardWeathering-${monsoonEntryWallWeathering}./255.) < .005) {
+              // A slanted horizontal projection carries the stagger across both visible sides.
+              float wallAlong=dot(vMonsoonGround.xz,vec2(.978,-.644));
+              float course=(vMonsoonGround.y+.07*sin(wallAlong*1.8))/.84;
+              float block=(wallAlong+.84*mod(floor(course),2.))/1.73;
+              vec2 cell=vec2(block,course), pixel=fwidth(cell);
+              vec2 seam=1.-smoothstep(vec2(.022,.038),vec2(.066,.102)+pixel,abs(fract(cell+.5)-.5));
+              float entryWallJoint=max(seam.x*.56,seam.y)*(1.-smoothstep(.22,.70,max(pixel.x,pixel.y)));
+              float dampVein=sin(wallAlong*1.31+.44*sin(vMonsoonGround.y*3.8));
+              float moss=smoothstep(-.32,.80,.61*monsoonPatch+.51*dampVein+.29*fine);
+              vec3 wetCourse=diffuseColor.rgb*mix(vec3(.65,.73,.69),vec3(1.08,1.13,1.04),wet);
+              vec3 mossTint=vec3(.084,.155,.059)*(.76+.22*wet+.09*fine);
+              diffuseColor.rgb=mix(wetCourse,mossTint,moss*.69)*(1.-entryWallJoint*.53);
+            }
+          ` : ''}
           ${strata ? gorgeWeathering() : ''}
           ${ridgeMortar ? `
             if(vMonsoonRidgeMortar.x>.49){

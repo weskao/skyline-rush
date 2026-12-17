@@ -2,7 +2,7 @@ export const driftVertex = /* glsl */ `
   attribute vec3 birthAlongStrength, roadNormal;
   uniform float time, style, motion, life;
   varying vec2 vTrail;
-  varying float vBorn, vStrength;
+  varying float vBorn, vStrength, vGlance;
   void main() {
     vTrail = vec2(uv.x, birthAlongStrength.y);
     vBorn = birthAlongStrength.x;
@@ -12,7 +12,10 @@ export const driftVertex = /* glsl */ `
     float ripples = (style > 1.5 && style < 2.5 ? .085 : .055) * sin(vTrail.y * 2.8 - time * 5.2);
     float floatOff = style > 4.5 ? .18 * smoothstep(.15, life, age) : 0.;
     vec3 p = position + roadNormal * (ripples + floatOff) * ridge * motion * vStrength;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+    vec4 viewPoint = modelViewMatrix * vec4(p, 1.);
+    float viewDot = abs(dot(normalize(mat3(modelViewMatrix) * roadNormal), normalize(-viewPoint.xyz)));
+    vGlance = 1. - smoothstep(.12, .72, viewDot);
+    gl_Position = projectionMatrix * viewPoint;
   }
 `;
 
@@ -20,7 +23,7 @@ export const driftFragment = /* glsl */ `
   uniform float time, style, motion, detail, life;
   uniform vec3 tint, core;
   varying vec2 vTrail;
-  varying float vBorn, vStrength;
+  varying float vBorn, vStrength, vGlance;
 
   float band(float x, float center, float width) {
     return 1. - smoothstep(width * .30, width, abs(x - center));
@@ -96,6 +99,9 @@ export const driftFragment = /* glsl */ `
       highlight = star * (.78 + .22 * triangle(t * .55 + hash(cell))) + .16 * edge * detail;
     }
 
+    // A soft glancing shoulder reveals the ribbon's raised profile without a second glow mesh.
+    float sideLight = vGlance * band(abs(x), .74, .19) * (.07 + .11 * detail);
+    highlight += sideLight;
     float alpha = shoulder * envelope * vStrength * min(.93, body + highlight * .41);
     if (alpha < .009) discard;
     gl_FragColor = vec4(mix(color, core, clamp(highlight, 0., .94) * .89), alpha);

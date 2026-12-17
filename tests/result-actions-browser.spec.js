@@ -3,6 +3,7 @@ import { test } from './helpers/gameplay-browser.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { settled } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
+import { launchSurface } from './helpers/race-launch-surface.js';
 import { openGarageSection } from './helpers/garage-browser.js';
 
 // Teleports the running race over the line; rivalsFirst finishes every rival ahead (last place).
@@ -87,6 +88,9 @@ for (const [name, viewport, hasTouch] of [
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     const playFilm = name !== 'phone landscape';
+    const start = page.locator('#start-button');
+    const startFace = await launchSurface(start);
+    const startGlyph = await start.locator('svg path').getAttribute('d');
     if (!playFilm) {
       await page.locator('#settings-button').click();
       await page.locator('[data-settings-section="display"]').click();
@@ -156,6 +160,34 @@ for (const [name, viewport, hasTouch] of [
       requestAnimationFrame(frame);
     });
     const next = page.locator('#next-button');
+    await settled(page.locator('#race-overlay .overlay-content'));
+    // The Home button can leave the desktop pointer resting over the new Results rail.
+    if (!hasTouch) await page.mouse.move(0, 0);
+    await expect(next).toHaveAttribute('data-primary-action', '');
+    expect(await launchSurface(next)).toEqual(startFace);
+    await expect(next.locator('svg:visible path')).toHaveAttribute('d', startGlyph);
+    const resting = await next.boundingBox();
+    expect(resting.height).toBeGreaterThanOrEqual(44);
+    expect(resting.width).toBeGreaterThanOrEqual(44);
+    if (checkFlare) {
+      await next.hover();
+      await expect.poll(async () => (await launchSurface(next)).hover).toBe('brightness(1.16)');
+      await expect.poll(() => next.locator('.race-launch-chevron').evaluate(icon => getComputedStyle(icon).transform))
+        .toBe('matrix(1, 0, 0, 1, 4, 0)');
+      expect(await next.boundingBox()).toEqual(resting);
+      await page.mouse.down();
+      try {
+        await expect.poll(() => next.evaluate(el => getComputedStyle(el, '::after').insetBlockStart)).toBe('4px');
+      } finally {
+        await page.mouse.move(0, 0);
+        await page.mouse.up();
+      }
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await expect.poll(async () => (await launchSurface(next)).animation).toBe('none');
+      await next.hover();
+      await expect(next.locator('.race-launch-chevron')).toHaveCSS('transform', 'none');
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+    }
     await next[hasTouch ? 'tap' : 'click']();
     await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(25_000) });
     const samples = await page.evaluate(() => window.nextTrackSamples);

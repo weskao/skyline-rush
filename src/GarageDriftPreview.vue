@@ -13,6 +13,7 @@ const model = ref<string | null>(null);
 const ready = ref(false), allowed = ref(true), paused = ref(false), reduced = ref(false);
 const title = computed(() => props.locale === 'zh-TW' ? '甩尾實景預覽' : 'Live drift preview');
 const action = computed(() => props.locale === 'zh-TW' ? (paused.value ? '播放' : '暫停') : (paused.value ? 'Play' : 'Pause'));
+const replayLabel = computed(() => props.locale === 'zh-TW' ? '重播' : 'Replay');
 let stage: ReturnType<typeof createGarageDriftPreview> | undefined;
 let media: MediaQueryList, seen: IntersectionObserver, sized: ResizeObserver, settings: MutationObserver;
 const quality = ref<QualityTier>('high');
@@ -52,6 +53,7 @@ function restart() {
   last = 0;
   schedule();
 }
+function replay() { paused.value = false; restart(); }
 
 onMounted(async () => {
   media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -99,10 +101,14 @@ onBeforeUnmount(() => {
     </div>
     <figcaption>
       <span><small>{{ title }}</small><strong>{{ label }}</strong></span>
-      <button v-if="ready && allowed && !reduced" class="drift-playback" type="button"
-        :data-paused="paused" :aria-label="action + ' · ' + title" :title="action" @click="pause">
-        <CollectibleIcon :name="paused ? 'play' : 'pause'" />
-      </button>
+      <div v-if="ready && allowed && !reduced" class="drift-preview-controls">
+        <button class="drift-playback" type="button" :data-paused="paused"
+          :aria-label="action + ' · ' + title" :title="action" @click="pause">
+          <CollectibleIcon :name="paused ? 'play' : 'pause'" />
+        </button>
+        <button class="drift-playback drift-replay" type="button"
+          :aria-label="replayLabel + ' · ' + title" @click="replay">{{ replayLabel }}</button>
+      </div>
     </figcaption>
   </figure>
 </template>
@@ -130,6 +136,7 @@ figcaption {
 figcaption span { display: grid; gap: 2px; min-inline-size: 0; overflow-wrap: anywhere; }
 figcaption small { color: #b6cfdf; font-size: .75rem; }
 figcaption strong { line-height: 1.2; }
+.drift-preview-controls { display: flex; flex: none; gap: 6px; }
 .drift-playback {
   --rim: #66859b; --face: #254f67; --edge: #93d9ed;
   position: relative; display: grid; place-items: center; flex: 0 0 44px;
@@ -137,6 +144,10 @@ figcaption strong { line-height: 1.2; }
   border: 1px solid var(--rim); border-radius: 50%;
   background: radial-gradient(ellipse at 38% 18%, var(--face), #101f30 74%);
   box-shadow: inset 0 1px 1px #c8f4ff36, inset 0 -2px 4px #0007, 0 3px 8px #050d16a8;
+}
+.drift-replay {
+  flex: none; width: auto; min-width: 44px; padding-inline: 10px; border-radius: 10px;
+  font-size: .75rem; font-weight: 600; line-height: 1.15; white-space: nowrap;
 }
 .drift-playback[data-paused="true"] { --rim: #60b5d1; --face: #2b7692; --edge: #b7f3ff; }
 .drift-playback::before {

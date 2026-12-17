@@ -13,6 +13,7 @@ import { createMonsoonVergeFerns } from './monsoon-ridge-fern.ts';
 import { setMonsoonRoadFilm } from './monsoon-wet-road.ts';
 import { hasMonsoonCourtyardAshlar } from './monsoon-courtyard-ashlar.ts';
 import { hasMonsoonCourtyardStair } from './monsoon-courtyard-stair.ts';
+import { hasMonsoonEntryRetainingWall } from './monsoon-entry-retaining-wall.ts';
 import { buildMonsoonGuardianBacking } from './monsoon-guardian-backing.ts';
 import { setupMonsoonGroundPatina } from './monsoon-terrain-patina.ts';
 import { hasMonsoonRidgeMortar } from './monsoon-ridge-dressing.ts';
@@ -292,7 +293,8 @@ export function createMonsoonRuinsChunk(options: MonsoonChunkOptions) {
     }
   }
   const togglePatina=edgeId==='ground' ? setupMonsoonGroundPatina(terrain, hasMonsoonRidgeMortar(from,to),
-    hasMonsoonCourtyardAshlar(from,to)||hasMonsoonCourtyardStair(from,to), includesMonsoonGorgeBacking(from,to)) : undefined;
+    hasMonsoonCourtyardAshlar(from,to)||hasMonsoonCourtyardStair(from,to), includesMonsoonGorgeBacking(from,to),
+    quality!=='low'&&hasMonsoonEntryRetainingWall(from,to)) : undefined;
   const banks: THREE.Mesh[] = [];
   let forest: ReturnType<typeof makeForest> | undefined;
   if (edgeId === 'ground') {

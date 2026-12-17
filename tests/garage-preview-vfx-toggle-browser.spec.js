@@ -46,7 +46,17 @@ for (const { viewport, touch, reducedMotion } of [
 
       await openGarageSection(page, 'effects');
       const skin = page.locator('[data-skin="thruster-void"]');
-      await activate(skin.locator('.garage-skin-preview-hitarea'));
+      const skinPreview = skin.locator('.garage-skin-preview-hitarea');
+      if (viewport.width <= 360) {
+        // The sticky toolbar cannot eat the available catalog scrollport.
+        const clearance = await skinPreview.evaluate(button => {
+          const scroll = button.closest('.garage-catalog-scroll');
+          const toolbar = scroll.querySelector('.garage-vfx-toolbar');
+          return scroll.clientHeight - toolbar.offsetHeight - button.offsetHeight;
+        });
+        expect(clearance, 'room below the pinned Effects toolbar for a complete preview target').toBeGreaterThanOrEqual(0);
+      }
+      await activate(skinPreview);
       await expect(skin).toHaveAttribute('data-preview-active', 'true');
       await expect(notice).toHaveText('Preview effects hidden');
       await activate(skin.locator('.garage-skin-action'));

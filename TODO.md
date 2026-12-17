@@ -66,6 +66,34 @@
 - [x] Locked and trial builds passed. make verify passed type checks and units (6,577 passed, 4 skipped), then built trial and ran 22 passing browser cases before the 2,673-case serial browser stage was stopped for targeted coverage.
 - [ ] Complete the full browser and World Tour suites and physical-device acceptance. Check the pushed SHA's focused CI separately.
 
+# Countdown tail-light sweep on the GLB cars (2026-12-18)
+
+- [x] Root cause: the sweep still ran, but only on the procedural rear LED that the GLB car hides, and its frame clock finished behind the loading cover or pre-race film. The new unit tests failed on `b5b22a7`.
+- [x] The tail lights of the Roadster, Crimson GT and Cyan GT spread outward from the first frame of the 3, for 0.75 s. One shared mask covers every `*_light` material in both model detail levels.
+- [x] Typecheck, unit suite (6,561 passed, 4 skipped), locked production build and 32 related Chromium tests passed. Checked real GPU captures of the three cars on desktop, the Roadster and Cyan GT in phone portrait, and the Roadster and Crimson GT in phone landscape.
+- [ ] Riftfin T2 has no lit tail lamp in its approved model, so it has no sweep. Adding lamps needs an owner decision.
+- Solar retains its original atlas-backed side lenses for brake and boost. Its approved model has no separate sweepable lamp mesh; it does not gain an added centre strip or a countdown sweep in this merge.
+- [ ] Verify the exact pushed commit's full GitHub `quality-gate`. Physical devices remain separate.
+
+# Garage inspection CI regressions (2026-12-16)
+
+- [x] CI 49753403027: the English compact-landscape car name exceeded two lines; reclaim 4px per card using the same padding already present on Develop, retaining the two-line limit and adding section context to the assertion.
+- [x] RED/GREEN: two regression guards isolate competing device profiles / pre-GO keyboard input and the unbounded Coming Soon mode sweep. Use one context device profile for storage-blocked practice, assert automatic Low, wait for GO, and split the mode sweep without dropping transitions or the Circuit round trip. Both guards failed before the changes and passed afterward; 55 browser infrastructure checks, 3 module-size checks and typecheck passed.
+- [ ] Confirm the affected browser flows and full quality-gate on the new exact commit. The original car wrap failure did not reproduce with the local Chromium version; GitHub CI remains authoritative.
+
+# Garage responsive tab CI repair (2026-12-16)
+
+- [x] RED: run 49788087213 and local `node --test --test-name-pattern='browser specs never set a wall-clock budget' tests/browser-timeouts.test.js` rejected the literal 160000 ms timeout. GREEN: use the shared ciTimeout factor; the original assertions and device matrix are unchanged.
+- [x] RED: the real 320×640 browser flow reproduced the intercepted Void pulse tap. Inspect had only 59px of catalog height, a 54px sticky toolbar and a 159px preview button. Reserve an adequate catalog row for Effects on narrow portrait layouts, preserve an independently scrollable showroom and the existing two-row tab dock, and assert that the full preview target fits below the toolbar before a real tap.
+- [x] 55 browser-timeout and module-size guards passed locally.
+- [ ] Confirm the corrected touch flow and exact-HEAD full CI, including real-device acceptance.
+
+# Portrait tablet Track Atlas spacing (2026-12-17)
+
+- [x] Reproduced excessive top clearance at 820×1180 and 768×1024 on develop (164.39px and 88.81px, both above the existing 80px limit).
+- [x] Reuse the UI branch tablet shelf fix: expand the card, keep 3× raster density on the capped photo and preserve the existing scroll, next-route cue and action rules. The full 21-case Chromium track gallery spec passed.
+- [ ] Verify the exact pushed commit in full GitHub CI; physical-device acceptance is separate.
+
 # Compact portrait countdown HUD Nitro label (2026-12-17)
 
 - [x] Reproduced English countdown text clipping at 360×800 on `6fcd99d`: the full 110 px string started at x254 and extended beyond the viewport.
@@ -91,6 +119,12 @@
 
 - [x] Both 320 px Chrome cases failed on the old heading. All five wheel-rim layout cases passed with “Wheel Rims” in English and “輪框” in Traditional Chinese, including phone portrait, phone landscape, tablet and foldable touch layouts. The module-size check also passed.
 - [ ] Confirm `make verify` and the pushed commit's GitHub `quality-gate`.
+
+# UI overhaul 本機合併（2026-12-16）
+
+- [x] 在本機 `develop` 的 `1ed9b56c0` 暫存合併功能分支遠端 tip `c44736c82`。保留車庫檢視工位、輪框近拍與平板 Atlas，手機橫向目錄欄維持 `minmax(144px, 23%)`。
+- [x] `pnpm run typecheck`、`pnpm test`（6,497 通過，4 跳過）、`node --test tests/module-size.test.js`（3 通過）及 `pnpm run build` 通過。
+- [ ] 由使用者確認衝突解法後提交。依本次要求未執行瀏覽器或 Playwright 測試案例。
 
 # Harbor Circuit portrait beacon (2026-12-16)
 

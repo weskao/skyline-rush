@@ -4,17 +4,25 @@ import type { VfxQuality } from './vfx-settings.ts';
 
 const LAKE_END = 1990;
 const SHORE_ROWS = 9;
+const BEND_DETAIL_STATIONS = [1320,1390,1600] as const;
+const BEND_ROWS = BEND_DETAIL_STATIONS.length + 3;
 
 export function makeAuroraIce() {
   const route = classicRoadRoute('aurora')!;
-  const edge = Array.from({ length: SHORE_ROWS }, (_, i) => {
+  function shoreline(s:number,i:number){
     // A loose snow apron remains between the asphalt and the frozen water.
     const side = 27 + 4 * Math.sin(i * 1.71) + 2 * Math.sin(i * 2.17);
-    return new Vector2(...route.point(i * LAKE_END / (SHORE_ROWS - 1), side));
-  });
+    return new Vector2(...route.point(s,side));
+  }
+  const edge=Array.from({length:SHORE_ROWS},(_,i)=>shoreline(i*LAKE_END/(SHORE_ROWS-1),i));
+  const [apronBefore,apronTurn,apronAfter]=BEND_DETAIL_STATIONS.map(s=>shoreline(s,s*(SHORE_ROWS-1)/LAKE_END));
+  // Sample the existing offset through the bend: the longer Low chords
+  // nearly pinch out the snow between the real guardrail and the lake.
+  const bend=[edge[5]!,apronBefore!,apronTurn!,edge[6]!,apronAfter!,edge[7]!];
   return { auroraIceActive: { value: 0 }, auroraIceDetail: { value: 0 }, auroraTailSnow: { value: 0 },
     auroraApronSnow: { value: 0 },
-    auroraIceOrigin: { value: new Vector2() }, auroraIceEdge: { value: edge } };
+    auroraIceOrigin: { value: new Vector2() }, auroraIceEdge: { value: edge },
+    auroraIceApronBend: { value: bend }, auroraIceApronBendEnabled: { value: 0 } };
 }
 
 export function updateAuroraIce(uniforms: ReturnType<typeof makeAuroraIce>, track: string,
@@ -23,6 +31,7 @@ export function updateAuroraIce(uniforms: ReturnType<typeof makeAuroraIce>, trac
   const active = finiteAurora && distance < LAKE_END + 420;
   uniforms.auroraIceActive.value = active ? 1 : 0;
   uniforms.auroraIceDetail.value = active && quality !== 'low' ? 1 : 0;
+  uniforms.auroraIceApronBendEnabled.value=uniforms.auroraIceDetail.value;
   uniforms.auroraTailSnow.value = finiteAurora && quality !== 'low' && Number.isFinite(distance)
     ? MathUtils.smoothstep(distance,5900,6300) : 0;
   const apron = finiteAurora && quality !== 'low' && Number.isFinite(distance)
@@ -35,6 +44,8 @@ export const AURORA_ICE_UNIFORMS = `
   uniform float auroraIceActive, auroraIceDetail, auroraCurtains, auroraTailSnow, auroraApronSnow;
   uniform vec2 auroraIceOrigin;
   uniform vec2 auroraIceEdge[${SHORE_ROWS}];
+  uniform vec2 auroraIceApronBend[${BEND_ROWS}];
+  uniform float auroraIceApronBendEnabled;
 `;
 
 export const AURORA_ICE_COLOR = `
@@ -49,6 +60,14 @@ export const AURORA_ICE_COLOR = `
       vec2 shoreB = auroraIceEdge[i + 1];
       if (iceAt.y <= shoreA.y)
         iceX = mix(shoreA.x, shoreB.x, clamp((iceAt.y - shoreA.y) / (shoreB.y - shoreA.y), 0., 1.));
+    }
+    if (auroraIceApronBendEnabled > .5 && iceAt.y < auroraIceApronBend[0].y
+      && iceAt.y > auroraIceApronBend[${BEND_ROWS - 1}].y) {
+      for (int i = 0; i < ${BEND_ROWS - 1}; ++i) {
+        vec2 a = auroraIceApronBend[i], b = auroraIceApronBend[i + 1];
+        if (iceAt.y <= a.y)
+          iceX = mix(a.x, b.x, clamp((iceAt.y - a.y) / (b.y - a.y), 0., 1.));
+      }
     }
     float acrossIce = iceAt.x - iceX;
     // Mirror the editable lake review's endpoints: 65 m at each cap,
