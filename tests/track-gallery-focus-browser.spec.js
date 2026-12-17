@@ -525,6 +525,14 @@ for (const viewport of [{ width: 820, height: 1180 }, { width: 768, height: 1024
       expect(layout.nextPoster).toBeLessThan(layout.posterWidth);
       expect(layout.thumbnail).toBeGreaterThanOrEqual(60);
       expect(layout.verticalScroll).toBeLessThanOrEqual(1);
+      for (const id of ['coast', 'neon']) {
+        const density = await shelf.locator(`[data-track="${id}"] .track-preview img`).evaluate(async image => {
+          await image.decode();
+          const { width, height } = image.getBoundingClientRect();
+          return Math.min(image.naturalWidth / width, image.naturalHeight / height);
+        });
+        expect(density, `${id} uses native 3× art even on the tall card`).toBeGreaterThanOrEqual(3);
+      }
       await page.screenshot({ path: test.info().outputPath('portrait-tablet-atlas.png'), scale: 'css' });
     });
   });
