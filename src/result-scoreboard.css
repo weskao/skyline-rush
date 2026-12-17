@@ -57,6 +57,7 @@ body[data-phase="finished"]:not([data-tutorial], [data-race-mode="circuit"]) #ra
   body[data-phase="finished"]:not([data-tutorial], [data-race-mode="circuit"]) #race-overlay.race-overlay:not([data-action-rail]) .overlay-content #result-stats.result-stats:not([hidden]):has(> :nth-child(3)) {
     padding-inline: 0;
     padding-block: 0;
+    & > .result-placement { --portrait-medal-art-size: 44px; }
   }
 }
 /* Fit clocks against the actual cell, including a book fold where the

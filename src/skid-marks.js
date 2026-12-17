@@ -106,12 +106,12 @@ export function createSkidMarks(scene, car, ground = null) {
   }
 
   return {
-    mesh,
+    mesh, trailObjects: trail.objects,
     setSkin: trail.setSkin,
     /** @param {import('./vfx-settings.ts').QualityTier} quality
      * `drift`: the player's drift while racing (null otherwise); `origin`: the scene's floating origin (scene + origin = absolute). */
-    update(drift, origin, dt = 0, reducedMotion = false, quality = 'high', enabled = true) {
-      trail.tick(dt, reducedMotion, quality, enabled);
+    update(drift, origin, dt = 0, reducedMotion = false, quality = 'high', enabled = true, cinematic = false) {
+      trail.tick(dt, reducedMotion, quality, enabled, cinematic);
       if (!drift) { for (const tyre of tyres) end(tyre); }
       else {
         if (!anchored) { anchor.copy(origin); anchored = true; }

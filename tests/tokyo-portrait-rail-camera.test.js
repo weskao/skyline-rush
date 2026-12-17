@@ -64,4 +64,3 @@ test('wide normal-motion chase looks inward only while the car flies safely unde
   const eased = pose(low.at, W, true, low.under - 1.75, true);
   assert.ok(eased.eye.x > vehicle.x - 3 && eased.eye.x < pose(low.at, W, true, altitude, false).eye.x);
 });
-
