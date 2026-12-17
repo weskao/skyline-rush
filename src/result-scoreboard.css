@@ -7,7 +7,7 @@
 body[data-phase="finished"]:not([data-tutorial], [data-race-mode="circuit"]) #race-overlay.race-overlay:not([data-action-rail]) .overlay-content #result-stats.result-stats:not([hidden]):has(> :nth-child(3)) {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: end;
+  align-items: stretch;
   column-gap: clamp(8px, 2vw, 24px);
   row-gap: 6px;
   box-sizing: border-box;
@@ -32,7 +32,8 @@ body[data-phase="finished"]:not([data-tutorial], [data-race-mode="circuit"]) #ra
   text-align: center;
 }
 body[data-phase="finished"]:not([data-tutorial], [data-race-mode="circuit"]) #race-overlay.race-overlay:not([data-action-rail]) .overlay-content #result-stats.result-stats:not([hidden]):has(> :nth-child(3)) > div > span {
-  font-size: 11px;
+  margin-block-start: 4px;
+  font-size: 10px;
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: .14em;
@@ -49,4 +50,26 @@ body[data-phase="finished"]:not([data-tutorial], [data-race-mode="circuit"]) #ra
   gap: 8px;
   padding-block-start: 4px;
   text-align: start;
+  & > span { margin-block-start: 0; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  body[data-phase="finished"]:not([data-tutorial], [data-race-mode="circuit"]) #race-overlay.race-overlay:not([data-action-rail]) .overlay-content #result-stats.result-stats:not([hidden]):has(> :nth-child(3)) {
+    padding-inline: 0;
+    padding-block: 0;
+  }
+}
+/* Fit clocks against the actual cell, including a book fold where the
+   full viewport is wide but the results only occupy one pane. */
+body[data-phase="finished"]:not([data-tutorial], [data-race-mode="circuit"]) #race-overlay.race-overlay:not([data-action-rail]) .overlay-content #result-stats.result-stats:not([hidden]):has(> :nth-child(3)) > div:not(.result-placement) {
+  container-type: inline-size;
+  & > span { overflow-wrap: anywhere; }
+}
+@media (width < 390px) and (orientation: portrait) {
+  body[data-phase="finished"]:not([data-tutorial], [data-race-mode="circuit"]) #race-overlay.race-overlay:not([data-action-rail]) .overlay-content #result-stats.result-stats:not([hidden]):has(> :nth-child(3)) > div:not(.result-placement) > strong {
+    font-size: min(24px, 20cqi);
+  }
+}
+body[data-phase="finished"][data-fold-axis]:not([data-tutorial], [data-race-mode="circuit"]) #race-overlay.race-overlay:not([data-action-rail]) .overlay-content #result-stats.result-stats:not([hidden]):has(> :nth-child(3)) > div:not(.result-placement) > strong {
+  font-size: min(32px, 20cqi);
 }

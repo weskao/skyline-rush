@@ -158,11 +158,17 @@
 @container (width < 440px) {
   #garage-screen[data-page="studio"] .garage-visual .garage-mode-controls { position: relative; flex-wrap: nowrap; inline-size: 100%; }
   #garage-screen[data-page="studio"] .garage-visual #garage-pose-action { flex: none; }
+  /* The two written pose names already identify the switch in a book-fold pane.
+     Reserve room for the full View options label without squeezing touch targets. */
+  #garage-screen[data-page="studio"][data-garage-layout="segmented"] #garage-pose-action > span .collectible-icon { display: none; }
   #garage-screen[data-page="studio"] .garage-visual #garage-doors {
     flex: none; inline-size: auto; padding-inline: 4px;
   }
   #garage-screen[data-page="studio"] .garage-visual #garage-doors .garage-door-label { display: inline; }
-  #garage-screen[data-page="studio"] .garage-visual #garage-view-options-toggle { display: inline-flex; flex: 1 1 auto; justify-content: center; }
+  #garage-screen[data-page="studio"] .garage-visual #garage-view-options-toggle { display: inline-flex; flex: 1 1 auto; justify-content: center; padding-inline: 4px; }
+  /* On a narrow stage (including a book fold) keep the complete label and 44px
+     target by using the same compact glyph as narrow portrait controls. */
+  #garage-screen[data-page="studio"] .garage-visual #garage-view-options-toggle > .collectible-icon { inline-size: 16px; block-size: 16px; flex-basis: 16px; }
   #garage-screen[data-page="studio"] .garage-visual .garage-view-options { display: none; }
   #garage-screen[data-page="studio"] .garage-visual .garage-mode-controls:has(> .garage-view-options[data-open="true"]) { flex-wrap: wrap; }
   /* Expand below the mode row instead of covering the car or the camera dock. */

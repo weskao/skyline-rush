@@ -53,7 +53,7 @@
       gap: 5px; padding: 0; border: 0; background: none;
     }
     & #track-choose-art[src] {
-      position: static; z-index: auto; height: 44px; border-radius: 4px;
+      position: static; z-index: auto; height: 44px; border-radius: 4px; filter: none;
     }
     & #track-choose-map { width: 44px; height: 44px; }
     & #track-choose-selection { font-size: 15px; line-height: 1.15; overflow-wrap: anywhere; }
@@ -110,12 +110,13 @@
 @media (pointer: coarse) and (orientation: portrait) and (width > 760px) and (min-height: 900px) {
   body:not([data-fold-axis]) #track-chooser[open] {
     --atlas-gutter: clamp(16px, 3vw, 34px);
-    --track-shelf-limit: clamp(570px, 62dvh, 755px);
+    /* The shortest original is 1768px; keep 3× density even with 1.095× overscan. */
+    --track-shelf-limit: clamp(460px, 52dvh, 535px);
     --atlas-tablet-slant: clamp(36px, 5.6vw, 55px);
     & .track-chooser-heading {
       justify-content: flex-start;
       gap: 14px;
-      padding: max(12px, var(--safe-top)) max(var(--atlas-gutter), var(--safe-right)) 12px max(var(--atlas-gutter), var(--safe-left));
+      padding: max(12px, var(--safe-top)) max(var(--atlas-gutter), var(--safe-right)) 12px max(min(var(--atlas-gutter), 23px), var(--safe-left));
     }
     & #track-choose-close { width: 48px; height: 48px; }
     & .track-chooser-title-group { display: grid; gap: 3px; min-inline-size: 0; }

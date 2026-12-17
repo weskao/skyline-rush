@@ -1,3 +1,12 @@
+# Develop browser CI regressions (2026-12-17)
+
+- [x] On `600457c`, [full GitHub CI](https://github.com/weskao/skyline-rush/actions/runs/49883770099) reported 45 original failures across 15 browser shards. Local Chromium reproduced the Garage wheel control overlapping the preview, the opaque Home action, and the missing Results scoreboard background and timing alignment.
+- [x] The integrated trial build passed the original Home glass and portrait motif checks, the touch track artwork and rotation checks, and the 844×390 Results readability and portrait Retry checks. The static size, layout and palette checks passed.
+- [x] The unchanged no-storage first-start tutorial passed once in Chromium with native keyboard input and zero retries. The reported GitHub failure did not reproduce locally; no tutorial code or timing limits changed.
+- [x] The integrated trial build passed 22 original Garage clearance, Effects motion and shared-surface checks, including both hinge orientations, desktop and phones, tablet, forced colors and reduced motion. The separate Home, track and Results regression run passed 27 more checks without retries. The TypeScript, Vue and JavaScript check and locked production build passed.
+- [x] Hydrated the exact Riftfin source object by the committed Git LFS SHA-256 and reran the independent model-manifest check (17/17); no model or manifest is in this patch.
+- [ ] Verify the integrated production build, type checks and tests, and the exact pushed commit's GitHub `quality-gate`. Physical phone, tablet and foldable acceptance is separate.
+
 # Garage wheel rim heading
 
 - [x] Both 320 px Chrome cases failed on the old heading. All five wheel-rim layout cases passed with “Wheel Rims” in English and “輪框” in Traditional Chinese, including phone portrait, phone landscape, tablet and foldable touch layouts. The module-size check also passed.
