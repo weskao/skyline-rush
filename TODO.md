@@ -1,3 +1,9 @@
+# Solar Vortex GT original Tripo engine cover (2026-12-18)
+
+- [x] The old cover failed the tapered pocket test. Extracted the original ducts, spine and pocket from Tripo and baked colour and normals onto both game models. Tapered the moving deck and relocated its pivot to clear the fixed wing supports.
+- [x] Checked the original and game meshes from the same camera. Found no intersections with the fixed body at 0.10, 0.34 or 0.72 radians. Both GLBs passed at 59,878 and 32,648 triangles. Blender version, module size, 13 targeted tests and two WebGL cases passed, covering doors, rim swaps, roof travel, racing and exhaust stages.
+- [ ] Full browser suite, physical device review and GitHub quality gate remain unverified for this change.
+
 # Solar Vortex GT rear lights (2026-12-18)
 
 - [x] The previous GLBs failed the centre-strip absence check. Removed the added light over the badge, kept the rear lip and wing and directed the brake and boost signal to the existing red side lenses.

@@ -162,7 +162,14 @@ test('retractable hardtop clears its deck, stows behind the seats and closes wit
       assert.ok(height(side * .31, 1.4) - height(side * .14, 1.4) > .009, 'rear recess inside the shoulder');
       assert.ok(height(side * .31, 1.2) - height(side * .42, 1.2) > .024, 'deep outboard duct');
     }
-    assert.ok(scene.getObjectByName('solar_hatch')?.parent === deck, 'engine cover moves with the deck');
+    const hatch = scene.getObjectByName('solar_hatch');
+    assert.ok(hatch?.parent === deck, 'engine cover moves with the deck');
+    assert.ok(new Box3().setFromObject(hatch, true).max.z > 1.91, 'include the tapered aft pocket');
+    assert.ok(hatch.material.map && hatch.material.normalMap, 'retain Tripo colour and relief on both LODs');
+    assert.ok(Math.abs(height(0, 1.90) - 1.043) < .012, 'aft pocket floor follows the scan');
+    for (const side of [-1, 1]) {
+      assert.ok(height(side * .16, 1.84) - height(side * .14, 1.84) > .023, 'raised rim beside the pocket');
+    }
     assert.ok(new Box3().setFromObject(deck, true).max.y < 1.41, 'smooth rear deck without a mast');
     const start = new Box3().setFromObject(roof, true);
     const pose = bindHardtop(scene);

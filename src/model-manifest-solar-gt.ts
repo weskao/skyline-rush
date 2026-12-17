@@ -7,10 +7,10 @@ export const SOLAR_GT_MODEL: ModelManifestEntry = {
   source: {
     master: 'assets-src/cars/solar-vortex-gt/solar-vortex-gt.blend',
     script: 'assets-src/cars/solar-vortex-gt/build.py',
-    masterSha256: '38a49c534235752c96a1c8057d8a94f798f92d2b93564b521ea0b971a33b7836',
+    masterSha256: '7ef49f6fc9e29b3a0b63b35733fd46c99a221c07eaa008201b839cf8dda954ac',
     scriptSha256: 'e873d336c8c239dc97b6dfb02a411724a8a0fc836db78bbdb9bc48922cb97e03',
   },
-  glb: { sha256: 'bcb6139356c2ef653fbba4154afad88a368f198045ac204548522b326c978dd5', bytes: 774648 },
+  glb: { sha256: 'f4588474a25c566508679e1d88008902a80a3748bc86f6d9b7ed7cf4c7d64d06', bytes: 1077276 },
   license: { id: 'project-supplied', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.3.1', exporter: '5.3.43', gltfTransform: '4.5.1',

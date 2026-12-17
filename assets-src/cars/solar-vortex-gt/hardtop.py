@@ -11,17 +11,17 @@ def panel(body, collection, name, limits, hinge):
     mesh = bmesh.new()
     mesh.from_mesh(body.data)
     faces = list(mesh.faces)
-    for axis, sign, bound in limits:
-        normal = Vector((0, 0, 0))
-        normal[axis] = sign
-        origin = normal * (bound * sign)
+    for direction, offset in limits:
+        normal = Vector(direction)
+        origin = normal * (offset / normal.length_squared)
+        normal.normalize()
         # Limit each successive bisect to the remaining patch.
         edges = {e for f in faces for e in f.edges}
         vertices = {v for e in edges for v in e.verts}
         result = bmesh.ops.bisect_plane(mesh, geom=faces + list(edges) + list(vertices),
                                         plane_co=origin, plane_no=normal, dist=.000001)
         faces = [f for f in result['geom'] if isinstance(f, bmesh.types.BMFace)
-                 and sign * (f.calc_center_median()[axis] - bound) > 0]
+                 and (f.calc_center_median() - origin).dot(normal) > 0]
     assert faces
     for f in mesh.faces:
         f.select_set(False)
@@ -51,9 +51,12 @@ def panel(body, collection, name, limits, hinge):
 
 
 def build(body, collection, mats):
-    panel(body, collection, 'solar_roof', [(2, 1, 1.267), (1, -1, .20), (1, 1, -.414)], (0, 1.29, .1))
-    panel(body, collection, 'solar_deck', [(2, 1, .985), (1, -1, -.46), (1, 1, -1.75),
-                                         (0, 1, -.65), (0, -1, .65)], (0, 1.02, 1.75))
+    roof = [((0, 0, 1), 1.267), ((0, -1, 0), -.20), ((0, 1, 0), -.414)]
+    panel(body, collection, 'solar_roof', roof, (0, 1.29, .1))
+    # Carry the entire aft pocket, tapering inside the two fixed wing pylons.
+    deck = [((0, 0, 1), .985), ((0, -1, 0), .46), ((0, 1, 0), -1.99),
+            ((1, 0, 0), -.65), ((-1, 0, 0), -.65), ((1, 1, 0), -2.24), ((-1, 1, 0), -2.24)]
+    panel(body, collection, 'solar_deck', deck, (0, 1.095, 1.99))
 
     def pad(x, y, z, w, h, d, tilt=0):
         return extrude([(x - w / 2, y + a, z + b + tilt * a)
