@@ -4,6 +4,13 @@
 - [x] On `93af8c5b`, both real-game Harbor framing routes passed twice. All six Upcoming locale and viewport combinations passed twice against the locked production build.
 - [x] Integrated published Develop `912ecf06`. Refreshed six portrait Garage WebPs and four first-place clips with posters where the locked build visibly changed. Checked all 50 media files in the production bundle and preserved the other media bytes.
 - [x] Typecheck, locked production build and 54 focused unit checks passed. All 30 browser cases passed without retries, including both Harbor routes, Circuit timing, victory, portrait Garage, track loading and Upcoming thumbnails and playback in both languages.
+- [x] Integrated `5c3f29af` after reproducing the 19 px chevron on `8dc53474`. The 24 px guard, 320×568 Neon transition, both Harbor paths and all six locked-build Upcoming profiles passed without retries. The restored arrow leaves the Next label clear, so the 50 media files are identical to `8dc53474`.
+- [ ] Confirm the exact pushed commit's full GitHub `quality-gate` and physical-device acceptance.
+
+# Portrait Results Next arrow (2026-12-18)
+
+- [x] RED on `912ecf06`: the full browser run and a focused rerun measured the phone portrait Next chevron at 19 px instead of 24 px. The shared launch style picked up Retry's compact arrow size.
+- [x] GREEN: restore the 24 px chevron for portrait Next. The existing browser guard now passes at 390×844 and the repeat layout at 320×568 keeps the full English track label legible and starts Neon Downtown. Reviewed the captured button. Type checks, the locked production build and 15 focused unit checks passed.
 - [ ] Confirm the exact pushed commit's full GitHub `quality-gate` and physical-device acceptance.
 
 # UI overhaul validation integrated into Develop (2026-12-18)

@@ -83,6 +83,10 @@ body[data-phase="finished"]:not([data-tutorial]) #race-overlay :is(#again-button
   --start-arrow: 19px;
   position: relative; gap: 8px;
 
+  @media (max-width: 760px) and (orientation: portrait) {
+    &#next-button { --start-arrow: 24px; }
+  }
+
   & > .race-launch-chevron { display: block; }
   & > .result-retry-glyph { display: none; }
 }

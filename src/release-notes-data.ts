@@ -31,6 +31,8 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
   // (published develop, 151 commits; player build capture, excluding Solar Vortex GT).
   // Continuation: audited 3bbf11e114fb8dc95d2cde72f8a35de93be1ac67..912ecf06d016573284e809a97098196d856bfe76
   // (published develop, 14 commits; Harbor and UI integration, locked player build).
+  // Continuation: audited 912ecf06d016573284e809a97098196d856bfe76..5c3f29af61f51383bb06bbf5f05f04df0c3f7615
+  // (published develop, one commit; portrait Results Next chevron).
   {
     version: UPCOMING, date: '2026-12-11', image: null,
     highlights: [
