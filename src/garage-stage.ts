@@ -1,3 +1,4 @@
+import { disposeGarageStageAero } from './garage-stage-disposal.ts';
 import { createGarageInspectionBay } from './garage-inspection-bay.ts';
 import { createGarageWheelCamera } from './garage-wheel-camera.ts';
 import { createGarageStudioBackdrop } from './garage-studio-backdrop.ts';
@@ -271,23 +272,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
 
   function dispose() {
     studioBackdrop.dispose(); bay?.dispose();
-    // Aero geometry is per-stage, unlike globally shared car-model geometry.
-    const released = new Set<THREE.BufferGeometry>();
-    const releaseVfx = (geometry: THREE.BufferGeometry) => {
-      if (released.has(geometry)) return;
-      released.add(geometry);
-      geometry.dispose();
-    };
-    aero.group.traverse(object => {
-      if (object instanceof THREE.Mesh) releaseVfx(object.geometry);
-    });
-    aero.worldEffects.traverse(object => {
-      if (object instanceof THREE.Mesh || object instanceof THREE.Points || object instanceof THREE.LineSegments) {
-        releaseVfx(object.geometry);
-        const materials = Array.isArray(object.material) ? object.material : [object.material];
-        materials.forEach(material => material.dispose());
-      }
-    });
+    disposeGarageStageAero(aero);
     // The car model borrows global box, lamp, spoke and body geometry from car-model.js.
     // Disposing those would invalidate race meshes sharing the same WebGL context.
     for (const mesh of stageMeshes) {

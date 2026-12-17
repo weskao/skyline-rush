@@ -1,5 +1,7 @@
 import type { garageSections } from './garage-view-state.ts';
 
+export const garageSectionGlyph = { cars: '▱', paints: '◈', effects: '✦', missions: '⚑', store: '▣', collection: '▦' };
+
 const SECTIONS = {
   cars: ['PRIVATE BAY / 01', '專屬車位 / 01', 'Choose, inspect and personalize your car.', '選車、檢視與個人化你的車輛。'],
   paints: ['PAINT LAB / 02', '車漆工坊 / 02', 'Compare finishes on the live car before applying.', '在實車上比較車漆，確認後再套用。'],

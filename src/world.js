@@ -242,7 +242,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const effectFrame = (s, item) => trackFrame(trackId, s, trackId === FROSTBITE_ID && !!item && frostbiteObjectSpan(s, item.x, item.altitude));
   const circuitScene = createCircuitScene(scene), courseScene = createCourseRaceScene(scene, courseModelLoader(renderer)), measuredScenes = createMeasuredCourseScenes(scene);
   const effects = createEffects(scene, (s) => trackId === CIRCUIT_ID ? 0 : framedRoad(trackId, endlessActive) ? trackPoint(trackId,s).x : trackId === 'spiral' ? skyPosition(s)[0] : roadCenter(s), { camera, renderer, pickupEnvironment: carEnvironment, player, roadShadow: shadow });
-  const aero = createAeroVFX(scene, player, shadow), arrivalEffects = createHomeArrivalEffects(ids => { aero.setSkins(ids); effects.setDriftTrail(ids['drift-trail']); effects.setNitroTrail(ids); }), arrivalLayers = createHomeArrivalLayers(aero.worldEffects, effects.previewParticles, effects.previewMarks);
+  const aero = createAeroVFX(scene, player, shadow), arrivalEffects = createHomeArrivalEffects(ids => { aero.setSkins(ids); effects.setDriftTrail(ids['drift-trail']); effects.setNitroTrail(ids); }), arrivalLayers = createHomeArrivalLayers(aero.worldEffects, effects.previewParticles, effects.previewMarks, ...effects.previewDriftTrail);
   const garageDoorPresentation = createGarageDoorPresentation();
   const garageModel = createWorldGarageModel(canvas, renderer, camera), homeModelHost = { name: 'home', car: player, keep: aero.group, scene, fitAirflow: aero.fitAirflow };
   const sprintVisual = createSprintVfx();

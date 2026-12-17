@@ -6,6 +6,12 @@
 - [ ] Riftfin T2 has no lit tail lamp in its approved model, so it has no sweep. Adding lamps needs an owner decision.
 - [ ] Verify the exact pushed commit's full GitHub `quality-gate`. Physical devices remain separate.
 
+# Results Next Track launch button (2026-12-17)
+
+- [x] RED on `5a7d7c9`: 844×390 Next Track used the older rectangle and sheen, not Home Start's clipped face, chevrons, and glint. The new browser assertion failed on the computed paint and motion.
+- [x] Next Track uses the existing Start / primary Retry face and chevron. Desktop Chromium verified hover brightness, arrow motion, press depth, reduced-motion suppression and the real transition to the next course. Secondary Retry and Next Stage keep their roles and routing.
+- [ ] Complete the desktop/phone/tablet/foldable matrix and the exact pushed commit's GitHub `quality-gate`. Hardware acceptance is separate.
+
 # Garage inspection CI regressions (2026-12-16)
 
 - [x] CI 49753403027: the English compact-landscape car name exceeded two lines; reclaim 4px per card using the same padding already present on Develop, retaining the two-line limit and adding section context to the assertion.
@@ -413,7 +419,7 @@
 
 - [x] 使用現有車型及賽道畫面作為生成參考；製作 22 張 16:9 PNG、兩張總覽及 [分鏡鏡頭表](docs/cinematics/storyboards/README.md)。缺檔測試先失敗，補齊後 4 項素材完整性測試通過。
 - [x] 18 秒即時開場已接入現有 Garage、Coast 與 Tokyo 場景。車輛以獨立呈現狀態起步、漂移、加速及飛行；首次可跳過、之後直接進首頁，並可從設定重播。
-- [x] 開場最後一鏡以標準氮氣尾跡和經典胎紋，讓車輛從畫面外加速駛入、甩尾定位；不修改玩家裝備。
+- [x] 開場最後一鏡以標準氮氣尾跡，讓車輛從畫面外加速駛入、甩尾定位。試玩版的東京與首頁甩尾沿用車庫「熾焰」尾跡與餘燼；鎖定版維持經典胎紋，不修改玩家裝備。
 - [x] 車庫環拍換色時，同步預覽兩款真 3D 四輪輪框；在公路前恢復原輪框，不改存檔。桌面與手機直向 Chromium 已驗證實際四輪模型及跳過還原；實機驗收另列。
 - [ ] 逐鏡驗收開場構圖、光影、聲音、減少動態、低畫質和現有鏡頭交接；修到參考稿要求。
   - [x] `b317343` 的 22 鏡已用實際遊戲畫面逐張比對，另驗證兩種畫質的自然開場播放，以及跳過後的真實倒數與結算名次、時間。詳見[分鏡實作檢視](docs/cinematics/storyboards/README.md#live-implementation-review)；這不等同實機效能或像素一致。
