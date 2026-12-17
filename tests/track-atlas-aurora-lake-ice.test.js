@@ -74,3 +74,33 @@ test('the finite descent fades the distant snow plane without retinting the earl
   assert.equal(update(7760,'high',false,'canyon'),0);
   assert.equal(update(NaN),0);
 });
+
+test('Aurora detailed lake follows the actual bend without collapsing its snow apron into the rail',()=>{
+  const state=makeAuroraIce(),route=classicRoadRoute('aurora');
+  const coarse=state.auroraIceEdge.value, bend=state.auroraIceApronBend.value;
+  assert.equal(bend[0],coarse[5]);
+  assert.equal(bend.at(-1),coarse[7]);
+  for(let i=1;i<bend.length;i++)assert.ok(bend[i].y<bend[i-1].y);
+  const shoreX=(points,z)=>{
+    for(let i=1;i<points.length;i++){
+      const [a,b]=[points[i-1],points[i]];
+      if(z>=b.y&&z<=a.y)return THREE.MathUtils.lerp(a.x,b.x,(z-a.y)/(b.y-a.y));
+    }
+    return undefined;
+  };
+  const outerRailStation=13.34; // the actual authored lake guardrail line
+  const [x,z]=route.point(1376,outerRailStation);
+  assert.ok(shoreX(coarse,z)-x<.25,'the old long chord pinches out the snow-side shoulder');
+  assert.ok(shoreX(bend,z)-x>11.5,'the actual aperture is restored');
+  for(let s=1255;s<=1715;s+=2){
+    const [rx,rz]=route.point(s,outerRailStation);
+    assert.ok(shoreX(bend,rz)-rx>8.8,`retain visible snow between rail and ice at ${s}m`);
+  }
+  for(const quality of ['low','medium','high','low']){
+    updateAuroraIce(state,'aurora',{x,z},1376,false,quality);
+    assert.equal(state.auroraIceApronBendEnabled.value,quality==='low'?0:1);
+    assert.equal(state.auroraIceApronBend.value,bend);
+  }
+  updateAuroraIce(state,'aurora',{x,z},1376,true,'high');
+  assert.equal(state.auroraIceApronBendEnabled.value,0);
+});

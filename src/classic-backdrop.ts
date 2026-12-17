@@ -14,7 +14,7 @@ import { AURORA_ICE_COLOR, AURORA_ICE_UNIFORMS, makeAuroraIce } from './aurora-l
 import { RAVINE_ALONG, RAVINE_CROSS } from './canyon-ravine.ts';
 import { CANYON_FLOOR_COLOR, CANYON_FLOOR_UNIFORMS } from './canyon-floor-patina.ts';
 import { cosmicFlightDustMix, cosmicHyperdriveFloorDrop, cosmicRunoutHorizonY } from './courses/cosmic-sky.ts';
-import { duneDaylightMix, duneDustWallMix } from './courses/dune-atmosphere.ts';
+import { duneDaylightMix, duneDustWallMix, duneReducedRingDust, type DuneSkyTravel } from './courses/dune-atmosphere.ts';
 import * as THREE from 'three';
 import { instances, material } from './car-model.js';
 
@@ -64,7 +64,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
   const taipeiDusk = { value: 0 }, auroraCurtains = { value: 0 };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(2500, 24, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { taipeiDusk, auroraCurtains, cosmicFlightDust: { value: 0 }, coastalBayLight: { value: 0 }, coastalMarineCloud: { value: 0 }, cloudStructure: { value: 0 }, skyfallBridgeBlue: { value: 0 }, duneClear: { value: 0 }, duneDust: { value: 0 }, top: { value: new THREE.Color('#101e43') }, horizon: { value: new THREE.Color('#d98785') }, warmth: { value: 1 }, aurora: { value: 0 }, cloudOpacity: { value: 1 }, cloudSun: { value: 1 }, cloudTint: { value: new THREE.Color('#4d3d60') }, time: { value: 0 } },
+    uniforms: { taipeiDusk, auroraCurtains, cosmicFlightDust: { value: 0 }, coastalBayLight: { value: 0 }, coastalMarineCloud: { value: 0 }, cloudStructure: { value: 0 }, skyfallBridgeBlue: { value: 0 }, duneClear: { value: 0 }, duneDust: { value: 0 }, duneRingDust: { value: 0 }, top: { value: new THREE.Color('#101e43') }, horizon: { value: new THREE.Color('#d98785') }, warmth: { value: 1 }, aurora: { value: 0 }, cloudOpacity: { value: 1 }, cloudSun: { value: 1 }, cloudTint: { value: new THREE.Color('#4d3d60') }, time: { value: 0 } },
     vertexShader: 'varying vec3 vPosition; void main(){ vPosition=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: CLASSIC_SKY_FRAGMENT,
   }));
@@ -259,7 +259,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     u.cloudSun.value=id==='tokyo'?.12:1;
     sky.visible=id!=='spiral'; // Sky Spiral draws its own dome.
   }
-  function updateSky(id: string, preset: string, endless: boolean, quality: string, time: number, distance=0, origin?:{x:number;y?:number;z:number}|null) {
+  function updateSky(id: string, preset: string, endless: boolean, quality: string, time: number, distance=0, origin?:{x:number;y?:number;z:number}|null, reducedDuneTravel?:DuneSkyTravel) {
     const floorStrength=origin && useCanyonDistantMesa(id,preset,endless,quality) ? quality==='high'?1:.65 : 0;
     canyonFloorOrigin.value.set(floorStrength ? origin!.x : 0,floorStrength ? origin!.z : 0,floorStrength);
     const skyStyle=atlasCloudStructure(id,preset,endless,quality);
@@ -323,6 +323,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
     }
     sky.material.uniforms.duneClear.value=duneDaylightMix(id,preset,endless,quality,distance);
     sky.material.uniforms.duneDust.value=duneDustWallMix(id,preset,endless,quality,distance);
+    sky.material.uniforms.duneRingDust.value=duneReducedRingDust(id,preset,endless,quality,reducedDuneTravel);
     sun.visible=id==='coast'||(id==='canyon'&&skyStyle!==2);
     return sky.visible && skyStyle===4;
   }
