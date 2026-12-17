@@ -111,7 +111,7 @@ test('Studio drag preserves the selected orbit mode when released', async ({ pag
   }
 });
 
-for (const size of [{ width: 320, height: 740 }, { width: 667, height: 375 }, { width: 568, height: 320 }]) {
+for (const size of [{ width: 320, height: 740 }, { width: 667, height: 375 }, { width: 568, height: 320 }, { width: 568, height: 341 }]) {
   test(`Studio exposes the primary camera controls without scrolling at ${size.width}×${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.addInitScript(locale => {

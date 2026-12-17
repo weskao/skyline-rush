@@ -329,24 +329,29 @@ body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #garage-scre
   }
 }
 
-/* Arrange the shared HUD buttons without changing their painted face. */
+/* Keep labels inside the existing HUD face, including its angled corners. */
 #garage-screen[data-page] .garage-section-nav button {
+  --tab-slant: 8px;
+  --garage-tab-label-inset: 9px;
   display: grid;
   grid-template-columns: auto minmax(0, auto);
   justify-content: center;
   align-items: center;
   align-content: center;
   position: relative;
-  gap: 0 3px;
-  padding: 4px 5px;
+  gap: 2px 5px;
+  padding: 4px var(--garage-tab-label-inset);
   line-height: 1.15;
   text-align: center;
   touch-action: manipulation;
 }
 #garage-screen .garage-section-nav button .garage-section-label {
-  overflow-wrap: normal;
-  word-break: normal;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   hyphens: auto;
+  text-wrap: balance;
 }
 #garage-screen[data-page] .garage-section-nav button > .garage-section-icon {
   inline-size: 24px;
@@ -409,7 +414,6 @@ body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #garage-scre
 
 @media (width <= 360px) and (orientation: portrait), (height <= 500px) and (orientation: landscape) {
   #garage-screen[data-page] .garage-section-nav button {
-    padding-inline: 3px;
     font-size: 11px;
   }
 }
@@ -478,7 +482,6 @@ body:is([data-fold-axis="vertical"], [data-fold-axis="horizontal"]) #garage-scre
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     gap: 2px;
-    padding: 3px;
     min-height: 48px;
   }
 }
