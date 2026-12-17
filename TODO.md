@@ -1,3 +1,10 @@
+# Garage responsive tab CI repair (2026-12-16)
+
+- [x] RED: run 49788087213 and local `node --test --test-name-pattern='browser specs never set a wall-clock budget' tests/browser-timeouts.test.js` rejected the literal 160000 ms timeout. GREEN: use the shared ciTimeout factor; the original assertions and device matrix are unchanged.
+- [x] RED: the real 320×640 browser flow reproduced the intercepted Void pulse tap. Inspect had only 59px of catalog height, a 54px sticky toolbar and a 159px preview button. Reserve an adequate catalog row for Effects on narrow portrait layouts, preserve an independently scrollable showroom and the existing two-row tab dock, and assert that the full preview target fits below the toolbar before a real tap.
+- [x] 55 browser-timeout and module-size guards passed locally.
+- [ ] Confirm the corrected touch flow and exact-HEAD full CI, including real-device acceptance.
+
 # Portrait tablet Track Atlas spacing (2026-12-17)
 
 - [x] Reproduced excessive top clearance at 820×1180 and 768×1024 on develop (164.39px and 88.81px, both above the existing 80px limit).
