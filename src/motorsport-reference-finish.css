@@ -1117,7 +1117,7 @@ body[data-phase="paused"] #pause-button [data-toolbar-glyph="pause"] { display: 
 /* Compact controls use the same steel as the dialog chrome; the native
    glyphs, sizing, key hints and event bindings stay in their real buttons. */
 @media (forced-colors: none) {
-  .topbar :is(#settings-button, #camera-button, #pause-button, #restart-button, #vehicle-reset-button) {
+  .topbar :is(#settings-button, #camera-button, #race-roof, #pause-button, #restart-button, #vehicle-reset-button) {
     --cockpit-button-rim: #5b7b938c;
     --cockpit-button-face: linear-gradient(162deg, #3a5369d9, #182b3ddc 43%, #0a1727e8 86%);
     border-color: var(--cockpit-button-rim);
@@ -1125,27 +1125,27 @@ body[data-phase="paused"] #pause-button [data-toolbar-glyph="pause"] { display: 
     box-shadow: inset 0 1px #cfefff38, inset 0 -2px #050c18, 0 2px 5px #010a1470;
     color: #f0f8ff;
   }
-  .topbar :is(#settings-button, #camera-button, #pause-button, #restart-button, #vehicle-reset-button) > svg {
+  .topbar :is(#settings-button, #camera-button, #race-roof, #pause-button, #restart-button, #vehicle-reset-button) > svg {
     stroke-width: 1.9;
     filter: drop-shadow(0 1px 1px #040b13);
   }
   body[data-phase="paused"] .topbar #pause-button,
-  .topbar :is(#settings-button[aria-expanded="true"], #camera-button[aria-pressed="true"]) {
+  .topbar :is(#settings-button[aria-expanded="true"], #camera-button[aria-pressed="true"], #race-roof[aria-pressed="true"]) {
     --cockpit-button-rim: #ffbb82;
     --cockpit-button-face: linear-gradient(165deg, #643d29, #30222a 62%, #181721);
     color: #fff0df;
   }
-  .topbar :is(#settings-button, #camera-button, #pause-button, #restart-button, #vehicle-reset-button):focus-visible {
+  .topbar :is(#settings-button, #camera-button, #race-roof, #pause-button, #restart-button, #vehicle-reset-button):focus-visible {
     outline: 2px solid var(--motorsport-focus, #a6f3ff); outline-offset: 2px;
   }
   @media (hover: hover) and (pointer: fine) {
-    .topbar :is(#settings-button, #camera-button, #pause-button, #restart-button, #vehicle-reset-button):not(:disabled):hover {
+    .topbar :is(#settings-button, #camera-button, #race-roof, #pause-button, #restart-button, #vehicle-reset-button):not(:disabled):hover {
       --cockpit-button-rim: #a5d9ee;
       --cockpit-button-face: linear-gradient(162deg, #48748dcf, #24465ce6 46%, #142a40);
       color: #fff;
     }
     body[data-phase="paused"] .topbar #pause-button:not(:disabled):hover,
-    .topbar :is(#settings-button[aria-expanded="true"], #camera-button[aria-pressed="true"]):not(:disabled):hover {
+    .topbar :is(#settings-button[aria-expanded="true"], #camera-button[aria-pressed="true"], #race-roof[aria-pressed="true"]):not(:disabled):hover {
       --cockpit-button-rim: #ffe0b0;
       --cockpit-button-face: linear-gradient(165deg, #90613c, #49302a 53%, #27212b);
     }

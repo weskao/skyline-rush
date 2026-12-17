@@ -1,4 +1,4 @@
-import { hardtopMotion } from './solar-hardtop.ts';
+import { hardtopMotion, raceRoofAvailable } from './solar-hardtop.ts';
 import { createWheelRimRenderer } from '#wheel-rim-renderer';
 import { addPlayerCarTrim } from './player-car-appearance.ts';
 // Player car GLBs dress the equipped car across the showroom and races. The pipeline probe is Garage-only.
@@ -220,6 +220,7 @@ export function createGarageModel({ id, cache, compile, dataset, rims, beforeDre
       return Promise.all([...dressed].map(async ([host, { instance }]) => { await compile(instance, host.scene); warmups++; report(); }));
     },
     instanceKey: (host: GarageModelHost): string | undefined => dressed.get(host)?.instance.uuid,
+    hasRoof: (host: GarageModelHost): boolean => !!dressed.get(host)?.roof,
     release,
     dispose: close,
   };
@@ -295,14 +296,16 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
       const equipped = (inGarage && !opening ? garagePreviewModel() : undefined) ?? carModel();
       const wanted = equipped === CARS.roadster.model ? (proceduralRoadster ? null : phase === 'ready' && probe ? probe : equipped) : equipped;
       if (wanted !== id && !held) use(wanted); // never rebuild after a race frame has started
-      if (!model || id === null) { shimmer.release(); showArrival(); return false; }
+      if (!model || id === null) { raceRoofAvailable.value = false; shimmer.release(); showArrival(); return false; }
       const everywhere = dressesRaceCar(id);
       // Get the road player dressed while the real Studio shot runs. A Coming Soon Home
       // keeps its fitted original host until the film returns; no temporary procedural swap.
       if (opening && studio && showcase && everywhere) model.sync(true, quality, home, 'garage');
       const shown = (inGarage ? studio : null) ?? (phase === 'ready' ? showcase : null) ?? (inGarage || everywhere ? home : null);
       const pending = model.sync(inGarage || everywhere, quality, shown, inGarage || opening ? 'garage' : held ? 'race' : 'drive',
-        held || phase === 'paused' || phase === 'finished', presentation?.time, inGarage && presentation?.reducedMotion === false);
+        held || phase === 'paused' || phase === 'finished', presentation?.time, (inGarage || phase !== 'ready') && presentation?.reducedMotion === false);
+      const roofAvailable = !opening && shown === home && (phase === 'countdown' || phase === 'racing') && model.hasRoof(home);
+      if (raceRoofAvailable.value !== roofAvailable) raceRoofAvailable.value = roofAvailable;
       const placeholder = inGarage && !opening && shown && !model.instanceKey(shown);
       const failed = !!canvas.dataset.garageModel?.startsWith('fallback:') && !pending;
       if (placeholder && shown) {
@@ -318,6 +321,7 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
     drawOpeningRims: rims.drawOpening,
     release(host: GarageModelHost): void { shimmer.release(host); model?.release(host); rims.release(host); },
     dispose() {
+      raceRoofAvailable.value = false;
       showArrival();
       shimmer.dispose();
       canvas.removeEventListener('webglcontextrestored', restored);

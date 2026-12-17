@@ -4,6 +4,7 @@
 // Text that main.js always rewrites before it is seen (HUD readouts, statuses, route heading) stays untagged.
 import { ref, onMounted, onUnmounted } from 'vue';
 import { getLocale, onLocaleChange, t } from './i18n.ts';
+import RaceRoofButton from './RaceRoofButton.vue';
 import { wave3DemoExperience } from '#wave3-demo-race';
 import Wave3CurrencyStrip from './Wave3CurrencyStrip.vue';
 import TrackChooser from './TrackChooser.vue';
@@ -140,6 +141,7 @@ const BASE_URL = import.meta.env.BASE_URL;
         </template>
       </SettingsPanel>
       <button class="icon-button" id="camera-button" aria-label="Change camera" data-i18n-aria-label="camera.aria" aria-pressed="false" title="Camera · C" data-i18n-title="camera.title" aria-keyshortcuts="C"><MotorsportArtIcon name="camera" :size="22" fallback="▣" /><kbd class="key-badge" aria-hidden="true">C</kbd></button>
+      <RaceRoofButton :locale="homeWalletLocale" />
       <button class="icon-button" id="restart-button" aria-label="Restart race" data-i18n-aria-label="restart.aria" title="Restart · Backspace" data-i18n-title="restart.title" aria-keyshortcuts="Backspace" hidden><MotorsportArtIcon name="retry" :size="24" fallback="↻" /><kbd class="key-badge" aria-hidden="true">⌫</kbd></button>
       <button type="button" class="icon-button" id="vehicle-reset-button" aria-label="Reset vehicle" data-i18n-aria-label="controls.vehicleReset" data-i18n-title="controls.vehicleResetTitle" title="Reset vehicle · R" aria-keyshortcuts="R">
         <MotorsportArtIcon name="reset" :size="22" fallback="↶" /><kbd class="key-badge" aria-hidden="true">R</kbd>

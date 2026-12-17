@@ -1,3 +1,9 @@
+# Retractable roof during races
+
+- [x] The Coast browser test reached racing with the roof open from Garage and failed because the race toolbar had no roof control. With the control in place, mouse and Space closed and opened the real roof, with intermediate deck travel and the existing exhaust checks passing.
+- [x] Chrome touch emulation passed on Tokyo at 320×640 and 743×340 in Traditional Chinese with reduced motion. Checked 44 px targets, neighboring controls, pause and resume, and the control's absence on Roadster. Type checks, locked build and 42 focused unit tests passed.
+- [ ] Complete full browser, World Tour, pushed-commit CI and physical-device verification.
+
 # Solar Vortex GT original Tripo engine cover (2026-12-18)
 
 - [x] The old cover failed the tapered pocket test. Extracted the original ducts, spine and pocket from Tripo and baked colour and normals onto both game models. Tapered the moving deck and relocated its pivot to clear the fixed wing supports.

@@ -139,6 +139,20 @@ test('Solar carries its open roof into the race and steps from four to six to ei
     return ports.children.filter(m => m.visible && m.name.startsWith('Cold gas nozzle')).reduce((n, m) => n + m.count, 0);
   });
   await expect.poll(() => page.evaluate(() => window.gameScene.player.getObjectByName('solar_roof')?.position.y)).toBeLessThan(.9);
+  const raceRoof = page.locator('#race-roof');
+  const raceRoofY = () => page.evaluate(() => window.gameScene.player.getObjectByName('solar_roof')?.position.y);
+  const raceDeck = () => page.evaluate(() => window.gameScene.player.getObjectByName('solar_deck')?.rotation.x);
+  await expect(raceRoof).toHaveAttribute('aria-pressed', 'true');
+  await raceRoof.click();
+  await expect.poll(raceDeck, { intervals: [50, 100] }).toBeGreaterThan(.25);
+  await expect.poll(raceRoofY).toBeGreaterThan(.9);
+  await expect.poll(raceDeck).toBe(0);
+  await page.screenshot({ path: info.outputPath('race-roof-closed.png') });
+  await raceRoof.press('Space');
+  await expect(raceRoof).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(raceRoofY).toBeLessThan(.9);
+  await expect.poll(raceDeck).toBe(0);
+  await page.screenshot({ path: info.outputPath('race-roof-open.png') });
   const rearPower = () => page.evaluate(() => {
     const car = window.gameScene.player.getObjectByName('solar_deck').parent;
     return car.getObjectByName('body').material.emissiveIntensity;
@@ -160,4 +174,58 @@ test('Solar carries its open roof into the race and steps from four to six to ei
   await expect.poll(jets).toBe(8);
   await page.screenshot({ path: info.outputPath('solar-combined.png') });
   await page.keyboard.up('ShiftLeft');
+});
+
+test('Solar roof responds to touch in both orientations on Tokyo', async ({ page, gameplayURL }, info) => {
+  test.setTimeout(ciTimeout(90_000));
+  const { seedAllCars } = await import('./helpers/gt-progress.js');
+  await seedAllCars(page);
+  await captureHooks(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(id => {
+    localStorage.setItem('skyline-rush-car', JSON.stringify(id));
+    localStorage.setItem('skyline-rush-locale', 'zh-TW');
+    localStorage.setItem('skyline-rush-unlocked', JSON.stringify(['tokyo']));
+  }, id);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await gotoHome(page, `${gameplayURL}?raced=tokyo`);
+  if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
+  const roof = page.locator('#race-roof');
+  await expect(roof).toHaveCount(0);
+  await page.locator('#start-button').tap();
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(30_000) });
+  expect(await page.evaluate(() => window.gameplay.race.trackId)).toBe('tokyo');
+  await expect(roof).toHaveAccessibleName('收折車篷');
+  const roofY = () => page.evaluate(() => window.gameScene.player.getObjectByName('solar_roof')?.position.y);
+  for (const [width, height, open] of [[320, 640, true], [743, 340, false]]) {
+    await page.setViewportSize({ width, height });
+    const bounds = await roof.boundingBox();
+    expect(bounds.width).toBeGreaterThanOrEqual(44);
+    expect(bounds.height).toBeGreaterThanOrEqual(44);
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+    await roof.tap();
+    await expect(roof).toHaveAttribute('aria-pressed', String(open));
+    if (open) await expect.poll(roofY).toBeLessThan(.9);
+    else await expect.poll(roofY).toBeGreaterThan(.9);
+    await page.screenshot({ path: info.outputPath(`race-roof-${width}.png`) });
+    for (const id of ['camera-button', 'pause-button']) await page.locator('#' + id).click({ trial: true });
+  }
+  await page.locator('#pause-button').tap();
+  await expect(roof).toHaveCount(0);
+  await page.locator('#resume-button').tap();
+  await expect(roof).toHaveAttribute('aria-pressed', 'false');
+  expect(errors).toEqual([]);
+});
+
+test('Roadster has no roof control during a race', async ({ page, gameplayURL }) => {
+  await captureHooks(page);
+  await gotoHome(page, gameplayURL);
+  if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
+  await page.locator('#start-button').click();
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(20_000) });
+  await expect.poll(() => dressedAs(page)).toBe('roadster2');
+  await expect(page.locator('#race-roof')).toHaveCount(0);
 });

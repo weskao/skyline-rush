@@ -3,6 +3,7 @@ import { ref } from 'vue';
 
 // Keep the driver's choice while the Garage, Home and race swap model instances.
 export const solarRoofOpen = ref(false);
+export const raceRoofAvailable = ref(false);
 
 export function bindHardtop(root: Object3D) {
   const roof = root.getObjectByName('solar_roof'), deck = root.getObjectByName('solar_deck');
