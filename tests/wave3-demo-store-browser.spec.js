@@ -19,8 +19,9 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
       // Browser shards also start the gameplay Vite server. Sharing its cache
       // invalidates already-loaded Vue imports mid-test during re-optimization.
       cacheDir: 'node_modules/.vite-wave3-store-fixture',
-      // Scan only the isolated fixture: the main app imports a production-only Vite alias.
-      optimizeDeps: { entries: ['tests/fixtures/wave3-demo-store.html'] },
+      // Late asset fallbacks must not trigger a dependency scan or reload the fixture mid-test.
+      // The isolated server does not load the game's production-only aliases.
+      optimizeDeps: { noDiscovery: true, include: ['vue', 'three'] },
       server: { host: '127.0.0.1', port: 0 },
     });
     await server.listen();
