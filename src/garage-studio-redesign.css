@@ -273,6 +273,18 @@
     grid-auto-columns: auto;
   }
 }
+/* Give longer words a wider thumb target; keep the same typesetting and bevel. */
+@media (360px < width <= 430px) and (orientation: portrait) {
+  body:not([data-fold-axis]) #garage-screen.studio-redesign #garage-portrait-nav .garage-section-nav { flex-wrap: wrap; }
+  body:not([data-fold-axis]) #garage-screen.studio-redesign #garage-portrait-nav .garage-section-nav button {
+    flex: 1 0 min-content;
+    min-inline-size: 44px;
+  }
+  body:not([data-fold-axis]) #garage-screen.studio-redesign #garage-portrait-nav .garage-section-label {
+    overflow-wrap: break-word;
+    hyphens: none;
+  }
+}
 @media (height <= 525px) and (orientation: landscape) {
   #garage-screen.studio-redesign .garage-heading { min-height: calc(45px + var(--studio-heading-safe-start)); }
   .garage-studio-brand img { width: 184px; }
