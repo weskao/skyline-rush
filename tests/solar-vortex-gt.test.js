@@ -34,14 +34,16 @@ test('Solar Vortex retains its livery, editable paint, four grounded wheels and 
     assert.ok(stats.triangles < triangles);
     triangles = stats.triangles;
     const { scene } = await parseGlb(bytes);
+    assert.ok(!scene.getObjectByName('brake_strip'), 'no added centre lamp over the rear badge');
     const body = scene.getObjectByName('body');
     assert.ok(body.material.map && body.geometry.attributes.uv);
     for (const paint of Object.values(PAINTS)) {
       paintCarModel(scene, paint);
       assert.equal('#' + body.material.color.getHexString(), paint.paint);
       assert.equal(body.material.roughness, paint.roughness);
-      const shader = { fragmentShader: "#include <map_fragment>" };
+      const shader = { vertexShader: '#include <begin_vertex>', fragmentShader: '#include <map_fragment>' };
       body.material.onBeforeCompile(shader);
+      assert.match(shader.fragmentShader, /solarLens/, 'only the original side lenses respond to braking');
       assert.match(shader.fragmentShader, /solarMask/, "repaint the gold without tinting glass and carbon");
       assert.equal(shader.fragmentShader.split("solarMask =").length, 2, "install once across paint changes");
     }

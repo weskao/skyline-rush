@@ -1,3 +1,8 @@
+# Solar Vortex GT rear lights (2026-12-18)
+
+- [x] The previous GLBs failed the centre-strip absence check. Removed the added light over the badge, kept the rear lip and wing and directed the brake and boost signal to the existing red side lenses.
+- [x] High and Low passed validation at 59,576 and 32,554 triangles with 57 draws. Blender rear view, type checks, 42 targeted unit tests, the Solar door suite and two Chrome scenarios passed. The race test checks brake application and release followed by all three jet combinations.
+
 # Solar Sprint shared paint (2026-12-18)
 
 - [x] The original finish showed solid yellow on other cars and failed the shared stripe test. Kept the saved paint ID, renamed the finish and used the common Coral camera crop for its 960 × 510 card. The Solar retains its original atlas.

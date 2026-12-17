@@ -73,7 +73,7 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
       prepareSolarPosition(mesh, instance);
   });
   const paints = [...owned.values()].filter(m => m.name.endsWith('_paint'));
-  const lights = [...owned.values()].filter(m => m.name.endsWith('_light'));
+  const lights = [...owned.values()].filter(m => m.name.endsWith('_light') || m.name === 'solar_paint');
   // Blending from bind time, which is before compile: turning it on at item activation would compile programs mid-race.
   const faded: [Material, number][] = fades ? [...owned.values()].map(m => { m.transparent = true; return [m, m.opacity]; }) : [];
   const solid = finish?.opacity || 1; // the procedural body's opacity outside Ghost Phase (dressing happens before GO)
@@ -120,7 +120,11 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
         paint.roughness = body.roughness;
         setMatte(paint, body.userData.matte === true);
       }
-      if (led?.emissive) for (const light of lights) { light.emissive?.copy(led.emissive); light.emissiveIntensity = led.emissiveIntensity; }
+      if (led?.emissive) for (const light of lights) {
+        light.emissive?.copy(led.emissive);
+        // Solar already has the cruising red in its atlas. Add only brake and boost power.
+        light.emissiveIntensity = light.name === 'solar_paint' ? Math.max(0, (led.emissiveIntensity ?? 1) - 1) : led.emissiveIntensity;
+      }
       if (faded.length && finish!.opacity / solid !== fade) {
         fade = finish!.opacity / solid;
         for (const [material, base] of faded) material.opacity = material.name.endsWith('_light') ? base : base * fade;

@@ -139,7 +139,6 @@ def assemble():
         'solar_nozzle': ((.26, .24, .22), .89, .27, {}),
         'solar_fan': ((.18, .24, .28), .7, .46, {}),
         'solar_stitch': ((.85, .46, .015), .18, .39, {}),
-        'solar_light': ((.2, .002, .001), .22, .28, {'emit': (1, .01, .01), 'emit_strength': 2}),
     })
     # Remove the scanned aerial and blend its foot into the sloping rear deck.
     for vertex in body.data.vertices:
@@ -173,14 +172,6 @@ def assemble():
     for side in ('l', 'r'):
         node('wing_tip_' + side, collection, parent=blade)
     node('wing_rams', collection, parent=wing)
-    # Follow the curve of the original centre stop lamp.
-    strip = []
-    for x in np.linspace(-.245, .245, 13):
-        hit, location, _, _ = body.ray_cast((x, -4, .96), (0, 1, 0))
-        assert hit and 2.3 < -location.y < 2.4
-        strip.append((x, .96, -location.y + .005))
-    bars = [cylinder(a, b, .011, .011, 8) for a, b in zip(strip, strip[1:])]
-    part('brake_strip', collection, *merge(*bars), mats['solar_light'])
     # Save only the scene so Blender's UI state cannot leak the local home directory.
     bpy.data.libraries.write(str(HERE / 'solar-vortex-gt.blend'), {scene}, compress=False)
 

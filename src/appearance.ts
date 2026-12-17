@@ -44,10 +44,15 @@ export function bindLivery(material: Material): void {
   material.customProgramCacheKey = () => key + ':solar';
   material.onBeforeCompile = (shader, renderer) => {
     previous(shader, renderer);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+    shader.vertexShader = 'varying vec3 vSolarBody;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSolarBody = position;');
+    shader.fragmentShader = 'varying vec3 vSolarBody;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
       #include <map_fragment>
       #ifdef USE_MAP
         vec3 base = sampledDiffuseColor.rgb;
+        // Both LODs use the same quantized body frame. Isolate the red lenses, excluding the badge and reflectors.
+        float solarLens = step(0.74, vSolarBody.z) * step(0.145, abs(vSolarBody.x)) * step(0.04, vSolarBody.y);
+        totalEmissiveRadiance *= solarLens * smoothstep(0.01, 0.09, base.r - 3.0 * max(base.g, base.b));
         float solarMask = smoothstep(0.02, 0.12, min(base.r, base.g) - base.b);
         float repaint = smoothstep(0.0, 0.1, distance(diffuse, vec3(${factory})));
         diffuseColor.rgb = mix(base, diffuse * base.r, solarMask * repaint);

@@ -139,6 +139,16 @@ test('Solar carries its open roof into the race and steps from four to six to ei
     return ports.children.filter(m => m.visible && m.name.startsWith('Cold gas nozzle')).reduce((n, m) => n + m.count, 0);
   });
   await expect.poll(() => page.evaluate(() => window.gameScene.player.getObjectByName('solar_roof')?.position.y)).toBeLessThan(.9);
+  const rearPower = () => page.evaluate(() => {
+    const car = window.gameScene.player.getObjectByName('solar_deck').parent;
+    return car.getObjectByName('body').material.emissiveIntensity;
+  });
+  await expect.poll(rearPower).toBe(0);
+  await page.keyboard.down('ArrowDown');
+  await expect.poll(rearPower).toBeGreaterThan(1);
+  await page.screenshot({ path: info.outputPath('solar-braking.png') });
+  await page.keyboard.up('ArrowDown');
+  await expect.poll(rearPower).toBe(0);
   await page.keyboard.down('ShiftLeft');
   await expect.poll(jets).toBe(4);
   await page.screenshot({ path: info.outputPath('solar-boost.png') });
