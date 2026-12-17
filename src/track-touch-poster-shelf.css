@@ -35,7 +35,7 @@
     & .track-select .track-card-select > span:last-child { padding-inline-end: 0; flex-wrap: wrap; }
     & .track-select .track-card-select > .track-route-map { width: 44px; height: 44px; }
     & .track-select .track-card-select .track-preview img {
-      block-size: 100%; mask-image: none; scale: 1; filter: none;
+      block-size: 100%; mask-image: none; filter: none;
     }
     & .track-select .track-pack-action { inset-inline-end: 11px; inset-block-end: 6px; }
     & .track-select .route-card-preview { inset-inline-start: 10px; inset-block-end: 6px; }
@@ -75,6 +75,10 @@
       /* The angled amber layer is the entire selection frame. */
       border-color: transparent; box-shadow: none;
     }
+  }
+  @media (orientation: portrait) {
+    /* Reserve the longer route copy so changing the focused poster does not move the shelf. */
+    body:not([data-fold-axis]) #track-chooser[open] #track-choose-brief:not(:empty) { min-block-size: 3lh; }
   }
   @media (max-height: 500px) and (orientation: landscape) {
     body:not([data-fold-axis]) #track-chooser[open] #track-choose-brief:not(:empty) { display: none; }
