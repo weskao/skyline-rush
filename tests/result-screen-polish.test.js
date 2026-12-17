@@ -33,11 +33,11 @@ test('the Results dock and strip load after the shared Start paint', () => {
   assert.deepEqual([...order].sort((a, b) => a - b), order);
 });
 
-test('no rectangular highlight is painted over the clipped Retry plate', () => {
+test('no rectangular highlight is painted over the clipped launch plates', () => {
   // The Start paint clips its plate with pseudo-elements; a box-shadow on the button box
   // itself draws a straight line across the top of the plate.
   const warm = dialog.slice(dialog.lastIndexOf('\n', dialog.indexOf('inset 0 1px #fff3d480')) - 400, dialog.indexOf('inset 0 1px #fff3d480'));
-  assert.match(warm, /\.overlay-buttons :is\(\.primary-button, \[data-primary-action\]\):not\(:disabled, #again-button\)/);
+  assert.match(warm, /\.overlay-buttons :is\(\.primary-button, \[data-primary-action\]\):not\(:disabled, #again-button, #next-button\)/);
 });
 
 test('Retry spans the dock like Home Start, with the secondary links sharing one even row', () => {
