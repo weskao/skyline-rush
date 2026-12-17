@@ -24,6 +24,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 
 | Starting on… | → Read first |
 | --- | --- |
+| Adding a playable car | → Read `.claude/rules/new-player-car.md` for decisions to ask the user about and the required integration and acceptance checklist. |
 | Home / HUD layout, any `(orientation: landscape)` or `max-height` media query | `.claude/rules/orientation-layout.md` (iOS paints portrait and landscape differently; check both) |
 | Cinematic opening, race or menu transitions, shot references | Keep the camera override presentation-only and restore all live state on skip and handoff. → Read `.claude/rules/cinematics.md`. |
 | Home track previews | Frame a signature playable section in the default view, such as the Tokyo Tower approach for Tokyo Afterdark. Verify that the landmark and road are recognizable through the actual Home UI on desktop and in both phone orientations. → Read `.claude/rules/track-showcase.md`. |
