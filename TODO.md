@@ -1,3 +1,9 @@
+# Compact portrait countdown HUD Nitro label (2026-12-17)
+
+- [x] Reproduced English countdown text clipping at 360×800 on `6fcd99d`: the full 110 px string started at x254 and extended beyond the viewport.
+- [x] Keep existing font, icon and dock width; wrap the full localized status inside the tall touch portrait charge rail. Add English and Traditional Chinese regression coverage using the existing first-numeral hold and viewport audit.
+- [ ] Verify the exact pushed commit's full GitHub quality gate. Physical devices remain separate.
+
 # Compact portrait pause HUD Nitro label (2026-12-17)
 
 - [x] RED on `d7373b8`: the original English phone i18n flow reported `.telemetry 347>344` when paused. A diagnostic replay identified a 107 px Nitro status and 24 px icon gutter inside the 128 px fuel box.
