@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { MAX_SPEED } from './game.js';
+import { COUNTDOWN_SECONDS } from './frame-pacing.ts';
 
 interface RearLightRace {
   phase: string;
+  countdown: number;
   player: {
     braking: boolean;
     boosting: boolean;
@@ -53,14 +55,14 @@ export function createRearLight() {
   flow.name = 'Rear LED flow';
   flow.visible = false;
   lights.add(core, glow, flow);
-  let age = 0, time = 0, previousPhase: string | undefined;
+  let age = 0, time = 0;
   return {
     group,
-    reset() { age = time = 0; previousPhase = undefined; },
+    reset() { age = time = 0; },
     update(race: RearLightRace, dt: number, calm: boolean) {
-      if (race.phase === 'countdown' && previousPhase === 'ready') age = 0;
-      previousPhase = race.phase;
       if (race.phase !== 'paused' && race.phase !== 'finished') { age += dt; time += dt; }
+      // The count is the clock: it stands at 3 behind a loading cover or the pre-race film, so the scan waits with it.
+      if (race.phase === 'countdown') age = COUNTDOWN_SECONDS - race.countdown;
       const car = race.player;
       const boost = car.boosting || car.nitroTime > 0 || car.miniBoost > 0;
       lights.scale.x = calm ? 1 : THREE.MathUtils.smoothstep(age, 0, 0.75) * 0.999 + 0.001;
