@@ -1,3 +1,17 @@
+# Upcoming announcement and media audit (2026-12-18)
+
+- [x] Audited the published Develop history and verified the bilingual announcement and 50 bundled media files in Chromium at desktop and phone sizes on `0194d379`.
+- [x] On `93af8c5b`, both real-game Harbor framing routes passed twice. All six Upcoming locale and viewport combinations passed twice against the locked production build.
+- [x] Integrated published Develop `912ecf06`. Refreshed six portrait Garage WebPs and four first-place clips with posters where the locked build visibly changed. Checked all 50 media files in the production bundle and preserved the other media bytes.
+- [x] Typecheck, locked production build and 54 focused unit checks passed. All 30 browser cases passed without retries, including both Harbor routes, Circuit timing, victory, portrait Garage, track loading and Upcoming thumbnails and playback in both languages.
+- [ ] Confirm the exact pushed commit's full GitHub `quality-gate` and physical-device acceptance.
+
+# UI overhaul validation integrated into Develop (2026-12-18)
+
+- [x] Merged the reviewed UI integration tip `c6ea8ada` cleanly. Its GitHub focused gate passed. The combined tree passed TypeScript, Vue and JavaScript checks, the module-size gate, the production trial build and 6,575 unit tests with 4 skipped.
+- [x] Checked 32 distinct Chromium cases on the combined tree, including the Tokyo opening and Skip, victory and Retry, Harbor Rules, portrait Garage and the isolated demo store. Portrait Garage passed twice after an overlapping local build stopped replacing the preview files. Reviewed real captures of the opening, victory and Garage.
+- [ ] Confirm full `make verify`, the exact pushed commit's GitHub `quality-gate` and physical-device acceptance.
+
 # Harbor Home framing after Frostbite preview (2026-12-18)
 
 - [x] RED at `3bbf11e1`: on 390×840 Chromium in Reduced Motion, switching from Frostbite preview to Circuit and expanding Rules left the uncropped car bottom at 694.3 px, behind the panel starting at 426 px. The direct Classic-to-Circuit control passed.
@@ -419,7 +433,7 @@
 
 - [x] 使用現有車型及賽道畫面作為生成參考；製作 22 張 16:9 PNG、兩張總覽及 [分鏡鏡頭表](docs/cinematics/storyboards/README.md)。缺檔測試先失敗，補齊後 4 項素材完整性測試通過。
 - [x] 18 秒即時開場已接入現有 Garage、Coast 與 Tokyo 場景。車輛以獨立呈現狀態起步、漂移、加速及飛行；首次可跳過、之後直接進首頁，並可從設定重播。
-- [x] 開場最後一鏡以標準氮氣尾跡和經典胎紋，讓車輛從畫面外加速駛入、甩尾定位；不修改玩家裝備。
+- [x] 開場最後一鏡以標準氮氣尾跡，讓車輛從畫面外加速駛入、甩尾定位。試玩版的東京與首頁甩尾沿用車庫「熾焰」尾跡與餘燼；鎖定版維持經典胎紋，不修改玩家裝備。
 - [x] 車庫環拍換色時，同步預覽兩款真 3D 四輪輪框；在公路前恢復原輪框，不改存檔。桌面與手機直向 Chromium 已驗證實際四輪模型及跳過還原；實機驗收另列。
 - [ ] 逐鏡驗收開場構圖、光影、聲音、減少動態、低畫質和現有鏡頭交接；修到參考稿要求。
   - [x] `b317343` 的 22 鏡已用實際遊戲畫面逐張比對，另驗證兩種畫質的自然開場播放，以及跳過後的真實倒數與結算名次、時間。詳見[分鏡實作檢視](docs/cinematics/storyboards/README.md#live-implementation-review)；這不等同實機效能或像素一致。

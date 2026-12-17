@@ -29,6 +29,8 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
   // Keep the entry upcoming until the release version is assigned and the notes are approved.
   // Continuation: audited e2bc34b798dd9ac22e6a60b1c225d21952a62441..3bbf11e114fb8dc95d2cde72f8a35de93be1ac67
   // (published develop, 151 commits; player build capture, excluding Solar Vortex GT).
+  // Continuation: audited 3bbf11e114fb8dc95d2cde72f8a35de93be1ac67..912ecf06d016573284e809a97098196d856bfe76
+  // (published develop, 14 commits; Harbor and UI integration, locked player build).
   {
     version: UPCOMING, date: '2026-12-11', image: null,
     highlights: [
@@ -81,7 +83,7 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
       {
         id: 'first-place-confetti', kind: 'improvement', video: video('first-place-confetti'),
         title: { en: 'Confetti for first place', 'zh-TW': '第一名，彩紙喝采' },
-        description: { en: 'Finish first and watch confetti shower your results.', 'zh-TW': '拿下第一名，完賽畫面就會落下繽紛彩紙。' }
+        description: { en: 'Finish first to see the driver’s victory pose and falling confetti on the results screen.', 'zh-TW': '拿下第一名，完賽畫面會顯示車手舉拳慶祝的圖像，並灑下彩紙。' }
       },
     ],
   },

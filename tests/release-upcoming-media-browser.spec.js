@@ -51,7 +51,9 @@ for (const [layout, width, height, touch] of [
       const source = releaseText(clip.src, locale);
       expect(await video.getAttribute('data-source')).toContain(source);
       await expect.poll(() => video.evaluate(el => !el.paused && el.currentTime > 0 && el.videoWidth > 0)).toBe(true);
-      if (highlight.id === 'countdown-tail-light-sweep') await page.screenshot({ path: info.outputPath(`countdown-${layout}-${locale}.png`) });
+      if (['countdown-tail-light-sweep', 'first-place-confetti'].includes(highlight.id)) {
+        await page.screenshot({ path: info.outputPath(`${highlight.id}-${layout}-${locale}.png`), animations: 'disabled' });
+      }
       await page.keyboard.press('Escape');
       await expect(viewer).toBeHidden();
       await expect(play).toBeFocused();

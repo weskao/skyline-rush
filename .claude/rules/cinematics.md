@@ -44,7 +44,8 @@ paths:
   film road shot ever stands inside the film car*).
 - The cut into the grounded Home arrival discards the previous venue's world particles and
   suppresses background lift jets only during that shot. Keep the hero's shared NITRO and drift
-  effects, and restore the normal showcase on handoff or skip.
+  effects, and restore the normal showcase on handoff or skip. Opening slides use the Garage
+  Embercut ribbon and embers in trial builds, without equipping them. Locked builds keep rubber.
 - Cinematic wheel changes are drawn only at the shared opening paint beats. Use the Garage
   wheel catalog, fitted spin pivots and warmed finish; restore the visible hardware on every
   draw, including failure. A missing or gated rim keeps the player's actual wheel visible.
