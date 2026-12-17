@@ -3,11 +3,7 @@ import { captureHooks, test } from './helpers/gameplay-browser.js';
 import { waitForWorldFrame, settled } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 
-const surface = button => button.evaluate(node => {
-  const face = getComputedStyle(node, '::after');
-  const bevel = getComputedStyle(node, '::before');
-  return { face: face.backgroundImage, outline: bevel.clipPath, fill: face.clipPath, hover: face.filter };
-});
+import { launchSurface } from './helpers/race-launch-surface.js';
 
 // RESULT_STATS_SHOTS (the review capture job) adds the other UI-brief viewports and saves each
 // Results screen as results-review-<device>.png; the regular suite runs the first three only.
@@ -39,7 +35,7 @@ for (const device of [
       await waitForWorldFrame(page);
       const home = page.locator('#start-button');
       const body = page.locator('body');
-      const homeFace = await surface(home);
+      const homeFace = await launchSurface(home);
       expect(homeFace.outline).toMatch(/^polygon/);
       const homeGlyph = await home.locator('svg path').getAttribute('d');
       const homeSteel = await body.locator('#intro .history-button').evaluate(node => getComputedStyle(node).backgroundImage);
@@ -64,7 +60,7 @@ for (const device of [
       const choose = results.locator('#choose-track');
       const progress = results.locator('[data-open-history]');
       await expect(retry).toHaveAttribute('data-primary-action', '');
-      expect(await surface(retry)).toEqual(homeFace);
+      expect(await launchSurface(retry)).toEqual(homeFace);
       await expect(retry.locator('svg:visible path')).toHaveAttribute('d', homeGlyph ?? '');
       expect((await retry.boundingBox()).height).toBeGreaterThanOrEqual(44);
       expect((await choose.boundingBox()).height).toBeGreaterThanOrEqual(44);
@@ -75,7 +71,7 @@ for (const device of [
       if (!device.hasTouch) {
         const resting = await retry.boundingBox();
         await retry.hover();
-        await expect.poll(async () => (await surface(retry)).hover).toBe('brightness(1.16)');
+        await expect.poll(async () => (await launchSurface(retry)).hover).toBe('brightness(1.16)');
         await expect.poll(() => retry.boundingBox()).toEqual(resting);
       }
       if (review) await page.screenshot({ path: info.outputPath(`results-review-${slug(name)}.png`), animations: 'disabled', scale: 'css' });

@@ -1,3 +1,9 @@
+# Results Next Track launch button (2026-12-17)
+
+- [x] RED on `5a7d7c9`: 844×390 Next Track used the older rectangle and sheen, not Home Start's clipped face, chevrons, and glint. The new browser assertion failed on the computed paint and motion.
+- [x] Next Track uses the existing Start / primary Retry face and chevron. Desktop Chromium verified hover brightness, arrow motion, press depth, reduced-motion suppression and the real transition to the next course. Secondary Retry and Next Stage keep their roles and routing.
+- [ ] Complete the desktop/phone/tablet/foldable matrix and the exact pushed commit's GitHub `quality-gate`. Hardware acceptance is separate.
+
 # Garage wheel rim heading
 
 - [x] Both 320 px Chrome cases failed on the old heading. All five wheel-rim layout cases passed with “Wheel Rims” in English and “輪框” in Traditional Chinese, including phone portrait, phone landscape, tablet and foldable touch layouts. The module-size check also passed.
