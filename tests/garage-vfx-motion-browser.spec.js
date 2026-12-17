@@ -5,22 +5,46 @@ import { expect, gotoHome, openGarage, test } from './helpers/test.js';
 // folds back in when deselected (GarageHudTab expandOnSelect); the Info terms box grows out of its
 // key and shrinks back on a press outside. Reduced motion changes both at once.
 
-// Records, per frame from the press, the width of every tab and the terms box's scale.
-const record = page => page.evaluate(() => {
+// Only the category widths depend on presented frames. Inspect the terms box's
+// actual CSS transition by seeking it, so slow software WebGL cannot skip the samples.
+const recordTabs = page => page.evaluate(() => {
   window.__vfxFrames = [];
   const frame = () => {
-    const tabs = [...document.querySelectorAll('.garage-vfx-index button')].map(tab => tab.getBoundingClientRect().width);
-    const terms = document.querySelector('#garage-vfx-terms');
-    const content = terms?.querySelector('.garage-vfx-terms-content');
-    const shown = content && getComputedStyle(terms).visibility === 'visible';
-    const transform = shown ? getComputedStyle(content).transform : 'none';
-    const scale = shown ? new DOMMatrixReadOnly(transform === 'none' ? undefined : transform).a : 0;
-    window.__vfxFrames.push({ tabs, scale });
+    window.__vfxFrames.push([...document.querySelectorAll('.garage-vfx-index button')]
+      .map(tab => tab.getBoundingClientRect().width));
     if (window.__vfxFrames.length < 40) requestAnimationFrame(frame);
   };
   addEventListener('pointerdown', () => requestAnimationFrame(frame), { capture: true, once: true });
 });
 const frames = page => page.waitForFunction(() => window.__vfxFrames?.length >= 40 && window.__vfxFrames).then(h => h.jsonValue());
+const sampleTerms = terms => terms.evaluate(panel => {
+  const content = panel.querySelector('.garage-vfx-terms-content');
+  const scale = () => {
+    const transform = getComputedStyle(content).transform;
+    return new DOMMatrixReadOnly(transform === 'none' ? undefined : transform).a;
+  };
+  scale(); // Resolve the starting style before the user's press.
+  window.__vfxTermsMotion = null;
+  const observer = new MutationObserver(() => {
+    observer.disconnect();
+    scale(); // Resolve the new style to create its CSS transition.
+    const transition = content.getAnimations().find(animation => animation.transitionProperty === 'transform');
+    if (!transition) {
+      window.__vfxTermsMotion = { after: scale(), transition: false };
+      return;
+    }
+    const { duration } = transition.effect.getTiming();
+    transition.pause();
+    const samples = [0, .5, 1].map(fraction => {
+      transition.currentTime = fraction * duration;
+      return scale();
+    });
+    transition.finish();
+    window.__vfxTermsMotion = { duration, samples, transition: true };
+  });
+  observer.observe(panel, { attributes: true, attributeFilter: ['data-open'] });
+});
+const termsMotion = page => page.waitForFunction(() => window.__vfxTermsMotion).then(handle => handle.jsonValue());
 const tap = (page, locator, touch) => touch ? locator.tap() : locator.click();
 // A blank point: the catalog's own grid gap beside the toolbar, which no control covers.
 async function tapBlank(page, touch) {
@@ -49,10 +73,10 @@ for (const [width, height, touch] of [[390, 844, true], [884, 720, true], [1440,
       const widths = () => tabs.evaluateAll(all => all.map(tab => tab.getBoundingClientRect().width));
       const before = await widths();
       const pick = tabs.nth(2);
-      await record(page);
+      await recordTabs(page);
       await tap(page, pick, touch);
       await expect(pick).toHaveAttribute('aria-current', 'true');
-      const opened = (await frames(page)).map(f => f.tabs[2]);
+      const opened = (await frames(page)).map(widths => widths[2]);
       const after = await widths();
       const labelled = await pick.locator('.garage-hud-tab-label-text').evaluate(label => label.getBoundingClientRect().width);
       if (after[2] > before[2] + 4) {
@@ -65,20 +89,26 @@ for (const [width, height, touch] of [[390, 844, true], [884, 720, true], [1440,
       }
 
       const info = page.locator('#garage-vfx-info'), terms = page.locator('#garage-vfx-terms');
-      await record(page);
+      await sampleTerms(terms);
       await tap(page, info, touch);
       await expect(info).toHaveAttribute('aria-expanded', 'true');
-      const grow = (await frames(page)).map(f => f.scale).filter(Boolean);
-      // Require several intermediate scale values.
-      expect(grow.filter(s => s < .98).length, `growing scales ${grow}`).toBeGreaterThanOrEqual(3);
-      expect(grow.at(-1)).toBeCloseTo(1, 2);
+      const grow = await termsMotion(page);
+      expect(grow).toMatchObject({ transition: true, duration: 220 });
+      expect(grow.samples[0]).toBeCloseTo(.86, 2);
+      expect(grow.samples[1]).toBeGreaterThan(grow.samples[0]);
+      expect(grow.samples[1]).toBeLessThan(1);
+      expect(grow.samples[2]).toBeCloseTo(1, 2);
       await expect(terms).toBeVisible();
 
-      await record(page);
+      await sampleTerms(terms);
       await tapBlank(page, touch);
       await expect(info).toHaveAttribute('aria-expanded', 'false');
-      const shrink = (await frames(page)).map(f => f.scale);
-      expect(shrink.some(s => s > 0 && s < .95), `shrinking scales ${shrink}`).toBe(true);
+      const shrink = await termsMotion(page);
+      expect(shrink).toMatchObject({ transition: true, duration: 150 });
+      expect(shrink.samples[0]).toBeCloseTo(1, 2);
+      expect(shrink.samples[1]).toBeLessThan(shrink.samples[0]);
+      expect(shrink.samples[1]).toBeGreaterThan(.86);
+      expect(shrink.samples[2]).toBeCloseTo(.86, 2);
       await expect(terms).toBeHidden();
       await expect(pick, 'an outside press changes no category').toHaveAttribute('aria-current', 'true');
     });
@@ -96,13 +126,11 @@ test.describe('Effects motion under reduced motion', () => {
     await expect(pick).toHaveAttribute('aria-current', 'true');
     expect(await pick.locator('.garage-hud-tab-label').evaluate(label => getComputedStyle(label).transitionDuration))
       .toMatch(/^0s/); // settled: computed style, not a transition in flight
-    const info = page.locator('#garage-vfx-info');
-    await record(page);
+    const info = page.locator('#garage-vfx-info'), terms = page.locator('#garage-vfx-terms');
+    await sampleTerms(terms);
     await info.tap();
-    const scales = (await frames(page)).map(f => f.scale).filter(Boolean);
-    expect(scales.length).toBeGreaterThan(0);
-    expect(scales.every(s => Math.abs(s - 1) < .01), `scales ${scales}`).toBe(true);
+    expect(await termsMotion(page)).toEqual({ after: 1, transition: false });
     await tapBlank(page, true);
-    await expect(page.locator('#garage-vfx-terms')).toBeHidden();
+    await expect(terms).toBeHidden();
   });
 });
