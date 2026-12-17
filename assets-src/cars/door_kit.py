@@ -110,9 +110,24 @@ def _lerp(a, b, t):
     return a + (b - a) * t
 
 
+def outline_z(rows, y, column):
+    for a, b in zip(rows, rows[1:]):
+        if y <= b[0]:
+            return _lerp(a[column], b[column], max(0, (y - a[0]) / (b[0] - a[0])))
+    return rows[-1][column]
+
+
+def rear_z(fit, y):
+    if "outline" in fit:
+        return outline_z(fit["outline"], y, 2)
+    return fit["rearZ"] - fit["rearSlope"] * (y - fit["sillY"])
+
+
 def front_z(fit, y):
     """Front shut line z at height y: the lower line, or past frontBreakY the raked upper line where that lies further
     back (the same max as doorFrontZ in src/roadster-door-aperture.ts)."""
+    if "outline" in fit:
+        return outline_z(fit["outline"], y, 1)
     lower = lambda h: fit["frontZ"] + fit["frontSlope"] * (h - fit["sillY"])
     if "frontBreakY" not in fit:
         return lower(y)
@@ -122,11 +137,17 @@ def front_z(fit, y):
 GAP = .003                                             # jamb and door faces stand off the shared cut plane
 
 
+def _rows(fit, lo, hi):
+    rows = {_lerp(lo, hi, j / 8) for j in range(9)}
+    rows.update(y for y, _, _ in fit.get("outline", []) if lo < y < hi)
+    return sorted(rows)
+
+
 def _cut_lines(fit):
     """Front and rear shut lines z(y), and the rows the jambs are sampled on (sill to belt)."""
     sill = fit["sillY"]
-    rear = lambda y: fit["rearZ"] - fit["rearSlope"] * (y - sill)
-    return (lambda y: front_z(fit, y)), rear, [_lerp(sill, fit["hardware"]["beltY"], j / 8) for j in range(9)]
+    rear = lambda y: rear_z(fit, y)
+    return (lambda y: front_z(fit, y)), rear, _rows(fit, sill, fit["hardware"]["beltY"])
 
 
 def _striker_x(fit, skin_x, rear):
@@ -172,7 +193,7 @@ def _door_box(fit, skin_x):
     step = hw.get("frontStep", 0.0)                    # the front face stands back of the cut, clear of the fender lip
     lo, hi = hw.get("boxLoY", fit["sillY"] + gap), hw["beltY"]
     zrow = lambda y, lean=0.0: [_lerp(front(y) + gap + step + lean, rear(y) - gap - lean, k / 12) for k in range(13)]
-    rows = [_lerp(lo, hi, j / 8) for j in range(9)]
+    rows = _rows(fit, lo, hi)
     slope = hw.get("boxLoSlope", 0.0)                  # the bottom follows a door sill that rises along z; belt stays
     at = lambda depth, y, z: (lambda ly: (skin_x(ly, z) - depth, ly, z))(y + slope * z * (hi - y) / (hi - lo))
     out = [_slab([[at(t, y, z) for z in zrow(y, draft)] for y in rows], (.004, 0, 0))]

@@ -16,6 +16,7 @@ from roadster_parts import LIFT_PORTS, WING_POS
 
 WORK = Path('.artifacts/solar').resolve()
 WORK.mkdir(exist_ok=True, parents=True)
+AUX = (-.53, -.40, .40, .53)
 HUBS = {'f': (.945, .395, -1.335), 'r': (.965, .407, 1.525)}
 
 
@@ -80,6 +81,8 @@ def cut_wells(body, collection, material):
         for side in (-1, 1):
             r = radius + .028
             wells.append(cylinder((side * .72, radius, z), (side * 1.4, radius, z), r, r, 64))
+    for x in AUX:
+        wells.append(cylinder((x, .33, 2.14), (x, .33, 2.6), .054, .054, 32))
     tool = part('well_tool', collection, *merge(*wells), material)
     body.data.materials.append(material)
     cut = body.modifiers.new('Wheel wells', 'BOOLEAN')
@@ -117,9 +120,16 @@ def exhaust(collection, mats):
         part(f'pipe_{i}', collection, *loft(rings, False), mats['solar_nozzle'], pivot)
         part(f'throat_{i}', collection, *cylinder((0, 0, -.04), (0, 0, -.02), .056, .056, 24), mats['solar_trim'], pivot)
 
+    rings = [[(r * math.sin(j * math.tau / 24), r * math.cos(j * math.tau / 24), z) for j in range(24)]
+             for r, z in ((.061, -.22), (.061, -.007), (.056, 0), (.050, 0), (.048, -.007), (.048, -.104))]
+    for i, x in enumerate(AUX, 1):
+        pivot = node(f'nozzle_aux_{i:02}', collection, pos=(x, .33, 2.416))
+        part(f'aux_pipe_{i}', collection, *loft(rings, False), mats['solar_nozzle'], pivot)
+        part(f'aux_throat_{i}', collection, *cylinder((0, 0, -.11), (0, 0, -.10), .05, .05, 24), mats['solar_trim'], pivot)
+
 
 def assemble():
-    import hardware
+    import hardware, hardtop, surface
     bpy.ops.wm.open_mainfile(filepath=str(WORK / 'shell.blend'))
     scene = bpy.context.scene
     body = scene.objects['body']
@@ -128,10 +138,32 @@ def assemble():
         'solar_trim': ((.008, .009, .012), .12, .54, {}),
         'solar_nozzle': ((.26, .24, .22), .89, .27, {}),
         'solar_fan': ((.18, .24, .28), .7, .46, {}),
+        'solar_stitch': ((.85, .46, .015), .18, .39, {}),
         'solar_light': ((.2, .002, .001), .22, .28, {'emit': (1, .01, .01), 'emit_strength': 2}),
     })
+    # Remove the scanned aerial and blend its foot into the sloping rear deck.
+    for vertex in body.data.vertices:
+        v = vertex.co
+        if abs(v.x) < .06 and -.87 < v.y < -.70:
+            v.z = min(v.z, 1.353 + .22 * (v.y + .72))
+        # Smooth the raised scan ridges where the leading glass edge sweeps past the A pillar.
+        if .665 < v.x < .835 and 1.054 < v.z < 1.29 and .14 < v.y < .68:
+            t = min(1, (v.x - .665) / .038, (v.z - 1.054) / .032, (1.29 - v.z) / .035)
+            v.x += t * (1.389 - .555 * v.z - v.x)
+        # Ease the deep return at the scoop so the scissor door clears the rear haunch.
+        if .84 < v.x and .32 < -v.y < .84 and .37 < v.z < .94:
+            weight = min(1, (-v.y - .32) / .092, (.84 + v.y) / .154, (v.z - .37) / .1, (.94 - v.z) / .075)
+            v.x += weight * (1.028 - .105 * v.y - v.x)
+    # Keep the supplied flank and its livery identical on both sides, including the mirrors.
+    mirror = body.modifiers.new('Symmetric body', 'MIRROR')
+    mirror.use_bisect_axis[0] = True
+    mirror.merge_threshold = .00001
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.modifier_apply(modifier=mirror.name)
+    surface.fair_shell(body)
     body = cut_wells(body, collection, mats['solar_trim'])
     hardware.build(collection, body, HUBS)
+    hardtop.build(body, collection, mats)
     exhaust(collection, mats)
     # The scan carries its own fixed GT aerofoil. Leave the adaptive wing pivots unloaded.
     wing = node('wing', collection, pos=WING_POS)

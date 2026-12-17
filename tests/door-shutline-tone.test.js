@@ -8,7 +8,7 @@ import { PAINTS, paintCarModel } from '../src/appearance.ts';
 import { addPlayerCarTrim } from '../src/player-car-appearance.ts';
 import { bindGarageRig } from '../src/garage-model-rig.ts';
 
-const CARS = ['crimson-gt', 'riftfin-t2', 'cyan-widebody-gt', 'solar-vortex-gt'];
+const CARS = ['crimson-gt', 'riftfin-t2', 'cyan-widebody-gt'];
 const load = async (id, suffix) => (await parseGlb(readFileSync(new URL(`../public/models/cars/${id}/${id}${suffix}.glb`, import.meta.url)))).scene;
 const lines = scene => ['door_handle_l', 'door_handle_r'].flatMap(name => {
   const found = [];

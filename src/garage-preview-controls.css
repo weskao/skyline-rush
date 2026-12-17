@@ -130,7 +130,7 @@
    .garage-visual is the inline-size container. */
 @container (width < 440px) {
   #garage-screen .garage-mode-controls { gap: 4px; }
-  #garage-screen .garage-mode-controls #garage-wing { padding-inline: 4px; }
+  #garage-screen .garage-mode-controls :is(#garage-wing, #garage-roof) { padding-inline: 4px; }
   #garage-screen .garage-mode-controls .garage-door-toggle {
     width: 44px; padding: 0; justify-content: center;
   }
@@ -202,9 +202,9 @@
   }
   #garage-screen[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual #garage-pose-action > [data-active="false"] { display: none; }
   #garage-screen[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual .garage-mode-controls
-    :is(#garage-doors, #garage-wing, #garage-lighting, #garage-auto-rotate, #garage-reset, #garage-view-options-toggle) {
+    :is(#garage-doors, #garage-wing, #garage-roof, #garage-lighting, #garage-auto-rotate, #garage-reset, #garage-view-options-toggle) {
     flex: 0 0 44px; inline-size: 44px; padding-inline: 0; font-size: 0; gap: 0;
   }
   #garage-screen[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual .garage-mode-controls
-    :is(.garage-door-label, #garage-wing .garage-switch-track, #garage-view-options-toggle > span) { display: none; }
+    :is(.garage-door-label, :is(#garage-wing, #garage-roof) .garage-switch-track, #garage-view-options-toggle > span) { display: none; }
 }

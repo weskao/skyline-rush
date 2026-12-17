@@ -1,3 +1,4 @@
+import { hardtopMotion } from './solar-hardtop.ts';
 import { createWheelRimRenderer } from '#wheel-rim-renderer';
 import { addPlayerCarTrim } from './player-car-appearance.ts';
 // Player car GLBs dress the equipped car across the showroom and races. The pipeline probe is Garage-only.
@@ -47,7 +48,7 @@ export interface GarageModelDeps {
   beforeDress?(host: GarageModelHost): void;
 }
 
-interface Dressing { instance: Object3D; rig: GarageRig; masks: Map<Object3D, number> }
+interface Dressing { roof?: ReturnType<typeof hardtopMotion>; instance: Object3D; rig: GarageRig; masks: Map<Object3D, number> }
 
 export function createGarageModel({ id, cache, compile, dataset, rims, beforeDress }: GarageModelDeps) {
   let open = false, quality: ModelQuality | null = null, handle: ModelHandle | null = null;
@@ -132,7 +133,7 @@ export function createGarageModel({ id, cache, compile, dataset, rims, beforeDre
     moveRearPorts(host, instance);
     host.car.userData.displayScale = instance.scale; // effects.js: lift jets stay on the scaled authored thrusters
     host.car.add(instance);
-    dressed.set(host, { instance, rig, masks });
+    dressed.set(host, { instance, rig, masks, roof: id === 'solar-vortex-gt' ? hardtopMotion(instance) : undefined });
     report();
   }
 
@@ -193,7 +194,7 @@ export function createGarageModel({ id, cache, compile, dataset, rims, beforeDre
 
   return {
     /** Per frame: cheap when nothing changed. `host` is the car currently shown (Home or Studio), or null. */
-    sync(nextOpen: boolean, nextQuality: ModelQuality, host: GarageModelHost | null, mode: DressMode = 'garage', holdRims = mode === 'race'): boolean {
+    sync(nextOpen: boolean, nextQuality: ModelQuality, host: GarageModelHost | null, mode: DressMode = 'garage', holdRims = mode === 'race', time = 0, animate = false): boolean {
       if (!nextOpen) { if (open || status !== 'off') close(); return false; }
       if (!open) { open = true; status = 'loading'; report(); }
       held = mode === 'race';
@@ -210,6 +211,7 @@ export function createGarageModel({ id, cache, compile, dataset, rims, beforeDre
       // shortcut: world.js calls sync before posing the car, so the GLB trails the pose by one frame; add a post-pose hook if it shows.
       const dressing = dressed.get(host);
       dressing?.rig.update();
+      dressing?.roof?.(time, animate);
       if (dressing) rims?.frame(host, dressing.instance, id, mode === 'garage', holdRims);
       return !held && (controller !== null || (handle !== null && pending.get(host) === handle));
     },
@@ -283,7 +285,7 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
   return {
     /** Per frame, before posing: dresses the car on screen. `studio` only while the Preview Studio camera is on;
      *  `showcase` only while the Coming Soon stage renders the Home preview; `home` is the Home/race player car. */
-    frame(quality: ModelQuality, phase: string, garageOpen: boolean, studio: GarageModelHost | null, showcase: GarageModelHost | null, home: GarageModelHost, startingRace = false, opening = false, presentation?: { time: number; animate: boolean }): boolean {
+    frame(quality: ModelQuality, phase: string, garageOpen: boolean, studio: GarageModelHost | null, showcase: GarageModelHost | null, home: GarageModelHost, startingRace = false, opening = false, presentation?: { time: number; animate: boolean; reducedMotion?: boolean }): boolean {
       const inGarage = garageOpen && phase === 'ready';
       const openingStudio = opening ? studio : null;
       if (openingStudio) rims.prepareOpening(openingStudio);
@@ -300,7 +302,7 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
       if (opening && studio && showcase && everywhere) model.sync(true, quality, home, 'garage');
       const shown = (inGarage ? studio : null) ?? (phase === 'ready' ? showcase : null) ?? (inGarage || everywhere ? home : null);
       const pending = model.sync(inGarage || everywhere, quality, shown, inGarage || opening ? 'garage' : held ? 'race' : 'drive',
-        held || phase === 'paused' || phase === 'finished');
+        held || phase === 'paused' || phase === 'finished', presentation?.time, inGarage && presentation?.reducedMotion === false);
       const placeholder = inGarage && !opening && shown && !model.instanceKey(shown);
       const failed = !!canvas.dataset.garageModel?.startsWith('fallback:') && !pending;
       if (placeholder && shown) {

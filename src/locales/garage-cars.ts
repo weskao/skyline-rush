@@ -21,6 +21,7 @@ export const GARAGE_CARS_COPY = {
     'car.trial.trialError': 'Could not save the test drive on this device.',
     'car.openGarage': 'Go to Garage',
     'paint.crimson': 'Deep Crimson',
+    'paint.eclipse-yellow': 'Eclipse Yellow',
     'paint.matte-gray': 'Matte Gray',
   },
   'zh-TW': {
@@ -44,6 +45,7 @@ export const GARAGE_CARS_COPY = {
     'car.trial.trialError': '無法在此裝置儲存試駕進度。',
     'car.openGarage': '前往車庫',
     'paint.crimson': '深紅',
+    'paint.eclipse-yellow': '日蝕黃',
     'paint.matte-gray': '消光灰',
   },
 } as const;

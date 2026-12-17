@@ -364,11 +364,12 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const opening = drawFrame.prepareOpening(race, snapshot, performance.now()), studioPose = garageCamera ?? opening?.studio, cinematicRoad = !!opening?.road;
       if (opening?.venue !== 'tokyo') openingTokyoRoadLights.clear();
       if (opening && opening.venue !== 'home') { if (opening.studio) ensureGarageStage(); if (opening.road) race = opening.road; snapshot = true; }
+      const reducedMotion = motionPreference.matches || visual.comfortable;
       const modelPending = garageModel.frame(playerCarAssetQuality(visual.quality), race.phase, garageHomePreview || !!studioPose, studioPose ? garageStage?.modelHost ?? null : null, race.phase === 'ready' && !cinematicRoad ? upcomingStage.modelHost : null, homeModelHost, !frames.hasRaceFrame(race), !!opening,
-        { time: idleTime, animate: visual.enabled && visual.quality !== 'low' && !visual.comfortable && !motionPreference.matches });
+        { time: idleTime, reducedMotion, animate: visual.enabled && visual.quality !== 'low' && !reducedMotion });
       const preview = race.phase === 'ready', foldable = currentFoldableLayout(), recovery = recoveryView.update(race.phase, race.player.recovery);
       const doorActor = studioPose ? garageStage?.modelHost.car ?? null : upcomingStage.modelHost?.car ?? player;
-      const doorTravel = garageDoorPresentation.frame(!opening && preview, doorActor, idleTime, motionPreference.matches || visual.comfortable);
+      const doorTravel = garageDoorPresentation.frame(!opening && preview, doorActor, idleTime, reducedMotion);
       // Garage has a live procedural replacement while the selected model downloads. Only the regular Home/race first frame waits.
       const modelBlocksScene = modelPending && !(preview && garageHomePreview);
       // Rehearsal uses a ready-state race, but its authored road lens must not inherit the Home panel crop.
@@ -396,7 +397,6 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const lighting = upcomingRaceLighting(race.trackId);
       const car = race.player;
       const alpha = race.phase === 'racing' ? motion?.alpha ?? 1 : 1; let visualCar = poseFor(player, car, motion?.previous?.player, alpha);
-      const reducedMotion = motionPreference.matches || visual.comfortable;
       const motionDt = preview || race.phase === 'racing' || race.phase === 'countdown' ? dt : 0;
       if (trackId !== race.trackId) {
         sprintVisual.reset();

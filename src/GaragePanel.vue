@@ -23,6 +23,7 @@ import Wave3DemoEntry from '#wave3-demo-ui';
 import GarageArtworkImage from './GarageArtworkImage.vue';
 import GarageLightingToggle from './GarageLightingToggle.vue';
 import GarageViewOptions from './GarageViewOptions.vue';
+import { solarRoofOpen } from './solar-hardtop.ts';
 import GarageDoorToggle from './GarageDoorToggle.vue';
 import GarageEffectsToggle from './GarageEffectsToggle.vue';
 import GarageSkinCatalog from '#garage-skin-ui';
@@ -188,6 +189,13 @@ const isPreviewingPaint = (id: string): boolean =>
             <GarageViewOptions :label="copy.viewOptions" :inspect="isInspect">
               <button v-show="shownCar !== 'solar-vortex-gt'" type="button" id="garage-wing" role="switch" :aria-label="copy.wing" :aria-checked="garageStudioView.wing">
                 <CollectibleIcon name="wing" />{{ copy.wing }}<span class="garage-switch-track" aria-hidden="true"></span>
+              </button>
+              <button v-if="shownCar === 'solar-vortex-gt'" type="button" id="garage-roof" role="switch"
+                :aria-label="copy.roof" :aria-checked="solarRoofOpen" aria-controls="garage-preview"
+                :disabled="garageStudioView.mode === 'flight'" @click="solarRoofOpen = !solarRoofOpen">
+                <svg viewBox="0 0 28 20" width="24" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 15h24M3 12l5-1 4-5m5 5h8M12 3h6q6 0 6 5m-3-2 3 2 2-3" />
+                </svg>{{ copy.roof }}<span class="garage-switch-track" aria-hidden="true"></span>
               </button>
               <GarageLightingToggle :locale="locale" />
               <button v-show="garageStudioView.page === 'studio'" type="button" id="garage-auto-rotate" :aria-pressed="garageStudioView.autoRotate" :aria-label="copy.auto" :title="copy.auto"><CollectibleIcon name="orbit" /></button>

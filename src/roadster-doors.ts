@@ -30,8 +30,14 @@ export function partitionDoor(source: T.BufferGeometry, localToCar: T.Matrix4, f
   }));
   const index = source.index;
   const pieces: Record<'shell' | 'left' | 'right',Vertex[]> = { shell:[], left:[], right:[] };
+  const edge = new T.Vector3(), across = new T.Vector3();
   const tri = (p: Vertex[], out: Vertex[]) => {
-    for (let n=1;n+1<p.length;n++)out.push(p[0]!,p[n]!,p[n+1]!);
+    for (let n=1;n+1<p.length;n++) {
+      const a=p[0]!, b=p[n]!, c=p[n+1]!;
+      // A cut through an existing vertex can leave a zero-area triangle.
+      if (fit.outline && edge.subVectors(b.root,a.root).cross(across.subVectors(c.root,a.root)).lengthSq()<1e-20) continue;
+      out.push(a,b,c);
+    }
   };
   const left=doorAperture(-1,fit,canopy),right=doorAperture(1,fit,canopy);
   const partition = (p: Vertex[], side: 'left' | 'right', planes: DoorPlane[]) => {
@@ -46,11 +52,28 @@ export function partitionDoor(source: T.BufferGeometry, localToCar: T.Matrix4, f
     tri(inside,pieces[side]);
     return exterior;
   };
-  for(let i=0;i<(index?.count??pos.count);i+=3) {
-    const polygon=[0,1,2].map(j=>vertices[index?index.getX(i+j):i+j]!);
+  const cut = (polygon: Vertex[]) => {
     for(const p of partition(polygon,'left',left)) {
       for(const q of partition(p,'right',right))tri(q,pieces.shell);
     }
+  };
+  const rows = fit.outline;
+  const front = rows && Math.min(...rows.map(r=>r[1]!)), rear = rows && Math.max(...rows.map(r=>r[2]!));
+  for(let i=0;i<(index?.count??pos.count);i+=3) {
+    let polygon=[0,1,2].map(j=>vertices[index?index.getX(i+j):i+j]!);
+    // Within one height band both edges are linear, even where the intake curves back on itself.
+    if (rows && polygon.some(v=>Math.abs(v.root.x)>fit.innerX) &&
+        polygon.some(v=>v.root.z>=front!) && polygon.some(v=>v.root.z<=rear!)) {
+      const lo=Math.min(...polygon.map(v=>v.root.y)), hi=Math.max(...polygon.map(v=>v.root.y));
+      for (const row of rows) {
+        const y=row[0]!;
+        if (y<=lo || y>=hi) continue;
+        const [above,below]=slice(polygon,p=>p.y-y);
+        cut(below);
+        polygon=above;
+      }
+    }
+    cut(polygon);
   }
   const geometry = (p: Vertex[]) => {
     const g=new T.BufferGeometry();
@@ -236,6 +259,7 @@ function createDoorPreview(fit:DoorFit) {
   function initialize(model:T.Object3D,sources:T.Mesh[]) {
     clear();
     target=model;
+    interior.visible = !model.getObjectByName('solar_cockpit');
     for(const source of sources) {
       if(source.parent!==model||Array.isArray(source.material))continue;
       source.updateMatrix();

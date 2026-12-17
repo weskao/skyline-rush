@@ -6,6 +6,7 @@ export const PAINTS: Record<string, PaintPreset> = {
   pearl: { name: 'Pearl', paint: '#e6e9e7', light: [2.2, 0.02, 0.05], stars: 0, metalness: 0.56, roughness: 0.19 },
   crimson: { name: 'Deep Crimson', paint: '#9a1424', light: [2.4, 0.02, 0.05], stars: 0, metalness: 0.74, roughness: 0.17 },
   'matte-gray': { name: 'Matte Gray', paint: '#52575f', light: [2.2, 0.02, 0.05], stars: 0, metalness: 0.08, roughness: 0.82, matte: true },
+  'eclipse-yellow': { name: 'Eclipse Yellow', paint: '#ffcf12', light: [2.4, 0.04, 0.04], stars: 0, metalness: 0.56, roughness: 0.27 },
   // Rarer real-world car colours come early; the most wanted (blue, black) are the long chase.
   aurora: { name: 'Aurora', paint: '#a9c5a0', light: [1.8, 0.15, 2.2], stars: 3, metalness: 0.72, roughness: 0.16 },
   glacier: { name: 'Glacier', paint: '#72bbdb', light: [0.15, 1.8, 2.2], stars: 6, metalness: 0.68, roughness: 0.18 },
@@ -31,13 +32,13 @@ export function applyPaintFinish(material: PaintMaterial, paint: PaintPreset, ro
   material.roughness = roughness;
   setMatte(material, paint.matte === true);
 }
-/** Solar's single atlas includes windows, carbon and gold. Pearl keeps the factory livery. */
+/** Solar's single atlas includes windows, carbon and gold. Eclipse Yellow keeps the factory livery. */
 export function bindLivery(material: Material): void {
   if (material.name !== 'solar_paint') return;
   const key = material.customProgramCacheKey();
   if (key.endsWith(':solar')) return;
   const previous = material.onBeforeCompile.bind(material);
-  const pearl = (material as MeshStandardMaterial).color.clone().set(PAINTS.pearl!.paint).toArray().join(',');
+  const factory = (material as MeshStandardMaterial).color.clone().set(PAINTS['eclipse-yellow']!.paint).toArray().join(',');
   material.customProgramCacheKey = () => key + ':solar';
   material.onBeforeCompile = (shader, renderer) => {
     previous(shader, renderer);
@@ -46,7 +47,7 @@ export function bindLivery(material: Material): void {
       #ifdef USE_MAP
         vec3 base = sampledDiffuseColor.rgb;
         float solarMask = smoothstep(0.02, 0.12, min(base.r, base.g) - base.b);
-        float repaint = smoothstep(0.0, 0.1, distance(diffuse, vec3(${pearl})));
+        float repaint = smoothstep(0.0, 0.1, distance(diffuse, vec3(${factory})));
         diffuseColor.rgb = mix(base, diffuse * base.r, solarMask * repaint);
       #endif`);
   };

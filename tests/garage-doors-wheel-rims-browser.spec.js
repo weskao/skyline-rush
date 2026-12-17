@@ -26,11 +26,11 @@ async function mountState(page, car) {
     rig.traverse(node => {
       if (node.name === 'custom_wheel_rim' && node.visible) rims.push(node.geometry.uuid);
       if (node.isMesh && (node.material?.name === 'riftfin_tyre' || /^(?:wheel_)?[fr][lr]_tire$/.test(node.name)))
-        tyres.push([node.name, node.geometry.uuid, node.visible]);
+        tyres.push([node.name, node.geometry.uuid, node.visible, node.material.normalMap?.uuid]);
     });
     const open = doors.map(name => stage.getObjectByName(name))
       .map(hinge => !!hinge && hinge.quaternion.angleTo(hinge.quaternion.clone().identity()) > .25);
-    return { rims: rims.sort(), tyres: tyres.sort(), open };
+    return { rims: rims.sort(), tyres: tyres.sort(), open, roof: rig.getObjectByName('solar_roof')?.position.y };
   }, car);
 }
 
@@ -66,6 +66,14 @@ test('all Garage cars can change rims with both doors open, then close and resto
     const before = await mountState(page,car);
     expect(before.tyres).toHaveLength(4);
     expect(before.tyres.every(([, , visible]) => visible)).toBe(true);
+    const roof = page.locator('#garage-roof');
+    if (car.id === 'solar-vortex-gt') {
+      expect(before.tyres.every(([, , , tread]) => !!tread)).toBe(true);
+      await roof.click();
+      await expect(roof).toHaveAttribute('aria-checked', 'true');
+      await expect.poll(async () => (await mountState(page, car))?.roof).toBeLessThan(.9);
+      await page.screenshot({ path: test.info().outputPath('solar-top-down.png') });
+    } else await expect(roof).toHaveCount(0);
     await door.click();
     await expect(door).toHaveAttribute('aria-checked','true');
     await expect.poll(() => mountState(page,car)).toMatchObject({open:[true,true]});
@@ -74,6 +82,10 @@ test('all Garage cars can change rims with both doors open, then close and resto
     const installed = await mountState(page,car);
     expect(installed.open).toEqual([true,true]);
     if (car.id === 'solar-vortex-gt') await page.screenshot({ path: test.info().outputPath('solar-doors.png') });
+    if (car.id === 'solar-vortex-gt') {
+      await roof.click();
+      await expect.poll(async () => (await mountState(page, car))?.roof).toBeGreaterThan(1.2);
+    }
     expect(installed.rims).toHaveLength(4);
     expect(new Set(installed.rims).size).toBe(1);
     expect(installed.tyres).toEqual(before.tyres);
@@ -83,7 +95,7 @@ test('all Garage cars can change rims with both doors open, then close and resto
     expect(await equipped()).toEqual(choices);
     await door.click();
     await expect(door).toHaveAttribute('aria-checked','false');
-    await expect.poll(() => mountState(page,car)).toEqual({...installed,open:[false,false]});
+    await expect.poll(() => mountState(page,car)).toEqual({...installed,roof:before.roof,open:[false,false]});
     await style('factory').click();
     await expect(page.locator('#world')).toHaveAttribute('data-wheel-rim-studio','factory');
     await expect.poll(() => mountState(page,car)).toEqual(before);

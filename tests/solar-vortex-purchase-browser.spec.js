@@ -108,3 +108,46 @@ test.describe('Solar point shortfall', () => {
     expect((await readSave(page)).demoInventory).toEqual([]);
   });
 });
+
+test('Solar carries its open roof into the race and steps from four to six to eight exhausts', async ({ page, gameplayURL }, info) => {
+  test.setTimeout(ciTimeout(100_000));
+  const { seedAllCars } = await import('./helpers/gt-progress.js');
+  await seedAllCars(page);
+  await captureHooks(page);
+  await page.addInitScript(id => {
+    localStorage.setItem('skyline-rush-car', JSON.stringify(id));
+    localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', enabled: true }));
+  }, id);
+  await gotoHome(page, gameplayURL);
+  if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
+  await openGarage(page);
+  const roof = page.locator('#garage-roof');
+  await expect(roof).toHaveAttribute('aria-checked', 'false');
+  const deck = () => page.evaluate(() => window.gameScene.composer.passes[0].scene.getObjectByName('solar_deck')?.rotation.x);
+  await expect.poll(deck, { timeout: ciTimeout(20000) }).toBe(0);
+  await roof.click();
+  await expect.poll(deck, { intervals: [50, 100] }).toBeGreaterThan(.25);
+  await page.screenshot({ path: info.outputPath('solar-retract.png') });
+  await expect.poll(deck).toBe(0);
+  await page.screenshot({ path: info.outputPath('solar-open.png') });
+  await page.locator('#garage-close').click();
+  await page.locator('#start-button').click();
+  await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(20000) });
+  const jets = () => page.evaluate(() => {
+    const car = window.gameScene.player;
+    const ports = car.getObjectByName('Rear ports');
+    return ports.children.filter(m => m.visible && m.name.startsWith('Cold gas nozzle')).reduce((n, m) => n + m.count, 0);
+  });
+  await expect.poll(() => page.evaluate(() => window.gameScene.player.getObjectByName('solar_roof')?.position.y)).toBeLessThan(.9);
+  await page.keyboard.down('ShiftLeft');
+  await expect.poll(jets).toBe(4);
+  await page.screenshot({ path: info.outputPath('solar-boost.png') });
+  await page.keyboard.up('ShiftLeft');
+  await page.evaluate(() => Object.assign(window.gameplay.race.player, { nitroTime: 8, speed: 90, fuel: 100 }));
+  await expect.poll(jets).toBe(6);
+  await page.screenshot({ path: info.outputPath('solar-nitro.png') });
+  await page.keyboard.down('ShiftLeft');
+  await expect.poll(jets).toBe(8);
+  await page.screenshot({ path: info.outputPath('solar-combined.png') });
+  await page.keyboard.up('ShiftLeft');
+});

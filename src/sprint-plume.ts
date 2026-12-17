@@ -7,7 +7,8 @@ import { nitroFlame } from './nitro-flame-texture.ts';
 import { CHAIN_FLOW, THRUSTER_BEAMS, THRUSTER_LOOKS, THRUSTER_SHAPE, TIER_LOOKS } from './sprint-plume-looks.ts';
 import type { SprintTierId } from './sprint-tier.ts';
 
-interface Port { position: readonly number[]; direction: readonly number[]; size: number }
+import type { RearPort as Port } from './rear-ports.ts';
+import { SPRINT_TIERS } from './sprint-tier.ts';
 /** `reach`: jet length (m). `quality`: 0.25 Low, 0.5 Medium, 1 High. `calm`: Reduced Motion or Comfortable.
  *  `tier`: the sprint tier the caller is in (never derived here). `chain`: NITRO chain motion, 0 to 0.4: flow speed only. */
 export interface PlumeFrame { time: number; power: number; nitroMix: number; reach: number; brightness: number; diamonds: number;
@@ -70,7 +71,13 @@ export function createSprintPlume(parent: THREE.Object3D, ports: readonly Port[]
         vSpread=cone*cone/(radius*radius); // the chase camera sees the jet end-on: the thin cone's light spread over the fat disc
         vec2 crossSection=position.xy*radius;
         crossSection.x+=fan*beam.w*d*smoothstep(0.,.45,d)*thick;
-        vec4 view=modelViewMatrix*vec4(crossSection,position.z,1.);
+        vec4 local=vec4(crossSection,position.z,1.);
+        #ifdef USE_INSTANCING
+          local=instanceMatrix*local;
+          // The mesh scales along Z with reach. Keep the secondary mouth fixed in car space.
+          local.z+=instanceMatrix[3].z*(1./max(reach,.001)-1.);
+        #endif
+        vec4 view=modelViewMatrix*local;
         vec3 viewRay=normalize(-view.xyz+vec3(0.,0.,1e-5));
         vFacing=abs(dot(normalize(mat3(modelViewMatrix)*vec3(position.xy,0.)),viewRay));
         float axial=dot(normalize(modelViewMatrix[2].xyz),viewRay);
@@ -114,7 +121,9 @@ export function createSprintPlume(parent: THREE.Object3D, ports: readonly Port[]
   });
   nitroFlame.request(); // once per page, 293 KB; until it arrives the jets draw on the neutral texel
   const jets = ports.map((_, i) => {
-    const jet = new THREE.Mesh(jetGeometry, jetMaterial.clone());
+    const jet = new THREE.InstancedMesh(jetGeometry, jetMaterial.clone(), 2);
+    jet.count = 1;
+    jet.frustumCulled = false;
     Object.assign(jet.material.uniforms, { flame: nitroFlame.uniform, look, tier, beam }); // clone() copied them: the image swap and the rows must reach every jet
     jet.name = `Cold gas nozzle ${i + 1}`;
     jet.visible = false;
@@ -147,6 +156,8 @@ export function createSprintPlume(parent: THREE.Object3D, ports: readonly Port[]
   }));
   glow.name = 'Sprint road glow'; glow.renderOrder = 1; glow.quaternion.copy(FLAT);
   let glowZ = 0, active = 0;
+  // Pair each shorter side flame with a primary jet, retaining the same four draws.
+  const auxiliaryTier = new Uint8Array(jets.length);
   const place = new THREE.Matrix4();
   /** Event-driven (rear-ports.ts): the shown car's nozzles, up to the jets built here; the rest stay hidden. */
   function setPorts(next: readonly Port[]): void {
@@ -154,6 +165,15 @@ export function createSprintPlume(parent: THREE.Object3D, ports: readonly Port[]
     for (let i = 0; i < active; i++) {
       const port = next[i]!, jet = jets[i]!, [x, y, z] = port.position as [number, number, number];
       jet.position.set(x, y, z);
+      jet.count = 1;
+      auxiliaryTier[i] = 255;
+      if (port.auxiliary) {
+        const [dx, dy, dz] = port.auxiliary as [number, number, number];
+        const outer = i === 0 || i === active - 1;
+        auxiliaryTier[i] = SPRINT_TIERS[outer ? 'nitro-boost' : 'nitro'].level;
+        jet.setMatrixAt(1, place.makeScale(.6, .6, outer ? .21 : .34).setPosition(dx, dy, dz));
+        jet.instanceMatrix.needsUpdate = true;
+      }
       jet.material.uniforms.fan!.value = x;
       jet.quaternion.setFromUnitVectors(FORWARD, new THREE.Vector3(...port.direction));
       flare.setMatrixAt(i, place.makeTranslation(x, y, z));
@@ -189,6 +209,7 @@ export function createSprintPlume(parent: THREE.Object3D, ports: readonly Port[]
       tier.value.lerp(tierOf(id, tierGoal), step > 0 ? 1 - Math.exp(-step * 18) : 1); // a tier change eases in over ~0.15 s; a frozen clock snaps
       jets.forEach((jet, i) => {
         jet.visible = on && i < active;
+        jet.count = SPRINT_TIERS[id].level >= auxiliaryTier[i]! ? 2 : 1;
         jet.scale.z = frame.reach;
         const u = jet.material.uniforms;
         u.clock!.value = clock + i * 0.37; // each jet reads its own stretch of the texture

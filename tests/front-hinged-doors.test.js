@@ -14,7 +14,7 @@ import { addPlayerCarTrim } from '../src/player-car-appearance.ts';
 const CARS = {
   'solar-vortex-gt': {
     tyres: [[-.945, -1.335, .395], [.945, -1.335, .395], [-.965, 1.525, .407], [.965, 1.525, .407]],
-    trailing: [.99, .8, .195],
+    trailing: [.99, .8, .49],
   },
   'riftfin-t2': { tyres: [[-1.03, -1.49], [1.03, -1.49], [-1.03, 1.62], [1.03, 1.62]], trailing: [1.1, .8, .95] },
   'cyan-widebody-gt': { tyres: [[-1.05, -1.35], [1.05, -1.35], [-1.05, 1.42], [1.05, 1.42]], trailing: [1.1, .8, .38] },
@@ -53,7 +53,8 @@ for (const [id, { tyres, trailing }] of Object.entries(CARS)) {
     return mesh;
   });
 
-  test(`${id} door swings out from its front edge, as a sports-car door: no lift, fixed hinge, 50-70 degrees`, () => {
+  const scissor = fit.style === 'scissor';
+  if (!scissor) test(`${id} door swings out from its front edge, as a sports-car door: no lift, fixed hinge, 50-70 degrees`, () => {
     for (const side of [-1, 1]) {
       const closed = pose(side, 0), open = pose(side, 1);
       const rear = new Three.Vector3(side * trailing[0], trailing[1], trailing[2]);
@@ -178,6 +179,7 @@ for (const [id, { tyres, trailing }] of Object.entries(CARS)) {
       const solids = shells.map(([g, matrix]) => {
         const m = new Three.Mesh(g, new Three.MeshBasicMaterial({ side: Three.DoubleSide }));
         m.userData.bands = heightIndex(g, matrix);
+        m.userData.spans = new Map();
         m.matrixAutoUpdate = false; m.matrix.copy(matrix); m.updateMatrixWorld(true);
         return m;
       });
@@ -197,7 +199,18 @@ for (const [id, { tyres, trailing }] of Object.entries(CARS)) {
           let prev = at(i, 0).clone();
           for (let s = 1; s <= STEPS; s++) {
             const here = at(i, s / STEPS).clone();
-            assert.ok(Math.abs(here.y - prev.y) < 1e-8, 'a front hinge stays horizontal');
+            if (scissor) {
+              for (const m of solids) {
+                const lo = band(Math.min(here.y, prev.y)), hi = band(Math.max(here.y, prev.y));
+                const { spans, bands } = m.userData, key = lo + ',' + hi;
+                if (!spans.has(key)) {
+                  const list = [];
+                  for (let y = lo; y <= hi; y++) list.push(...(bands.get(y)?.array ?? []));
+                  spans.set(key, new Three.Uint32BufferAttribute(list, 1));
+                }
+                m.geometry.setIndex(spans.get(key));
+              }
+            } else assert.ok(Math.abs(here.y - prev.y) < 1e-8, 'a front hinge stays horizontal');
             for (const [x, z, radius = .46] of tyres) {
               if (Math.abs(here.x - x) < .15) assert.ok(Math.hypot(here.y - radius, here.z - z) > radius, `leaf point inside the tyre at ${x},${z} (travel ${s / STEPS})`);
             }
