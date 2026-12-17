@@ -205,7 +205,7 @@ const art = (file: string) => `${import.meta.env.BASE_URL}feature-assets/wheel-r
         <div v-for="(choice, index) in choices" :key="choice.id" class="rim-option" :data-rim-accent="choice.id">
           <button type="button" class="rim-card"
             :data-rim-style="choice.id" :aria-pressed="picked === choice.id" :disabled="pending" @click="select(choice.id)">
-            <span class="rim-card-code" aria-hidden="true">{{ index ? '0' + index : 'OEM' }}</span>
+            <span class="rim-card-code" aria-hidden="true">{{ String(index).padStart(2, '0') }}</span>
             <span class="rim-card-art">
               <img v-if="choice.rim" :src="art(choice.rim.file)" width="72" height="72" alt="" :loading="store ? 'eager' : 'lazy'" draggable="false">
               <span v-else class="rim-factory-icon" aria-hidden="true"></span>

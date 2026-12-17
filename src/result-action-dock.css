@@ -53,6 +53,6 @@ body[data-phase="finished"]:not([data-tutorial]) #race-overlay.race-overlay:not(
 @media (min-width: 761px) and (min-height: 501px) {
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay.race-overlay:not([data-action-rail])
     .result-rewards:has(> .wave3-demo-results--earned:not([hidden])) + .overlay-buttons:has(> #again-button[data-primary-action]) {
-    margin-block-start: 10px;
+    margin-block-start: 17px;
   }
 }
