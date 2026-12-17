@@ -3,7 +3,7 @@
 The original project-supplied Tripo scan is preserved as `solar-vortex-gt-tripo.blend`
 (Git LFS SHA-256 `0def56b81d0f558f63d0247db2b62e0d7ddd3c2443398434f01de1d35518916d`).
 Open `solar-vortex-gt.blend` for the editable game car. Its atlas is packed.
-The factory finish is Eclipse Yellow (日蝕黃). The Garage keeps the current paint
+The factory finish is Solar Sprint (曜黑競速黃). The Garage keeps the current paint
 when changing cars. Restore the factory finish to see the original yellow and black
 livery. Other finishes recolor just the yellow panels.
 
@@ -36,15 +36,14 @@ The intermediate bake lives in `.artifacts/solar/`. For assembly-only changes, a
 `-- --assemble` to the Blender command to reuse that bake. Recheck the manifest
 hashes, both GLBs and the generated shimmer geometry after rebuilding.
 
-For the transparent picker and paint card, reuse the existing Garage studio lighting and camera.
+Use the game model for the transparent picker only. The shared Solar Sprint card
+uses the Coral close-up described in the [paint artwork notes](../../../public/feature-assets/garage-public/paint-cards/README.md).
 
 ```sh
 mkdir -p .artifacts/solar
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets-src/cars/riftfin-t2/card/render_cards.py -- picker "$PWD/.artifacts/solar/picker.png" "$PWD/assets-src/cars/solar-vortex-gt/solar-vortex-gt.blend"
 magick .artifacts/solar/picker.png -trim +repage -resize 418x184 -background none -gravity center -extent 432x198 .artifacts/solar/card.png
 cwebp -q 93 -alpha_q 100 -exact .artifacts/solar/card.png -o public/feature-assets/garage-public/car-picker/solar-vortex-gt@3x.webp
-blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets-src/cars/riftfin-t2/card/render_cards.py -- card "$PWD/.artifacts/solar/render-card.png" "$PWD/assets-src/cars/solar-vortex-gt/solar-vortex-gt.blend"
-cwebp -q 90 .artifacts/solar/render-card.png -o public/feature-assets/garage-public/paint-cards/eclipse-yellow@3x.webp
 ```
 
 ## Price and access

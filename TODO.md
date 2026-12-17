@@ -1,3 +1,9 @@
+# Solar Sprint shared paint (2026-12-18)
+
+- [x] The original finish showed solid yellow on other cars and failed the shared stripe test. Kept the saved paint ID, renamed the finish and used the common Coral camera crop for its 960 × 510 card. The Solar retains its original atlas.
+- [x] Type checks, the trial build, 91 focused unit checks and 12 browser cases passed. Checked the new card in the Traditional Chinese Garage. A separate Chrome run equipped the finish and opened and closed the doors on all five models without WebGL errors.
+- [ ] Full serial browser suite, physical device review and the pushed commit's GitHub quality gate remain separate checks.
+
 # Solar Vortex GT engine cover profile (2026-12-18)
 
 - [x] Rendered the untouched Tripo scan beside the game master. The flat vent panel failed the new spine depth check. Rebuilt the centre rib, two recessed sections per side and diagonal ducts from measured cross sections. Kept the glass and retractable roof.

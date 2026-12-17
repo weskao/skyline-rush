@@ -1,3 +1,4 @@
+import { bindSolarStripes, prepareSolarPosition } from './solar-livery.ts';
 import type { Material, Mesh, MeshStandardMaterial, Object3D } from 'three';
 // Paint catalog; `stars` is the total best-run stars (summed over tracks) that unlocks it. Visual only.
 /** matte: a flat finish; the paint drops the car material's clearcoat while it is worn. */
@@ -6,7 +7,7 @@ export const PAINTS: Record<string, PaintPreset> = {
   pearl: { name: 'Pearl', paint: '#e6e9e7', light: [2.2, 0.02, 0.05], stars: 0, metalness: 0.56, roughness: 0.19 },
   crimson: { name: 'Deep Crimson', paint: '#9a1424', light: [2.4, 0.02, 0.05], stars: 0, metalness: 0.74, roughness: 0.17 },
   'matte-gray': { name: 'Matte Gray', paint: '#52575f', light: [2.2, 0.02, 0.05], stars: 0, metalness: 0.08, roughness: 0.82, matte: true },
-  'eclipse-yellow': { name: 'Eclipse Yellow', paint: '#ffcf12', light: [2.4, 0.04, 0.04], stars: 0, metalness: 0.56, roughness: 0.27 },
+  'eclipse-yellow': { name: 'Solar Sprint', paint: '#ffcf12', light: [2.4, 0.04, 0.04], stars: 0, metalness: 0.56, roughness: 0.27 },
   // Rarer real-world car colours come early; the most wanted (blue, black) are the long chase.
   aurora: { name: 'Aurora', paint: '#a9c5a0', light: [1.8, 0.15, 2.2], stars: 3, metalness: 0.72, roughness: 0.16 },
   glacier: { name: 'Glacier', paint: '#72bbdb', light: [0.15, 1.8, 2.2], stars: 6, metalness: 0.68, roughness: 0.18 },
@@ -28,17 +29,18 @@ export function setMatte(material: Coated, matte: boolean): void {
 /** Writes a paint onto a car body material. */
 export function applyPaintFinish(material: PaintMaterial, paint: PaintPreset, roughness = paint.roughness): void {
   material.color.set(paint.paint);
+  material.userData.solarSprint = paint.paint === PAINTS['eclipse-yellow']!.paint;
   material.metalness = paint.metalness;
   material.roughness = roughness;
   setMatte(material, paint.matte === true);
 }
-/** Solar's single atlas includes windows, carbon and gold. Eclipse Yellow keeps the factory livery. */
+/** Solar's single atlas includes windows, carbon and gold. Solar Sprint keeps the factory livery. */
 export function bindLivery(material: Material): void {
-  if (material.name !== 'solar_paint') return;
+  const factory = (material as MeshStandardMaterial).color.clone().set(PAINTS['eclipse-yellow']!.paint).toArray().join(',');
+  if (material.name !== 'solar_paint') return bindSolarStripes(material, factory);
   const key = material.customProgramCacheKey();
   if (key.endsWith(':solar')) return;
   const previous = material.onBeforeCompile.bind(material);
-  const factory = (material as MeshStandardMaterial).color.clone().set(PAINTS['eclipse-yellow']!.paint).toArray().join(',');
   material.customProgramCacheKey = () => key + ':solar';
   material.onBeforeCompile = (shader, renderer) => {
     previous(shader, renderer);
@@ -57,7 +59,11 @@ export function paintCarModel(root: Object3D, paint: PaintPreset): void {
   root.traverse(object => {
     for (const material of [(object as Mesh).material ?? []].flat()) {
       if (material.name.endsWith('_paint')) {
-        bindLivery(material);
+        if (material.name === 'solar_paint') bindLivery(material);
+        else if (paint.paint === PAINTS['eclipse-yellow']!.paint) {
+          prepareSolarPosition(object as Mesh, root);
+          bindLivery(material);
+        }
         applyPaintFinish(material as MeshStandardMaterial, paint);
       }
     }

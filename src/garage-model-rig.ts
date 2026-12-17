@@ -2,6 +2,7 @@
 // (wheels, active wing, lift fans, paint, rear LED). GLB pivots sit at the procedural pivots, so each bound node
 // copies its partner's local TRS. Per frame: copies only, no allocation.
 import type { Color, Material, Mesh, Object3D, ShaderMaterial, Vector4 } from 'three';
+import { prepareSolarPosition } from './solar-livery.ts';
 import { bindLivery, setMatte } from './appearance.ts';
 
 interface Tinted extends Material { color?: Color; emissive?: Color; emissiveIntensity?: number; metalness?: number; roughness?: number }
@@ -66,7 +67,10 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
   };
   instance.traverse(object => {
     const mesh = object as Mesh;
-    if (mesh.isMesh) mesh.material = Array.isArray(mesh.material) ? mesh.material.map(own) : own(mesh.material);
+    if (!mesh.isMesh) return;
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(own) : own(mesh.material);
+    if ([mesh.material].flat().some(m => m.name.endsWith('_paint') && m.name !== 'solar_paint'))
+      prepareSolarPosition(mesh, instance);
   });
   const paints = [...owned.values()].filter(m => m.name.endsWith('_paint'));
   const lights = [...owned.values()].filter(m => m.name.endsWith('_light'));
@@ -79,7 +83,8 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
     paint.onBeforeCompile = finish.onBeforeCompile;
     paint.customProgramCacheKey = finish.customProgramCacheKey;
   }
-  paints.forEach(bindLivery);
+  for (const paint of paints) if (paint.name === 'solar_paint') bindLivery(paint);
+  let stripesBound = false;
   // Effects that wrap the body (`followsBody`: the launch flare glow) wrap the GLB body instead. Moved in update(), not
   // here: a re-dress binds the new rig before the old one lets go.
   const glbBody = instance.getObjectByName('body') as Mesh | undefined;
@@ -105,6 +110,10 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
         target.visible = source.visible;
       }
       const body = parts.body?.material as Tinted | undefined;
+      if (body?.userData.solarSprint && !stripesBound) {
+        paints.forEach(bindLivery);
+        stripesBound = true;
+      }
       if (body?.color) for (const paint of paints) {
         paint.color?.copy(body.color);
         paint.metalness = body.metalness;
