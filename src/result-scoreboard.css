@@ -59,3 +59,11 @@ body[data-phase="finished"]:not([data-tutorial], [data-race-mode="circuit"]) #ra
     & > .result-placement { --portrait-medal-art-size: 44px; }
   }
 }
+
+/* The book fold gives the results only one pane of the viewport. Fit the
+   clock to its own column without changing the height or order of the medal. */
+body[data-phase="finished"][data-fold-axis]:not([data-tutorial], [data-race-mode="circuit"]) #race-overlay.race-overlay:not([data-action-rail]) .overlay-content #result-stats.result-stats:not([hidden]):has(> :nth-child(3)) > div:not(.result-placement) {
+  container-type: inline-size;
+  & > span { overflow-wrap: anywhere; }
+  & > strong { font-size: min(32px, 20cqi); }
+}
