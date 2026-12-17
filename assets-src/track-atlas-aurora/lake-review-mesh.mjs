@@ -1,7 +1,8 @@
 import { MathUtils } from 'three';
 import { makeAuroraIce } from '../../src/aurora-lakeshore-ice.ts';
 
-const shore = makeAuroraIce().auroraIceEdge.value;
+const ice = makeAuroraIce();
+const shore = [...new Set([...ice.auroraIceEdge.value, ...ice.auroraIceApronBend.value])].sort((a,b)=>b.y-a.y);
 const near = shore[0].y, far = shore.at(-1).y;
 export function auroraLakeShoreX(z) {
   if (z >= near) return shore[0].x;

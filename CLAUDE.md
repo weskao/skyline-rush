@@ -46,7 +46,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 | Animated Garage/HUD/Store/VFX art (GIF, sprite sheet) | `.claude/rules/animated-image-production.md`, `.claude/rules/raster-artwork.md` |
 | Garage/Store access in `make *unlocked` | `.claude/rules/unlock-separation.md` |
 | Track teaser JPEGs under `public/track-teasers/` | `.claude/rules/track-teaser-artwork.md` |
-| Button design, hover/press, focus and button borders | `.claude/rules/button-focus-and-surfaces.md` |
+| Button design, translated labels, hover/press, focus and button borders | `.claude/rules/button-focus-and-surfaces.md` |
 | Mode picker icons or layout; desktop Track Chooser poster derivatives | `.claude/rules/race-gallery-artwork.md` |
 | Dressing a map with trees, rocks, lamps or other props; building, changing or moving any procedurally built 3D model, existing or new | `.claude/rules/prop-reuse.md` (one parametric builder per species, vary per instance first, prove defaults with `scripts/assets/glb_ab.py`) |
 | Blender, GLB/PBR, 3D asset, player car folder paths, rendering quality, a Three.js upgrade | `docs/designs/3d-pipeline/phases/README.md` (phase index; new car = `task-7-concept-hero-car.md`), then `.claude/rules/3d-asset-pipeline.md` |
@@ -67,19 +67,19 @@ Player copy (What's New, locales, store text, captions) names a track exactly as
 ## UI text must fit
 
 Unless a specific requirement explicitly calls for overflow or truncation, keep every
-visible label, value and badge inside its intended visual container in all UI states.
-Text must not cross a styled edge (including chamfered faces), clip, obscure an adjacent
-control, or cause page-level horizontal scrolling. Preserve the existing button footprint
-and minimum 44 CSS px touch targets. Prefer sizing the content area, using supported
-word wrapping, or choosing concise localized copy before enlarging controls. Do not
-mask the issue with `overflow: hidden`, ellipses, or tiny text.
+visible label, value, badge and keyboard focus cue inside its intended visual container.
+Measure each rendered line against the painted face, including angled or clipped corners,
+not the rectangular hit box. Do not clip or obscure a neighboring control or cause
+page-level horizontal scrolling. Keep touch targets at least 44 × 44 CSS px. Wrap longer
+translations or reflow controls to another column or row before reducing readable space.
+Do not truncate, squeeze, scale or shrink glyphs to make them fit.
 
 Verify the longest English and Traditional Chinese strings, dynamic text and badges,
-keyboard focus, and a restrictive/zoomed layout. Check the 320 CSS px phone portrait
-baseline, phone landscape, tablet and desktop; include safe areas or folded segments
-where relevant. For changed compact controls, add a browser regression that measures
-the rendered text against the usable bounds and verifies that nearby controls remain
-unobstructed and hit-testable.
+keyboard focus and enlarged copy at a restrictive viewport. Include the 320 CSS px phone
+portrait baseline, short phone landscape, tablet, desktop, safe areas and both simulated
+fold orientations where relevant. For changed compact controls, add a browser regression
+that measures usable painted bounds and checks that adjacent controls remain hittable.
+See [button surfaces and focus](.claude/rules/button-focus-and-surfaces.md) for shared styling.
 
 ## Shared Garage and Store playtest access
 

@@ -6,7 +6,7 @@ import { appendMonsoonCourtyardStair, hasMonsoonCourtyardStair } from './monsoon
 import { appendMonsoonEntryFigRoots } from './monsoon-entry-fig.ts';
 import { dressMonsoonEntry } from './monsoon-entry-dressing.ts';
 import { appendMonsoonEntryUnderstory, appendMonsoonTerminalUnderstory } from './monsoon-entry-understory.ts';
-import { appendMonsoonEntryRetainingWall } from './monsoon-entry-retaining-wall.ts';
+import { appendMonsoonEntryRetainingWall, hasMonsoonEntryRetainingWall, monsoonEntryWallWeathering } from './monsoon-entry-retaining-wall.ts';
 import { appendMonsoonEntryPortals } from './monsoon-entry-portals.ts';
 import { dressMonsoonRidge, hasMonsoonRidgeMortar } from './monsoon-ridge-dressing.ts';
 import { appendMonsoonVergeDrain } from './monsoon-verge-drain.ts';
@@ -93,13 +93,14 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
   const gorgeCount=positions.length/3-gorgeStart;
   const skybridgeOutcrops=appendMonsoonSkybridgeOutcrops(from,to,side,positions,colors,indices);
   if(skybridgeOutcrops)geometry.userData.skybridgeOutcrops=skybridgeOutcrops;
+  const weatheredWall:number[]=[];
   if (drainage) {
     const first = indices.length;
     appendMonsoonVergeDrain(from, to, side, positions, colors, indices);
     const stair=appendMonsoonCourtyardStair(from,to,side,positions,colors,indices,earthy);
     if(stair)geometry.userData.courtyardStairs=[stair];
     const accentFirst=indices.length;
-    const entryWall=appendMonsoonEntryRetainingWall(from,to,side,positions,colors,indices,earthy);
+    const entryWall=appendMonsoonEntryRetainingWall(from,to,side,positions,colors,indices,earthy,weatheredWall);
     if(entryWall.length)geometry.userData.entryRetainingWall=entryWall;
     const understory=appendMonsoonEntryUnderstory(from,to,side,positions,colors,indices,earthy);
     if(understory.length)geometry.userData.entryUnderstory=understory;
@@ -123,7 +124,8 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
     packed.set(mortar); // non-wall vertices remain zero
     geometry.setAttribute('monsoonRidgeMortar', new THREE.Uint16BufferAttribute(packed, 2, true));
   }
-  if (hasMonsoonCourtyardAshlar(from,to) || hasMonsoonCourtyardStair(from,to)) {
+  if (hasMonsoonCourtyardAshlar(from,to) || hasMonsoonCourtyardStair(from,to)
+      || (drainage && hasMonsoonEntryRetainingWall(from,to))) {
     const stone=new Uint8Array(positions.length/3);
     for(const range of courtyard){
       const end=range.firstVertex+range.vertices;
@@ -145,6 +147,8 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
         stone.fill(148,foot,foot+2);
       }
     }
+    // A disjoint tag in the original stone mask; no new texture or draw.
+    for(const vertex of weatheredWall)stone[vertex]=monsoonEntryWallWeathering;
     geometry.setAttribute('monsoonCourtyardWeathering',new THREE.Uint8BufferAttribute(stone,1,true));
   }
   geometry.setIndex(indices);

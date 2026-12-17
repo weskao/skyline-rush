@@ -21,6 +21,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
     await preview.scrollIntoViewIfNeeded();
     await expect(preview).toHaveAttribute('data-live', 'true', { timeout: ciTimeout(18000) });
     await expect(preview).toHaveAttribute('data-motion', 'paused');
+    await expect(preview.getByRole('button', { name: 'Replay · Live drift preview', exact: true })).toHaveCount(0);
     await expect(control).toHaveAttribute('aria-pressed', 'true');
     const loadout = page.locator('[data-loadout-category="drift-trail"]');
     await expect(loadout).toHaveAttribute('data-equipped-skin', 'drift-trail-basic');
@@ -44,7 +45,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
   });
 }
 
-test('Garage drift preview toggles between accessible play and pause artwork', async ({ page }) => {
+test('Garage drift preview offers accessible pause, play and replay without equipping', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await openGarage(page);
@@ -52,13 +53,13 @@ test('Garage drift preview toggles between accessible play and pause artwork', a
   await page.locator('[data-skin="drift-trail-flame"] .garage-skin-preview-hitarea').click();
   const preview = page.locator('[data-drift-preview]');
   await preview.scrollIntoViewIfNeeded();
-  const pause = preview.getByRole('button', { name: 'Pause · Live drift preview' });
+  const pause = preview.getByRole('button', { name: 'Pause · Live drift preview', exact: true });
   await expect(pause.locator('img[data-collectible-icon="pause"]')).toBeVisible();
   const { width, height } = await pause.boundingBox();
   expect(Math.round(Math.min(width, height))).toBeGreaterThanOrEqual(44);
 
   await pause.click();
-  const play = preview.getByRole('button', { name: 'Play · Live drift preview' });
+  const play = preview.getByRole('button', { name: 'Play · Live drift preview', exact: true });
   await expect(play.locator('img[data-collectible-icon="play"]')).toBeVisible();
   await expect(preview).toHaveAttribute('data-motion', 'paused');
   await expect(play).toBeFocused();
@@ -74,6 +75,23 @@ test('Garage drift preview toggles between accessible play and pause artwork', a
   await play.press('Enter');
   await expect(pause.locator('img[data-collectible-icon="pause"]')).toBeVisible();
   await expect(preview).toHaveAttribute('data-motion', 'running');
+
+  const canvas = await preview.locator('canvas').elementHandle();
+  const loadout = page.locator('[data-loadout-category="drift-trail"]');
+  await pause.click();
+  await expect(preview).toHaveAttribute('data-motion', 'paused');
+  const replay = preview.getByRole('button', { name: 'Replay · Live drift preview', exact: true });
+  await expect(replay).toBeVisible();
+  const hitArea = await replay.boundingBox();
+  expect(Math.round(Math.min(hitArea.width, hitArea.height))).toBeGreaterThanOrEqual(44);
+  await replay.focus();
+  await replay.press('Enter');
+  await expect(preview).toHaveAttribute('data-motion', 'running');
+  await expect(replay).toBeFocused();
+  expect(await preview.locator('canvas').evaluate((element, previous) => element === previous, canvas)).toBe(true);
+  await expect(preview).toHaveAttribute('data-drift-preview', 'drift-trail-flame');
+  await expect(loadout).toHaveAttribute('data-equipped-skin', 'drift-trail-basic');
+  if (process.env.MOTORSPORT_VISUAL) await preview.screenshot({ path: info.outputPath('drift-preview-replay.png'), scale: 'css' });
 });
 
 for (const disableParallel of [false, true]) {

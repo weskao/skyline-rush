@@ -65,7 +65,7 @@
   }
   body:is([data-phase="paused"], [data-phase="finished"]):not([data-tutorial])
     #race-overlay:not([hidden], [data-action-rail], :has(#overlay-title[data-outcome="victory"]))
-    .overlay-buttons :is(.primary-button, [data-primary-action]):not(:disabled, #again-button) {
+    .overlay-buttons :is(.primary-button, [data-primary-action]):not(:disabled, #again-button, #next-button) {
     box-shadow: inset 0 1px #fff3d480, inset 0 -2px #4d1b1880, 0 4px 12px #02081066;
   }
 
@@ -84,7 +84,7 @@
 dialog:is(#leave-screen, #confirm-dialog) .leave-actions > :is(button, a):focus-visible,
 body:is([data-phase="paused"], [data-phase="finished"]):not([data-tutorial])
     #race-overlay:not([hidden], [data-action-rail], :has(#overlay-title[data-outcome="victory"]))
-  .overlay-buttons :is(button, a):focus-visible {
+  .overlay-buttons :is(button, a):not(:where(#next-button[data-primary-action])):focus-visible {
   outline: 2px solid #a1edff;
   outline-offset: -3px;
 }
