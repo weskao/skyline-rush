@@ -27,43 +27,61 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
   // Continuation: reviewed 9e1245b2ec86d275127a3387adf6174c2e9c3245..e2bc34b798dd9ac22e6a60b1c225d21952a62441
   // (develop integration of UI and track atlas; do not replace the original source range).
   // Keep the entry upcoming until the release version is assigned and the notes are approved.
+  // Continuation: audited e2bc34b798dd9ac22e6a60b1c225d21952a62441..3bbf11e114fb8dc95d2cde72f8a35de93be1ac67
+  // (published develop, 151 commits; player build capture, excluding Solar Vortex GT).
   {
     version: UPCOMING, date: '2026-12-11', image: null,
     highlights: [
       {
-        id: 'riftfin-t2', kind: 'new', image: null,
+        id: 'riftfin-t2', kind: 'new', image: localizedMedia('riftfin-t2', 'webp'),
+        responsiveImages: { portrait: localizedMedia('riftfin-t2', 'webp', 'portrait') },
         title: { en: 'New car: Riftfin T2', 'zh-TW': '新車登場：裂鰭 T2' },
         description: { en: 'A new car with twin rear jets joins the Garage. Earn 24 Career stars or try it free for a day. Its new Matte Gray paint fits every car.', 'zh-TW': '配備雙後噴口的裂鰭 T2 加入車庫。集滿 24 顆生涯星星解鎖，或免費試駕一天。新塗裝「消光灰」所有車輛皆可使用。' }
       },
       {
-        id: 'cyan-widebody-gt', kind: 'new', image: null,
+        id: 'cyan-widebody-gt', kind: 'new', image: localizedMedia('cyan-widebody-gt', 'webp'),
+        responsiveImages: { portrait: localizedMedia('cyan-widebody-gt', 'webp', 'portrait') },
         title: { en: 'New car: Cyan Widebody GT', 'zh-TW': '新車登場：蒼鋒 GT' },
         description: { en: 'Make room in your Garage for the Cyan Widebody GT, with its wide stance and four rear exhausts.', 'zh-TW': '蒼鋒 GT 加入車庫，寬車身搭配四具後噴口。' }
       },
       {
-        id: 'garage-wheel-rim-studio', kind: 'improvement', image: null,
-        title: { en: 'A clearer Garage and Wheel Rim Studio', 'zh-TW': '車庫更好逛，輪框更好挑' },
-        description: { en: 'Preview rims before fitting them. In Inspect mode, open the doors without moving the camera, even on a phone.', 'zh-TW': '先預覽輪框，喜歡再裝備。手機也能在檢視模式直接開車門，視角不變。' }
+        id: 'garage-inspection-workshop', kind: 'improvement', image: localizedMedia('garage-inspection-workshop', 'webp'),
+        responsiveImages: { portrait: localizedMedia('garage-inspection-workshop', 'webp', 'portrait') },
+        title: { en: 'Take a closer look in the Garage', 'zh-TW': '在車庫近距離賞車' },
+        description: { en: 'Switch camera angles or zoom in with the Inspect controls. Open the doors without moving the camera, even on a phone.', 'zh-TW': '在檢視模式切換鏡頭或放大細看。手機上也能直接開車門，視角不變。' }
       },
       {
-        id: 'landscape-race-results', kind: 'improvement', image: null,
+        id: 'landscape-race-results', kind: 'improvement', image: localizedMedia('landscape-race-results', 'webp'),
+        responsiveImages: { landscape: localizedMedia('landscape-race-results', 'webp', 'landscape') },
         title: { en: 'Race results are easier to read', 'zh-TW': '完賽成績更好讀' },
-        description: { en: 'See your finish details more clearly on a phone held sideways, and read every lap time in Circuit Race without it getting cut off.', 'zh-TW': '手機橫拿時更容易查看名次與時間；環道競速每一圈的成績也能完整顯示。' }
+        description: { en: 'See finish details on a phone held sideways, read every lap time in Circuit Race, then select Race again for another run.', 'zh-TW': '手機橫拿時更容易查看完賽資訊，環道競速的每圈時間也能完整顯示。想再挑戰就按「再跑一次」。' }
       },
       {
-        id: 'endless-highway-opening', kind: 'improvement', image: null,
+        id: 'endless-highway-opening', kind: 'improvement', video: video('endless-highway-opening'),
         title: { en: 'A familiar start to Endless Highway', 'zh-TW': '無盡公路，從熟悉的路段出發' },
-        description: { en: 'Start on familiar roads, like the tunnel in Neon Downtown, then see what lies ahead as the highway keeps going.', 'zh-TW': '先駛過熟悉的路段，例如霓虹都會的隧道，接著駛上持續延伸的公路。' }
+        description: { en: 'Start on familiar roads, like the streets of Neon Downtown, then see what lies ahead as the highway keeps going.', 'zh-TW': '從熟悉的路段出發，例如霓虹都會的街道，再沿著不斷延伸的公路探索。' }
       },
       {
-        id: 'track-poster-gallery', kind: 'improvement', image: null,
+        id: 'track-poster-gallery', kind: 'improvement', image: localizedMedia('track-poster-gallery', 'webp'),
+        responsiveImages: { portrait: localizedMedia('track-poster-gallery', 'webp', 'portrait'), landscape: localizedMedia('track-poster-gallery', 'webp', 'landscape') },
         title: { en: 'Browse tracks by poster', 'zh-TW': '滑動海報，挑選賽道' },
         description: { en: 'On a phone in landscape or a larger tablet, swipe through track posters and filter by category. Phones in portrait keep the compact grid.', 'zh-TW': '手機橫拿或使用較大的平板時，可滑動海報並依類別篩選；手機直向維持原來的格狀版面。' }
       },
       {
-        id: 'race-grid-loading', kind: 'fix', image: null,
+        id: 'race-grid-loading', kind: 'fix', image: localizedMedia('race-grid-loading', 'webp'),
+        responsiveImages: { portrait: localizedMedia('race-grid-loading', 'webp', 'portrait') },
         title: { en: 'Track loading appears when you need it', 'zh-TW': '準備賽道時看得到載入畫面' },
         description: { en: 'A full-screen track preview appears when the race takes longer to get ready. Quick loads skip this screen.', 'zh-TW': '賽道準備較久時會顯示全螢幕畫面；載入很快時則不會突然閃出。' }
+      },
+      {
+        id: 'countdown-tail-light-sweep', kind: 'improvement', video: video('countdown-tail-light-sweep'),
+        title: { en: 'Tail lights sweep at the starting grid', 'zh-TW': '起跑倒數，尾燈由內向外亮起' },
+        description: { en: 'Watch the tail lights sweep outward when the countdown starts on the Stratosway R2, Vantaire GT and Cyan Widebody GT.', 'zh-TW': '倒數開始時，天航 R2、夜鋒 GT 和蒼鋒 GT 的尾燈會從中央向兩側亮起。' }
+      },
+      {
+        id: 'first-place-confetti', kind: 'improvement', video: video('first-place-confetti'),
+        title: { en: 'Confetti for first place', 'zh-TW': '第一名，彩紙喝采' },
+        description: { en: 'Finish first and watch confetti shower your results.', 'zh-TW': '拿下第一名，完賽畫面就會落下繽紛彩紙。' }
       },
     ],
   },
