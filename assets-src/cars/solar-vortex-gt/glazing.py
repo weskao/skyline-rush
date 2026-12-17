@@ -86,9 +86,29 @@ def roof_normals(obj):
     origin = obj.parent.location if obj.parent else Vector()
     normals = []
     corners = mesh.corner_normals
+    # Filter only shallow changes in reflection. Never drag the silhouette or bridge a sharp edge.
+    neighbors = [[] for _ in mesh.vertices]
+    for edge in mesh.edges:
+        a, b = edge.vertices
+        if not edge.use_edge_sharp:
+            neighbors[a].append(b)
+            neighbors[b].append(a)
+    fair = [v.normal.copy() for v in mesh.vertices]
+
+    def smooth(i, n):
+        total = n.copy()
+        for j in neighbors[i]:
+            weight = min(1, max(0, (n.dot(fair[j]) - .9) * 14))
+            total += fair[j] * weight
+        return total.normalized()
+
+    for _ in range(3):
+        fair = [smooth(i, n) for i, n in enumerate(fair)]
     for loop in mesh.loops:
         x, y, z = mesh.vertices[loop.vertex_index].co + origin
         normal = corners[loop.index].vector.copy()
+        if z > .18 and normal.dot(fair[loop.vertex_index]) > .95:
+            normal = normal.lerp(fair[loop.vertex_index], .84).normalized()
         if abs(x) < .66 and -.8 < y < .32 and z > 1.24 and normal.z > .48:
             # Slope of the fitted longitudinal section, eased into the side rails.
             slope = .36 * (y + .10) + 1.1 * max(0, y - .077)

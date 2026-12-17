@@ -1,5 +1,41 @@
 """Fair the scan in metres. Keep the wheel arches, sharp creases and panel boundaries crisp."""
+import bpy
 import numpy as np
+
+
+def finish(material):
+    # The Garage multiplies these relative responses by the equipped paint's PBR factors.
+    tree = material.node_tree
+    bsdf = next(n for n in tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    atlas = bsdf.inputs['Base Color'].links[0].from_node.image
+    rgb = np.empty((1024, 1024, 4), 'f')
+    atlas.pixels.foreach_get(rgb.ravel())
+    r, g, b = np.moveaxis(rgb, 2, 0)[:3]
+    gold = np.clip((np.minimum(r, g) - b - .025) / .15, 0, 1)
+    lens = np.clip((r - 3 * np.maximum(g, b) - .01) / .08, 0, 1)
+    # Restore the yellow lost to the scan's white highlights without tinting the lenses or trim.
+    r += r * (1 - r) * .15 * gold
+    g += g * (1 - g) * .18 * gold
+    b *= 1 - .65 * gold
+    atlas.pixels.foreach_set(rgb.ravel())
+    atlas.pack()
+    packed = np.ones_like(rgb)
+    packed[:, :, 1] = 1 - .12 * gold - .38 * lens
+    packed[:, :, 2] = (.68 + .32 * gold) * (1 - .9 * lens)
+    packed = packed.reshape(512, 2, 512, 2, 4).mean(axis=(1, 3))
+    texture = tree.nodes.new('ShaderNodeTexImage')
+    texture.image = bpy.data.images.new('Solar surface', 512, 512, alpha=False)
+    texture.image.colorspace_settings.name = 'Non-Color'
+    texture.image.pixels.foreach_set(packed.ravel())
+    texture.image.pack()
+    channels = tree.nodes.new('ShaderNodeSeparateColor')
+    tree.links.new(texture.outputs['Color'], channels.inputs['Color'])
+    for name, channel in [('Roughness', 'Green'), ('Metallic', 'Blue')]:
+        scale = tree.nodes.new('ShaderNodeMath')
+        scale.operation = 'MULTIPLY'
+        scale.inputs[1].default_value = bsdf.inputs[name].default_value
+        tree.links.new(channels.outputs[channel], scale.inputs[0])
+        tree.links.new(scale.outputs[0], bsdf.inputs[name])
 
 
 def fair_shell(body):
@@ -42,5 +78,6 @@ def fair_shell(body):
     mesh.update()
     mesh.set_sharp_from_angle(angle=np.deg2rad(51))
     bsdf = next(n for n in body.active_material.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
-    bsdf.inputs['Roughness'].default_value = .27
-    bsdf.inputs['Coat Roughness'].default_value = .16
+    bsdf.inputs['Roughness'].default_value = .32
+    bsdf.inputs['Coat Roughness'].default_value = .21
+    finish(body.active_material)

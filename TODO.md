@@ -1,3 +1,9 @@
+# Solar Vortex GT surface detail (2026-12-18)
+
+- [x] Both GLBs lacked the packed metalness and roughness map. The new material check covers the shell, roof and deck. Repacked the mirrored livery, filtered stripe edges and smoothed the panel normals. Compared front and rear views in the same studio light.
+- [x] Blender 5.3, both GLB budgets, module sizes, 13 targeted tests, trial build and six Garage and driving browser tests passed. Four Chrome quality checks measured 29,376 visible Solar mesh triangles on Low and 53,574 on Medium through Ultra with factory rims, doors and roof closed. The corresponding Roadster counts were 11,086 and 12,946.
+- [ ] Full browser and World Tour suites, physical devices and the pushed commit's quality gate remain unverified.
+
 # Retractable roof during races
 
 - [x] The Coast browser test reached racing with the roof open from Garage and failed because the race toolbar had no roof control. With the control in place, mouse and Space closed and opened the real roof, with intermediate deck travel and the existing exhaust checks passing.

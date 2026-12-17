@@ -25,9 +25,11 @@ trail remains legible behind the car.
 Run the commands in `src/model-manifest-solar-gt.ts` from the repository root
 with the source hydrated, the Blender release from `make -s blender-version`,
 pnpm dependencies and the project KTX tools.
-The Blender step replaces the game master. It projects the original diffuse texture
-onto a reduced shell, mirrors the flank and smooths small surface ripples while
-protecting the intake and door pivots. It then cuts the wheel wells and roof panels
+The Blender step replaces the game master. It uses the atlas for the flank that
+survives mirroring, baking at 2048 × 2048 before filtering to 1024 × 1024.
+The paint, dark trim and red lenses share a 512 × 512 map with roughness in
+green and metalness in blue. The builder smooths shallow changes in surface
+normals while preserving sharp edges. It cuts the wheel wells and roof panels
 and fits the cockpit, rolling gear and hardware. The five recessed Y spokes are
 part of the replaceable face. The rotating tyres keep their paired tread maps
 during rim swaps. Four circumferential channels and staggered shoulder slots use

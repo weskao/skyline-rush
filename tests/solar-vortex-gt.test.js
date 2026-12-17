@@ -37,6 +37,11 @@ test('Solar Vortex retains its livery, editable paint, four grounded wheels and 
     assert.ok(!scene.getObjectByName('brake_strip'), 'no added centre lamp over the rear badge');
     const body = scene.getObjectByName('body');
     assert.ok(body.material.map && body.geometry.attributes.uv);
+    const { metalnessMap, roughnessMap } = body.material;
+    assert.ok(metalnessMap && metalnessMap === roughnessMap, 'paint and dark trim share a packed surface map');
+    for (const name of ['solar_roof_paint', 'solar_deck_paint']) {
+      assert.ok(scene.getObjectByName(name).getObjectByProperty('material', body.material), 'moving panels use the body finish');
+    }
     for (const paint of Object.values(PAINTS)) {
       paintCarModel(scene, paint);
       assert.equal('#' + body.material.color.getHexString(), paint.paint);

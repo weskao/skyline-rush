@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import bpy
+import bmesh
 import numpy as np
 from mathutils import Matrix
 
@@ -41,6 +42,13 @@ def reduce_scan(scan):
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.mesh.remove_doubles(threshold=.000001)
+    # The mirror keeps the negative scan half after the axis conversion. Spend the atlas on that flank.
+    bpy.ops.mesh.select_all(action='DESELECT')
+    edit = bmesh.from_edit_mesh(reduced)
+    for face in edit.faces:
+        if any(v.co.x <= 0 for v in face.verts):
+            face.select_set(True)
+    bmesh.update_edit_mesh(reduced)
     bpy.ops.uv.smart_project(angle_limit=math.radians(63), island_margin=.002, margin_method='FRACTION')
     bpy.ops.object.mode_set(mode='OBJECT')
     return body
@@ -57,7 +65,7 @@ def bake(scan, body):
     body.data.materials.append(paint)
     target = paint.node_tree
     tex = target.nodes.new('ShaderNodeTexImage')
-    tex.image = bpy.data.images.new('Solar livery', 1024, 1024, alpha=False)
+    tex.image = bpy.data.images.new('Solar livery', 2048, 2048, alpha=False)
     target.nodes.active = tex
     scan.select_set(True)
     scene = bpy.context.scene
@@ -65,6 +73,7 @@ def bake(scan, body):
     scene.cycles.samples = 1
     bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=.002,
                         max_ray_distance=.006, margin=4, margin_type='EXTEND')
+    tex.image.scale(1024, 1024)  # Supersample narrow stripes without increasing the game texture budget.
     tex.image.pack()
     target.links.new(tex.outputs[0], next(n for n in target.nodes if n.type == 'BSDF_PRINCIPLED').inputs[0])
     bpy.data.objects.remove(scan, do_unlink=True)
