@@ -4,10 +4,56 @@
 - [x] Next Track uses the existing Start / primary Retry face and chevron. Desktop Chromium verified hover brightness, arrow motion, press depth, reduced-motion suppression and the real transition to the next course. Secondary Retry and Next Stage keep their roles and routing.
 - [ ] Complete the desktop/phone/tablet/foldable matrix and the exact pushed commit's GitHub `quality-gate`. Hardware acceptance is separate.
 
+# Garage inspection CI regressions (2026-12-16)
+
+- [x] CI 49753403027: the English compact-landscape car name exceeded two lines; reclaim 4px per card using the same padding already present on Develop, retaining the two-line limit and adding section context to the assertion.
+- [x] RED/GREEN: two regression guards isolate competing device profiles / pre-GO keyboard input and the unbounded Coming Soon mode sweep. Use one context device profile for storage-blocked practice, assert automatic Low, wait for GO, and split the mode sweep without dropping transitions or the Circuit round trip. Both guards failed before the changes and passed afterward; 55 browser infrastructure checks, 3 module-size checks and typecheck passed.
+- [ ] Confirm the affected browser flows and full quality-gate on the new exact commit. The original car wrap failure did not reproduce with the local Chromium version; GitHub CI remains authoritative.
+
+# Garage responsive tab CI repair (2026-12-16)
+
+- [x] RED: run 49788087213 and local `node --test --test-name-pattern='browser specs never set a wall-clock budget' tests/browser-timeouts.test.js` rejected the literal 160000 ms timeout. GREEN: use the shared ciTimeout factor; the original assertions and device matrix are unchanged.
+- [x] RED: the real 320×640 browser flow reproduced the intercepted Void pulse tap. Inspect had only 59px of catalog height, a 54px sticky toolbar and a 159px preview button. Reserve an adequate catalog row for Effects on narrow portrait layouts, preserve an independently scrollable showroom and the existing two-row tab dock, and assert that the full preview target fits below the toolbar before a real tap.
+- [x] 55 browser-timeout and module-size guards passed locally.
+- [ ] Confirm the corrected touch flow and exact-HEAD full CI, including real-device acceptance.
+
+# Portrait tablet Track Atlas spacing (2026-12-17)
+
+- [x] Reproduced excessive top clearance at 820×1180 and 768×1024 on develop (164.39px and 88.81px, both above the existing 80px limit).
+- [x] Reuse the UI branch tablet shelf fix: expand the card, keep 3× raster density on the capped photo and preserve the existing scroll, next-route cue and action rules. The full 21-case Chromium track gallery spec passed.
+- [ ] Verify the exact pushed commit in full GitHub CI; physical-device acceptance is separate.
+
+# Compact portrait countdown HUD Nitro label (2026-12-17)
+
+- [x] Reproduced English countdown text clipping at 360×800 on `6fcd99d`: the full 110 px string started at x254 and extended beyond the viewport.
+- [x] Keep existing font, icon and dock width; wrap the full localized status inside the tall touch portrait charge rail. Add English and Traditional Chinese regression coverage using the existing first-numeral hold and viewport audit.
+- [ ] Verify the exact pushed commit's full GitHub quality gate. Physical devices remain separate.
+
+# Compact portrait pause HUD Nitro label (2026-12-17)
+
+- [x] RED on `d7373b8`: the original English phone i18n flow reported `.telemetry 347>344` when paused. A diagnostic replay identified a 107 px Nitro status and 24 px icon gutter inside the 128 px fuel box.
+- [x] The paused fuel box now fits the full label and retains its minimum size without clipping, shortening or reducing type. The original English and Traditional Chinese phone journeys passed (2/2, zero retries), plus 14 focused static checks.
+- [ ] Verify the exact pushed commit's full GitHub `quality-gate`. Physical devices remain separate.
+
+# Develop browser CI regressions (2026-12-17)
+
+- [x] On `600457c`, [full GitHub CI](https://github.com/weskao/skyline-rush/actions/runs/49883770099) reported 45 original failures across 15 browser shards. Local Chromium reproduced the Garage wheel control overlapping the preview, the opaque Home action, and the missing Results scoreboard background and timing alignment.
+- [x] The integrated trial build passed the original Home glass and portrait motif checks, the touch track artwork and rotation checks, and the 844×390 Results readability and portrait Retry checks. The static size, layout and palette checks passed.
+- [x] The unchanged no-storage first-start tutorial passed once in Chromium with native keyboard input and zero retries. The reported GitHub failure did not reproduce locally; no tutorial code or timing limits changed.
+- [x] The integrated trial build passed 22 original Garage clearance, Effects motion and shared-surface checks, including both hinge orientations, desktop and phones, tablet, forced colors and reduced motion. The separate Home, track and Results regression run passed 27 more checks without retries. The TypeScript, Vue and JavaScript check and locked production build passed.
+- [x] Hydrated the exact Riftfin source object by the committed Git LFS SHA-256 and reran the independent model-manifest check (17/17); no model or manifest is in this patch.
+- [ ] Verify the integrated production build, type checks and tests, and the exact pushed commit's GitHub `quality-gate`. Physical phone, tablet and foldable acceptance is separate.
+
 # Garage wheel rim heading
 
 - [x] Both 320 px Chrome cases failed on the old heading. All five wheel-rim layout cases passed with “Wheel Rims” in English and “輪框” in Traditional Chinese, including phone portrait, phone landscape, tablet and foldable touch layouts. The module-size check also passed.
 - [ ] Confirm `make verify` and the pushed commit's GitHub `quality-gate`.
+
+# UI overhaul 本機合併（2026-12-16）
+
+- [x] 在本機 `develop` 的 `1ed9b56c0` 暫存合併功能分支遠端 tip `c44736c82`。保留車庫檢視工位、輪框近拍與平板 Atlas，手機橫向目錄欄維持 `minmax(144px, 23%)`。
+- [x] `pnpm run typecheck`、`pnpm test`（6,497 通過，4 跳過）、`node --test tests/module-size.test.js`（3 通過）及 `pnpm run build` 通過。
+- [ ] 由使用者確認衝突解法後提交。依本次要求未執行瀏覽器或 Playwright 測試案例。
 
 # Harbor Circuit portrait beacon (2026-12-16)
 

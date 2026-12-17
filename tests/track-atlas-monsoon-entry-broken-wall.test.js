@@ -4,6 +4,7 @@ import { MeshStandardMaterial, Raycaster, Vector3 } from 'three';
 import { monsoonTerrainMesh, setMonsoonDrainQuality } from '../src/courses/monsoon-terrain-mesh.ts';
 import { MONSOON_RUINS_COURSE, sampleMonsoonRoute } from '../src/courses/monsoon-ruins.ts';
 
+import { createMonsoonRuinsChunk } from '../src/courses/monsoon-ruins-scene.ts';
 test('the wet entrance reuses the left bank for rooted, broken retaining courses clear of the racing lane',()=>{
   const mat=new MeshStandardMaterial({vertexColors:true});
   const palette={mud:'#595a43',jungle:'#244e36'};
@@ -52,4 +53,40 @@ test('the wet entrance reuses the left bank for rooted, broken retaining courses
     assert.equal(entire.geometry.drawRange.count,Infinity);
     assert.ok(unfiltered > entire.geometry.userData.accentFirstIndex);
   }finally{all.forEach(m=>m.geometry.dispose());mat.dispose();}
+});
+
+test('retaining courses carry weathering only on the exposed approach-facing quads in their owning detail chunks',()=>{
+  for(const [from,to,station] of [[960,1200,1185],[1200,1440,1222]]){
+    const chunk=createMonsoonRuinsChunk({from,to,quality:'high'});
+    const low=createMonsoonRuinsChunk({from,to,quality:'low'});
+    const banks=o=>o.group.children.filter(node=>node.name==='monsoon-jungle-river-valley-terrain');
+    try{
+      const [left,right]=banks(chunk);
+      const [range]=left.geometry.userData.entryRetainingWall;
+      assert.equal(range.station,station);
+      const mask=left.geometry.attributes.monsoonCourtyardWeathering?.array;
+      assert.ok(mask,'visible retaining courses do not yet carry a material weathering mask');
+      const expected=new Set();
+      // The walls are DoubleSide with inward winding. During entry, the
+      // near and upstream faces are visible from the racing lane.
+      const {right:roadRight,forward}=sampleMonsoonRoute('ground',station);
+      const n=left.geometry.attributes.normal;
+      for(let i=range.firstVertex;i<range.firstVertex+range.vertices;i++){
+        const towardLane=n.getX(i)*roadRight[0]+n.getZ(i)*roadRight[2];
+        const downstream=n.getX(i)*forward[0]+n.getZ(i)*forward[2];
+        if(towardLane<-.72||downstream>.72)expected.add(i);
+      }
+      assert.equal(expected.size,80,'near and upstream quads on lower and upper stones');
+      assert.deepEqual(Array.from(mask.keys()).filter(i=>mask[i]),[...expected],
+        'no terrain, ledge caps, hidden faces or other art get a wall texture');
+      assert.ok(right.geometry.attributes.monsoonCourtyardWeathering?.array.every(x=>x===0));
+      assert.ok(banks(low).every(o=>!o.geometry.attributes.monsoonCourtyardWeathering));
+      const shader={vertexShader:'#include <begin_vertex>',fragmentShader:'#include <color_fragment>',uniforms:{}};
+      left.material.onBeforeCompile(shader,{});
+      assert.match(shader.fragmentShader,/entryWallJoint/,'chunk actually selects the shader path for the covered faces');
+      assert.equal(shader.uniforms.monsoonGroundMix.value,1);
+      chunk.update(1,false,'low');
+      assert.equal(shader.uniforms.monsoonGroundMix.value,0,'a warm switch to Low disables the wall treatment');
+    }finally{chunk.dispose();low.dispose();}
+  }
 });

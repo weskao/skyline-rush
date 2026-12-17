@@ -94,6 +94,6 @@ test('an upright phone gives the title block and more of the screen to the stage
 test('short landscape Studio puts the tabs beside the stage without floating controls on the car', () => {
   const tiny = mediaBodies(redesignCss, /\(orientation: landscape\) and \(height <= 390px\) and \(540px <= width <= 900px\)/).join('\n');
   assert.match(tiny, /grid-template: "heading heading" auto "stage catalog" minmax\(0, 1fr\) "stage categories" auto/);
-  assert.match(tiny, /#garage-portrait-nav \.garage-section-nav \{[^}]*minmax\(44px, 1fr\)/, 'the relocated tabs stay wide enough to tap');
+  assert.match(tiny, /#garage-portrait-nav \.garage-section-nav \{[^}]*repeat\(auto-fit, minmax\(66px, 1fr\)\)/, 'the relocated tabs reflow before localized labels lose their space');
   assert.doesNotMatch(tiny, /position:\s*absolute|\.garage-showroom-brief\s*\{[^}]*display:\s*none/, 'the header stays in flow with a visible car name');
 });

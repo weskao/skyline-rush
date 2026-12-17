@@ -103,7 +103,9 @@ Since ba867d53 the race car is the roadster2 GLB (6,688 triangles in the camera 
 and Tokyo, Coastal and Cosmic tipped over the +65% budget with no scenery change (quality-gate,
 CI 44046135203). The car's shadow pass still counts as scenery, which errs on the strict side. The perf
 overlay reports the cars' share (`drawnTriangles` in `src/perf.ts` over the player and every rival: visible
-meshes on the camera's layers that survive frustum culling, draw range, visible material groups, instances), and
+meshes on the camera's layers that survive frustum culling, draw range, material groups and instances).
+Count both main-camera color submissions of blended double-sided car parts unless `forceSinglePass` is on.
+Do not subtract shadows, reflections or auxiliary cameras. The acceptance script
 `scripts/verify-performance-evidence.mjs` gates `triangles − carTriangles`. The 2f904b5f motorsport rivals
 (6,474 → 15,208 triangles on Alpine at Medium) tipped Alpine the same way. A heavier car model is judged on its
 own (`docs/designs/3d-pipeline/`; rival bodies by the per-tier budgets in `tests/rival-motorsport-bodies.test.js`),

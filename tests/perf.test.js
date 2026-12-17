@@ -37,6 +37,25 @@ test('drawn triangles skip meshes the renderer frustum-culls, so an off-screen r
   assert.equal(drawnTriangles(car, camera), 12 + 12);
 });
 
+test('drawn triangles include both main-camera passes for blended double-sided car parts', () => {
+  const camera = new THREE.PerspectiveCamera(), car = new THREE.Group();
+  const box = new THREE.BoxGeometry();
+  const blended = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true });
+  const single = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, forceSinglePass: true });
+  const opaque = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const front = new THREE.MeshBasicMaterial({ transparent: true });
+  const multi = box.clone();
+  multi.clearGroups();
+  multi.addGroup(0, 18, 0);
+  multi.addGroup(18, 18, 1);
+  multi.setDrawRange(6, 24);
+  car.add(new THREE.InstancedMesh(box, blended, 2),
+    new THREE.Mesh(box, single), new THREE.Mesh(box, opaque), new THREE.Mesh(box, front),
+    new THREE.Mesh(multi, [blended, front]));
+  // 2 instances × 12 × 2 passes, three single-pass boxes, and clipped groups of 4 × 2 + 4.
+  assert.equal(drawnTriangles(car, camera), 96);
+});
+
 test('frame stats report nearest-rank p50 / p95 and the average frame rate', () => {
   const samples = [...Array(95).fill(16), ...Array(5).fill(40)];
   assert.deepEqual(frameStats(samples), { count: 100, p50: 16, p95: 16, fps: 58.1 });

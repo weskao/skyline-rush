@@ -1,7 +1,8 @@
 import { disposeGarageStageAero } from './garage-stage-disposal.ts';
-import { createGarageWheelCamera } from './garage-wheel-camera.ts';
 import { createGarageInspectionBay } from './garage-inspection-bay.ts';
+import { createGarageWheelCamera } from './garage-wheel-camera.ts';
 import { createGarageStudioBackdrop } from './garage-studio-backdrop.ts';
+import { createGarageBoundsInspector } from './garage-stage-bounds.ts';
 import { PORTRAIT_GARAGE_SHOWROOM } from './garage-showroom-layout.ts';
 import * as THREE from 'three';
 import { CAR_STYLES, makeCar, poseWing } from './car-model.js';
@@ -131,6 +132,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   const studioViewProjection = new THREE.Matrix4();
   const doorEnvelope: GarageDoorEnvelope = { width: 0, bottom: 0, top: 0, front: 0, rear: 0 };
   const turntable = [platform, ...stageRims];
+  const inspectBounds = createGarageBoundsInspector(car, aero.group, studioViewProjection, () => articulated);
   const wheelCamera = createGarageWheelCamera(car, (car.userData.wheels as THREE.Object3D[]).find(wheel => wheel.position.x > 0 && wheel.position.z < 0));
   function fitVehicle(model?: THREE.Object3D) {
     wheelCamera.setModel(model);
@@ -259,63 +261,6 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
         ring.position.addScaledVector(camera.getWorldDirection(towardsCamera).negate(), carRadius * 0.52);
       }
     }
-  }
-
-  function inspectBounds(camera: THREE.PerspectiveCamera) {
-    const bounds = new THREE.Box3().makeEmpty();
-    const scratch = new THREE.Box3();
-    const point = new THREE.Vector3();
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    function addPoint() {
-      minX = Math.min(minX, point.x); maxX = Math.max(maxX, point.x);
-      minY = Math.min(minY, point.y); maxY = Math.max(maxY, point.y);
-    }
-    function project(box: THREE.Box3, transform?: THREE.Matrix4) {
-      for (const x of [box.min.x, box.max.x])
-        for (const y of [box.min.y, box.max.y])
-          for (const z of [box.min.z, box.max.z]) {
-            point.set(x, y, z);
-            if (transform) point.applyMatrix4(transform);
-            point.applyMatrix4(studioViewProjection);
-            addPoint();
-          }
-    }
-    const inFrame = () => minX > -0.94 && maxX < 0.94 && minY > -0.94 && maxY < 0.94;
-    const visibleMeshes: THREE.Mesh[] = [];
-    car.updateWorldMatrix(true, true);
-    for (const part of car.children) if (part !== aero.group) part.traverseVisible(object => {
-      // The live GLB hides the procedural body by camera layer. Measuring its
-      // invisible fallback would report the same framing for different cars.
-      if (!(object instanceof THREE.Mesh) || !object.layers.test(camera.layers)) return;
-      if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
-      const box = object.geometry.boundingBox;
-      if (!box || box.isEmpty()) return;
-      // An opened door or wing does not extend across the full car length.
-      // Project each oriented part, rather than counting the empty corners of their combined box.
-      visibleMeshes.push(object);
-      if (articulated) project(box, object.matrixWorld);
-      else bounds.union(scratch.copy(box).applyMatrix4(object.matrixWorld));
-    });
-    if (!bounds.isEmpty()) project(bounds);
-    if (!Number.isFinite(minX)) return { minX: 0, maxX: 0, minY: 0, maxY: 0, inFrame: false };
-    if (!inFrame()) {
-      // Use the silhouette to confirm clipping. Keep the same neutral-box fill metric across zoom levels.
-      const neutralBounds = articulated ? null : { minX, maxX, minY, maxY };
-      minX = minY = Infinity; maxX = maxY = -Infinity;
-      const worldProjection = new THREE.Matrix4();
-      for (const mesh of visibleMeshes) {
-        const positions = mesh.geometry.getAttribute('position');
-        worldProjection.multiplyMatrices(studioViewProjection, mesh.matrixWorld);
-        for (let i = 0; i < positions.count; i++) {
-          point.fromBufferAttribute(positions, i).applyMatrix4(worldProjection);
-          addPoint();
-          // Bounds only grow, so the first vertex past the margin settles a non-articulated miss.
-          if (neutralBounds && !inFrame()) return { ...neutralBounds, inFrame: false };
-        }
-      }
-      if (neutralBounds) return { ...neutralBounds, inFrame: inFrame() };
-    }
-    return { minX, maxX, minY, maxY, inFrame: inFrame() };
   }
 
   function setPaint(paint: PaintPreset) {

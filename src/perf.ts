@@ -1,12 +1,15 @@
 // Frame-time readout for device checks (`?perf`); nearest-rank percentiles over the last PERF_WINDOW seconds.
-import { Frustum, Matrix4 } from 'three';
+import { DoubleSide, Frustum, Matrix4 } from 'three';
 import type { Camera, InstancedMesh, Material, Mesh, Object3D } from 'three';
 
 export const PERF_WINDOW = 20;
 const frustum = new Frustum(), viewProjection = new Matrix4();
+// Match WebGLRenderer's main-camera submission, not just the source geometry.
+const passes = (material: Material | undefined): number =>
+  !material?.visible ? 0 : material.transparent && material.side === DoubleSide && !material.forceSinglePass ? 2 : 1;
 
 /** Triangles one frame draws for `root` (each car in the perf gate): visible meshes on the camera's layers that
- *  survive frustum culling, within each draw range and visible material group, times instances. Read on the
+ *  survive frustum culling, within draw ranges and material groups, times instances and color passes. Read on the
  *  500 ms perf beat only. */
 export function drawnTriangles(root: Object3D, camera: Camera): number {
   let total = 0;
@@ -20,8 +23,8 @@ export function drawnTriangles(root: Object3D, camera: Camera): number {
     const span = (from: number, to: number): number => Math.max(0, Math.min(end, to) - Math.max(start, from));
     const materials = mesh.material as Material | Material[];
     const indices = Array.isArray(materials)
-      ? geometry.groups.reduce((sum, group) => sum + (materials[group.materialIndex ?? 0]?.visible ? span(group.start, group.start + group.count) : 0), 0)
-      : materials.visible ? span(0, size) : 0;
+      ? geometry.groups.reduce((sum, group) => sum + span(group.start, group.start + group.count) * passes(materials[group.materialIndex ?? 0]), 0)
+      : span(0, size) * passes(materials);
     total += Math.floor(indices / 3) * ((mesh as InstancedMesh).isInstancedMesh ? (mesh as InstancedMesh).count : 1);
   });
   return total;

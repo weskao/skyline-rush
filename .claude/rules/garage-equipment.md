@@ -93,6 +93,11 @@ existing ground controls and Inspect camera usable in both phone orientations.
 
 ## Wheel rims
 
+Keep the wheel close-up toggle in the stage controls, not over the live preview.
+When space is tight, collapse its visible label rather than its 44px hit area
+or accessible name. Guards: `garage-stage-clearance-browser.spec.js` and
+`wheel-rims-browser.spec.js`.
+
 Keep one price/ID/asset catalog in `src/wheel-rim-catalog.ts`. Each rim is a Wave 3
 Demo Coin offer, with one unlock shared across cars and a separate equipped choice
 for each car. Stay inside the existing checkpoint, quoted debit and build-time

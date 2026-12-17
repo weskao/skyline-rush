@@ -187,7 +187,7 @@ test('each decorative skid adds distance-spaced, world-anchored detail from both
   const accents = scene.getObjectByName('Drift trail accents');
   assert.ok(accents?.geometry.isInstancedBufferGeometry, 'all secondary detail has one bounded draw call');
   drive(marks, car, origin, 8, drift(1));
-  assert.equal(accents.visible, false, 'no emission on classic rubber');
+  assert.equal(accents.material.uniforms.style.value, 0, 'classic emits only neutral tyre dust');
 
   for (const [index, name] of ['flame', 'rainbow', 'ice', 'arc', 'stardust'].entries()) {
     marks.setSkin(`drift-trail-${name}`);
@@ -240,21 +240,25 @@ test('accent pool stays bounded and is cleared for low quality or reduced motion
   assert.equal(scene.getObjectByName('Drift trail accents'), undefined);
 });
 
-test('flames and ice use depth-bearing geometry in the shared accent pool', () => {
+test('all six drift accents have world-space depth and share one bounded draw', () => {
   const scene = new Scene(), car = makeCar(CAR_STYLES.roadster), origin = new Vector3();
   const marks = createSkidMarks(scene, car);
   const { geometry, material } = scene.getObjectByName('Drift trail accents');
-  for (const skin of ['flame', 'ice']) {
+  for (const skin of ['basic', 'flame', 'rainbow', 'ice', 'arc', 'stardust']) {
     marks.setSkin(`drift-trail-${skin}`);
-    drive(marks, car, origin, 8, drift(1));
+    marks.reset();
+    drive(marks, car, origin, 16, drift(1));
     const { start, count } = geometry.drawRange;
-    assert.ok(Number.isFinite(count) && count >= 12, 'several faces draw in 3D');
+    assert.ok(Number.isFinite(count) && count >= 12, `${skin} is not one flat card`);
     const depths = Array.from({ length: count }, (_, i) => geometry.attributes.position.getZ(geometry.index.getX(start + i)));
     assert.ok(Math.min(...depths) < -.3 && Math.max(...depths) > .3, `${skin} has visible front and back depth`);
+    assert.ok(geometry.instanceCount > 0 && geometry.instanceCount <= 224, skin);
     assert.equal(material.forceSinglePass, true);
   }
-  marks.setSkin('drift-trail-rainbow');
-  assert.equal(geometry.drawRange.count, 6, 'spectral flakes still use the budgeted planar shape');
+  marks.setSkin('drift-trail-basic');
+  marks.reset();
+  drive(marks, car, origin, 10, drift(1));
+  assert.equal(scene.getObjectByName('Drift trail').visible, false, 'classic keeps the original rubber and neutral tyre dust, not a colored ribbon');
 });
 
 test('the installed drift effect honors all four live quality tiers and clears the old particle pool on downgrade', () => {

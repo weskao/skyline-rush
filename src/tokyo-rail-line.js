@@ -9,8 +9,8 @@ import { cube } from './world-tour-tunnels.js';
 import { TOKYO_RAIL_DRAW_REACH } from './tokyo-rail-continuation.ts';
 
 const SLAB = .5, LIGHT_EVERY = 4.5;
-const box = (kit, hex, x, y, z, w, h, d, glow = false) => {
-  const mesh = new THREE.Mesh(cube, kit.material(hex, glow));
+const box = (kit, hex, x, y, z, w, h, d, glow = false, stableNormals = false) => {
+  const mesh = new THREE.Mesh(cube, kit.material(hex, glow, false, false, stableNormals));
   mesh.position.set(x, y, z); mesh.scale.set(w, h, d);
   return mesh;
 };
@@ -88,8 +88,10 @@ function extendCrossTrack(prop, kit, row, item, lo, hi) {
     const x = ((from+to)/2-home)/size, span = (to-from)/size;
     prop.add(box(kit, '#626c78', x, deck-.18, zc, span, .36, 3));
   }
+  // These kilometre-long thin boxes already have per-face vertex normals.
+  // Fragment derivatives become unstable edge-on and flash white along the horizon.
   for (const rail of [-.745,.745])
-    prop.add(box(kit,'#9398a2',-home/size,deck+.027,zc+rail,2*TOKYO_RAIL_DRAW_REACH/size,.054,.067));
+    prop.add(box(kit,'#9398a2',-home/size,deck+.027,zc+rail,2*TOKYO_RAIL_DRAW_REACH/size,.054,.067,false,true));
 }
 
 /** Reuse fitted GLB cars and match the physics formation after the parent fit/scale. */

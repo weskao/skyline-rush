@@ -33,6 +33,19 @@ export const CAR_REVEAL_CUE_SECONDS: Readonly<Record<string, number | undefined>
   shots.map((shot, i) => ['acquisition-car-' + shot.name, (shot.end - (shots[i - 1]?.end ?? 0)) / 1000]),
 );
 
+/**
+ * A frame can span a whole detail/silhouette beat on a slow renderer or after a
+ * background pause. Rebase just that gap to the next beat so it gets a drawn
+ * frame and its cue. Ordinary frame spacing keeps the authored timing.
+ */
+export function advanceRevealFrame(elapsed: number, delta: number, paint = false): number {
+  const table = paint ? paintShots : shots;
+  const next = Math.min(paint ? PAINT_REVEAL_MS : CAR_REVEAL_MS, elapsed + Math.max(0, delta));
+  const current = table.findIndex(shot => elapsed < shot.end);
+  const following = current >= 0 ? table[current + 1] : undefined;
+  return following && next >= following.end ? table[current]!.end : next;
+}
+
 /** settle: when the last move lands, so the title holds still until the end. */
 function sample<S extends readonly Shot[]>(table: S, opening: Pose, settle: number, milliseconds: number) {
   const time = Math.max(0, milliseconds);
