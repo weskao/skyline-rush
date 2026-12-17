@@ -123,7 +123,7 @@ for (const [id, { tyres, trailing }] of Object.entries(CARS)) {
       const scene = await load(url);
       for (const mesh of leafParts(scene).filter(m => m.name === 'body' || m.name === 'glass_canopy')) {
         const { shell, left, right } = partitionDoor(mesh.geometry, mesh.matrixWorld, fit);
-        const count = g => g.getAttribute('position').count;
+        const count = g => g.index?.count ?? g.getAttribute('position').count;
         assert.ok(count(left) > 60 && count(right) > 60, `${mesh.name} has door faces on both sides`);
         assert.ok(count(shell) > count(left), `${mesh.name} keeps the fixed shell`);
         for (const g of [shell, left, right]) g.dispose();
@@ -173,7 +173,9 @@ for (const [id, { tyres, trailing }] of Object.entries(CARS)) {
       const shells = [], leaves = [];
       for (const mesh of leafParts(scene)) {
         const { shell, left, right } = partitionDoor(mesh.geometry, mesh.matrixWorld, fit);
-        shells.push([shell, mesh.matrixWorld]); leaves.push([left, -1, mesh.matrixWorld], [right, 1, mesh.matrixWorld]);
+        // Sample the same triangle corners and travel intervals independent of shared vertices.
+        shells.push([shell.toNonIndexed(), mesh.matrixWorld]);
+        leaves.push([left.toNonIndexed(), -1, mesh.matrixWorld], [right.toNonIndexed(), 1, mesh.matrixWorld]);
       }
       const raycaster = new Three.Raycaster();
       const solids = shells.map(([g, matrix]) => {

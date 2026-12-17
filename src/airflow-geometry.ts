@@ -9,10 +9,12 @@ type Section = { left: number; right: number; top: number };
 export type AirflowProfile = { bounds: THREE.Box3; sections: Section[] };
 type Point = [x: number, y: number, z: number];
 
-/** Sample the visible neutral-pose shell in car coordinates, once per model or LOD change. */
-export function measureAirflowProfile(model: THREE.Object3D, vehicle = model): AirflowProfile {
+type Surface = { points: THREE.Vector3[]; index: THREE.BufferAttribute | null };
+
+/** Only the final airflow fit needs to retain points and sample edges. */
+export function measureShellBounds(model: THREE.Object3D, vehicle = model, surfaces?: Surface[]): THREE.Box3 {
   const bounds = new THREE.Box3();
-  const surfaces: { points: THREE.Vector3[]; index: THREE.BufferAttribute | null }[] = [];
+  const scratch = new THREE.Vector3();
   // GLBs arrive detached with their own root transform. The procedural car may already be banked in world space.
   model.updateWorldMatrix(true, true);
   const toCar = model === vehicle ? vehicle.matrixWorld.clone().invert() : new THREE.Matrix4();
@@ -22,12 +24,13 @@ export function measureAirflowProfile(model: THREE.Object3D, vehicle = model): A
     const vertices = mesh.isMesh && mesh.geometry.getAttribute('position');
     if (vertices) {
       const transform = new THREE.Matrix4().multiplyMatrices(toCar, mesh.matrixWorld);
-      const points = Array.from({ length: vertices.count }, (_, i) => {
-        const point = new THREE.Vector3().fromBufferAttribute(vertices, i).applyMatrix4(transform);
+      const points = surfaces && new Array<THREE.Vector3>(vertices.count);
+      for (let i = 0; i < vertices.count; i++) {
+        const point = (points ? new THREE.Vector3() : scratch).fromBufferAttribute(vertices, i).applyMatrix4(transform);
         bounds.expandByPoint(point);
-        return point;
-      });
-      surfaces.push({ points, index: mesh.geometry.index });
+        if (points) points[i] = point;
+      }
+      if (points) surfaces!.push({ points, index: mesh.geometry.index });
     }
     for (const child of object.children) collect(child);
   }
@@ -35,8 +38,15 @@ export function measureAirflowProfile(model: THREE.Object3D, vehicle = model): A
   const size = bounds.getSize(new THREE.Vector3());
   if (!Number.isFinite(size.lengthSq()) || Math.min(size.x, size.z) < .01) {
     bounds.set(new THREE.Vector3(-1.22, 0, -2.5), new THREE.Vector3(1.22, 1.5, 2.5));
-    surfaces.length = 0;
+    if (surfaces) surfaces.length = 0;
   }
+  return bounds;
+}
+
+/** Sample the visible neutral-pose shell in car coordinates, once per model or LOD change. */
+export function measureAirflowProfile(model: THREE.Object3D, vehicle = model): AirflowProfile {
+  const surfaces: Surface[] = [];
+  const bounds = measureShellBounds(model, vehicle, surfaces);
   const { min, max } = bounds, step = (max.z - min.z) / SECTIONS;
   const sections = Array.from({ length: SECTIONS }, () => ({ left: Infinity, right: -Infinity, top: -Infinity }));
   const sectionAt = (z: number): number => THREE.MathUtils.clamp(Math.floor((z - min.z) / step), 0, SECTIONS - 1);

@@ -1,3 +1,11 @@
+# Solar Vortex GT model preparation (2026-12-18)
+
+- [x] Sizing walked 36 box indices for an unused airflow profile. The test now measures zero reads before the final fit. The door fixture wrote nine vertices for five distinct corners. It now preserves both UVs at the seam and reuses the shared vertices.
+- [x] LOCAL-NODE vs `a50a77b1`. All five cars at both LODs matched on display scale, fitted airflow and expanded triangle attributes. Solar body and glass buffers including indices fell from 3,541,872 to 1,565,560 bytes on Medium through Ultra and from 1,960,080 to 987,072 on Low. Three alternating runs of nine samples on a busy host put median sizing at 33.58 → 3.19 ms and door cutting at 285.66 → 177.87 ms on the larger mesh. These timings cover model preparation only.
+- [x] LOCAL-CHROME on Apple M4 vs `a50a77b1`. The visual fidelity probe equipped Solar Sprint and checked the Solar roof and open door hinge. Maximum pixel delta was zero in Studio at all four tiers and driving Tokyo High and Coast Low. Scene draws and triangles matched. The Low Studio rerun waited for the GLB to finish loading.
+- [x] 159 targeted unit checks, type checks, trial build and bundle audit passed. Chrome exercised all five cars with doors open and rim swaps, plus Solar roof travel and four, six and eight jets on Coast.
+- [ ] Full browser and World Tour suites, physical device power and frame pacing, and remote CI remain separate checks.
+
 # Solar Vortex GT surface detail (2026-12-18)
 
 - [x] Both GLBs lacked the packed metalness and roughness map. The new material check covers the shell, roof and deck. Repacked the mirrored livery, filtered stripe edges and smoothed the panel normals. Compared front and rear views in the same studio light.
