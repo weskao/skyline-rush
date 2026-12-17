@@ -35,16 +35,17 @@ export function createGarageDriftPreview(canvas: HTMLCanvasElement, carId: CarId
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#121b28');
+  scene.fog = new THREE.FogExp2(scene.background, .034);
   const { car, ownedMaterials } = driftPreviewCar(paint);
   scene.add(car, new THREE.HemisphereLight('#d7e9ff', '#63566b', 2.65));
   const light = new THREE.DirectionalLight('#ede9ff', 2.7);
   light.position.set(-4, 9, -2);
   scene.add(light);
   const pad = new THREE.Mesh(new THREE.PlaneGeometry(44, 44),
-    new THREE.MeshStandardMaterial({ color: '#4c5261', roughness: .93 }));
+    new THREE.MeshStandardMaterial({ color: '#29343e', roughness: .93 }));
   pad.rotation.x = -Math.PI / 2;
   scene.add(pad);
-  const grid = new THREE.GridHelper(40, 40, '#344055', '#354051');
+  const grid = new THREE.GridHelper(40, 20, '#283745', '#24313c');
   grid.position.y = .002;
   scene.add(grid);
   const ground = new THREE.Object3D(), origin = new THREE.Vector3();
@@ -52,7 +53,7 @@ export function createGarageDriftPreview(canvas: HTMLCanvasElement, carId: CarId
   ground.position.y = .03;
   const skids = createSkidMarks(scene, car, ground);
   const camera = new THREE.PerspectiveCamera(36, 1, .1, 70);
-  const aim = new THREE.Vector3(), cameraOffset = new THREE.Vector3(4.9, 7.9, 9.2);
+  const aim = new THREE.Vector3(), cameraOffset = new THREE.Vector3(5.8, 5.4, 9.4);
   let previous = -STEP, still = false, tier: QualityTier = 'high';
   const abort = new AbortController();
   const gl = renderer.getContext();
@@ -122,7 +123,7 @@ export function createGarageDriftPreview(canvas: HTMLCanvasElement, carId: CarId
       skids.update(previous < DRIFT_DURATION ? { time: previous, dir: 1, nitro: 0, grace: 0 } : null,
         origin, STEP, reduced, quality);
     }
-    aim.set(car.position.x * .64, .06, car.position.z * .72 + 1.42);
+    aim.set(car.position.x * .64, .20, car.position.z * .72 + 1.62);
     const widthRatio = Math.max(1, 1.65 / camera.aspect);
     camera.position.copy(aim).addScaledVector(cameraOffset, widthRatio);
     camera.lookAt(aim);
