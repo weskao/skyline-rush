@@ -1,3 +1,9 @@
+# Harbor Home framing after Frostbite preview (2026-12-18)
+
+- [x] RED at `3bbf11e1`: on 390×840 Chromium in Reduced Motion, switching from Frostbite preview to Circuit and expanding Rules left the uncropped car bottom at 694.3 px, behind the panel starting at 426 px. The direct Classic-to-Circuit control passed.
+- [x] GREEN: the camera fit counts the scroll panel itself and preserves separately positioned controls. The Frostbite and Classic paths each passed twice without retries. The car and beacon remained in frame with 6 px or more between the car and Rules. Type checks, the locked production build and 19 camera and module-size unit checks passed.
+- [ ] Confirm the exact commit's full GitHub `quality-gate` and physical-device acceptance.
+
 # Countdown tail-light sweep on the GLB cars (2026-12-18)
 
 - [x] Root cause: the sweep still ran, but only on the procedural rear LED that the GLB car hides, and its frame clock finished behind the loading cover or pre-race film. The new unit tests failed on `b5b22a7`.
