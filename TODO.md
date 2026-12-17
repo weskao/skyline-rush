@@ -1,3 +1,8 @@
+# Solar Vortex GT engine cover profile (2026-12-18)
+
+- [x] Rendered the untouched Tripo scan beside the game master. The flat vent panel failed the new spine depth check. Rebuilt the centre rib, two recessed sections per side and diagonal ducts from measured cross sections. Kept the glass and retractable roof.
+- [x] Validated both GLBs (59,912 and 32,722 triangles, 58 draws each). All 13 Solar fit and motion tests passed. Checked the rebuilt master in Blender material preview and verified roof, doors, rims and 4/6/8 exhaust operation in Chrome.
+
 # Solar Vortex GT glazing and engine cover (2026-12-18)
 
 - [x] Reproduced two raised strips across the windscreen, faceted side glass and a distorted engine cover under neutral lighting from above. The earlier model failed the separate glass check.

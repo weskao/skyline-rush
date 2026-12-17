@@ -165,7 +165,7 @@ def assemble():
     glazing.build(body, collection)
     hardware.build(collection, body, HUBS)
     hardtop.build(body, collection, mats)
-    glazing.vents(collection, mats)
+    glazing.vents(collection)
     exhaust(collection, mats)
     # The scan carries its own fixed GT aerofoil. Leave the adaptive wing pivots unloaded.
     wing = node('wing', collection, pos=WING_POS)

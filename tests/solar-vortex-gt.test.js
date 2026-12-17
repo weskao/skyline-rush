@@ -152,7 +152,15 @@ test('retractable hardtop clears its deck, stows behind the seats and closes wit
   for (const url of [entry.url, entry.lods[0].url]) {
     const { scene } = await parseGlb(await readFile(new URL('../public/' + url, import.meta.url)));
     const roof = scene.getObjectByName('solar_roof'), deck = scene.getObjectByName('solar_deck');
-    for (const name of ['solar_hatch', 'solar_louvres']) assert.ok(scene.getObjectByName(name)?.parent === deck, name + ' moves with the deck');
+    scene.updateMatrixWorld(true);
+    const height = (x, z) => new Raycaster(new Vector3(x, 2, z), new Vector3(0, -1, 0))
+      .intersectObject(deck)[0].point.y;
+    for (const side of [-1, 1]) {
+      assert.ok(height(0, 1) - height(side * .13, 1) > .04, 'raised spine above the front recess');
+      assert.ok(height(side * .31, 1.4) - height(side * .14, 1.4) > .009, 'rear recess inside the shoulder');
+      assert.ok(height(side * .31, 1.2) - height(side * .42, 1.2) > .024, 'deep outboard duct');
+    }
+    assert.ok(scene.getObjectByName('solar_hatch')?.parent === deck, 'engine cover moves with the deck');
     assert.ok(new Box3().setFromObject(deck, true).max.y < 1.41, 'smooth rear deck without a mast');
     const start = new Box3().setFromObject(roof, true);
     const pose = bindHardtop(scene);

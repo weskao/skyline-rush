@@ -9,8 +9,9 @@ livery. Other finishes recolor just the yellow panels.
 
 The file opens with both doors and the hardtop closed. The windscreen and both
 side panes share a separate smoked glass mesh. Their reflections follow the scene.
-The side panes travel with the doors. The vent surround and both banks of five
-louvres travel with the rear deck. The Garage cuts the paired
+The side panes travel with the doors. The graphite engine cover follows the
+Tripo scan's centre spine, paired recessed scoops and swept outer ducts.
+It lifts with the rear deck. The Garage cuts the paired
 scissor doors from the shell using `door-fit.json`. The roof retracts under the
 rear clamshell. Its position carries into driving for this session. Reduced motion
 skips the transition. The rear wing stays fixed.
