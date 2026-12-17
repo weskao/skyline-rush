@@ -207,13 +207,19 @@
    when there is no room for the split desktop podium. */
 @media (forced-colors: none) {
   #race-overlay { --victory-driver-art: url('/feature-assets/race-results/victory-driver@3x.webp'); }
+  body[data-phase="finished"]:not([data-tutorial]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"] {
+    --compact-victory-driver-width: 38px;
+    position: relative;
+    padding-inline-start: calc(var(--compact-victory-driver-width) + .22em);
+  }
   body[data-phase="finished"]:not([data-tutorial]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"]::before {
     content: '';
-    display: inline-block;
-    inline-size: clamp(38px, 11.6vmin, 51px);
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    inline-size: var(--compact-victory-driver-width);
     aspect-ratio: 17 / 22;
-    margin-inline-end: .22em;
-    vertical-align: middle;
     background:
       var(--victory-driver-art) center / contain no-repeat,
       radial-gradient(ellipse at 50% 56%, #c8774466, transparent 72%);
@@ -228,6 +234,7 @@
   }
 }
 @media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"] { padding-inline-start: 0; }
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"]::before {
     content: none;
   }

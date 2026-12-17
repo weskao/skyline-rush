@@ -168,11 +168,11 @@ const isPreviewingPaint = (id: string): boolean =>
           <div class="garage-stage-switches">
             <button type="button" id="garage-showroom-switch" aria-pressed="false" aria-controls="garage-preview" hidden>{{ copy.showroomShort }}</button>
             <GarageEffectsToggle :locale="locale" />
+            <GarageWheelCloseup v-if="wave3DemoEnabled && section === 'cars' && garageStudioView.mode === 'ground'" :locale="locale" />
           </div>
         </header>
         <div id="garage-preview" class="garage-preview" tabindex="0" role="group" :aria-label="copy.hint"
           :aria-describedby="canPreviewDoors ? undefined : 'garage-door-availability'" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown + -">
-          <GarageWheelCloseup v-if="wave3DemoEnabled && section === 'cars' && garageStudioView.mode === 'ground'" :locale="locale" />
           <div class="garage-car-arrival" :key="shownCar" :data-garage-car-arrival="shownCar" role="status">
             <span class="garage-car-arrival-loading">{{ t('car.loading', { name: shownCarName }, locale) }}</span>
             <span class="garage-car-arrival-error">{{ t('car.modelUnavailable', { name: shownCarName }, locale) }}</span>

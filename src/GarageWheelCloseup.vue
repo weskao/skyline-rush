@@ -12,7 +12,7 @@ function toggle() {
 </script>
 
 <template>
-  <button id="garage-wheel-detail" type="button" :aria-pressed="garageWheelCloseup"
+  <button id="garage-wheel-detail" type="button" aria-controls="garage-preview" :aria-pressed="garageWheelCloseup"
     @pointerdown.stop @keydown.stop @click="toggle">
     <MotorsportArtIcon name="wheel" :size="18" fallback="◉" />
     {{ locale === 'zh-TW' ? '輪框近拍' : 'Wheel close-up' }}
@@ -21,7 +21,6 @@ function toggle() {
 
 <style scoped>
 #garage-wheel-detail {
-  position: absolute; z-index: 2; inset: 6px 6px auto auto;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-block-size: 44px; padding: 5px 10px;
   border: 1px solid #6b8da4; border-radius: 8px 3px;

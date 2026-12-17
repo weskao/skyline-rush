@@ -25,7 +25,7 @@
     border-radius: 8px;
   }
   body[data-phase="finished"]:not([data-tutorial]) .race-overlay .result-stats {
-    background: linear-gradient(90deg, transparent, var(--motorsport-surface) 12% 88%, transparent); border-radius: 8px;
+    background: var(--motorsport-surface); border-radius: 8px;
   }
   body[data-phase="finished"]:not([data-tutorial]) .result-stats span { color: var(--motorsport-muted); }
 }
