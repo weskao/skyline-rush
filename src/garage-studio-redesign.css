@@ -340,6 +340,12 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
 }
 #garage-studio-page-actions { display: contents; }
 #garage-screen.studio-redesign .garage-heading .wave3-store-back { border-radius: 999px; }
+/* Keep room for the wordmark beside both labelled exits on narrow phones. */
+@media (orientation: portrait) and (width <= 365px) {
+  #garage-screen.studio-redesign:has(.garage-layout[data-demo-catalog]) .garage-heading :is(#garage-studio-back, .wave3-store-back) {
+    padding-inline: 6px;
+  }
+}
 /* Keep the wide inspection heading above the stage in a single, readable row. */
 @media (min-width: 1200px) and (orientation: landscape) {
   #garage-screen.studio-redesign[data-page="studio"] .garage-studio-heading {
