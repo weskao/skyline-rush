@@ -187,7 +187,7 @@ test('each decorative skid adds distance-spaced, world-anchored detail from both
   const accents = scene.getObjectByName('Drift trail accents');
   assert.ok(accents?.geometry.isInstancedBufferGeometry, 'all secondary detail has one bounded draw call');
   drive(marks, car, origin, 8, drift(1));
-  assert.equal(accents.visible, false, 'no emission on classic rubber');
+  assert.equal(accents.material.uniforms.style.value, 0, 'classic emits only neutral tyre dust');
 
   for (const [index, name] of ['flame', 'rainbow', 'ice', 'arc', 'stardust'].entries()) {
     marks.setSkin(`drift-trail-${name}`);
@@ -240,21 +240,25 @@ test('accent pool stays bounded and is cleared for low quality or reduced motion
   assert.equal(scene.getObjectByName('Drift trail accents'), undefined);
 });
 
-test('flames and ice use depth-bearing geometry in the shared accent pool', () => {
+test('all six drift accents have world-space depth and share one bounded draw', () => {
   const scene = new Scene(), car = makeCar(CAR_STYLES.roadster), origin = new Vector3();
   const marks = createSkidMarks(scene, car);
   const { geometry, material } = scene.getObjectByName('Drift trail accents');
-  for (const skin of ['flame', 'ice']) {
+  for (const skin of ['basic', 'flame', 'rainbow', 'ice', 'arc', 'stardust']) {
     marks.setSkin(`drift-trail-${skin}`);
-    drive(marks, car, origin, 8, drift(1));
+    marks.reset();
+    drive(marks, car, origin, 16, drift(1));
     const { start, count } = geometry.drawRange;
-    assert.ok(Number.isFinite(count) && count >= 12, 'several faces draw in 3D');
+    assert.ok(Number.isFinite(count) && count >= 12, `${skin} is not one flat card`);
     const depths = Array.from({ length: count }, (_, i) => geometry.attributes.position.getZ(geometry.index.getX(start + i)));
     assert.ok(Math.min(...depths) < -.3 && Math.max(...depths) > .3, `${skin} has visible front and back depth`);
+    assert.ok(geometry.instanceCount > 0 && geometry.instanceCount <= 224, skin);
     assert.equal(material.forceSinglePass, true);
   }
-  marks.setSkin('drift-trail-rainbow');
-  assert.equal(geometry.drawRange.count, 6, 'spectral flakes still use the budgeted planar shape');
+  marks.setSkin('drift-trail-basic');
+  marks.reset();
+  drive(marks, car, origin, 10, drift(1));
+  assert.equal(scene.getObjectByName('Drift trail').visible, false, 'classic keeps the original rubber and neutral tyre dust, not a colored ribbon');
 });
 
 test('the installed drift effect honors all four live quality tiers and clears the old particle pool on downgrade', () => {
@@ -303,4 +307,60 @@ test('particle placements follow distance with short or long valid road samples'
   }
   assert.deepEqual(contacts(.8), contacts(4.8));
   assert.ok(contacts(.8).length > 20);
+});
+
+test('opening drifts use the Garage flame ribbon and embers without changing the equipped trail', t => {
+  globalThis.devicePixelRatio = 1;
+  t.after(() => { delete globalThis.devicePixelRatio; });
+  const scene = new Scene(), car = makeCar(CAR_STYLES.roadster), race = createRace();
+  scene.add(car);
+  const effects = createEffects(scene, () => 0, { player: car });
+  const trail = scene.getObjectByName('Drift trail'), accents = scene.getObjectByName('Drift trail accents');
+  race.pickups = []; race.rings = [];
+  race.player.drift = drift(1);
+  effects.setDriftTrail('drift-trail-ice');
+  const run = (film, options = {}, reduced = false) => {
+    race.phase = film ? 'ready' : 'racing';
+    for (let i = 0; i < 16; i++) {
+      race.player.distance += 1;
+      effects.update(race, 1 / 60, 0, Boolean(film), reduced, [car], options, null, false, film);
+    }
+  };
+  for (const film of [true, 'home-arrival']) {
+    effects.reset();
+    run(film);
+    assert.equal(trail.material.uniforms.style.value, 1, 'use Garage flame instead of the equipped ice');
+    assert.ok(trail.visible && accents.visible, 'both ribbon and sparks actually emit');
+    run(film, { comfortable: true });
+    assert.equal(trail.visible, false, 'Comfort disables the opening trail');
+    run(film, {}, true);
+    assert.equal(trail.visible, false, 'reduced motion disables the opening trail');
+    run(film);
+    run(film, { enabled: false });
+    assert.equal(trail.visible, false, 'VFX Off disables the opening trail');
+    assert.equal(accents.geometry.instanceCount, 0, 'VFX Off clears the opening embers');
+    run(false);
+    assert.equal(trail.material.uniforms.style.value, 3, 'gameplay resumes with equipped ice');
+  }
+});
+
+test('a disabled neutral drift clears accents and cannot emit new ones until re-enabled', () => {
+  const scene = new Scene(), car = makeCar(CAR_STYLES.roadster), origin = new Vector3();
+  const marks = createSkidMarks(scene, car);
+  const accents = scene.getObjectByName('Drift trail accents'), trail = scene.getObjectByName('Drift trail');
+  const driveEnabled = enabled => {
+    for (let i = 0; i < 24; i++) {
+      origin.z -= .5;
+      marks.update(drift(1), origin, 1 / 60, false, 'high', enabled);
+    }
+  };
+  driveEnabled(true);
+  assert.ok(accents.geometry.instanceCount > 0, 'base tyre dust with no installed skin');
+  assert.equal(trail.visible, false, 'no decorative ribbon');
+  driveEnabled(false);
+  assert.equal(accents.geometry.instanceCount, 0, 'cleared and stays clear while driving');
+  assert.equal(accents.visible, false);
+  driveEnabled(true);
+  assert.ok(accents.geometry.instanceCount > 0, 'resumes normal neutral dust');
+  assert.equal(trail.visible, false);
 });

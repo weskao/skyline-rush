@@ -5,7 +5,7 @@ import { CARS, defaultPaint, type CarId } from './car-catalog.ts';
 import { PAINTS, paintCarModel } from './appearance.ts';
 import { createKtx2Provider } from './garage-model.ts';
 import { addPlayerCarTrim, playerCarAssetQuality } from './player-car-appearance.ts';
-import { CAR_REVEAL_MS, PAINT_REVEAL_MS, carRevealShot, paintRevealShot, type CarRevealShot } from './acquisition-car-camera.ts';
+import { advanceRevealFrame, CAR_REVEAL_MS, PAINT_REVEAL_MS, carRevealShot, paintRevealShot, type CarRevealShot } from './acquisition-car-camera.ts';
 
 type DrawState = 'playing' | 'still' | 'static';
 const KEY_RADIUS = Math.hypot(3, 5);
@@ -110,7 +110,7 @@ export async function playCarReveal(
     const corners = [-1, 1].flatMap(x => [-1, 1].flatMap(y => [-1, 1].map(z => new THREE.Vector3(x * half.x, y * half.y, z * half.z))));
     const eye = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), target = new THREE.Vector3();
     const relative = new THREE.Vector3();
-    let elapsed = 0, start: number | undefined;
+    let elapsed = 0, previousFrame: number | undefined;
     let lastShot = '';
     function draw(time: number): void {
       const angle = revealShot(time);
@@ -159,8 +159,8 @@ export async function playCarReveal(
     if (!alive) return;
     frame = requestAnimationFrame(function tick(now) {
       if (!alive) return;
-      start ??= now;
-      elapsed = Math.min(revealMs, now - start);
+      elapsed = advanceRevealFrame(elapsed, previousFrame === undefined ? 0 : now - previousFrame, !!paint);
+      previousFrame = now;
       draw(elapsed);
       if (alive && elapsed < revealMs) frame = requestAnimationFrame(tick);
     });

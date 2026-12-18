@@ -1,5 +1,5 @@
 import { test, expect, openGarage } from './helpers/test.js';
-import { openGarageSection } from './helpers/garage-browser.js';
+import { openGarageSection, scrollArtworkIntoView } from './helpers/garage-browser.js';
 import { selectLocale } from './helpers/locale-browser.js';
 
 for(const viewport of [{width:1440,height:900},{width:390,height:844},{width:844,height:390}]){
@@ -66,10 +66,13 @@ for (const viewport of [{width:390,height:844}, {width:844,height:390}, {width:1
     await gallery.locator('summary').click();
     for (const id of storeAssets) {
       const tile = gallery.locator(`[data-wave3-asset="${id}"]`);
-      await tile.scrollIntoViewIfNeeded();
+      const image = tile.locator('img');
+      await scrollArtworkIntoView(image);
       await expect(tile.locator('figure')).toHaveAttribute('data-artwork-restored', 'true');
       const gif = storeWithPartMotion.has(id);
-      await expect(tile.locator('img')).toHaveAttribute('data-animation-active', String(gif)); // GIF attaches after the tile scrolls in
+      await expect(image).toHaveAttribute('data-animation-active', String(gif)); // GIF attaches after the tile scrolls in
+      await expect.poll(() => image.evaluate(el => el.complete && el.src === el.currentSrc && el.naturalWidth === 216),
+        { message: `${id}: the displayed 3x image has loaded` }).toBe(true);
       await expect(tile.locator('.garage-art-sweep')).toHaveCount(gif ? 0 : 1);
       const metrics = await tile.evaluate(async button => {
         const image = button.querySelector('img');

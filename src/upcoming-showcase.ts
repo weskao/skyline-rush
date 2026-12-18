@@ -3,7 +3,7 @@ import { makeCar, CAR_STYLES } from './car-model.js';
 import { applyCarReflections } from './car-reflections.ts';
 import { createAeroVFX } from './aero-vfx.js';
 import { createSkidMarks } from './skid-marks.js';
-import { createHomeArrivalEffects, HOME_ARRIVAL_SKINS, type HomeArrivalCue } from './cinematic-home-arrival.ts';
+import { createHomeArrivalEffects, type HomeArrivalCue } from './cinematic-home-arrival.ts';
 import type { createRace } from './game.js';
 import { SHOWROOM } from './sprint-plume.ts';
 import { HERO_RIVALS, previewPlayer, showcaseCameraPose, type CameraPose } from './track-preview.ts';
@@ -206,9 +206,8 @@ export function createUpcomingShowcase(
     const drift = stage.host.car.position.y < .25 ? runner.player.drift : null;
     if (drift && !arrivalMarks) {
       arrivalMarks = createSkidMarks(stage.scene, stage.host.car);
-      arrivalMarks.setSkin(HOME_ARRIVAL_SKINS['drift-trail']);
     }
-    arrivalMarks?.update(drift, origin, dt, false, settings.ultra ? 'ultra' : settings.quality);
+    arrivalMarks?.update(drift, origin, dt, false, settings.ultra ? 'ultra' : settings.quality, true, true);
   }
 
   return {

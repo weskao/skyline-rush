@@ -10,14 +10,14 @@ const BUDGETS = {
 };
 const CAPACITY = BUDGETS.ultra.limit;
 
-// Keep the quad, crossed flame cards and faceted shard in the same instanced mesh.
+// Crossed volume cards and faceted particles use the same instanced mesh.
 // A style draws only its own range, so every effect still costs one accent draw.
 function accentGeometry() {
   const quad = [-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0];
   const faces = [0, 1, 2, 2, 1, 3];
-  const positions = [...quad, ...quad, 0, -1, -1, 0, -1, 1, 0, 1, -1, 0, 1, 1];
-  const index = [...faces, ...faces.map(i => i + 4), ...faces.map(i => i + 8)];
-  const shade = Array(12).fill(1);
+  const positions = [...quad, 0, -1, -1, 0, -1, 1, 0, 1, -1, 0, 1, 1];
+  const index = [...faces, ...faces.map(i => i + 4)];
+  const shade = Array(8).fill(1);
   const crystal = [
     [-.66, -.39, -.61], [.64, -.39, -.43], [.48, -.39, .39], [-.45, -.39, .55],
     [.25, 1.08, -.29], [-.17, .58, -.08],
@@ -41,7 +41,7 @@ function accentGeometry() {
 
 export function createDriftAccents(scene, shared) {
   const geometry = accentGeometry();
-  geometry.setDrawRange(0, 6);
+  geometry.setDrawRange(0, 12);
   const makeAttribute = size => new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * size), size)
     .setUsage(THREE.DynamicDrawUsage);
   const contact = makeAttribute(3), up = makeAttribute(3), side = makeAttribute(3), birthSeedPower = makeAttribute(4);
@@ -84,6 +84,7 @@ export function createDriftAccents(scene, shared) {
   }
 
   return {
+    mesh,
     setQuality(nextQuality) {
       if (quality === nextQuality) return;
       quality = nextQuality;
@@ -91,9 +92,8 @@ export function createDriftAccents(scene, shared) {
       reset();
     },
     setStyle(style) {
-      if (style === 1) geometry.setDrawRange(6, 12);
-      else if (style === 3) geometry.setDrawRange(18, geometry.index.count - 18);
-      else geometry.setDrawRange(0, 6);
+      if (style === 2 || style === 3) geometry.setDrawRange(12, geometry.index.count - 12);
+      else geometry.setDrawRange(0, 12);
     },
     emit(tyre, to, normal, across, along, strength, time) {
       if (!budget.limit) return;

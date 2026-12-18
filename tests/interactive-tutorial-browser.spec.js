@@ -8,12 +8,7 @@ import { DEFAULT_KEY_MAP } from '../src/key-map.ts';
 
 // Keep tutorial input/physics tests on real browser controls, but avoid software-WebGL
 // frame starvation on shared CI runners. Renderer/quality coverage lives in separate specs.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, get: () => 2 });
-    Object.defineProperty(navigator, 'deviceMemory', { configurable: true, get: () => 2 });
-  });
-});
+test.use({ deviceProfile: { cores: 2, memoryGiB: 2 } });
 
 const coach = page => page.locator('#tutorial-coach');
 // AUTO defaults to on and rolls the car at GO; a spec about the held accelerator starts with it off.
@@ -99,6 +94,8 @@ const keyboardRoll = async page => {
 const FULL_PRACTICE_BUDGET = ciTimeout(240000);
 const keyboardToNitro = async page => {
   test.setTimeout(FULL_PRACTICE_BUDGET);
+  // The coach mounts on the countdown grid, before simulation time or throttle lessons advance.
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(30000) });
   await keyStep(page, 'w', 'left');
   await keyStep(page, 'a', 'right');
   await keyStep(page, 'd', 'brake');
@@ -438,10 +435,12 @@ test('paused practice shows the pause screen and how to resume, including the au
 });
 
 test.describe('first visit without storage', () => {
-  test.use({guideSeen:false});
+  test.use({guideSeen:false, lowGraphics:false});
   test('first Start completes practice without storage, then starts the race', async ({page}) => {
     await page.addInitScript(() => Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Blocked','SecurityError');}}));
     await page.goto('/');
+    // With no saved graphics settings, the real automatic device policy must select Low.
+    await expect(page.locator('body')).toHaveAttribute('data-vfx-quality', 'low');
     await page.locator('#start-button').click();
     await page.locator('#guide-practice').click();
     await keyboardToNitro(page);

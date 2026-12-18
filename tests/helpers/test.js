@@ -4,7 +4,7 @@ import { initialDeviceVisuals, QUALITY_STORAGE_KEY } from '../../src/device-qual
 // The app picks its first-launch graphics tier from the device (src/device-quality.js). CI's ubuntu-latest runner
 // reports 4 cores and Chrome's 8 GiB memory cap, which selects Medium at 1440x900 and shows the downgrade notice;
 // a faster dev machine gets High and never sees it. Pin every page to the CI profile so local runs match CI.
-// A test can still override it with its own page.addInitScript (page scripts run after this context script).
+// A test can set deviceProfile to exercise another device without relying on init-script ordering.
 export const CI_DEVICE = Object.freeze({ cores: 4, memoryGiB: 8 });
 // CI_DEVICE alone picks Medium, which draws the full 3D look (HDRI, PBR road, scenery GLBs, wet mirror): on CI's software
 // WebGL that doubled every spec's time and timed out 13 of 16 shards. Specs start with the settings a weak device gets
@@ -34,7 +34,8 @@ export const test = base.extend({
   // A player with no What's New record gets the notes on load; mark them read so other specs start clean.
   whatsNewSeen: ['999.0.0', { option: true }],
   lowGraphics: [true, { option: true }],
-  context: async ({ context, startupSeen, cinematicSeen, guideSeen, whatsNewSeen, lowGraphics }, use) => {
+  deviceProfile: [CI_DEVICE, { option: true }],
+  context: async ({ context, startupSeen, cinematicSeen, guideSeen, whatsNewSeen, lowGraphics, deviceProfile }, use) => {
     if (startupSeen) await markStartupSeen(context);
     if (cinematicSeen) await context.addInitScript(() => localStorage.setItem('skyline-rush-opening-v1', '1'));
     if (guideSeen) await context.addInitScript(() => localStorage.setItem('skyline-rush-guide-seen', '1'));
@@ -46,7 +47,7 @@ export const test = base.extend({
     await context.addInitScript(({ cores, memoryGiB }) => {
       Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, get: () => cores });
       Object.defineProperty(navigator, 'deviceMemory', { configurable: true, get: () => memoryGiB });
-    }, CI_DEVICE);
+    }, deviceProfile);
     await use(context);
     // A test that ends mid-navigation leaves a route.fetch() in flight; closing the context disposes its response.
     for (const page of context.pages()) await page.unrouteAll({ behavior: 'ignoreErrors' });

@@ -192,7 +192,7 @@
 
 /* Very short landscape has horizontal room but cannot afford a third toolbar.
    Expand the same options inline as named 44px icons rather than covering the camera. */
-@media (orientation: landscape) and (height <= 340px) and (540px <= width <= 650px) {
+@media (orientation: landscape) and (height < 375px) and (540px <= width <= 650px) {
   #garage-screen[data-page="studio"]:not([data-garage-layout="segmented"]) .garage-visual .garage-mode-controls:has(> .garage-view-options[data-open="true"]) {
     flex-wrap: nowrap; column-gap: 2px;
   }

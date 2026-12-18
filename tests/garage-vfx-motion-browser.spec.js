@@ -38,20 +38,7 @@ const sampleMotion = (locator, kind) => locator.evaluate((root, kind) => {
   observer.observe(root, { attributes: true, attributeFilter: [tab ? 'aria-current' : 'data-open'] });
 }, kind);
 const motion = page => page.waitForFunction(() => window.__garageMotion).then(handle => handle.jsonValue());
-const tap = (page, locator, touch) => touch ? locator.tap() : locator.click();
-// A blank point: the catalog's own grid gap beside the toolbar, which no control covers.
-async function tapBlank(page, touch) {
-  const point = await page.locator('.garage-vfx-catalog').evaluate(catalog => {
-    const box = catalog.getBoundingClientRect(), bar = catalog.querySelector('.garage-vfx-toolbar').getBoundingClientRect();
-    for (let y = bar.bottom + 2; y < Math.min(box.bottom, innerHeight) - 2; y += 4) for (const x of [box.left + 3, box.right - 3]) {
-      const hit = document.elementFromPoint(x, y);
-      if (hit && !hit.closest('button, a, input, [role="button"], #garage-vfx-terms')) return { x, y };
-    }
-    return null;
-  });
-  expect(point, 'a blank point outside the terms box').toBeTruthy();
-  if (touch) await page.touchscreen.tap(point.x, point.y); else await page.mouse.click(point.x, point.y);
-}
+const tap = (locator, touch) => touch ? locator.tap() : locator.click();
 
 for (const [width, height, touch] of [[390, 844, true], [884, 720, true], [1440, 900, false]]) {
   test.describe(`Effects motion ${width}×${height}`, () => {
@@ -67,7 +54,7 @@ for (const [width, height, touch] of [[390, 844, true], [884, 720, true], [1440,
       const before = await widths();
       const pick = tabs.nth(2);
       await sampleMotion(pick, 'tab');
-      await tap(page, pick, touch);
+      await tap(pick, touch);
       await expect(pick).toHaveAttribute('aria-current', 'true');
       const opened = await motion(page);
       const after = await widths();
@@ -84,7 +71,7 @@ for (const [width, height, touch] of [[390, 844, true], [884, 720, true], [1440,
 
       const info = page.locator('#garage-vfx-info'), terms = page.locator('#garage-vfx-terms');
       await sampleMotion(terms, 'terms');
-      await tap(page, info, touch);
+      await tap(info, touch);
       await expect(info).toHaveAttribute('aria-expanded', 'true');
       const grow = await motion(page);
       expect(grow).toMatchObject({ transition: true, duration: 220 });
@@ -96,7 +83,7 @@ for (const [width, height, touch] of [[390, 844, true], [884, 720, true], [1440,
       await expect(terms).toBeVisible();
 
       await sampleMotion(terms, 'terms');
-      await tapBlank(page, touch);
+      await tap(page.locator('#garage-preview'), touch);
       await expect(info).toHaveAttribute('aria-expanded', 'false');
       const shrink = await motion(page);
       expect(shrink).toMatchObject({ transition: true, duration: 150 });
@@ -126,7 +113,7 @@ test.describe('Effects motion under reduced motion', () => {
     await sampleMotion(terms, 'terms');
     await info.tap();
     expect(await motion(page)).toEqual({ after: 1, transition: false });
-    await tapBlank(page, true);
+    await page.locator('#garage-preview').tap();
     await expect(terms).toBeHidden();
   });
 });

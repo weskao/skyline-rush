@@ -35,6 +35,7 @@ for (const [width, height, hasTouch, locale] of [
         return {
           name: button.getAttribute('aria-label'),
           text: label.innerText,
+          left: bounds.left, right: bounds.right, top: bounds.top, bottom: bounds.bottom,
           width: bounds.width,
           height: bounds.height,
           lines: glyphs.length,
@@ -43,11 +44,17 @@ for (const [width, height, hasTouch, locale] of [
           hit: button.contains(document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)),
         };
       }));
+      // The compact and phone-portrait grids share equal-size targets.
       if (width <= 430) {
         expect(Math.max(...metrics.map(tab => tab.width)) - Math.min(...metrics.map(tab => tab.width))).toBeLessThan(0.1);
         expect(new Set(metrics.map(tab => tab.height)).size).toBe(1);
       }
-      for (const metric of metrics) {
+      for (const [index, metric] of metrics.entries()) {
+        for (const other of metrics.slice(index + 1)) {
+          const overlapWidth = Math.min(metric.right, other.right) - Math.max(metric.left, other.left);
+          const overlapHeight = Math.min(metric.bottom, other.bottom) - Math.max(metric.top, other.top);
+          expect.soft(Math.min(overlapWidth, overlapHeight), `${metric.name} / ${other.name}`).toBeLessThanOrEqual(0);
+        }
         expect.soft(metric.width, metric.name).toBeGreaterThanOrEqual(43.99);
         expect.soft(metric.height, metric.name).toBeGreaterThanOrEqual(43.99);
         expect.soft(metric.minClearance, metric.name).toBeGreaterThanOrEqual(0);

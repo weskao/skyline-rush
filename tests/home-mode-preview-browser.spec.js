@@ -39,21 +39,37 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
   });
 }
 
-test('a Coming Soon map remains visible on Home when changing ordinary game modes', async ({ page }) => {
+// Keep the same ten ordinary transitions and the Circuit round trip. Split a long
+// software-WebGL sweep into separately reported flows so setup and each mode have a bounded budget.
+const UPCOMING_MODE_SEQUENCES = [
+  ['custom', 'free', 'time', 'gauntlet', 'checkpoint'],
+  ['cup', 'stunt', 'endless', 'elimination', 'classic'],
+];
+for (const modes of UPCOMING_MODE_SEQUENCES) {
+  test(`a Coming Soon map remains visible on Home when changing ordinary game modes (${modes[0]} to ${modes.at(-1)})`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('skyline-rush-music', 'off'));
+    await gotoHome(page);
+    await clickLobbyOption(page, '[data-upcoming-track="dune-tempest"]');
+    for (const mode of modes) await test.step(`switch to ${mode}`, async () => {
+      await clickLobbyOption(page, `button[data-race-mode="${mode}"]`);
+      await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', 'dune-tempest');
+      await expect(page.locator('#home-mode-preview')).toHaveAttribute('data-mode', mode);
+      await expect(page.locator('#start-button')).toBeDisabled();
+    });
+  });
+}
+
+test('Circuit temporarily replaces a Coming Soon map and Custom restores it', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('skyline-rush-music', 'off'));
-  await page.goto('/');
+  await gotoHome(page);
   await clickLobbyOption(page, '[data-upcoming-track="dune-tempest"]');
-  for (const mode of ['custom', 'free', 'time', 'gauntlet', 'checkpoint', 'cup', 'stunt', 'endless', 'elimination', 'classic']) {
-    await clickLobbyOption(page, `button[data-race-mode="${mode}"]`);
-    await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', 'dune-tempest');
-    await expect(page.locator('#home-mode-preview')).toHaveAttribute('data-mode', mode);
-    await expect(page.locator('#start-button')).toBeDisabled();
-  }
+  await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', 'dune-tempest');
   await clickLobbyOption(page, 'button[data-race-mode="circuit"]');
   await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', 'harbor-circuit');
   await expect(page.locator('#home-mode-preview')).toHaveAttribute('data-mode', 'circuit');
   await clickLobbyOption(page, 'button[data-race-mode="custom"]');
   await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', 'dune-tempest');
+  await expect(page.locator('#home-mode-preview')).toHaveAttribute('data-mode', 'custom');
   await expect(page.locator('#start-button')).toBeDisabled();
 });
 

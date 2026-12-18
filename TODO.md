@@ -20,6 +20,94 @@
 - [ ] Finish the full browser and World Tour stages of `make verify`, exact-commit CI and physical-device visual acceptance.
 - [x] 依 [輪框 Blender 建模規格](docs/designs/3d-pipeline/wheel-rims/blender-modeling-spec.md) 完成五款輪框、四車裝配驗證與正式 WebP 縮圖；雙層網格暖銅／深鈦灰只保留為同款配色方案。
 
+# Portrait race notices (2026-12-18)
+
+- [x] RED: all three Chrome runs at 390×844 placed the right-aligned Auto accelerate toast and the event callout at y=308 px. The regression measures the toast, event callout and driving message in one browser tick after the real placement refresh.
+- [x] GREEN: the shared race placement reserves the active toast and its entrance travel. All 20 Chrome cases for settings, race toasts and the halfway milestone passed without retries across desktop, portrait and landscape. The trial build, TypeScript, Vue, JavaScript and 69 placement and infrastructure checks passed.
+- [x] In the before/after Coast captures, the toast stays at right x=378 and y=308 px. The callout moves from under it to x=12 and y=280 px, where its complete text is visible.
+- [ ] Confirm the exact pushed commit's GitHub `quality-gate` and physical-device behavior.
+
+# Photo Studio cold boot (2026-12-18)
+
+- [x] RED: a cold Vite navigation reached the Home assertion while the app was still importing. A separate run reported `ECONNRESET` while fetching the scene module.
+- [x] GREEN: wait for the mounted Start control before checking Home. The local scene-module read recovers once from a connection reset. Ten desktop tracks and the phone landscape case passed without retries. The portrait case passed in a standalone run after an unrelated live Vite reload interrupted the combined run.
+- [ ] Confirm the exact pushed commit's GitHub `quality-gate`.
+
+# Store concept keyboard focus (2026-12-18)
+
+- [x] RED: the full browser run pressed Enter before the star card accepted focus. The Store disclosure closed and the selected detail never appeared. Delaying `::details-content` reproduced the same failure in all four Chrome runs.
+- [x] GREEN: wait for the artwork card to enter the scroll pane, then verify keyboard focus before pressing Enter. All eight delayed runs and 32 Store, artwork and interaction cases passed in Chrome without retries.
+- [ ] Confirm the exact pushed commit's GitHub `quality-gate`.
+
+# Tokyo race-film camera sample (2026-12-18)
+
+- [x] RED: the full browser run measured a 0.67 m step at Tokyo START. Delaying the track-pack receipt check reproduced three failures. In each case, the actual first film frame matched the last Home frame while the sample taken at click dispatch differed by more than 0.6 m.
+- [x] GREEN: collect the last Home pose along with the recorded film frames after START completes. All four delayed Chrome runs passed with the original 0.6 m tolerance. All 15 regular departure, restart and loading cases passed without retries across six viewport profiles.
+- [ ] Confirm the exact pushed commit's GitHub `quality-gate`.
+
+# Browser regressions after Develop integration (2026-12-18)
+
+- [x] RED in the full browser run: Fly had no box during race entry, some lazy Garage artwork was outside the animated scroll pane, the 390 px Garage dock was held to the 360 px equal-width rule, the Effects press missed the dismiss target, and the Circuit paint recorder retained the previous route. A fresh trial build reproduced the dock and Effects failures. Repeated Chromium runs also reproduced the Garage lazy artwork failure.
+- [x] GREEN: assert foldable controls in the active race, scroll artwork until it intersects the viewport, wait for the displayed GIF or WebP to load, enforce non-overlapping Garage tabs at every size, press the real showroom away from the Effects terms, and hold the Circuit frame until its overlay is measured. Checked 83 distinct Chromium cases and 80 repeated cases with zero retries, plus 58 browser infrastructure and module-size checks. The cold poster overshoot from the full run did not recur in the focused or repeated cases.
+- [ ] Confirm the full `make verify` rerun, the exact pushed commit's GitHub `quality-gate`, and physical device behavior.
+
+# Tokyo Tower browser race entry (2026-12-18)
+
+- [x] RED on `7855fad1`: desktop, phone portrait and phone landscape sampled the tower with the opening film still active. The countdown was hidden, but the test's race-only position pin could not run.
+- [x] GREEN: wait for `RACING` before visiting the three tower stations. All three views passed with their original model and baked-light checks. The surrounding Chrome run reported 14 passed and one desktop touch-only skip, plus 92 focused unit checks. Reviewed the live desktop and phone captures.
+- [ ] Confirm the pushed commit's full GitHub `quality-gate`.
+
+# Browser ring audio measurement (2026-12-18)
+
+- [x] RED: the full browser run measured the Mystery ring at 0.088 against a 0.067 ceiling. Scheduling the near-miss and shield cues on the same frame reproduced the loudness failure in a focused run (0.128 against 0.108).
+- [x] GREEN: the solo meter taps the named cue, while the six-ring train still measures overlapping cues. The test-only Vite transform keeps the original playback and avoids an extra audio-module request. All 16 desktop and phone runs passed under CI timing without retries, along with 168 unit and infrastructure checks.
+- [ ] Confirm the pushed commit's full GitHub `quality-gate`.
+
+# Portrait Results Next arrow (2026-12-18)
+
+- [x] RED on `912ecf06`: the full browser run and a focused rerun measured the phone portrait Next chevron at 19 px instead of 24 px. The shared launch style picked up Retry's compact arrow size.
+- [x] GREEN: restore the 24 px chevron for portrait Next. The existing browser guard now passes at 390×844 and the repeat layout at 320×568 keeps the full English track label legible and starts Neon Downtown. Reviewed the captured button. Type checks, the locked production build and 15 focused unit checks passed.
+- [ ] Confirm the exact pushed commit's full GitHub `quality-gate` and physical-device acceptance.
+
+# UI overhaul validation integrated into Develop (2026-12-18)
+
+- [x] Merged the reviewed UI integration tip `c6ea8ada` cleanly. Its GitHub focused gate passed. The combined tree passed TypeScript, Vue and JavaScript checks, the module-size gate, the production trial build and 6,575 unit tests with 4 skipped.
+- [x] Checked 32 distinct Chromium cases on the combined tree, including the Tokyo opening and Skip, victory and Retry, Harbor Rules, portrait Garage and the isolated demo store. Portrait Garage passed twice after an overlapping local build stopped replacing the preview files. Reviewed real captures of the opening, victory and Garage.
+- [ ] Confirm full `make verify`, the exact pushed commit's GitHub `quality-gate` and physical-device acceptance.
+
+# Harbor Home framing after Frostbite preview (2026-12-18)
+
+- [x] RED at `3bbf11e1`: on 390×840 Chromium in Reduced Motion, switching from Frostbite preview to Circuit and expanding Rules left the uncropped car bottom at 694.3 px, behind the panel starting at 426 px. The direct Classic-to-Circuit control passed.
+- [x] GREEN: the camera fit counts the scroll panel itself and preserves separately positioned controls. The Frostbite and Classic paths each passed twice without retries. The car and beacon remained in frame with 6 px or more between the car and Rules. Type checks, the locked production build and 19 camera and module-size unit checks passed.
+- [ ] Confirm the exact commit's full GitHub `quality-gate` and physical-device acceptance.
+
+# Countdown tail-light sweep on the GLB cars (2026-12-18)
+
+- [x] Root cause: the sweep still ran, but only on the procedural rear LED that the GLB car hides, and its frame clock finished behind the loading cover or pre-race film. The new unit tests failed on `b5b22a7`.
+- [x] The tail lights of the Roadster, Crimson GT and Cyan GT spread outward from the first frame of the 3, for 0.75 s. One shared mask covers every `*_light` material in both model detail levels.
+- [x] Typecheck, unit suite (6,561 passed, 4 skipped), locked production build and 32 related Chromium tests passed. Checked real GPU captures of the three cars on desktop, the Roadster and Cyan GT in phone portrait, and the Roadster and Crimson GT in phone landscape.
+- [ ] Riftfin T2 has no lit tail lamp in its approved model, so it has no sweep. Adding lamps needs an owner decision.
+- [ ] Verify the exact pushed commit's full GitHub `quality-gate`. Physical devices remain separate.
+
+# Results Next Track launch button (2026-12-17)
+
+- [x] RED on `5a7d7c9`: 844×390 Next Track used the older rectangle and sheen, not Home Start's clipped face, chevrons, and glint. The new browser assertion failed on the computed paint and motion.
+- [x] Next Track uses the existing Start / primary Retry face and chevron. Desktop Chromium verified hover brightness, arrow motion, press depth, reduced-motion suppression and the real transition to the next course. Secondary Retry and Next Stage keep their roles and routing.
+- [ ] Complete the desktop/phone/tablet/foldable matrix and the exact pushed commit's GitHub `quality-gate`. Hardware acceptance is separate.
+
+# Garage inspection CI regressions (2026-12-16)
+
+- [x] CI 49753403027: the English compact-landscape car name exceeded two lines; reclaim 4px per card using the same padding already present on Develop, retaining the two-line limit and adding section context to the assertion.
+- [x] RED/GREEN: two regression guards isolate competing device profiles / pre-GO keyboard input and the unbounded Coming Soon mode sweep. Use one context device profile for storage-blocked practice, assert automatic Low, wait for GO, and split the mode sweep without dropping transitions or the Circuit round trip. Both guards failed before the changes and passed afterward; 55 browser infrastructure checks, 3 module-size checks and typecheck passed.
+- [ ] Confirm the affected browser flows and full quality-gate on the new exact commit. The original car wrap failure did not reproduce with the local Chromium version; GitHub CI remains authoritative.
+
+# Garage responsive tab CI repair (2026-12-16)
+
+- [x] RED: run 49788087213 and local `node --test --test-name-pattern='browser specs never set a wall-clock budget' tests/browser-timeouts.test.js` rejected the literal 160000 ms timeout. GREEN: use the shared ciTimeout factor; the original assertions and device matrix are unchanged.
+- [x] RED: the real 320×640 browser flow reproduced the intercepted Void pulse tap. Inspect had only 59px of catalog height, a 54px sticky toolbar and a 159px preview button. Reserve an adequate catalog row for Effects on narrow portrait layouts, preserve an independently scrollable showroom and the existing two-row tab dock, and assert that the full preview target fits below the toolbar before a real tap.
+- [x] 55 browser-timeout and module-size guards passed locally.
+- [ ] Confirm the corrected touch flow and exact-HEAD full CI, including real-device acceptance.
+
 # Portrait tablet Track Atlas spacing (2026-12-17)
 
 - [x] Reproduced excessive top clearance at 820×1180 and 768×1024 on develop (164.39px and 88.81px, both above the existing 80px limit).
@@ -414,7 +502,7 @@
 
 - [x] 使用現有車型及賽道畫面作為生成參考；製作 22 張 16:9 PNG、兩張總覽及 [分鏡鏡頭表](docs/cinematics/storyboards/README.md)。缺檔測試先失敗，補齊後 4 項素材完整性測試通過。
 - [x] 18 秒即時開場已接入現有 Garage、Coast 與 Tokyo 場景。車輛以獨立呈現狀態起步、漂移、加速及飛行；首次可跳過、之後直接進首頁，並可從設定重播。
-- [x] 開場最後一鏡以標準氮氣尾跡和經典胎紋，讓車輛從畫面外加速駛入、甩尾定位；不修改玩家裝備。
+- [x] 開場最後一鏡以標準氮氣尾跡，讓車輛從畫面外加速駛入、甩尾定位。試玩版的東京與首頁甩尾沿用車庫「熾焰」尾跡與餘燼；鎖定版維持經典胎紋，不修改玩家裝備。
 - [x] 車庫環拍換色時，同步預覽兩款真 3D 四輪輪框；在公路前恢復原輪框，不改存檔。桌面與手機直向 Chromium 已驗證實際四輪模型及跳過還原；實機驗收另列。
 - [ ] 逐鏡驗收開場構圖、光影、聲音、減少動態、低畫質和現有鏡頭交接；修到參考稿要求。
   - [x] `b317343` 的 22 鏡已用實際遊戲畫面逐張比對，另驗證兩種畫質的自然開場播放，以及跳過後的真實倒數與結算名次、時間。詳見[分鏡實作檢視](docs/cinematics/storyboards/README.md#live-implementation-review)；這不等同實機效能或像素一致。

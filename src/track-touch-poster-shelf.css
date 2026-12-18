@@ -138,6 +138,7 @@
     & .track-select .track-card-select > strong { font-size: clamp(18px, 2.5vw, 25px); }
     & .track-select .route-card-preview { inset-inline-start: 17px; inset-block-end: 10px; }
     & .track-select .track-pack-action { inset-inline-end: calc(var(--atlas-tablet-slant) + 9px); inset-block-end: 10px; }
+    & .track-select .track-card-select .track-preview img { max-block-size: 535px; }
     & .track-chooser-footer {
       grid-template-columns: minmax(0, 1fr) minmax(136px, 22vw) minmax(160px, 26vw);
       gap: 10px;
@@ -165,7 +166,6 @@
         background: rgb(9 22 33);
       }
       & .track-select .track-card-select .track-preview img {
-        max-block-size: 535px;
         mask-image: linear-gradient(black 73%, transparent);
       }
       background:

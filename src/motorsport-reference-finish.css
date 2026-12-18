@@ -203,22 +203,38 @@
   }
 }
 
-/* Only the live winner gets the driver cutout. Keep a compact version next
-   to the headline where the split desktop podium would obstruct the dock. */
+/* Give the live winner a readable portrait in the existing headline slot
+   when there is no room for the split desktop podium. */
 @media (forced-colors: none) {
   #race-overlay { --victory-driver-art: url('/feature-assets/race-results/victory-driver@3x.webp'); }
+  body[data-phase="finished"]:not([data-tutorial]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"] {
+    --compact-victory-driver-width: 38px;
+    position: relative;
+    padding-inline-start: calc(var(--compact-victory-driver-width) + .22em);
+  }
   body[data-phase="finished"]:not([data-tutorial]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"]::before {
     content: '';
-    display: inline-block;
-    inline-size: clamp(24px, 5.5vmin, 35px);
-    block-size: clamp(31px, 7vmin, 45px);
-    margin-inline-end: .22em;
-    vertical-align: middle;
-    background: var(--victory-driver-art) center / contain no-repeat;
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    inline-size: var(--compact-victory-driver-width);
+    aspect-ratio: 17 / 22;
+    background:
+      var(--victory-driver-art) center / contain no-repeat,
+      radial-gradient(ellipse at 50% 56%, #c8774466, transparent 72%);
+    filter: brightness(1.16);
     pointer-events: none;
+  }
+  body[data-phase="finished"]:not([data-tutorial]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats .result-trophy-art {
+    inline-size: var(--portrait-medal-art-size, clamp(48px, 12vmin, 64px));
+    block-size: var(--portrait-medal-art-size, clamp(48px, 12vmin, 64px));
+    max-inline-size: none;
+    max-block-size: none;
   }
 }
 @media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) and (forced-colors: none) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"] { padding-inline-start: 0; }
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"]::before {
     content: none;
   }
@@ -282,11 +298,6 @@
     font-size: clamp(36px, 4vw, 58px);
     line-height: 1;
     font-style: italic;
-  }
-  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats .result-trophy-art {
-    display: inline-block;
-    width: 42px;
-    height: 42px;
   }
 }
 
@@ -407,20 +418,16 @@
     --rail-rim: linear-gradient(152deg, #b3c6d2, #5b758d 27%, #354e65 62%, #8da4b8);
     --rail-face: var(--reference-steel-face);
   }
-  body[data-phase="finished"] #race-overlay[data-action-rail] .overlay-buttons [data-primary-action] {
-    --rail-rim: var(--reference-amber-bevel);
-    --rail-face: var(--reference-amber-face);
-  }
-  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button)::before,
-  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button)::after {
+  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button):not([data-primary-action])::before,
+  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button):not([data-primary-action])::after {
     content: ''; position: absolute; pointer-events: none; animation: none;
     translate: none; transform: none; border-radius: 0;
     clip-path: polygon(14px 0, calc(100% - 6px) 0, 100% 6px, calc(100% - 15px) 100%, 6px 100%, 0 calc(100% - 6px));
   }
-  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button)::before {
+  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button):not([data-primary-action])::before {
     inset: 0; z-index: -2; background: var(--rail-rim);
   }
-  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button)::after {
+  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button):not([data-primary-action])::after {
     inset: 2px 2px 4px; z-index: -1; background: var(--rail-face);
     box-shadow: inset 0 1px #fff2c74d, inset 0 -2px #090f1a80;
   }

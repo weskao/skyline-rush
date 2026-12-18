@@ -3,6 +3,7 @@
 // copies its partner's local TRS. Per frame: copies only, no allocation.
 import type { Color, Material, Mesh, Object3D, ShaderMaterial, Vector4 } from 'three';
 import { setMatte } from './appearance.ts';
+import { createTailLightSweep } from './tail-light-sweep.ts';
 
 interface Tinted extends Material { color?: Color; emissive?: Color; emissiveIntensity?: number; metalness?: number; roughness?: number }
 interface CarParts {
@@ -55,8 +56,15 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
   // Ghost Phase can fade the race car. Studio cars keep their normal GLB material setup.
   const fades = finish?.transparent === true;
   const owned = new Map<Material, Tinted>(); // per instance; all of them when fading or adjusting the whole finish
-  const own = (material: Material): Material => {
-    if (!(fades || ownFinish || /_(paint|light|shutline)$/.test(material.name))) return material;
+  const lamps: [Mesh, Tinted][] = [];
+  const own = (material: Material, mesh: Mesh): Material => {
+    if (material.name.endsWith('_light')) { // one per lamp: each knows its own place across the tail (tail-light-sweep.ts)
+      const lamp = material.clone() as Tinted;
+      owned.set(lamp, lamp);
+      lamps.push([mesh, lamp]);
+      return lamp;
+    }
+    if (!(fades || ownFinish || /_(paint|shutline)$/.test(material.name))) return material;
     let copy = owned.get(material);
     if (!copy) {
       copy = material.clone() as Tinted;
@@ -66,10 +74,9 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
   };
   instance.traverse(object => {
     const mesh = object as Mesh;
-    if (mesh.isMesh) mesh.material = Array.isArray(mesh.material) ? mesh.material.map(own) : own(mesh.material);
+    if (mesh.isMesh) mesh.material = Array.isArray(mesh.material) ? mesh.material.map(m => own(m, mesh)) : own(mesh.material, mesh);
   });
   const paints = [...owned.values()].filter(m => m.name.endsWith('_paint'));
-  const lights = [...owned.values()].filter(m => m.name.endsWith('_light'));
   // Blending from bind time, which is before compile: turning it on at item activation would compile programs mid-race.
   const faded: [Material, number][] = fades ? [...owned.values()].map(m => { m.transparent = true; return [m, m.opacity]; }) : [];
   const solid = finish?.opacity || 1; // the procedural body's opacity outside Ghost Phase (dressing happens before GO)
@@ -85,7 +92,8 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
   const riders: Mesh[] = []; // searched car-wide: on a re-dress they still ride the old instance
   if (glbBody?.isMesh && parts.body) car.traverse(object => { if (object.userData.followsBody) riders.push(object as Mesh); });
   // Task 4c owner mark: the tail light is the procedural rear LED (rear-light.ts: red, brake/boost power), not the paint light colour.
-  const led = (parts.rearLight?.group.getObjectByName('Rear LED core') as Mesh | undefined)?.material as Tinted | undefined;
+  const core = parts.rearLight?.group.getObjectByName('Rear LED core') as Mesh | undefined, led = core?.material as Tinted | undefined;
+  const spread = createTailLightSweep(instance, lamps);
   return {
     riders,
     update() {
@@ -110,7 +118,8 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
         paint.roughness = body.roughness;
         setMatte(paint, body.userData.matte === true);
       }
-      if (led?.emissive) for (const light of lights) { light.emissive?.copy(led.emissive); light.emissiveIntensity = led.emissiveIntensity; }
+      if (led?.emissive) for (const [, light] of lamps) { light.emissive?.copy(led.emissive); light.emissiveIntensity = led.emissiveIntensity; }
+      if (core) spread(core.parent!.scale.x); // the LED's own outward scan at the start of the count
       if (faded.length && finish!.opacity / solid !== fade) {
         fade = finish!.opacity / solid;
         for (const [material, base] of faded) material.opacity = material.name.endsWith('_light') ? base : base * fade;

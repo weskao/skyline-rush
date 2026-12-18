@@ -8,6 +8,7 @@ const CAPACITY = 512;
 const VERTICES = 6;
 const INDICES = 12;
 const LIFE = 1.85;
+const OPENING_STYLE = driftTrailIndex('drift-trail-flame');
 const RIBBON_DETAIL = { low: 0, medium: .55, high: 1, ultra: 1 };
 
 export function createDriftTrail(scene) {
@@ -30,7 +31,7 @@ export function createDriftTrail(scene) {
 
   const uniforms = {
     time: { value: 0 }, life: { value: LIFE }, style: { value: 0 }, motion: { value: 1 }, detail: { value: 1 },
-    tint: { value: new THREE.Color() }, core: { value: new THREE.Color() },
+    tint: { value: new THREE.Color(DRIFT_TRAIL_STYLES[0].tint) }, core: { value: new THREE.Color(DRIFT_TRAIL_STYLES[0].core) },
   };
   const material = new THREE.ShaderMaterial({
     uniforms, vertexShader: driftVertex, fragmentShader: driftFragment, transparent: true,
@@ -46,7 +47,7 @@ export function createDriftTrail(scene) {
     tint: uniforms.tint, core: uniforms.core });
   const point = new THREE.Vector3();
   const written = [position, sample, surface];
-  let cursor = 0, count = 0, clock = 0, last = -Infinity;
+  let cursor = 0, count = 0, clock = 0, last = -Infinity, emitting = false;
   let style = DRIFT_TRAIL_STYLES[0];
   function reset() {
     cursor = count = 0;
@@ -70,18 +71,28 @@ export function createDriftTrail(scene) {
       surface.setXYZ(vertex + i, up.x, up.y, up.z);
     }
   }
+  let equipped = 0, opening = false;
+  function applyStyle(next) {
+    if (uniforms.style.value === next) return;
+    style = DRIFT_TRAIL_STYLES[next];
+    uniforms.style.value = next;
+    uniforms.tint.value.set(style.tint);
+    uniforms.core.value.set(style.core);
+    accents.setStyle(next);
+    reset();
+  }
   return {
+    objects: [mesh, accents.mesh],
     setSkin(id) {
-      const next = driftTrailIndex(id);
-      if (uniforms.style.value === next) return;
-      style = DRIFT_TRAIL_STYLES[next];
-      uniforms.style.value = next;
-      uniforms.tint.value.set(style.tint);
-      uniforms.core.value.set(style.core);
-      accents.setStyle(next);
-      reset();
+      equipped = driftTrailIndex(id);
+      if (!opening) applyStyle(equipped);
     },
-    tick(dt, reducedMotion, quality, enabled) {
+    tick(dt, reducedMotion, quality, enabled, cinematic = false) {
+      emitting = enabled;
+      if (opening !== cinematic) {
+        opening = cinematic;
+        applyStyle(opening ? OPENING_STYLE : equipped);
+      }
       if (!enabled) { reset(); return; }
       clock += dt;
       uniforms.time.value = clock;
@@ -93,12 +104,13 @@ export function createDriftTrail(scene) {
       if (count && clock - last >= LIFE) reset();
     },
     lay(tyre, to, side, up, along, strength) {
-      if (!uniforms.style.value) return;
+      if (!emitting) return;
+      accents.emit(tyre, to, up, side, along, strength, clock);
+      if (!uniforms.style.value) { tyre.trailTime = clock; return; }
       const vertex = cursor * VERTICES;
       const born = tyre.trailTime ?? clock;
       edge(vertex, tyre.last, tyre.side, tyre.up, tyre.along, tyre.alpha, born);
       edge(vertex + 3, to, side, up, along, strength, clock);
-      accents.emit(tyre, to, up, side, along, strength, clock);
       tyre.trailTime = last = clock;
       for (const attribute of written) {
         attribute.addUpdateRange(vertex * 3, VERTICES * 3);

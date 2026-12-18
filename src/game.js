@@ -3,7 +3,7 @@ import { stepRecoveryFrame } from './race-recovery-frame.js';
 import { deckLayerResetAnchor } from './deck-layer-recovery.ts';
 import { tokyoRailResetAnchor } from './tokyo-layer-recovery.ts';
 import { advanceTokyoCar } from './tokyo-shortcuts.ts';
-import { advanceCountdown } from './frame-pacing.ts';
+import { advanceCountdown, COUNTDOWN_SECONDS } from './frame-pacing.ts';
 import { stepPlayerDrift } from './player-drift.ts'; import { blockNeonPortal, neonRoofResetAnchor, overNeonRoof } from './neon-roof.ts'; import { onRoof, rideSpeed, supportRoof } from './vehicle-roof.ts';
 export { startRace } from './frame-pacing.ts';
 import { prepareEndless, streamEndless } from './endless-highway.ts';
@@ -134,7 +134,7 @@ export function createRace(trackId = 'coast', modifier = null, presentation = {}
   if (dailyModifier === 'gold-rings') for (const ring of rings) Object.assign(ring, { type: 'nitro', radius: RING_RADIUS });
   const race = {
     trackId, modifier: dailyModifier, mode: config.mode, config, grid, session, objective: session.objective, seed: track.seed, layoutSeed: seed, length: track.length * (config.laps ?? 1), sections: (themed?.sections.length ? [...track.sections, ...themed.sections].sort((a, b) => a.from - b.from) : track.sections).map(section => ({ ...section })),
-    phase: 'ready', countdown: 3, elapsed: 0, result: null, rivalPace: track.rivalPace ?? 1, rivalSpread: track.rivalSpread, pickups: config.items ? perLap(createPickups(track, count, seed, LANES), 'pickup') : [], rings,
+    phase: 'ready', countdown: COUNTDOWN_SECONDS, elapsed: 0, result: null, rivalPace: track.rivalPace ?? 1, rivalSpread: track.rivalSpread, pickups: config.items ? perLap(createPickups(track, count, seed, LANES), 'pickup') : [], rings,
     circuit: config.mode === 'circuit' ? createCircuit(config.laps, grid) : null,
     props: [], risk, ...(themed && { ramps: themed.ramps }), // props: solid World Tour scenery parts; main.js fills them from roadObstacles()
     hazards: raceHazards(trackId, track, LANES, config, course),
