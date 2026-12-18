@@ -1,3 +1,9 @@
+# Store concept keyboard focus (2026-12-18)
+
+- [x] RED: the full browser run pressed Enter before the star card accepted focus. The Store disclosure closed and the selected detail never appeared. Delaying `::details-content` reproduced the same failure in all four Chrome runs.
+- [x] GREEN: wait for the artwork card to enter the scroll pane, then verify keyboard focus before pressing Enter. All eight delayed runs and 32 Store, artwork and interaction cases passed in Chrome without retries.
+- [ ] Confirm the exact pushed commit's GitHub `quality-gate`.
+
 # Tokyo race-film camera sample (2026-12-18)
 
 - [x] RED: the full browser run measured a 0.67 m step at Tokyo START. Delaying the track-pack receipt check reproduced three failures. In each case, the actual first film frame matched the last Home frame while the sample taken at click dispatch differed by more than 0.6 m.
