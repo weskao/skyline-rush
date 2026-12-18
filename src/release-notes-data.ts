@@ -76,8 +76,8 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         description: { en: 'All six drift trails look richer, and you can replay each preview in the Garage.', 'zh-TW': '六款甩尾軌跡特效全面升級，還能在車庫重播預覽。' }
       },
       {
-        id: 'garage-inspection-workshop', kind: 'improvement', image: localizedMedia('garage-inspection-workshop', 'webp'),
-        responsiveImages: { portrait: localizedMedia('garage-inspection-workshop', 'webp', 'portrait') },
+        id: 'garage-inspection-workshop', kind: 'improvement', image: 'whats-new/garage-inspection-workshop/garage-inspection-workshop.webp',
+        responsiveImages: { portrait: 'whats-new/garage-inspection-workshop/garage-inspection-workshop.portrait.webp' },
         title: { en: 'Take a closer look in the Garage', 'zh-TW': '在車庫近距離賞車' },
         description: { en: 'Switch camera angles, zoom in and open the doors with the Inspect controls, on a computer or a phone.', 'zh-TW': '在檢視模式切換鏡頭、拉近細看，還能打開車門，電腦和手機都能用。' }
       },

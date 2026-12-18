@@ -96,6 +96,20 @@ test('the next release is written without a version: shown first as upcoming, th
   assert.equal(store.getItem(NOTES_SEEN_KEY), '0.2.0', 'opening unreleased notes does not overwrite the last seen version');
 });
 
+test('the Garage Workshop announcement uses full-car stills for both layouts', () => {
+  const workshop = RELEASE_NOTES.flatMap(r => r.highlights).find(item => item.id === 'garage-inspection-workshop');
+  assert.ok(workshop);
+  const root = 'whats-new/garage-inspection-workshop/garage-inspection-workshop';
+  for (const locale of ['en', 'zh-TW']) {
+    assert.equal(releaseText(workshop.image, locale), root + '.webp');
+    assert.equal(releaseText(workshop.responsiveImages?.portrait, locale), root + '.portrait.webp');
+  }
+  for (const suffix of ['.webp', '.portrait.webp']) {
+    const image = fs.readFileSync(new URL('../public/' + root + suffix, import.meta.url));
+    assert.equal(image.toString('ascii', 8, 12), 'WEBP');
+  }
+});
+
 test('every stored release, shown or archived, is complete in both languages with bundled images', () => {
   const versions = RELEASE_NOTES.map(r => r.version);
   assert.equal(new Set(versions).size, versions.length, 'unique versions (one upcoming entry at most: stamp the released one with its version and date first)');

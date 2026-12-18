@@ -11,6 +11,7 @@ import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 import { clickLobbyOption, openLobbyTracks } from '../tests/helpers/home-lobby.js';
 import { openViewOptions } from '../tests/helpers/garage-browser.js';
+import { vehicleStillClip } from './vehicle-still-framing.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const only = process.argv[2] ?? '';
@@ -20,10 +21,15 @@ const want = name => !only || only === name;
 
 // The dev server defaults to the Garage `trial` build; players get `coming-soon`, so shoot that one.
 process.env.GARAGE_VFX_RELEASE_MODE = 'coming-soon';
-const server = await createServer({ root, server: { host: '127.0.0.1', port: 0, watch: null, hmr: false }, logLevel: 'error' });
+// Scan only the public entry's shared dependencies: a generic scan can discover disabled demo modules.
+const server = await createServer({
+  root, server: { host: '127.0.0.1', port: 0, watch: null, hmr: false },
+  optimizeDeps: { noDiscovery: true, include: ['vue', 'three'] }, logLevel: 'error',
+});
 await server.listen();
 const url = server.resolvedUrls.local[0];
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
+const chrome = process.env.WHATS_NEW_CHROMIUM;
+const browser = await chromium.launch({ ...(chrome ? { executablePath: chrome } : { channel: 'chrome' }), args: ['--enable-unsafe-swiftshader'] });
 
 async function openPage({ locale, system, width, height, mobile, unlocked, car, deviceScaleFactor }) {
   const context = await browser.newContext({
@@ -74,13 +80,42 @@ async function shoot(page, path) {
 }
 
 // Screenshot PNG -> .webp at q85 (the format of the highlight images).
-async function shootWebp(page, path) {
+async function shootWebp(page, path, clip) {
   await mkdir(new URL('.', `file://${path}`).pathname, { recursive: true });
   const png = path.replace(/\.webp$/, '.png');
-  await page.screenshot({ path: png, type: 'png' });
-  execFileSync('/opt/homebrew/bin/cwebp', ['-quiet', '-q', '85', png, '-o', path]);
+  await page.screenshot({ path: png, type: 'png', clip });
+  execFileSync(process.env.WHATS_NEW_CWEBP ?? '/opt/homebrew/bin/cwebp', ['-quiet', '-q', '85', png, '-o', path]);
   await rm(png);
   console.log(path);
+}
+
+async function garageWorkshopClip(page) {
+  const preview = page.locator('#garage-preview');
+  const canvas = preview.locator('canvas#world');
+  const angle = page.locator('#garage-angle-name');
+  for (let i = 0; i < 5 && await angle.getAttribute('data-angle') !== 'cinematic'; i++) {
+    await page.locator('#garage-angle-next').click();
+  }
+  if (await angle.getAttribute('data-angle') !== 'cinematic') throw new Error('Garage cinematic angle unavailable');
+  // Use the real inspection camera and its live mesh bounds. Never move the DOM or stretch the car.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await canvas.scrollIntoViewIfNeeded();
+    await page.locator('#garage-preview[data-car-bounds]').waitFor();
+    const stage = await canvas.boundingBox();
+    const bounds = JSON.parse(await preview.getAttribute('data-car-bounds'));
+    const clip = stage && vehicleStillClip(stage, bounds);
+    if (clip) {
+      console.log('Workshop framing', JSON.stringify({ stage, bounds, clip }));
+      return clip;
+    }
+    if (attempt < 3) {
+      await page.locator('#garage-zoom-out').click();
+      await page.waitForFunction(previous =>
+        document.querySelector('#garage-preview').dataset.carBounds !== previous,
+      JSON.stringify(bounds));
+    }
+  }
+  throw new Error('The complete Workshop car could not fit with safety margin');
 }
 
 const announcementStills = {
@@ -143,6 +178,8 @@ try {
   for (const [locale, system] of LOCALES) {
     for (const [theme, variants] of Object.entries(announcementStills)) {
       if (only !== theme && only !== 'upcoming') continue;
+      // This still contains only the vehicle and stage, so both locales share one file per shape.
+      if (theme === 'garage-inspection-workshop' && locale !== 'en') continue;
       for (const [variant, width, height] of variants) {
         const car = theme === 'riftfin-t2' || theme === 'cyan-widebody-gt' ? theme : undefined;
         const { context, page } = await openPage({ locale, system, width, height, mobile: !!variant, car, deviceScaleFactor: 2,
@@ -152,7 +189,9 @@ try {
           await page.waitForTimeout(theme === 'race-grid-loading' ? 220 : 1400);
           if (theme === 'race-grid-loading') await page.locator('#track-loading[data-state="in"] .track-loading-poster').waitFor();
           if (await page.locator('[data-wave3-wallet], #acquisition-reveal[open]').count()) throw new Error('Unexpected wallet or reward overlay');
-          await shootWebp(page, `${root}public/whats-new/${theme}/${theme}${variant ? `.${variant}` : ''}.${locale}.webp`);
+          const workshop = theme === 'garage-inspection-workshop';
+          const clip = workshop ? await garageWorkshopClip(page) : undefined;
+          await shootWebp(page, `${root}public/whats-new/${theme}/${theme}${variant ? `.${variant}` : ''}${workshop ? '' : `.${locale}`}.webp`, clip);
         } finally {
           await context.close();
         }
