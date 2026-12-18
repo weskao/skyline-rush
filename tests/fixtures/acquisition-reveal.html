@@ -30,14 +30,17 @@
     import { presentAcquisition } from '../../src/acquisition-reveal.ts';
     import { setLocale } from '../../src/i18n.ts';
 
-    setLocale(location.search === '?zh' ? 'zh-TW' : 'en');
+    const query = new URLSearchParams(location.search);
+    setLocale(query.has('zh') || query.get('lang') === 'zh-TW' ? 'zh-TW' : 'en');
     window.revealCues = [];
     createApp(AcquisitionReveal).provide('game-audio-cue', name => {
       window.revealCues.push([name, document.querySelector('#acquisition-reveal').open]);
     }).mount('#app');
-    const roadster = location.search === '?roadster', riftfin = location.search === '?riftfin';
+    const roadster = query.has('roadster'), riftfin = query.has('riftfin') || query.get('car') === 'riftfin-t2';
+    const cyan = query.get('car') === 'cyan-widebody-gt';
     const car = roadster ? { id: 'roadster', name: { en: 'Stratosway R2', 'zh-TW': '天航 R2' } }
       : riftfin ? { id: 'riftfin-t2', name: { en: 'Riftfin T2', 'zh-TW': '裂鰭 T2' } }
+      : cyan ? { id: 'cyan-widebody-gt', name: { en: 'Cyan Widebody GT', 'zh-TW': '蒼鋒 GT' } }
       : { id: 'crimson-gt', name: { en: 'Vantaire GT', 'zh-TW': '夜鋒 GT' } };
     const items = [
       { ...car, kind: 'car', status: 'unlocked' },
