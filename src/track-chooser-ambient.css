@@ -1,0 +1,60 @@
+/* Track chooser ambient backdrop: a calm sense of speed behind the posters.
+   Two soft, low-alpha glows and faint diagonal speed lines on one oversized
+   layer that drifts slowly. Transform-only motion on a single compositor
+   layer (no blur, no per-frame paint), painted under every control and under
+   the shared mobile atmosphere art. The track list itself never moves. */
+#track-chooser[open]::after {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: -6%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 42% 34% at 28% 72%, #ff9a6e1f, transparent 70%),
+    radial-gradient(ellipse 48% 38% at 74% 26%, #6fd6ff24, transparent 72%),
+    repeating-linear-gradient(118deg, transparent 0 46px, #a9e6ff09 46px 47px, transparent 47px 132px);
+  opacity: .9;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  body:not(.vfx-comfort, [data-vfx-enabled="false"]) #track-chooser[open]::after {
+    will-change: transform;
+    animation: track-chooser-ambient-drift 26s ease-in-out infinite alternate;
+  }
+  /* Low quality keeps the glow but stops the drift. */
+  body[data-vfx-quality="low"] #track-chooser[open]::after { animation: none; will-change: auto; }
+  /* Nothing else moves while the shelf glides or the chooser leaves. */
+  #track-chooser[open]:is([data-menu-leaving], :has(.track-select[data-track-gliding]))::after {
+    animation-play-state: paused;
+  }
+}
+
+/* Same layer on every device; only placement follows the layout. Phone
+   portrait stacks the glows behind the card grid and above the fixed brief;
+   short landscape and hinged panes keep them off the side rail and the hinge. */
+@media (orientation: portrait) and (max-width: 760px) {
+  #track-chooser[open]::after {
+    background:
+      radial-gradient(ellipse 70% 26% at 22% 64%, #ff9a6e1c, transparent 70%),
+      radial-gradient(ellipse 80% 30% at 78% 22%, #6fd6ff22, transparent 72%),
+      repeating-linear-gradient(112deg, transparent 0 38px, #a9e6ff09 38px 39px, transparent 39px 108px);
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #track-chooser[open]::after {
+    background:
+      radial-gradient(ellipse 36% 46% at 24% 70%, #ff9a6e1c, transparent 70%),
+      radial-gradient(ellipse 40% 50% at 62% 24%, #6fd6ff22, transparent 72%),
+      repeating-linear-gradient(118deg, transparent 0 40px, #a9e6ff09 40px 41px, transparent 41px 116px);
+  }
+}
+body[data-fold-axis] #track-chooser[open]::after { animation: none; will-change: auto; }
+
+@keyframes track-chooser-ambient-drift {
+  from { transform: translate3d(-2.5%, 1.5%, 0); }
+  to { transform: translate3d(2.5%, -1.5%, 0); }
+}
+
+@media (forced-colors: active) {
+  #track-chooser[open]::after { display: none; }
+}
