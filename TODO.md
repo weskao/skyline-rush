@@ -3,7 +3,7 @@
 - [x] 交接點 eeaaf2ed 的五橋缺少切削銀／紅色分區，舊框背面進入卡鉗掃掠區。從五橋先走完整流程，再依 [實測剖面](docs/designs/3d-pipeline/wheel-rims/blender-modeling-spec.md) 交付五款及鈦灰審稿版。暖銅為唯一實裝網格配色。
 - [x] 新車 prototype 先重現未登錄無法裝配，再用標準量測資料通過。指定 Node 測試 14/14，新增 GLB 色票／孔洞檢查 5/5。四車兩級共 160 輪通過，原廠輪胎、卡鉗和煞車盤未改動。
 - [x] [實際遊戲近照、商城與開場](docs/designs/3d-pipeline/wheel-rims/README.md) 已留存。Chrome 模擬四尺寸，桌面測試存檔購買五橋扣 340、分開套用、回原廠、重套、重載及比賽輪軸轉動。型別檢查、試玩建置和產物界線檢查通過。
-- [ ] 本機完整回歸、精確提交完整 CI、實機與美術簽核分開驗收。首次 Playwright 批次有多項在等待 gameScene 時逾時。
+- [ ] 本機完整回歸、精確提交完整 CI、實機與美術簽核分開驗收。依要求停止 Playwright 和後續瀏覽器測試。停止時報表為 7 通過、19 失敗、1 未執行，多項在等待 gameScene 時逾時。分支 CI 的 cloud-save 也會啟動 Playwright，這次推送不觸發 CI。
 
 # Garage wheel rim realism
 
