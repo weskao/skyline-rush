@@ -1,6 +1,6 @@
 import { nextTick } from 'vue';
 import { updateCoachView } from './tutorial-coach-state.ts';
-import { applyI18n, t } from './i18n.ts';
+import { t } from './i18n.ts';
 import { TUTORIAL_STEPS } from './interactive-tutorial.ts';
 import { trackProgressBottom } from './hud-progress-offset.ts';
 import { keyLabel } from './keymap-ui.ts';
@@ -146,9 +146,10 @@ export function tutorialTouchControls(step: string | null, cue: TutorialCue | nu
 }
 
 export function updateTutorialActions(firstStart: boolean): void {
-  document.querySelector<HTMLElement>('#tutorial-exit')!.dataset.i18n = firstStart ? 'tutorial.skip' : 'tutorial.exit';
-  document.querySelector<HTMLElement>('#tutorial-done')!.dataset.i18n = firstStart ? 'start.race' : 'tutorial.done';
-  applyI18n(document.querySelector('#tutorial-coach')!);
+  const exit = document.querySelector<HTMLElement>('#tutorial-exit')!;
+  exit.dataset.i18n = firstStart ? 'tutorial.skip' : 'tutorial.exit';
+  exit.textContent = t(exit.dataset.i18n);
+  updateCoachView({ firstStart });
 }
 
 export function setupTutorialUI({

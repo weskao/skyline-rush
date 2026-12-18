@@ -2,6 +2,7 @@
 // Pause lives in the top bar (⏸ / Esc) and the shared pause screen, as in every race; once practice is
 // complete, the done button already leaves it, so Exit hides instead of duplicating it.
 import { coachView } from './tutorial-coach-state.ts';
+import RaceLaunchButton from './RaceLaunchButton.vue';
 import { TUTORIAL_STEPS } from './interactive-tutorial.ts';
 import { rewardParts } from './tutorial-ui.ts';
 </script>
@@ -11,7 +12,7 @@ import { rewardParts } from './tutorial-ui.ts';
     <header class="tutorial-heading"><div class="tutorial-heading-text"><strong id="tutorial-title">{{ coachView.title }}</strong><small id="tutorial-assist" :hidden="coachView.assistHidden" data-i18n="tutorial.assist">Practice only · no career rewards</small></div><div class="tutorial-actions"><button id="tutorial-skip-step" class="controls-reset" :hidden="coachView.skipHidden" data-i18n="tutorial.skipStep">Skip step</button><button id="tutorial-exit" class="controls-reset" :hidden="!coachView.completeActionsHidden" data-i18n="tutorial.exit">Exit</button></div></header>
     <div class="tutorial-meter"><progress id="tutorial-progress" :max="TUTORIAL_STEPS.length" value="0" aria-label="Practice progress" data-i18n-aria-label="tutorial.progress"></progress><small id="tutorial-auto-status" class="tutorial-auto-status">{{ coachView.autoStatus }}</small></div>
     <div class="tutorial-copy" data-scroll-cue><p id="tutorial-instruction" role="status" aria-live="polite"><template v-for="(part, i) in rewardParts(coachView.instruction)" :key="i"><mark v-if="part.reward" class="tutorial-reward">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></p><div id="tutorial-input" :data-keys="coachView.hintKeys || undefined">{{ coachView.hintText }}</div></div>
-    <div id="tutorial-complete-actions" class="tutorial-actions" :hidden="coachView.completeActionsHidden"><button id="tutorial-retry" class="controls-reset" data-i18n="tutorial.retry">Practice again</button><button id="tutorial-done" class="controls-reset" data-i18n="tutorial.done">Back to game</button></div>
+    <div id="tutorial-complete-actions" class="tutorial-actions" :hidden="coachView.completeActionsHidden"><button id="tutorial-retry" class="controls-reset" data-i18n="tutorial.retry">Practice again</button><RaceLaunchButton id="tutorial-done" :back-to-game="!coachView.firstStart" /></div>
   </aside>
   <!-- Live cue: the next control and its timing; the countdown digits are decorative. -->
   <div v-if="coachView.visible && coachView.cue" id="tutorial-cue" :key="coachView.step === 'nitro' ? coachView.step : coachView.cueId" class="tutorial-cue" :data-cue="coachView.cueId" role="status" aria-live="polite">
