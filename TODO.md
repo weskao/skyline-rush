@@ -1,3 +1,9 @@
+# Airflow follows each car's shape (2026-12-18)
+
+- [x] RED on `6107a934`: a new test dresses every packaged car and LOD (Roadster, Crimson GT, Riftfin T2, Cyan Widebody GT, high and low) through the real Garage path and raycasts each roof and flank stream against the shown meshes. All 8 failed: roof lanes floated 0.35 to 0.51 m above the body against a 0.18 m clearance, because every lane used its section's highest point and every flank height its widest point.
+- [x] GREEN: the measured profile now keeps a crown height per lateral lane and a width per height band for each section, so roof lanes follow the cabin and fenders and flank lines tuck in beside narrow cabins. All 8 cars and LODs pass with typical gaps of 0.20 to 0.30 m and no stream inside a body. The existing adaptive-fit test now checks penetration against the real surface instead of the section box, and still fails when the roof clearance is removed. The measure runs once per model change, 6 to 17 ms slower than before. Module-size, type checks and the production build passed.
+- [ ] Not run here: real WebGL captures per car and airflow style in Garage Studio and race, desktop and both phone orientations (no browser installed in this environment). Confirm the pushed commit's GitHub `quality-gate`.
+
 # Solar Vortex GT model preparation (2026-12-18)
 
 - [x] Sizing walked 36 box indices for an unused airflow profile. The test now measures zero reads before the final fit. The door fixture wrote nine vertices for five distinct corners. It now preserves both UVs at the seam and reuses the shared vertices.
