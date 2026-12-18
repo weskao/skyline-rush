@@ -1,10 +1,10 @@
 import { expect } from '@playwright/test';
-import { test } from './helpers/gameplay-browser.js';
+import { captureHooks, seedHeroCar, test } from './helpers/gameplay-browser.js';
 import { openLobbyModes, clickLobbyOption } from './helpers/home-lobby.js';
 import { RACE_TRACKS } from '../src/game.js';
 import { ciTimeout } from './helpers/ci.js';
 import { resizeTo } from './helpers/viewport.js';
-import { settled } from './helpers/test.js';
+import { settled, waitForHome } from './helpers/test.js';
 
 // Photo Studio opens from a paused Free Roam race: clean preview, car not covered by the panel, safe-area insets, frozen
 // race clock, body.photo-studio flips with [open], Escape keeps the pause, resume drives on. The photo camera orbits the
@@ -52,7 +52,7 @@ for (const [name, viewport, hasTouch, locale, trackIds, more = []] of layouts) {
     // Config DPR: CI renders 0.25x, since DPR 1 on CPU WebGL left 1440x900 frames so slow ?perf never logged one.
     test.use({ viewport, hasTouch, locale });
     for (const trackId of trackIds) {
-      test(`${trackId}: clean preview restores paused UI and driving`, async ({ gameplayPage: page, gameplayURL }) => {
+      test(`${trackId}: clean preview restores paused UI and driving`, async ({ page, gameplayURL }) => {
         test.setTimeout(ciTimeout(more.length ? 80000 : 45000)); // folded sizes: estimated 113 s CI for phone, 76 s for landscape
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
@@ -61,7 +61,13 @@ for (const [name, viewport, hasTouch, locale, trackIds, more = []] of layouts) {
           localStorage.setItem('skyline-rush-music', 'off');
         }, tracks);
         await page.addLocatorHandler(page.locator('#music-prompt'), () => page.locator('#music-no').click());
-        await page.goto(`${gameplayURL}?perf`);
+        // Seed and instrument the only navigation; gameplayPage would boot the
+        // 3D lobby once before the perf query and unlocks are applied.
+        await captureHooks(page);
+        await seedHeroCar(page);
+        await page.goto(`${gameplayURL}?perf`, { waitUntil: 'domcontentloaded' });
+        await page.locator('#start-button').waitFor({ state: 'attached' });
+        await waitForHome(page);
         await clickLobbyOption(page, `[data-track="${trackId}"]`);
         await openLobbyModes(page);
         await clickLobbyOption(page, 'button[data-race-mode="free"]');
@@ -109,7 +115,10 @@ for (const [name, viewport, hasTouch, locale, trackIds, more = []] of layouts) {
           await expect(page.locator('#photo-save')).toBeInViewport({ ratio: 1 });
           await advanced.press('Enter');
           await page.screenshot({ path: `test-results/race-mode-photo-${name}-${trackId}-${size.width}x${size.height}${insets ? '-insets' : ''}.png` });
-          for (const selector of backgroundUI) await expect(page.locator(selector), `${label}: ${selector} must not overlay the photo`).toBeHidden();
+          // Check every layer with its own assertion, without waiting a new
+          // software WebGL frame for each browser round trip.
+          await Promise.all(backgroundUI.map(selector =>
+            expect(page.locator(selector), `${label}: ${selector} must not overlay the photo`).toBeHidden()));
           const car = await projectedCar(page), panel = await page.locator('#photo-screen').boundingBox();
           if (insets) {
             expect(panel.x, label).toBeGreaterThanOrEqual(insets.left);

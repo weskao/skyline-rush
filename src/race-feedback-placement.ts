@@ -92,6 +92,7 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
   const routeMap = blocks.find(el => el.id === 'race-route-map');
   const speed = blocks.find(el => el.id === 'live-speedometer');
   const clock = blocks.find(el => el.id === 'race-clock');
+  const toast = document.getElementById('game-toast');
   const landscapeMap = matchMedia([
     '(pointer: coarse) and (min-width: 800px) and (min-height: 385px) and (max-height: 500px) and (orientation: landscape) and (forced-colors: none)',
     '(pointer: coarse) and (min-width: 1000px) and (max-width: 1400px) and (min-height: 700px) and (orientation: landscape) and (forced-colors: none)',
@@ -177,6 +178,11 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
       }
       const obstacles = blocks.filter(el => el !== impact && el !== mode && el !== routeMap && el !== clock && visible(el)).map(box);
       const priority = fold && countdown && visible(countdown) ? [box(countdown)] : [];
+      if (toast?.firstElementChild && visible(toast)) {
+        const area = box(toast);
+        // The pill enters 8 px above the popover's fixed position in GameToast.vue.
+        priority.push({ ...area, top: area.top - 8 });
+      }
       obstacles.push(...priority);
       // Roomy landscape retains the composing shelf and the gauge stack, but the
       // map itself stays in the predictable upper-right toolbar-side dock.
@@ -247,7 +253,9 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
         impactBox ? [impactBox] : [], true);
     } finally { placing = false; }
   };
-  observeRaceFeedbackLayout(refresh, blocks.filter(el => el.matches('.race-progress, .leaderboard, .race-route-map, .mode-indicator, .flight-telemetry')), controls);
+  const layoutBlocks = blocks.filter(el => el.matches('.race-progress, .leaderboard, .race-route-map, .mode-indicator, .flight-telemetry'));
+  if (toast) layoutBlocks.push(toast);
+  observeRaceFeedbackLayout(refresh, layoutBlocks, controls);
   return { refresh };
 }
 
