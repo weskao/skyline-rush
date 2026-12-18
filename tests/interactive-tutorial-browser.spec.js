@@ -159,6 +159,7 @@ test('keyboard practice requires real actions, completes all ten steps and prese
   await keyStep(page, 'e', 'complete');
   await expect(page.locator('#tutorial-retry')).toBeVisible();
   await expect(page.locator('#tutorial-done')).toHaveText('Back to game');
+  await expect(page.locator('#tutorial-done .race-launch-chevron')).toHaveCount(0);
   await expect(page.locator('#tutorial-exit')).toBeHidden(); // Back to game already leaves practice
   // Completion must not freeze the world: the race stays live as a free cruise and a banner confirms the finish.
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
@@ -445,8 +446,12 @@ test.describe('first visit without storage', () => {
     await page.locator('#guide-practice').click();
     await keyboardToNitro(page);
     await keyStep(page,'e','complete');
-    await expect(page.locator('#tutorial-done')).toHaveText('Start race');
-    await page.locator('#tutorial-done').click();
+    const start = page.locator('#tutorial-done');
+    await expect(start).toHaveCount(1);
+    await expect(start).toHaveAccessibleName('Start race');
+    await expect(start.locator(':scope > [data-i18n="start.race"]')).toHaveText('Start race');
+    await expect(start.locator(':scope > .race-launch-chevron')).toBeVisible();
+    await start.click();
     await expect(coach(page)).toBeHidden();
     await expect(page.locator('#race-status')).toHaveText('RACING');
   });

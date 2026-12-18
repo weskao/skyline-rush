@@ -77,7 +77,7 @@ import './motorsport-control-feedback.css';
 import './race-action-surfaces.css';
 import './result-action-dock.css';
 import './result-scoreboard.css';
-import RaceLaunchChevron from './RaceLaunchChevron.vue';
+import RaceLaunchButton from './RaceLaunchButton.vue';
 import './scroll-cues.css';
 import './race-setup-atmosphere.css';
 import './menu-motion.css';
@@ -286,7 +286,7 @@ const BASE_URL = import.meta.env.BASE_URL;
         <button type="button" class="text-button history-button motorsport-glass-surface" data-open-history><img class="lobby-action-art" :src="`${BASE_URL}feature-assets/race-lobby/nav-progress@3x.webp`" width="24" height="24" alt="" draggable="false"><span data-i18n="nav.progress">Progress</span></button>
         <button type="button" class="text-button practice-button motorsport-glass-surface" id="practice-button"><img class="lobby-action-art" :src="`${BASE_URL}feature-assets/race-lobby/nav-practice@3x.webp`" width="24" height="24" alt="" draggable="false"><span data-i18n="nav.practice">Practice</span></button>
         <div v-show="dailyInDock" id="home-daily-dock"></div>
-        <div class="intro-primary"><button class="primary-button" id="start-button" aria-label="Start race" data-i18n-aria-label="start.race"><span data-i18n="start.race">Start race</span><RaceLaunchChevron /></button></div>
+        <div class="intro-primary"><RaceLaunchButton id="start-button" aria-describedby="track-note" /></div>
         <span class="start-hint"><span data-i18n="start.hint">or press</span> <kbd>ENTER</kbd></span>
       </div>
     </section>

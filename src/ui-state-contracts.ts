@@ -55,6 +55,7 @@ export interface ReleaseView {
 }
 export interface TutorialCoachView {
   visible: boolean;
+  firstStart: boolean;
   step: string;
   title: string;
   instruction: string;
