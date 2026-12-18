@@ -10,6 +10,8 @@ test('Cyan GT equips from Garage and has four separate tail lamps and exhaust ou
   await page.addInitScript(() => {
     localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', enabled: true, comfortable: false }));
     for (const key of ['music','sound']) localStorage.setItem('skyline-rush-'+key, 'off');
+    // The Cyan Widebody GT unlocks at 24 Career stars: eight tracks at three stars each.
+    localStorage.setItem('skyline-rush-stars', JSON.stringify({ coast: 3, neon: 3, canyon: 3, aurora: 3, spiral: 3, taipei: 3, tokyo: 3, alpine: 3 }));
   });
   await page.goto(gameplayURL);
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();

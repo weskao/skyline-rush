@@ -7,7 +7,8 @@ import { readStored, writeStored, type HistoryStorage } from './history-storage.
 import { garagePlaytestStorage } from '#garage-playtest-storage';
 
 export const GT_UNLOCK_STARS = 18;
-export const RIFTFIN_UNLOCK_STARS = 24;
+/** The Riftfin T2 is a starter car beside the Roadster (owner, 2026-12-18); the Cyan Widebody GT took its 24-star slot. */
+export const CYAN_UNLOCK_STARS = 24;
 /** model: MODEL_MANIFEST id drawn over the procedural fallback.
  *  defaultPaint: a shared paint shown until the player picks one for this car.
  *  No size field: car-display-size.ts measures each GLB and shows it at the Roadster's size. */
@@ -15,13 +16,15 @@ interface CarEntry { model: string; defaultPaint: string; stars: number }
 export const CARS = Object.freeze({
   roadster: { model: 'roadster2', defaultPaint: 'pearl', stars: 0 },
   'crimson-gt': { model: 'crimson-gt', defaultPaint: 'crimson', stars: GT_UNLOCK_STARS },
-  'riftfin-t2': { model: 'riftfin-t2', defaultPaint: 'matte-gray', stars: RIFTFIN_UNLOCK_STARS },
-  'cyan-widebody-gt': { model: 'cyan-widebody-gt', defaultPaint: 'matte-gray', stars: 0 },
+  'riftfin-t2': { model: 'riftfin-t2', defaultPaint: 'matte-gray', stars: 0 },
+  'cyan-widebody-gt': { model: 'cyan-widebody-gt', defaultPaint: 'matte-gray', stars: CYAN_UNLOCK_STARS },
 } satisfies Record<string, CarEntry>);
 export type CarId = keyof typeof CARS;
 export const CAR_KEY = 'skyline-rush-car';
 export const GT_TRIAL_KEY = 'skyline-rush-gt-trial-started-at';
-/** Cars with a one-time 24-hour test drive: device key and Cloud Save field. The GT keeps its original names. */
+/** Cars with a one-time 24-hour test drive: device key and Cloud Save field. The GT keeps its original names.
+ *  The Riftfin T2 is now a starter car, so its trial can never start; its entry stays so Cloud Save and
+ *  firestore.rules keep carrying `riftfinTrialStartedAt` from saves made while it needed stars. */
 export const CAR_TRIALS = Object.freeze({
   'crimson-gt': { key: GT_TRIAL_KEY, cloud: 'gtTrialStartedAt' },
   'riftfin-t2': { key: 'skyline-rush-riftfin-t2-trial-started-at', cloud: 'riftfinTrialStartedAt' },

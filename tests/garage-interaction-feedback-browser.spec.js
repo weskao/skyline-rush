@@ -26,7 +26,7 @@ test.describe('desktop fine pointer', () => {
     await gotoHome(page);
     await openGarage(page);
     await openGarageSection(page, 'cars');
-    const card = page.locator('[data-car="cyan-widebody-gt"]');
+    const card = page.locator('[data-car="riftfin-t2"]');
     const equipped = page.locator('[data-car-equipped="true"]');
     const art = card.locator('.garage-car-art');
     const face = () => card.evaluate(el => Number(getComputedStyle(el, '::before').opacity));
@@ -124,13 +124,13 @@ test.describe('desktop fine pointer', () => {
     await expect.poll(recorded).toContain('thruster-ion');
 
     await openGarageSection(page, 'cars');
-    const cyan = page.locator('[data-car="cyan-widebody-gt"]');
-    await cyan.click();
-    await expect(cyan).toHaveAttribute('aria-pressed', 'true');
-    await expect(cyan).toHaveAttribute('data-car-preview', 'false');
-    await expect(cyan).toHaveCSS('animation-name', 'none');
-    await expect(cyan.locator('.garage-car-badge')).toHaveCSS('animation-name', 'none');
-    expect(await recorded()).not.toContain('cyan-widebody-gt');
+    const t2 = page.locator('[data-car="riftfin-t2"]');
+    await t2.click();
+    await expect(t2).toHaveAttribute('aria-pressed', 'true');
+    await expect(t2).toHaveAttribute('data-car-preview', 'false');
+    await expect(t2).toHaveCSS('animation-name', 'none');
+    await expect(t2.locator('.garage-car-badge')).toHaveCSS('animation-name', 'none');
+    expect(await recorded()).not.toContain('riftfin-t2');
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.evaluate(() => { window.__garageEquipAnimations.length = 0; });
@@ -218,7 +218,7 @@ for (const { name, viewport } of [
       await gotoHome(page);
       await openGarage(page, 'tap');
       await openGarageSection(page, 'cars');
-      const card = page.locator('[data-car="cyan-widebody-gt"]');
+      const card = page.locator('[data-car="riftfin-t2"]');
       const art = card.locator('.garage-car-art');
       const face = () => card.evaluate(el => getComputedStyle(el, '::before').content);
       await card.hover();
