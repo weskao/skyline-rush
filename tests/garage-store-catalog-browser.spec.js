@@ -1,4 +1,4 @@
-import { openGarageSection } from './helpers/garage-browser.js';
+import { openGarageSection, scrollArtworkIntoView } from './helpers/garage-browser.js';
 import { test, expect } from './helpers/test.js';
 import { selectLocale } from './helpers/locale-browser.js';
 
@@ -41,7 +41,10 @@ test('Store supports zh-TW and prevents keyboard or mouse purchases', async ({ p
   await catalog.locator('summary').click();
   await expect(catalog.locator('[data-store-catalog]')).toContainText('商店展示');
   await expect(catalog.locator('[data-store-purchase-disabled]')).toHaveText('尚未開放');
-  await catalog.locator('[data-wave3-asset="store-star"]').focus();
+  const star = catalog.locator('[data-wave3-asset="store-star"]');
+  await scrollArtworkIntoView(star);
+  await star.focus();
+  await expect(star).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(catalog.locator('[data-wave3-selected="store-star"]')).toBeVisible();
   await expect(catalog.getByRole('button', { name: /購買|付款|領取/ })).toHaveCount(0);
