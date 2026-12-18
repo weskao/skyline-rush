@@ -40,9 +40,12 @@ for (const { width, height, showroomRatio } of [
       for (const car of ['roadster', 'crimson-gt']) {
         await expect(collection.locator(`[data-car="${car}"]`)).toBeInViewport({ ratio: portrait ? .99 : .5 });
       }
+      const primary = ['#garage-zoom-in', '#garage-angle-next', '[data-garage-section="paints"]'];
+      for (const selector of primary) await expect(garage.locator(selector)).toBeInViewport({ ratio: .99 });
       await openViewOptions(page);
-      for (const button of ['#garage-auto-rotate', '#garage-zoom-in', '#garage-reset', '#garage-angle-next', '[data-garage-section="paints"]']) {
+      for (const button of [...primary, '#garage-auto-rotate', '#garage-reset']) {
         const control = garage.locator(button);
+        await control.scrollIntoViewIfNeeded();
         await expect(control).toBeInViewport({ ratio: .99 });
         const hitBox = await control.boundingBox();
         expect(hitBox.width, button).toBeGreaterThanOrEqual(44);

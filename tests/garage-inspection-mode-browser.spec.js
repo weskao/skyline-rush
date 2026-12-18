@@ -10,7 +10,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await page.locator('#garage-studio-open').click();
     const preview = page.locator('#garage-preview');
     for (const mode of ['ground', 'flight']) {
-      if (await preview.getAttribute('data-garage-mode') !== mode) await page.locator('#garage-pose-action').click();
+      if (await preview.getAttribute('data-garage-mode') !== mode) await page.locator(`#garage-pose-${mode}`).click();
       await expect(preview).toHaveAttribute('data-garage-mode', mode);
       for (const angle of ['side', 'front', 'rear', 'top', 'cinematic']) {
         await chooseGarageAngle(page, angle);
@@ -23,7 +23,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
         }
       }
     }
-    await page.locator('#garage-pose-action').click();
+    await page.locator('#garage-pose-ground').click();
     await expect(preview).toHaveAttribute('data-garage-mode', 'ground');
   });
 }
@@ -39,7 +39,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     const wing = page.locator('#garage-wing');
     await expect(wing).toHaveAttribute('aria-checked', 'false');
     for (const mode of ['ground', 'flight']) {
-      if (await preview.getAttribute('data-garage-mode') !== mode) await page.locator('#garage-pose-action').click();
+      if (await preview.getAttribute('data-garage-mode') !== mode) await page.locator(`#garage-pose-${mode}`).click();
       await expect(preview).toHaveAttribute('data-garage-mode', mode);
       await wing.click();
       await expect(wing).toHaveAttribute('aria-checked', 'true');
