@@ -98,29 +98,34 @@
   }
 }
 
-/* Portrait: the figure stands behind the headline at the top of the screen,
-   fist under the toolbar, and dissolves before the timing strip and dock. */
+/* Portrait phones: the toolbar and the timing card cover most of the screen,
+   so the figure leans in from the left edge with the fist between the logo
+   and the toolbar buttons and the helmet beside the headline, then
+   dissolves before the timing card and the action dock. */
 @media (orientation: portrait) and (forced-colors: none) {
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]):has(#overlay-title[data-outcome="victory"]) > .result-winner-hero {
-    --hero-height: min(64dvh, 820px);
-    --hero-left: 50%;
-    --hero-shift: -40%;
-    --hero-top: calc(var(--safe-top, 0px) + 28px);
+    --hero-height: min(56dvh, 128vw);
+    --hero-left: calc(var(--safe-left, 0px) - 24vw);
+    --hero-top: calc(var(--safe-top, 0px) + 4px);
     --hero-bottom: auto;
-    --hero-opacity: .46;
-    --hero-fade-x: linear-gradient(90deg, #000, #000);
-    --hero-fade-y: linear-gradient(180deg, #000 0 42%, #0008 62%, transparent 86%);
+    --hero-opacity: .56;
+    --hero-fade-x: linear-gradient(90deg, #000 0 62%, transparent 98%);
+    --hero-fade-y: linear-gradient(180deg, #000 0 44%, #0008 62%, transparent 84%);
   }
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]):has(#overlay-title[data-outcome="victory"]) > .result-winner-hero::before {
     background:
-      radial-gradient(ellipse 90% 46% at 50% 22%, #8a3e1a40, transparent 72%),
+      radial-gradient(ellipse 80% 40% at 12% 18%, #8a3e1a52, transparent 72%),
       radial-gradient(ellipse 70% 40% at 100% 0, #1f5b7a2e, transparent 72%);
   }
 }
-@media (max-width: 379px) and (orientation: portrait) and (forced-colors: none) {
+/* Tablet portrait has room above the results: the figure stands on the
+   left behind the headline and fades before the reward column. */
+@media (orientation: portrait) and (min-width: 761px) and (forced-colors: none) {
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]):has(#overlay-title[data-outcome="victory"]) > .result-winner-hero {
-    --hero-height: min(58dvh, 150vw);
-    --hero-opacity: .42;
+    --hero-height: min(60dvh, 900px);
+    --hero-left: calc(var(--safe-left, 0px) - 8vw);
+    --hero-top: calc(var(--safe-top, 0px) + 56px);
+    --hero-opacity: .5;
   }
 }
 
