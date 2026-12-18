@@ -35,6 +35,8 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
   // (published develop, one commit; portrait Results Next chevron).
   // Continuation: audited 5c3f29af61f51383bb06bbf5f05f04df0c3f7615..7855fad1c8c47f2408615e1adac7e380cdbb0423
   // (published develop, one test-only commit).
+  // Continuation: audited 7855fad1c8c47f2408615e1adac7e380cdbb0423..3e0903a018936cd7df81a754ea23e7bb59104333
+  // (published develop, one test-only commit; Tokyo Tower race entry).
   {
     version: UPCOMING, date: '2026-12-11', image: null,
     highlights: [

@@ -6,7 +6,14 @@
 - [x] Typecheck, locked production build and 54 focused unit checks passed. All 30 browser cases passed without retries, including both Harbor routes, Circuit timing, victory, portrait Garage, track loading and Upcoming thumbnails and playback in both languages.
 - [x] Integrated `5c3f29af` after reproducing the 19 px chevron on `8dc53474`. The 24 px guard, 320×568 Neon transition, both Harbor paths and all six locked-build Upcoming profiles passed without retries. The restored arrow leaves the Next label clear, so the 50 media files are identical to `8dc53474`.
 - [x] Integrated the test-only ring measurement fix `7855fad1`. All 8 Chrome ring runs passed with four workers in CI mode and zero retries. All six locked-build Upcoming profiles, typecheck, build and 89 focused unit checks passed. The 50 bundled media files match the previous draft byte for byte.
+- [x] Integrated the test-only Tokyo Tower race-entry fix `3e0903a0`. The original tower checks passed in desktop and both phone orientations under CI timing with zero retries. The bilingual copy and media were preserved.
 - [ ] Confirm the exact pushed commit's full GitHub `quality-gate` and physical-device acceptance.
+
+# Tokyo Tower browser race entry (2026-12-18)
+
+- [x] RED on `7855fad1`: desktop, phone portrait and phone landscape sampled the tower with the opening film still active. The countdown was hidden, but the test's race-only position pin could not run.
+- [x] GREEN: wait for `RACING` before visiting the three tower stations. All three views passed with their original model and baked-light checks. The surrounding Chrome run reported 14 passed and one desktop touch-only skip, plus 92 focused unit checks. Reviewed the live desktop and phone captures.
+- [ ] Confirm the pushed commit's full GitHub `quality-gate`.
 
 # Browser ring audio measurement (2026-12-18)
 

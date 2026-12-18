@@ -37,8 +37,8 @@ for (const [name, viewport, hasTouch] of VIEWPORTS) test.describe(`tokyo tower $
     await page.evaluate(async () => { for (let i = 0; i < 30; i++) await new Promise(requestAnimationFrame); });
     await saveArtifact(page, { path: `${OUT}/${name}-home.jpeg`, quality: 80 });
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).not.toHaveText('READY', { timeout: ciTimeout(15_000) });
-    await expect(page.locator('#countdown')).toBeHidden({ timeout: ciTimeout(30_000) });
+    // The countdown is also hidden during the opening film, before the car can move.
+    await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(30_000) });
     await page.evaluate(() => { const { race } = window.gameplay; race.traffic = []; race.pickups = []; race.rings = []; race.rivals = []; });
     for (const [label, distance] of STATIONS) {
       await page.evaluate(at => {
