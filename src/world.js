@@ -41,7 +41,7 @@ import { createPreparedGarageStage, GARAGE_LIGHTING } from './garage-stage.ts';
 import { createGarageDoorPresentation } from './roadster-doors.ts';
 import { applyCarReflections, createCarEnvironment, outdoorCarRoughness } from './car-reflections.ts'; import { applyPaintFinish } from './appearance.ts';
 import { createDeepPerf } from './deep-perf.ts';
-import { createCarBounds } from './car-bounds.ts'; import { drawnTriangles } from './perf.ts';
+import { nightRunningLights, setNightRunningLights } from './car-running-lights.ts'; import { createCarBounds } from './car-bounds.ts'; import { drawnTriangles } from './perf.ts';
 import { currentFoldableLayout, foldScenePane, updateFoldableProjection } from './foldable-viewport.ts';
 import { createUpcomingShowcase } from './upcoming-showcase.ts';
 import { UPCOMING_ENVIRONMENTS } from './upcoming-scenes/index.ts';
@@ -318,8 +318,8 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     }
     if (!mesh.userData.jets) return; // a traffic pose: its instanced car has no moving parts
     if (mesh.userData.rivalFitOffset) mesh.translateZ(mesh.userData.rivalFitOffset);
-    mesh.userData.jets.visible = !!car.thrusting;
-    mesh.userData.brakeLight.color.copy(mesh.userData.lightColor).multiplyScalar(Math.max(car.braking ? 2.3 : 1, mesh.userData.driveCue?.update(car, visual, motionPreference.matches || visual.comfortable, time, distance) ?? 1)); // rivals only carry driveCue
+    mesh.userData.jets.visible = !!car.thrusting; if (!isPlayer) setNightRunningLights(mesh, player.userData.nightRunningLights);
+    mesh.userData.brakeLight.color.copy(mesh.userData.lightColor).multiplyScalar(Math.max(car.braking ? 2.3 : 1, mesh.userData.driveCue?.update(car, visual, motionPreference.matches || visual.comfortable, time, distance) ?? 1) + (!isPlayer && player.userData.nightRunningLights ? .35 : 0)); // rivals only carry driveCue
     const { wing } = mesh.userData;
     const downforce = isPlayer && visual.enabled && visual.airflow && visual.aeroMode === 'downforce';
     const boosting = car.boosting || car.nitroTime > 0 || car.miniBoost > 0;
@@ -365,6 +365,8 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       if (opening?.venue !== 'tokyo') openingTokyoRoadLights.clear();
       if (opening && opening.venue !== 'home') { if (opening.studio) ensureGarageStage(); if (opening.road) race = opening.road; snapshot = true; }
       const reducedMotion = motionPreference.matches || visual.comfortable;
+      setNightRunningLights(player, nightRunningLights(race.trackId, photoView?.sky === 'night' ? 'night' : racePreset(race), race.sections, race.player.distance));
+      if (upcomingStage.modelHost) setNightRunningLights(upcomingStage.modelHost.car, !garageHomePreview && player.userData.nightRunningLights);
       const modelPending = garageModel.frame(playerCarAssetQuality(visual.quality), race.phase, garageHomePreview || !!studioPose, studioPose ? garageStage?.modelHost ?? null : null, race.phase === 'ready' && !cinematicRoad ? upcomingStage.modelHost : null, homeModelHost, !frames.hasRaceFrame(race), !!opening,
         { time: race.elapsed + idleTime, reducedMotion, animate: visual.enabled && visual.quality !== 'low' && !reducedMotion });
       const preview = race.phase === 'ready', foldable = currentFoldableLayout(), recovery = recoveryView.update(race.phase, race.player.recovery);
@@ -562,7 +564,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       trafficFleet.sync(race.traffic, visual.quality, sideTraffic.draw, reducedMotion);
       ghostPhase.update(car, !preview && race.phase !== 'finished', reducedMotion);
       ghostCar.visible = !preview && !!ghost;
-      rearLight.update(race, motionDt, reducedMotion || !visual.enabled);
+      rearLight.update(race, motionDt, reducedMotion || !visual.enabled, player.userData.nightRunningLights);
       if (ghostCar.visible) { // samples carry no span flag: a Frostbite ghost inside the Rift corridor box is drawn on the span
         const ghostSpan = trackId === FROSTBITE_ID && frostbiteObjectSpan(ghost.distance, ghost.x, ghost.altitude);
         if (curvedClassic) {

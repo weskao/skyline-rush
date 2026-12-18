@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/car-model.js"
+  - "src/car-running-lights.ts"
   - "src/car-reflections.ts"
   - "src/coast-lighting.ts"
   - "src/coast-look.ts"
@@ -36,3 +37,12 @@ tips, on every car whose model has a lit tail lamp.
 
 Guards: `tests/tail-light-sweep.test.js` (every car and LOD; a car without a lit lamp is listed in `UNLIT` on
 purpose), `tests/rear-light.test.js`.
+
+## Automatic running lights
+
+- The shared scene policy in `src/car-running-lights.ts` enables forward and rear running lamps for dark courses,
+  low-visibility weather presets and the Alpine bore, before the first drawn grid frame at every graphics tier.
+- Use the model's authored lenses or atlas mask first. A missing lens is fitted to the authored shell once per LOD.
+  Do not infer lamp positions from the procedural Roadster, or add a point light per car.
+- Keep daytime materials and the daytime countdown sweep as authored. At night the rear lamp is already lit
+  at the 3, with brake and boost signals still brighter. Reuse the same policy for newly selectable cars.
