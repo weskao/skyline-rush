@@ -8,7 +8,14 @@
 - [x] Integrated the test-only ring measurement fix `7855fad1`. All 8 Chrome ring runs passed with four workers in CI mode and zero retries. All six locked-build Upcoming profiles, typecheck, build and 89 focused unit checks passed. The 50 bundled media files match the previous draft byte for byte.
 - [x] Integrated the test-only Tokyo Tower race-entry fix `3e0903a0`. The original tower checks passed in desktop and both phone orientations under CI timing with zero retries. The bilingual copy and media were preserved.
 - [x] Integrated `6081c0a4` and rebuilt the production trial bundle with all 50 media files preserved. The expanded Chrome announcement run passed 55 cases, including all six locale and viewport combinations, and exposed the animated GIF fixture's missing portrait source. Added the portrait GIF to the fixture and passed eight desktop and phone portrait reruns without retries.
+- [x] Integrated `d87b4ef0` and passed all seven race-film handoff cases in Chrome without retries. The announcement copy and all 50 media files are byte-identical to `24ff277a`.
 - [ ] Confirm the exact pushed commit's full GitHub `quality-gate` and physical-device acceptance.
+
+# Tokyo race-film camera sample (2026-12-18)
+
+- [x] RED: the full browser run measured a 0.67 m step at Tokyo START. Delaying the track-pack receipt check reproduced three failures. In each case, the actual first film frame matched the last Home frame while the sample taken at click dispatch differed by more than 0.6 m.
+- [x] GREEN: collect the last Home pose along with the recorded film frames after START completes. All four delayed Chrome runs passed with the original 0.6 m tolerance. All 15 regular departure, restart and loading cases passed without retries across six viewport profiles.
+- [ ] Confirm the exact pushed commit's GitHub `quality-gate`.
 
 # Browser regressions after Develop integration (2026-12-18)
 
