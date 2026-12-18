@@ -66,6 +66,7 @@ for (const [name, viewport, hasTouch, locale, trackIds, more = []] of layouts) {
         await captureHooks(page);
         await seedHeroCar(page);
         await page.goto(`${gameplayURL}?perf`, { waitUntil: 'domcontentloaded' });
+        await page.locator('#start-button').waitFor({ state: 'attached' });
         await waitForHome(page);
         await clickLobbyOption(page, `[data-track="${trackId}"]`);
         await openLobbyModes(page);
