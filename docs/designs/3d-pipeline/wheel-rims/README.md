@@ -1,10 +1,18 @@
 # 共用輪框：圖集、商品與 3D 資產
 
+![五款原圖、初版、修正版正視與斜視](review/comparison.jpg)
+
+從左至右為最終 WebP、初版 GLB、修正版 GLB、修正版斜視。三個模型欄使用相同的 Blender Cycles 燈光。[正面、斜視及商品卡角度](review/sections.webp) 最後一欄為深鈦灰審稿版。縮圖由實裝的五份 GLB 離線重烘。輪轂金屬紋、反光和孔壁深度仍與概念圖有差異。
+
+## 初版遊戲截圖
+
+下列 Chrome 畫面記錄初版 `2d461f6a` 的遊戲整合。依要求停止瀏覽器測試後，修正版只做離線審圖，未重拍遊戲畫面。
+
 ![天航 R2 的五款車庫實拍](review/garage-marked.png)
 
 [五橋改版前後](review/before-after.png) · [商城實拍](review/store-marked.png) · [其他三車](review/cars.webp) · [開場切換與出賽](review/race.webp)
 
-[同光源 GLB 正視、斜視與細節](review/sections.webp) 依目錄排列。最後一欄是雙層網格的深鈦灰審稿版。下表保留早期原圖，造型依最終 WebP 和建模規格。
+## 商品目錄與早期原圖
 
 | Chrome 模擬 | 車庫近看 | 試玩商城 |
 | --- | --- | --- |
@@ -70,7 +78,7 @@
 - **預算**：每款 1 個 primitive、1 個 PBR 材質、最多 2,500 個三角面。使用頂點色，不增加輪框貼圖、光暈、發光、投影或後處理。四輪共用幾何和場景材質；每款每 renderer 最多 fetch／parse 一次，GLB 及材質由 renderer 清理。Ghost Phase 隨車體透明度，不另做特效。
 - **失敗回退**：已套用的輪框與車身平行準備，不讓輪框阻塞開賽。下載、編譯或輪組契約失敗，保留原廠輪框；GO 後不新增輪框或編譯。高、低畫質用同一款模型，不複製五款三份。
 - **外觀**：五款各有粗糙度、金屬度與凹面深度。輪面與車銑倒角受光，內桶和開窗側壁較暗。封閉式輪面在中心鎖周圍留出座孔，輪輻旋轉時與固定卡鉗保持間隙。縮圖由同一份 GLB 以斜角重新打光烘製。造型參考使用 [Apex SM-10RS 的凹面和輪輻側銑](https://apexwheels.com/wheels/forged/sprint-line/sm-10rs) 與 [Enkei RPF1RS 的深輪面、外唇和螺栓座](https://enkei.com/shop/wheels/racing/rpf1rs/)。
-- **重建**：依 [建模規格](blender-modeling-spec.md) 從共享 Blender 母檔匯出候選。遊戲只讀正式 GLB，商品卡經同一套 Three.js 縮圖場景離線烘製。
+- **重建**：依 [建模規格](blender-modeling-spec.md) 從共享 Blender 母檔匯出候選。遊戲只讀正式 GLB，商品卡由 Blender Cycles 讀取同一份 GLB 離線烘製。
 
 ## 驗收
 
