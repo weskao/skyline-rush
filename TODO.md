@@ -8524,3 +8524,15 @@ Owner request: the upper tail was dirty (scan-baked wing shadow) and lacked the 
 - [x] Real WebGL capture, Garage Studio rear, desktop 1440x900 @2x (`LOCAL-CHROME`, High): clean yellow deck, red lip bar and saturated side lamps visible.
 - [ ] Phone portrait and landscape captures, race brake/boost glow, KTX2 look of the thin bar.
 - [ ] Exact-HEAD full GitHub `quality-gate`, art sign-off against the references (they disagree on the lower panel colour and the pinstripe through the bar; chosen: continuous bar, yellow lower panel, pinstripe on the deck only).
+
+## Solar Vortex GT two-seat race cockpit (2026-12-19)
+
+Owner request: a real GT cockpit inside the original car, item-by-item against `docs/designs/solar-vortex-gt-interior/details-gpt-image-2-6/` 01-05. The exterior, size and door/roof travel come from the master and the closed-hardtop reference, never the AI images.
+
+- [x] Builder, not a hand-edited master: `cockpit.py`, `cabin_seat.py`, `cabin_controls.py`, `cabin_geom.py` and the `cabin_atlas.py` atlas (`cabin-atlas.json`) are read by `hardtop.py` (keeps the `solar_cockpit` node) and `hardware.py` (door cards). A clean full rebuild (`build.py`, no `--assemble`) reproduced both GLBs byte for byte (high `66a20be6…`, low `420d0909…`).
+- [x] RED then GREEN: `tests/solar-cockpit.test.js` (seats, mounts and harness, wheel/displays/switches/pedals/floor/sills/bulkheads/door cards, roof, deck and doors through full travel, containment in the closed shell) on both LODs. Door-card RED: the handle became an Object3D while the card was its child; the card is now a root sibling `door_card_<s>` (`src/door-hardware.ts` HARDWARE/MOVING). Spoke RED (`'alloy' !== 'carbon'`, both LODs) → GREEN after the carbon spokes of reference 04.
+- [x] Budgets: high 59,548 tris, 1,268,880 B; low 33,238 tris, 931,612 B; 61 draws each (≤ 60,000 tris, ≤ 1.5 MB). Manifest re-pinned, shimmer proxies regenerated.
+- [x] `pnpm test` 6,657 tests, 6,653 pass, 0 fail, 4 skipped; typecheck and `pnpm run build` exit 0; `node --test tests/module-size.test.js` 3/3; `make blender-check` 1/1 master in Blender 5.3.
+- [x] Real WebGL Garage captures (`LOCAL-CHROME`, High), desktop 1440×900, phone portrait 390×844, phone landscape 844×390: closed, doors open, roof and doors open, roof open, seats, driver view, wheel, footwell, door card, harness. Displays show standby dashes (no hard-coded gear/lap), labelled switch panel legible, spokes carbon.
+- [ ] `scripts/final-report/visual-fidelity.mjs` against `b7cd9030`, browser specs (solar, wheel rims, Garage doors, airflow wake), performance A/B.
+- [ ] Live Blender MCP review, physical phones, exact-HEAD GitHub `quality-gate`, art sign-off. Known limits: the 13-segment rim reads faceted up close (≈450 tris of budget left); instruments are not wired to live race data.
