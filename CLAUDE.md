@@ -50,6 +50,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 | Mode picker icons or layout; desktop Track Chooser poster derivatives | `.claude/rules/race-gallery-artwork.md` |
 | Dressing a map with trees, rocks, lamps or other props; building, changing or moving any procedurally built 3D model, existing or new | `.claude/rules/prop-reuse.md` (one parametric builder per species, vary per instance first, prove defaults with `scripts/assets/glb_ab.py`) |
 | Blender, GLB/PBR, 3D asset, player car folder paths, rendering quality, a Three.js upgrade | `docs/designs/3d-pipeline/phases/README.md` (phase index; new car = `task-7-concept-hero-car.md`), then `.claude/rules/3d-asset-pipeline.md` |
+| Modeling or revising a 3D asset from concept art or photos | [Reviewing 3D assets against references](#reviewing-3d-assets-against-references) |
 | Choosing a camera angle, lens, shot timing or light direction for a car or prop (reveal, showroom, title shot); checking a new GLB's silhouette and scale; a turntable or draft MP4 | `.claude/rules/crucible-mcp.md` (study it in Crucible MCP, ship the numbers as data) |
 | Vehicle glare, exterior paint and glass, track lighting or bloom | `.claude/rules/vehicle-lighting.md` |
 | A Garage item, paint, cosmetic or vehicle-mounted VFX; adding or switching a selectable car | `.claude/rules/garage-equipment.md` (every item works on every car) |
@@ -126,6 +127,31 @@ family. This is a project-wide invariant for existing and future cars and paints
   Garage and Studio on desktop, tablet, phone portrait and landscape. Keep actual
   browser screenshots and regression evidence; do not mark the artwork accepted
   until visual review and the required checks pass.
+
+## Reviewing 3D assets against references
+
+- **Inspect the source images first.** Compare the front, oblique and detail views. Identify the
+  silhouette, openings, thickness, curvature, recesses and finish of each part. Take dimensions
+  from the actual model and its mounting points. Perspective artwork can distort proportions.
+- **Keep the assembly fixed.** Measure cross-sections and clearances on the exported mesh through
+  its full motion at each supported LOD. Correct the part if it clips. Keep pivots, surrounding
+  geometry and physics intact. For shared equipment, supply measurements to one fitter. Check
+  every compatible car and keep the factory assembly if any required mount fails. See the
+  [wheel rim measurements and fit checks](docs/designs/3d-pipeline/wheel-rims/blender-modeling-spec.md).
+- **Prove one variant end to end.** Keep an editable master and a repeatable export. Write
+  candidates to a review directory. Reimport the GLB, verify material and geometry budgets,
+  then use the same file in preview and gameplay. Bake model-based cards from that GLB and
+  inspect them at display size. Compare hashes for approved models and cards outside the
+  revision before replacing any files.
+- **Compare under identical conditions.** Show the reference beside the previous and revised
+  exports. Match camera, scale, lighting and exposure across renders. Check silhouette and depth
+  first, then bevels and normals, then base color, metalness and roughness. Change the viewing
+  angle to check that highlights follow the surface. Avoid painted reflections or lighting
+  changes that conceal a material mismatch.
+- **Review again after each correction.** Record the remaining differences and add a regression
+  check for measurable defects. A matching swatch alone cannot verify a curved metal surface.
+  Label offline renders and in-game captures with their asset revision. Report browser,
+  physical-device and exact-commit CI results separately, including checks still outstanding.
 
 ## 3D tools
 
