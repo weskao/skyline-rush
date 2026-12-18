@@ -1,3 +1,9 @@
+# Tokyo Tower browser race entry (2026-12-18)
+
+- [x] RED on `7855fad1`: desktop, phone portrait and phone landscape sampled the tower with the opening film still active. The countdown was hidden, but the test's race-only position pin could not run.
+- [x] GREEN: wait for `RACING` before visiting the three tower stations. All three views passed with their original model and baked-light checks. The surrounding Chrome run reported 14 passed and one desktop touch-only skip, plus 92 focused unit checks. Reviewed the live desktop and phone captures.
+- [ ] Confirm the pushed commit's full GitHub `quality-gate`.
+
 # Browser ring audio measurement (2026-12-18)
 
 - [x] RED: the full browser run measured the Mystery ring at 0.088 against a 0.067 ceiling. Scheduling the near-miss and shield cues on the same frame reproduced the loudness failure in a focused run (0.128 against 0.108).
