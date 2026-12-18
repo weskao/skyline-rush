@@ -9,16 +9,33 @@ const STATE_WORDS = { en: { on: 'ON', off: 'OFF' }, 'zh-TW': { on: '開啟', off
 // The setting name, then its new state as a separate badge that the colour and the fill both mark. The pill unmounts
 // TOAST_MS (1.8 s) after it shows; on CI three locator reads outlived it and the next read found no toast. Find, check
 // and measure it in one page tick, then assert on the returned snapshot.
-const expectToast = async (page, label, state, lang = 'en') => (await page.waitForFunction(want => {
+const expectToast = async (page, label, state, lang = 'en', includeRaceMessages = false) => (await page.waitForFunction(want => {
   const pills = document.querySelectorAll('#game-toast .game-toast-pill');
   const pill = pills[pills.length - 1], badge = pill?.querySelector('.game-toast-state');
   if (pill?.dataset.state !== want.state || pill.querySelector('.game-toast-label')?.textContent.trim() !== want.label
     || badge?.textContent.trim() !== want.text) return null;
   pill.getAnimations({ subtree: true }).forEach(a => a.finish());
+  let messages = [];
+  if (want.includeRaceMessages) {
+    const callout = document.querySelector('#event-callout');
+    const warning = document.querySelector('#driving-message');
+    callout.hidden = false;
+    callout.dataset.kind = 'nitro';
+    const report = callout.querySelector('#action-report');
+    report.hidden = false;
+    report.textContent = 'PERFECT BOOST';
+    warning.textContent = 'HOLD THROTTLE TO KEEP SPEED';
+    // Apply the real peripheral placement before measuring either transient message.
+    dispatchEvent(new Event('resize'));
+    messages = [callout, warning].map(el => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return [`#${el.id}`, { x, y, width, height }];
+    });
+  }
   const { x, y, width, height } = pill.getBoundingClientRect(), s = getComputedStyle(badge);
-  return { count: pills.length, box: { x, y, width, height }, color: s.color, bg: s.backgroundColor,
+  return { count: pills.length, box: { x, y, width, height }, messages, color: s.color, bg: s.backgroundColor,
     pillBg: getComputedStyle(pill).backgroundColor, font: Number.parseFloat(s.fontSize) };
-}, { label, state, text: STATE_WORDS[lang][state] }, { timeout: ciTimeout(10000) })).jsonValue();
+}, { label, state, text: STATE_WORDS[lang][state], includeRaceMessages }, { timeout: ciTimeout(10000) })).jsonValue();
 const vfx = page => page.locator('[data-vfx="enabled"]');
 const dialog = page => page.locator('#confirm-dialog');
 const home = async page => {
@@ -170,18 +187,8 @@ for (const [name, width, height, touch] of [['desktop', 1440, 900, false], ['pho
       await bootAirflowRace(page, context, lang);
       // Auto accelerate is the longest setting name, so this measures the widest toast.
       await page.keyboard.press('F2');
-      const { box: pill } = await expectToast(page, lang === 'en' ? 'Auto accelerate' : '自動加速', 'off', lang);
-      await page.evaluate(() => {
-        // Show both race messages with their longest everyday copy so their real boxes are measured.
-        const callout = document.querySelector('#event-callout');
-        callout.hidden = false;
-        callout.firstElementChild ? callout.firstElementChild.textContent = 'PERFECT BOOST' : callout.textContent = 'PERFECT BOOST';
-        document.querySelector('#driving-message').textContent = 'HOLD THROTTLE TO KEEP SPEED';
-      });
-      const boxes = [...await readHudBoxes(page), ...await page.evaluate(() => ['#event-callout', '#driving-message'].map(id => {
-        const { x, y, width, height } = document.querySelector(id).getBoundingClientRect();
-        return [id, { x, y, width, height }];
-      }))];
+      const { box: pill, messages } = await expectToast(page, lang === 'en' ? 'Auto accelerate' : '自動加速', 'off', lang, true);
+      const boxes = [...await readHudBoxes(page), ...messages];
       const apart = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
       const hit = boxes.filter(([, box]) => box.width > 0 && box.height > 0 && !apart(pill, box));
       expect(hit.map(([id]) => id), `${width}x${height} toast ${JSON.stringify(pill)} over ${JSON.stringify(hit)}`).toEqual([]);
