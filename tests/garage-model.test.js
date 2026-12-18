@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createGarageModel, createWorldGarageModel, dressesRaceCar, garageModelId } from '../src/garage-model.ts';
 
+import { raceRoofAvailable, solarRoofOpen } from '../src/solar-hardtop.ts';
+
 const tick = () => new Promise(r => setTimeout(r, 0));
 
 /** A procedural-car stand-in: two meshes plus a VFX group that must stay visible. */
@@ -400,4 +402,64 @@ test('Garage arrival follows the active model through rapid switches and a faile
     frame(false);
     assert.equal(canvas.dataset.garageCarArrival, undefined);
   } finally { model.dispose(); }
+});
+
+
+test('the working Solar hardtop is available on Home, in Practice/race, and in paused Driving settings', async () => {
+  const canvas = Object.assign(new EventTarget(), { dataset: {} });
+  const home = host(), showcase = host('showcase');
+  let selected = 'solar-vortex-gt', missingDeck = false;
+  const model = createWorldGarageModel(canvas, { compileAsync: async () => {} }, new THREE.PerspectiveCamera(),
+    '', '/', () => selected, false, {
+      async load(id) {
+        const shell = new THREE.Group();
+        if (id === 'solar-vortex-gt') {
+          shell.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()), { name: 'solar_roof' }));
+          if (!missingDeck) shell.add(Object.assign(new THREE.Group(), { name: 'solar_deck' }));
+        }
+        return { kind: 'model', id, instance: () => shell.clone(true), release() {} };
+      },
+    });
+  const frame = (phase, { garage = false, preview = null, opening = false, time = 0, reducedMotion = false } = {}) =>
+    model.frame('low', phase, garage, null, preview, home, false, opening, { time, animate: false, reducedMotion });
+  try {
+    frame('ready');
+    assert.equal(raceRoofAvailable.value, false, 'while the model is loading');
+    await settle();
+    frame('ready');
+    assert.equal(raceRoofAvailable.value, true, 'when the equipped Solar is dressed on Home');
+    const roof = home.car.getObjectByName('solar_roof');
+    const before = roof.position.y;
+    solarRoofOpen.value = true;
+    frame('ready', { time: .6 });
+    assert.equal(raceRoofAvailable.value, true);
+    assert.ok(roof.position.y > before, 'Home plays the hardtop lifting before it retracts');
+    solarRoofOpen.value = false;
+    frame('ready', { time: .7, reducedMotion: true });
+    assert.equal(roof.position.y, before, 'reduced motion places the roof in the final pose immediately');
+    for (const phase of ['countdown', 'racing', 'paused']) {
+      frame(phase, { time: 1 });
+      assert.equal(raceRoofAvailable.value, true, phase);
+    }
+    frame('finished');
+    assert.equal(raceRoofAvailable.value, false, 'the race has ended');
+    for (const options of [{ garage: true }, { preview: showcase }, { opening: true }]) {
+      frame('ready', options);
+      assert.equal(raceRoofAvailable.value, false, 'separate Garage, preview and opening scenes do not expose the driving toggle');
+    }
+    selected = 'roadster2';
+    frame('ready');
+    await settle();
+    frame('ready');
+    assert.equal(raceRoofAvailable.value, false, 'fixed-roof car');
+    selected = 'solar-vortex-gt';
+    missingDeck = true;
+    frame('ready');
+    await settle();
+    frame('ready');
+    assert.equal(raceRoofAvailable.value, false, 'a shell without the functioning hardtop');
+  } finally {
+    solarRoofOpen.value = false;
+    model.dispose();
+  }
 });

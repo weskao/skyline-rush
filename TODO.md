@@ -1,3 +1,9 @@
+# 車篷操作：首頁、設定與練習（Solar Vortex GT）
+
+- [x] **RED/GREEN：** 新增實際車模生命週期回歸測試；原版 `81b301f` 車模已載入時首頁仍無車篷控制（20/21）。修正後 21/21，包含實際車篷位移、模型缺件、固定車頂、Garage/展示/開場、倒數／行駛／暫停等狀態。
+- [x] 共用車篷按鈕、狀態和圖示，加入「設定 → 駕駛操控」，練習說明涵蓋鍵盤／觸控兩頁。不新增快捷鍵。新增 [控制配置規範](.claude/rules/control-placement.md)。
+- [ ] 跑完整遊戲測試：一般首頁鍵盤，直向／橫向觸控，正式練習及暫停設定，確認未遮住鄰近按鈕。檢查最終提交的 `quality-gate` CI。
+
 # Solar Vortex GT hardtop airflow (2026-12-18)
 
 - [x] RED on `8b0f0e97`: a new test dresses Solar Vortex GT through the Garage path, opens and closes the hardtop in 0.1 s steps and raycasts every stream against the posed body. Mid-travel the rear deck lifted through the closed-roof streams (gap -0.055 m at 0.2 s, -0.79 m at its peak).

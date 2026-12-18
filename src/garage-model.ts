@@ -315,11 +315,13 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
       // keeps its fitted original host until the film returns; no temporary procedural swap.
       if (opening && studio && showcase && everywhere) model.sync(true, quality, home, 'garage');
       const shown = (inGarage ? studio : null) ?? (phase === 'ready' ? showcase : null) ?? (inGarage || everywhere ? home : null);
+      const inDrivingView = !inGarage && !opening && shown === home;
       const pending = model.sync(inGarage || everywhere, quality, shown, inGarage || opening ? 'garage' : held ? 'race' : 'drive',
-        held || phase === 'paused' || phase === 'finished', presentation?.time, (inGarage || phase !== 'ready') && presentation?.reducedMotion === false);
+        held || phase === 'paused' || phase === 'finished', presentation?.time, (inGarage || inDrivingView || phase !== 'ready') && presentation?.reducedMotion === false);
       const roofModel = !opening && shown && model.hasRoof(shown) ? id : null;
       garageRoofModel.value = inGarage ? roofModel : null;
-      raceRoofAvailable.value = roofModel !== null && shown === home && (phase === 'countdown' || phase === 'racing');
+      raceRoofAvailable.value = roofModel !== null && inDrivingView &&
+        (phase === 'ready' || phase === 'countdown' || phase === 'racing' || phase === 'paused');
       const placeholder = inGarage && !opening && shown && !model.instanceKey(shown);
       const failed = !!canvas.dataset.garageModel?.startsWith('fallback:') && !pending;
       if (placeholder && shown) {
