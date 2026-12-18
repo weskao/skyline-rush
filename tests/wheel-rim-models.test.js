@@ -70,6 +70,25 @@ for (const [file, swatches] of Object.entries(finishes)) {
       const samples = Array.from({ length: 360 }, (_, i) => solid(r, i * Math.PI / 180));
       assert.equal(samples.filter((hit, i) => hit && !samples.at(i - 1)).length, count, file + ' at ' + r);
     }
+    if (file === 'fork-6') {
+      // Look through all six large windows and all six forks from the studio camera.
+      ray.ray.origin.set(0, 0, 3.4);
+      const tint = j => new Color().fromBufferAttribute(color, j).getHexString();
+      const palette = ({ face }) => new Set([face.a, face.b, face.c].map(tint));
+      for (let i = 0; i < 12; i++) {
+        const angle = i * Math.PI / 6;
+        const sample = r => {
+          ray.ray.direction.set(r * Math.cos(angle), r * Math.sin(angle), -3.4).normalize();
+          return ray.intersectObject(mesh, false)[0];
+        };
+        const ring = sample(.84), groove = sample(.88), wall = sample(.91);
+        assert.ok(ring.face.normal.z > .45, 'gold ledge must face out of the barrel');
+        assert.ok(groove.point.z - ring.point.z > .05 && wall.point.z - groove.point.z > .05);
+        assert.deepEqual(palette(ring), new Set(['b66c2f', 'ff9047']));
+        assert.deepEqual(palette(groove), new Set(['904620']));
+        assert.deepEqual(palette(wall), new Set(['e47730']));
+      }
+    }
     if (file === 'lattice') {
       const cap = front(0, 0);
       assert.equal(new Color().fromBufferAttribute(color, cap.face.a).getHexString(), 'c9d4da');

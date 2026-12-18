@@ -1,3 +1,9 @@
+# 六組分叉輻深金內框（2026-12-18）
+
+- [x] [參考圖、舊版、新版及下緣特寫](docs/designs/3d-pipeline/wheel-rims/review/fork-6-inner-ring.jpg)。舊版未通過新增的內圈朝向檢查。重建連續的深金斜面、凹槽與銅橘桶壁，輪桶由 36 段增至 42 段，維持 2,492 面。由正式 GLB 重烘 216×216 WebP。
+- [x] 輪框、模型與模組測試 19/19，含 12 處內框取樣及 160 組裝配。Blender 5.3、SHA256 17/17、型別與試玩建置通過，兩條重建路徑的六份 GLB 均一致。
+- [ ] 本次僅做離線審圖。瀏覽器、GitHub CI、實機及最終美術驗收待確認。
+
 # 四款輪框金屬表面與剖面複審（2026-12-18）
 
 - [x] [原圖與三個版本的同光源對照](docs/designs/3d-pipeline/wheel-rims/review/finish-comparison.jpg) 及[五輪修整](docs/designs/3d-pipeline/wheel-rims/review/iterations.jpg)。縮窄裂月青綠切邊並補上銀色回切面、修整六叉肩線、調整網格銅肋起伏及八窗孔壁與中心鎖。第五輪壓低鈷藍、香檳及梅紫的亮度，提高暖銅飽和度。五橋模型與商城卡和 `07456fde` 逐位元相同。
