@@ -22,6 +22,10 @@ Download & Select locks chooser controls and its same-document Back path while v
 Commit the map only after the chooser closes; a failed pack keeps the staged map and returns focus to Retry.
 Plain download and Download All remain independently usable outside a selection transfer.
 Desktop mouse or keyboard focus may center a track within the actual list bounds, without adding spacer cards.
+Opening the chooser (every layout and pointer type) shows the staged track already centered on the first
+frame, clamped at either end of the list, and gives it focus: one instant write through
+`present()` in `src/track-gallery-focus.ts`, never a glide, a native `focus()` scroll or a sliding shelf
+entrance. Guards: `tests/track-gallery-open-center.test.js`, `tests/track-gallery-focus-browser.spec.js`.
 Keep keyboard travel separate from staging, keep touch scrolling native, and honor reduced motion.
 Measure stationary targets once; track only real card width transitions during animated recentering.
 When two widths settle at different times, bound the glide to the settled center instead of overshooting and backtracking.
