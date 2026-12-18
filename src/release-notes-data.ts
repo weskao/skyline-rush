@@ -33,6 +33,8 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
   // (published develop, 14 commits; Harbor and UI integration, locked player build).
   // Continuation: audited 912ecf06d016573284e809a97098196d856bfe76..5c3f29af61f51383bb06bbf5f05f04df0c3f7615
   // (published develop, one commit; portrait Results Next chevron).
+  // Continuation: audited 5c3f29af61f51383bb06bbf5f05f04df0c3f7615..7855fad1c8c47f2408615e1adac7e380cdbb0423
+  // (published develop, one test-only commit).
   {
     version: UPCOMING, date: '2026-12-11', image: null,
     highlights: [

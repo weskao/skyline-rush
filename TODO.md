@@ -5,7 +5,14 @@
 - [x] Integrated published Develop `912ecf06`. Refreshed six portrait Garage WebPs and four first-place clips with posters where the locked build visibly changed. Checked all 50 media files in the production bundle and preserved the other media bytes.
 - [x] Typecheck, locked production build and 54 focused unit checks passed. All 30 browser cases passed without retries, including both Harbor routes, Circuit timing, victory, portrait Garage, track loading and Upcoming thumbnails and playback in both languages.
 - [x] Integrated `5c3f29af` after reproducing the 19 px chevron on `8dc53474`. The 24 px guard, 320×568 Neon transition, both Harbor paths and all six locked-build Upcoming profiles passed without retries. The restored arrow leaves the Next label clear, so the 50 media files are identical to `8dc53474`.
+- [x] Integrated the test-only ring measurement fix `7855fad1`. All 8 Chrome ring runs passed with four workers in CI mode and zero retries. All six locked-build Upcoming profiles, typecheck, build and 89 focused unit checks passed. The 50 bundled media files match the previous draft byte for byte.
 - [ ] Confirm the exact pushed commit's full GitHub `quality-gate` and physical-device acceptance.
+
+# Browser ring audio measurement (2026-12-18)
+
+- [x] RED: the full browser run measured the Mystery ring at 0.088 against a 0.067 ceiling. Scheduling the near-miss and shield cues on the same frame reproduced the loudness failure in a focused run (0.128 against 0.108).
+- [x] GREEN: the solo meter taps the named cue, while the six-ring train still measures overlapping cues. The test-only Vite transform keeps the original playback and avoids an extra audio-module request. All 16 desktop and phone runs passed under CI timing without retries, along with 168 unit and infrastructure checks.
+- [ ] Confirm the pushed commit's full GitHub `quality-gate`.
 
 # Portrait Results Next arrow (2026-12-18)
 
