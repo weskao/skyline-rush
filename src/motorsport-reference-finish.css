@@ -203,16 +203,16 @@
   }
 }
 
-/* Give the live winner a readable portrait in the existing headline slot
-   when there is no room for the split desktop podium. */
+/* Folded screens keep a small portrait in the headline slot; every other
+   layout stages the winner full size behind the results (result-winner-hero.css). */
 @media (forced-colors: none) {
   #race-overlay { --victory-driver-art: url('/feature-assets/race-results/victory-driver@3x.webp'); }
-  body[data-phase="finished"]:not([data-tutorial]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"] {
+  body[data-phase="finished"][data-fold-axis]:not([data-tutorial]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"] {
     --compact-victory-driver-width: 38px;
     position: relative;
     padding-inline-start: calc(var(--compact-victory-driver-width) + .22em);
   }
-  body[data-phase="finished"]:not([data-tutorial]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"]::before {
+  body[data-phase="finished"][data-fold-axis]:not([data-tutorial]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"]::before {
     content: '';
     position: absolute;
     inset-inline-start: 0;
@@ -256,9 +256,7 @@
     justify-self: center;
     align-self: center;
     pointer-events: none;
-    background:
-      var(--victory-driver-art) center / contain no-repeat,
-      radial-gradient(ellipse at 54% 58%, #f8b85331 0%, #99582d29 42%, transparent 69%);
+    /* An empty window: the hero layer behind it shows the driver here. */
   }
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] {
     font-size: clamp(36px, 3.65vw, 55px);
