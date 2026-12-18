@@ -4,6 +4,7 @@ import { ciTimeout } from './helpers/ci.js';
 import { openGarage, waitForHome } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
 import { chooseGarageAngle } from './helpers/garage-angle.js';
+import { finishProfiles } from './helpers/wheel-rim-glb.js';
 import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
 import { encodeWave3DemoCheckpoint } from '../src/wave3-demo-storage.ts';
 import { WHEEL_RIMS } from '../src/wheel-rim-catalog.ts';
@@ -197,10 +198,6 @@ for (const [car, quality] of [['crimson-gt', 'high'], ['riftfin-t2', 'low']]) {
       await chooseGarageAngle(page, 'side');
       await expect(preview).toHaveAttribute('data-car-in-frame', 'true');
     }
-    const finishProfiles = new Map([
-      ['arc-3', [.38, .71]], ['fork-6', [.47, .62]], ['bridge-5', [.30, .78]],
-      ['lattice', [.50, .66]], ['slot-8', [.53, .56]],
-    ]);
     let warmedMaterial;
     for (const { id, file, finish } of WHEEL_RIMS) {
       await panel.locator(`[data-rim-style="${id}"]`).click();

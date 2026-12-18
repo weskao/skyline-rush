@@ -1,8 +1,10 @@
 # 共用輪框：圖集、商品與 3D 資產
 
-![五款原圖、初版、修正版正視與斜視](review/comparison.jpg)
+![五款概念圖、初版、前版及本次正視與斜視](review/finish-comparison.jpg)
 
-從左至右為最終 WebP、初版 GLB、修正版 GLB、修正版斜視。三個模型欄使用相同的 Blender Cycles 燈光。[正面、斜視及商品卡角度](review/sections.webp) 最後一欄為深鈦灰審稿版。縮圖由實裝的五份 GLB 離線重烘。輪轂金屬紋、反光和孔壁深度仍與概念圖有差異。
+左欄取自概念 WebP。後四欄用同一組 Blender Cycles 燈光重讀 GLB，依序為初版 `2d461f6a`、[前版](review/comparison.jpg) `07456fde`、本版正視與斜視。第三列五橋式肋保留前版模型與商品圖，方便直接對照。
+
+[五輪修整過程](review/iterations.jpg) 依序檢視孔型與厚度、金屬度與粗糙度、曲面法線、切削邊與中心鎖、同光源配色。[正面、斜視及實際商品圖](review/sections.webp) 的末欄是深鈦灰審稿用圖。五款商城卡使用各自實裝 GLB 離線烘製的 216×216 WebP。原圖的細密車削紋與攝影棚倒影仍有差異，裝車後的反光另需在遊戲內確認。
 
 ## 初版遊戲截圖
 

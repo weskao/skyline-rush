@@ -1,3 +1,9 @@
+# 四款輪框金屬表面與剖面複審（2026-12-18）
+
+- [x] [原圖與三個版本的同光源對照](docs/designs/3d-pipeline/wheel-rims/review/finish-comparison.jpg) 及[五輪修整](docs/designs/3d-pipeline/wheel-rims/review/iterations.jpg)。縮窄裂月青綠切邊並補上銀色回切面、修整六叉肩線、調整網格銅肋起伏及八窗孔壁與中心鎖。第五輪壓低鈷藍、香檳及梅紫的亮度，提高暖銅飽和度。五橋模型與商城卡和 `07456fde` 逐位元相同。
+- [x] 前版四款未通過新增曲面檢查。修正後指定 Node 測試 14/14、網格 5/5，涵蓋四車兩級共 160 組裝配。型別檢查、Blender 5.3 版本檢查、SHA256 17/17 通過。母檔與建模腳本兩條路徑都能重製相同的五款 GLB 與同幾何鈦灰備案。正式模型 2,388–2,500 面，商城 WebP 216×216，最小透明邊 29 px。
+- [ ] 本版依指示停止瀏覽器驗證，未執行含 Playwright 的完整 `make verify` 與 GitHub CI。實機、遊戲內反光與美術簽核仍待驗。
+
 # Blender 輪框修正版（2026-12-18）
 
 - [x] [概念圖與兩版 GLB 同光源對照](docs/designs/3d-pipeline/wheel-rims/review/comparison.jpg)。重畫旋向孔、六叉、銀橋、雙層網格與梅紫厚盤，修正四款色票。審圖後收窄交叉肋、壓低銅層、保留銀鎖帽並調整接胎輪唇。

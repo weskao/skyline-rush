@@ -1,21 +1,43 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Color, Raycaster, Vector3 } from 'three';
-import { readWheelGlb } from './helpers/wheel-rim-glb.js';
+import { finishProfiles, readWheelGlb } from './helpers/wheel-rim-glb.js';
 
 const finishes = {
   'bridge-5': ['cbd4dc', 'b43239'],
-  'arc-3': ['2054af', '39cabb', '008e94'],
-  'fork-6': ['d8ad78', 'ad6335', 'c08750'],
-  lattice: ['167677', 'b86a43', 'c9d4da'],
-  'slot-8': ['693b5c', 'ca7742', 'ff8035'],
+  'arc-3': ['173f99', '39cabb', '008e94', 'ced6dc'],
+  'fork-6': ['c59b68', 'ad6335', 'c08750', '202125'],
+  lattice: ['167677', 'c46024', 'c9d4da', '722c0a'],
+  'slot-8': ['55344e', 'ca7742', 'e75c1b', '43243c'],
 };
+
+// Weight the normals by front-view area so subdividing a bevel cannot inflate its share.
+function finishArea({ index, attributes: { position, normal, color } }, hex) {
+  const area = { total: 0, flat: 0, slope: 0 };
+  const swatch = new Color();
+  for (let i = 0; i < index.count; i += 3) {
+    const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
+    const weight = [a, b, c].filter(j => swatch.fromBufferAttribute(color, j).getHexString() === hex).length / 3;
+    if (!weight) continue;
+    if (Math.max(position.getZ(a), position.getZ(b), position.getZ(c)) < 0) continue;
+    const x = position.getX(a), y = position.getY(a);
+    const projected = ((position.getX(b) - x) * (position.getY(c) - y)
+      - (position.getY(b) - y) * (position.getX(c) - x)) * weight / 2;
+    if (projected <= 0) continue;
+    const nz = (normal.getZ(a) + normal.getZ(b) + normal.getZ(c)) / 3;
+    area.total += projected;
+    if (nz > Math.cos(5 * Math.PI / 180)) area.flat += projected;
+    else if (nz > Math.cos(30 * Math.PI / 180)) area.slope += projected;
+  }
+  return area;
+}
 
 for (const [file, swatches] of Object.entries(finishes)) {
   test(file + ': machined face, cut edges and through windows', async () => {
     const { scene, parser } = await readWheelGlb(new URL('../public/models/wheel-rims/' + file + '.glb', import.meta.url));
     assert.equal(parser.json.materials.length, 1);
     const mesh = scene.getObjectByName('rim_finish');
+    assert.deepEqual([mesh.material.roughness, mesh.material.metalness], finishProfiles.get(file));
     const { position, color } = mesh.geometry.attributes;
     const colors = new Set();
     let radius = 0;
@@ -25,6 +47,15 @@ for (const [file, swatches] of Object.entries(finishes)) {
     }
     assert.ok(Math.abs(radius - 1) < 1e-5);
     for (const hex of swatches) assert.ok(colors.has(hex), file + ' missing #' + hex);
+    if (file === 'arc-3') {
+      assert.ok(finishArea(mesh.geometry, swatches[1]).total < .36, 'thin turquoise edge');
+      assert.ok(finishArea(mesh.geometry, swatches[0]).slope > 1.3, 'curved cobalt face');
+    } else if (file === 'lattice') {
+      assert.ok(finishArea(mesh.geometry, swatches[1]).slope > .03, 'curved copper shoulders');
+    } else if (file === 'fork-6' || file === 'slot-8') {
+      const { flat, total } = finishArea(mesh.geometry, swatches[0]);
+      assert.ok(flat / total < (file === 'fork-6' ? .32 : .38), file + ' has a flat face');
+    }
     const ray = new Raycaster(new Vector3(), new Vector3(0, 0, -1));
     function front(r, angle) {
       ray.ray.origin.set(r * Math.cos(angle), r * Math.sin(angle), 1);
@@ -47,7 +78,7 @@ for (const [file, swatches] of Object.entries(finishes)) {
         const arm = front(.706, angle + .139);
         const cross = front(.706, angle + Math.PI / 5);
         assert.ok(arm.point.z - cross.point.z > .02, 'the copper X is behind the machined fork');
-        assert.equal(new Color().fromBufferAttribute(color, cross.face.a).getHexString(), 'b86a43');
+        assert.equal(new Color().fromBufferAttribute(color, cross.face.a).getHexString(), swatches[1]);
       }
     }
     if (file !== 'bridge-5') return;

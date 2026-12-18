@@ -45,7 +45,13 @@ for name in names:
     end = 20 + int.from_bytes(data[12:16], 'little')
     doc = json.loads(data[20:end])
     assert len(doc['meshes']) == len(doc['meshes'][0]['primitives']) == len(doc['materials']) == 1
-    assert 'COLOR_0' in doc['meshes'][0]['primitives'][0]['attributes']
+    primitive = doc['meshes'][0]['primitives'][0]
+    assert 'COLOR_0' in primitive['attributes'] and 'indices' in primitive, name
+    assert doc['accessors'][primitive['indices']]['count'] <= 3 * 2500, name
+    # Validate the raw export before any geometry-only loader can omit textures.
+    assert not doc.get('textures') and not doc.get('images'), name
+    assert 'KHR_materials_clearcoat' not in doc.get('extensionsUsed', []), name
+    assert not any(doc['materials'][0].get('emissiveFactor', [])), name
     pbr = doc['materials'][0]['pbrMetallicRoughness']
     for key in ('metallicFactor', 'roughnessFactor'):
         pbr[key] = round(pbr[key], 2)

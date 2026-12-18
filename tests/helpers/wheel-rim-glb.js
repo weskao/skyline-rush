@@ -3,6 +3,12 @@ import { readFile } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
+// [roughness, metalness] must match both the exported GLB and the shared Garage material.
+export const finishProfiles = new Map([
+  ['arc-3', [.30, .77]], ['fork-6', [.33, .78]], ['bridge-5', [.30, .78]],
+  ['lattice', [.31, .76]], ['slot-8', [.39, .67]],
+]);
+
 export async function readWheelGlb(file) {
   const input = await readFile(file);
   const jsonEnd = 20 + input.readUInt32LE(12);
