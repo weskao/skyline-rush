@@ -36,7 +36,8 @@ const zoomImage = (src: string, label: string, event: Event) => {
 };
 const clipMedia = (clip: ReleaseClipView, label: string): ZoomedMedia => ({ kind: 'video', src: clip.src || clip.source, poster: clip.poster, source: clip.source, label });
 // A highlight's poster opens its clip enlarged; the hero (playing inline) opens from its corner button, or from a tap on the clip itself.
-const playClip = (clip: ReleaseClipView, label: string, event: Event) => enlarge(clipMedia(clip, label), event.currentTarget as HTMLElement);
+const playClip = (clip: ReleaseClipView, label: string, event: Event, showTitle = false) =>
+  enlarge({ ...clipMedia(clip, label), showTitle }, event.currentTarget as HTMLElement);
 function zoomHero() {
   const clip = releaseView.heroVideo, from = document.getElementById('release-video-zoom');
   if (clip && from) enlarge(clipMedia(clip, releaseView.zoom.video), from, true);
@@ -81,7 +82,7 @@ function zoomHero() {
       </button>
       <div id="release-items" class="release-entries">
         <article v-for="(entry, index) in releaseView.entries" :key="index" class="release-entry" :data-kind="entry.kind">
-          <button v-if="entry.video" type="button" class="release-zoom release-play" :aria-label="entry.playLabel" @click="playClip(entry.video, entry.title, $event)">
+          <button v-if="entry.video" type="button" class="release-zoom release-play" :aria-label="entry.playLabel" @click="playClip(entry.video, entry.title, $event, true)">
             <img :src="entry.video.poster" alt="" loading="lazy" @error="entry.video = null">
             <ReleasePlayBadge />
           </button>

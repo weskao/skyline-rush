@@ -30,6 +30,10 @@ for (const [width, height, touch, variant, locale] of [
       await play.click();
       const video = viewer.locator('video');
       await expect(video).toBeVisible();
+      const heading = viewer.getByRole('heading', { name: locale === 'en' ? en : zh, exact: true });
+      await expect(heading).toBeInViewport({ ratio: 1, timeout: 5000 });
+      const [headerBox, videoBox] = await Promise.all([heading.boundingBox(), video.boundingBox()]);
+      expect(headerBox.y + headerBox.height).toBeLessThanOrEqual(videoBox.y);
       expect(await video.getAttribute('data-source')).toContain(`${stem}.mp4`);
       await expect.poll(() => video.evaluate(el => el.currentTime > 0 && el.videoWidth > 0)).toBe(true);
       await page.keyboard.press('Escape');

@@ -146,28 +146,35 @@ test('the production reveal component queues batches, defers during a race, and 
   ]);
 });
 
-test('earning the 18th career star reveals Vantaire GT once and makes it selectable', async ({ gameplayPage: page, gameplayURL }) => {
-  await page.addInitScript(() => {
+for (const [count, car, title, extraStars] of [
+  [18, 'crimson-gt', 'Vantaire GT', {}],
+  [24, 'cyan-widebody-gt', 'Cyan Widebody GT', { tokyo: 3, alpine: 3 }],
+]) test(`earning Career star ${count} reveals ${title} once and makes it selectable`, async ({ gameplayPage: page, gameplayURL }) => {
+  await page.addInitScript(extra => {
     if (!localStorage.getItem('skyline-rush-stars')) {
-      const stars = { coast: 2, neon: 3, canyon: 3, aurora: 3, spiral: 3, taipei: 3 };
+      const stars = { coast: 2, neon: 3, canyon: 3, aurora: 3, spiral: 3, taipei: 3, ...extra };
       localStorage.setItem('skyline-rush-stars', JSON.stringify(stars));
     }
-  });
+  }, extraStars);
   await page.goto(gameplayURL);
   await page.locator('#garage-button').click();
-  const gt = page.locator('#garage-screen [data-car="crimson-gt"]');
+  const gt = page.locator(`#garage-screen [data-car="${car}"]`);
   await expect(gt).toHaveAttribute('data-car-access', 'locked');
   await expect(gt).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.getByText('17 / 18 Career stars')).toBeVisible();
+  await expect(page.getByText(`${count - 1} / ${count} Career stars`)).toBeVisible();
   await page.locator('#garage-close').click();
 
   await finishCoast(page);
   const reveal = page.locator('#acquisition-reveal');
-  await expect(reveal.getByRole('heading', { name: 'Vantaire GT' })).toBeVisible();
+  await expect(reveal.getByRole('heading', { name: title, exact: true })).toBeVisible();
+  const showcase = reveal.locator(`[data-car-showcase="${car}"]`);
+  await expect(showcase.locator('[data-cinematic]')).toHaveAttribute('data-cinematic', 'static');
+  await expect(showcase.locator('.acquisition-art')).toBeVisible();
+  await expect.poll(() => showcase.locator('.acquisition-art').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('skyline-rush-stars')).coast)).toBe(3);
   await reveal.getByRole('button', { name: 'Drive this car' }).click();
   await expect(reveal.getByRole('button', { name: 'Car selected' })).toBeDisabled();
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('skyline-rush-car')))).toBe('crimson-gt');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('skyline-rush-car')))).toBe(car);
   await reveal.getByRole('button', { name: 'Continue' }).click();
   await page.locator('#choose-track').click();
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
