@@ -1,3 +1,5 @@
+#overlay-copy > .result-career-medal { margin-inline-start: .35em; vertical-align: middle; }
+
 /* A post-race scene, not a floating pause card. Keep the existing outcome
    composition, receipt, and action order; only the stage fills the viewport.
    A tabletop fold keeps the result in its own physical pane. */

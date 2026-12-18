@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { RACE_TRACKS } from './game.js';
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
+import CollectibleIcon from './CollectibleIcon.vue';
+import { careerMedalIcon } from './collectible-icons.ts';
 import './dialog-interior.css';
 import CloudSavePanel from './CloudSavePanel.vue';
 import CloseButton from './CloseButton.vue';
@@ -12,7 +14,8 @@ const tabLabels = {
   races: ['nav.history', 'History', 'history', '≡'], daily: ['daily.title', 'Daily challenge', 'daily', '◷'],
   medals: ['medal.title', 'Medals', 'trophy', '★'], cloud: ['cloud.title', 'Cloud save', 'cloud', '☁︎'],
 } as const;
-const MEDALS = [['first-win', 'First victory', 'Win your first race'], ['clean-run', 'Clean run', 'Finish without a collision'], ['perfect-five', 'Perfect flight', 'Five PERFECT LINEs in one race'], ['nitro-chain', 'Triple burst', 'Chain three NITRO charges']];
+const MEDALS = [['first-win', 'First victory', 'Win your first race'], ['clean-run', 'Clean run', 'Finish without a collision'], ['perfect-five', 'Perfect flight', 'Five PERFECT LINEs in one race'], ['nitro-chain', 'Triple burst', 'Chain three NITRO charges']] as const;
+const medalIcons = Object.fromEntries(MEDALS.map(([id]) => [id, careerMedalIcon(id)]));
 </script>
 
 <template>
@@ -120,7 +123,8 @@ const MEDALS = [['first-win', 'First victory', 'Win your first race'], ['clean-r
           </div>
           <ul id="achievement-list" class="achievement-list">
             <li v-for="[id, name, detail] in MEDALS" :key="id" :data-medal="id" :class="{ 'is-awarded': Boolean(historyView.medalAwards[id]) }">
-              <MotorsportArtIcon name="trophy" fallback="★" />
+              <CollectibleIcon v-if="medalIcons[id]" :name="medalIcons[id]" />
+              <MotorsportArtIcon v-else name="trophy" fallback="★" />
               <div><strong :data-i18n="`medal.${id}`">{{ name }}</strong><span :data-i18n="`medal.${id}.detail`">{{ detail }}</span></div>
               <small>{{ historyView.medalAwards[id] ?? historyView.medalNotAwarded }}</small>
             </li>

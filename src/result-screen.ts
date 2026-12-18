@@ -4,6 +4,7 @@ import { icon } from './icons.ts';
 import { timeString } from './time-format.ts';
 import { setTextIfChanged } from './hud-dom.ts';
 import { presentationPlacementBadge, placementBadgeArtwork } from './finish-placement-badge.ts';
+import { careerMedalIcon, collectibleIconUrl } from './collectible-icons.ts';
 import { stuntMedal, stuntHeatContinues } from './stunt-attack.ts';
 import { sprintTotal, type SprintSeries } from './sprint-series.ts';
 import { cupStandings, cupComplete, cupTotalTime, type CupState } from './championship-cup.ts';
@@ -28,6 +29,7 @@ export interface ResultView {
   title: string;
   outcome?: 'victory' | 'failed' | 'complete';
   copy: string;
+  medalIcon?: string;
   /** Result stat rows (static markup built from translated strings and numbers). */
   stats: string;
   standings?: ReturnType<typeof cupStandings>;
@@ -120,6 +122,7 @@ function standardView(race: FinishedRace, { best, record, medals, series, next }
     copy: t(record ? 'overlay.recordCopy' : 'overlay.againCopy') + t('overlay.summary', { near: result.nearMisses, contacts: result.collisions })
       + (race.mode === 'gauntlet' ? ' ' + t('mode.hazardResult', { n: race.hazards.filter((h: { passed: boolean }) => h.passed).length, total: race.hazards.length }) : '')
       + (medals.length ? t('overlay.medal', { list: medals.map(id => t(`medal.${id}`)).join(t('list.separator')) }) : ''),
+    medalIcon: medals.map(careerMedalIcon).find(Boolean),
     ...(next ? { nextTrack: trackName(next, getLocale()) } : {}),
     stats: `<div><span>${t('race.position')}</span><strong>${rank}</strong></div>`
       + row(t('result.yourTime'), timeString(displayedTime)) + row(t('result.best'), timeString(best))
@@ -198,6 +201,15 @@ export function setupResultScreen(afterRender: () => void = () => {}, openGarage
     title.dataset.outcome = view.outcome ?? 'complete';
     copy.textContent = view.copy;
     copy.hidden = !view.copy;
+    if (view.medalIcon) {
+      const badge = document.createElement('img');
+      badge.className = 'result-career-medal';
+      badge.src = collectibleIconUrl(view.medalIcon);
+      badge.alt = '';
+      badge.width = badge.height = 20;
+      badge.onerror = () => badge.remove();
+      copy.append(badge);
+    }
     standings.hidden = !view.standings;
     standings.replaceChildren(...(view.standings ?? []).map(({ name, points }, index) => {
       const entry = document.createElement('li');

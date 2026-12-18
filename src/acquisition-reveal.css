@@ -129,6 +129,22 @@
   transform: rotate(-8deg);
   animation: acquisition-trophy 650ms cubic-bezier(.18,.7,.2,1) both;
 }
+.acquisition-emblem:has(> [data-collectible-icon="nitro-chain"]) {
+  position: relative;
+}
+.acquisition-emblem > [data-collectible-icon="nitro-chain"] { inline-size: 72px; block-size: 72px; }
+.acquisition-emblem:has(> [data-collectible-icon="nitro-chain"])::after {
+  content: "×3";
+  position: absolute;
+  inset: auto 6px 4px auto;
+  padding: 2px 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  color: var(--reveal-accent);
+  background: #122034;
+  font: 800 16px/1.1 system-ui, sans-serif;
+  rotate: 8deg;
+}
 .acquisition-copy { min-width: 0; max-height: 100%; overflow: auto; box-sizing: border-box; padding: clamp(20px, 5vw, 38px); }
 .acquisition-status {
   display: flex;
@@ -186,6 +202,9 @@
 }
 .acquisition-reveal button .collectible-icon { margin-inline-end: 0; }
 .acquisition-rewards button { flex: none; white-space: nowrap; }
+.acquisition-rewards button:has(> [data-collectible-icon="nitro-chain"]) > span {
+  white-space: normal; overflow: visible; overflow-wrap: anywhere;
+}
 .acquisition-rewards button[aria-pressed="true"] { border-color: var(--reveal-cyan); color: #e2f9ff; background: #1e4359; }
 .acquisition-reveal button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .acquisition-reveal button:hover { border-color: #a4ecff; }

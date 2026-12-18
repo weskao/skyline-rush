@@ -53,6 +53,19 @@ test('a stunt heat with time left offers the next heat; the final heat shows the
   assert.match(last.stats, new RegExp(t('mode.stuntMedal')));
 });
 
+test('Triple burst is named once, has its dedicated icon, and does not show for other awards', () => {
+  try {
+    for (const locale of ['en', 'zh-TW']) {
+      setLocale(locale);
+      const view = resultView(race(), finished({ medals: ['first-win', 'nitro-chain'] }));
+      const label = t('medal.nitro-chain');
+      assert.equal(view.copy.split(label).length - 1, 1);
+      assert.equal(view.medalIcon, 'nitro-chain');
+      assert.equal(resultView(race(), finished({ medals: ['first-win'] })).medalIcon, undefined);
+    }
+  } finally { setLocale('en'); }
+});
+
 test('new personal awards are announced in both languages separately from Career', () => {
   for (const [locale, label] of [['en', 'Clean time trial'], ['zh-TW', '零碰撞計時']]) {
     setLocale(locale);
