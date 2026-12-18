@@ -119,8 +119,8 @@ test.describe('ordinary viewport fallback acceptance', () => {
     await page.locator('#start-button').click();
     const touch = page.locator('#touch-controls');
     await expect(touch).toHaveAttribute('data-fold-axis', 'horizontal');
-    const fly = await page.locator('[data-control="fly"]').boundingBox();
-    expect(fly.y + fly.height <= 430 || fly.y >= 460).toBe(true);
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(20_000) });
+    await expectInsidePane(page.locator('[data-control="fly"]'), seams.horizontal);
     await page.screenshot({ path: test.info().outputPath('foldable-stacked-600x900.png'), animations: 'disabled' });
   });
 });

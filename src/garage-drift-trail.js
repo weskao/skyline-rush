@@ -8,6 +8,7 @@ const CAPACITY = 512;
 const VERTICES = 6;
 const INDICES = 12;
 const LIFE = 1.85;
+const OPENING_STYLE = driftTrailIndex('drift-trail-flame');
 const RIBBON_DETAIL = { low: 0, medium: .55, high: 1, ultra: 1 };
 
 export function createDriftTrail(scene) {
@@ -70,19 +71,28 @@ export function createDriftTrail(scene) {
       surface.setXYZ(vertex + i, up.x, up.y, up.z);
     }
   }
+  let equipped = 0, opening = false;
+  function applyStyle(next) {
+    if (uniforms.style.value === next) return;
+    style = DRIFT_TRAIL_STYLES[next];
+    uniforms.style.value = next;
+    uniforms.tint.value.set(style.tint);
+    uniforms.core.value.set(style.core);
+    accents.setStyle(next);
+    reset();
+  }
   return {
+    objects: [mesh, accents.mesh],
     setSkin(id) {
-      const next = driftTrailIndex(id);
-      if (uniforms.style.value === next) return;
-      style = DRIFT_TRAIL_STYLES[next];
-      uniforms.style.value = next;
-      uniforms.tint.value.set(style.tint);
-      uniforms.core.value.set(style.core);
-      accents.setStyle(next);
-      reset();
+      equipped = driftTrailIndex(id);
+      if (!opening) applyStyle(equipped);
     },
-    tick(dt, reducedMotion, quality, enabled) {
+    tick(dt, reducedMotion, quality, enabled, cinematic = false) {
       emitting = enabled;
+      if (opening !== cinematic) {
+        opening = cinematic;
+        applyStyle(opening ? OPENING_STYLE : equipped);
+      }
       if (!enabled) { reset(); return; }
       clock += dt;
       uniforms.time.value = clock;

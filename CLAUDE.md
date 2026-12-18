@@ -54,6 +54,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 | Choosing a camera angle, lens, shot timing or light direction for a car or prop (reveal, showroom, title shot); checking a new GLB's silhouette and scale; a turntable or draft MP4 | `.claude/rules/crucible-mcp.md` (study it in Crucible MCP, ship the numbers as data) |
 | Vehicle glare, exterior paint and glass, track lighting or bloom | `.claude/rules/vehicle-lighting.md` |
 | A Garage item, paint, cosmetic or vehicle-mounted VFX; adding or switching a selectable car | `.claude/rules/garage-equipment.md` (every item works on every car) |
+| Car airflow (streamlines, Garage airflow styles, underbody pressure, rear wake, dash ribbon), a new car, or a car body part that moves (roof, wing, doors) | [Car airflow effects](#car-airflow-effects-all-cars) below |
 | The Garage car-switch loading wire (scan silhouette), or adding a selectable car | Each car has its own designed loading colours in `GARAGE_LOADING_COLORS` (`src/garage-car-shimmer.ts`): line = the car's signature colour, body = a near-black tint of it; the green is only a fallback. A new car adds its entry (`tests/garage-car-shimmer.test.js` fails without it). |
 | Tutorial lessons, cues or transitions | `docs/tutorial-driving.md` |
 | Anything the player newly acquires or unlocks (car, track, paint, equipment, clothing, medal, currency, reward, store or mission claim) | `.claude/rules/acquisition-reveal.md` (one shared reveal via `presentAcquisition`) |
@@ -189,6 +190,38 @@ the single source, so describe a new target there, not here. Not covered by `mak
 - `pnpm run build`: production build plus the release-bundle lock assertion.
 - `pnpm run test:browser`: Playwright suite alone (does its own trial build first).
 - `pnpm run test:layout`: home-screen layout browser tests (no make target).
+
+## Car airflow effects (all cars)
+
+Every airflow effect fits the shown car's real shape automatically: the car-local streamlines
+with each Garage airflow style (Standard, Slipstream, Vortex, Prism), the underbody pressure
+zone, the rear wake, the dash ribbon and the roll wake. This is a project-wide invariant for
+existing and future cars.
+
+- **One shared path, no per-car numbers.** `measureAirflowProfile` measures the shell and
+  `streamGeometry` / `airflowFrame` (`src/airflow-geometry.ts`) derive every position, size and
+  motion scale from it; `fitAirflow(model)` (`src/aero-vfx.js`) applies the fit. Never add a
+  car-ID branch, offset or scale to fit one car; fix the shared measurement instead, so a new
+  car is correct by construction.
+- **Follow the shape, not the bounding box.** Each stream rides the surface it passes: a roof
+  lane at the height of the body under that lane, a flank line at the body's width at that
+  line's height, held off the painted shell by `CLEARANCE`. A narrow cabin on a wide body, a
+  tall wing or a short tail must not lift or push out the streams beside it. Streams never
+  enter the body, the wheels or the ground, and the skin motion band stays narrow next to it.
+- **Measure the visible neutral shell.** Fit once per model or LOD change, on the authored
+  neutral pose with closed doors; body riders (`followsBody`) are excluded. A body change that
+  persists while driving (a retractable roof stowed for the race) refits when it settles, and
+  while it moves the fit keeps the envelope that clears both poses. A temporary Garage preview,
+  such as an open door, does not refit.
+- **Cheap by construction.** Measurement, raycasts and geometry builds are event-driven, never
+  per frame; the streams stay one merged draw and the wake keeps its pooled buffers. Keep the
+  selected quality, density and Comfort / Reduced Motion behaviour.
+- **Check every effect on every car.** A change to any airflow effect, or a new or re-exported
+  car, runs the shared fit test against every packaged car GLB and LOD (gap to the real surface,
+  no penetration, every airflow style's motion envelope, wake and ribbon behind the measured
+  tail). Then inspect real WebGL captures of each car with each airflow style in Garage Studio
+  and a race, on desktop and in both phone orientations. Report any car or style you could not
+  check.
 
 ## Road direction arrows and lane markings (all maps)
 

@@ -110,6 +110,7 @@ export function createHomeFraming(
   now: () => number = () => performance.now(),
 ) {
   const panels = PANELS.map(selector => document.querySelector<HTMLElement>(selector)).filter(node => node !== null);
+  const setupPanel = panels.find(panel => panel.matches('.lobby-setup'));
   let dirty = true, lastFrame = false;
   let active = false, resizeCut = false;
   let fittedWidth = 0, fittedHeight = 0;
@@ -160,8 +161,13 @@ export function createHomeFraming(
       bottom: Math.min(fold.top + fold.height, height - edge('bottom')),
     } : { left: edge('left'), top: edge('top'), right: width - edge('right'), bottom: height - edge('bottom') };
     const wide = !fold && width >= 1200;
+    const setupScrolls = setupPanel && getComputedStyle(setupPanel).overflow === 'auto';
     const footprints = panels.flatMap(panel => {
-      if (getComputedStyle(panel).visibility !== 'visible') return [];
+      const style = getComputedStyle(panel);
+      if (style.visibility !== 'visible') return [];
+      // The scroll panel already covers its in-flow children; their boxes can extend beyond its clip.
+      if (setupScrolls && panel !== setupPanel && setupPanel.contains(panel)
+          && style.position !== 'fixed' && style.position !== 'absolute') return [];
       const rect = panel.getBoundingClientRect();
       if (!rect.width || !rect.height) return [];
       // The desktop briefing and Start deck need room for the car's

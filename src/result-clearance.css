@@ -142,6 +142,7 @@ body[data-phase="finished"]:not([data-fold-axis="horizontal"], [data-tutorial]) 
     /* The shared layout puts the badge below the timing row. Reverse that
        order only for this tall portrait card, including the podium markup. */
     & > .result-placement {
+      --portrait-medal-art-size: 84px;
       grid-area: 1 / 1 / 2 / -1;
       padding: 4px 8px;
       border: 1px solid color-mix(in srgb, var(--medal-accent) 50%, #20364b);
@@ -160,7 +161,7 @@ body[data-phase="finished"]:not([data-fold-axis="horizontal"], [data-tutorial]) 
         font-size: clamp(26px, 7vw, 41px);
         line-height: 1.1;
       }
-      & .result-trophy-art:not([hidden]) { inline-size: 84px; block-size: 84px; max-inline-size: 84px; max-block-size: 84px; }
+      & .result-trophy-art:not([hidden]) { inline-size: var(--portrait-medal-art-size); block-size: var(--portrait-medal-art-size); max-inline-size: var(--portrait-medal-art-size); max-block-size: var(--portrait-medal-art-size); }
     }
   }
 }
