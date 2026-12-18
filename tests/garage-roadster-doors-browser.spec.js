@@ -56,7 +56,7 @@ test('Roadster Studio shows two real openings, then restores a closed vehicle be
   });
   await expect.poll(show).toBe(true);
   expect(await pose(), 'Inspect keeps the selected side angle and crop during door motion').toEqual(side);
-  await page.locator('#garage-pose-action').click();
+  await page.locator('#garage-pose-flight').click();
   await expect(doors).toBeDisabled();
   await expect(doors).toHaveAttribute('aria-checked','false');
   await expect.poll(show).toBe(false);

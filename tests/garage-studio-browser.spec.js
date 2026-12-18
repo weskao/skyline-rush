@@ -63,6 +63,7 @@ test('scenario 2 — Orbit works with accessible camera buttons and drag', async
   await page.locator('#garage-button').click();
   await page.locator('#garage-studio-open').click();
   await chooseGarageAngle(page, 'top');
+  await openViewOptions(page);
   await page.locator('#garage-reset').click();
   await expect(page.locator('#garage-auto-rotate')).toHaveAttribute('aria-pressed', 'false');
   await page.locator('#garage-auto-rotate').click();
@@ -92,6 +93,7 @@ test('Studio drag preserves the selected orbit mode when released', async ({ pag
   for (const view of ['preset', 'keyboard', 'orbit']) {
     if (view === 'preset') await chooseGarageAngle(page, 'side');
     else {
+      await openViewOptions(page);
       await page.locator('#garage-reset').click();
       if (view === 'keyboard') await preview.press('ArrowLeft');
       else await orbit.click();
@@ -121,10 +123,13 @@ for (const size of [{ width: 320, height: 740 }, { width: 667, height: 375 }, { 
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await openGarage(page);
     await page.locator('#garage-studio-open').click();
-    // A narrow Inspect stage folds the secondary switches behind View options; open it like a player would.
+    const primary = ['garage-zoom-in', 'garage-zoom-out', 'garage-angle-prev', 'garage-angle-next', 'garage-pose-ground', 'garage-pose-flight'];
+    for (const control of primary) await expect(page.locator('#' + control)).toBeInViewport({ ratio: .99 });
+    // The short Studio can scroll its expanded secondary drawer beneath the closed primary row without covering the preview.
     await openViewOptions(page);
-    for (const control of ['garage-auto-rotate', 'garage-zoom-in', 'garage-zoom-out', 'garage-reset', 'garage-angle-prev', 'garage-angle-next', 'garage-pose-action', 'garage-wing']) {
+    for (const control of [...primary, 'garage-auto-rotate', 'garage-reset', 'garage-wing']) {
       const button = page.locator('#' + control);
+      await button.scrollIntoViewIfNeeded();
       await expect(button).toBeInViewport({ ratio: .99 });
       const box = await button.boundingBox();
       expect(box.width).toBeGreaterThanOrEqual(44);
@@ -134,7 +139,7 @@ for (const size of [{ width: 320, height: 740 }, { width: 667, height: 375 }, { 
         return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
       }), { message: control + ' is not covered by the toolbar or tab dock' }).toBe(true);
     }
-    await page.locator('[data-garage-mode="flight"]').click();
+    await page.locator('#garage-pose-flight').click();
     await openViewOptions(page);
     await page.locator('#garage-wing').click();
     await page.locator('#garage-auto-rotate').click();

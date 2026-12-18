@@ -84,7 +84,7 @@ for (const device of devices) {
               return { id: button.id, middle: (top + bottom) / 2, width, height };
             }));
           expect(controls.map(control => control.id), 'secondary switches fold behind View options')
-            .toEqual(['garage-pose-action', 'garage-doors', 'garage-view-options-toggle']);
+            .toEqual(['garage-pose-ground', 'garage-pose-flight', 'garage-doors', 'garage-view-options-toggle']);
           const midpoints = controls.map(control => control.middle);
           expect(Math.max(...midpoints) - Math.min(...midpoints), 'no extra row for the lighting switch').toBeLessThanOrEqual(1);
           for (const { width, height } of controls) {

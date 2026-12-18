@@ -107,7 +107,7 @@ test('Inspect folds the secondary view switches into one View options button', (
   const toggle = options.match(/<button v-show="inspect" id="garage-view-options-toggle"[^>]*>/)?.[0] ?? '';
   assert.match(toggle, /:aria-expanded="viewOptionsOpen"/);
   assert.match(toggle, /aria-controls="garage-view-options"/);
-  assert.match(options, /<div id="garage-view-options" ref="root" class="garage-view-options" role="group"[^>]*@keydown\.esc="viewOptionsOpen = false">\s*<slot \/>/);
+  assert.match(options, /<div id="garage-view-options" v-show="!inspect \|\| viewOptionsOpen" class="garage-view-options" role="group"[^>]*@keydown\.esc="closeWithFocus">\s*<p[^>]*>[^<]*<\/p>\s*<slot \/>/);
   assert.match(options, /addEventListener\('pointerdown', closeOutside, true\)/, 'a press outside the panel closes it');
   assert.match(options, /onUnmounted\(\(\) => document\.removeEventListener\('pointerdown', closeOutside, true\)\)/);
   assert.match(options, /watch\(\(\) => props\.inspect, inspect => \{ if \(!inspect\) viewOptionsOpen\.value = false; \}\)/, 'leaving Inspect closes the panel');
@@ -121,14 +121,11 @@ test('Inspect folds the secondary view switches into one View options button', (
     'the camera row keeps zoom beside the angle stepper');
 });
 
-test('wide stages show every switch inline and narrow Inspect stages use the panel', () => {
-  assert.match(rule(controlsCss, '#garage-screen #garage-view-options-toggle'), /display: none;/);
+test('Home keeps its inline switches and Studio discloses options below the primary row', () => {
   assert.match(rule(controlsCss, '#garage-screen .garage-view-options'), /display: contents;/);
+  assert.match(rule(controlsCss, '#garage-screen[data-page="studio"] .garage-mode-controls'), /inline-size: 100%; flex-wrap: nowrap;/);
+  assert.match(rule(controlsCss, '#garage-screen[data-page="studio"] .garage-view-options[data-open="true"]'), /display: flex;[^}]*flex: 0 0 100%;/);
   const narrow = containerBodies(controlsCss, /\(width < 440px\)/);
-  assert.match(narrow, /\[data-page="studio"\] \.garage-visual #garage-view-options-toggle \{[^}]*display: inline-flex;/);
-  assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-view-options \{[^}]*display: none;/);
-  assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-view-options\[data-open="true"\] \{[^}]*display: flex;[^}]*flex: 0 0 100%;/);
-  assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-hint \{ display: none; \}/, 'drag and pinch are learnt by doing');
   assert.match(narrow, /\[data-page="studio"\] \.garage-visual \.garage-camera-actions \{ display: contents; \}/);
   assert.match(narrow, /#garage-zoom-out \{ order: -1; \}/);
   assert.match(narrow, /#garage-zoom-in \{ order: 1; \}/, 'zoom brackets the angle: − ‹ angle › +');
@@ -136,7 +133,6 @@ test('wide stages show every switch inline and narrow Inspect stages use the pan
   // Outranks the tall-phone rule in garage-studio-redesign.css that squeezes the name to 55px for the old crowded row.
   assert.match(narrow, /\.garage-visual \.garage-camera-controls \.garage-angle-stepper > #garage-angle-name \{ inline-size: auto; min-inline-size: 4\.5em; white-space: nowrap; \}/,
     'the angle name never wraps');
-  assert.match(narrow, /\.garage-mode-controls \{[^}]*inline-size: 100%;/, 'the panel spans the stage width');
 });
 
 test('a narrow Effects bar keeps the current category named and the others as icons', () => {

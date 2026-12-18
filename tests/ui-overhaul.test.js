@@ -76,8 +76,11 @@ test('the three lobby destinations pair transparent 3x artwork with their visibl
   }
 });
 
-test('the studio pose switch has two named states', () => {
-  assert.match(source('GaragePanel.vue'), /id="garage-pose-action"[^>]*role="switch"[^>]*aria-checked="garageStudioView.mode === 'flight'"/);
+test('the Studio exposes named Ground and Flight buttons with their selected state', () => {
+  const panel = source('GaragePanel.vue');
+  assert.match(panel, /v-show="isInspect" class="garage-pose-segments" role="group" :aria-label="copy\.pose"/);
+  assert.match(panel, /v-for="pose in \(\['ground', 'flight'\] as const\)"[^>]*aria-pressed="pose === garageStudioView.mode"/);
+  assert.match(panel, /<span>\{\{ copy\[pose\] \}\}<\/span>/);
 });
 
 test('earned points and coins both belong to the collapsed receipt', () => {

@@ -13,12 +13,10 @@ const icon = computed(() => props.open ? doorOpen : doorClosed);
 const copy = computed(() => props.locale === 'zh-TW' ? {
   label: '車門',
   action: props.open ? '關車門' : '開車門',
-  flight: '飛行中',
   help: '飛行展示時無法開關車門，請先切回地面展示。',
 } : {
   label: 'Doors',
   action: props.open ? 'Close doors' : 'Open doors',
-  flight: 'In flight',
   help: 'Switch back to ground preview to operate the doors.',
 });
 </script>
@@ -30,7 +28,7 @@ const copy = computed(() => props.locale === 'zh-TW' ? {
     :aria-description="disabled ? copy.help : undefined" :disabled="disabled"
     :title="disabled ? copy.help : copy.action">
     <img class="garage-door-icon" :src="icon" alt="" width="30" height="23" draggable="false">
-    <span class="garage-door-label" aria-hidden="true">{{ disabled ? copy.flight : copy.label }}</span>
+    <span class="garage-door-label" aria-hidden="true">{{ copy.label }}</span>
     <span class="garage-switch-track" aria-hidden="true"></span>
   </button>
 </template>

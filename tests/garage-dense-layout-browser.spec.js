@@ -46,10 +46,10 @@ for (const size of sizes) {
     expect(studio.preview.height).toBeGreaterThan(size.height * .31);
     expect(studio.angleWrap).toBe('nowrap');
     expect(studio.collectionScrollable).toBe('auto');
-    const pose = page.locator('#garage-pose-action');
-    await expect(pose).toHaveAttribute('aria-checked', 'false');
-    await pose.click();
-    await expect(pose).toHaveAttribute('aria-checked', 'true');
+    const flight = page.locator('#garage-pose-flight');
+    await expect(flight).toHaveAttribute('aria-pressed', 'false');
+    await flight.click();
+    await expect(flight).toHaveAttribute('aria-pressed', 'true');
     await chooseGarageAngle(page, 'side');
     await expect(page.locator('#garage-preview')).toHaveAttribute('data-car-in-frame', 'true');
     const flightImage = test.info().outputPath(`garage-dense-flight-${size.width}x${size.height}.png`);

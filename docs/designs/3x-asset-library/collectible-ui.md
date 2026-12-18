@@ -27,3 +27,9 @@
 母檔 288 × 288，輸出時以 Lanczos 等比例縮小並保留透明留邊。原始錢包金幣以 `wallet-coin-original@3x.webp` 保存在同一個目錄。
 
 試玩鑽石各處均引用 `wave3-demo/raster/wallet-diamond@3x.webp`，保留 `develop` 分支的 144 × 144 原圖。
+
+## Garage 鏡頭縮放
+
+放大與縮小在桌面和手機共用 [72 px 可編輯母檔](garage-camera-zoom/)。
+用單色放大鏡、清楚的 ＋／− 和細深色外緣，功能不再靠藍色或綠色區分。
+以 72 × 72 原生解像度輸出透明無損 WebP，遊戲沿用原本的 24 × 24 CSS px 顯示及按鈕名稱。
