@@ -66,6 +66,16 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         description: { en: 'A short film sets the scene on the starting grid before the countdown. Tap to skip, or turn on Skip pre-race cinematic in Settings.', 'zh-TW': '倒數前會先播放起跑線短片。點一下即可跳過，也能在設定開啟「跳過賽前動畫」。' }
       },
       {
+        id: 'tokyo-afterdark-rebuilt', kind: 'improvement', image: null,
+        title: { en: 'Tokyo Afterdark, rebuilt', 'zh-TW': '東京夜行全面改版' },
+        description: { en: 'Race rebuilt Tokyo streets with shops, food stalls, buses and taxis as trains cross overhead. Find the neighborhood shortcuts to a new Japanese remix.', 'zh-TW': '重新打造的東京街道有商店、路邊攤、公車與計程車，列車從頭頂駛過。找出巷弄捷徑，搭配全新的日式賽車配樂。' }
+      },
+      {
+        id: 'drift-trails', kind: 'improvement', image: null,
+        title: { en: 'Richer drift trails', 'zh-TW': '甩尾軌跡更豐富' },
+        description: { en: 'All six drift trails look richer, and you can replay each preview in the Garage.', 'zh-TW': '六款甩尾軌跡特效全面升級，還能在車庫重播預覽。' }
+      },
+      {
         id: 'garage-inspection-workshop', kind: 'improvement', image: localizedMedia('garage-inspection-workshop', 'webp'),
         responsiveImages: { portrait: localizedMedia('garage-inspection-workshop', 'webp', 'portrait') },
         title: { en: 'Take a closer look in the Garage', 'zh-TW': '在車庫近距離賞車' },
