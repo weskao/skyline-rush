@@ -47,19 +47,19 @@ const recipes = {
   },
   'fork-6'(_plate, face, solid) {
     repeat(6, a => solid(spoke(a, [[.23,-.34],[.55,-.12],[.91,-.22],[.97,-.13],[.69,0],[.97,.13],
-      [.91,.22],[.55,.12],[.23,.34]]), face, -.16, .025));
+      [.91,.22],[.55,.12],[.23,.34]]), face, -.16, .075));
   },
   'bridge-5'(_plate, face, solid) {
     repeat(5, a => {
       const bridge = spoke(a, [[.19,-.42],[.53,-.24],[.96,-.17],[.96,.17],[.53,.24],[.19,.42]]);
       bridge.holes.push(spoke(a, [[.37,-.085],[.83,-.055],[.88,0],[.83,.055],[.37,.085],[.32,0]], Path));
-      solid(bridge, face, -.105, .035);
+      solid(bridge, face, -.105, .075);
     });
   },
   lattice(_plate, face, solid) {
     repeat(10, a => {
-      solid(spoke(a, [[.21,-.23],[.48,-.09],[.95,.17],[.95,.25],[.49,.09],[.21,.15]]), face, -.18, -.04);
-      solid(spoke(a, [[.49,.02],[.95,-.25],[.95,-.16],[.49,.15]]), '#8e9faa', -.10, .005);
+      solid(spoke(a, [[.21,-.23],[.48,-.09],[.95,.17],[.95,.25],[.49,.09],[.21,.15]]), face, -.18, .066);
+      solid(spoke(a, [[.49,.02],[.95,-.25],[.95,-.16],[.49,.15]]), '#8e9faa', -.10, .080);
     });
   },
   'slot-8'(plate, face) {
@@ -75,56 +75,72 @@ const recipes = {
       }
       return contour(points, Path);
     });
-    plate(.92, windows, face, -.185, -.025);
+    plate(.92, windows, face, -.185, .075);
   },
 };
 const finishes = {
-  // Face, barrel, cut metal, roughness, metalness. Values are shared by the real rim and its baked preview.
-  'arc-3': ['#8eacb8', '#435966', '#a6c5ce', .38, .71], // blue titanium
-  'fork-6': ['#b89360', '#56493b', '#d9bc8e', .47, .62], // satin champagne
-  'bridge-5': ['#c4cdd2', '#415360', '#e5e6df', .30, .78], // diamond-cut silver
-  lattice: ['#667986', '#38454d', '#a6b7be', .50, .66], // split-tone tungsten
-  'slot-8': ['#5e6a75', '#404c59', '#c59055', .53, .56], // graphite with muted copper
+  // Face, barrel, cut metal, roughness, metalness, dish depth in normalized wheel units.
+  'arc-3': ['#8eacb8', '#40505a', '#b7d2db', .38, .71, .145], // blue titanium
+  'fork-6': ['#b89360', '#56493b', '#e2c99c', .47, .62, .19], // satin champagne
+  'bridge-5': ['#c4cdd2', '#374650', '#e9eae6', .30, .78, .17], // diamond-cut silver
+  lattice: ['#667986', '#35414a', '#b2c4cc', .50, .66, .155], // split-tone tungsten
+  'slot-8': ['#626e78', '#3b444d', '#c59055', .53, .56, .13], // graphite with muted copper
 };
 
 function rimModel(file) {
   const geometries = [];
-  const [face, barrel, accent, roughness, metalness] = finishes[file];
-  function add(geometry, tint) {
+  const [face, barrel, accent, roughness, metalness, dish] = finishes[file];
+  function add(geometry, tint, recess = 0) {
     geometry.deleteAttribute('uv');
     const positions = geometry.getAttribute('position');
     const normals = geometry.getAttribute('normal');
     const color = new Color(tint);
     const data = new Float32Array(positions.count * 3);
     for (let i = 0; i < positions.count; i++) {
-      // Depth tint keeps the barrel distinct; exposed bevels catch light without a baked white stripe.
-      const depth = Math.max(0, Math.min(1, (positions.getZ(i) + .25) / .32));
-      const chamfer = Math.max(0, Math.min(1, (1 - Math.abs(normals.getZ(i))) * 1.4));
-      const tone = .64 + .36 * depth + .13 * depth * chamfer;
+      const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
+      const normalZ = normals.getZ(i);
+      const radius = Math.hypot(x, y);
+      if (recess > 0) {
+        const span = .60;
+        const t = Math.min(1, Math.max(0, (radius - .22) / span));
+        positions.setZ(i, z - recess * (1 - t * t * (3 - 2 * t)));
+        if (t > 0 && t < 1) {
+          // Apply the inverse-transpose of the same radial bend to the bevel and face normals.
+          const slope = 6 * recess * t * (1 - t) * normalZ / (span * radius);
+          normals.setXY(i, normals.getX(i) - x * slope, normals.getY(i) - y * slope);
+        }
+      }
+      // Machined bevels catch the key light. Darker walls keep the cutouts legible.
+      const depth = Math.max(0, Math.min(1, (z + .32) / .39));
+      const bevel = 1 - Math.abs(Math.abs(normalZ) - .7) / .7;
+      const tone = .60 + .32 * depth + .21 * depth * Math.max(0, bevel);
       data.set([Math.min(1, color.r * tone), Math.min(1, color.g * tone), Math.min(1, color.b * tone)], i * 3);
     }
     geometry.setAttribute('color', new BufferAttribute(data, 3));
     geometries.push(geometry.index ? geometry.toNonIndexed() : geometry);
   }
-  function ring(profile, tint, segments = 36) {
-    add(new LatheGeometry(profile.map(([r, d]) => new Vector2(r, d)), segments).rotateX(Math.PI / 2), tint);
+  function ring(profile, tint, segments = 36, recess = 0) {
+    add(new LatheGeometry(profile.map(([r, d]) => new Vector2(r, d)), segments).rotateX(Math.PI / 2), tint, recess);
   }
-  function solid(shape, tint, back, front) {
-    const bevel = .012;
+  // The hub can sit deeper than the spokes, which sweep past the fixed brake caliper.
+  function solid(shape, tint, back, front, recess = dish * .35) {
+    const bevel = shape.holes.length || tint === barrel ? .012 : .018;
     add(new ExtrudeGeometry(shape, { depth: front - back - 2 * bevel, bevelEnabled: true,
-      bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1, curveSegments: 1 }).translate(0, 0, back + bevel), tint);
+      bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1, curveSegments: 1 }).translate(0, 0, back + bevel), tint, recess);
   }
   function plate(radius, holes, tint, back, front) {
     const shape = contour(circle(radius));
-    shape.holes.push(...holes);
+    // Model the seat around the center lock so the dished plate cannot span over it.
+    shape.holes.push(contour(circle(.203, 12), Path), ...holes);
     solid(shape, tint, back, front);
   }
-  ring([[1,-.68],[1,0],[.985,.045],[.94,.06],[.89,.008],[.89,-.11],[.94,-.22],[.94,-.66]], barrel);
-  ring([[.985,.045],[.972,.067],[.949,.077],[.928,.058]], file === 'slot-8' ? face : accent);
+  ring([[1,-.68],[1,0],[.987,.043],[.952,.056],[.90,.009],[.887,-.085],[.932,-.205],[.94,-.66]], barrel);
+  ring([[.987,.043],[.975,.064],[.949,.077],[.928,.05]], file === 'slot-8' ? face : accent);
   recipes[file](plate, face, solid);
-  ring([[.132,-.20],[.20,-.20],[.214,-.076],[.192,.044],[.14,.068]], face, 24);
-  ring([[.173,.053],[.165,.065],[.148,.072],[.123,.058]], accent, 24);
-  solid(contour(circle(.129, 6)), barrel, -.055, .083);
+  const hubSegments = file === 'slot-8' ? 16 : 24;
+  ring([[.132,-.20],[.20,-.20],[.238,-.056],[.193,.032],[.14,.063]], face, hubSegments, dish);
+  ring([[.176,.041],[.165,.062],[.148,.071],[.123,.057]], accent, hubSegments, dish);
+  solid(contour(circle(.129, 6)), barrel, -.055, .083, dish);
   const geometry = mergeVertices(mergeGeometries(geometries), 1e-5);
   geometry.normalizeNormals();
   const material = new MeshStandardMaterial({ color: 'white', vertexColors: true, roughness, metalness });

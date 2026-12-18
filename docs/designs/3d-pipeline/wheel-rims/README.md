@@ -26,7 +26,7 @@
 - **資產**：GLB 的輪面朝 +Z、半徑 1，執行期以各車輪組的原始尺度調整、左右鏡像。原廠胎、固定卡鉗、煞車盤、軸偏移不改。裂鰭 T2 新版輪組分開輪胎與輪框，只置換輪框；仍相容舊版合併網格，保留原頂點與胎壁、只裁去替換區的外側三角面。復原時回到完整原檔。
 - **預算**：每款 1 個 primitive、1 個 PBR 材質、最多 2,500 個三角面。使用頂點色，不增加輪框貼圖、光暈、發光、投影或後處理。四輪共用幾何和場景材質；每款每 renderer 最多 fetch／parse 一次，GLB 及材質由 renderer 清理。Ghost Phase 隨車體透明度，不另做特效。
 - **失敗回退**：已套用的輪框與車身平行準備，不讓輪框阻塞開賽。下載、編譯或輪組契約失敗，保留原廠輪框；GO 後不新增輪框或編譯。高、低畫質用同一款模型，不複製五款三份。
-- **外觀**：五款各有粗糙度與金屬度，倒角和內桶由頂點色呈現深淺，輪廓與半徑不變。縮圖應由更新後的 GLB 重烘，不另外修色。
+- **外觀**：五款各有粗糙度、金屬度與凹面深度。輪面與車銑倒角受光，內桶和開窗側壁較暗。封閉式輪面在中心鎖周圍留出座孔，輪輻旋轉時與固定卡鉗保持間隙。縮圖由同一份 GLB 以斜角重新打光烘製。造型參考使用 [Apex SM-10RS 的凹面和輪輻側銑](https://apexwheels.com/wheels/forged/sprint-line/sm-10rs) 與 [Enkei RPF1RS 的深輪面、外唇和螺栓座](https://enkei.com/shop/wheels/racing/rpf1rs/)。
 - **重建**：`node scripts/assets/generate-wheel-rims.mjs`。由 Vite dev server 服務模型，再執行 `VITE_URL=http://localhost:5173 node scripts/assets/render-wheel-rim-thumbs.mjs`（可設 `CHROMIUM_PATH`）。216×216 WebP 為同一模型的 3×縮圖，車庫只使用現有的 WebGL 場景，不為各商品建立新 canvas。
 
 ## Blender 選用工作檔
@@ -35,4 +35,4 @@
 
 ## 驗收
 
-`node --test tests/wheel-rims.test.js` 驗證經濟／舊存檔契約、資產預算和 3 車 × 5 款 × 2 畫質裝配。`tests/wheel-rims-browser.spec.js` 驗證實際介面流程與輪組；實體 iOS／Android、低階 GPU 效能和正式發佈仍需獨立驗收。請勿把軟體 WebGL 或靜態資產測試視為實機效能證明。
+`node --test tests/wheel-rims.test.js` 驗證經濟／舊存檔契約、資產預算、4 車 × 5 款 × 2 畫質裝配，以及蒼鋒 GT 和夜鋒 GT 的卡鉗間隙。`tests/wheel-rims-browser.spec.js` 驗證實際介面流程與輪組；實體 iOS／Android、低階 GPU 效能和正式發佈仍需獨立驗收。請勿把軟體 WebGL 或靜態資產測試視為實機效能證明。

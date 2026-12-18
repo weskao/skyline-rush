@@ -9,18 +9,18 @@ export async function renderWheelRimThumbs({ files, dir }) {
   renderer.toneMapping = T.ACESFilmicToneMapping;
   const room = new RoomEnvironment(), pmrem = new T.PMREMGenerator(renderer), env = pmrem.fromScene(room, .2);
   const camera = new T.OrthographicCamera(-1.2, 1.2, 1.2, -1.2, .01, 30);
-  camera.position.set(2.0, .9, 8);
-  camera.lookAt(0, 0, -.19);
+  camera.position.set(3.1, 1.1, 8);
+  camera.lookAt(0, 0, -.17);
   try {
     const images = [];
     for (const file of files) {
       const { scene } = await new GLTFLoader().loadAsync('/' + dir + file + '.glb');
       scene.environment = env.texture;
-      scene.environmentIntensity = 1.45;
-      const light = new T.DirectionalLight('#fff4e6', 2.2);
-      light.position.set(-3, 5, 6);
-      const fill = new T.DirectionalLight('#c8e6ff', 1.05);
-      fill.position.set(3, -1, 6);
+      scene.environmentIntensity = 1.65;
+      const light = new T.DirectionalLight('#fff6ec', 2.5);
+      light.position.set(-4, 5, 4);
+      const fill = new T.DirectionalLight('#d9ecff', .85);
+      fill.position.set(4, -1, 5);
       scene.add(light, fill, new T.HemisphereLight('#d4edff', '#826b57', .7));
       renderer.render(scene, camera);
       images.push(renderer.domElement.toDataURL('image/webp', .88).split(',')[1]);

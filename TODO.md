@@ -1,3 +1,11 @@
+# Garage wheel rim realism
+
+- [x] RED reproduced the flat Crescent Arc, a covered center lock, and caliper protrusion on the first dished model. GREEN passed `node --test tests/wheel-rims.test.js tests/module-size.test.js` (13/13). The five revised GLBs use one draw each, with 1,508–2,460 triangles. Four cars retain their factory tire fitment, with the Cyan and Crimson brake clearance checked through wheel rotation.
+- [x] Rebuilt all five 216×216 WebP cards from the matching GLBs. The two wheel-rim Playwright specs passed 16/16 in Chrome, including real Garage previews across car changes, keyboard and touch, Demo Store, reload, and entry into a race. Inspected real desktop and portrait/landscape close-ups, with tablet and foldable viewport coverage in the browser suite. Sent three annotated screenshots and the summary to Telegram (28224–28227).
+- [x] Chrome starting-grid smoke check passed on all ten Classic tracks. The Roadster kept four Champagne Fork rims through first wheel rotation, alternating desktop keyboard starts and 844×390 touch starts with auto-accelerate. No page errors.
+- [x] Final `make verify` passed typecheck, 6,553 unit tests (4 skipped) and the audited trial build. All ten built wheel assets match the current files under `public/` byte for byte.
+- [ ] Finish the full browser and World Tour stages of `make verify`, exact-commit CI and physical-device visual acceptance.
+
 # Portrait tablet Track Atlas spacing (2026-12-17)
 
 - [x] Reproduced excessive top clearance at 820×1180 and 768×1024 on develop (164.39px and 88.81px, both above the existing 80px limit).
