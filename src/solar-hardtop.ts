@@ -1,5 +1,6 @@
 import { MathUtils, type Object3D } from 'three';
 import { ref } from 'vue';
+import type { AirflowMotion } from './airflow-geometry.ts';
 
 // Keep the driver's choice while the Garage, Home and race swap model instances.
 export const solarRoofOpen = ref(false);
@@ -21,11 +22,20 @@ export function bindHardtop(root: Object3D) {
   };
 }
 
-export function hardtopMotion(root: Object3D) {
+/** The roof and rear deck for the airflow fit (aero-vfx.js), in the authored pose: the deck lifts above the closed
+ *  shell mid-travel, so the samples cover each easing stage in bindHardtop. */
+export function hardtopAirflow(root: Object3D): AirflowMotion | undefined {
+  const pose = bindHardtop(root), parts = [root.getObjectByName('solar_roof'), root.getObjectByName('solar_deck')];
+  return pose && { parts: parts as Object3D[], pose, samples: [0, .12, .25, .37, .5, .62, .76, .88, 1] };
+}
+
+/** onShape: the roof settled closed (0) or open (1), or is on its way ('sweep'), for the airflow that fits it. */
+export function hardtopMotion(root: Object3D, onShape?: (shape: 0 | 1 | 'sweep') => void) {
   const pose = bindHardtop(root);
   if (!pose) return;
   let travel = Number(solarRoofOpen.value), last = 0;
   pose(travel);
+  onShape?.(travel as 0 | 1);
   return (time: number, animate: boolean) => {
     const target = Number(solarRoofOpen.value);
     const step = Math.max(0, time - last) / 2.35;
@@ -33,5 +43,6 @@ export function hardtopMotion(root: Object3D) {
     if (travel === target) return;
     travel = animate ? travel + MathUtils.clamp(target - travel, -step, step) : target;
     pose(travel);
+    onShape?.(travel === target ? target as 0 | 1 : 'sweep');
   };
 }

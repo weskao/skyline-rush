@@ -1,3 +1,9 @@
+# Solar Vortex GT hardtop airflow (2026-12-18)
+
+- [x] RED on `8b0f0e97`: a new test dresses Solar Vortex GT through the Garage path, opens and closes the hardtop in 0.1 s steps and raycasts every stream against the posed body. Mid-travel the rear deck lifted through the closed-roof streams (gap -0.055 m at 0.2 s, -0.79 m at its peak).
+- [x] GREEN: the fit now builds three stream sets once per model: closed, open, and one that clears every pose of the travel. The static body is measured once and only the roof and deck are posed and added, about 45 ms more than a plain fit at load and nothing per frame. The hardtop shows the travel set while it moves and the matching set when it settles, in Garage Studio, Home and race. The closed set matches the earlier fit exactly on all five cars. All 11 car-fit checks, the adaptive-fit, aero, Solar and Garage model tests, type checks and module-size passed.
+- [ ] Not run here: real WebGL captures of the roof opening and closing in Garage Studio and race, desktop and both phone orientations. Confirm the pushed commit's GitHub `quality-gate`.
+
 # Airflow follows each car's shape (2026-12-18)
 
 - [x] RED on `6107a934`: a new test dresses every packaged car and LOD (Roadster, Crimson GT, Riftfin T2, Cyan Widebody GT, high and low) through the real Garage path and raycasts each roof and flank stream against the shown meshes. All 8 failed: roof lanes floated 0.35 to 0.51 m above the body against a 0.18 m clearance, because every lane used its section's highest point and every flank height its widest point.

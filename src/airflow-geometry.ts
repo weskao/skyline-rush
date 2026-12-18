@@ -14,16 +14,18 @@ export type AirflowProfile = { bounds: THREE.Box3; sections: Section[]; shape?: 
 type Point = [x: number, y: number, z: number];
 
 type Surface = { points: THREE.Vector3[]; index: THREE.BufferAttribute | null };
+/** A body part that moves for good, like a retractable roof: `pose(travel)` with 0 and 1 its settled ends. */
+export type AirflowMotion = { parts: THREE.Object3D[]; pose(travel: number): void; samples: readonly number[] };
 
-/** Only the final airflow fit needs to retain points and sample edges. */
-export function measureShellBounds(model: THREE.Object3D, vehicle = model, surfaces?: Surface[]): THREE.Box3 {
+/** Only the final airflow fit needs to retain points and sample edges. `skip`: subtrees measured on their own. */
+export function measureShellBounds(model: THREE.Object3D, vehicle = model, surfaces?: Surface[], skip?: ReadonlySet<THREE.Object3D>): THREE.Box3 {
   const bounds = new THREE.Box3();
   const scratch = new THREE.Vector3();
   // GLBs arrive detached with their own root transform. The procedural car may already be banked in world space.
   model.updateWorldMatrix(true, true);
   const toCar = model === vehicle ? vehicle.matrixWorld.clone().invert() : new THREE.Matrix4();
   function collect(object: THREE.Object3D): void {
-    if (object !== model && (!object.visible || object.userData.followsBody)) return;
+    if (object !== model && (!object.visible || object.userData.followsBody || skip?.has(object))) return;
     const mesh = object as THREE.Mesh;
     const vertices = mesh.isMesh && mesh.geometry.getAttribute('position');
     if (vertices) {
@@ -50,72 +52,99 @@ export function measureShellBounds(model: THREE.Object3D, vehicle = model, surfa
 /** Sample the visible neutral-pose shell in car coordinates, once per model or LOD change. */
 export function measureAirflowProfile(model: THREE.Object3D, vehicle = model): AirflowProfile {
   const surfaces: Surface[] = [];
-  const bounds = measureShellBounds(model, vehicle, surfaces);
-  const { min, max } = bounds, step = (max.z - min.z) / SECTIONS;
-  const sections = Array.from({ length: SECTIONS }, () => ({ left: Infinity, right: -Infinity, top: -Infinity }));
-  const sectionAt = (z: number): number => THREE.MathUtils.clamp(Math.floor((z - min.z) / step), 0, SECTIONS - 1);
-  function add(section: number, x: number, y: number): void {
-    const span = sections[section]!;
-    span.left = Math.min(span.left, x);
-    span.right = Math.max(span.right, x);
-    span.top = Math.max(span.top, y);
-  }
-  function edge(a: THREE.Vector3, b: THREE.Vector3): void {
-    if (a.z > b.z) [a, b] = [b, a];
-    const first = sectionAt(a.z), last = sectionAt(b.z);
-    for (let i = first + 1; i <= last; i++) {
-      const t = (min.z + i * step - a.z) / (b.z - a.z);
-      const x = THREE.MathUtils.lerp(a.x, b.x, t), y = THREE.MathUtils.lerp(a.y, b.y, t);
-      add(i - 1, x, y);
-      add(i, x, y);
-    }
-  }
-  for (const { points, index } of surfaces) {
-    for (const point of points) add(sectionAt(point.z), point.x, point.y);
-    const at = (i: number): THREE.Vector3 => points[index ? index.getX(i) : i]!;
-    // Include where triangle edges cross a section boundary. Sparse meshes can span
-    // the whole hood or roof with no vertex inside an intermediate section.
-    for (let i = 0; i + 2 < (index?.count ?? points.length); i += 3) {
-      const a = at(i), b = at(i + 1), c = at(i + 2);
-      edge(a, b);
-      edge(b, c);
-      edge(c, a);
-    }
-  }
-  return { bounds, sections, shape: measureShape(bounds, surfaces) };
+  return accumulate(measureShellBounds(model, vehicle, surfaces)).add(surfaces).profile;
 }
 
-/** Rasterise every triangle at the grid pitch so a large sparse panel still marks the cells it covers. */
-function measureShape({ min, max }: THREE.Box3, surfaces: { points: THREE.Vector3[]; index: THREE.BufferAttribute | null }[]): Shape[] {
-  const shape = Array.from({ length: SECTIONS }, (): Shape => ({
-    crown: Array<number>(LANES).fill(-Infinity), sides: Array.from({ length: LAYERS }, (): [number, number] => [Infinity, -Infinity]),
-  }));
-  const span = new THREE.Vector3().subVectors(max, min), clamp = THREE.MathUtils.clamp;
-  if (!surfaces.length) return shape;
+/** A model with a part that moves for good: the profile of each settled end, and of the whole travel so one fit
+ *  clears the body while it moves. The static body is measured once; only the moving parts are posed and added.
+ *  All three share the closed shell's bounds, so 0 matches measureAirflowProfile of the closed pose. */
+export function measureAirflowPoses(model: THREE.Object3D, vehicle: THREE.Object3D, motion: AirflowMotion): Record<0 | 1 | 'sweep', AirflowProfile> {
+  const partsAt = (travel: number): Surface[] => {
+    motion.pose(travel);
+    return motion.parts.flatMap(part => {
+      const surfaces: Surface[] = [];
+      measureShellBounds(part, vehicle, surfaces); // an empty part falls back to a default box and keeps no surfaces
+      return surfaces;
+    });
+  };
+  const body: Surface[] = [], closed = partsAt(0);
+  const bounds = measureShellBounds(model, vehicle, body, new Set(motion.parts));
+  for (const { points } of closed) for (const point of points) bounds.expandByPoint(point);
+  const still = accumulate(bounds).add(body), sweep = still.copy();
+  for (const travel of motion.samples) sweep.add(partsAt(travel));
+  const open = still.copy().add(partsAt(1));
+  motion.pose(0);
+  return { 0: still.add(closed).profile, 1: open.profile, sweep: sweep.profile };
+}
+
+/** Per-section extents and the cross-section grid over fixed bounds, added to one surface list at a time. */
+function accumulate(bounds: THREE.Box3) {
+  const { min, max } = bounds, span = new THREE.Vector3().subVectors(max, min), step = span.z / SECTIONS;
+  const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
   const pitch = Math.max(.02, Math.min(span.z / SECTIONS, span.x / LANES, span.y / LAYERS));
   const cell = (value: number, from: number, size: number, count: number): number => clamp(Math.floor((value - from) / size * count), 0, count - 1);
-  function mark(x: number, y: number, z: number): void {
-    const section = shape[cell(z, min.z, span.z, SECTIONS)]!, lane = cell(x, min.x, span.x, LANES);
-    if (y > section.crown[lane]!) section.crown[lane] = y;
-    const side = section.sides[cell(y, min.y, span.y, LAYERS)]!;
-    if (x < side[0]) side[0] = x;
-    if (x > side[1]) side[1] = x;
-  }
-  for (const { points, index } of surfaces) {
-    for (const { x, y, z } of points) mark(x, y, z);
-    const at = (i: number): THREE.Vector3 => points[index ? index.getX(i) : i]!;
-    for (let i = 0; i + 2 < (index?.count ?? points.length); i += 3) {
-      const a = at(i), b = at(i + 1), c = at(i + 2);
-      const steps = Math.min(48, Math.ceil(Math.max(a.distanceTo(b), a.distanceTo(c), b.distanceTo(c)) / pitch));
-      if (steps < 2) continue; // a triangle within one cell is marked by its corners
-      for (let u = 0; u <= steps; u++) for (let v = 0; u + v <= steps; v++) {
-        if ((u === 0 || u === steps) && v === 0 || u === 0 && v === steps) continue; // corners
-        const s = u / steps, t = v / steps, r = 1 - s - t;
-        mark(a.x * r + b.x * s + c.x * t, a.y * r + b.y * s + c.y * t, a.z * r + b.z * s + c.z * t);
+  function create(profile: AirflowProfile) {
+    const { sections, shape } = profile as Required<AirflowProfile>;
+    function add(section: number, x: number, y: number): void {
+      const span = sections[section]!;
+      span.left = Math.min(span.left, x);
+      span.right = Math.max(span.right, x);
+      span.top = Math.max(span.top, y);
+    }
+    // Where a triangle edge crosses a section boundary: a sparse mesh can span the whole hood with no vertex inside.
+    function edge(a: THREE.Vector3, b: THREE.Vector3): void {
+      if (a.z > b.z) [a, b] = [b, a];
+      const first = cell(a.z, min.z, span.z, SECTIONS), last = cell(b.z, min.z, span.z, SECTIONS);
+      for (let i = first + 1; i <= last; i++) {
+        const t = (min.z + i * step - a.z) / (b.z - a.z);
+        const x = lerp(a.x, b.x, t), y = lerp(a.y, b.y, t);
+        add(i - 1, x, y);
+        add(i, x, y);
       }
     }
+    function mark(x: number, y: number, z: number): void {
+      const section = shape[cell(z, min.z, span.z, SECTIONS)]!, lane = cell(x, min.x, span.x, LANES);
+      if (y > section.crown[lane]!) section.crown[lane] = y;
+      const side = section.sides[cell(y, min.y, span.y, LAYERS)]!;
+      if (x < side[0]) side[0] = x;
+      if (x > side[1]) side[1] = x;
+    }
+    const self = {
+      profile,
+      add(surfaces: Surface[]) {
+        for (const { points, index } of surfaces) {
+          for (const point of points) { add(cell(point.z, min.z, span.z, SECTIONS), point.x, point.y); mark(point.x, point.y, point.z); }
+          const at = (i: number): THREE.Vector3 => points[index ? index.getX(i) : i]!;
+          for (let i = 0; i + 2 < (index?.count ?? points.length); i += 3) {
+            const a = at(i), b = at(i + 1), c = at(i + 2);
+            edge(a, b);
+            edge(b, c);
+            edge(c, a);
+            // Rasterise the triangle at the grid pitch so a large sparse panel still marks the cells it covers.
+            const steps = Math.min(48, Math.ceil(Math.max(a.distanceTo(b), a.distanceTo(c), b.distanceTo(c)) / pitch));
+            if (steps < 2) continue; // a triangle within one cell is marked by its corners
+            for (let u = 0; u <= steps; u++) for (let v = 0; u + v <= steps; v++) {
+              if ((u === 0 || u === steps) && v === 0 || u === 0 && v === steps) continue; // corners
+              const s = u / steps, t = v / steps, r = 1 - s - t;
+              mark(a.x * r + b.x * s + c.x * t, a.y * r + b.y * s + c.y * t, a.z * r + b.z * s + c.z * t);
+            }
+          }
+        }
+        return self;
+      },
+      copy: () => create({
+        bounds, sections: sections.map(section => ({ ...section })),
+        shape: shape.map(({ crown, sides }) => ({ crown: [...crown], sides: sides.map(([left, right]): [number, number] => [left, right]) })),
+      }),
+    };
+    return self;
   }
-  return shape;
+  return create({
+    bounds, sections: Array.from({ length: SECTIONS }, () => ({ left: Infinity, right: -Infinity, top: -Infinity })),
+    shape: Array.from({ length: SECTIONS }, (): Shape => ({
+      crown: Array<number>(LANES).fill(-Infinity), sides: Array.from({ length: LAYERS }, (): [number, number] => [Infinity, -Infinity]),
+    })),
+  });
 }
 
 // Skin motion is authored for a car this size (procedural Roadster, rounded); other cars scale it.

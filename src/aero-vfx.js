@@ -11,7 +11,7 @@ import { createLiveSpan } from './effects-particle-upload.js';
 import { createSprintPlume, SHOWROOM, showroomPulse } from './sprint-plume.ts';
 import { createRoadsterRearEffects, showsRoadsterRear } from './roadster-diffuser-gate.js';
 import { sprintTier } from './sprint-tier.ts';
-import { airflowFrame, measureAirflowProfile, streamGeometry } from './airflow-geometry.ts';
+import { airflowFrame, measureAirflowPoses, measureAirflowProfile, streamGeometry } from './airflow-geometry.ts';
 import { createAirflowMaterial, createPressureMaterial } from './airflow-shaders.js';
 import { REAR_PORTS, rearPortsOf } from './rear-ports.ts';
 
@@ -33,6 +33,7 @@ export function createAeroVFX(scene, vehicle, ground, roadsterStudio = false) { 
   local.name = 'Airflow showcase';
   vehicle.add(local);
   const flow = new THREE.Mesh(streamGeometry(proceduralProfile), createAirflowMaterial());
+  let shapes = { 0: flow.geometry }; // fitAirflow: streams per pose of a moving body part
   local.add(flow);
   const pressure = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), createPressureMaterial());
   pressure.name = 'Underbody low-pressure zone';
@@ -157,15 +158,22 @@ export function createAeroVFX(scene, vehicle, ground, roadsterStudio = false) { 
       shock.material.color.copy(shockColor);
     },
     group: local, // effects riding on the vehicle; not part of its silhouette
-    fitAirflow(model) {
+    /** motion: a body part that moves for good (airflow-geometry.ts AirflowMotion). Its settled ends and its whole
+     *  travel each get their own streams now, so showAirflow only swaps a prebuilt geometry when it moves. */
+    fitAirflow(model, motion) {
       lowerJets?.fit(model);
       fitRearPorts(model);
-      const profile = model ? measureAirflowProfile(model, vehicle) : proceduralProfile;
-      flow.geometry.dispose();
-      flow.geometry = streamGeometry(profile);
+      const poses = model && motion ? measureAirflowPoses(model, vehicle, motion) : undefined;
+      const profile = poses?.[0] ?? (model ? measureAirflowProfile(model, vehicle) : proceduralProfile);
+      for (const geometry of new Set(Object.values(shapes))) geometry.dispose();
+      shapes = { 0: streamGeometry(profile) };
+      if (poses) Object.assign(shapes, { 1: streamGeometry(poses[1]), sweep: streamGeometry(poses.sweep) });
+      flow.geometry = shapes[0];
       trailHalfWidth = placeAirflow(profile);
       return profile.bounds;
     },
+    /** 0 or 1: the moving part settled at that end; 'sweep': it is on its way. */
+    showAirflow(shape) { flow.geometry = shapes[shape] ?? shapes[0]; },
     inspectCosmetics() {
       return { effectsVisible: local.visible, voidBeams: voidBeams.mesh.visible, launchPattern,
         launchPreviewActive: flare.active || (shock.visible && shock.material.opacity > 0),

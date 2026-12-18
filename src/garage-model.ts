@@ -1,9 +1,10 @@
-import { garageRoofModel, hardtopMotion, raceRoofAvailable } from './solar-hardtop.ts';
+import { garageRoofModel, hardtopAirflow, hardtopMotion, raceRoofAvailable } from './solar-hardtop.ts';
 import { createWheelRimRenderer } from '#wheel-rim-renderer';
 import { addPlayerCarTrim } from './player-car-appearance.ts';
 // Player car GLBs dress the equipped car across the showroom and races. The pipeline probe is Garage-only.
 import type { Camera, Material, Mesh, MeshStandardMaterial, Object3D, Scene, Texture, WebGLRenderer } from 'three';
 import type { ModelCache, ModelHandle } from './asset-model-loader.ts';
+import type { AirflowMotion } from './airflow-geometry.ts';
 import type { ModelQuality } from './model-manifest.ts';
 import { bindGarageRig, type GarageRig } from './garage-model-rig.ts';
 import { applyCarReflections } from './car-reflections.ts';
@@ -32,7 +33,12 @@ export function garageModelId(search: string): string | null {
 }
 
 /** A car to dress: `keep` (aero VFX riding on the car) stays drawn, `scene` supplies lights for compiling. */
-export interface GarageModelHost { name: 'home' | 'studio' | 'showcase'; car: Object3D; keep: Object3D; scene: Scene; fitAirflow?(model?: Object3D): void }
+export interface GarageModelHost {
+  name: 'home' | 'studio' | 'showcase'; car: Object3D; keep: Object3D; scene: Scene;
+  fitAirflow?(model?: Object3D, motion?: AirflowMotion): void;
+  /** A moving body part (the Solar hardtop) settled at an end or is on its way: show the streams fitted to that. */
+  showAirflow?(shape: 0 | 1 | 'sweep'): void;
+}
 /** garage: every car shown since the Garage opened stays dressed. drive: only the car on screen. race: drive, but
  *  never attach or compile a new instance (after GO), so a race shows the GLB only if it was dressed before. */
 export type DressMode = 'garage' | 'drive' | 'race';
@@ -128,12 +134,13 @@ export function createGarageModel({ id, cache, compile, dataset, rims, beforeDre
         part.traverse(object => { if (!rig.riders.includes(object)) { masks.set(object, object.layers.mask); object.layers.set(HIDDEN_LAYER); } }); // riders move to the GLB body (rig)
       }
     }
-    host.fitAirflow?.(instance); // measure the authored neutral pose before binding the current wheel/wing animation
+    // Measure the authored neutral pose before binding the current wheel/wing animation, plus the hardtop's poses.
+    host.fitAirflow?.(instance, id === 'solar-vortex-gt' ? hardtopAirflow(instance) : undefined);
     rig.update();
     moveRearPorts(host, instance);
     host.car.userData.displayScale = instance.scale; // effects.js: lift jets stay on the scaled authored thrusters
     host.car.add(instance);
-    dressed.set(host, { instance, rig, masks, roof: id === 'solar-vortex-gt' ? hardtopMotion(instance) : undefined });
+    dressed.set(host, { instance, rig, masks, roof: id === 'solar-vortex-gt' ? hardtopMotion(instance, host.showAirflow) : undefined });
     report();
   }
 
