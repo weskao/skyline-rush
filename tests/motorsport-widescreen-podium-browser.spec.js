@@ -1,3 +1,4 @@
+import { expectResultScene } from './helpers/result-scene-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { test } from './helpers/gameplay-browser.js';
 import { expect, settled, waitForHome, waitForWorldFrame } from './helpers/test.js';
@@ -55,6 +56,7 @@ test('the widescreen victory board fills the stage without covering real awards 
     return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
   })).toBe(true);
   const shell = () => overlay.evaluate(el => getComputedStyle(el).backgroundImage);
+  await expectResultScene(page, 0.75);
   const wideShell = await shell();
   expect(wideShell).toContain('repeating-linear-gradient');
   const photo = await content.evaluate(el => {
@@ -91,11 +93,22 @@ test('the widescreen victory board fills the stage without covering real awards 
   await expect(stage).toHaveCSS('pointer-events', 'none');
   await expect(next).toBeInViewport({ ratio: 1 });
   await page.emulateMedia({ forcedColors: 'active' });
+  await expect(overlay).toHaveCSS('background-image', 'none');
+  await expect(overlay).toHaveCSS('background-color', /^rgb\(/);
   await expect(overlay).not.toHaveAttribute('data-action-rail', '');
   await expect(next).toBeFocused();
   await page.emulateMedia({ forcedColors: 'none' });
   await expect(overlay).toHaveAttribute('data-action-rail', '');
   await expect(next).toBeFocused();
+  const media = await page.context().newCDPSession(page);
+  await media.send('Emulation.setEmulatedMedia', { features: [
+    { name: 'prefers-reduced-transparency', value: 'reduce' },
+    { name: 'prefers-reduced-motion', value: 'reduce' },
+  ] });
+  await expect(overlay).toHaveCSS('background-image', 'none');
+  await expect(overlay).toHaveCSS('background-color', 'rgb(11, 21, 35)');
+  await media.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await expectResultScene(page, 0.75);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await finish('#again-button', false);
   await expect(overlay).not.toHaveAttribute('data-action-rail', '');

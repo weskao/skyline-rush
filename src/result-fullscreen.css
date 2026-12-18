@@ -1,3 +1,42 @@
+/* Paint only the result surface: the existing race canvas stays underneath the
+   gradient. The reading band darkens the actual text area; the edges leave more
+   of the course visible. No layout, hit area, foreground alpha or blur changes. */
+body[data-phase="finished"]:not([data-tutorial]) #race-overlay.race-overlay:not([hidden]) {
+  --result-scene-ink: 8 17 30;
+  --result-scene-axis: 180deg;
+  --result-scene-edge-alpha: .77;
+  --result-scene-reading-alpha: .86;
+  background:
+    linear-gradient(var(--result-scene-axis),
+      rgb(var(--result-scene-ink) / var(--result-scene-edge-alpha)),
+      rgb(var(--result-scene-ink) / var(--result-scene-reading-alpha)) 24% 76%,
+      rgb(var(--result-scene-ink) / var(--result-scene-edge-alpha))),
+    var(--result-scene-decoration, radial-gradient(ellipse at 0 70%, #63321c40, transparent 44%));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (max-width: 760px), (max-height: 500px) {
+  body[data-phase="finished"]:not([data-tutorial]) #race-overlay.race-overlay:not([hidden]) {
+    --result-scene-edge-alpha: .80;
+  }
+}
+@media (min-width: 1200px) and (min-height: 760px) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay.race-overlay:not([hidden]) {
+    --result-scene-axis: 90deg;
+    --result-scene-edge-alpha: .75;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  body[data-phase="finished"]:not([data-tutorial]) #race-overlay.race-overlay:not([hidden]) {
+    background: #0b1523;
+  }
+}
+@media (forced-colors: active) {
+  body[data-phase="finished"]:not([data-tutorial]) #race-overlay.race-overlay:not([hidden]) {
+    background: Canvas;
+  }
+}
+
 /* A post-race scene, not a floating pause card. Keep the existing outcome
    composition, receipt, and action order; only the stage fills the viewport.
    A tabletop fold keeps the result in its own physical pane. */
@@ -10,9 +49,6 @@ body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"]) 
   overscroll-behavior-y: contain;
   overflow-y: auto;
   align-items: safe center;
-  /* The full-screen surface is opaque; don't re-blur the world behind it. */
-  backdrop-filter: none;
-  background-color: #0b1523;
   box-shadow: none;
 }
 body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"]) #race-overlay.race-overlay[data-result-reader]:not([hidden]) {
@@ -46,17 +82,6 @@ body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"]) 
     padding-inline: max(16px, var(--safe-left)) max(16px, var(--safe-right));
   }
 }
-@media (forced-colors: none) {
-  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis="horizontal"])
-    #race-overlay.race-overlay:not([hidden], [data-action-rail], :has(#overlay-title[data-outcome="victory"])) {
-    background-image:
-      linear-gradient(180deg, #090f1b 0, #0c162366 28%, transparent 48%),
-      repeating-linear-gradient(132deg, transparent 0 29px, #819fbd16 30px 51px, #455f7718 52px 74px) right top / min(52vw, 770px) 37% no-repeat,
-      radial-gradient(ellipse at 0 70%, #63321c40, transparent 44%),
-      linear-gradient(140deg, #16293b, #0b1626 52%, #172a3b);
-  }
-}
-
 /* Classic Results: read the real rank and finish clock before the receipt.
    Keep the existing stat cells, scroll reader and action dock as they are.
    A completed non-win uses the cool instrument palette; the warm rank is

@@ -1,3 +1,4 @@
+import { expectResultScene } from './helpers/result-scene-browser.js';
 import { test } from './helpers/gameplay-browser.js';
 import { expect, settled, waitForHome } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
@@ -24,6 +25,7 @@ test('portrait puts the real trophy before the timing cards without covering the
   });
   await expect(page.locator('#overlay-title')).toHaveAttribute('data-outcome', 'victory');
   await settled(page.locator('#race-overlay .overlay-content'));
+  await expectResultScene(page, 0.8);
   const trophy = page.locator('.result-trophy-art');
   await expect(trophy).toBeVisible();
   await expect(trophy).toHaveJSProperty('naturalWidth', 288);
