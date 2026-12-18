@@ -4,6 +4,40 @@
 - [x] GREEN: the fit now builds three stream sets once per model: closed, open, and one that clears every pose of the travel. The static body is measured once and only the roof and deck are posed and added, about 45 ms more than a plain fit at load and nothing per frame. The hardtop shows the travel set while it moves and the matching set when it settles, in Garage Studio, Home and race. The closed set matches the earlier fit exactly on all five cars. All 11 car-fit checks, the adaptive-fit, aero, Solar and Garage model tests, type checks and module-size passed.
 - [ ] Not run here: real WebGL captures of the roof opening and closing in Garage Studio and race, desktop and both phone orientations. Confirm the pushed commit's GitHub `quality-gate`.
 
+# 六組分叉輻深金內框（2026-12-18）
+
+- [x] [參考圖、舊版、新版及下緣特寫](docs/designs/3d-pipeline/wheel-rims/review/fork-6-inner-ring.jpg)。舊版未通過新增的內圈朝向檢查。重建連續的深金斜面、凹槽與銅橘桶壁，輪桶由 36 段增至 42 段，維持 2,492 面。由正式 GLB 重烘 216×216 WebP。
+- [x] 輪框、模型與模組測試 19/19，含 12 處內框取樣及 160 組裝配。Blender 5.3、SHA256 17/17、型別與試玩建置通過，兩條重建路徑的六份 GLB 均一致。
+- [ ] 本次僅做離線審圖。瀏覽器、GitHub CI、實機及最終美術驗收待確認。
+
+# 四款輪框金屬表面與剖面複審（2026-12-18）
+
+- [x] [原圖與三個版本的同光源對照](docs/designs/3d-pipeline/wheel-rims/review/finish-comparison.jpg) 及[五輪修整](docs/designs/3d-pipeline/wheel-rims/review/iterations.jpg)。縮窄裂月青綠切邊並補上銀色回切面、修整六叉肩線、調整網格銅肋起伏及八窗孔壁與中心鎖。第五輪壓低鈷藍、香檳及梅紫的亮度，提高暖銅飽和度。五橋模型與商城卡和 `07456fde` 逐位元相同。
+- [x] 前版四款未通過新增曲面檢查。修正後指定 Node 測試 14/14、網格 5/5，涵蓋四車兩級共 160 組裝配。型別檢查、Blender 5.3 版本檢查、SHA256 17/17 通過。母檔與建模腳本兩條路徑都能重製相同的五款 GLB 與同幾何鈦灰備案。正式模型 2,388–2,500 面，商城 WebP 216×216，最小透明邊 29 px。
+- [ ] 本版依指示停止瀏覽器驗證，未執行含 Playwright 的完整 `make verify` 與 GitHub CI。實機、遊戲內反光與美術簽核仍待驗。
+
+# Blender 輪框修正版（2026-12-18）
+
+- [x] [概念圖與兩版 GLB 同光源對照](docs/designs/3d-pipeline/wheel-rims/review/comparison.jpg)。重畫旋向孔、六叉、銀橋、雙層網格與梅紫厚盤，修正四款色票。審圖後收窄交叉肋、壓低銅層、保留銀鎖帽並調整接胎輪唇。
+- [x] 初版未通過四款新色票，候選曾露出夜鋒左前胎唇。修正後 Node 輪框、網格及模組檢查 19/19，涵蓋 160 組裝配。Blender 5.3 版本檢查 1/1，SHA256 17/17。正式模型 2,388–2,468 面，離線重烘五張 216×216 WebP，最小透明邊 29 px。
+- [ ] 修正版未跑瀏覽器與 GitHub Actions。初版遊戲截圖僅供流程參照，實機與最終美術簽核待驗。
+
+# Blender 輪框初版交付（2026-12-18）
+
+- [x] 交接點 eeaaf2ed 的五橋缺少切削銀／紅色分區，舊框背面進入卡鉗掃掠區。從五橋先走完整流程，再依 [實測剖面](docs/designs/3d-pipeline/wheel-rims/blender-modeling-spec.md) 交付五款及鈦灰審稿版。暖銅為唯一實裝網格配色。
+- [x] 新車 prototype 先重現未登錄無法裝配，再用標準量測資料通過。指定 Node 測試 14/14，新增 GLB 色票／孔洞檢查 5/5。四車兩級共 160 輪通過，原廠輪胎、卡鉗和煞車盤未改動。
+- [x] [實際遊戲近照、商城與開場](docs/designs/3d-pipeline/wheel-rims/README.md) 已留存。Chrome 模擬四尺寸，桌面測試存檔購買五橋扣 340、分開套用、回原廠、重套、重載及比賽輪軸轉動。型別檢查、試玩建置和產物界線檢查通過。
+- [ ] 本機完整回歸、精確提交完整 CI、實機與美術簽核分開驗收。依要求停止 Playwright 和後續瀏覽器測試。停止時報表為 7 通過、19 失敗、1 未執行，多項在等待 gameScene 時逾時。分支 CI 的 cloud-save 也會啟動 Playwright，這次推送不觸發 CI。
+
+# Garage wheel rim realism
+
+- [x] RED reproduced the flat Crescent Arc, a covered center lock, and caliper protrusion on the first dished model. GREEN passed `node --test tests/wheel-rims.test.js tests/module-size.test.js` (13/13). The five revised GLBs use one draw each, with 1,508–2,460 triangles. Four cars retain their factory tire fitment, with the Cyan and Crimson brake clearance checked through wheel rotation.
+- [x] Rebuilt all five 216×216 WebP cards from the matching GLBs. The two wheel-rim Playwright specs passed 16/16 in Chrome, including real Garage previews across car changes, keyboard and touch, Demo Store, reload, and entry into a race. Inspected real desktop and portrait/landscape close-ups, with tablet and foldable viewport coverage in the browser suite. Sent three annotated screenshots and the summary to Telegram (28224–28227).
+- [x] Chrome starting-grid smoke check passed on all ten Classic tracks. The Roadster kept four Champagne Fork rims through first wheel rotation, alternating desktop keyboard starts and 844×390 touch starts with auto-accelerate. No page errors.
+- [x] Final `make verify` passed typecheck, 6,553 unit tests (4 skipped) and the audited trial build. All ten built wheel assets match the current files under `public/` byte for byte.
+- [ ] Finish the full browser and World Tour stages of `make verify`, exact-commit CI and physical-device visual acceptance.
+- [x] 依 [輪框 Blender 建模規格](docs/designs/3d-pipeline/wheel-rims/blender-modeling-spec.md) 完成五款輪框、四車裝配驗證與正式 WebP 縮圖；雙層網格暖銅／深鈦灰只保留為同款配色方案。
+
 # Airflow follows each car's shape (2026-12-18)
 
 - [x] RED on `6107a934`: a new test dresses every packaged car and LOD (Roadster, Crimson GT, Riftfin T2, Cyan Widebody GT, high and low) through the real Garage path and raycasts each roof and flank stream against the shown meshes. All 8 failed: roof lanes floated 0.35 to 0.51 m above the body against a 0.18 m clearance, because every lane used its section's highest point and every flank height its widest point.
@@ -77,6 +111,20 @@
 - [x] Chrome desktop and emulated phone passed the 10-track matrix with HERO_CAR=solar-vortex-gt (collision, BOOST, NITRO, FLY, land, finish and retry). Re-ran three phone tracks interrupted by Vite reload. Checked all paints and skin categories, wheel swap with both doors open, Studio and Home, no mid-race shader compilation, purchase, cancel, reload and both languages. Local captures under .artifacts/solar/{focused,resume,phone} include solar-doors, solar-premiere, race-nitro-purple and race-fly-void. Firebase emulators passed 5 rules and 18 browser tests on an isolated source snapshot.
 - [x] Locked and trial builds passed. make verify passed type checks and units (6,577 passed, 4 skipped), then built trial and ran 22 passing browser cases before the 2,673-case serial browser stage was stopped for targeted coverage.
 - [ ] Complete the full browser and World Tour suites and physical-device acceptance. Check the pushed SHA's focused CI separately.
+
+# Upcoming announcement and media audit (2026-12-18)
+
+- [x] Audited the published Develop history and verified the bilingual announcement and 50 bundled media files in Chromium at desktop and phone sizes on `0194d379`.
+- [x] On `93af8c5b`, both real-game Harbor framing routes passed twice. All six Upcoming locale and viewport combinations passed twice against the locked production build.
+- [x] Integrated published Develop `912ecf06`. Refreshed six portrait Garage WebPs and four first-place clips with posters where the locked build visibly changed. Checked all 50 media files in the production bundle and preserved the other media bytes.
+- [x] Typecheck, locked production build and 54 focused unit checks passed. All 30 browser cases passed without retries, including both Harbor routes, Circuit timing, victory, portrait Garage, track loading and Upcoming thumbnails and playback in both languages.
+- [x] Integrated `5c3f29af` after reproducing the 19 px chevron on `8dc53474`. The 24 px guard, 320×568 Neon transition, both Harbor paths and all six locked-build Upcoming profiles passed without retries. The restored arrow leaves the Next label clear, so the 50 media files are identical to `8dc53474`.
+- [x] Integrated the test-only ring measurement fix `7855fad1`. All 8 Chrome ring runs passed with four workers in CI mode and zero retries. All six locked-build Upcoming profiles, typecheck, build and 89 focused unit checks passed. The 50 bundled media files match the previous draft byte for byte.
+- [x] Integrated the test-only Tokyo Tower race-entry fix `3e0903a0`. The original tower checks passed in desktop and both phone orientations under CI timing with zero retries. The bilingual copy and media were preserved.
+- [x] Integrated `6081c0a4` and rebuilt the production trial bundle with all 50 media files preserved. The expanded Chrome announcement run passed 55 cases, including all six locale and viewport combinations, and exposed the animated GIF fixture's missing portrait source. Added the portrait GIF to the fixture and passed eight desktop and phone portrait reruns without retries.
+- [x] Integrated `d87b4ef0` and passed all seven race-film handoff cases in Chrome without retries. The announcement copy and all 50 media files are byte-identical to `24ff277a`.
+- [x] Integrated `bef90953` and passed all nine Store concept catalog cases in Chrome without retries. Announcement copy and media are unchanged.
+- [ ] Confirm the exact pushed commit's full GitHub `quality-gate` and physical-device acceptance.
 
 # Portrait race notices (2026-12-18)
 

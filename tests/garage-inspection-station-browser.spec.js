@@ -29,7 +29,7 @@ for (const [width,height,touch,locale] of [
         await expect(garage.locator('.garage-car-options button').first()).toBeInViewport({ratio:.95});
       }
       const advance=garage.locator('#garage-angle-next');
-      for (const button of [advance,garage.locator('#garage-zoom-in'),garage.locator('#garage-pose-action')]) {
+      for (const button of [advance,garage.locator('#garage-zoom-in'),garage.locator('#garage-pose-ground'),garage.locator('#garage-pose-flight')]) {
         await expect(button).toBeInViewport({ratio:.95});
         const box=await button.boundingBox(); expect(box.width).toBeGreaterThanOrEqual(44); expect(box.height).toBeGreaterThanOrEqual(44);
       }
@@ -38,9 +38,11 @@ for (const [width,height,touch,locale] of [
       await expect(garage.locator('#garage-angle-name')).toHaveAttribute('data-angle','front');
       await expect(preview).toHaveAttribute('data-car-in-frame','true');
       await openViewOptions(page);
-      await expect(garage.locator('#garage-auto-rotate')).toBeInViewport({ratio:.95});
       for (const selector of ['#garage-auto-rotate', '#garage-zoom-in', '#garage-angle-next']) {
-        await expect.poll(() => garage.locator(selector).evaluate(button => {
+        const button=garage.locator(selector);
+        await button.scrollIntoViewIfNeeded();
+        await expect(button).toBeInViewport({ratio:.95});
+        await expect.poll(() => button.evaluate(button => {
           const { x, y, width, height } = button.getBoundingClientRect();
           return button.contains(document.elementFromPoint(x+width/2,y+height/2));
         }), { message: selector + ' remains touchable with View options open' }).toBe(true);

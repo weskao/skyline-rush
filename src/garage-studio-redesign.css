@@ -263,9 +263,9 @@
     padding-block: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-bottom));
   }
 }
-/* Two evenly sized rows give long labels room on the beveled face without
-   making the tab widths depend on the locale. */
-@media (width <= 430px) and (orientation: portrait) {
+/* At the narrowest width, give translated labels more room rather than
+   squeezing their glyphs or letting the text cross the angled face. */
+@media (width <= 360px) and (orientation: portrait) {
   #garage-screen.studio-redesign #garage-portrait-nav .garage-section-nav {
     display: grid;
     grid-template-columns: repeat(3, minmax(44px, 1fr));
@@ -273,8 +273,13 @@
     grid-auto-columns: auto;
   }
 }
-/* Keep ordinary words intact when the wider phone grid has room. */
+/* Give longer words a wider thumb target; keep the same typesetting and bevel. */
 @media (360px < width <= 430px) and (orientation: portrait) {
+  body:not([data-fold-axis]) #garage-screen.studio-redesign #garage-portrait-nav .garage-section-nav { flex-wrap: wrap; }
+  body:not([data-fold-axis]) #garage-screen.studio-redesign #garage-portrait-nav .garage-section-nav button {
+    flex: 1 0 min-content;
+    min-inline-size: 44px;
+  }
   body:not([data-fold-axis]) #garage-screen.studio-redesign #garage-portrait-nav .garage-section-label {
     overflow-wrap: break-word;
     hyphens: none;

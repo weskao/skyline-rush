@@ -176,13 +176,19 @@ const isPreviewingPaint = (id: string): boolean =>
         </nav>
         <div class="garage-preview-controls">
           <div class="garage-mode-controls">
-            <button id="garage-pose-action" type="button" role="switch" :aria-label="copy.flight"
+            <button v-show="!isInspect" id="garage-pose-action" type="button" role="switch" :aria-label="copy.flight"
               :aria-checked="garageStudioView.mode === 'flight'" :data-garage-mode="nextPose" :title="copy[garageStudioView.mode]">
               <span v-for="pose in (['ground', 'flight'] as const)" :key="pose" :data-active="pose === garageStudioView.mode" aria-hidden="true">
                 <CollectibleIcon :name="pose" />
                 {{ copy[pose] }}
               </span>
             </button>
+            <div v-show="isInspect" class="garage-pose-segments" role="group" :aria-label="copy.pose">
+              <button v-for="pose in (['ground', 'flight'] as const)" :id="'garage-pose-' + pose" :key="pose"
+                type="button" :aria-pressed="pose === garageStudioView.mode">
+                <CollectibleIcon :name="pose" /><span>{{ copy[pose] }}</span>
+              </button>
+            </div>
             <GarageDoorToggle v-if="canPreviewDoors"
               :locale="locale" :open="garageStudioView.doorsOpen" :disabled="garageStudioView.mode === 'flight'" />
             <GarageViewOptions :label="copy.viewOptions" :inspect="isInspect">

@@ -2,12 +2,19 @@ import { BufferGeometry, type Mesh, type MeshStandardMaterial, type Object3D } f
 import { CARS, type CarId } from './car-catalog.ts';
 
 type FactoryTarget = { mesh: Mesh; fused?: true };
+const CORNERS = ['fl', 'fr', 'rl', 'rr'] as const;
+type Corner = typeof CORNERS[number];
+type RimFit = {
+  radius: number; face: number; depth: number;
+  replace: readonly string[] | ((spin: Object3D, corner: Corner) => FactoryTarget[] | null);
+};
 
 function isMesh(node?: Object3D): node is Mesh {
   return node?.type === 'Mesh';
 }
 
-function riftfinFactory(node?: Object3D): FactoryTarget[] | null {
+function riftfinFactory(spin: Object3D, corner: Corner): FactoryTarget[] | null {
+  const node = spin.getObjectByName(`wheel_${corner}_wheel`);
   if (isMesh(node)) return !Array.isArray(node.material) && node.material.name === 'riftfin_trim' ? [{ mesh: node, fused: true }] : null;
   // The newer Riftfin export uses two material primitives, which GLTFLoader places in a Group.
   // Replace only the metal face; the original tyre (and its shadow) stays intact.
@@ -18,8 +25,7 @@ function riftfinFactory(node?: Object3D): FactoryTarget[] | null {
   return rim && parts.some(part => hasMaterial(part, 'riftfin_tyre')) ? [{ mesh: rim }] : null;
 }
 
-const CORNERS = ['fl', 'fr', 'rl', 'rr'] as const;
-function cyanFactory(spin: Object3D, corner: typeof CORNERS[number]): FactoryTarget[] | null {
+function cyanFactory(spin: Object3D, corner: Corner): FactoryTarget[] | null {
   // The exporter batches Cyan's barrel, hub and spokes by material under the spin pivot.
   // The cyan accent lip stays a separate mesh. Keep the rubber, caliper and disc intact.
   const face = spin.getObjectByName(`wheel_${corner}_spin_cyan_gt_rim`);
@@ -32,16 +38,40 @@ function cyanFactory(spin: Object3D, corner: typeof CORNERS[number]): FactoryTar
 const FIT = {
   roadster: { radius: .357, face: .144, depth: .31, replace: ['barrel', 'blades', 'hub', 'inset'] },
   'crimson-gt': { radius: .255, face: .112, depth: .18, replace: ['barrel', 'hub', 'spokes'] },
-  'riftfin-t2': { radius: .365, face: .134, depth: .25, replace: ['wheel'] },
+  'riftfin-t2': { radius: .365, face: .134, depth: .25, replace: riftfinFactory },
   'solar-vortex-gt': { radius: .315, face: .128, depth: .17, replace: ['rim'] },
-  'cyan-widebody-gt': { radius: .321, face: .147, depth: .27, replace: [] },
-} as const satisfies Record<CarId, { radius: number; face: number; depth: number; replace: readonly string[] }>;
+  'cyan-widebody-gt': { radius: .321, face: .147, depth: .27, replace: cyanFactory },
+} as const satisfies Record<CarId, RimFit>;
+
+function unitScale({ scale }: Object3D) {
+  return scale.x === 1 && scale.y === 1 && scale.z === 1;
+}
+
+function targetAt(instance: Object3D, corner: Corner, replace: RimFit['replace']) {
+  const base = `wheel_${corner}`, wheel = instance.getObjectByName(base);
+  if (!wheel) return null;
+  const spin = wheel.getObjectByName(`${base}_spin`);
+  // bindGarageRig drives a centered X spin, directly or below one fixed axle offset.
+  if (!spin || !unitScale(spin) || spin.position.lengthSq() !== 0
+    || spin.quaternion.y !== 0 || spin.quaternion.z !== 0) return null;
+  const axle = spin.parent;
+  if (axle !== wheel && (axle?.parent !== wheel || !unitScale(axle) || Math.abs(axle.quaternion.w) !== 1)) return null;
+  const side = corner.endsWith('l') ? -1 : 1;
+  if (typeof replace === 'function') {
+    const factory = replace(spin, corner);
+    return factory && { spin, factory, side };
+  }
+  const parts = replace.map(part => wheel.getObjectByName(`${base}_${part}`));
+  if (!parts.length || !parts.every(isMesh)) return null;
+  const factory: FactoryTarget[] = parts.map(mesh => ({ mesh }));
+  return { spin, factory, side };
+}
 
 export const RIM_CARS_BY_MODEL = new Map<string, CarId>(
   (Object.keys(CARS) as CarId[]).map(id => [CARS[id].model, id]),
 );
 
-export function createRimFitter() {
+export function createRimFitter(fits: Record<string, RimFit> = FIT) {
   const cutouts = new Map<BufferGeometry, { geometry: BufferGeometry; release: () => void }>();
   const retainedRubber = new WeakSet<BufferGeometry>();
 
@@ -77,19 +107,10 @@ export function createRimFitter() {
     return geometry;
   }
 
-  function prepare(instance: Object3D, car: CarId, template: Mesh<BufferGeometry, MeshStandardMaterial>, name = 'custom_wheel_rim') {
-    const fit = FIT[car];
-    if (!fit) return null;
-    const targets = CORNERS.map(corner => {
-      const base = `wheel_${corner}`, wheel = instance.getObjectByName(base);
-      const spin = wheel?.getObjectByName(`${base}_spin`);
-      if (!spin) return null;
-      const parts = fit.replace.map(part => wheel?.getObjectByName(`${base}_${part}`));
-      const factory: FactoryTarget[] | null = car === 'riftfin-t2' ? riftfinFactory(parts[0])
-        : car === 'cyan-widebody-gt' ? cyanFactory(spin, corner)
-        : parts.every(isMesh) ? parts.map(mesh => ({ mesh })) : null;
-      return factory ? { spin, factory, side: corner.endsWith('l') ? -1 : 1 } : null;
-    });
+  function prepare(instance: Object3D, car: string, template: Mesh<BufferGeometry, MeshStandardMaterial>, name = 'custom_wheel_rim') {
+    const fit = fits[car];
+    if (!fit || ![fit.radius, fit.face, fit.depth].every(n => Number.isFinite(n) && n > 0)) return null;
+    const targets = CORNERS.map(corner => targetAt(instance, corner, fit.replace));
     if (targets.some(target => target === null)) return null; // all four or factory, never a partial install
     const placements = (targets as NonNullable<typeof targets[number]>[]).map(({ spin, factory, side }) => {
       const rim = template.clone(false);
@@ -132,7 +153,7 @@ export function createRimFitter() {
       },
     };
   }
-  function mount(instance: Object3D, car: CarId, template: Mesh<BufferGeometry, MeshStandardMaterial>) {
+  function mount(instance: Object3D, car: string, template: Mesh<BufferGeometry, MeshStandardMaterial>) {
     const placement = prepare(instance, car, template);
     if (!placement) return null;
     placement.show();

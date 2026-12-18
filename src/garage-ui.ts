@@ -349,9 +349,13 @@ export function setupGarageUI({
     const angle = stepGarageAngle(garageStudioView.angle, delta);
     setCamera({ ...garagePreset(angle), zoom: camera.zoom, mode: camera.mode, wing: camera.wing }, angle);
   });
-  $('#garage-pose-action').addEventListener('click', () => setCamera(
-    setGarageMode(camera, camera.mode === 'flight' ? 'ground' : 'flight'), garageStudioView.angle,
-  ));
+  function selectPose(mode: GarageCamera['mode']): void {
+    if (mode !== camera.mode) setCamera(setGarageMode(camera, mode), garageStudioView.angle);
+  }
+  $('#garage-pose-action').addEventListener('click', () => selectPose(camera.mode === 'flight' ? 'ground' : 'flight'));
+  for (const mode of ['ground', 'flight'] as const) {
+    $(`#garage-pose-${mode}`).addEventListener('click', () => selectPose(mode));
+  }
   $('#garage-wing').addEventListener('click', () => setCamera(toggleGarageWing(camera), garageStudioView.angle));
   // The Vue door switch is mounted only for an authored car.
   garageScreen.addEventListener('click', event => {

@@ -114,11 +114,10 @@ for (const [name, viewport, locale] of [
       // f947f938 replaced the Studio's line icons with illustrated collectible artwork.
       await openViewOptions(page);
       await expect(page.locator('#garage-auto-rotate > .collectible-icon')).toBeVisible();
-      const pose = page.locator('#garage-pose-action');
-      await expect(pose.locator('.collectible-icon')).toHaveCount(2);
-      await expect(pose).toHaveAttribute('aria-checked', 'false');
-      await pose.click();
-      await expect(pose).toHaveAttribute('aria-checked', 'true');
+      const flight = page.locator('#garage-pose-flight');
+      await expect(flight).toHaveAttribute('aria-pressed', 'false');
+      await flight.click();
+      await expect(flight).toHaveAttribute('aria-pressed', 'true');
       await expect(page.locator('#garage-preview')).toHaveAttribute('data-garage-mode', 'flight');
       await expect(page.locator('#garage-zoom-in')).toHaveAccessibleName(locale === 'zh-TW' ? '放大' : 'Zoom in');
       if (process.env.UI_OVERHAUL_SHOTS) await page.screenshot({ path: testInfo.outputPath('studio.png'), animations: 'disabled', scale: 'css' });
