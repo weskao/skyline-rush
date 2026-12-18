@@ -14,6 +14,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / 'roadster2/build')]
 from roadster_geom import cylinder, loft, merge, node, part
 from roadster_materials import make_materials
 from roadster_parts import LIFT_PORTS, WING_POS
+import tail
 
 WORK = Path('.artifacts/solar').resolve()
 WORK.mkdir(exist_ok=True, parents=True)
@@ -50,6 +51,7 @@ def reduce_scan(scan):
             face.select_set(True)
     bmesh.update_edit_mesh(reduced)
     bpy.ops.uv.smart_project(angle_limit=math.radians(63), island_margin=.002, margin_method='FRACTION')
+    tail.spend_atlas(reduced)
     bpy.ops.object.mode_set(mode='OBJECT')
     return body
 
@@ -73,10 +75,11 @@ def bake(scan, body):
     scene.cycles.samples = 1
     bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=.002,
                         max_ray_distance=.006, margin=4, margin_type='EXTEND')
+    bpy.data.objects.remove(scan, do_unlink=True)
+    tail.paint(paint, tex.image)
     tex.image.scale(1024, 1024)  # Supersample narrow stripes without increasing the game texture budget.
     tex.image.pack()
     target.links.new(tex.outputs[0], next(n for n in target.nodes if n.type == 'BSDF_PRINCIPLED').inputs[0])
-    bpy.data.objects.remove(scan, do_unlink=True)
     body.data.transform(Matrix.Diagonal((-5, -5, 5, 1)))
     body.data.polygons.foreach_set('use_smooth', [True] * len(body.data.polygons))
     body.data.set_sharp_from_angle(angle=math.radians(42))

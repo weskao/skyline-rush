@@ -27,6 +27,9 @@ with the source hydrated, the Blender release from `make -s blender-version`,
 pnpm dependencies and the project KTX tools.
 The Blender step replaces the game master. It uses the atlas for the flank that
 survives mirroring, baking at 2048 × 2048 before filtering to 1024 × 1024.
+`tail.py` gives the tail 2.2× the texel density (under 5 mm a texel) and repaints
+it from measured positions before the filter: a clean yellow deck with its centre
+pinstripe, the red lip lamp in a smoked housing, and saturated side lamps.
 The paint, dark trim and red lenses share a 512 × 512 map with roughness in
 green and metalness in blue. The builder smooths shallow changes in surface
 normals while preserving sharp edges. It cuts the wheel wells and roof panels

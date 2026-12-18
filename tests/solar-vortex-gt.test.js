@@ -6,7 +6,7 @@ import { Box3, Group, Matrix4, Raycaster, Vector3 } from 'three';
 import { MODEL_MANIFEST } from '../src/model-manifest.ts';
 import { checkGlb, parseGlb, summarize } from '../scripts/assets/check-glb.mjs';
 import { rearPortsOf } from '../src/rear-ports.ts';
-import { PAINTS, paintCarModel } from '../src/appearance.ts';
+import { PAINTS, SOLAR_BADGE_TOP, paintCarModel } from '../src/appearance.ts';
 
 // Sample the actual face after LOD simplification. Five broad roots divide into ten finer tips.
 function checkSpokes(rim) {
@@ -48,7 +48,7 @@ test('Solar Vortex retains its livery, editable paint, four grounded wheels and 
       assert.equal(body.material.roughness, paint.roughness);
       const shader = { vertexShader: '#include <begin_vertex>', fragmentShader: '#include <map_fragment>' };
       body.material.onBeforeCompile(shader);
-      assert.match(shader.fragmentShader, /solarLens/, 'only the original side lenses respond to braking');
+      assert.match(shader.fragmentShader, /solarLens/, 'only the atlas lenses and lip lamp respond to braking');
       assert.match(shader.fragmentShader, /solarMask/, "repaint the gold without tinting glass and carbon");
       assert.equal(shader.fragmentShader.split("solarMask =").length, 2, "install once across paint changes");
     }
@@ -187,5 +187,31 @@ test('retractable hardtop clears its deck, stows behind the seats and closes wit
       else if (!travel) assert.ok(start.equals(box));
       else assert.ok(deck.rotation.x > .2);
     }
+  }
+});
+
+// Owner, 2026-12-19: the chase camera shows the tail, so its paint and lip lamp get a finer atlas than the rest
+// (assets-src/cars/solar-vortex-gt/tail.py). At the shell's 9 mm a texel the 13 mm lamp blade was a smear.
+test('the tail is painted at under 5 mm a texel and its lip lamp lights with the side lenses', async () => {
+  const entry = MODEL_MANIFEST['solar-vortex-gt'];
+  for (const url of [entry.url, entry.lods[0].url]) {
+    const { scene } = await parseGlb(await readFile(new URL('../public/' + url, import.meta.url)));
+    scene.updateMatrixWorld(true);
+    const body = scene.getObjectByName('body'), { position, uv } = body.geometry.attributes, index = body.geometry.index;
+    const corner = [0, 1, 2].map(() => new Vector3()), edge = [new Vector3(), new Vector3()];
+    let metres = 0, texels = 0;
+    for (let i = 0; i < index.count; i += 3) {
+      const at = [0, 1, 2].map(k => index.getX(i + k));
+      at.forEach((vertex, k) => corner[k].fromBufferAttribute(position, vertex).applyMatrix4(body.matrixWorld));
+      if (corner.some(p => p.z < 2 || p.y < .84)) continue; // deck, lip and lamps behind the wing
+      metres += edge[0].subVectors(corner[1], corner[0]).cross(edge[1].subVectors(corner[2], corner[0])).length() / 2;
+      const [u, v] = [0, 1].map(axis => at.map(vertex => uv.getComponent(vertex, axis) * entry.budgets.textureMaxPx));
+      texels += Math.abs((u[1] - u[0]) * (v[2] - v[0]) - (u[2] - u[0]) * (v[1] - v[0])) / 2;
+    }
+    const size = 1000 * Math.sqrt(metres / texels);
+    assert.ok(metres > .5 && size < 5, `${url}: ${metres.toFixed(2)} m2 of tail at ${size.toFixed(2)} mm a texel`);
+    // The lamp mask's badge cut-out ends between the badge (top 0.97 m) and the lip lamp (from 1.008 m).
+    const top = SOLAR_BADGE_TOP * body.scale.y + body.position.y;
+    assert.ok(top > .975 && top < 1.005, `${url}: badge cut-out ends at ${top.toFixed(3)} m`);
   }
 });

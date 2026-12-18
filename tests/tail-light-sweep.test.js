@@ -52,10 +52,10 @@ for (const { model, path } of files) {
     const lamps = [];
     instance.traverse(o => { if (o.isMesh && o.material.name.endsWith('_light')) lamps.push(o); });
     if (atlasLenses) {
-      assert.equal(lamps.length, 0, 'Solar keeps its original atlas lenses, with no added centre strip');
+      assert.equal(lamps.length, 0, 'Solar lights its atlas lenses and painted lip lamp, with no added lamp mesh');
       const paint = instance.getObjectByName('body').material;
       assert.equal(paint.name, 'solar_paint');
-      assert.match(compiled(paint).fragmentShader, /solarLens/, 'only the original side lenses glow');
+      assert.match(compiled(paint).fragmentShader, /solarLens/, 'only the atlas lenses and lip lamp glow');
       const led = lights.getObjectByName('Rear LED core').material;
       for (const power of [1, 2, 4, 1]) {
         led.emissiveIntensity = power;
