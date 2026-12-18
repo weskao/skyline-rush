@@ -1,3 +1,9 @@
+# Browser regressions after Develop integration (2026-12-18)
+
+- [x] RED in the full browser run: Fly had no box during race entry, some lazy Garage artwork was outside the animated scroll pane, the 390 px Garage dock was held to the 360 px equal-width rule, the Effects press missed the dismiss target, and the Circuit paint recorder retained the previous route. A fresh trial build reproduced the dock and Effects failures. Repeated Chromium runs also reproduced the Garage lazy artwork failure.
+- [x] GREEN: assert foldable controls in the active race, scroll artwork until it intersects the viewport, wait for the displayed GIF or WebP to load, enforce non-overlapping Garage tabs at every size, press the real showroom away from the Effects terms, and hold the Circuit frame until its overlay is measured. Checked 83 distinct Chromium cases and 80 repeated cases with zero retries, plus 58 browser infrastructure and module-size checks. The cold poster overshoot from the full run did not recur in the focused or repeated cases.
+- [ ] Confirm the full `make verify` rerun, the exact pushed commit's GitHub `quality-gate`, and physical device behavior.
+
 # Tokyo Tower browser race entry (2026-12-18)
 
 - [x] RED on `7855fad1`: desktop, phone portrait and phone landscape sampled the tower with the opening film still active. The countdown was hidden, but the test's race-only position pin could not run.
