@@ -1,4 +1,5 @@
 import { expect, gotoHome, test } from './helpers/test.js';
+import { ciTimeout } from './helpers/ci.js';
 
 const vehicles = [
   ['riftfin-t2', 'New car: Riftfin T2', '新車登場：裂鰭 T2'],
@@ -31,7 +32,7 @@ for (const [width, height, touch, variant, locale] of [
       const video = viewer.locator('video');
       await expect(video).toBeVisible();
       const heading = viewer.getByRole('heading', { name: locale === 'en' ? en : zh, exact: true });
-      await expect(heading).toBeInViewport({ ratio: 1, timeout: 5000 });
+      await expect(heading).toBeInViewport({ ratio: 1, timeout: ciTimeout(5000) });
       const [headerBox, videoBox] = await Promise.all([heading.boundingBox(), video.boundingBox()]);
       expect(headerBox.y + headerBox.height).toBeLessThanOrEqual(videoBox.y);
       expect(await video.getAttribute('data-source')).toContain(`${stem}.mp4`);
