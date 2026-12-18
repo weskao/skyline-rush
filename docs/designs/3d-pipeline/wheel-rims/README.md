@@ -1,16 +1,29 @@
 # 共用輪框：圖集、商品與 3D 資產
 
-![五款共用輪框總覽](00-overview.jpg)
+![天航 R2 的五款車庫實拍](review/garage-marked.png)
+
+[五橋改版前後](review/before-after.png) · [商城實拍](review/store-marked.png) · [其他三車](review/cars.webp) · [開場切換與出賽](review/race.webp)
+
+[同光源 GLB 正視、斜視與細節](review/sections.webp) 依目錄排列。最後一欄是雙層網格的深鈦灰審稿版。下表保留早期原圖，造型依最終 WebP 和建模規格。
+
+| Chrome 模擬 | 車庫近看 | 試玩商城 |
+| --- | --- | --- |
+| 1440 × 900 | [桌面](review/desktop-bridge-5.webp) | [桌面](review/desktop-store.webp) |
+| 390 × 844 | [手機直向](review/portrait-bridge-5.webp) | [手機直向](review/portrait-store.webp) |
+| 844 × 390 | [手機橫向](review/landscape-bridge-5.webp) | [手機橫向](review/landscape-store.webp) |
+| 820 × 1180 | [平板](review/tablet-bridge-5.webp) | [平板](review/tablet-store.webp) |
+
+畫面使用本機試玩測試存檔。蒼鋒 GT 的側裙在此視角遮到輪圈左下方。追車鏡頭看不到完整輪面，比賽的輪組身分與轉動另用場景節點驗證。
 
 這五款是 Skyline Rush 的原創輪框參考圖，只有輪框，不包含輪胎或車身。圖中的中心鎖是共同的視覺語彙，不代表現有車型已經相容，也不作為工程尺寸。本功能在 Wave 3 試玩開啟時提供；金幣為遊戲內試玩貨幣，不代表正式付費權限。
 
 | 款式 | 原圖 | 造型特徵 | 試玩金幣 | GLB |
 | --- | --- | --- | ---: | --- |
-| `rim-arc-3` 裂月三孔 | [01](01-arc-3.png) | 石墨灰半封閉氣動盤，三道方向性的月牙孔 | 160 | [`arc-3.glb`](../../../../public/models/wheel-rims/arc-3.glb) |
+| `rim-arc-3` 裂月三孔 | [01](01-arc-3.png) | 鈷藍半封閉氣動盤，三道方向性的月牙孔 | 160 | [`arc-3.glb`](../../../../public/models/wheel-rims/arc-3.glb) |
 | `rim-fork-6` 六組分叉輻 | [02](02-fork-6.png) | 香檳金，六組 Y 字分叉，輻間保留大開口 | 260 | [`fork-6.glb`](../../../../public/models/wheel-rims/fork-6.glb) |
 | `rim-bridge-5` 五橋式肋 | [03](03-bridge-5.png) | 銀黑雙色，五根寬輻各有細長鑿孔 | 340 | [`bridge-5.glb`](../../../../public/models/wheel-rims/bridge-5.glb) |
-| `rim-lattice` 雙層網格 | [04](04-lattice.png) | 內輪輻與外圈交叉肋，冷灰切削面 | 460 | [`lattice.glb`](../../../../public/models/wheel-rims/lattice.glb) |
-| `rim-slot-8` 八窗厚盤 | [05](05-slot-8.png) | 深罐輪桶與八個圓角矩形窗，中心有低調橘環 | 580 | [`slot-8.glb`](../../../../public/models/wheel-rims/slot-8.glb) |
+| `rim-lattice` 雙層網格 | [04](04-lattice.png) | 青綠主輻、暖銅交叉肋與切削銀輪唇 | 460 | [`lattice.glb`](../../../../public/models/wheel-rims/lattice.glb) |
+| `rim-slot-8` 八窗厚盤 | [05](05-slot-8.png) | 梅紫面盤與八個圓角矩形窗，中心有低調橘環 | 580 | [`slot-8.glb`](../../../../public/models/wheel-rims/slot-8.glb) |
 
 ## Blender 建模概念圖（WebP）
 
@@ -45,7 +58,7 @@
 ## 使用方式
 
 - 在車庫的「車款 → 輪框工作室」，或在「試玩商城 → 輪框」選擇樣式。選擇先預覽，未購買時可查看金幣差額及確認後餘額。購買不會改動車輛；按「套用到此車」才儲存。選原廠款可免費復原。
-- 每款買一次，三台車共用已購買資格。天航 R2、夜鋒 GT、裂鰭 T2 各記錄自己的已套用款式，檢視和比賽讀同一份選擇。車款本身的星數與試駕資格不變。
+- 每款買一次，所有車共用已購買資格。天航 R2、夜鋒 GT、裂鰭 T2、蒼鋒 GT 各記錄自己的已套用款式，檢視和比賽讀同一份選擇。車款本身的星數與試駕資格不變。
 - 餘額、購買、按車設定沿用 Wave 3 checkpoint，遵守原本儲存、帳號切換、試玩到期和重設規則。不用鑽石、試玩點數或真實付款。舊存檔沒有輪框欄位時維持原廠。
 
 定價以現有約 40–65 金幣的典型賽事獎勵為基準。160 為入門，260、340 為中階，460、580 為後續目標。購買不影響車速、抓地力、空力、煞車、碰撞或任何獎勵倍率。
@@ -57,11 +70,7 @@
 - **預算**：每款 1 個 primitive、1 個 PBR 材質、最多 2,500 個三角面。使用頂點色，不增加輪框貼圖、光暈、發光、投影或後處理。四輪共用幾何和場景材質；每款每 renderer 最多 fetch／parse 一次，GLB 及材質由 renderer 清理。Ghost Phase 隨車體透明度，不另做特效。
 - **失敗回退**：已套用的輪框與車身平行準備，不讓輪框阻塞開賽。下載、編譯或輪組契約失敗，保留原廠輪框；GO 後不新增輪框或編譯。高、低畫質用同一款模型，不複製五款三份。
 - **外觀**：五款各有粗糙度、金屬度與凹面深度。輪面與車銑倒角受光，內桶和開窗側壁較暗。封閉式輪面在中心鎖周圍留出座孔，輪輻旋轉時與固定卡鉗保持間隙。縮圖由同一份 GLB 以斜角重新打光烘製。造型參考使用 [Apex SM-10RS 的凹面和輪輻側銑](https://apexwheels.com/wheels/forged/sprint-line/sm-10rs) 與 [Enkei RPF1RS 的深輪面、外唇和螺栓座](https://enkei.com/shop/wheels/racing/rpf1rs/)。
-- **重建**：`node scripts/assets/generate-wheel-rims.mjs`。由 Vite dev server 服務模型，再執行 `VITE_URL=http://localhost:5173 node scripts/assets/render-wheel-rim-thumbs.mjs`（可設 `CHROMIUM_PATH`）。216×216 WebP 為同一模型的 3×縮圖，車庫只使用現有的 WebGL 場景，不為各商品建立新 canvas。
-
-## Blender 選用工作檔
-
-遊戲不讀取 `.blend`，可直接維護 Three.js 產生器。需要 Blender 編修時，從目前 GLB 匯入，以獨立 collection 保存可編輯副本；往返匯出需檢查 `rim_finish` 網格、glTF +Z 朝外、中心原點、半徑 1、頂點色 `COLOR_0`、1 個 primitive、無貼圖與發光、最多 2,500 三角面。不要覆蓋正式 GLB，直到通過三車共用輪組驗證；確定取代後應同步維護產生器或清楚指定新的資產來源。
+- **重建**：依 [建模規格](blender-modeling-spec.md) 從共享 Blender 母檔匯出候選。遊戲只讀正式 GLB，商品卡經同一套 Three.js 縮圖場景離線烘製。
 
 ## 驗收
 

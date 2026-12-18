@@ -1,0 +1,17 @@
+cdf7ceeff3e9f0d101c8ccba555541bde45d6e21cd20a0a1eadc38b37058750e  assets-src/wheel-rims/wheel-rims.blend
+9698411cb52c35941039c052f01dc2605fa82854468c9a597b28b64c95df9b42  public/models/wheel-rims/arc-3.glb
+cd29973bc395c94d1f4368ecc2dc3efbbe8f7961719a486e81865aed4c5cfeaa  public/models/wheel-rims/bridge-5.glb
+05ef2ffeb47699a5241d4d10685d88169fc6814aa1255e5a415e3ac4a07a07b3  public/models/wheel-rims/fork-6.glb
+90f425236cc9b9da6f403faa3f7c3d50100fb88695231159617e37294133378d  public/models/wheel-rims/lattice.glb
+e331e71e33bb1713784eed0e31b4bbbfb2a0e423578952c5c1ebc27b9c5e1f0f  public/models/wheel-rims/slot-8.glb
+8c0e6b07cfaed6b58741ab2177ca5b0b3c4cf81ed03ebb70bebaa6654ed212bd  public/feature-assets/wheel-rims/arc-3.webp
+3f7ba1c4170f9c6756dc1c03e71895f4aaba93a1e60a00bcea01b70f52bb694a  public/feature-assets/wheel-rims/bridge-5.webp
+038cf18060f92f745fa319d2fc1ffa141e5606c3dda55c94ade0b0733b38cc24  public/feature-assets/wheel-rims/fork-6.webp
+ca3e0003a278b4905fcecc954a6b30b003080aaa074eaac30d466ed9504025b5  public/feature-assets/wheel-rims/lattice.webp
+9be1be58a9a626246edddc39e773a2fa295a25a373b671042ebcd0af26832764  public/feature-assets/wheel-rims/slot-8.webp
+46e36baca1d85ab6281cf5d566d3653564a280c60bb8b34756d2af68fffcaf93  docs/designs/3d-pipeline/wheel-rims/concepts/arc-3-concept@3x.webp
+5f17b11cf1abfc62ed48eacc71f52738a018140cf2564908c9bd62516af1acd6  docs/designs/3d-pipeline/wheel-rims/concepts/bridge-5-concept@3x.webp
+576598aabc5c26a1a2876af0c5706fd3550ea2fece45d2bcbbdadb94d4ba0dbe  docs/designs/3d-pipeline/wheel-rims/concepts/fork-6-concept@3x.webp
+e8556158368d8d2c4c027369e3d174fbca0224870d16a0d76f82671c5d347f83  docs/designs/3d-pipeline/wheel-rims/concepts/lattice-copper-concept@3x.webp
+fe4d30eebe4592698dfe09410913f6876951049ca7b498b54e6a3509b93f7104  docs/designs/3d-pipeline/wheel-rims/concepts/lattice-titanium-concept@3x.webp
+d2ec28ce649e11f8513ea1cc50857acec6c5e93f72254d5b29924b35bcd082c4  docs/designs/3d-pipeline/wheel-rims/concepts/slot-8-concept@3x.webp

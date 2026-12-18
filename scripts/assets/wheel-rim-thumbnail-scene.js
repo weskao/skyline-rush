@@ -8,7 +8,7 @@ export async function renderWheelRimThumbs({ files, dir }) {
   renderer.setSize(216, 216);
   renderer.toneMapping = T.ACESFilmicToneMapping;
   const room = new RoomEnvironment(), pmrem = new T.PMREMGenerator(renderer), env = pmrem.fromScene(room, .2);
-  const camera = new T.OrthographicCamera(-1.2, 1.2, 1.2, -1.2, .01, 30);
+  const camera = new T.OrthographicCamera(-1.4, 1.4, 1.4, -1.4, .01, 30);
   camera.position.set(3.1, 1.1, 8);
   camera.lookAt(0, 0, -.17);
   try {

@@ -40,6 +40,7 @@ import { CARS } from '../src/car-catalog.ts';
 import { WHEEL_RIMS } from '../src/wheel-rim-catalog.ts';
 import { createRimFitter } from '../src/wheel-rim-fit.ts';
 import { readWheelGlb } from './helpers/wheel-rim-glb.js';
+import { assertWheelTravel } from './helpers/wheel-rim-travel.js';
 
 test('Traditional Chinese wheel shop explains shared ownership without a fixed car count', async () => {
   const panel = await readFile(new URL('../src/GarageWheelRims.vue', import.meta.url), 'utf8');
@@ -48,6 +49,59 @@ test('Traditional Chinese wheel shop explains shared ownership without a fixed c
 
 const corners = ['fl', 'fr', 'rl', 'rr'];
 const read = path => readWheelGlb(new URL('../public/' + path, import.meta.url));
+
+test('a new standard wheel set needs only measured fit data and rejects any broken corner atomically', () => {
+  const scene = new Group(), template = new Mesh();
+  const fit = { radius: .29, face: .11, depth: .22, replace: ['outer', 'insert'] };
+  assert.ok(!Object.hasOwn(CARS, 'prototype'));
+  const fitter = createRimFitter({ prototype: fit });
+  const wheels = corners.map(corner => {
+    const base = `wheel_${corner}`, side = corner.endsWith('l') ? -1 : 1;
+    const wheel = new Group(), axle = new Group(), spin = new Group();
+    wheel.name = base;
+    wheel.position.set(side * 1.1, .48, corner.startsWith('f') ? -1.2 : 1.4);
+    axle.position.set(side * .03, -.07, .05);
+    spin.name = base + '_spin';
+    scene.add(wheel.add(axle.add(spin)));
+    const [tire, outer, insert] = ['tire', ...fit.replace].map(part => {
+      const mesh = new Mesh();
+      mesh.name = base + '_' + part;
+      spin.add(mesh);
+      return mesh;
+    });
+    return { side, spin, tire, outer, insert };
+  });
+  try {
+    const undo = fitter.mount(scene, 'prototype', template);
+    assert.ok(undo, 'unknown catalog ID with valid measurements should fit');
+    for (const { side, spin, tire, outer, insert } of wheels) {
+      const rim = spin.getObjectByName('custom_wheel_rim');
+      assert.ok(tire.visible && !outer.visible && !insert.visible);
+      const tip = rim.localToWorld(new Vector3(1, 0, 1)).sub(spin.getWorldPosition(new Vector3()));
+      assert.ok(tip.distanceTo(new Vector3(side * (fit.face + fit.depth), 0, -fit.radius)) < 1e-6);
+    }
+    undo();
+    for (const { insert, spin } of wheels) {
+      for (const [part, field, bad] of [[insert, 'name', 'missing'], [spin, 'name', 'broken'],
+        [spin.scale, 'x', -1], [spin.position, 'x', .1], [spin.rotation, 'y', Math.PI],
+        [spin.parent.scale, 'z', -1], [spin.parent.rotation, 'z', Math.PI]]) {
+        const old = part[field];
+        part[field] = bad;
+        assert.equal(fitter.mount(scene, 'prototype', template), null);
+        assert.ok(wheels.every(w => w.tire.visible && w.outer.visible && w.insert.visible));
+        assert.equal(scene.getObjectByName('custom_wheel_rim'), undefined);
+        part[field] = old;
+      }
+    }
+    for (const [key, value] of [['radius', 0], ['depth', NaN], ['face', Infinity], ['replace', []]]) {
+      const previous = fit[key];
+      fit[key] = value;
+      assert.equal(fitter.mount(scene, 'prototype', template), null);
+      fit[key] = previous;
+    }
+  } finally { fitter.dispose(); }
+});
+
 test('each shipped Three.js rim is a single draw, under the shared budget, with a matching 3× thumbnail', async () => {
   const finishes = new Set();
   for (const { file } of WHEEL_RIMS) {
@@ -170,6 +224,7 @@ for (const [car, { model }] of Object.entries(CARS)) {
             const rightDelta = right.localToWorld(p.clone()).sub(right.parent.getWorldPosition(new Vector3()));
             const leftDelta = left.localToWorld(p.clone()).sub(left.parent.getWorldPosition(new Vector3()));
             assert.ok(rightDelta.distanceTo(new Vector3(-leftDelta.x, leftDelta.y, leftDelta.z)) < 1e-5);
+            assertWheelTravel(scene, corners, all, tyres, `${car}${lod} ${file}`);
           } finally { undo(); }
           assert.deepEqual(tyres.map(t => t.geometry), original);
           assert.ok(factoryRims.every(rim => !rim || rim.visible));

@@ -1,3 +1,10 @@
+# Blender 輪框交付（2026-12-18）
+
+- [x] 交接點 eeaaf2ed 的五橋缺少切削銀／紅色分區，舊框背面進入卡鉗掃掠區。從五橋先走完整流程，再依 [實測剖面](docs/designs/3d-pipeline/wheel-rims/blender-modeling-spec.md) 交付五款及鈦灰審稿版。暖銅為唯一實裝網格配色。
+- [x] 新車 prototype 先重現未登錄無法裝配，再用標準量測資料通過。指定 Node 測試 14/14，新增 GLB 色票／孔洞檢查 5/5。四車兩級共 160 輪通過，原廠輪胎、卡鉗和煞車盤未改動。
+- [x] [實際遊戲近照、商城與開場](docs/designs/3d-pipeline/wheel-rims/README.md) 已留存。Chrome 模擬四尺寸，桌面測試存檔購買五橋扣 340、分開套用、回原廠、重套、重載及比賽輪軸轉動。型別檢查、試玩建置和產物界線檢查通過。
+- [ ] 本機完整回歸、精確提交完整 CI、實機與美術簽核分開驗收。首次 Playwright 批次有多項在等待 gameScene 時逾時。
+
 # Garage wheel rim realism
 
 - [x] RED reproduced the flat Crescent Arc, a covered center lock, and caliper protrusion on the first dished model. GREEN passed `node --test tests/wheel-rims.test.js tests/module-size.test.js` (13/13). The five revised GLBs use one draw each, with 1,508–2,460 triangles. Four cars retain their factory tire fitment, with the Cyan and Crimson brake clearance checked through wheel rotation.
@@ -5,7 +12,7 @@
 - [x] Chrome starting-grid smoke check passed on all ten Classic tracks. The Roadster kept four Champagne Fork rims through first wheel rotation, alternating desktop keyboard starts and 844×390 touch starts with auto-accelerate. No page errors.
 - [x] Final `make verify` passed typecheck, 6,553 unit tests (4 skipped) and the audited trial build. All ten built wheel assets match the current files under `public/` byte for byte.
 - [ ] Finish the full browser and World Tour stages of `make verify`, exact-commit CI and physical-device visual acceptance.
-- [ ] 依 [輪框 Blender 建模規格](docs/designs/3d-pipeline/wheel-rims/blender-modeling-spec.md) 完成五款輪框、四車裝配驗證與正式 WebP 縮圖；雙層網格暖銅／深鈦灰只保留為同款配色方案。
+- [x] 依 [輪框 Blender 建模規格](docs/designs/3d-pipeline/wheel-rims/blender-modeling-spec.md) 完成五款輪框、四車裝配驗證與正式 WebP 縮圖；雙層網格暖銅／深鈦灰只保留為同款配色方案。
 
 # Portrait tablet Track Atlas spacing (2026-12-17)
 
