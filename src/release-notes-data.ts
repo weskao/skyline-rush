@@ -1,4 +1,5 @@
 import type { ReleaseClip, ReleaseEntry } from './release-notes.ts';
+import { WHEEL_RIMS } from './wheel-rim-catalog.ts';
 import { LATEST_ARCHIVED_RELEASE_NOTES } from './release-notes-archive-latest.ts';
 import { NEWER_ARCHIVED_RELEASE_NOTES } from './release-notes-archive-newer.ts';
 import { ARCHIVED_RELEASE_NOTES } from './release-notes-archive.ts';
@@ -56,7 +57,8 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         description: { en: 'The Cyan Widebody GT joins the Garage, with a wide stance, four rear exhausts and doors you can open in Inspect. Earn 24 Career stars to unlock it.', 'zh-TW': '蒼鋒 GT 加入車庫：寬體車身、四出尾管，還能在檢視模式打開車門。集滿 24 顆生涯星星即可解鎖。' }
       },
       {
-        id: 'wheel-rims', kind: 'new', image: null,
+        id: 'wheel-rims', kind: 'new',
+        gallery: WHEEL_RIMS.map(rim => ({ id: rim.id, title: rim.name, image: `feature-assets/wheel-rims/${rim.file}.webp` })),
         title: { en: 'New wheel rims for every car', 'zh-TW': '全新輪框，每台車都能裝' },
         description: { en: 'Choose from five new wheel rims in the Garage, see them up close on your car, and fit the ones you own to any car.', 'zh-TW': '在車庫挑選五款全新輪框，近距離預覽裝上的樣子；已擁有的輪框每台車都能裝。' }
       },

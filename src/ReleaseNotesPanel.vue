@@ -96,6 +96,14 @@ function zoomHero() {
             </picture>
           </button>
           <div><span class="release-kind">{{ entry.kindLabel }}</span><strong>{{ entry.title }}</strong><p>{{ entry.description }}</p></div>
+          <ul v-if="entry.gallery?.length" class="release-gallery" :aria-label="entry.title">
+            <li v-for="art in entry.gallery" :key="art.id" :data-gallery-item="art.id">
+              <button v-if="art.image" type="button" class="release-zoom" :aria-label="art.zoomLabel" @click="zoomImage(art.image, art.title, $event)">
+                <img :src="art.image" alt="" loading="lazy" decoding="async" @error="art.image = ''">
+              </button>
+              <span>{{ art.title }}</span>
+            </li>
+          </ul>
         </article>
       </div>
     </section>
@@ -108,6 +116,12 @@ function zoomHero() {
 <style scoped>
 .release-panel { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
 .release-meta { margin: 0; }
+.release-entry:has(> .release-gallery):not(:has(> .release-zoom)) { grid-template-columns: minmax(0, 1fr); }
+.release-gallery { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 103px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.release-gallery li { min-width: 0; display: grid; align-content: start; gap: 4px; text-align: center; }
+.release-gallery button { min-height: 44px; }
+.release-gallery img { display: block; aspect-ratio: 1; max-height: 100px; object-fit: contain; }
+.release-gallery span { font-size: 12px; color: #bfd0dc; overflow-wrap: anywhere; }
 @media (max-height: 420px) and (orientation: landscape) {
   .release-panel { row-gap: 8px; }
 }

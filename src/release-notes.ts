@@ -4,6 +4,7 @@ export interface ReleaseHighlight {
   id: string;
   kind: string;
   image?: LocalizedImage;
+  gallery?: readonly { id: string; title: LocalizedText; image: LocalizedImage }[];
   // Optional device-specific compositions; image remains the fallback for older clients.
   responsiveImages?: Partial<Record<'desktop' | 'tablet' | 'landscape' | 'portrait' | 'tabletPortrait', LocalizedImage>>;
   // Optional clip for this item: its still (with a play button) takes the picture's place and the clip plays enlarged.
@@ -86,9 +87,10 @@ export function markAnnouncementSeen(release: Pick<ReleaseEntry, 'version'> | nu
 const KIND_ORDER: readonly string[] = ['new', 'improvement', 'fix'];
 const kindRank = (kind: string): number => { const rank = KIND_ORDER.indexOf(kind); return rank < 0 ? KIND_ORDER.length : rank; };
 // Inside a kind: clip + text, then picture + text, then text only.
-const mediaRank = ({ video, image }: Pick<ReleaseHighlight, 'video' | 'image'>): number => video ? 0 : image ? 1 : 2;
+const mediaRank = ({ video, image, gallery }: Pick<ReleaseHighlight, 'video' | 'image' | 'gallery'>): number =>
+  video ? 0 : image || gallery?.length ? 1 : 2;
 // A stable sorted copy, so the written order holds among equals and the shipped data stays untouched.
-export const highlightsByKind = <T extends Pick<ReleaseHighlight, 'kind'> & Partial<Pick<ReleaseHighlight, 'video' | 'image'>>>(highlights: readonly T[]): T[] =>
+export const highlightsByKind = <T extends Pick<ReleaseHighlight, 'kind'> & Partial<Pick<ReleaseHighlight, 'video' | 'image' | 'gallery'>>>(highlights: readonly T[]): T[] =>
   [...highlights].sort((a, b) => kindRank(a.kind) - kindRank(b.kind) || mediaRank(a) - mediaRank(b));
 export const releaseText =(value: LocalizedText | LocalizedImage | null | undefined, locale: string): string =>
   typeof value === 'string' ? value : (value?.[locale as 'en' | 'zh-TW'] ?? value?.en ?? '');
