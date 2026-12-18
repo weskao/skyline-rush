@@ -44,9 +44,8 @@ for (const [width, height, hasTouch, locale] of [
           hit: button.contains(document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)),
         };
       }));
-      // The compact grid is equal-width. Taller portrait phones let each
-      // label use the width it needs, but no two hit targets may overlap.
-      if (width <= 360) {
+      // The compact and phone-portrait grids share equal-size targets.
+      if (width <= 430) {
         expect(Math.max(...metrics.map(tab => tab.width)) - Math.min(...metrics.map(tab => tab.width))).toBeLessThan(0.1);
         expect(new Set(metrics.map(tab => tab.height)).size).toBe(1);
       }

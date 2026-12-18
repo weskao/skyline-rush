@@ -16,7 +16,8 @@ export async function sceneHooks(page, mainEdits = []) {
     ['main.js', 'let race = createRace();', 'let race = createRace(); window.gameplay = { get race() { return race; } };'],
     ['world.js', 'scene.add(player);', 'scene.add(player); window.gameScene = { scene, player, renderer, camera, composer, get rivals() { return rivals; }, get upcoming() { return upcomingStage; } };'],
   ]) await page.route(url => url.pathname === `/src/${file}`, async route => {
-    const response = await route.fetch();
+    // The local module fetch can hit a transient connection reset during startup.
+    const response = await route.fetch({ maxRetries: 1 });
     let source = await response.text();
     for (const [from, to] of [[anchor, replacement], ...(file === 'main.js' ? mainEdits : [])]) {
       if (source.split(from).length !== 2) throw new Error(`Missing or repeated capture anchor in ${file}: ${from}`);

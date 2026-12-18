@@ -78,6 +78,25 @@
 - [x] Locked and trial builds passed. make verify passed type checks and units (6,577 passed, 4 skipped), then built trial and ran 22 passing browser cases before the 2,673-case serial browser stage was stopped for targeted coverage.
 - [ ] Complete the full browser and World Tour suites and physical-device acceptance. Check the pushed SHA's focused CI separately.
 
+# Portrait race notices (2026-12-18)
+
+- [x] RED: all three Chrome runs at 390×844 placed the right-aligned Auto accelerate toast and the event callout at y=308 px. The regression measures the toast, event callout and driving message in one browser tick after the real placement refresh.
+- [x] GREEN: the shared race placement reserves the active toast and its entrance travel. All 20 Chrome cases for settings, race toasts and the halfway milestone passed without retries across desktop, portrait and landscape. The trial build, TypeScript, Vue, JavaScript and 69 placement and infrastructure checks passed.
+- [x] In the before/after Coast captures, the toast stays at right x=378 and y=308 px. The callout moves from under it to x=12 and y=280 px, where its complete text is visible.
+- [ ] Confirm the exact pushed commit's GitHub `quality-gate` and physical-device behavior.
+
+# Photo Studio cold boot (2026-12-18)
+
+- [x] RED: a cold Vite navigation reached the Home assertion while the app was still importing. A separate run reported `ECONNRESET` while fetching the scene module.
+- [x] GREEN: wait for the mounted Start control before checking Home. The local scene-module read recovers once from a connection reset. Ten desktop tracks and the phone landscape case passed without retries. The portrait case passed in a standalone run after an unrelated live Vite reload interrupted the combined run.
+- [ ] Confirm the exact pushed commit's GitHub `quality-gate`.
+
+# Store concept keyboard focus (2026-12-18)
+
+- [x] RED: the full browser run pressed Enter before the star card accepted focus. The Store disclosure closed and the selected detail never appeared. Delaying `::details-content` reproduced the same failure in all four Chrome runs.
+- [x] GREEN: wait for the artwork card to enter the scroll pane, then verify keyboard focus before pressing Enter. All eight delayed runs and 32 Store, artwork and interaction cases passed in Chrome without retries.
+- [ ] Confirm the exact pushed commit's GitHub `quality-gate`.
+
 # Tokyo race-film camera sample (2026-12-18)
 
 - [x] RED: the full browser run measured a 0.67 m step at Tokyo START. Delaying the track-pack receipt check reproduced three failures. In each case, the actual first film frame matched the last Home frame while the sample taken at click dispatch differed by more than 0.6 m.
@@ -128,6 +147,12 @@
 - [ ] Riftfin T2 has no lit tail lamp in its approved model, so it has no sweep. Adding lamps needs an owner decision.
 - Solar retains its original atlas-backed side lenses for brake and boost. Its approved model has no separate sweepable lamp mesh; it does not gain an added centre strip or a countdown sweep in this merge.
 - [ ] Verify the exact pushed commit's full GitHub `quality-gate`. Physical devices remain separate.
+
+# Results Next Track launch button (2026-12-17)
+
+- [x] RED on `5a7d7c9`: 844×390 Next Track used the older rectangle and sheen, not Home Start's clipped face, chevrons, and glint. The new browser assertion failed on the computed paint and motion.
+- [x] Next Track uses the existing Start / primary Retry face and chevron. Desktop Chromium verified hover brightness, arrow motion, press depth, reduced-motion suppression and the real transition to the next course. Secondary Retry and Next Stage keep their roles and routing.
+- [ ] Complete the desktop/phone/tablet/foldable matrix and the exact pushed commit's GitHub `quality-gate`. Hardware acceptance is separate.
 
 # Garage inspection CI regressions (2026-12-16)
 

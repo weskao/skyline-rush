@@ -418,20 +418,16 @@
     --rail-rim: linear-gradient(152deg, #b3c6d2, #5b758d 27%, #354e65 62%, #8da4b8);
     --rail-face: var(--reference-steel-face);
   }
-  body[data-phase="finished"] #race-overlay[data-action-rail] .overlay-buttons [data-primary-action] {
-    --rail-rim: var(--reference-amber-bevel);
-    --rail-face: var(--reference-amber-face);
-  }
-  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button)::before,
-  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button)::after {
+  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button):not([data-primary-action])::before,
+  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button):not([data-primary-action])::after {
     content: ''; position: absolute; pointer-events: none; animation: none;
     translate: none; transform: none; border-radius: 0;
     clip-path: polygon(14px 0, calc(100% - 6px) 0, 100% 6px, calc(100% - 15px) 100%, 6px 100%, 0 calc(100% - 6px));
   }
-  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button)::before {
+  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button):not([data-primary-action])::before {
     inset: 0; z-index: -2; background: var(--rail-rim);
   }
-  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button)::after {
+  #race-overlay[data-action-rail] .overlay-buttons :is(.text-button, .primary-button):not([data-primary-action])::after {
     inset: 2px 2px 4px; z-index: -1; background: var(--rail-face);
     box-shadow: inset 0 1px #fff2c74d, inset 0 -2px #090f1a80;
   }
