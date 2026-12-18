@@ -47,14 +47,14 @@ def windows(style):
             yield i*tau/8, hole, .011, 'recess'
         return
     if style == 'fork-6':
-        gap = mirrored([(.299,.157),(.315,.13),(.355,.096),(.419,.067),
-                        (.508,.053),(.589,.061),(.685,.104),(.795,.181),
-                        (.853,.243),(.871,.271),(.842,.352),(.806,.418)], tau/6)
-        split = mirrored([(.66,.008),(.678,.027),(.881,.166),(.904,.156),(.915,.108)], 0)
+        gap = mirrored([(.310,.158),(.345,.115),(.387,.086),(.449,.064),
+                        (.533,.053),(.603,.061),(.701,.101),(.795,.167),
+                        (.898,.250),(.870,.350),(.834,.429)], tau/6)
+        split = mirrored([(.668,.012),(.686,.031),(.891,.182),(.917,.164),(.932,.083)], 0)
         for i in range(6):
             a = pi/6 + i*tau/6
-            yield a, gap, .025, 'forge'
-            yield a, split, .012, 'forge'
+            yield a, gap, .029, 'forge'
+            yield a, split, .014, 'forge'
         return
     if style == 'lattice':
         # Five machined Y forks. The four cells between each pair outline one X.
@@ -168,13 +168,14 @@ def model(style, high):
             z -= .037 - .007*sin(10*a)*sin(16*(p.length-.708))
         return max(.021, min(.081,z)) if limit else z
 
-    n = 96 if high else {'lattice':35,'fork-6':36,'bridge-5':35,'arc-3':42,'slot-8':36}.get(style,48)
+    n = 96 if high else {'lattice':35,'fork-6':42,'bridge-5':35,'arc-3':42,'slot-8':36}.get(style,48)
     k = 64 if high else 24
     copper = 'ad6335'
+    inner_gold, front_copper = 'b66c2f', 'e47730'
     barrel_tint = {'fork-6':copper, 'lattice':'126064','slot-8':'827873'}.get(style,dark)
     profiles = {
         'arc-3': [(.927,.065,None),(.951,.078,'102140'),(.972,.079,'008e94'),(.985,.083,lip)],
-        'fork-6': [(.949,.076,None),(.957,.078,'85411d'),(.978,.083,lip)],
+        'fork-6': [(.960,.076,None),(.968,.072,'80502a'),(.987,.083,'b99062')],
         'bridge-5': [(.933,.076,None),(.948,.078,dark),(.963,.083,lip)],
         'lattice': [(.947,.079,None),(.967,.083,lip)],
         'slot-8': [(.818,.054,None),(.827,.028,'281625'),(.839,.076,'6d686a'),
@@ -187,7 +188,9 @@ def model(style, high):
         wall[3:4] = [(.898,-.41,dark),(.913,-.375,'465361'),(.892,-.22,dark),
                      (.909,-.196,'465361'),(.892,-.067,dark)]
     if style == 'fork-6':
-        wall[3:4] = [(.902,-.385,copper),(.923,-.36,'70361f'),(.903,-.265,copper)]
+        # Turn the inner ledge toward the windows and undercut the copper wall above it.
+        wall[3:] = [(.888,-.316,'592f1c'),(.937,-.245,inner_gold),
+                    (.923,-.100,'904620'),(.950,.005,front_copper)]
     if style == 'arc-3':
         wall[3:4] = [(.891,-.508,'272d32'),(.928,-.474,'566576'),(.891,-.31,'242c34'),
                      (.934,-.269,'526275'),(.889,-.088,'1d2327')]
@@ -201,18 +204,19 @@ def model(style, high):
                  (.268,.056,'ab4516'),(.249,.039,'752311'),(.237,.067,'ea5c1c'),
                  (.222,.068,'411727'),(.138,.072,face)]
     else:
-        collar = {'fork-6':'49433e','arc-3':'39cabb','lattice':'15656a'}[style]
-        cap = '202125' if style == 'fork-6' else '96999c'
+        collar = {'fork-6':'715237','arc-3':'39cabb','lattice':'15656a'}[style]
+        cap = '908b82' if style == 'fork-6' else '96999c'
         steps = [(hub-.014,.01,dark),(hub-.03,.027,collar),
                  (hub-.044,.053,'37383b'),(.177,.06,'534e49' if style=='fork-6' else steel),
-                 (.154,.039,'5e625d' if style=='fork-6' else '545b64'),(.132,.072,cap)]
+                 (.154,.039,'565352' if style=='fork-6' else '545b64'),(.132,.072,cap)]
         if style == 'lattice':
             steps = [(.181,.011,'126064'),(.15,.061,steel),(.137,.048,'5c6264'),(.13,.072,'c9d4da')]
     seat = lathe([(hub,.076-dish,None)]+steps, k)
     cap_face = len(faces)
-    polygon(seat[-1], steps[-1][-1])
-    # Back of the lock clears the retained Riftfin axle.
-    rear = lathe([(hub,.005,None), (.135,.004,dark), (.098,.068,dark)], k)
+    polygon(seat[-1], '202125' if style == 'fork-6' else steps[-1][-1])
+    # Spend the fork's segments on the visible rings. The 16-sided bore clears the .072 axle.
+    rear_segments = 16 if style == 'fork-6' and not high else k
+    rear = lathe([(hub,.005,None), (.135,.004,dark), (.098,.068,dark)], rear_segments)
     polygon(rear[-1], dark)
     front_loops, back_loops = [[barrel[0], seat[0]], [barrel[-1], rear[0]]]
     for angle, outline, bevel, kind in windows(style):
@@ -225,7 +229,9 @@ def model(style, high):
             widths = [.006+.021*(.5+.5*cos(tau*(i-13)/len(path))) for i in range(len(path))]
             rim = [p+w*v for p,w,v in zip(path,widths,normals)]
         elif kind == 'forge':
-            rim = [p+v*bevel*(1+.42*max(0, (.84-p.length)/.5)) for p,v in zip(path,normals)]
+            # Broad rolls at the roots narrow to a cut line where the forks meet the lip.
+            rim = [p+v*bevel*(1+.90*max(0, (.70-p.length)/.4) - .62*max(0, (p.length-.67)/.25))
+                   for p,v in zip(path,normals)]
         else:
             rim = list(outset(path, bevel))
         edge = loop(rim, surface)
@@ -251,8 +257,10 @@ def model(style, high):
         else:
             join(edge, shoulder, {'bridge':'49515e','red':'8b1326','fork':face,
                                   'forge':'c08750','recess':'794766'}.get(kind,cut))
-        if kind in ('intake','bridge','red','recess','forge'):
-            depth = {'intake':.019,'bridge':.033,'red':.012,'recess':.038,'forge':.018}[kind]
+        if kind == 'forge':
+            path = [p-v*(.012+.023*max(0, (.63-p.length)/.30)) for p,v in zip(path,normals)]
+        elif kind in ('intake','bridge','red','recess'):
+            depth = {'intake':.019,'bridge':.033,'red':.012,'recess':.038}[kind]
             path = list(outset(path,-depth))
         if kind in ('red','intake'):
             step = loop(path,lambda p: max(.011,surface(p)-.035))
@@ -306,7 +314,7 @@ def model(style, high):
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(verts, [], faces)
     assert not mesh.validate(), name
-    returns = {'c46024':'722c0a', 'c08750':'754522', '167677':'0a4147',
+    returns = {'c46024':'722c0a', 'c08750':'654221', '167677':'0a4147',
                '794766':'422138', '39cabb':'077479'}
     attr = mesh.color_attributes.new(name='Finish', type='FLOAT_COLOR', domain='CORNER')
     for poly, tint in zip(mesh.polygons, colors, strict=True):
@@ -320,6 +328,10 @@ def model(style, high):
             v = mesh.loops[idx].vertex_index
             if v in rolls and not rolls[v][2] and poly.index < skin_start:
                 color = returns.get(tint, color)
+            if tint == inner_gold and verts[v][1] > .30:
+                color = 'ff9047'
+            if tint == 'c08750' and rolls[v][2] and verts[v][1] > -.071:
+                color = 'dbb77f'
             attr.data[idx].color = linear(color)
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(obj)
@@ -335,17 +347,31 @@ def model(style, high):
         custom = [normal.vector.copy() for normal in mesh.corner_normals]
         front = Vector((0,-1,0))
         dx, dy = Vector((.001,0)), Vector((0,.001))
-        for poly in mesh.polygons:
+        for poly, tint in zip(mesh.polygons, colors, strict=True):
             for idx in poly.loop_indices:
                 v = mesh.loops[idx].vertex_index
                 x, y, z = verts[v]
                 p = Vector((x,z))
                 radial = Vector((x,0,z)).normalized()
-                if poly.index == cap_face or (style == 'slot-8' and poly.index < cap_face and colors[poly.index] == face):
-                    custom[idx] = (front + radial*(.046 if style == 'slot-8' else .255)).normalized()
+                if style == 'fork-6' and tint == lip:
+                    custom[idx] = (front+radial*(.90 if p.length > .99 else .16)).normalized()
+                    continue
+                if tint in (inner_gold, front_copper):
+                    # Roll each lathed shoulder into its recess. Keep the groove edge sharp.
+                    if tint == inner_gold:
+                        rise = 1.78 if p.length < .90 else .80
+                    else:
+                        rise = .74 if p.length < .94 else 1.40
+                    custom[idx] = (front*rise-radial).normalized()
+                    continue
+                if poly.index == cap_face or (style == 'slot-8' and poly.index < cap_face and tint == face):
+                    custom[idx] = (front + radial*{'slot-8':.046, 'fork-6':-.036}.get(style,.255)).normalized()
                     continue
                 skin = poly.index >= skin_start and poly.normal.y < 0
-                if style == 'arc-3' and (skin or colors[poly.index] == face and poly.index > cap_face):
+                if style == 'fork-6' and skin and p.length < .95:
+                    slope = 1.1 if p.length < .28 else (.055+.65*max(0, (.55-p.length)/.30))
+                    custom[idx] = (front-radial*slope).normalized()
+                if style == 'arc-3' and (skin or tint == face and poly.index > cap_face):
                     # Continue the swept surface across the long triangles between openings.
                     nx = (surface(p-dx,False)-surface(p+dx,False))/.002
                     ny = (surface(p-dy,False)-surface(p+dy,False))/.002
@@ -363,12 +389,10 @@ def model(style, high):
                 axis, role, top = rolls[v]
                 into = Vector((-axis.x,0,-axis.y))
                 if skin and top:
-                    slope = {'forge':.155,'fork':.055,'web':.085,'crown':.102,'recess':.03}[role]
-                    if role == 'forge':
-                        custom[idx] = front-radial*(.026+.40*max(0, (.694-p.length)/.43))
+                    slope = {'forge':.102,'fork':.055,'web':.085,'crown':.102,'recess':.03}[role]
                     custom[idx] = (custom[idx]+into*slope).normalized()
                 elif poly.normal.y < -.03:
-                    tilt = .27 if top else 1.51
+                    tilt = (.13 if top else 1.18) if role == 'forge' else (.27 if top else 1.51)
                     custom[idx] = (front+into*tilt).normalized()
         mesh.normals_split_custom_set(custom)
     obj.select_set(False)
