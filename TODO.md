@@ -218,7 +218,7 @@
 - [x] The tail lights of the Roadster, Crimson GT and Cyan GT spread outward from the first frame of the 3, for 0.75 s. One shared mask covers every `*_light` material in both model detail levels.
 - [x] Typecheck, unit suite (6,561 passed, 4 skipped), locked production build and 32 related Chromium tests passed. Checked real GPU captures of the three cars on desktop, the Roadster and Cyan GT in phone portrait, and the Roadster and Crimson GT in phone landscape.
 - [ ] Riftfin T2 has no lit tail lamp in its approved model, so it has no sweep. Adding lamps needs an owner decision.
-- Solar retains its original atlas-backed side lenses for brake and boost. Its approved model has no separate sweepable lamp mesh; it does not gain an added centre strip or a countdown sweep in this merge.
+- Solar retains its original atlas-backed side lenses for brake and boost. Its approved model has no separate sweepable lamp mesh; it does not gain a countdown sweep in this merge. Its red lip bar (2026-12-19) is atlas paint, not a mesh.
 - [ ] Verify the exact pushed commit's full GitHub `quality-gate`. Physical devices remain separate.
 
 # Results Next Track launch button (2026-12-17)
@@ -8519,3 +8519,14 @@ Original graphite/cyan GT concept: select an independent car in Garage, preserve
 - [x] The settled Garage render has a maximum pixel delta of 0 against the baseline in all three Garage scenes in `scripts/final-report/visual-fidelity.mjs`.
 - [x] Production-preview Chrome verified Garage entry, car framing and Home focus restoration at 1440×900 desktop, 390×844 touch portrait and 844×390 touch landscape.
 - [ ] Complete `make verify` and check GitHub CI for the pushed commit.
+
+## Solar Vortex GT tail repaint (2026-12-19)
+
+Owner request: the upper tail was dirty (scan-baked wing shadow) and lacked the reference's red lip bar. Reverses the 2026-12-18 "no centre strip" stance in spirit: the bar is atlas paint only, no mesh, so the `brake_strip` guards stay green.
+
+- [x] RED: `tests/solar-vortex-gt.test.js` (*tail is painted at under 5 mm a texel and its lip lamp lights with the side lamps*) failed on the old GLB at 8.78 mm a texel.
+- [x] `assets-src/cars/solar-vortex-gt/tail.py`: 2.2x texel density on the tail, clean yellow deck with a centre pinstripe, red lip bar (pointed ends, smoked housing), saturated side lamps. The shader mask (`SOLAR_BADGE_TOP`) lets the bar glow and keeps the badge dark.
+- [x] GREEN: solar, tail-light-sweep and model-manifest tests (32 passed), `tsc --noEmit`, `node scripts/build-garage-browser.mjs`, full `pnpm test` (0 failed, 4 skipped; pre-merge tree). GLB 1,174,764 B / 59,878 tris, low 876,544 B / 32,648 tris, both within budget.
+- [x] Real WebGL capture, Garage Studio rear, desktop 1440x900 @2x (`LOCAL-CHROME`, High): clean yellow deck, red lip bar and saturated side lamps visible.
+- [ ] Phone portrait and landscape captures, race brake/boost glow, KTX2 look of the thin bar.
+- [ ] Exact-HEAD full GitHub `quality-gate`, art sign-off against the references (they disagree on the lower panel colour and the pinstripe through the bar; chosen: continuous bar, yellow lower panel, pinstripe on the deck only).

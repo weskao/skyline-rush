@@ -2,7 +2,7 @@
 import CollectibleIcon from './CollectibleIcon.vue';
 import { computed } from 'vue';
 import GarageCarOffer from '#garage-car-offer';
-import { CARS, CAR_TRIALS, carArtwork, hasTrial, trialEndsAt, type CarId, type TrialCar } from './car-catalog.ts';
+import { CARS, carArtwork, hasTrial, trialEndsAt, type CarId } from './car-catalog.ts';
 import GarageArtworkImage from './GarageArtworkImage.vue';
 import { garageCars, garageStudioView } from './garage-view-state.ts';
 import { formatDate, t } from './i18n.ts';
@@ -10,7 +10,7 @@ import { formatDate, t } from './i18n.ts';
 // garage-ui.ts owns the click (equip, save, world); this component renders the car shown separately from the equipped car.
 const props = defineProps<{ locale: string }>();
 const text = (key: string, params?: Record<string, number | string>): string => t(key, params, props.locale);
-const TRIAL_CARS = Object.keys(CAR_TRIALS) as TrialCar[];
+const STAR_CARS = (Object.keys(CARS) as CarId[]).filter(id => (CARS[id].stars ?? 0) > 0); // each one's star row; trial cars add a button; points cars use the offer
 const access = (id: CarId) => garageCars.access[id];
 const offer = computed(() => {
   const id = garageCars.previewCar;
@@ -27,7 +27,7 @@ const artworkBase = import.meta.env.BASE_URL;
     <h3 id="garage-cars-title">{{ text('garage.cars') }}</h3>
     <div class="garage-car-options" role="group" :aria-label="text('garage.cars.pick')">
       <button v-for="(_, id) in CARS" :key="id" type="button" :data-car="id" :data-car-access="access(id)" :data-car-preview="garageCars.previewCar === id"
-        :aria-label="text('car.' + id)" :aria-describedby="hasTrial(id) && access(id) !== 'owned' ? `car-trial-${id}` : undefined" :aria-pressed="id === (garageCars.previewCar ?? garageStudioView.car)" :data-car-equipped="id === garageStudioView.car">
+        :aria-label="text('car.' + id)" :aria-describedby="access(id) !== 'owned' ? `car-trial-${id}` : undefined" :aria-pressed="id === (garageCars.previewCar ?? garageStudioView.car)" :data-car-equipped="id === garageStudioView.car">
         <span class="garage-car-art" aria-hidden="true">
           <GarageArtworkImage :src="artworkBase + carArtwork(id)" :size="144" :height="66" alt="" />
         </span>
@@ -36,19 +36,21 @@ const artworkBase = import.meta.env.BASE_URL;
       </button>
     </div>
     <GarageCarOffer v-if="offer" :key="offer.id" :car="offer.id" :cost="offer.cost" :locale="locale" />
-    <div v-if="TRIAL_CARS.some(id => access(id) !== 'owned')" class="garage-car-trials">
-    <template v-for="id in TRIAL_CARS" :key="id">
+    <div v-if="STAR_CARS.some(id => access(id) !== 'owned')" class="garage-car-trials">
+    <template v-for="id in STAR_CARS" :key="id">
       <div v-if="access(id) !== 'owned'" :id="`car-trial-${id}`" class="garage-car-trial" :data-trial-car="id">
         <strong>{{ text('car.' + id) }}</strong>
-        <span>{{ text('car.trial.progress', { stars: garageCars.stars, need: CARS[id].stars }) }}</span>
-        <span v-if="access(id) === 'trial' && garageCars.trials[id] !== undefined">
-          {{ text('car.trial.trialUntil', { time: trialExpiry(garageCars.trials[id]) }) }}
-        </span>
-        <button v-else-if="garageCars.trials[id] === undefined" type="button" class="text-button" :data-car-trial="id"
-          :aria-label="`${text('car.' + id)} · ${text('car.trial.startTrial')}`"><CollectibleIcon name="play" />
-          {{ text('car.trial.startTrial') }}
-        </button>
-        <span v-else>{{ text('car.trial.trialEnded') }}</span>
+        <span>{{ text('car.trial.progress', { stars: garageCars.stars, need: CARS[id].stars ?? 0 }) }}</span>
+        <template v-if="hasTrial(id)">
+          <span v-if="access(id) === 'trial' && garageCars.trials[id] !== undefined">
+            {{ text('car.trial.trialUntil', { time: trialExpiry(garageCars.trials[id]) }) }}
+          </span>
+          <button v-else-if="garageCars.trials[id] === undefined" type="button" class="text-button" :data-car-trial="id"
+            :aria-label="`${text('car.' + id)} · ${text('car.trial.startTrial')}`"><CollectibleIcon name="play" />
+            {{ text('car.trial.startTrial') }}
+          </button>
+          <span v-else>{{ text('car.trial.trialEnded') }}</span>
+        </template>
       </div>
     </template>
     </div>

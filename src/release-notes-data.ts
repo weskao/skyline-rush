@@ -47,13 +47,13 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         id: 'riftfin-t2', kind: 'new', image: localizedMedia('riftfin-t2', 'webp'),
         responsiveImages: { portrait: localizedMedia('riftfin-t2', 'webp', 'portrait') },
         title: { en: 'New car: Riftfin T2', 'zh-TW': '新車登場：裂鰭 T2' },
-        description: { en: 'A new car with twin rear jets joins the Garage. Earn 24 Career stars or try it free for a day. Its new Matte Gray paint fits every car.', 'zh-TW': '配備雙後噴口的裂鰭 T2 加入車庫。集滿 24 顆生涯星星解鎖，或免費試駕一天。新塗裝「消光灰」所有車輛皆可使用。' }
+        description: { en: 'A new car with twin rear jets joins the Garage, and it is yours from the start. Its new Matte Gray paint fits every car.', 'zh-TW': '配備雙後噴口的裂鰭 T2 加入車庫，一開始就能駕駛。新塗裝「消光灰」所有車輛皆可使用。' }
       },
       {
         id: 'cyan-widebody-gt', kind: 'new', image: localizedMedia('cyan-widebody-gt', 'webp'),
         responsiveImages: { portrait: localizedMedia('cyan-widebody-gt', 'webp', 'portrait') },
         title: { en: 'New car: Cyan Widebody GT', 'zh-TW': '新車登場：蒼鋒 GT' },
-        description: { en: 'The Cyan Widebody GT joins the Garage, with a wide stance, four rear exhausts and doors you can open in Inspect.', 'zh-TW': '蒼鋒 GT 加入車庫：寬體車身、四出尾管，還能在檢視模式打開車門。' }
+        description: { en: 'The Cyan Widebody GT joins the Garage, with a wide stance, four rear exhausts and doors you can open in Inspect. Earn 24 Career stars to unlock it.', 'zh-TW': '蒼鋒 GT 加入車庫：寬體車身、四出尾管，還能在檢視模式打開車門。集滿 24 顆生涯星星即可解鎖。' }
       },
       {
         id: 'wheel-rims', kind: 'new', image: null,
@@ -64,6 +64,16 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         id: 'pre-race-cinematic', kind: 'new', image: null,
         title: { en: 'A short film before the countdown', 'zh-TW': '倒數前的開場短片' },
         description: { en: 'A short film sets the scene on the starting grid before the countdown. Tap to skip, or turn on Skip pre-race cinematic in Settings.', 'zh-TW': '倒數前會先播放起跑線短片。點一下即可跳過，也能在設定開啟「跳過賽前動畫」。' }
+      },
+      {
+        id: 'tokyo-afterdark-rebuilt', kind: 'improvement', image: null,
+        title: { en: 'Tokyo Afterdark, rebuilt', 'zh-TW': '東京夜行全面改版' },
+        description: { en: 'Race rebuilt Tokyo streets with shops, food stalls, buses and taxis as trains cross overhead. Find the neighborhood shortcuts to a new Japanese remix.', 'zh-TW': '重新打造的東京街道有商店、路邊攤、公車與計程車，列車從頭頂駛過。找出巷弄捷徑，搭配全新的日式賽車配樂。' }
+      },
+      {
+        id: 'drift-trails', kind: 'improvement', image: null,
+        title: { en: 'Richer drift trails', 'zh-TW': '甩尾軌跡更豐富' },
+        description: { en: 'All six drift trails look richer, and you can replay each preview in the Garage.', 'zh-TW': '六款甩尾軌跡特效全面升級，還能在車庫重播預覽。' }
       },
       {
         id: 'garage-inspection-workshop', kind: 'improvement', image: localizedMedia('garage-inspection-workshop', 'webp'),

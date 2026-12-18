@@ -97,7 +97,8 @@ test('desktop Studio places the live showroom alongside its car rail, above the 
     }
     await expect(selectSection('paints')).toBeInViewport({ ratio: .99 });
     const trialActions = garage.locator('[data-car-trial]');
-    await expect(trialActions).toHaveCount(2);
+    await expect(garage.locator('[data-trial-car]')).toHaveCount(2); // the GT and the Cyan Widebody GT need stars
+    await expect(trialActions).toHaveCount(1); // only the GT has a test drive
     for (const trial of await trialActions.all()) {
       await trial.scrollIntoViewIfNeeded();
       await expect(trial).toBeInViewport({ ratio: .99 });

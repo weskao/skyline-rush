@@ -9,7 +9,7 @@ import { PAINTS } from '../src/appearance.ts';
 import { CARS } from '../src/car-catalog.ts';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 
-// Riftfin T2 is the third player car: 24 Career stars or a one-day trial. Its GLB dresses the Garage, Home and the
+// Riftfin T2 is a starter car beside the Roadster. Its GLB dresses the Garage, Home and the
 // race car at the Roadster's size, wears every shared paint (Matte Gray by default) and carries two rear nozzles.
 const GLB = /\/models\/cars\/(riftfin-t2|crimson-gt|roadster2)\/[\w-]+\.glb$/;
 const MATTE_GRAY = PAINTS['matte-gray'].paint.slice(1);

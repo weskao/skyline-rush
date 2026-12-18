@@ -34,6 +34,8 @@ export function applyPaintFinish(material: PaintMaterial, paint: PaintPreset, ro
   material.roughness = roughness;
   setMatte(material, paint.matte === true);
 }
+/** Body-frame height where the Solar badge ends and the lip lamp above it may glow. */
+export const SOLAR_BADGE_TOP = 0.103;
 /** Solar's single atlas includes windows, carbon and gold. Solar Sprint keeps the factory livery. */
 export function bindLivery(material: Material): void {
   const factory = (material as MeshStandardMaterial).color.clone().set(PAINTS['eclipse-yellow']!.paint).toArray().join(',');
@@ -50,8 +52,9 @@ export function bindLivery(material: Material): void {
       #include <map_fragment>
       #ifdef USE_MAP
         vec3 base = sampledDiffuseColor.rgb;
-        // Both LODs use the same quantized body frame. Isolate the red lenses, excluding the badge and reflectors.
-        float solarLens = step(0.74, vSolarBody.z) * step(0.145, abs(vSolarBody.x)) * step(0.04, vSolarBody.y);
+        // Both LODs use the same quantized body frame. Isolate the red lenses and lip lamp, excluding the badge and reflectors.
+        float solarSide = max(step(0.145, abs(vSolarBody.x)), step(${SOLAR_BADGE_TOP}, vSolarBody.y));
+        float solarLens = step(0.74, vSolarBody.z) * solarSide * step(0.04, vSolarBody.y);
         totalEmissiveRadiance *= solarLens * smoothstep(0.01, 0.09, base.r - 3.0 * max(base.g, base.b));
         float solarMask = smoothstep(0.02, 0.12, min(base.r, base.g) - base.b);
         float repaint = smoothstep(0.0, 0.1, distance(diffuse, vec3(${factory})));

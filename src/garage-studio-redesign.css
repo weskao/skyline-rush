@@ -553,6 +553,12 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign:has(.garage-lay
       & > #garage-portrait-nav { padding-block: 0; }
       & > #garage-portrait-nav .garage-section-nav { gap: 2px; }
     }
+    /* On the smallest landscape Studio, reclaim trim spacing before the
+       in-flow pose buttons can clip at the bottom of the stage. */
+    @media (width <= 650px) and (height <= 340px) {
+      & .garage-visual { row-gap: 1px; }
+      & .garage-stage-header { padding-block: 1px; }
+    }
   }
 }
 
