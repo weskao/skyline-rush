@@ -72,16 +72,23 @@ test('the widescreen victory board fills the stage without covering real awards 
   expect(compactShell).not.toBe(wideShell);
   await expect(next).toBeFocused();
   await expect.poll(railPaint).toEqual(clearRail);
-  // The standard desktop board keeps the winner's artwork inside the stage.
+  // The standard desktop board keeps an empty window in its first column;
+  // the winner stands full height behind it on the hero layer.
+  const stage = overlay.locator(':scope > .result-winner-hero');
   const compact = await content.evaluate(el => {
-    const art = getComputedStyle(el, '::before');
+    const slot = getComputedStyle(el, '::before');
+    const hero = getComputedStyle(el.parentElement.querySelector(':scope > .result-winner-hero'), '::after');
     return { caption: parseFloat(getComputedStyle(el.querySelector('#overlay-title')).fontSize),
-      art: art.backgroundImage, height: parseFloat(art.height), width: parseFloat(art.width) };
+      slot: slot.backgroundImage, height: parseFloat(slot.height), width: parseFloat(slot.width),
+      art: hero.backgroundImage, artHeight: parseFloat(hero.height) };
   });
   expect(compact.caption).toBeLessThanOrEqual(40);
+  expect(compact.slot).not.toContain('/victory-driver@3x.webp');
   expect(compact.art).toContain('/victory-driver@3x.webp');
+  expect(compact.artHeight).toBeGreaterThanOrEqual(900 * .9);
   expect(compact.height).toBe(440);
   expect(compact.width).toBeLessThanOrEqual(340);
+  await expect(stage).toHaveCSS('pointer-events', 'none');
   await expect(next).toBeInViewport({ ratio: 1 });
   await page.emulateMedia({ forcedColors: 'active' });
   await expect(overlay).not.toHaveAttribute('data-action-rail', '');
@@ -93,8 +100,9 @@ test('the widescreen victory board fills the stage without covering real awards 
   await finish('#again-button', false);
   await expect(overlay).not.toHaveAttribute('data-action-rail', '');
   expect(await shell()).not.toContain('repeating-linear-gradient');
-  await expect.poll(() => content.evaluate(el => getComputedStyle(el, '::before').backgroundImage))
+  await expect.poll(() => overlay.locator(':scope > .result-winner-hero').evaluate(el => getComputedStyle(el, '::after').backgroundImage))
     .not.toContain('victory-driver@3x.webp');
+  await expect(overlay.locator(':scope > .result-winner-hero')).toBeHidden();
   await expect(overlay.locator('#result-stats > div').first().locator('strong')).toHaveText(/^8\s*\/\s*8$/);
   // The earlier victory unlocked Neon. The repeat loss keeps that existing
   // progression action, but must not borrow the victory-only presentation.
