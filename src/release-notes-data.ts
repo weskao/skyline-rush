@@ -19,6 +19,13 @@ const clip = (slug: string, variant: 'desktop' | 'mobile'): ReleaseClip => ({
   src: localizedMedia(slug, 'mp4', variant), poster: localizedMedia(slug, 'jpg', variant),
 });
 const video = (slug: string) => ({ desktop: clip(slug, 'desktop'), mobile: clip(slug, 'mobile') });
+// Real Garage showcase recordings contain no on-screen text, so both locales share each device cut.
+const showcaseClip = (slug: string, variant: 'desktop' | 'mobile'): ReleaseClip => {
+  const stem = `whats-new/${slug}/${slug}.${variant}.showcase`;
+  return { src: `${stem}.mp4`, poster: `${stem}.jpg` };
+};
+const showcase = (slug: string) => ({ desktop: showcaseClip(slug, 'desktop'), mobile: showcaseClip(slug, 'mobile') });
+
 
 export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
   // Upcoming announcement baseline (2026-12-16; draft, not a release date):
@@ -44,13 +51,13 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
     version: UPCOMING, date: '2026-12-11', image: null,
     highlights: [
       {
-        id: 'riftfin-t2', kind: 'new', image: localizedMedia('riftfin-t2', 'webp'),
+        id: 'riftfin-t2', kind: 'new', video: showcase('riftfin-t2'), image: localizedMedia('riftfin-t2', 'webp'),
         responsiveImages: { portrait: localizedMedia('riftfin-t2', 'webp', 'portrait') },
         title: { en: 'New car: Riftfin T2', 'zh-TW': '新車登場：裂鰭 T2' },
         description: { en: 'A new car with twin rear jets joins the Garage, and it is yours from the start. Its new Matte Gray paint fits every car.', 'zh-TW': '配備雙後噴口的裂鰭 T2 加入車庫，一開始就能駕駛。新塗裝「消光灰」所有車輛皆可使用。' }
       },
       {
-        id: 'cyan-widebody-gt', kind: 'new', image: localizedMedia('cyan-widebody-gt', 'webp'),
+        id: 'cyan-widebody-gt', kind: 'new', video: showcase('cyan-widebody-gt'), image: localizedMedia('cyan-widebody-gt', 'webp'),
         responsiveImages: { portrait: localizedMedia('cyan-widebody-gt', 'webp', 'portrait') },
         title: { en: 'New car: Cyan Widebody GT', 'zh-TW': '新車登場：蒼鋒 GT' },
         description: { en: 'The Cyan Widebody GT joins the Garage, with a wide stance, four rear exhausts and doors you can open in Inspect. Earn 24 Career stars to unlock it.', 'zh-TW': '蒼鋒 GT 加入車庫：寬體車身、四出尾管，還能在檢視模式打開車門。集滿 24 顆生涯星星即可解鎖。' }
