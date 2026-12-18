@@ -4,12 +4,35 @@ paths:
   - "public/models/cars/**"
   - "public/feature-assets/garage-public/car-picker/**"
   - "src/car-catalog.ts"
+  - "src/car-display-size.ts"
+  - "src/airflow-geometry.ts"
+  - "src/roadster-doors.ts"
   - "src/model-manifest*.ts"
   - "src/GarageCarPicker.vue"
   - "tests/car-catalog.test.js"
 ---
 
-# Adding a playable car
+# Playable cars
+
+## Check model preparation costs first (new and existing cars)
+
+Before adding a car-specific path, trace sizing, airflow fitting and first door opening.
+Reuse the shared implementation and remove wasted work while preserving the selected quality tier.
+
+- **Sizing.** Use `measureShellBounds` with one reusable scratch vector. Skip retaining
+  points and walking triangle edges when only dimensions are needed. Run the full
+  `measureAirflowProfile` on the scaled model when fitting airflow after a model or LOD change.
+- **Doors and glass.** Keep vertex attributes flat. Index the shell and each moving panel
+  separately by vertex identity as in `panelGeometry`. Never weld by position alone.
+  Coincident vertices can carry different UVs or normals at seams and hard edges.
+- **Verify shared changes.** On both LODs of every affected car, compare scale, airflow
+  and triangle order with all corner attributes expanded. Check matched Garage door poses
+  and driving views under `performance.md` after confirming the intended model has loaded.
+  Measure sizing and first-open CPU time separately and count both attribute and index bytes.
+  Report steady-state FPS or power savings only with separate measurements.
+
+Regression checks live in `tests/car-display-size.test.js`, `tests/airflow-adaptive-fit.test.js`,
+`tests/roadster-doors.test.js` and `tests/front-hinged-doors.test.js`.
 
 ## Questions for the user
 
