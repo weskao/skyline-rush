@@ -5,6 +5,7 @@
 - [x] Chrome starting-grid smoke check passed on all ten Classic tracks. The Roadster kept four Champagne Fork rims through first wheel rotation, alternating desktop keyboard starts and 844×390 touch starts with auto-accelerate. No page errors.
 - [x] Final `make verify` passed typecheck, 6,553 unit tests (4 skipped) and the audited trial build. All ten built wheel assets match the current files under `public/` byte for byte.
 - [ ] Finish the full browser and World Tour stages of `make verify`, exact-commit CI and physical-device visual acceptance.
+- [ ] 依 [輪框 Blender 建模規格](docs/designs/3d-pipeline/wheel-rims/blender-modeling-spec.md) 完成五款輪框、四車裝配驗證與正式 WebP 縮圖；雙層網格暖銅／深鈦灰只保留為同款配色方案。
 
 # Portrait tablet Track Atlas spacing (2026-12-17)
 
