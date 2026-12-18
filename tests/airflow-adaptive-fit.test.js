@@ -39,6 +39,17 @@ function surfaceGap(meshes, point, [ox, oy]) {
   return hit ? (oy === 1 ? point.y - hit.point.y : (point.x - hit.point.x) * ox) : Infinity;
 }
 
+// A cabin that ends abruptly over a wide body: the upper flank line steps down across the shoulder between points.
+function fastback() {
+  const model = new THREE.Group();
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(2.3, .7, 4.6));
+  shell.position.y = .6;
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.2, .6, 2.1));
+  cabin.position.set(0, 1.25, -.15);
+  model.add(shell, cabin);
+  return model;
+}
+
 function rig() {
   const scene = new THREE.Scene(), car = makeCar(CAR_STYLES.roadster);
   scene.add(car);
@@ -56,6 +67,10 @@ const shells = {
   'procedural Roadster': () => ({ model: undefined, profile: measureAirflowProfile(makeCar(CAR_STYLES.roadster)) }), // before the VFX rides on it
   'scaled GLB stand-in': () => {
     const model = scaledGlb();
+    return { model, profile: measureAirflowProfile(model, new THREE.Group()) };
+  },
+  'fastback stand-in': () => {
+    const model = fastback();
     return { model, profile: measureAirflowProfile(model, new THREE.Group()) };
   },
 };

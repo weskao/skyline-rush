@@ -178,7 +178,13 @@ export function streamGeometry({ bounds: { min, max }, sections, shape }: Airflo
       .map(y => sideAt(t, y, side, edge(sample(t)))).reduce((a, b) => side < 0 ? Math.min(a, b) : Math.max(a, b));
     const flank = (t: number, level: number): number => Math.max(.25, sample(t).top * level);
     for (const level of [.34, .6, .83]) {
-      const points = stations.map(({ t }): Point => [outside(t, flank(t, level)), flank(t, level), z(t)]);
+      // Twice as many points as roof lanes: the line's height steps with the roof, and a curve between sparse points
+      // would cut across a wide shoulder where it dips. The tube's segment count does not change.
+      const points = Array.from({ length: SECTIONS * 2 + 1 }, (_, i): Point => {
+        const t = i / (SECTIONS * 2), y = flank(t, level), half = 1 / (SECTIONS * 2);
+        const toward = (at: number): number => (y + flank(THREE.MathUtils.clamp(at, 0, 1), level)) * .5;
+        return [outside(t, toward(t - half), y, toward(t + half)), y, z(t)];
+      });
       add([[center + side * width * .33, flank(0, level), z(-.32)], ...points,
         [outside(1, flank(1, level)) + side * width * .23, flank(1, level), z(1.74)]], 0, side);
     }
