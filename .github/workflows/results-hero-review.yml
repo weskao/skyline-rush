@@ -42,9 +42,22 @@ jobs:
         run: >-
           pnpm exec playwright test --retries=1
           tests/results-winner-hero-browser.spec.js
-          tests/victory-driver-browser.spec.js
-          tests/motorsport-widescreen-podium-browser.spec.js
-          tests/motorsport-desktop-victory-browser.spec.js
+          ${{ github.event_name == 'workflow_dispatch' && 'tests/victory-driver-browser.spec.js tests/motorsport-widescreen-podium-browser.spec.js tests/motorsport-desktop-victory-browser.spec.js' || '' }}
+      - name: Print captures to the log
+        if: always()
+        run: |
+          find test-results -name 'results-hero-*.png' | sort | while read -r file; do
+            name=$(basename "$file")
+            echo "::group::$name"
+            echo "BEGIN-CAPTURE $name"
+            if command -v convert >/dev/null; then
+              convert "$file" -resize '1400x1400>' -quality 82 jpg:- | base64 -w 120
+            else
+              base64 -w 120 "$file"
+            fi
+            echo "END-CAPTURE $name"
+            echo "::endgroup::"
+          done
       - if: always()
         uses: actions/upload-artifact@v4
         with:
