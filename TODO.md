@@ -12,6 +12,19 @@
 - [x] Integrated `bef90953` and passed all nine Store concept catalog cases in Chrome without retries. Announcement copy and media are unchanged.
 - [ ] Confirm the exact pushed commit's full GitHub `quality-gate` and physical-device acceptance.
 
+# Portrait race notices (2026-12-18)
+
+- [x] RED: all three Chrome runs at 390×844 placed the right-aligned Auto accelerate toast and the event callout at y=308 px. The regression measures the toast, event callout and driving message in one browser tick after the real placement refresh.
+- [x] GREEN: the shared race placement reserves the active toast and its entrance travel. All 20 Chrome cases for settings, race toasts and the halfway milestone passed without retries across desktop, portrait and landscape. The trial build, TypeScript, Vue, JavaScript and 69 placement and infrastructure checks passed.
+- [x] In the before/after Coast captures, the toast stays at right x=378 and y=308 px. The callout moves from under it to x=12 and y=280 px, where its complete text is visible.
+- [ ] Confirm the exact pushed commit's GitHub `quality-gate` and physical-device behavior.
+
+# Photo Studio cold boot (2026-12-18)
+
+- [x] RED: a cold Vite navigation reached the Home assertion while the app was still importing. A separate run reported `ECONNRESET` while fetching the scene module.
+- [x] GREEN: wait for the mounted Start control before checking Home. The local scene-module read recovers once from a connection reset. Ten desktop tracks and the phone landscape case passed without retries. The portrait case passed in a standalone run after an unrelated live Vite reload interrupted the combined run.
+- [ ] Confirm the exact pushed commit's GitHub `quality-gate`.
+
 # Store concept keyboard focus (2026-12-18)
 
 - [x] RED: the full browser run pressed Enter before the star card accepted focus. The Store disclosure closed and the selected detail never appeared. Delaying `::details-content` reproduced the same failure in all four Chrome runs.
