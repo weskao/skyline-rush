@@ -164,8 +164,7 @@ export function createSound(gapWarning = () => null) {
       }
       return;
     }
-    if (name === 'go') { tone(660, 880, 0.4); tone(990, 1320, 0.4, 0, 0.025); }
-    else if (name === 'finish') { // the line arpeggio first, then a grandstand swell under it in the voices left
+    if (name === 'finish') { // the line arpeggio first, then a grandstand swell under it in the voices left
       [523, 659, 784, 1047].forEach((pitch, i) => tone(pitch, pitch, 0.35, i * 0.13));
       playFinishCrowd({ context, destination: master, noise: noiseBuffer, track }, finishCrowdIntensity(current), 24 - voices.size);
     }

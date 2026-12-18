@@ -1,3 +1,9 @@
+# 起跑倒數：發車燈與音效（2026-12-19）
+
+- [x] 3／2／1 分別播放原創電子發車音及短促繼電器聲；GO 用不同頻段的信號和機械低頻。無人聲、無外部音源，保留 SFX 音量、靜音、暫停、載入及 Free Drive 行為。RED 重現三個舊行為；GREEN 音效及混音回歸 136/136。
+- [x] 一、二、三顆紅燈亮起，GO 熄燈。每次只推動一條局部光帶，數字不縮放／閃爍；減少動態時保留同一個靜態 layout。HUD、時序和 UI 契約測試 22/22。參考 [F1 發車燈](https://www.formula1.com/en/latest/article/the-beginners-guide-to-the-formula-1-weekend.5RFZzGXNhEi9AEuMXwo987) 和 [Forza Motorsport 的三秒倒數](https://forza.net/news/forza-motorsport-update-12)，未複製素材。
+- [ ] 完整實戰驗收倒數燈序、音量聽感及桌面、直向、橫向排版；檢查最終提交的 GitHub CI。
+
 # 車篷操作：首頁、設定與練習（Solar Vortex GT）
 
 - [x] **RED/GREEN：** 新增實際車模生命週期回歸測試；原版 `81b301f` 車模已載入時首頁仍無車篷控制（20/21）。修正後 21/21，包含實際車篷位移、模型缺件、固定車頂、Garage/展示/開場、倒數／行駛／暫停等狀態。

@@ -48,25 +48,40 @@ test('cue detection has one home: the synth engine keeps no race-transition book
   assert.doesNotMatch(engine, /collectedPickups|lastNearMiss|wasThrusting|lowCharge/);
 });
 
-test('countdown ticks once per new second and GO fires once on the switch to racing', () => {
+test('three distinct grid cues fire once each and GO fires once on the switch to racing', () => {
   const events = createRaceAudioEvents();
   const race = createRace();
   race.phase = 'countdown'; race.countdown = 2.5;
-  assert.deepEqual(cues(events.update(race, true)), ['tick']);
+  assert.deepEqual(cues(events.update(race, true)), ['grid-3']);
   race.countdown = 2.1;
   assert.deepEqual(cues(events.update(race, true)), []);
   race.countdown = 1.9;
-  assert.deepEqual(cues(events.update(race, true)), ['tick']);
+  assert.deepEqual(cues(events.update(race, true)), ['grid-2']);
+  race.countdown = .9;
+  assert.deepEqual(cues(events.update(race, true)), ['grid-1']);
   race.phase = 'racing';
   assert.deepEqual(cues(events.update(race, true)), ['go']);
   assert.deepEqual(cues(events.update(race, true)), []);
 });
 
-test('the starting light waits for scenery before playing the first tick', () => {
+test('the starting light waits for scenery and never repeats a held or paused beat', () => {
   const events = createRaceAudioEvents(), race = createRace('neon');
   race.phase = 'countdown';
   assert.deepEqual(cues(events.update(race, true, null, false, true)), []);
-  assert.deepEqual(cues(events.update(race, true, null, false, false)), ['tick']);
+  assert.deepEqual(cues(events.update(race, true, null, false, false)), ['grid-3']);
+  assert.deepEqual(cues(events.update(race, true, null, false, true)), []);
+  assert.deepEqual(cues(events.update(race, true)), []);
+  race.phase = 'paused';
+  const paused = events.update(race, true);
+  assert.equal(paused.silence, true);
+  assert.deepEqual(cues(paused), []);
+  race.phase = 'countdown';
+  assert.deepEqual(cues(events.update(race, true)), [], 'do not replay the interrupted signal');
+  race.countdown = 1.8;
+  assert.deepEqual(cues(events.update(race, false)), []);
+  assert.deepEqual(cues(events.update(race, true)), [], 'do not replay a muted beat');
+  race.countdown = .8;
+  assert.deepEqual(cues(events.update(race, true)), ['grid-1']);
 });
 
 test('Free Drive has no countdown audio while it waits for scenery', () => {

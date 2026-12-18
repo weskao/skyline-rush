@@ -11,6 +11,7 @@ import TrackChooser from './TrackChooser.vue';
 import TrackLoadingScreen from './TrackLoadingScreen.vue';
 import './progress-bars.css';
 import './race-loading.css';
+import './race-start-lights.css';
 import './touch-sprint-buttons.css';
 import ModeGallery from './ModeGallery.vue';
 import { modeGalleryVisible } from './race-mode-gallery-ui.ts';
@@ -293,7 +294,7 @@ const BASE_URL = import.meta.env.BASE_URL;
 
     <RaceInfo />
 
-    <div class="countdown" id="countdown" role="status" aria-live="polite" hidden><div class="start-lights" aria-hidden="true"><i></i><i></i><i></i></div><strong id="countdown-number">3</strong><div class="race-loading-rail" aria-hidden="true"></div><span id="countdown-label">HOLD ACCELERATOR · GET READY</span></div>
+    <div class="countdown" id="countdown" role="status" aria-live="polite" hidden><div class="start-lights" aria-hidden="true"><i></i><i></i><i></i></div><i id="countdown-kick" aria-hidden="true"></i><strong id="countdown-number">3</strong><div class="race-loading-rail" aria-hidden="true"></div><span id="countdown-label">HOLD ACCELERATOR · GET READY</span></div>
     <div class="event-callout" id="event-callout" role="status" aria-live="polite" aria-atomic="true" hidden>
       <div id="maneuver-report" hidden></div><div id="skill-report" hidden></div><div id="action-report" hidden></div>
     </div>
