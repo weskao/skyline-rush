@@ -9,7 +9,14 @@
 - [x] Integrated the test-only Tokyo Tower race-entry fix `3e0903a0`. The original tower checks passed in desktop and both phone orientations under CI timing with zero retries. The bilingual copy and media were preserved.
 - [x] Integrated `6081c0a4` and rebuilt the production trial bundle with all 50 media files preserved. The expanded Chrome announcement run passed 55 cases, including all six locale and viewport combinations, and exposed the animated GIF fixture's missing portrait source. Added the portrait GIF to the fixture and passed eight desktop and phone portrait reruns without retries.
 - [x] Integrated `d87b4ef0` and passed all seven race-film handoff cases in Chrome without retries. The announcement copy and all 50 media files are byte-identical to `24ff277a`.
+- [x] Integrated `bef90953` and passed all nine Store concept catalog cases in Chrome without retries. Announcement copy and media are unchanged.
 - [ ] Confirm the exact pushed commit's full GitHub `quality-gate` and physical-device acceptance.
+
+# Store concept keyboard focus (2026-12-18)
+
+- [x] RED: the full browser run pressed Enter before the star card accepted focus. The Store disclosure closed and the selected detail never appeared. Delaying `::details-content` reproduced the same failure in all four Chrome runs.
+- [x] GREEN: wait for the artwork card to enter the scroll pane, then verify keyboard focus before pressing Enter. All eight delayed runs and 32 Store, artwork and interaction cases passed in Chrome without retries.
+- [ ] Confirm the exact pushed commit's GitHub `quality-gate`.
 
 # Tokyo race-film camera sample (2026-12-18)
 
