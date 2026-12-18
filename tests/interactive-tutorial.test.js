@@ -422,7 +422,7 @@ test('practice counts down 3-2-1 with ticks and GO although it runs in Free Driv
   const { createRaceAudioEvents } = await import('../src/race-audio-events.ts');
   const { race } = createInteractiveTutorial(), audio = createRaceAudioEvents();
   race.phase = 'countdown';
-  assert.deepEqual(audio.update(race, true).sounds, ['tick']);
+  assert.deepEqual(audio.update(race, true).sounds, ['grid-3']);
   advanceCountdown(race, 1);
   assert.equal(race.phase, 'countdown', 'one second in, the lights still read 2');
   advanceCountdown(race, race.countdown);
