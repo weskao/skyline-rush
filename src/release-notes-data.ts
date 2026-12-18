@@ -1,5 +1,4 @@
 import type { ReleaseClip, ReleaseEntry } from './release-notes.ts';
-import { WHEEL_RIMS } from './wheel-rim-catalog.ts';
 import { LATEST_ARCHIVED_RELEASE_NOTES } from './release-notes-archive-latest.ts';
 import { NEWER_ARCHIVED_RELEASE_NOTES } from './release-notes-archive-newer.ts';
 import { ARCHIVED_RELEASE_NOTES } from './release-notes-archive.ts';
@@ -58,7 +57,14 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
       },
       {
         id: 'wheel-rims', kind: 'new',
-        gallery: WHEEL_RIMS.map(rim => ({ id: rim.id, title: rim.name, image: `feature-assets/wheel-rims/${rim.file}.webp` })),
+        // Announcement stills are public; do not import the unreleased Studio catalog or models.
+        gallery: [
+          { id: 'arc-3', title: { en: 'Crescent Arc', 'zh-TW': '裂月三孔' }, image: 'whats-new/wheel-rims/arc-3.webp' },
+          { id: 'fork-6', title: { en: 'Champagne Fork', 'zh-TW': '六組分叉輻' }, image: 'whats-new/wheel-rims/fork-6.webp' },
+          { id: 'bridge-5', title: { en: 'Silver Bridge', 'zh-TW': '五橋式肋' }, image: 'whats-new/wheel-rims/bridge-5.webp' },
+          { id: 'lattice', title: { en: 'Cross Lattice', 'zh-TW': '雙層網格' }, image: 'whats-new/wheel-rims/lattice.webp' },
+          { id: 'slot-8', title: { en: 'Octane Eight', 'zh-TW': '八窗厚盤' }, image: 'whats-new/wheel-rims/slot-8.webp' },
+        ],
         title: { en: 'New wheel rims for every car', 'zh-TW': '全新輪框，每台車都能裝' },
         description: { en: 'Choose from five new wheel rims in the Garage, see them up close on your car, and fit the ones you own to any car.', 'zh-TW': '在車庫挑選五款全新輪框，近距離預覽裝上的樣子；已擁有的輪框每台車都能裝。' }
       },

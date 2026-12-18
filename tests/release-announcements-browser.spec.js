@@ -60,7 +60,7 @@ test('the wheel-rim announcement shows five individually zoomable catalog images
   const gallery = dialog.locator('.release-gallery');
   await expect(gallery.locator('li')).toHaveCount(WHEEL_RIMS.length);
   for (const rim of WHEEL_RIMS) {
-    const tile = gallery.locator(`[data-gallery-item="${rim.id}"]`);
+    const tile = gallery.locator(`[data-gallery-item="${rim.file}"]`);
     await expect(tile).toContainText(rim.name.en);
     const button = tile.getByRole('button');
     await button.scrollIntoViewIfNeeded();
@@ -68,11 +68,11 @@ test('the wheel-rim announcement shows five individually zoomable catalog images
     await expect(image).toHaveJSProperty('complete', true);
     expect(await image.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
     expect(await image.evaluate(img => new URL(img.currentSrc).pathname)).toMatch(
-      '/feature-assets/wheel-rims/' + rim.file + '.webp',
+      '/whats-new/wheel-rims/' + rim.file + '.webp',
     );
   }
   const rim = WHEEL_RIMS[1];
-  const button = gallery.locator(`[data-gallery-item="${rim.id}"]`).getByRole('button');
+  const button = gallery.locator(`[data-gallery-item="${rim.file}"]`).getByRole('button');
   await button.focus();
   await page.keyboard.press('Enter');
   const viewer = page.locator('#release-media-viewer');
