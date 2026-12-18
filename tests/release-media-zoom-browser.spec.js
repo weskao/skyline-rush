@@ -8,6 +8,7 @@ import { recentReleases, NOTES_SEEN_KEY } from '../src/release-notes.ts';
 // The viewer CSS has no viewport media query (only height <= 420 hides the hero), so tablets add nothing over phones.
 const DEVICES = [['desktop', 1440, 900, false], ['phone portrait', 390, 844, true], ['phone landscape', 844, 390, true]];
 // A two-frame 1×1 animated GIF (red, then blue, looping), served in place of a highlight image.
+const GIF_PATH = 'whats-new/test/animated.gif';
 const GIF = Buffer.from('474946383961010001008000' + '00ff00000000ff' + '21ff0b4e45545343415045322e300301000000'
   + '21f904040a0000002c000000000100010000020244010021f904040a0000002c00000000010001000002024c0100' + '3b', 'hex');
 
@@ -16,7 +17,7 @@ async function openNotes(page, gameplayURL, patch = '') {
     const response = await route.fetch();
     await route.fulfill({ response, body: `${await response.text()}\nif (CURRENT_RELEASE) { ${patch} }\n` });
   });
-  await page.route('**/whats-new/test/animated.gif', route => route.fulfill({ contentType: 'image/gif', body: GIF }));
+  await page.route(`**/${GIF_PATH}`, route => route.fulfill({ contentType: 'image/gif', body: GIF }));
   const errors = [];
   page.on('pageerror', error => errors.push(String(error)));
   await page.goto(gameplayURL);
@@ -197,7 +198,12 @@ test.describe('hero picture and animated pictures', () => {
     await markStartupSeen(page);
     // A bare page has no What's New record, so the notes would already be open on load and cover their opener.
     await page.addInitScript(key => localStorage.setItem(key, '999.0.0'), NOTES_SEEN_KEY);
-    const errors = await openNotes(page, gameplayURL, "CURRENT_RELEASE.video = null; CURRENT_RELEASE.image = 'whats-new/0.26.0/world-tour-scenery.webp'; CURRENT_RELEASE.highlights[0].image = 'whats-new/test/animated.gif';");
+    const errors = await openNotes(page, gameplayURL, `
+      CURRENT_RELEASE.video = null;
+      CURRENT_RELEASE.image = 'whats-new/0.26.0/world-tour-scenery.webp';
+      CURRENT_RELEASE.highlights[0].image = '${GIF_PATH}';
+      CURRENT_RELEASE.highlights[0].responsiveImages = { portrait: '${GIF_PATH}' };
+    `);
     const viewer = page.locator('#release-media-viewer'), shown = viewer.locator(':scope > img');
     const hero = page.locator('#release-hero-zoom');
     await press(hero, touch);

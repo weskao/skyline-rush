@@ -7,7 +7,14 @@
 - [x] Integrated `5c3f29af` after reproducing the 19 px chevron on `8dc53474`. The 24 px guard, 320×568 Neon transition, both Harbor paths and all six locked-build Upcoming profiles passed without retries. The restored arrow leaves the Next label clear, so the 50 media files are identical to `8dc53474`.
 - [x] Integrated the test-only ring measurement fix `7855fad1`. All 8 Chrome ring runs passed with four workers in CI mode and zero retries. All six locked-build Upcoming profiles, typecheck, build and 89 focused unit checks passed. The 50 bundled media files match the previous draft byte for byte.
 - [x] Integrated the test-only Tokyo Tower race-entry fix `3e0903a0`. The original tower checks passed in desktop and both phone orientations under CI timing with zero retries. The bilingual copy and media were preserved.
+- [x] Integrated `6081c0a4` and rebuilt the production trial bundle with all 50 media files preserved. The expanded Chrome announcement run passed 55 cases, including all six locale and viewport combinations, and exposed the animated GIF fixture's missing portrait source. Added the portrait GIF to the fixture and passed eight desktop and phone portrait reruns without retries.
 - [ ] Confirm the exact pushed commit's full GitHub `quality-gate` and physical-device acceptance.
+
+# Browser regressions after Develop integration (2026-12-18)
+
+- [x] RED in the full browser run: Fly had no box during race entry, some lazy Garage artwork was outside the animated scroll pane, the 390 px Garage dock was held to the 360 px equal-width rule, the Effects press missed the dismiss target, and the Circuit paint recorder retained the previous route. A fresh trial build reproduced the dock and Effects failures. Repeated Chromium runs also reproduced the Garage lazy artwork failure.
+- [x] GREEN: assert foldable controls in the active race, scroll artwork until it intersects the viewport, wait for the displayed GIF or WebP to load, enforce non-overlapping Garage tabs at every size, press the real showroom away from the Effects terms, and hold the Circuit frame until its overlay is measured. Checked 83 distinct Chromium cases and 80 repeated cases with zero retries, plus 58 browser infrastructure and module-size checks. The cold poster overshoot from the full run did not recur in the focused or repeated cases.
+- [ ] Confirm the full `make verify` rerun, the exact pushed commit's GitHub `quality-gate`, and physical device behavior.
 
 # Tokyo Tower browser race entry (2026-12-18)
 

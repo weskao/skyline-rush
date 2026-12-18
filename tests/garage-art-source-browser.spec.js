@@ -1,5 +1,5 @@
 import { test, expect, openGarage, settled } from './helpers/test.js';
-import { openGarageSection } from './helpers/garage-browser.js';
+import { openGarageSection, scrollArtworkIntoView } from './helpers/garage-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 
 test('Garage source artwork is available at native 3x resolution with 1x CSS display without granting capabilities', async ({ page }) => {
@@ -124,8 +124,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
     const cards = gallery.locator('.garage-badge-card');
     await expect(cards).toHaveCount(8);
     for (const card of await cards.all()) {
-      await card.evaluate(node => node.scrollIntoView({ block: 'nearest' }));
-      await expect.poll(() => card.locator('img').evaluate(img => img.naturalWidth), { message: 'lazy art decoded at 3x' }).toBe(288);
+      const image = card.locator('img');
+      await scrollArtworkIntoView(image);
+      await expect(image, 'lazy art decoded at 3x').toHaveJSProperty('naturalWidth', 288);
       const v = await card.evaluate(node => {
         const image = node.querySelector('img');
         const outer = node.getBoundingClientRect();

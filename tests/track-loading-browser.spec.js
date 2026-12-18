@@ -87,6 +87,11 @@ for (const { width, height, locale, touch } of profiles) {
           await page.screenshot({ path: test.info().outputPath('garage-ui-review-390x844-zh-TW-track-loading-tokyo.png') });
         }
         await expect.poll(() => page.evaluate(() => typeof window.trackLoadRelease)).toBe('function');
+        // A scene can finish before the delayed cover reaches its first visible frame.
+        await expect.poll(() => page.evaluate(() => {
+          const paint = window.trackLoadFirstPaint;
+          return paint && { route: paint.route, bodyRatio: paint.bodyRatio };
+        })).toEqual({ route: id, bodyRatio: 1 });
         await page.evaluate(() => { window.trackLoadHold = null; window.trackLoadRelease(); });
         await expect(overlay).toBeHidden();
         await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', id);

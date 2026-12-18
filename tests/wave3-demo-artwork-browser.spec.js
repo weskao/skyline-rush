@@ -1,4 +1,4 @@
-import { openGarageSection } from './helpers/garage-browser.js';
+import { openGarageSection, scrollArtworkIntoView } from './helpers/garage-browser.js';
 import { existsSync } from 'node:fs';
 import { test, expect, openGarage, settled } from './helpers/test.js';
 import { selectLocale } from './helpers/locale-browser.js';
@@ -13,8 +13,7 @@ const storeIds = ['store-cart', 'store-box', 'store-bundle',
   'store-tag', 'store-star', 'store-collection'];
 
 async function checkImage(image, nativePx, cssPx) {
-  // Animated icons never settle; scroll without Playwright's stable-box actionability check.
-  await image.evaluate(el => el.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  await scrollArtworkIntoView(image);
   await expect(image).toHaveJSProperty('naturalWidth', nativePx);
   await expect(image).toHaveJSProperty('naturalHeight', nativePx);
   // The IntersectionObserver still -> animated src swap briefly empties `currentSrc` and resets `complete`,
