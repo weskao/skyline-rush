@@ -3,11 +3,14 @@
 //     |garage-inspect|setting-toasts|lobby|race-stopwatch]
 // Writes public/whats-new/{results-cloud,ring-lanes,minimap-arrow,race-screen,garage-lighting}/*.{en,zh-TW}.jpg and
 // public/whats-new/{garage-inspect,setting-toasts,lobby,race-stopwatch}/*.{en,zh-TW}.webp (cwebp -q 85).
+// Use `upcoming` for the bilingual showroom, Atlas and Results stills, or pass an individual theme from that set.
 import { execFileSync } from 'node:child_process';
 import { mkdir, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
+import { clickLobbyOption, openLobbyTracks } from '../tests/helpers/home-lobby.js';
+import { openViewOptions } from '../tests/helpers/garage-browser.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const only = process.argv[2] ?? '';
@@ -17,20 +20,28 @@ const want = name => !only || only === name;
 
 // The dev server defaults to the Garage `trial` build; players get `coming-soon`, so shoot that one.
 process.env.GARAGE_VFX_RELEASE_MODE = 'coming-soon';
-const server = await createServer({ root, server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+const server = await createServer({ root, server: { host: '127.0.0.1', port: 0, watch: null, hmr: false }, logLevel: 'error' });
 await server.listen();
 const url = server.resolvedUrls.local[0];
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
 
-async function openPage({ locale: _locale, system, width, height, mobile, unlocked }) {
+async function openPage({ locale, system, width, height, mobile, unlocked, car, deviceScaleFactor }) {
   const context = await browser.newContext({
-    locale: system, viewport: { width, height }, hasTouch: mobile, isMobile: mobile,
+    locale: system, viewport: { width, height }, hasTouch: mobile, isMobile: mobile, deviceScaleFactor,
   });
-  await context.addInitScript(ids => {
+  await context.addInitScript(({ ids, car, locale }) => {
+    sessionStorage.setItem('skyline-rush-startup-skip', '1');
     localStorage.setItem('skyline-rush-guide-seen', '1');
+    localStorage.setItem('skyline-rush-opening-v1', '1');
+    localStorage.setItem('skyline-rush-locale', locale);
     localStorage.setItem('skyline-rush-whats-new-seen-v1', '999.0.0');
     if (ids) localStorage.setItem('skyline-rush-unlocked', JSON.stringify(ids));
-  }, unlocked);
+    if (car) localStorage.setItem('skyline-rush-car', JSON.stringify(car));
+    if (car === 'riftfin-t2') {
+      const tracks = ['coast', 'neon', 'canyon', 'aurora', 'spiral', 'taipei', 'tokyo', 'alpine'];
+      localStorage.setItem('skyline-rush-stars', JSON.stringify(Object.fromEntries(tracks.map(id => [id, 3]))));
+    }
+  }, { ids: unlocked, car, locale: locale ?? (system === 'zh-TW' ? 'zh-TW' : 'en') });
   const page = await context.newPage();
   await page.route('**/src/main.js', async route => {
     const response = await route.fetch();
@@ -43,8 +54,7 @@ async function openPage({ locale: _locale, system, width, height, mobile, unlock
     });
   });
   await page.goto(url);
-  await page.locator('#startup-enter').click();
-  await page.locator('#start-button').waitFor();
+  await page.locator('body[data-phase="ready"] #start-button').waitFor({ timeout: 60000 });
   await page.waitForTimeout(700);
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
   await page.addStyleTag({ content: HIDE_VERSION });
@@ -73,8 +83,82 @@ async function shootWebp(page, path) {
   console.log(path);
 }
 
+const announcementStills = {
+  'riftfin-t2': [['', 1440, 900], ['portrait', 390, 844]],
+  'cyan-widebody-gt': [['', 1440, 900], ['portrait', 390, 844]],
+  'garage-inspection-workshop': [['', 1440, 900], ['portrait', 390, 844]],
+  'track-poster-gallery': [['', 1440, 900], ['landscape', 844, 390], ['portrait', 390, 844]],
+  'landscape-race-results': [['', 1440, 900], ['landscape', 844, 390]],
+  'race-grid-loading': [['', 1440, 900], ['portrait', 390, 844]],
+};
+
+async function prepareAnnouncementStill(page, theme) {
+  if (theme === 'track-poster-gallery') {
+    await openLobbyTracks(page);
+    const cities = page.locator('[data-track-filter="city"]');
+    if (await cities.isVisible()) await cities.click();
+    await page.locator('#track-chooser [data-track="neon"]').click();
+    return;
+  }
+  if (theme === 'race-grid-loading') {
+    // Hold the real scene-completion event long enough to capture the normal slow-load screen.
+    await page.evaluate(() => {
+      const dispatch = HTMLCanvasElement.prototype.dispatchEvent;
+      HTMLCanvasElement.prototype.dispatchEvent = function (event) {
+        if (this.id === 'world' && event.type === 'skyline:showcase-frame' && event.detail === 'tokyo') return true;
+        return dispatch.call(this, event);
+      };
+    });
+    await openLobbyTracks(page);
+    await page.locator('#track-chooser [data-track="tokyo"]').click();
+    await page.locator('#track-choose-confirm').click();
+    await page.locator('#track-chooser').waitFor({ state: 'hidden' });
+    await page.locator('#track-loading .track-loading-poster').waitFor();
+    return;
+  }
+  if (theme === 'landscape-race-results') {
+    await clickLobbyOption(page, '[data-race-mode="circuit"]');
+    await startRace(page);
+    await page.waitForFunction(() => window.gameplay.race.phase === 'racing');
+    await page.evaluate(async () => {
+      const { race } = window.gameplay;
+      const { stepRace } = await import('/src/game.js');
+      for (let i = 0; race.phase === 'racing' && i < 12000; i++) stepRace(race, { throttle: true }, .05);
+      if (!race.result?.lapTimes?.length) throw new Error('Circuit run produced no lap times');
+    });
+    await page.locator('#again-button').waitFor({ timeout: 20000 });
+    const reward = page.locator('#acquisition-reveal[open] .acquisition-continue');
+    if (await reward.isVisible()) await reward.click();
+    return;
+  }
+  await page.locator('#garage-button').click();
+  await page.locator('#garage-studio-open').click();
+  await openViewOptions(page);
+  await page.locator('#garage-doors').click();
+  const view = page.locator('#garage-view-options-toggle[aria-expanded="true"]');
+  if (await view.isVisible()) await view.click();
+}
+
 try {
   for (const [locale, system] of LOCALES) {
+    for (const [theme, variants] of Object.entries(announcementStills)) {
+      if (only !== theme && only !== 'upcoming') continue;
+      for (const [variant, width, height] of variants) {
+        const car = theme === 'riftfin-t2' || theme === 'cyan-widebody-gt' ? theme : undefined;
+        const { context, page } = await openPage({ locale, system, width, height, mobile: !!variant, car, deviceScaleFactor: 2,
+          unlocked: ['coast', 'neon', 'canyon', 'aurora', 'spiral', 'tokyo', 'harbor-circuit'] });
+        try {
+          await prepareAnnouncementStill(page, theme);
+          await page.waitForTimeout(theme === 'race-grid-loading' ? 220 : 1400);
+          if (theme === 'race-grid-loading') await page.locator('#track-loading[data-state="in"] .track-loading-poster').waitFor();
+          if (await page.locator('[data-wave3-wallet], #acquisition-reveal[open]').count()) throw new Error('Unexpected wallet or reward overlay');
+          await shootWebp(page, `${root}public/whats-new/${theme}/${theme}${variant ? `.${variant}` : ''}.${locale}.webp`);
+        } finally {
+          await context.close();
+        }
+      }
+    }
+
     if (want('results-cloud')) {
       // 1440×900 so the cloud status line sits on-screen with the results headline.
       const { context, page } = await openPage({ locale, system, width: 1440, height: 900, mobile: false });

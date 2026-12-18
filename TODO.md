@@ -32,6 +32,20 @@
 - [x] GREEN: the measured profile now keeps a crown height per lateral lane and a width per height band for each section, so roof lanes follow the cabin and fenders and flank lines tuck in beside narrow cabins. All 8 cars and LODs pass with typical gaps of 0.20 to 0.30 m and no stream inside a body. The existing adaptive-fit test now checks penetration against the real surface instead of the section box, and still fails when the roof clearance is removed. Solar Vortex GT's high LOD then showed an upper flank line cutting through the rear shoulder where the cabin ends; a new fastback stand-in reproduces it (gap 0.034 m) and flank lines now take twice the points and clear the heights halfway to their neighbours. The measure runs once per model change, 6 to 17 ms slower than before. Module-size, type checks and the production build passed.
 - [ ] Not run here: real WebGL captures per car and airflow style in Garage Studio and race, desktop and both phone orientations (no browser installed in this environment). Confirm the pushed commit's GitHub `quality-gate`.
 
+# Upcoming announcement and media audit (2026-12-18)
+
+- [x] Audited the published Develop history and verified the bilingual announcement and 50 bundled media files in Chromium at desktop and phone sizes on `0194d379`.
+- [x] On `93af8c5b`, both real-game Harbor framing routes passed twice. All six Upcoming locale and viewport combinations passed twice against the locked production build.
+- [x] Integrated published Develop `912ecf06`. Refreshed six portrait Garage WebPs and four first-place clips with posters where the locked build visibly changed. Checked all 50 media files in the production bundle and preserved the other media bytes.
+- [x] Typecheck, locked production build and 54 focused unit checks passed. All 30 browser cases passed without retries, including both Harbor routes, Circuit timing, victory, portrait Garage, track loading and Upcoming thumbnails and playback in both languages.
+- [x] Integrated `5c3f29af` after reproducing the 19 px chevron on `8dc53474`. The 24 px guard, 320×568 Neon transition, both Harbor paths and all six locked-build Upcoming profiles passed without retries. The restored arrow leaves the Next label clear, so the 50 media files are identical to `8dc53474`.
+- [x] Integrated the test-only ring measurement fix `7855fad1`. All 8 Chrome ring runs passed with four workers in CI mode and zero retries. All six locked-build Upcoming profiles, typecheck, build and 89 focused unit checks passed. The 50 bundled media files match the previous draft byte for byte.
+- [x] Integrated the test-only Tokyo Tower race-entry fix `3e0903a0`. The original tower checks passed in desktop and both phone orientations under CI timing with zero retries. The bilingual copy and media were preserved.
+- [x] Integrated `6081c0a4` and rebuilt the production trial bundle with all 50 media files preserved. The expanded Chrome announcement run passed 55 cases, including all six locale and viewport combinations, and exposed the animated GIF fixture's missing portrait source. Added the portrait GIF to the fixture and passed eight desktop and phone portrait reruns without retries.
+- [x] Integrated `d87b4ef0` and passed all seven race-film handoff cases in Chrome without retries. The announcement copy and all 50 media files are byte-identical to `24ff277a`.
+- [x] Integrated `bef90953` and passed all nine Store concept catalog cases in Chrome without retries. Announcement copy and media are unchanged.
+- [ ] Confirm the exact pushed commit's full GitHub `quality-gate` and physical-device acceptance.
+
 # Portrait race notices (2026-12-18)
 
 - [x] RED: all three Chrome runs at 390×844 placed the right-aligned Auto accelerate toast and the event callout at y=308 px. The regression measures the toast, event callout and driving message in one browser tick after the real placement refresh.
