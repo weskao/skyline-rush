@@ -12,6 +12,36 @@
 | `rim-lattice` 雙層網格 | [04](04-lattice.png) | 內輪輻與外圈交叉肋，冷灰切削面 | 460 | [`lattice.glb`](../../../../public/models/wheel-rims/lattice.glb) |
 | `rim-slot-8` 八窗厚盤 | [05](05-slot-8.png) | 深罐輪桶與八個圓角矩形窗，中心有低調橘環 | 580 | [`slot-8.glb`](../../../../public/models/wheel-rims/slot-8.glb) |
 
+## Blender 建模概念圖（WebP）
+
+以下是新一輪造型參考，不代表現行遊戲模型。每張為原生 1536 × 1024，以下以 512 像素寬展示，可點圖看原尺寸。三格依序是正視、斜視與細部，可對照輪輻厚薄、內凹深度、倒角、輪唇與表面材質。尺寸、輪心、胎壁和煞車間隙以遊戲資產／建模契約為準，不可從概念圖直接量測。
+
+雙層網格的兩個版本共用造型，皆不用紫色；深鈦灰版本也不用金黃色。它們不是新增商城款式。原始圖、現行 GLB 及依 GLB 烘製的縮圖均另行保留。
+
+### 裂月三孔／鈷藍與青綠倒角
+
+<a href="concepts/arc-3-concept@3x.webp"><img src="concepts/arc-3-concept@3x.webp" width="512" alt="裂月三孔／鈷藍與青綠倒角：正視、斜視與細部特寫"></a>
+
+### 六組分叉輻／香檳金與銅橘
+
+<a href="concepts/fork-6-concept@3x.webp"><img src="concepts/fork-6-concept@3x.webp" width="512" alt="六組分叉輻／香檳金與銅橘：正視、斜視與細部特寫"></a>
+
+### 五橋式肋／切削銀與紅色凹槽
+
+<a href="concepts/bridge-5-concept@3x.webp"><img src="concepts/bridge-5-concept@3x.webp" width="512" alt="五橋式肋／切削銀與紅色凹槽：正視、斜視與細部特寫"></a>
+
+### 雙層網格／青綠與暖銅色交叉肋
+
+<a href="concepts/lattice-copper-concept@3x.webp"><img src="concepts/lattice-copper-concept@3x.webp" width="512" alt="雙層網格／青綠與暖銅色交叉肋：正視、斜視與細部特寫"></a>
+
+### 雙層網格備選／深鈦灰交叉肋，無紫色或金黃色
+
+<a href="concepts/lattice-titanium-concept@3x.webp"><img src="concepts/lattice-titanium-concept@3x.webp" width="512" alt="雙層網格備選／深鈦灰交叉肋，無紫色或金黃色：正視、斜視與細部特寫"></a>
+
+### 八窗厚盤／梅紅紫盤與橘色中心鎖
+
+<a href="concepts/slot-8-concept@3x.webp"><img src="concepts/slot-8-concept@3x.webp" width="512" alt="八窗厚盤／梅紅紫盤與橘色中心鎖：正視、斜視與細部特寫"></a>
+
 ## 使用方式
 
 - 在車庫的「車款 → 輪框工作室」，或在「試玩商城 → 輪框」選擇樣式。選擇先預覽，未購買時可查看金幣差額及確認後餘額。購買不會改動車輛；按「套用到此車」才儲存。選原廠款可免費復原。
