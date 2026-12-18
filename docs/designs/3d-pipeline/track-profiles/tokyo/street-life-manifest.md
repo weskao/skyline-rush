@@ -73,3 +73,7 @@ drain sits outside the 11.05 m road envelope, and the rail leaves the side lane 
 [Corner reference](street-details/closeup-street-corner.png) · [Blender generator](../../../../../assets-src/tokyo-street-infra/build.py) · [Shipped GLB](../../../../../public/models/tokyo-street-infra/tokyo-street-infra.glb) · [Runtime placement](../../../../../src/tokyo-street-infra-plan.ts) · [Placement and tier regression](../../../../../tests/tokyo-street-infra.test.js)
 
 Chrome WebGL, High, rain, 1440×900. The upper image is the earlier curb. [Approach](scene-review/street-life-integration/alley-curb-approach.webp) · [Reverse](scene-review/street-life-integration/alley-curb-reverse.webp)
+
+## What's New gameplay collage
+
+The Tokyo Afterdark rebuild highlight uses a [single bilingual WebP](../../../../../public/whats-new/tokyo-afterdark-rebuilt/tokyo-afterdark-rebuilt.webp), with no text baked in. It combines native 1280×720 High-quality night race captures from `3c0b95dfd`, not the concept boards: tower approach (3.640 km), the shopping-street crossing (camera at 0.695 km), lit rail underpass (5.000 km), and the residential B shortcut (7.750 km). The capture used the existing `scripts/capture-tokyo-relief.mjs` setup with the gameplay HUD hidden. No buildings, road geometry, lighting or vehicles were repainted or generated for the announcement.
