@@ -22,6 +22,23 @@ function scaledGlb() {
   return model;
 }
 
+/** The shown shell the streams wrap: the dressed model's meshes, or the procedural car's own (not the airflow). */
+function shellMeshes(car, model, aero) {
+  const meshes = [];
+  (model ?? car).updateWorldMatrix(true, true);
+  (model ?? car).traverse(object => { if (object.isMesh && !aero.group.getObjectById(object.id)) meshes.push(object); });
+  return meshes;
+}
+
+/** Distance from a stream point to the real surface under it (roof) or beside it (flank); Infinity when none. */
+function surfaceGap(meshes, point, [ox, oy]) {
+  const ray = new THREE.Raycaster();
+  if (oy === 1) ray.set(new THREE.Vector3(point.x, 50, point.z), new THREE.Vector3(0, -1, 0));
+  else ray.set(new THREE.Vector3(ox * 50, point.y, point.z), new THREE.Vector3(-ox, 0, 0));
+  const hit = ray.intersectObjects(meshes, false)[0];
+  return hit ? (oy === 1 ? point.y - hit.point.y : (point.x - hit.point.x) * ox) : Infinity;
+}
+
 function rig() {
   const scene = new THREE.Scene(), car = makeCar(CAR_STYLES.roadster);
   scene.add(car);
@@ -52,7 +69,6 @@ for (const [name, make] of Object.entries(shells)) {
     const [flow] = aero.group.children;
     const { min, max } = profile.bounds;
     const size = profile.bounds.getSize(new THREE.Vector3());
-    const step = size.z / profile.sections.length;
     const { position, flowOutward, flowType } = flow.geometry.attributes;
     const { wakeRange, rippleScale } = flow.material.uniforms;
     assert.ok([...wakeRange.value.toArray(), ...rippleScale.value.toArray()].every(Number.isFinite), 'no NaN motion');
@@ -65,6 +81,17 @@ for (const [name, make] of Object.entries(shells)) {
     assert.ok(box.max.x > max.x + CLEARANCE * .5 && box.max.x < max.x + CLEARANCE + size.x * .35, 'width follows the shell');
     assert.ok(box.max.y > max.y + CLEARANCE * .5 && box.max.y < max.y + CLEARANCE + .1, 'roof height follows the shell');
 
+    // Streams follow the shape (CLAUDE.md "Car airflow effects"), so a lane beside a narrow cabin sits inside the
+    // section's bounding box on purpose. What must hold is the real surface: no stream point enters the body.
+    // Ripple only pushes outward and sway runs along the surface, so the rest pose is every style's worst inward point.
+    const meshes = shellMeshes(parts.car, model, aero);
+    for (let i = 0; i < position.count; i++) {
+      const z = position.getZ(i);
+      if (flowType.getX(i) === 1 || z < min.z || z > max.z) continue; // underbody suction runs below the floor by design
+      const outward = [flowOutward.getX(i), flowOutward.getY(i)], gap = surfaceGap(meshes, point.fromBufferAttribute(position, i), outward);
+      assert.ok(gap > CLEARANCE * .5, `${outward[1] === 1 ? 'roof' : 'flank'} stream inside the body at z=${z.toFixed(2)}: gap ${gap.toFixed(3)}`);
+    }
+
     assert.ok(AIRFLOW_SKINS.length >= 4, 'every equipped airflow style is covered');
     const ratios = [];
     for (const id of AIRFLOW_SKINS) {
@@ -74,18 +101,10 @@ for (const [name, make] of Object.entries(shells)) {
       const motion = skinEnvelope(pattern, scale, 0, 0);
       ratios.push([(motion.ripple[0] + motion.sway[0]) / size.x, (motion.ripple[1] + motion.sway[1]) / max.y]) // height above the road);
       for (let i = 0; i < position.count; i++) {
-        const z = position.getZ(i), type = flowType.getX(i);
-        if (type === 1 || z < min.z || z > max.z) continue; // underbody suction runs below the floor by design
-        const section = profile.sections[THREE.MathUtils.clamp(Math.floor((z - min.z) / step), 0, profile.sections.length - 1)];
-        const [ox, oy] = [flowOutward.getX(i), flowOutward.getY(i)];
-        // Ripple only pushes outward; sway runs along the surface. The worst inward point is the rest pose.
-        if (oy === 1) assert.ok(position.getY(i) > section.top + CLEARANCE * .5, `${id}: roof stream inside the body at z=${z.toFixed(2)}`);
-        else {
-          const edge = ox > 0 ? section.right : -section.left;
-          assert.ok(position.getX(i) * ox > edge + CLEARANCE * .5, `${id}: flank stream inside the body at z=${z.toFixed(2)}`);
-          const env = skinEnvelope(pattern, scale, 0, type);
-          assert.ok(position.getY(i) - env.sway[1] > 0, `${id}: flank sway dips under the ground`);
-        }
+        const type = flowType.getX(i);
+        if (type === 1 || flowOutward.getY(i) === 1) continue;
+        const env = skinEnvelope(pattern, scale, 0, type);
+        assert.ok(position.getY(i) - env.sway[1] > 0, `${id}: flank sway dips under the ground`);
       }
     }
     // Skin motion stays a narrow band next to the body on any car.
