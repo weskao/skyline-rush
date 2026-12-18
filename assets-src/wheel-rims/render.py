@@ -5,13 +5,16 @@ import sys
 import bpy
 from mathutils import Vector
 
-folder, *names = sys.argv[sys.argv.index('--')+1:]
+folder, *args = sys.argv[sys.argv.index('--')+1:]
+thumb_only = '--thumb-only' in args
+no_denoise = '--no-denoise' in args
+names = [arg for arg in args if arg not in {'--thumb-only', '--no-denoise'}]
 folder = Path(folder).resolve()
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.engine = 'CYCLES'
 scene.cycles.max_bounces = 2
-scene.cycles.use_denoising = True
+scene.cycles.use_denoising = not no_denoise
 scene.render.film_transparent = True
 scene.view_settings.view_transform = 'AgX'
 scene.view_settings.look = 'AgX - Medium High Contrast'
@@ -41,7 +44,7 @@ for _ in studio:
 
 def illuminate(card):
     rig = bridge_card if card else studio
-    scene.cycles.samples = 3 if card else 6
+    scene.cycles.samples = 32 if no_denoise else 3 if card else 6
     scene.render.resolution_x = scene.render.resolution_y = 420 if card else 480
     scene.world.color = (.065,)*3 if card else (.038,)*3
     for i, light in enumerate(lights):
@@ -55,11 +58,15 @@ for name in names:
     bpy.ops.import_scene.gltf(filepath=str(folder/(name+'.glb')))
     obj = bpy.data.objects['rim_finish']
     assert obj.type == 'MESH' and len(obj.data.materials) == 1
-    for view, location, span in [('front',(0,-6,0),2.15), ('side',(4,-6,1.3),2.5), ('thumb',(3.1,-8,1.1),2.8)]:
+    for view, location, span in [('front',(0,-6,0),2.15), ('side',(4,-6,1.3),2.5), ('thumb',(0,-6,0),2.8)]:
+        if thumb_only and view != 'thumb':
+            continue
         illuminate(name == 'bridge-5' and view == 'thumb')
         cam.location = Vector(location).normalized() * 3.4
+        cam.data.type = 'ORTHO' if view == 'thumb' else 'PERSP'
+        cam.data.ortho_scale = span
         cam.data.lens = 36 * 3.4 / span
-        aim(cam,(0,0 if view == 'front' else .17,0))
+        aim(cam,(0,.17 if view == 'side' else 0,0))
         scene.render.filepath = str(folder/(view+'-'+name+'.png'))
         bpy.ops.render.render(write_still=True)
     bpy.data.objects.remove(obj,do_unlink=True)
