@@ -1,3 +1,9 @@
+# Tokyo race-film camera sample (2026-12-18)
+
+- [x] RED: the full browser run measured a 0.67 m step at Tokyo START. Delaying the track-pack receipt check reproduced three failures. In each case, the actual first film frame matched the last Home frame while the sample taken at click dispatch differed by more than 0.6 m.
+- [x] GREEN: collect the last Home pose along with the recorded film frames after START completes. All four delayed Chrome runs passed with the original 0.6 m tolerance. All 15 regular departure, restart and loading cases passed without retries across six viewport profiles.
+- [ ] Confirm the exact pushed commit's GitHub `quality-gate`.
+
 # Browser regressions after Develop integration (2026-12-18)
 
 - [x] RED in the full browser run: Fly had no box during race entry, some lazy Garage artwork was outside the animated scroll pane, the 390 px Garage dock was held to the 360 px equal-width rule, the Effects press missed the dismiss target, and the Circuit paint recorder retained the previous route. A fresh trial build reproduced the dock and Effects failures. Repeated Chromium runs also reproduced the Garage lazy artwork failure.

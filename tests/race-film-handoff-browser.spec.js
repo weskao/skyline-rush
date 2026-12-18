@@ -59,7 +59,8 @@ async function filmFrames(page, toDigit = false) {
     const latest = Math.max(...window.gridFrames.map(frame => frame.race));
     const frames = window.gridFrames.filter(frame => frame.race === latest && frame.shown);
     const digit = frames.findIndex(frame => frame.digit);
-    return { race: latest, frames: digit < 0 ? frames : frames.slice(0, digit) };
+    // START can still be checking the track pack while Home continues drawing.
+    return { race: latest, frames: digit < 0 ? frames : frames.slice(0, digit), homeRise: window.homeRise };
   });
 }
 
@@ -76,7 +77,7 @@ function expectFilmFromFirstFrame({ frames }, path) {
   expect(first.light, `${path}: no light dip carried into the first frame`).toBe(0);
 }
 
-function expectDepartureFromHome({ frames }, homeRise, path) {
+function expectDepartureFromHome({ frames, homeRise }, path) {
   expect(frames.length, `${path}: the film reached the screen`).toBeGreaterThan(2);
   const [first] = frames;
   // Shot 16's departure opens on the car-relative camera Home presented (about 2-4 m up), then cranes up.
@@ -90,7 +91,6 @@ function expectDepartureFromHome({ frames }, homeRise, path) {
   }
   expect(first.light, `${path}: no light dip carried into the first frame`).toBe(0);
 }
-const homeRise = page => page.evaluate(() => window.homeRise);
 /** Before a Home START: a Home frame drawn from now on, so a click that lands before Home draws again still has one. */
 async function homeFrame(page) {
   await page.evaluate(() => { delete window.homeRise; });
@@ -119,8 +119,7 @@ for (const [name, use, segments] of LAYOUTS) {
       await recordGridFrames(page);
       await homeFrame(page);
       await page.locator('#start-button').click();
-      const home = await homeRise(page); // settled: Home's last frame was drawn before the click
-      expectDepartureFromHome(await filmFrames(page, true), home, 'Home start');
+      expectDepartureFromHome(await filmFrames(page, true), 'Home start');
     });
   });
 }
@@ -132,8 +131,7 @@ test('restart from pause and race again replay the film from its first frame; a 
   const racing = () => expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(40_000) });
   await homeFrame(page);
   await page.locator('#start-button').click();
-  const home = await homeRise(page); // settled: Home's last frame was drawn before the click
-  expectDepartureFromHome(await filmFrames(page, true), home, 'Home start');
+  expectDepartureFromHome(await filmFrames(page, true), 'Home start');
   await racing();
 
   await page.locator('#pause-button').click();
@@ -175,8 +173,7 @@ test('restart from pause and race again replay the film from its first frame; a 
   await clickLobbyOption(page, '[data-track="tokyo"]');
   await homeFrame(page);
   await page.locator('#start-button').click();
-  const switchedHome = await homeRise(page); // settled: Home's last frame was drawn before the click
   const switched = await filmFrames(page, true);
   expect(await page.evaluate(() => window.gameplay.race.trackId)).toBe('tokyo');
-  expectDepartureFromHome(switched, switchedHome, 'track switch through Home');
+  expectDepartureFromHome(switched, 'track switch through Home');
 });
