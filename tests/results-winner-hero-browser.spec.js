@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
-import { waitForWorldFrame, settled } from './helpers/test.js';
+import { settled } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 
 // A real first place stages the raised-fist driver full size behind the Results
@@ -65,7 +65,8 @@ for (const { name, ...options } of devices) {
       });
       const capture = outcome => review && page.screenshot({ path: info.outputPath(`results-hero-${name}-${outcome}.png`), scale: 'css' });
 
-      await waitForWorldFrame(page);
+      // Large viewports load the world slowly on CPU-only CI; give the first frame room.
+      await expect(page.locator('#world')).not.toHaveAttribute('data-frame-loading', /.*/, { timeout: ciTimeout(60_000) });
       await expect(stage).toBeHidden();
       await race(true, '#start-button');
       await expect(page.locator('#overlay-title')).toHaveAttribute('data-outcome', 'victory');
