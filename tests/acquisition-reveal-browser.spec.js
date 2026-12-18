@@ -205,3 +205,29 @@ test('an apparel action can retry a failed apply and plays a single confirmation
     'acquisition-clothing', 'action-unavailable', 'equip-confirmed',
   ]);
 });
+
+test('Triple burst shows its full native badge and translated name in the reward reveal', async ({ page, gameplayURL }) => {
+  await page.goto(gameplayURL + 'tests/fixtures/acquisition-reveal.html');
+  for (const [width, height, locale, title] of [[320, 568, 'zh-TW', '三連爆發'], [743, 340, 'en', 'Triple burst'], [1440, 900, 'en', 'Triple burst']]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(async ({ locale, width }) => {
+      const { setLocale } = await import('/src/i18n.ts');
+      const { presentAcquisition } = await import('/src/acquisition-reveal.ts');
+      const { raceAcquisitionItems } = await import('/src/acquisition-race-reveal.ts');
+      setLocale(locale);
+      const items = raceAcquisitionItems({ unlockedCars: [], unlockedPaints: [], medals: ['nitro-chain', 'first-win'], challengeMedals: [] });
+      presentAcquisition({ id: 'triple-burst-' + width, items });
+    }, { locale, width });
+    const reveal = page.locator('#acquisition-reveal');
+    await expect(reveal.getByRole('heading', { name: title, exact: true })).toBeInViewport({ ratio: 1 });
+    const emblem = reveal.locator('.acquisition-emblem > [data-collectible-icon="nitro-chain"]');
+    await expect(emblem).toHaveJSProperty('naturalWidth', 216);
+    await expect(emblem).toHaveCSS('width', '72px');
+    await expect(emblem).toBeInViewport({ ratio: 1 });
+    const chip = reveal.getByRole('button', { name: title, exact: true });
+    expect(await chip.locator('img').getAttribute('src')).toBe(await emblem.getAttribute('src'));
+    expect(await chip.locator('span').evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+    await reveal.getByRole('button', { name: locale === 'en' ? 'Continue' : '繼續' }).click();
+    await expect(reveal).toBeHidden();
+  }
+});

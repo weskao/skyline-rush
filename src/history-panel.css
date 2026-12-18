@@ -130,7 +130,8 @@
   min-width: 0;
 }
 #history-screen .achievement-list li > small { grid-column: 2; }
-#history-screen .achievement-list li:not(.is-awarded) > [data-art-icon] { opacity: .52; }
+#history-screen .achievement-list li > .collectible-icon { inline-size: 30px; block-size: 30px; }
+#history-screen .achievement-list li:not(.is-awarded) > :is([data-art-icon], .collectible-icon) { opacity: .52; }
 #history-screen .achievement-list li.is-awarded { border-color: #c9925f; }
 #history-screen .achievement-list li.is-awarded > small { color: #ffcc92; }
 #history-screen .cloud-group.cloud-danger { border-color: #a77777; }
