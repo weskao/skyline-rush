@@ -67,6 +67,12 @@
 - [ ] Riftfin T2 has no lit tail lamp in its approved model, so it has no sweep. Adding lamps needs an owner decision.
 - [ ] Verify the exact pushed commit's full GitHub `quality-gate`. Physical devices remain separate.
 
+# Results Next Track launch button (2026-12-17)
+
+- [x] RED on `5a7d7c9`: 844×390 Next Track used the older rectangle and sheen, not Home Start's clipped face, chevrons, and glint. The new browser assertion failed on the computed paint and motion.
+- [x] Next Track uses the existing Start / primary Retry face and chevron. Desktop Chromium verified hover brightness, arrow motion, press depth, reduced-motion suppression and the real transition to the next course. Secondary Retry and Next Stage keep their roles and routing.
+- [ ] Complete the desktop/phone/tablet/foldable matrix and the exact pushed commit's GitHub `quality-gate`. Hardware acceptance is separate.
+
 # Garage inspection CI regressions (2026-12-16)
 
 - [x] CI 49753403027: the English compact-landscape car name exceeded two lines; reclaim 4px per card using the same padding already present on Develop, retaining the two-line limit and adding section context to the assertion.
