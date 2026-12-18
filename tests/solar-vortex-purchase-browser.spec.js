@@ -4,6 +4,7 @@ import { ciTimeout } from './helpers/ci.js';
 import { gotoHome, openGarage } from './helpers/test.js';
 import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
 import { encodeWave3DemoCheckpoint, WAVE3_DEMO_STORAGE_PREFIX } from '../src/wave3-demo-storage.ts';
+import { openSettingsSection } from './helpers/settings-browser.js';
 import { SOLAR_VORTEX_PRICE } from '../src/car-catalog.ts';
 
 test.use({ keepAcquisitionOpen: true, hasTouch: true });
@@ -198,11 +199,11 @@ test('Solar roof responds to touch in both orientations on Tokyo', async ({ page
   await gotoHome(page, `${gameplayURL}?raced=tokyo`);
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
   const roof = page.locator('#race-roof');
-  await expect(roof).toHaveCount(0);
+  await expect(roof).toBeVisible();
   await page.locator('#start-button').tap();
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(30_000) });
   expect(await page.evaluate(() => window.gameplay.race.trackId)).toBe('tokyo');
-  await expect(roof).toHaveAccessibleName('收折車篷');
+  await expect(roof).toHaveAccessibleName('開／關車篷');
   const roofY = () => page.evaluate(() => window.gameScene.player.getObjectByName('solar_roof')?.position.y);
   for (const [width, height, open] of [[320, 640, true], [743, 340, false]]) {
     await page.setViewportSize({ width, height });
@@ -219,7 +220,7 @@ test('Solar roof responds to touch in both orientations on Tokyo', async ({ page
     for (const id of ['camera-button', 'pause-button']) await page.locator('#' + id).click({ trial: true });
   }
   await page.locator('#pause-button').tap();
-  await expect(roof).toHaveCount(0);
+  await expect(roof).toBeHidden();
   await page.locator('#resume-button').tap();
   await expect(roof).toHaveAttribute('aria-pressed', 'false');
   expect(errors).toEqual([]);
@@ -266,4 +267,62 @@ test('a Solar preview without its working roof model has no roof control', async
   await expect(garage).toHaveAttribute('data-page', 'studio');
   await expect(page.locator('#world')).toHaveAttribute('data-garage-car-arrival', 'unavailable');
   await expect(roof, 'Inspect fallback has no functional roof').toHaveCount(0);
+});
+
+test('Solar roof shares its state across Home, Driving settings and live Practice', async ({ page }) => {
+  test.setTimeout(ciTimeout(100_000));
+  const { seedAllCars } = await import('./helpers/gt-progress.js');
+  await seedAllCars(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(id => {
+    localStorage.setItem('skyline-rush-car', JSON.stringify(id));
+    localStorage.setItem('skyline-rush-locale', 'en');
+  }, id);
+  await gotoHome(page);
+  if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
+
+  const toolbar = page.locator('#race-roof'), settings = page.locator('#settings-roof');
+  await expect(toolbar).toHaveAccessibleName('Open/close roof');
+  await toolbar.focus();
+  await page.keyboard.press('Enter');
+  await expect(toolbar).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
+  await openSettingsSection(page, 'driving');
+  await expect(settings).toHaveAttribute('aria-pressed', 'true');
+  await settings.press('Space');
+  await expect(settings).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('#settings-close').click();
+  await expect(toolbar).toHaveAttribute('aria-pressed', 'false');
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.locator('#practice-button').tap();
+  const guide = page.locator('#guide-screen');
+  for (const device of ['desktop', 'mobile']) {
+    await guide.locator(`[data-guide-device="${device}"]`).tap();
+    await expect(guide.locator('.guide-roof')).toContainText('Open/close roof');
+    await expect(guide.locator('.guide-roof')).toContainText('including Practice');
+  }
+  await guide.locator('#guide-practice').tap();
+  await expect(page.locator('body')).toHaveAttribute('data-tutorial', 'active');
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(30_000) });
+  for (const [width, height, open] of [[320, 640, true], [743, 340, false]]) {
+    await page.setViewportSize({ width, height });
+    await expect(toolbar).toBeInViewport({ ratio: 1 });
+    const bounds = await toolbar.boundingBox();
+    expect(bounds.width).toBeGreaterThanOrEqual(44);
+    expect(bounds.height).toBeGreaterThanOrEqual(44);
+    await toolbar.tap();
+    await expect(toolbar).toHaveAttribute('aria-pressed', String(open));
+    await page.locator('#camera-button').click({ trial: true });
+    await page.locator('#pause-button').click({ trial: true });
+  }
+  await page.locator('#pause-button').tap();
+  await expect(toolbar).toBeHidden();
+  await openSettingsSection(page, 'driving');
+  await expect(settings).toHaveAttribute('aria-pressed', 'false');
+  await settings.tap();
+  await page.locator('#settings-close').tap();
+  await page.locator('#resume-button').tap();
+  await expect(toolbar).toHaveAttribute('aria-pressed', 'true');
 });

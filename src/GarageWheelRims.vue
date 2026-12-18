@@ -69,7 +69,13 @@ onUnmounted(() => {
   unsubscribe();
   close();
 });
-watch([() => props.active, () => garageStudioView.page], close, { flush: 'sync' });
+watch(() => props.active, close, { flush: 'sync' });
+watch(() => garageStudioView.page, () => {
+  // Garage and Inspect are two views of the same car. Keep its live rim preview.
+  if (selection.value === equipped.value) { close(); return; }
+  quote.value = null;
+  message.value = '';
+}, { flush: 'sync' });
 watch(car, target => {
   if (props.store) return close();
   quote.value = null;

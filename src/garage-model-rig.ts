@@ -16,7 +16,7 @@ interface CarParts {
 }
 
 /** `riders`: body-wrapping effects this rig moves onto the GLB body; they must stay drawn when the car is masked. */
-export interface GarageRig { readonly riders: readonly Object3D[]; update(): void; dispose(): void }
+export interface GarageRig { readonly riders: readonly Object3D[]; update(): void; detach(): void; dispose(): void }
 
 /** A rider's optional `bodyFrame` uniform (garage-launch-flare-shaders.js BODY_VERTEX). */
 const frameOf = (rider: Mesh): Vector4 | undefined => (rider.material as ShaderMaterial).uniforms?.bodyFrame?.value as Vector4 | undefined;
@@ -101,6 +101,9 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
   // Task 4c owner mark: the tail light is the procedural rear LED (rear-light.ts: red, brake/boost power), not the paint light colour.
   const core = parts.rearLight?.group.getObjectByName('Rear LED core') as Mesh | undefined, led = core?.material as Tinted | undefined;
   const spread = createTailLightSweep(instance, lamps);
+  const detach = () => {
+    for (const rider of riders) if (rider.parent === glbBody) { parts.body!.add(rider); rider.geometry = parts.body!.geometry; frameOf(rider)?.set(0, 0, 0, 1); }
+  };
   return {
     riders,
     update() {
@@ -143,8 +146,9 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
         for (const [material, base] of faded) material.opacity = material.name.endsWith('_light') ? base : base * fade;
       }
     },
+    detach,
     dispose() {
-      for (const rider of riders) if (rider.parent === glbBody) { parts.body!.add(rider); rider.geometry = parts.body!.geometry; frameOf(rider)?.set(0, 0, 0, 1); }
+      detach();
       for (const material of owned.values()) material.dispose();
     },
   };

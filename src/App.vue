@@ -131,7 +131,7 @@ const BASE_URL = import.meta.env.BASE_URL;
       <button type="button" class="icon-button home-airflow-toggle" id="home-airflow-toggle" aria-pressed="false" aria-keyshortcuts="V" title="Toggle airflow · V" data-i18n-title="aero.toggleTitle"><ToolbarArtwork name="airflow" /><span data-i18n="aero.airflow">AIRFLOW</span><kbd class="key-badge" aria-hidden="true">V</kbd></button>
       <SettingsPanel>
         <template #driving>
-          <ControlsPanel>
+          <ControlsPanel :locale="homeWalletLocale">
             <template #assist><button class="icon-button assist-button" id="assist-button" aria-label="Auto accelerate" data-i18n-aria-label="assist.aria" aria-pressed="false" title="Auto accelerator · F2" aria-keyshortcuts="F2"><MotorsportArtIcon name="wheel" fallback="◴" /><span data-i18n="assist.label">AUTO</span><kbd class="key-badge" aria-hidden="true">F2</kbd></button></template>
           </ControlsPanel>
         </template>

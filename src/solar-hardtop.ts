@@ -5,6 +5,7 @@ import type { AirflowMotion } from './airflow-geometry.ts';
 // Keep the driver's choice while the Garage, Home and race swap model instances.
 export const solarRoofOpen = ref(false);
 export const garageRoofModel = ref<string | null>(null);
+// Availability of the equipped driving model, shared by the toolbar and Driving settings.
 export const raceRoofAvailable = ref(false);
 
 export function bindHardtop(root: Object3D) {

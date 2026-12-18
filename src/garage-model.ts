@@ -2,31 +2,25 @@ import { garageRoofModel, hardtopAirflow, hardtopMotion, raceRoofAvailable } fro
 import { createWheelRimRenderer } from '#wheel-rim-renderer';
 import { addPlayerCarTrim } from './player-car-appearance.ts';
 // Player car GLBs dress the equipped car across the showroom and races. The pipeline probe is Garage-only.
-import type { Camera, Material, Mesh, MeshStandardMaterial, Object3D, Scene, Texture, WebGLRenderer } from 'three';
+import type { Camera, Object3D, Scene, WebGLRenderer } from 'three';
 import type { ModelCache, ModelHandle } from './asset-model-loader.ts';
 import type { AirflowMotion } from './airflow-geometry.ts';
 import type { ModelQuality } from './model-manifest.ts';
 import { bindGarageRig, type GarageRig } from './garage-model-rig.ts';
-import { applyCarReflections } from './car-reflections.ts';
+import { applyCarReflections, carReflectionMapOf } from './car-reflections.ts';
 import { CARS, equippedCarModel, garagePreviewModel } from './car-catalog.ts';
 import { REAR_PORTS, pivotOf } from './rear-ports.ts';
 import { fitToRoadsterSize } from './car-display-size.ts';
+import { createKtx2Provider } from './ktx2-provider.ts';
 import { createGarageCarShimmer } from './garage-car-shimmer.ts';
+
+export { createKtx2Provider } from './ktx2-provider.ts';
 
 const EQUIPPED_MODELS = new Set(Object.values(CARS).map(car => car.model));
 const HIDDEN_LAYER = 31; // no camera enables it; the frame loop rewrites `visible` on car parts, never `layers`
 
 /** Player-car GLBs also dress the Home showcase and race car; the probe stays Garage-only. */
 export const dressesRaceCar = (id: string): boolean => EQUIPPED_MODELS.has(id);
-
-/** The softened map the host's procedural car reflects (car-reflections.ts), if one was applied to it. */
-function carMapOf(car: Object3D): Texture | null {
-  let map: Texture | null = null;
-  car.traverse(object => {
-    for (const material of ([] as (Material | undefined)[]).concat((object as Mesh).material)) map ??= (material as MeshStandardMaterial | undefined)?.envMap ?? null;
-  });
-  return map;
-}
 
 export function garageModelId(search: string): string | null {
   return new URLSearchParams(search).get('model') === 'probe' ? 'pipeline-probe' : null;
@@ -54,7 +48,10 @@ export interface GarageModelDeps {
   beforeDress?(host: GarageModelHost): void;
 }
 
-interface Dressing { roof?: ReturnType<typeof hardtopMotion>; instance: Object3D; rig: GarageRig; masks: Map<Object3D, number> }
+interface Dressing {
+  instance: Object3D; rig: GarageRig; masks: Map<Object3D, number>; airflow?: AirflowMotion;
+  roof?: ReturnType<typeof hardtopMotion>; roofShape?: 0 | 1 | 'sweep';
+}
 
 export function createGarageModel({ id, cache, compile, dataset, rims, beforeDress }: GarageModelDeps) {
   let open = false, quality: ModelQuality | null = null, handle: ModelHandle | null = null;
@@ -63,8 +60,10 @@ export function createGarageModel({ id, cache, compile, dataset, rims, beforeDre
   const pending = new Map<GarageModelHost, ModelHandle>();
   const failed = new WeakMap<GarageModelHost, ModelHandle>();
   const wanted = new Set<GarageModelHost>(); // every host shown since the Garage opened
+  let parked: { host: GarageModelHost; dressing: Dressing } | undefined;
 
   function report(): void {
+    if (parked) return; // an inactive cache entry cannot report over the current car
     dataset.garageModel = status;
     dataset.garageModelInstances = JSON.stringify(Object.fromEntries([...dressed].map(([host, d]) => [host.name, d.instance.uuid])));
     dataset.garageModelWarmups = String(warmups);
@@ -83,7 +82,7 @@ export function createGarageModel({ id, cache, compile, dataset, rims, beforeDre
     rear.position.x -= x; rear.position.y -= y; rear.position.z -= z;
   }
 
-  function undress(host: GarageModelHost): void {
+  function undress(host: GarageModelHost, keepRig = false): void {
     const dressing = dressed.get(host);
     if (!dressing) return;
     rims?.clear(host);
@@ -91,8 +90,10 @@ export function createGarageModel({ id, cache, compile, dataset, rims, beforeDre
     delete host.car.userData.displayScale;
     host.fitAirflow?.();
     dressing.instance.removeFromParent();
-    dressing.rig.dispose();
+    if (keepRig) dressing.rig.detach();
+    else dressing.rig.dispose();
     for (const [object, mask] of dressing.masks) object.layers.mask = mask;
+    dressing.masks.clear();
     dressed.delete(host);
   }
 
@@ -102,7 +103,7 @@ export function createGarageModel({ id, cache, compile, dataset, rims, beforeDre
     instance.userData.garageModel = id;
     if (dressesRaceCar(id)) fitToRoadsterSize(instance); // use only the authored shell, not the decorative ribbons
     addPlayerCarTrim(instance, id);
-    const carMap = carMapOf(host.car); // without it the GLB mirrors the full scene HDRI: washed white in Coast rain
+    const carMap = carReflectionMapOf(host.car); // without it the GLB mirrors the full scene HDRI: washed white in Coast rain
     const outdoor = host.name === 'home'; // the same car drives the Home showcase and every race
     const rig = bindGarageRig(host.car, instance, outdoor && !!carMap); // clone before adjusting the finish; pose only after compiling
     if (carMap) applyCarReflections(instance, carMap, outdoor ? 'outdoor' : 'studio');
@@ -122,25 +123,37 @@ export function createGarageModel({ id, cache, compile, dataset, rims, beforeDre
     }
     warmups++;
     if (handle !== from || !open || held || !wanted.has(host)) { rig.dispose(); return; } // closed, swapped, released or GO while compiling
+    attach(host, { instance, rig, masks: new Map(), airflow: id === 'solar-vortex-gt' ? hardtopAirflow(instance) : undefined });
+  }
+
+  function attach(host: GarageModelHost, dressing: Dressing): void {
     beforeDress?.(host);
     const old = dressed.get(host);
-    const masks = old?.masks ?? new Map<Object3D, number>();
-    if (old) rims?.clear(host);
-    old?.instance.removeFromParent();
-    old?.rig.dispose();
-    if (!masks.size) {
-      for (const part of host.car.children) {
-        if (part === host.keep || (part === host.car.userData.jets && !instance.getObjectByName('lift_fans'))) continue; // aero VFX (and procedural fans, unless authored) stay drawn
-        part.traverse(object => { if (!rig.riders.includes(object)) { masks.set(object, object.layers.mask); object.layers.set(HIDDEN_LAYER); } }); // riders move to the GLB body (rig)
-      }
+    if (old) {
+      rims?.clear(host);
+      old.instance.removeFromParent();
+      old.rig.dispose();
+      dressing.masks = old.masks;
     }
-    // Measure the authored neutral pose before binding the current wheel/wing animation, plus the hardtop's poses.
-    host.fitAirflow?.(instance, id === 'solar-vortex-gt' ? hardtopAirflow(instance) : undefined);
+    const { instance, rig, masks, airflow } = dressing;
+    if (!masks.size) for (const part of host.car.children) {
+      if (part === host.keep || (part === host.car.userData.jets && !instance.getObjectByName('lift_fans'))) continue;
+      part.traverse(object => { if (!rig.riders.includes(object)) { masks.set(object, object.layers.mask); object.layers.set(HIDDEN_LAYER); } });
+    }
+    // Fitting samples the neutral shell. Keep the open/moving pose of a previously shown roof.
+    const pose = dressing.roof && airflow?.parts.map(part => [part.position.clone(), part.quaternion.clone()] as const);
+    host.fitAirflow?.(instance, airflow);
+    if (pose) {
+      airflow?.parts.forEach((part, index) => { part.position.copy(pose[index]![0]); part.quaternion.copy(pose[index]![1]); });
+      if (dressing.roofShape !== undefined) host.showAirflow?.(dressing.roofShape);
+    } else if (id === 'solar-vortex-gt') {
+      dressing.roof = hardtopMotion(instance, shape => { dressing.roofShape = shape; host.showAirflow?.(shape); });
+    }
     rig.update();
     moveRearPorts(host, instance);
-    host.car.userData.displayScale = instance.scale; // effects.js: lift jets stay on the scaled authored thrusters
+    host.car.userData.displayScale = instance.scale;
     host.car.add(instance);
-    dressed.set(host, { instance, rig, masks, roof: id === 'solar-vortex-gt' ? hardtopMotion(instance, host.showAirflow) : undefined });
+    dressed.set(host, dressing);
     report();
   }
 
@@ -196,10 +209,28 @@ export function createGarageModel({ id, cache, compile, dataset, rims, beforeDre
     handle?.release();
     handle = null;
     status = 'off';
-    report();
+    parked?.dressing.rig.dispose();
+    report(); // kept silent for a parked car; its replacement owns the canvas dataset
+    parked = undefined;
   }
 
   return {
+    park(host: GarageModelHost): boolean {
+      const dressing = dressed.get(host);
+      if (!dressing || controller || pending.size || status !== 'model') return false;
+      parked = { host, dressing };
+      for (const other of dressed.keys()) undress(other, other === host);
+      wanted.clear();
+      return true;
+    },
+    resume(host: GarageModelHost | null, nextQuality: ModelQuality): boolean {
+      if (!parked || parked.host !== host || quality !== nextQuality) return false;
+      const { dressing } = parked;
+      parked = undefined;
+      wanted.add(host);
+      attach(host, dressing);
+      return true;
+    },
     /** Per frame: cheap when nothing changed. `host` is the car currently shown (Home or Studio), or null. */
     sync(nextOpen: boolean, nextQuality: ModelQuality, host: GarageModelHost | null, mode: DressMode = 'garage', holdRims = mode === 'race', time = 0, animate = false): boolean {
       if (!nextOpen) { if (open || status !== 'off') close(); return false; }
@@ -224,31 +255,16 @@ export function createGarageModel({ id, cache, compile, dataset, rims, beforeDre
     },
     /** After webglcontextrestored: rebuild the programs of every shown instance; nothing is re-fetched. */
     warmAgain(): Promise<unknown> {
-      return Promise.all([...dressed].map(async ([host, { instance }]) => { await compile(instance, host.scene); warmups++; report(); }));
+      return Promise.all([...dressed].map(async ([host, dressing]) => {
+        await compile(dressing.instance, host.scene);
+        if (dressed.get(host) === dressing) { warmups++; report(); }
+      }));
     },
     instanceKey: (host: GarageModelHost): string | undefined => dressed.get(host)?.instance.uuid,
     hasRoof: (host: GarageModelHost): boolean => !!dressed.get(host)?.roof,
     release,
     dispose: close,
   };
-}
-
-interface Ktx2Like { dispose?(): void; setTranscoderPath(path: string): Ktx2Like; detectSupport(renderer: never): Ktx2Like }
-type Ktx2Class = new () => Ktx2Like;
-const importKtx2 = async (): Promise<Ktx2Class> => (await import('three/examples/jsm/loaders/KTX2Loader.js')).KTX2Loader as unknown as Ktx2Class;
-
-const ktx2Providers = new WeakMap<object, () => Promise<Ktx2Like>>();
-
-/** Share the worker pool across the car, scenery and pickups on the same renderer. */
-export function createKtx2Provider(renderer: object, baseUrl: string, load: () => Promise<Ktx2Class> = importKtx2) {
-  const existing = ktx2Providers.get(renderer);
-  if (existing) return existing;
-  let loader: Promise<Ktx2Like> | undefined;
-  const provide = () => (loader ??= load()
-    .then(Ktx2 => new Ktx2().setTranscoderPath(`${baseUrl}basis/`).detectSupport(renderer as never))
-    .catch(error => { loader = undefined; throw error; }));
-  ktx2Providers.set(renderer, provide);
-  return provide;
 }
 
 /** World wiring. Load the equipped car on demand. The explicit pipeline probe can take the Roadster's place in Garage QA. */
@@ -270,11 +286,28 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
       return (await cache).load(key, options);
     },
   };
-  function use(next: string | null): void {
+  type WorldModel = ReturnType<typeof createGarageModel>;
+  // One exact fitted instance per catalog car for this Garage visit; never prefetch an unvisited car.
+  const parked = new Map<string, { host: GarageModelHost; model: WorldModel }>();
+  let lastGarageHost: GarageModelHost | null = null;
+  let awaitingPresentation: GarageModelHost | null = null;
+  function clearParked(host?: GarageModelHost): void {
+    for (const [key, entry] of parked) if (!host || entry.host === host) {
+      entry.model.dispose();
+      parked.delete(key);
+    }
+  }
+  function use(next: string | null, nextHost: GarageModelHost | null, quality: ModelQuality): void {
     shimmer.release();
     rims.prime(next);
-    model?.dispose(); // the cars are procedural again before another model dresses them
+    if (lastGarageHost && nextHost && id && dressesRaceCar(id) && model?.park(lastGarageHost)) {
+      parked.set(id, { host: lastGarageHost, model });
+    } else model?.dispose();
     id = next;
+    const cached = next === null ? undefined : parked.get(next);
+    if (next !== null) parked.delete(next);
+    if (cached?.model.resume(nextHost, quality)) { model = cached.model; return; }
+    cached?.model.dispose();
     model = next === null ? null : createGarageModel({
       id: next, dataset: canvas.dataset,
       cache: modelCache, compile, rims, beforeDress: shimmer.release,
@@ -288,7 +321,7 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
     else delete canvas.dataset.garageCarArrival;
   }
   let lastOpeningStudio: GarageModelHost | null = null;
-  const restored = (): void => { rims.endOpening(lastOpeningStudio ?? undefined); void model?.warmAgain(); };
+  const restored = (): void => { clearParked(); rims.endOpening(lastOpeningStudio ?? undefined); void model?.warmAgain(); };
   canvas.addEventListener('webglcontextrestored', restored);
   return {
     /** Per frame, before posing: dresses the car on screen. `studio` only while the Preview Studio camera is on;
@@ -302,7 +335,11 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
       const held = phase === 'racing' && !startingRace;
       const equipped = (inGarage && !opening ? garagePreviewModel() : undefined) ?? carModel();
       const wanted = equipped === CARS.roadster.model ? (proceduralRoadster ? null : phase === 'ready' && probe ? probe : equipped) : equipped;
-      if (wanted !== id && !held) use(wanted); // never rebuild after a race frame has started
+      const garageHost = inGarage && !opening ? studio ?? showcase ?? home : null;
+      awaitingPresentation = null;
+      if (!garageHost && lastGarageHost) clearParked();
+      if (wanted !== id && !held) use(wanted, garageHost, quality); // never rebuild after a race frame has started
+      lastGarageHost = garageHost;
       if (!model || id === null) {
         garageRoofModel.value = null;
         raceRoofAvailable.value = false;
@@ -315,11 +352,13 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
       // keeps its fitted original host until the film returns; no temporary procedural swap.
       if (opening && studio && showcase && everywhere) model.sync(true, quality, home, 'garage');
       const shown = (inGarage ? studio : null) ?? (phase === 'ready' ? showcase : null) ?? (inGarage || everywhere ? home : null);
+      const inDrivingView = !inGarage && !opening && shown === home;
       const pending = model.sync(inGarage || everywhere, quality, shown, inGarage || opening ? 'garage' : held ? 'race' : 'drive',
-        held || phase === 'paused' || phase === 'finished', presentation?.time, (inGarage || phase !== 'ready') && presentation?.reducedMotion === false);
+        held || phase === 'paused' || phase === 'finished', presentation?.time, (inGarage || inDrivingView || phase !== 'ready') && presentation?.reducedMotion === false);
       const roofModel = !opening && shown && model.hasRoof(shown) ? id : null;
       garageRoofModel.value = inGarage ? roofModel : null;
-      raceRoofAvailable.value = roofModel !== null && shown === home && (phase === 'countdown' || phase === 'racing');
+      raceRoofAvailable.value = roofModel !== null && inDrivingView &&
+        (phase === 'ready' || phase === 'countdown' || phase === 'racing' || phase === 'paused');
       const placeholder = inGarage && !opening && shown && !model.instanceKey(shown);
       const failed = !!canvas.dataset.garageModel?.startsWith('fallback:') && !pending;
       if (placeholder && shown) {
@@ -327,13 +366,22 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
         showArrival(failed ? 'unavailable' : 'loading');
       } else {
         shimmer.release();
-        showArrival();
+        if (garageHost && shown === garageHost && model.instanceKey(shown)) awaitingPresentation = shown;
+        else showArrival();
       }
       return pending;
     },
+    presented(scene: Scene): void {
+      if (awaitingPresentation?.scene === scene) showArrival();
+    },
     instanceKey: (host: GarageModelHost): string | undefined => model?.instanceKey(host),
     drawOpeningRims: rims.drawOpening,
-    release(host: GarageModelHost): void { shimmer.release(host); model?.release(host); rims.release(host); },
+    release(host: GarageModelHost): void {
+      clearParked(host);
+      if (lastGarageHost === host) lastGarageHost = null;
+      if (awaitingPresentation === host) awaitingPresentation = null;
+      shimmer.release(host); model?.release(host); rims.release(host);
+    },
     dispose() {
       garageRoofModel.value = null;
       raceRoofAvailable.value = false;
@@ -341,6 +389,7 @@ export function createWorldGarageModel(canvas: HTMLCanvasElement, renderer: Pick
       shimmer.dispose();
       canvas.removeEventListener('webglcontextrestored', restored);
       model?.dispose();
+      clearParked();
       rims.dispose();
       if (cache) void cache.then(loaded => loaded.dispose());
     },

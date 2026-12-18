@@ -21,6 +21,7 @@ export const icons = {
   mute: '<path d="m11 5-6 4H2v6h3l6 4V5Z"/><path d="m16 9 6 6m0-6-6 6"/>',
   assist: '<path d="M4 17a9 9 0 1 1 16 0M12 13l5-5M7 18h10"/><circle cx="12" cy="13" r="2"/>',
   airflow: '<path d="M3 8h13a2 2 0 1 0-2-2M3 12h17a2 2 0 1 1-2 2M3 16h9a2 2 0 1 1-2 2"/>',
+  roof: '<path d="M2 15h24M3 12l5-1 4-5m5 5h8M12 3h6q6 0 6 5m-3-2 3 2 2-3"/>',
   camera: '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="m8 6 2-3h4l2 3"/><circle cx="12" cy="13" r="4"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
   resume: '<path d="m8 5 12 7-12 7Z"/>',
