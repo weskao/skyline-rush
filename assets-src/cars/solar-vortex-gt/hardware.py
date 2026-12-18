@@ -10,6 +10,7 @@ from mathutils.bvhtree import BVHTree
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE.parent / "roadster2/build"), str(HERE.parent / "crimson-gt/build")]
 
+import cockpit
 import tread
 from door_kit import build_dihedral_door, front_z, rear_z
 from gt_parts import lathe, revolve
@@ -162,6 +163,7 @@ def build(collection, body, hubs):
                    for dy in (-.002, 0, .002) for dz in (-.004, 0, .004)) - inset
 
     for side, tag in ((-1, "l"), (1, "r")):
-        part("door_handle_" + tag, collection, *door_trim(skin, side), mats["solar_shutline"])
+        handle = part("door_handle_" + tag, collection, *door_trim(skin, side), mats["solar_shutline"])
+        cockpit.door_card(collection, handle, side)
     build_dihedral_door(collection, FIT, width, mats["solar_interior"], part, node)
     wheels(collection, hubs, mats)

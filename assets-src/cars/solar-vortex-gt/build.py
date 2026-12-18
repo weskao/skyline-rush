@@ -150,7 +150,6 @@ def assemble():
         'solar_trim': ((.008, .009, .012), .12, .54, {}),
         'solar_nozzle': ((.26, .24, .22), .89, .27, {}),
         'solar_fan': ((.18, .24, .28), .7, .46, {}),
-        'solar_stitch': ((.85, .46, .015), .18, .39, {}),
     })
     # Remove the scanned aerial and blend its foot into the sloping rear deck.
     for vertex in body.data.vertices:
