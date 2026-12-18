@@ -76,18 +76,17 @@
 }
 .rim-card-art {
   position: relative; isolation: isolate; display: grid; place-items: center;
-  inline-size: min(100%, 78px); aspect-ratio: 1; margin-inline: auto;
+  inline-size: min(100%, 72px); aspect-ratio: 1; margin-inline: auto;
 }
 .rim-card-art::before {
-  content: ''; position: absolute; z-index: -1; pointer-events: none; inset: 3%; border-radius: 50%;
+  content: ''; position: absolute; z-index: -1; pointer-events: none; inset: 0; border-radius: 50%;
   background:
-    radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--rim-accent) 29%, #081623), transparent 66%),
-    conic-gradient(from 28deg, transparent 6%, var(--rim-accent) 18%, transparent 29% 61%, var(--rim-accent) 75%, transparent 87%);
-  mask-image: radial-gradient(circle, #000 52%, #000b 58%, #000 62%, transparent 72%);
+    radial-gradient(ellipse at 40% 26%, color-mix(in srgb, var(--rim-accent) 19%, #233641), #0b1520 67%);
+  box-shadow: inset 0 2px 5px #030910e6, inset 0 -1px #a5bfd450, 0 1px #050c14;
 }
 .rim-card-art img, .rim-factory-icon {
   inline-size: 100%; block-size: auto; aspect-ratio: 1; object-fit: contain;
-  filter: drop-shadow(0 4px 5px #000c) drop-shadow(0 -1px 1px color-mix(in srgb, var(--rim-accent) 70%, transparent));
+  filter: drop-shadow(0 3px 2px #02060cce);
 }
 .rim-factory-icon {
   background: radial-gradient(circle, #a3acb5 0 8%, #15232f 9% 23%, transparent 24% 55%, #677887 56% 63%, transparent 64%),

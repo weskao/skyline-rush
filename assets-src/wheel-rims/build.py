@@ -1,0 +1,426 @@
+"""Build an editable Blender master in normalized rim space (outward = Blender -Y)."""
+import json
+import sys
+from math import cos, sin, pi, tau, atan2
+from pathlib import Path
+
+import bpy
+from mathutils import Vector, geometry
+
+# Face, barrel, lip, bevel, metalness, roughness, dish. Colors are sRGB.
+STYLES = {
+    'arc-3': ('173f99', '243647', '39cabb', '39cabb', .77, .30, .048),
+    'fork-6': ('c59b68', '504137', 'e5caa0', 'e5caa0', .78, .33, .056),
+    'lattice': ('167677', '303b42', 'c9d4da', 'c9d4da', .76, .31, .052),
+    'slot-8': ('55344e', '333440', 'c9d4da', 'a86186', .67, .39, .041),
+    'bridge-5': ('cbd4dc', '33414c', 'e5e8e7', 'e5e8e7', .78, .30, .050),
+}
+
+
+def circle(radius, n):
+    return [Vector((radius*cos(tau*i/n), radius*sin(tau*i/n))) for i in range(n)]
+
+
+def mirrored(half, angle):
+    return half + [(x*cos(angle)+y*sin(angle), x*sin(angle)-y*cos(angle))
+                   for x, y in reversed(half)]
+
+
+def windows(style):
+    if style == 'arc-3':
+        # A pinched, swept intake. The inside curve turns before the outside lip.
+        arc = [(.844,.034),(.861,.025),(.876,-.027),(.877,-.111),(.853,-.212),
+               (.813,-.32),(.753,-.423),(.666,-.517),(.57,-.592),(.461,-.644),
+               (.35,-.67),(.263,-.67),(.195,-.656),(.155,-.63),(.15,-.598),
+               (.167,-.556),(.213,-.492),(.286,-.427),(.37,-.371),(.465,-.313),
+               (.568,-.25),(.65,-.19),(.72,-.117),(.78,-.045),(.813,.011),(.828,.03)]
+        for i in range(3):
+            yield i*tau/3, arc, .014, 'intake'
+        return
+    if style == 'slot-8':
+        hole = []
+        for i, (x, y) in enumerate([(.705,.084),(.509,.065),(.509,-.065),(.705,-.084)]):
+            for j in range(4):
+                a = (i+j/3)*pi/2
+                hole.append((x+.075*cos(a), y+.075*sin(a)))
+        for i in range(8):
+            yield i*tau/8, hole, .011, 'recess'
+        return
+    if style == 'fork-6':
+        gap = mirrored([(.299,.157),(.315,.13),(.355,.096),(.419,.067),
+                        (.508,.053),(.589,.061),(.685,.104),(.795,.181),
+                        (.853,.243),(.871,.271),(.842,.352),(.806,.418)], tau/6)
+        split = mirrored([(.66,.008),(.678,.027),(.881,.166),(.904,.156),(.915,.108)], 0)
+        for i in range(6):
+            a = pi/6 + i*tau/6
+            yield a, gap, .025, 'forge'
+            yield a, split, .012, 'forge'
+        return
+    if style == 'lattice':
+        # Five machined Y forks. The four cells between each pair outline one X.
+        step = tau/5
+        split = mirrored([(.425,.008),(.454,.024),(.552,.068),(.596,.081),
+                          (.842,.062),(.912,.055)], 0)
+        core = mirrored([(.231,.125),(.242,.094),(.299,.073),(.388,.076),
+                         (.513,.117),(.554,.15),(.55,.238),(.536,.378)], step)
+        # bisection coordinates, with the shallow copper diagonal behind the fork
+        flank = [(.606,.152),(.794,.133),(.87,.167),
+                 (.853,.222),(.826,.248),(.655,.343),(.612,.364)]
+        crown = mirrored([(.746,.009),(.839,.21),(.854,.225),(.894,.093)], 0)
+        for i in range(5):
+            angle = i*step
+            yield angle, split, .019, 'fork'
+            yield angle, core, .027, 'web'
+            yield angle, flank, .014, 'web'
+            yield angle+step, [(x,-y) for x,y in flank], .014, 'web'
+            yield angle+step/2, crown, .011, 'crown'
+        return
+    step = tau / 5
+    gap = mirrored([(.323,.155),(.356,.131),(.422,.119),(.573,.111),
+                    (.79,.107),(.862,.118),(.887,.155),(.879,.208),
+                    (.839,.337),(.772,.464)], step)
+    slit = mirrored([(.367,.014),(.383,.034),(.41,.042),(.84,.037),
+                     (.87,.029),(.881,.012)], 0)
+    for i in range(5):
+        yield i*step, gap, .018, 'bridge'
+        yield i*step, slit, .008, 'red'
+
+
+def outset(loop, width):
+    def tangent(p, q):
+        v = q-p
+        return Vector((v.y, -v.x)).normalized()
+    for i, p in enumerate(loop):
+        a, b = tangent(loop[i-1], p), tangent(p, loop[(i+1) % len(loop)])
+        yield p + (a+b)*(width / (1 + a.dot(b)))
+
+
+def linear(hex_color):
+    rgb = [v/255 for v in bytes.fromhex(hex_color)]
+    return [v/12.92 if v <= .04045 else ((v+.055)/1.055)**2.4 for v in rgb] + [1]
+
+
+def model(style, high):
+    face, dark, lip, cut, metal, rough, dish = STYLES[style]
+    verts, faces, colors = [], [], []
+    rolls = {}
+    crests = {}
+
+    def loop(points, z):
+        start = len(verts)
+        for p in points:
+            verts.append((p.x, -z(p), p.y))
+        return list(range(start, len(verts)))
+
+    def polygon(indices, color):
+        faces.append(indices)
+        colors.append(color)
+
+    def join(a, b, color):
+        for i in range(len(a)):
+            polygon([a[i-1], a[i], b[i], b[i-1]], color)
+
+    def lathe(profile, segments):
+        rings = []
+        for r, z, tint in profile:
+            ring = loop(circle(r, segments), lambda p: z)
+            if rings:
+                if tint in ('91979c', '534e49', 'ab4516'):
+                    # A raised land, two milled flanks and a recessed root per tooth.
+                    pitch = segments//8
+                    land = {'slot-8':'e75c1b', 'fork-6':'716d67'}.get(style, 'c8ced0')
+                    flank = {'slot-8':'91330d', 'fork-6':'2c2926'}.get(style, '444a50')
+                    for i in range(segments):
+                        phase = i % pitch
+                        if phase <= pitch//2:
+                            for step, scale, height in [(rings[-1],1.036,.021), (ring,1.,.017)]:
+                                x, y, z0 = verts[step[i]]
+                                verts[step[i]] = (x*scale, y-height, z0*scale)
+                        indices = [rings[-1][i-1],rings[-1][i],ring[i],ring[i-1]]
+                        polygon(indices, land if 0 < phase <= pitch//2 else flank)
+                else:
+                    join(rings[-1], ring, tint)
+            rings.append(ring)
+        return rings
+
+    # The brake sweeps up to z=.00187 at r=.37-.84. Relieve the back, never the rig.
+    def offset(p):
+        return abs((atan2(p.y,p.x) - pi/2 + pi/5) % (tau/5) - pi/5)
+
+    def web(p):
+        return p.length > .548 and p.length*sin(offset(p)) > .134
+
+    hub = {'arc-3':.298,'fork-6':.264,'bridge-5':.303,'lattice':.203,'slot-8':.363}[style]
+
+    def surface(p, limit=True):
+        t = min(1, max(0, (p.length-hub)/.55))
+        z = .076 - dish*(1-t)**2
+        if style == 'arc-3':
+            phase = 3*(atan2(p.y,p.x)-pi/2) + 3.6*t - .62
+            z += (.016*sin(phase)-.011)*sin(t*pi)
+        if style == 'fork-6':
+            z += .004*sin(t*pi*2-.2)*sin(t*pi)
+        if style == 'slot-8':
+            z -= .007*sin(2*pi*t)*sin(t*pi)
+        if style == 'lattice' and web(p):
+            # Opposite diagonals rise and return to the same shallow crossing.
+            a = (atan2(p.y,p.x)-pi/2) % (tau/5) - pi/5
+            z -= .037 - .007*sin(10*a)*sin(16*(p.length-.708))
+        return max(.021, min(.081,z)) if limit else z
+
+    n = 96 if high else {'lattice':35,'fork-6':36,'bridge-5':35,'arc-3':42,'slot-8':36}.get(style,48)
+    k = 64 if high else 24
+    copper = 'ad6335'
+    barrel_tint = {'fork-6':copper, 'lattice':'126064','slot-8':'827873'}.get(style,dark)
+    profiles = {
+        'arc-3': [(.927,.065,None),(.951,.078,'102140'),(.972,.079,'008e94'),(.985,.083,lip)],
+        'fork-6': [(.949,.076,None),(.957,.078,'85411d'),(.978,.083,lip)],
+        'bridge-5': [(.933,.076,None),(.948,.078,dark),(.963,.083,lip)],
+        'lattice': [(.947,.079,None),(.967,.083,lip)],
+        'slot-8': [(.818,.054,None),(.827,.028,'281625'),(.839,.076,'6d686a'),
+                   (.862,.083,'bdb8b8'),(.886,.037,'605b59'),(.903,.082,'d8d4d1'),
+                   (.958,.076,'9d9999'),(.962,.068,'484341'),(.983,.083,'f2efea')],
+    }
+    wall = [(1,.053,lip),(1,-.68,barrel_tint),(.947,-.68,barrel_tint),
+            (.899,-.29,barrel_tint),(.938,.005,barrel_tint)]
+    if style == 'bridge-5':
+        wall[3:4] = [(.898,-.41,dark),(.913,-.375,'465361'),(.892,-.22,dark),
+                     (.909,-.196,'465361'),(.892,-.067,dark)]
+    if style == 'fork-6':
+        wall[3:4] = [(.902,-.385,copper),(.923,-.36,'70361f'),(.903,-.265,copper)]
+    if style == 'arc-3':
+        wall[3:4] = [(.891,-.508,'272d32'),(.928,-.474,'566576'),(.891,-.31,'242c34'),
+                     (.934,-.269,'526275'),(.889,-.088,'1d2327')]
+    barrel = lathe(profiles[style]+wall, n)
+    steel = '91979c'
+    if style == 'bridge-5':
+        steps = [(.284,.011,'242931'),(.232,.008,'202630'),(.176,.025,'151b25'),
+                 (.157,.069,'14171f'),(.136,.072,'303540')]
+    elif style == 'slot-8':
+        steps = [(.348,.012,'321825'),(.338,.052,'70240c'),(.324,.067,'ca7742'),(.309,.047,'76250d'),
+                 (.268,.056,'ab4516'),(.249,.039,'752311'),(.237,.067,'ea5c1c'),
+                 (.222,.068,'411727'),(.138,.072,face)]
+    else:
+        collar = {'fork-6':'49433e','arc-3':'39cabb','lattice':'15656a'}[style]
+        cap = '202125' if style == 'fork-6' else '96999c'
+        steps = [(hub-.014,.01,dark),(hub-.03,.027,collar),
+                 (hub-.044,.053,'37383b'),(.177,.06,'534e49' if style=='fork-6' else steel),
+                 (.154,.039,'5e625d' if style=='fork-6' else '545b64'),(.132,.072,cap)]
+        if style == 'lattice':
+            steps = [(.181,.011,'126064'),(.15,.061,steel),(.137,.048,'5c6264'),(.13,.072,'c9d4da')]
+    seat = lathe([(hub,.076-dish,None)]+steps, k)
+    cap_face = len(faces)
+    polygon(seat[-1], steps[-1][-1])
+    # Back of the lock clears the retained Riftfin axle.
+    rear = lathe([(hub,.005,None), (.135,.004,dark), (.098,.068,dark)], k)
+    polygon(rear[-1], dark)
+    front_loops, back_loops = [[barrel[0], seat[0]], [barrel[-1], rear[0]]]
+    for angle, outline, bevel, kind in windows(style):
+        a = angle + pi/2
+        path = [Vector((x*cos(a)-y*sin(a), x*sin(a)+y*cos(a))) for x, y in outline]
+        if sum(x.cross(y) for x, y in zip(path, path[1:]+path[:1])) < 0:
+            path.reverse()
+        normals = [v-p for v,p in zip(outset(path, 1.),path)]
+        if kind == 'intake':
+            widths = [.006+.021*(.5+.5*cos(tau*(i-13)/len(path))) for i in range(len(path))]
+            rim = [p+w*v for p,w,v in zip(path,widths,normals)]
+        elif kind == 'forge':
+            rim = [p+v*bevel*(1+.42*max(0, (.84-p.length)/.5)) for p,v in zip(path,normals)]
+        else:
+            rim = list(outset(path, bevel))
+        edge = loop(rim, surface)
+        if kind == 'intake':
+            crest = [p+v*min(.086,.914-p.length) for p,v in zip(rim,normals)]
+            crown = loop(crest, lambda p: min(.081, surface(p)+.017))
+            crests.update((i, v.normalized()) for i, v in zip(crown, normals))
+            join(crown, edge, face)
+            front_loops.append(crown)
+        else:
+            front_loops.append(edge)
+        slope = {'forge':.98,'fork':1.1,'web':1.05,'recess':.58}.get(kind,.67)
+        shoulder = loop(path, lambda p: max(.013,surface(p)-bevel*slope))
+        if style != 'bridge-5':
+            for i, v in enumerate(normals):
+                rolls[edge[i]] = (v.normalized(), kind, True)
+                rolls[shoulder[i]] = (v.normalized(), kind, False)
+        if kind in ('web','crown'):
+            for i, p in enumerate(path):
+                mid = (p+path[i-1])/2
+                polygon([edge[i-1],edge[i],shoulder[i],shoulder[i-1]],
+                        'c46024' if web(mid) and min(p.length, path[i-1].length) < .838 and web(p) and web(path[i-1]) else face)
+        else:
+            join(edge, shoulder, {'bridge':'49515e','red':'8b1326','fork':face,
+                                  'forge':'c08750','recess':'794766'}.get(kind,cut))
+        if kind in ('intake','bridge','red','recess','forge'):
+            depth = {'intake':.019,'bridge':.033,'red':.012,'recess':.038,'forge':.018}[kind]
+            path = list(outset(path,-depth))
+        if kind in ('red','intake'):
+            step = loop(path,lambda p: max(.011,surface(p)-.035))
+            if kind == 'intake':
+                for i, p in enumerate(path):
+                    polygon([shoulder[i-1],shoulder[i],step[i],step[i-1]],
+                            '008e94' if p.length > .724 else 'ced6dc')
+            else:
+                join(shoulder,step,'b43239')
+            shoulder = step
+        back = loop(path, lambda p: .005)
+        join(shoulder, back, {'forge':copper,'recess':'43243c','web':'214249',
+                              'crown':'87472b','fork':'0b4d53','intake':'232732'}.get(kind,dark))
+        back_loops.append(back)
+
+    skin_start = len(faces)
+    for loops, tint in [(front_loops, face), (back_loops, dark)]:
+        flat = [i for ring in loops for i in ring]
+        borders = []
+        start = 0
+        for ring in loops:
+            borders.append(list(range(start, start + len(ring))))
+            start += len(ring)
+        if tint == face and style in ('arc-3', 'slot-8'):
+            flat.extend(loop(circle(.336 if style == 'arc-3' else .397, n), surface))
+        if tint == face and style == 'arc-3':
+            # Support the return from the turbine vane to the circular seating face.
+            flat.extend(loop(circle(.402, 18), surface))
+        if tint == face and style == 'fork-6':
+            for r in (.425, .606):
+                flat.extend(loop(circle(r, 6), lambda p: surface(p)+.008))
+        if tint == face and style == 'lattice':
+            for r in (.302, .398, -.706):
+                points = [Vector((-p.y,p.x)) for p in circle(r, 5)]
+                flat.extend(loop(points, lambda p: surface(p)+.007))
+        points = [Vector((verts[i][0], verts[i][2])) for i in flat]
+        _, _, tris, sources, _, regions = geometry.delaunay_2d_cdt(points, [], borders, 0, 1e-6)
+        for tri, region in zip(tris, regions, strict=True):
+            if region != [0]:  # inside the face and outside every window
+                continue
+            ids = [flat[sources[i][0]] for i in tri]
+            color = tint
+            if style == 'lattice' and tint == face:
+                center = sum((Vector((verts[i][0], verts[i][2])) for i in ids), Vector((0,0)))/3
+                color = lip if center.length < .875 and not web(center) else face
+                if web(center) and center.length < .882:
+                    color = 'c46024'
+            polygon(ids, color)
+
+    name = style + ('.HIGH' if high else '.LOW')
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], faces)
+    assert not mesh.validate(), name
+    returns = {'c46024':'722c0a', 'c08750':'754522', '167677':'0a4147',
+               '794766':'422138', '39cabb':'077479'}
+    attr = mesh.color_attributes.new(name='Finish', type='FLOAT_COLOR', domain='CORNER')
+    for poly, tint in zip(mesh.polygons, colors, strict=True):
+        for idx in poly.loop_indices:
+            color = tint
+            if style == 'lattice' and tint == lip:
+                x, _, z = verts[mesh.loops[idx].vertex_index]
+                # The machined silver forks taper into the anodized center boss.
+                if .19**2 < x*x + z*z < .215**2:
+                    color = '0e535b'
+            v = mesh.loops[idx].vertex_index
+            if v in rolls and not rolls[v][2] and poly.index < skin_start:
+                color = returns.get(tint, color)
+            attr.data[idx].color = linear(color)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.ops.object.shade_smooth_by_angle(angle=.52)
+    if style != 'bridge-5':
+        # Keep the shoulder, face and sidewall normals independent at each machined edge.
+        custom = [normal.vector.copy() for normal in mesh.corner_normals]
+        front = Vector((0,-1,0))
+        dx, dy = Vector((.001,0)), Vector((0,.001))
+        for poly in mesh.polygons:
+            for idx in poly.loop_indices:
+                v = mesh.loops[idx].vertex_index
+                x, y, z = verts[v]
+                p = Vector((x,z))
+                radial = Vector((x,0,z)).normalized()
+                if poly.index == cap_face or (style == 'slot-8' and poly.index < cap_face and colors[poly.index] == face):
+                    custom[idx] = (front + radial*(.046 if style == 'slot-8' else .255)).normalized()
+                    continue
+                skin = poly.index >= skin_start and poly.normal.y < 0
+                if style == 'arc-3' and (skin or colors[poly.index] == face and poly.index > cap_face):
+                    # Continue the swept surface across the long triangles between openings.
+                    nx = (surface(p-dx,False)-surface(p+dx,False))/.002
+                    ny = (surface(p-dy,False)-surface(p+dy,False))/.002
+                    direction = Vector((nx,-1,ny)) - radial*.065
+                    if not skin:
+                        axis = crests[v] if v in crests else rolls[v][0]
+                        direction -= Vector((axis.x,0,axis.y))*(.01 if v in crests else .24)
+                    custom[idx] = direction.normalized()
+                    continue
+                if style == 'slot-8' and skin:
+                    slope = .26*(.666-p.length)/.265
+                    custom[idx] = (front-radial*slope).normalized()
+                if v not in rolls:
+                    continue
+                axis, role, top = rolls[v]
+                into = Vector((-axis.x,0,-axis.y))
+                if skin and top:
+                    slope = {'forge':.155,'fork':.055,'web':.085,'crown':.102,'recess':.03}[role]
+                    if role == 'forge':
+                        custom[idx] = front-radial*(.026+.40*max(0, (.694-p.length)/.43))
+                    custom[idx] = (custom[idx]+into*slope).normalized()
+                elif poly.normal.y < -.03:
+                    tilt = .27 if top else 1.51
+                    custom[idx] = (front+into*tilt).normalized()
+        mesh.normals_split_custom_set(custom)
+    obj.select_set(False)
+    mat = bpy.data.materials.new(style)
+    mat.use_nodes = True
+    mat.use_backface_culling = True
+    tree = mat.node_tree
+    bsdf = next(n for n in tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    bsdf.inputs['Metallic'].default_value = metal
+    bsdf.inputs['Roughness'].default_value = rough
+    vertex = tree.nodes.new('ShaderNodeVertexColor')
+    vertex.layer_name = 'Finish'
+    tree.links.new(vertex.outputs['Color'], bsdf.inputs['Base Color'])
+    mesh.materials.append(mat)
+    if style == 'lattice':
+        alt = mesh.color_attributes.new(name='Titanium', type='FLOAT_COLOR', domain='CORNER')
+        for dest, src in zip(alt.data, mesh.color_attributes['Finish'].data, strict=True):
+            dest.color = linear('505b65') if src.color[0] > src.color[1] + .03 else src.color
+        mesh.color_attributes.active_color_index = 0
+    if high:
+        mod = obj.modifiers.new('Edge polish', 'BEVEL')
+        mod.width, mod.segments = .002, 3
+    mesh.calc_loop_triangles()
+    print(name, len(mesh.loop_triangles), 'triangles')
+    return obj
+
+
+def main():
+    directory = Path(sys.argv[-1])
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=str(directory/'datum.glb'))
+    gauges = bpy.data.collections.new('Fit only • eeaaf2ed')
+    bpy.context.scene.collection.children.link(gauges)
+    for obj in list(bpy.context.scene.objects):
+        for collection in list(obj.users_collection):
+            collection.objects.unlink(obj)
+        gauges.objects.link(obj)
+        obj.name = 'Original ' + obj.name
+    for name, (points, triangles) in json.loads((directory/'fixtures.json').read_text()).items():
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata([(x,-z,y) for x,y,z in points], [], triangles)
+        obj = bpy.data.objects.new(name, mesh)
+        gauges.objects.link(obj)
+        obj.display_type = 'WIRE'
+    gauges.hide_select = gauges.hide_render = gauges.hide_viewport = True
+    bpy.ops.object.select_all(action='DESELECT')
+    for i, style in enumerate(STYLES):
+        model(style, True).hide_set(True)
+        obj = model(style, False)
+        obj.hide_set(i != 0)
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=str(directory/'wheel-rims.blend'), compress=True)
+
+
+main()
