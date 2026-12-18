@@ -8,7 +8,7 @@ globalThis.localStorage = {
 };
 const { setupGarageCarActions } = await import('../src/garage-car-actions.ts');
 const { garageCars } = await import('../src/garage-view-state.ts');
-const { CARS, CAR_TRIALS, equippedCar } = await import('../src/car-catalog.ts');
+const { CARS, CAR_TRIALS, equipCar, equippedCar } = await import('../src/car-catalog.ts');
 
 /** A click whose target sits inside `closest(selector)` for the given attribute. */
 class FakeClick extends Event {
@@ -36,58 +36,62 @@ test('trial expiry scheduling belongs to the open Garage session', () => {
 
 test('the Garage refresh reports every car\'s access and each trial car\'s own start', () => {
   store.clear();
-  store.set(CAR_TRIALS['crimson-gt'].key, String(Date.now() - 1000));
-  const { actions, panel } = setup(20);
-  actions.refresh();
+  const owner = setup(24);
+  owner.actions.refresh();
   assert.deepEqual(Object.keys(garageCars.access), Object.keys(CARS));
-  assert.deepEqual({ ...garageCars.access }, { roadster: 'owned', 'crimson-gt': 'owned', 'riftfin-t2': 'locked', 'cyan-widebody-gt': 'owned', 'solar-vortex-gt': 'locked' });
-  assert.equal(garageCars.trials['riftfin-t2'], undefined);
-  store.set(CAR_TRIALS['riftfin-t2'].key, String(Date.now() - 1000));
+  assert.deepEqual({ ...garageCars.access }, { roadster: 'owned', 'crimson-gt': 'owned', 'riftfin-t2': 'owned', 'cyan-widebody-gt': 'owned', 'solar-vortex-gt': 'locked' });
+  owner.panel.open = false;
+  owner.actions.refresh();
+  const { actions, panel } = setup(0);
   actions.refresh();
-  assert.equal(garageCars.access['riftfin-t2'], 'trial');
+  assert.deepEqual({ ...garageCars.access }, { roadster: 'owned', 'crimson-gt': 'locked', 'riftfin-t2': 'owned', 'cyan-widebody-gt': 'locked', 'solar-vortex-gt': 'locked' });
+  assert.equal(garageCars.trials['crimson-gt'], undefined);
+  store.set(CAR_TRIALS['crimson-gt'].key, String(Date.now() - 1000));
+  actions.refresh();
+  assert.equal(garageCars.access['crimson-gt'], 'trial');
+  assert.notEqual(garageCars.trials['crimson-gt'], undefined);
   panel.open = false;
   actions.refresh();
 });
 
-test('each trial button starts its own car\'s trial and selects that car', () => {
+test('a trial button starts its own car\'s trial and selects that car; a starter car never starts one', () => {
   store.clear();
   const { panel, calls } = setup(0);
   panel.dispatchEvent(new FakeClick({ 'data-car-trial': 'riftfin-t2' }));
-  assert.ok(store.has(CAR_TRIALS['riftfin-t2'].key), 'Riftfin trial saved');
-  assert.ok(!store.has(CAR_TRIALS['crimson-gt'].key), 'the GT trial is untouched');
-  assert.equal(equippedCar(), 'riftfin-t2');
-  assert.equal(garageCars.access['riftfin-t2'], 'trial');
-  assert.equal(garageCars.access['crimson-gt'], 'locked');
-  assert.equal(calls.syncs, 1);
+  assert.ok(!store.has(CAR_TRIALS['riftfin-t2'].key), 'the Riftfin T2 is a starter car: nothing to try');
+  assert.equal(garageCars.access['riftfin-t2'], 'owned');
+  assert.equal(calls.syncs, 0);
   panel.dispatchEvent(new FakeClick({ 'data-car-trial': 'crimson-gt' }));
+  assert.ok(store.has(CAR_TRIALS['crimson-gt'].key), 'GT trial saved');
   assert.equal(equippedCar(), 'crimson-gt');
   assert.equal(garageCars.access['crimson-gt'], 'trial');
+  assert.equal(garageCars.access['cyan-widebody-gt'], 'locked', 'the GT trial never grants the Cyan Widebody GT');
+  assert.equal(garageCars.trialError, false);
+  assert.equal(calls.syncs, 1);
   panel.open = false;
   panel.dispatchEvent(new Event('close'));
 });
 
-test('starting a trial moves focus to that car\'s own button, never another trial car\'s', () => {
+test('starting a trial moves focus to that car\'s own button', () => {
   store.clear();
   const focused = [];
   const { panel } = setup(0);
   panel.querySelector = selector => ({ focus: () => focused.push(selector) });
-  panel.dispatchEvent(new FakeClick({ 'data-car-trial': 'riftfin-t2' }));
-  assert.deepEqual(focused, ['[data-car="riftfin-t2"]']);
   panel.dispatchEvent(new FakeClick({ 'data-car-trial': 'crimson-gt' }));
-  assert.deepEqual(focused, ['[data-car="riftfin-t2"]', '[data-car="crimson-gt"]']);
+  assert.deepEqual(focused, ['[data-car="crimson-gt"]']);
   panel.open = false;
   panel.dispatchEvent(new Event('close'));
 });
 
-test('a trial that cannot be saved reports the error for any trial car and starts nothing', () => {
+test('a trial that cannot be saved reports the error and starts nothing', () => {
   store.clear();
   const { panel, calls } = setup(0);
   const setItem = globalThis.localStorage.setItem;
   globalThis.localStorage.setItem = () => {}; // storage that silently drops writes
   try {
-    panel.dispatchEvent(new FakeClick({ 'data-car-trial': 'riftfin-t2' }));
+    panel.dispatchEvent(new FakeClick({ 'data-car-trial': 'crimson-gt' }));
     assert.equal(garageCars.trialError, true);
-    assert.equal(garageCars.access['riftfin-t2'], 'locked');
+    assert.equal(garageCars.access['crimson-gt'], 'locked');
     assert.equal(calls.syncs, 0);
   } finally { globalThis.localStorage.setItem = setItem; }
   panel.dispatchEvent(new FakeClick({ 'data-car-trial': 'crimson-gt' }));
@@ -96,19 +100,20 @@ test('a trial that cannot be saved reports the error for any trial car and start
   panel.dispatchEvent(new Event('close'));
 });
 
-test('the open Garage schedules the Riftfin trial\'s own expiry and the expiry locks it', async t => {
+test('the open Garage schedules the GT trial\'s own expiry and the expiry locks it', async t => {
   store.clear();
+  equipCar('roadster', undefined, 0); // an earlier test left the GT equipped; start from a fresh Garage
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_700_000_000_000 });
   const { panel, actions, calls } = setup(0);
-  panel.dispatchEvent(new FakeClick({ 'data-car-trial': 'riftfin-t2' }));
+  panel.dispatchEvent(new FakeClick({ 'data-car-trial': 'crimson-gt' }));
   assert.equal(calls.expired, 0);
   t.mock.timers.tick(24 * 60 * 60 * 1000 - 1);
   assert.equal(calls.expired, 0, 'still live one millisecond before the end');
   t.mock.timers.tick(1);
   assert.equal(calls.expired, 1);
   actions.refresh();
-  assert.equal(garageCars.access['riftfin-t2'], 'locked');
-  assert.notEqual(garageCars.trials['riftfin-t2'], undefined, 'the car shows "Test drive ended", not a second start button');
+  assert.equal(garageCars.access['crimson-gt'], 'locked');
+  assert.notEqual(garageCars.trials['crimson-gt'], undefined, 'the car shows "Test drive ended", not a second start button');
   panel.open = false;
   panel.dispatchEvent(new Event('close'));
 });

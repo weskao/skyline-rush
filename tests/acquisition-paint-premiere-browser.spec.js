@@ -72,10 +72,10 @@ test('a failed model fetch falls back to the paint card art', async ({ page, gam
 });
 
 test('the premiere uses whichever car is equipped', async ({ page, gameplayURL }) => {
-  const model = page.waitForResponse(response => /\/models\/cars\/cyan-widebody-gt\/[^/]+\.glb$/.test(response.url()));
-  const before = await open(page, gameplayURL, 'cyan-widebody-gt');
+  const model = page.waitForResponse(response => /\/models\/cars\/riftfin-t2\/[^/]+\.glb$/.test(response.url()));
+  const before = await open(page, gameplayURL, 'riftfin-t2');
   expect((await model).ok()).toBe(true);
-  const hero = page.locator('[data-car-showcase="cyan-widebody-gt"]');
+  const hero = page.locator('[data-car-showcase="riftfin-t2"]');
   await expect(hero.locator('[data-cinematic]')).toHaveAttribute('data-cinematic', 'still', { timeout: ciTimeout(50000) });
   expect(await storage(page)).toBe(before);
 });

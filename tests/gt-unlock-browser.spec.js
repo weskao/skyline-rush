@@ -43,7 +43,7 @@ test('the GT stays locked at 17 stars until explicit trial activation', async ({
   await expect(gt(page)).toHaveAttribute('aria-pressed', 'true');
   await expect(gt(page)).toHaveAttribute('data-car-equipped', 'true');
   await expect(gt(page)).toBeFocused();
-  await expect(page.locator('#garage-screen [data-car="riftfin-t2"]')).toHaveAttribute('data-car-access', 'locked');
+  await expect(page.locator('#garage-screen [data-car="cyan-widebody-gt"]')).toHaveAttribute('data-car-access', 'locked');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready', { timeout: ciTimeout(20_000) });
   await openCars(page);
