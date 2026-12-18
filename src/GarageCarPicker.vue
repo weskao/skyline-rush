@@ -2,6 +2,7 @@
 import CollectibleIcon from './CollectibleIcon.vue';
 import { CARS, carArtwork, hasTrial, trialEndsAt, type CarId } from './car-catalog.ts';
 import GarageArtworkImage from './GarageArtworkImage.vue';
+import GarageStarterPremiere from './GarageStarterPremiere.vue';
 import { garageCars, garageStudioView } from './garage-view-state.ts';
 import { formatDate, t } from './i18n.ts';
 
@@ -27,6 +28,7 @@ const artworkBase = import.meta.env.BASE_URL;
         <span class="garage-car-badge" aria-hidden="true"><CollectibleIcon :name="id === garageStudioView.car ? 'check' : access(id) === 'locked' ? 'locked' : 'car'" />{{ id === garageStudioView.car ? text('car.inUse') : garageCars.previewCar === id ? text('car.previewing') : access(id) === 'locked' ? text('car.preview') : text('car.select') }}</span>
       </button>
     </div>
+    <GarageStarterPremiere :locale="locale" />
     <div v-if="STAR_CARS.some(id => access(id) !== 'owned')" class="garage-car-trials">
     <template v-for="id in STAR_CARS" :key="id">
       <div v-if="access(id) !== 'owned'" :id="`car-trial-${id}`" class="garage-car-trial" :data-trial-car="id">
