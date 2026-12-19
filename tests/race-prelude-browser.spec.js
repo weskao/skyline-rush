@@ -172,9 +172,10 @@ test.describe('countdown sound on a freshly drawn grid', () => {
     await page.addInitScript(() => { window.preludeTicks = []; });
     await page.route(url => url.pathname === '/src/race-audio-events.ts', async route => {
       const response = await route.fetch(), source = await response.text();
-      const cue = /if \(count !== null && count !== previousCount\) sounds\.push\(["']tick["']\);/;
+      // Each grid beat plays its own cue (grid-3, grid-2, grid-1) since the sharper start lights.
+      const cue = /if \(count !== null && count !== previousCount\) sounds\.push\(`grid-\$\{count\}`\);/;
       if (!cue.test(source)) throw new Error('The countdown cue probe lost its anchor');
-      await route.fulfill({ response, body: source.replace(cue, 'if (count !== null && count !== previousCount) { sounds.push("tick"); window.preludeTicks.push({ count, film: document.body.hasAttribute("data-race-prelude") }); }') });
+      await route.fulfill({ response, body: source.replace(cue, 'if (count !== null && count !== previousCount) { sounds.push(`grid-${count}`); window.preludeTicks.push({ count, film: document.body.hasAttribute("data-race-prelude") }); }') });
     });
   });
 
