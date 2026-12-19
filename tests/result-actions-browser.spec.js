@@ -41,8 +41,12 @@ async function assertPodiumLayout(page, testInfo, medalFirst = false) {
   expect(time.top).toBe(best.top);
   expect(time.width).toBeCloseTo(best.width, 0);
   expect(emblem.y + emblem.height).toBeLessThanOrEqual(time.top + 1);
-  // The tall touch portrait scoreboard leads with the medal; every other layout keeps it after the metrics.
+  // The tall touch portrait scoreboard leads with the medal; short landscape phones
+  // set it beside time and best; every other layout keeps it after the metrics.
+  const viewport = page.viewportSize();
+  const shortLandscape = viewport.height <= 500 && viewport.width > viewport.height;
   if (medalFirst) expect(badge.bottom).toBeLessThanOrEqual(time.top);
+  else if (shortLandscape) expect(Math.abs(badge.top - time.top)).toBeLessThan(2);
   else expect(badge.top).toBeGreaterThanOrEqual(time.bottom);
   expect([time, best, badge].every(stat => stat.fits)).toBe(true);
   const trophy = await stats.locator('.result-trophy-art').boundingBox();

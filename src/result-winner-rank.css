@@ -3,9 +3,9 @@
    screen readers still hear the position; the emblem itself is aria-hidden.
    Time and best share the row below, and the placement badge keeps its own
    row (first on tall portrait phones, last elsewhere). Lower places, other
-   modes, folds, the tutorial and forced colours keep the three-cell strip. */
+   modes, the tutorial and forced colours keep the three-cell strip. */
 @media (forced-colors: none) {
-  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats.result-stats:not([hidden]):has(> .desktop-result-winning-emblem) {
+  body[data-phase="finished"]:not([data-tutorial]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats.result-stats:not([hidden]):has(> .desktop-result-winning-emblem) {
     --winner-rank-size: clamp(96px, min(10.4vw, 16vh), 165px);
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -43,6 +43,16 @@
       &::before { inset-inline-start: 0; }
       &::after { inset-inline-end: 0; scale: -1 1; }
     }
+  }
+}
+
+/* Folded screens show the results in one pane: keep the emblem compact. */
+@media (forced-colors: none) {
+  body[data-phase="finished"][data-fold-axis]:not([data-tutorial]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats.result-stats:not([hidden]):has(> .desktop-result-winning-emblem) {
+    --winner-rank-size: clamp(52px, 9vmin, 88px);
+  }
+  body[data-phase="finished"][data-fold-axis="horizontal"]:not([data-tutorial]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats.result-stats:not([hidden]):has(> .desktop-result-winning-emblem) {
+    --winner-rank-size: clamp(44px, 8dvh, 64px);
   }
 }
 
