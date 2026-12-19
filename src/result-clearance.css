@@ -45,6 +45,12 @@ body[data-phase="finished"]:not([data-tutorial]) #race-overlay #next-button[data
     min-inline-size: 0;
     overflow-wrap: anywhere;
   }
+
+  /* Wrap before the map name; only break within names wider than the label. */
+  & #next-track {
+    display: inline-block;
+    max-inline-size: 100%;
+  }
 }
 
 @media (max-width: 760px) and (orientation: portrait) {

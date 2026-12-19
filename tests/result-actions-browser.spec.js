@@ -121,9 +121,22 @@ for (const [name, viewport, hasTouch] of [
     }
     await page.setViewportSize({ width: 320, height: 568 });
     const normalHeight = (await next.boundingBox()).height;
+    const nameLayout = () => next.evaluate(button => {
+      const prefix = button.querySelector('[data-i18n="result.next"]');
+      const name = button.querySelector('#next-track');
+      const range = document.createRange();
+      range.selectNodeContents(name);
+      const rows = [...range.getClientRects()].filter(rect => rect.width && rect.height);
+      const prefixTop = prefix.getBoundingClientRect().top;
+      return { lines: new Set(rows.map(rect => Math.round(rect.top))).size,
+        belowPrefix: rows.length > 0 && rows.every(rect => rect.top > prefixTop + 2) };
+    });
+    await expect(next.locator('#next-track')).toHaveText('霓虹都會');
+    await expect.poll(nameLayout).toEqual({ lines: 1, belowPrefix: false });
     // Increase actual text size, not the viewport or page magnification.
     await next.evaluate(button => { button.style.fontSize = `${parseFloat(getComputedStyle(button).fontSize) * 1.5}px`; });
     await expectReadableNextAction(next);
+    await expect.poll(nameLayout).toEqual({ lines: 1, belowPrefix: true });
     expect((await next.boundingBox()).height).toBeGreaterThan(normalHeight);
     await next.tap({ trial: true });
   });
