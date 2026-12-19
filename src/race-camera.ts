@@ -262,14 +262,22 @@ export function frameFlatRaceCamera(
 }
 
 /**
- * A car holding FLY outside the corridor keeps the stock eye, which sits above the lower deck's soffit and sees the car
- * through the deck (2.599 km). Hold the eye under the soffit while the car is below it; the sightline then never crosses
- * the deck. Eased by the same rail weight as the corridor rig; a car at or above the deck keeps the stock eye.
+ * Outside the flight corridor, the stock eye can sit above a rail soffit even
+ * while the car is below it. Ease that eye under the girder without moving the car.
  */
-function tuckEyeUnderLowRail(eye: Vector3, shortcut: TrackSection, distance: number, altitude: number, aspect: number): number {
-  const strength=tokyoFlightRailWeight(shortcut,distance,aspect,true,altitude);
-  const rail=strength>0?tokyoFlightRails?.find(row=>row.under<7.2&&distance>row.from-20&&distance<row.to+32):undefined;
-  if (!rail) return 0;
+function tuckEyeUnderRail(
+  eye: Vector3, car: Vector3, forward: readonly number[], shortcut: TrackSection,
+  distance: number, altitude: number, aspect: number,
+): number {
+  const lowerStrength=tokyoFlightRailWeight(shortcut,distance,aspect,true,altitude);
+  const lower=lowerStrength>0?tokyoFlightRails?.find(row=>row.under<7.2&&distance>row.from-20&&distance<row.to+32):undefined;
+  // The portrait eye trails farther back. Don't lift it until the eye, not
+  // just the car, clears the upper girder's outgoing edge.
+  const clearBehind=Math.max(0,(car.x-eye.x)*forward[0]!+(car.z-eye.z)*forward[2]!)+.4;
+  const upper=!lower&&altitude>.6?tokyoFlightRails?.find(row=>row.under>=7.2&&distance>row.from-20&&distance<row.to+clearBehind+3):undefined;
+  const rail=lower??upper;
+  if (!rail || (upper&&eye.y<=upper.under-.3)) return 0;
+  const strength=upper?MathUtils.smoothstep(distance,rail.from-20,rail.from-5)*(1-MathUtils.smoothstep(distance,rail.to+clearBehind,rail.to+clearBehind+3)):lowerStrength;
   const weight=strength*MathUtils.smoothstep(rail.under-altitude,.15,.45);
   if (!(weight>0)) return 0;
   eye.y=MathUtils.lerp(eye.y,Math.min(eye.y,rail.under-.3),weight);
@@ -286,7 +294,7 @@ export function orientTokyoRailChase(
   if (!shortcut) return 0;
   if (!inShortcut) {
     if (!launching || !(aspect > 0)) return 0;
-    if (distance>=shortcut.from) return tuckEyeUnderLowRail(eye,shortcut,distance,altitude,aspect);
+    if (distance>=shortcut.from) return tuckEyeUnderRail(eye,car,forward,shortcut,distance,altitude,aspect);
     if (tokyoApproachRail===undefined) tokyoApproachRail=tokyoRailBridges().find(row =>
       row.solid&&row.across&&row.side>0&&row.at>=shortcut.from-155&&row.at<shortcut.from&&row.under<8)??null;
     const rail=tokyoApproachRail;
