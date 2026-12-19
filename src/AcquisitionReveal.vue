@@ -16,14 +16,14 @@ import './acquisition-motion.css';
 const labels = {
   en: { car: 'Vehicle', track: 'Track', paint: 'Paint finish', equipment: 'Equipment', clothing: 'Apparel',
     item: 'Item', medal: 'Medal', currency: 'Currency', unlocked: 'Unlocked', earned: 'Acquired',
-    demo: 'Demo reward', continue: 'Continue', rewards: 'Rewards', title: 'Reward reveal',
+    demo: 'Demo reward', demoCar: 'Demo vehicle', continue: 'Continue', rewards: 'Rewards', title: 'Reward reveal',
     drive: ['Drive this car', 'Car selected'], paintAction: ['Apply paint', 'Paint applied'],
     equip: ['Equip now', 'Equipped'], demoEquip: ['Equip demo item', 'Demo item equipped'],
     wear: ['Wear now', 'Outfit equipped'], use: ['Use now', 'Used'], trackAction: ['Go to track', ''],
     applying: 'Applying…', unavailable: 'Could not apply this reward.' },
   'zh-TW': { car: '車款', track: '賽道', paint: '車漆', equipment: '裝備', clothing: '服裝',
     item: '物品', medal: '勳章', currency: '資源', unlocked: '已解鎖', earned: '已獲得',
-    demo: '試玩獎勵', continue: '繼續', rewards: '本次獎勵', title: '獎勵揭曉',
+    demo: '試玩獎勵', demoCar: '試玩車款', continue: '繼續', rewards: '本次獎勵', title: '獎勵揭曉',
     drive: ['換乘此車', '已選用此車'], paintAction: ['套用車漆', '已套用車漆'],
     equip: ['立即裝備', '已裝備'], demoEquip: ['立即試裝', '已試裝'],
     wear: ['立即穿戴', '已穿戴'], use: ['立即使用', '已使用'], trackAction: ['前往賽道', ''],
@@ -203,10 +203,10 @@ function continueGame(): void {
             <div class="acquisition-scan"></div>
           </div>
           <div class="acquisition-copy" data-scroll-cue>
-            <p class="acquisition-status"><i></i>{{ copy[item.status] }}<span>{{ copy[item.kind] }}</span></p>
+            <p class="acquisition-status"><i></i>{{ copy[item.status] }}<span>{{ car && item.scope === 'demo' ? copy.demoCar : copy[item.kind] }}</span></p>
             <h2 id="acquisition-name" aria-live="polite"><b v-if="quantity">{{ quantity + ' ' }}</b>{{ item.name[locale] }}</h2>
             <p v-if="item.description" class="acquisition-detail">{{ item.description[locale] }}</p>
-            <p v-if="item.scope === 'demo'" class="acquisition-scope">{{ copy.demo }}</p>
+            <p v-if="item.scope === 'demo' && !car" class="acquisition-scope">{{ copy.demo }}</p>
           </div>
         </section>
         <footer class="acquisition-footer" data-scroll-cue>

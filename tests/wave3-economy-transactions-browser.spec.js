@@ -1,4 +1,5 @@
-import { test } from './helpers/gameplay-browser.js';
+import { test, dressedAs } from './helpers/gameplay-browser.js';
+import { seedAllCars } from './helpers/gt-progress.js';
 import { expect } from '@playwright/test';
 import { ciTimeout } from './helpers/ci.js';
 import { CARS } from '../src/car-catalog.ts';
@@ -205,18 +206,11 @@ test('a blocked wallet save warns the player while the current session can still
 for (const carId of Object.keys(CARS)) {
   test(`confirmed Void Pulse renders on the next ${carId} race`, async ({ gameplayPage: page }) => {
     // Three ordinary weekly claims are covered in the ledger. Seed its earned balance for the WebGL check.
-    const available = await page.evaluate(async () => {
-      const { createWave3DemoStorage } = await import('/src/wave3-demo-storage.ts');
-      const { createWave3LocalDemo } = await import('/src/wave3-local-demo.ts');
-      const checkpoint = createWave3LocalDemo().getCheckpoint();
-      return createWave3DemoStorage().saveCheckpoint({ ...checkpoint, snapshot: {
-        ...checkpoint.snapshot, demoEconomy: { coins: 0, diamonds: 15, firstFinishes: [] },
-      } });
-    });
-    expect(available).toBe(true);
+    await seedAllCars(page, 15);
     await page.reload();
     await openGarage(page);
     await page.locator(`#garage-screen [data-car="${carId}"]`).click();
+    await expect(page.locator(`#garage-screen [data-car="${carId}"]`)).toHaveAttribute('data-car-equipped', 'true');
     await openStore(page);
     await choose(page, 'thruster-void');
     await request(page);
@@ -242,6 +236,7 @@ for (const carId of Object.keys(CARS)) {
     await collection(page).getByRole('button', { name: 'Return to racing' }).click();
     await page.locator('#start-button').click();
     await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(20_000) });
+    await expect.poll(() => dressedAs(page)).toBe(CARS[carId].model);
     await page.evaluate(() => {
       const { player } = window.gameplay.race;
       player.nitroTime = 4;

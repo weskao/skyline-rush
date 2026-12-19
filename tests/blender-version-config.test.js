@@ -30,3 +30,27 @@ test('the .blend checker reads 4.x and 5.x headers and flags a master saved in a
     `import runpy; print(runpy.run_path(${JSON.stringify(script)})['makefile_version']())`], { encoding: 'utf8' }).trim();
   assert.match(readFileSync('Makefile', 'utf8'), new RegExp(`^BLENDER_VERSION \\?= ${fromMakefile.replace('.', '\\.')}$`, 'm'));
 });
+
+test('preserving the original scan checks only the edited master until the scan itself changes', () => {
+  execFileSync('python3', ['-c', `
+import runpy, subprocess, tempfile
+from pathlib import Path
+check = runpy.run_path('${script}')['changed_blends']
+with tempfile.TemporaryDirectory() as directory:
+    root = Path(directory)
+    check.__globals__['ROOT'] = root
+    def git(*args):
+        subprocess.run(['git', *args], cwd=root, check=True, capture_output=True)
+    git('init')
+    master, scan = root / 'car.blend', root / 'car-tripo.blend'
+    master.write_bytes(b'original')
+    git('add', '.')
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-m', 'original')
+    master.rename(scan)
+    master.write_bytes(b'game')
+    git('add', '.')
+    assert check('HEAD') == [master]
+    scan.write_bytes(b'modified')
+    assert set(check('HEAD')) == {scan, master}
+`]);
+});

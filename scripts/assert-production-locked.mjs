@@ -36,6 +36,7 @@ if (locked) {
 }
 const demoEnabled = mode === 'trial' || (mode === 'released' && process.env.VITE_WAVE3_FIRESTORE_PREVIEW === '1');
 if (!demoEnabled) {
+  RELEASE_LEAK_MARKERS['data-car-buy'] = 'unreleased Garage car offer';
   for (const { id } of WHEEL_RIMS) RELEASE_LEAK_MARKERS[id] = 'unreleased Wheel Rim Studio catalog';
 }
 const rimAssets = demoEnabled
@@ -50,7 +51,7 @@ const leaked = assetLeak.concat(rimAssets, Object.entries(RELEASE_LEAK_MARKERS).
 
 // These Garage cards ship in every release mode, outside the unpublished VFX fence.
 const publicArtwork = {
-  'garage-public/car-picker': ['roadster', 'crimson-gt', 'riftfin-t2', 'cyan-widebody-gt'],
+  'garage-public/car-picker': ['roadster', 'crimson-gt', 'riftfin-t2', 'cyan-widebody-gt', 'solar-vortex-gt'],
   'garage-public/paint-cards': Object.keys(PAINTS),
   'garage-rewards-and-missions/raster': [
     'mission-race', 'mission-time', 'mission-drift', 'mission-combo',

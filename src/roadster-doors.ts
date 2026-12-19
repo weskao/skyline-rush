@@ -1,10 +1,10 @@
 import * as T from 'three';
 import { createDoorLinkSolver, movingDoorParts, setDoorHardwareVisible } from './door-hardware.ts';
 import { CARS, type CarId } from './car-catalog.ts';
-import { doorAperture, roadsterFit, gtFit, riftfinFit, cyanFit, type DoorFit, type DoorPlane } from './roadster-door-aperture.ts';
+import { doorAperture, roadsterFit, gtFit, riftfinFit, cyanFit, solarFit, type DoorFit, type DoorPlane } from './roadster-door-aperture.ts';
 
 // Model-space apertures traced from the displayed prototype; not factory hinge dimensions.
-type Vertex = { root: T.Vector3; attr: number[][] };
+type Vertex = { root: T.Vector3; attr: number[] };
 function slice(poly: Vertex[], plane: DoorPlane): [Vertex[], Vertex[]] {
   const front: Vertex[] = [], back: Vertex[] = [];
   for (let i = 0; i < poly.length; i++) {
@@ -14,7 +14,7 @@ function slice(poly: Vertex[], plane: DoorPlane): [Vertex[], Vertex[]] {
     if ((da >= 0) === (db >= 0)) continue;
     const t = da / (da - db);
     const v = { root: a.root.clone().lerp(b.root, t),
-      attr: a.attr.map((list, k) => list.map((x, j) => x + (b.attr[k]![j]! - x) * t)) };
+      attr: a.attr.map((x, j) => x + (b.attr[j]! - x) * t) };
     front.push(v); back.push(v);
   }
   return [front, back];
@@ -24,14 +24,21 @@ export function partitionDoor(source: T.BufferGeometry, localToCar: T.Matrix4, f
   const names = Object.keys(source.attributes);
   const attributes = names.map(name => source.getAttribute(name));
   const pos = source.getAttribute('position');
-  const vertices = Array.from({ length:pos.count }, (_, i) => ({
-    root: new T.Vector3().fromBufferAttribute(pos,i).applyMatrix4(localToCar),
-    attr: attributes.map(a => Array.from({length:a.itemSize},(_,j)=>a.getComponent(i,j))),
-  }));
+  const vertices = Array.from({ length: pos.count }, (_, i) => {
+    const attr: number[] = [];
+    for (const a of attributes) for (let j = 0; j < a.itemSize; j++) attr.push(a.getComponent(i, j));
+    return { root: new T.Vector3().fromBufferAttribute(pos, i).applyMatrix4(localToCar), attr };
+  });
   const index = source.index;
   const pieces: Record<'shell' | 'left' | 'right',Vertex[]> = { shell:[], left:[], right:[] };
+  const edge = new T.Vector3(), across = new T.Vector3();
   const tri = (p: Vertex[], out: Vertex[]) => {
-    for (let n=1;n+1<p.length;n++)out.push(p[0]!,p[n]!,p[n+1]!);
+    for (let n=1;n+1<p.length;n++) {
+      const a=p[0]!, b=p[n]!, c=p[n+1]!;
+      // A cut through an existing vertex can leave a zero-area triangle.
+      if (fit.outline && edge.subVectors(b.root,a.root).cross(across.subVectors(c.root,a.root)).lengthSq()<1e-20) continue;
+      out.push(a,b,c);
+    }
   };
   const left=doorAperture(-1,fit,canopy),right=doorAperture(1,fit,canopy);
   const partition = (p: Vertex[], side: 'left' | 'right', planes: DoorPlane[]) => {
@@ -46,20 +53,53 @@ export function partitionDoor(source: T.BufferGeometry, localToCar: T.Matrix4, f
     tri(inside,pieces[side]);
     return exterior;
   };
-  for(let i=0;i<(index?.count??pos.count);i+=3) {
-    const polygon=[0,1,2].map(j=>vertices[index?index.getX(i+j):i+j]!);
+  const cut = (polygon: Vertex[]) => {
     for(const p of partition(polygon,'left',left)) {
       for(const q of partition(p,'right',right))tri(q,pieces.shell);
     }
-  }
-  const geometry = (p: Vertex[]) => {
-    const g=new T.BufferGeometry();
-    attributes.forEach((a,n)=> g.setAttribute(names[n]!,new T.Float32BufferAttribute(p.flatMap(v=>v.attr[n]!),a.itemSize)));
-    g.normalizeNormals();
-    g.computeBoundingSphere();
-    return g;
   };
+  const rows = fit.outline;
+  const front = rows && Math.min(...rows.map(r=>r[1]!)), rear = rows && Math.max(...rows.map(r=>r[2]!));
+  for(let i=0;i<(index?.count??pos.count);i+=3) {
+    let polygon=[0,1,2].map(j=>vertices[index?index.getX(i+j):i+j]!);
+    // Within one height band both edges are linear, even where the intake curves back on itself.
+    if (rows && polygon.some(v=>Math.abs(v.root.x)>fit.innerX) &&
+        polygon.some(v=>v.root.z>=front!) && polygon.some(v=>v.root.z<=rear!)) {
+      const lo=Math.min(...polygon.map(v=>v.root.y)), hi=Math.max(...polygon.map(v=>v.root.y));
+      for (const row of rows) {
+        const y=row[0]!;
+        if (y<=lo || y>=hi) continue;
+        const [above,below]=slice(polygon,p=>p.y-y);
+        cut(below);
+        polygon=above;
+      }
+    }
+    cut(polygon);
+  }
+  const geometry = (corners: Vertex[]) => panelGeometry(corners, names, attributes);
   return { shell:geometry(pieces.shell),left:geometry(pieces.left),right:geometry(pieces.right) };
+}
+
+function panelGeometry(corners: Vertex[], names: string[], attributes: { itemSize: number }[]) {
+  const geometry = new T.BufferGeometry();
+  // Identity preserves UV seams and hard edges even when positions coincide.
+  const indices = new Map<Vertex, number>();
+  geometry.setIndex(corners.map(vertex => {
+    if (!indices.has(vertex)) indices.set(vertex, indices.size);
+    return indices.get(vertex)!;
+  }));
+  let offset = 0;
+  attributes.forEach(({ itemSize }, n) => {
+    const buffer = new T.Float32BufferAttribute(indices.size * itemSize, itemSize);
+    indices.forEach((index, vertex) => {
+      for (let j = 0; j < itemSize; j++) buffer.setComponent(index, j, vertex.attr[offset + j]!);
+    });
+    geometry.setAttribute(names[n]!, buffer);
+    offset += itemSize;
+  });
+  geometry.normalizeNormals();
+  geometry.computeBoundingSphere();
+  return geometry;
 }
 
 export const partitionRoadsterDoor = (source:T.BufferGeometry,matrix:T.Matrix4,canopy=false)=>partitionDoor(source,matrix,roadsterFit,canopy);
@@ -121,6 +161,11 @@ export const GARAGE_DOOR_MODELS = new Map([
   ['riftfin-t2', {
     fit: riftfinFit,
     create: createRiftfinDoorPreview,
+    meshes: ['body', 'glass_canopy'],
+  }],
+  ['solar-vortex-gt', {
+    fit: solarFit,
+    create: () => createDoorPreview(solarFit),
     meshes: ['body', 'glass_canopy'],
   }],
   ['cyan-widebody-gt', {
@@ -231,6 +276,7 @@ function createDoorPreview(fit:DoorFit) {
   function initialize(model:T.Object3D,sources:T.Mesh[]) {
     clear();
     target=model;
+    interior.visible = !model.getObjectByName('solar_cockpit');
     for(const source of sources) {
       if(source.parent!==model||Array.isArray(source.material))continue;
       source.updateMatrix();

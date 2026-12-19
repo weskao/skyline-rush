@@ -1,3 +1,4 @@
+import { expectResultScene } from './helpers/result-scene-browser.js';
 import { test } from './helpers/gameplay-browser.js';
 import { expect, settled, waitForWorldFrame } from './helpers/test.js';
 import { selectLocale } from './helpers/locale-browser.js';
@@ -21,6 +22,7 @@ for (const viewport of [{ width: 844, height: 390 }, { width: 568, height: 320 }
       });
       await expect(page.locator('#overlay-title')).toHaveAttribute('data-outcome', 'victory');
       await settled(page.locator('#race-overlay .overlay-content'));
+      await expectResultScene(page, 0.8);
       await expect(page.locator('.wave3-demo-results--earned')).toBeVisible();
       const measure = () => page.evaluate(() => {
         const panel = document.querySelector('#result-stats');

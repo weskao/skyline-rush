@@ -9,7 +9,7 @@ import { bindGarageRig } from '../src/garage-model-rig.ts';
 import { MODEL_MANIFEST } from '../src/model-manifest.ts';
 import { parseGlb } from '../scripts/assets/check-glb.mjs';
 
-/** Cars whose approved model has no lit tail lamp. A new car either lights up or is listed here on purpose. */
+/** Cars whose approved model has no lit tail lamp. Solar has atlas-backed lenses tested separately. */
 const UNLIT = ['riftfin-t2'];
 const EDGE = 0.08;
 
@@ -39,7 +39,9 @@ function lampLevels(instance, lamps) {
 const files = Object.values(CARS).flatMap(({ model }) =>
   [MODEL_MANIFEST[model].url, ...MODEL_MANIFEST[model].lods.map(lod => lod.url)].map(path => ({ model, path })));
 for (const { model, path } of files) {
-  test(`${path}: the tail light spreads from its inner ends to both outer tips`, async () => {
+  const atlasLenses = model === 'solar-vortex-gt';
+  const behavior = atlasLenses ? 'the atlas lenses retain brake and boost power' : 'the tail light spreads from its inner ends to both outer tips';
+  test(`${path}: ${behavior}`, async () => {
     const { scene: instance } = await parseGlb(readFileSync(new URL(`../public/${path}`, import.meta.url)));
     const car = makeCar(CAR_STYLES.roadster), lights = car.userData.rearLight.group.getObjectByName('Rear LED core').parent;
     instance.scale.set(1.04, 1.02, 1.02); // car-display-size.ts
@@ -49,8 +51,22 @@ for (const { model, path } of files) {
     const rig = bindGarageRig(car, instance);
     const lamps = [];
     instance.traverse(o => { if (o.isMesh && o.material.name.endsWith('_light')) lamps.push(o); });
+    if (atlasLenses) {
+      assert.equal(lamps.length, 0, 'Solar lights its atlas lenses and painted lip lamp, with no added lamp mesh');
+      const paint = instance.getObjectByName('body').material;
+      assert.equal(paint.name, 'solar_paint');
+      assert.match(compiled(paint).fragmentShader, /solarLens/, 'only the atlas lenses and lip lamp glow');
+      const led = lights.getObjectByName('Rear LED core').material;
+      for (const power of [1, 2, 4, 1]) {
+        led.emissiveIntensity = power;
+        rig.update();
+        assert.equal(paint.emissiveIntensity, power - 1, 'atlas supplies cruising red; brake and boost add power');
+      }
+      rig.dispose();
+      return;
+    }
     assert.equal(lamps.length === 0, UNLIT.includes(model), 'lit tail lamps');
-    if (!lamps.length) return;
+    if (!lamps.length) { rig.dispose(); return; }
 
     const shown = width => { lights.scale.x = width; rig.update(); return lampLevels(instance, lamps); };
     assert.ok(shown(0).every(([, level]) => level < 1e-6), 'dark when the 3 appears');

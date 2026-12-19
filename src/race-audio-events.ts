@@ -96,7 +96,7 @@ export function createRaceAudioEvents() {
       if (shortcut !== false && shortcut !== undefined) shortcuts.add(shortcut);
       if (race.phase === 'paused' && previousPhase !== 'paused') silence = true;
       if (enabled) {
-        if (count !== null && count !== previousCount) sounds.push('tick');
+        if (count !== null && count !== previousCount) sounds.push(`grid-${count}`);
         if (active && previousPhase === 'countdown' && !skipsCountdown(race)) sounds.push('go');
         if (race.phase === 'finished' && previousPhase !== 'finished' &&
             race.result?.success !== false && !['cup', 'stunt'].includes(race.mode)) {
@@ -160,7 +160,7 @@ export function createRaceAudioEvents() {
       wasShortcut = car.inShortcut === true; lastEdge = edge;
       for (const cue of rivalCues.update(race)) if (enabled && active) sounds.push(cue.kind === 'take' ? 'rival-pickup' : 'rival-nitro');
       previousPhase = race.phase;
-      previousCount = count;
+      if (count !== null) previousCount = count; // keep a paused or scenery-held beat from playing twice
       lastItemHit = item; lastEmpUntil = empUntil; lastFreezeUntil = freezeUntil;
       lastImpact = car.impact;
       lastLanding = car.landing;

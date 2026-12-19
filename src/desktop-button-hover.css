@@ -7,14 +7,14 @@
     #intro.lobby-compact #lobby-mode-options #mode-gallery-done,
     #settings-panel :is(.keymap-binding, .controls-reset, #assist-button, #airflow-toggle, #vfx-reset, .hud-default),
     #history-screen :is(.history-tabs button, #daily-start),
-    #guide-screen :is(#guide-close, #guide-start-race, button[data-guide-device]),
+    #guide-screen :is(#guide-close, button[data-guide-device]),
     #garage-screen :is(.garage-inspect-toggle, .garage-camera-actions button,
       #garage-wing, #garage-lighting, #garage-effects-toggle,
       .garage-tier button, .garage-mission-claim),
     #garage-screen :is(.demo-item-collection:not(.garage-shop-action), .demo-actions button:not(.store-action-button, .garage-shop-action),
       .collection-item, .collection-actions button, .collection-empty button),
     #photo-screen .photo-actions button:not(.panel-nav-button),
-    #activate-item, #tutorial-coach .tutorial-actions button,
+    #activate-item, #tutorial-coach .tutorial-actions button:not(.race-launch-button),
     #race-overlay:not([data-action-rail]):has(#overlay-title[data-outcome="victory"]) .overlay-buttons button.text-button:not([data-primary-action]),
     #event-lab-dialog button:not(.close-button)
   ):hover:not(

@@ -1,0 +1,82 @@
+# Solar Vortex GT
+
+The original project-supplied Tripo scan is preserved as `solar-vortex-gt-tripo.blend`
+(Git LFS SHA-256 `0def56b81d0f558f63d0247db2b62e0d7ddd3c2443398434f01de1d35518916d`).
+Open `solar-vortex-gt.blend` for the editable game car. Its atlas is packed.
+The factory finish is Solar Sprint (曜黑競速黃). The Garage keeps the current paint
+when changing cars. Restore the factory finish to see the original yellow and black
+livery. Other finishes recolor just the yellow panels.
+
+The file opens with both doors and the hardtop closed. The windscreen and both
+side panes share a separate smoked glass mesh. Their reflections follow the scene.
+The side panes travel with the doors. The rear deck lifts the original Tripo
+engine cover, including its centre spine, recessed scoops, swept outer ducts
+and tapered aft pocket. Its edges clear the fixed wing supports. The Garage cuts the paired
+scissor doors from the shell using `door-fit.json`. The roof retracts under the
+rear clamshell. Its position carries into driving for this session. Reduced motion
+skips the transition. The rear wing stays fixed.
+
+The four centre outlets fire for BOOST. NITRO adds the nearer pair of side outlets.
+Combining both lights all eight. Auxiliary jets are shorter so that the equipped
+trail remains legible behind the car.
+
+## Rebuild
+
+Run the commands in `src/model-manifest-solar-gt.ts` from the repository root
+with the source hydrated, the Blender release from `make -s blender-version`,
+pnpm dependencies and the project KTX tools.
+The Blender step replaces the game master. It uses the atlas for the flank that
+survives mirroring, baking at 2048 × 2048 before filtering to 1024 × 1024.
+`tail.py` gives the tail 2.2× the texel density (under 5 mm a texel) and repaints
+it from measured positions before the filter: a clean yellow deck with its centre
+pinstripe, the red lip lamp in a smoked housing, and saturated side lamps.
+The paint, dark trim and red lenses share a 512 × 512 map with roughness in
+green and metalness in blue. The builder smooths shallow changes in surface
+normals while preserving sharp edges. It cuts the wheel wells and roof panels
+and fits the cockpit, rolling gear and hardware. The five recessed Y spokes are
+part of the replaceable face. The rotating tyres keep their paired tread maps
+during rim swaps. Four circumferential channels and staggered shoulder slots use
+tangent-space normals and diffuse shading. They do not change handling.
+The intermediate bake lives in `.artifacts/solar/`. For assembly-only changes, append
+`-- --assemble` to the Blender command to reuse the body bake. This still needs
+the full Tripo file. `engine_cover.py` crops its mesh, welds the UV seams,
+reduces the insert and bakes 512 × 512 diffuse and normal maps. Recheck the
+manifest hashes, both GLBs and the generated shimmer geometry after rebuilding.
+
+The two-seat cockpit under `solar_cockpit` comes from `cockpit.py` (tub, floor,
+sills, bulkheads, door cards), `cabin_seat.py` (carbon buckets, mounts and
+six-point harness), `cabin_controls.py` (wheel, paddles, displays, switches and
+pedal box) and the shared mesh helpers in `cabin_geom.py`. They draw on one
+`solar_cabin` atlas whose rectangles are listed in `cabin-atlas.json`. After
+changing a rectangle or its paint, run
+`python3 assets-src/cars/solar-vortex-gt/cabin_atlas.py` before the Blender step
+to repaint `cabin-atlas.png` and `cabin-emission.png`. The displays show their
+standby page and are not connected to live race data.
+`tests/solar-cockpit.test.js` checks the cockpit on both LODs.
+
+Use the game model for the transparent picker only. The shared Solar Sprint card
+uses the Coral close-up described in the [paint artwork notes](../../../public/feature-assets/garage-public/paint-cards/README.md).
+
+```sh
+mkdir -p .artifacts/solar
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets-src/cars/riftfin-t2/card/render_cards.py -- picker "$PWD/.artifacts/solar/picker.png" "$PWD/assets-src/cars/solar-vortex-gt/solar-vortex-gt.blend"
+magick .artifacts/solar/picker.png -trim +repage -resize 418x184 -background none -gravity center -extent 432x198 .artifacts/solar/card.png
+cwebp -q 93 -alpha_q 100 -exact .artifacts/solar/card.png -o public/feature-assets/garage-public/car-picker/solar-vortex-gt@3x.webp
+```
+
+## Price and access
+
+The four existing points offers in `src/wave3-demo-settlement.ts` cost 25 and 100
+for thrusters and 45 and 80 for launch flares. Their median is 62.5 points.
+The mid-engine coupe and its four central outlets suggest a Corvette Z06 as a
+pricing analogue. Compare the [2027 Z06 Coupe 1LZ at US$121,695](https://news.gm.com/home.detail.html/Pages/topic/us/en/2026/nov/1104-corvette.html)
+with its [Borla exhaust at US$5,500](https://accessories.chevrolet.com/product/c8-z06-cat-back-dual-mode-exhaust-upgrade-system-with-black-pvd-coated-tips-by-borla%C2%AE-associated-accessories-19435241).
+Scaling the median by this ratio gives 62.5 × 121,695 ÷ 5,500 ≈ 1,383 points,
+rounded to **1,400**. This is a balance estimate for a fictional car.
+With 20 starting points and 20 per eligible base finish, that takes 69 finishes
+before mission bonuses.
+
+The trial build uses the existing Wave 3 demo wallet. The vehicle follows the
+active account's demo save and its seven-day retention since the last save.
+A reset or expiry removes access. The locked build permits previews only.
+The purchase shows the shared reveal once. Choosing Drive equips the car.

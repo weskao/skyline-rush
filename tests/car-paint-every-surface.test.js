@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { PAINTS, paintCarModel } from '../src/appearance.ts';
+import { PAINTS, applyPaintFinish, paintCarModel } from '../src/appearance.ts';
+import { bindGarageRig } from '../src/garage-model-rig.ts';
 import { CARS, defaultPaint } from '../src/car-catalog.ts';
 import { driftPreviewCar } from '../src/garage-drift-preview.ts';
 const read = path => readFileSync(new URL('../src/' + path, import.meta.url), 'utf8');
@@ -35,6 +36,30 @@ function model() {
   root.add(new THREE.Mesh(new THREE.BoxGeometry(), paint), new THREE.Mesh(new THREE.BoxGeometry(), [paint, trim]));
   return { root, paint, trim };
 }
+
+test('Solar Sprint uses the same car-space stripes across paint meshes and keeps other colours solid', () => {
+  const { root, trim } = model();
+  const [body, panel] = root.children;
+  body.position.z = -1;
+  panel.position.z = 1;
+  const carrier = new THREE.Group();
+  carrier.userData.body = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  const rig = bindGarageRig(carrier, root);
+  const paint = body.material;
+  for (const id of ['crimson', 'eclipse-yellow', 'pearl', 'eclipse-yellow']) {
+    applyPaintFinish(carrier.userData.body.material, PAINTS[id]);
+    rig.update();
+    assert.equal(hex(paint), PAINTS[id].paint.slice(1));
+    if (id !== 'eclipse-yellow') continue;
+    const shader = { vertexShader: '#include <begin_vertex>', fragmentShader: '#include <map_fragment>' };
+    paint.onBeforeCompile(shader);
+    assert.match(shader.fragmentShader, /solarStripe/);
+    assert.equal(body.geometry.attributes.solarPosition.getZ(0), -.5);
+    assert.equal(panel.geometry.attributes.solarPosition.getZ(0), 1.5);
+    assert.equal(trim.onBeforeCompile, THREE.Material.prototype.onBeforeCompile);
+  }
+  rig.dispose();
+});
 
 test('paintCarModel paints every <x>_paint material of a bare model and leaves glass and trim alone', () => {
   const { root, paint, trim } = model();

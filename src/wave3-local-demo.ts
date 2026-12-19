@@ -1,4 +1,4 @@
-import { isCar, type CarId } from './car-catalog.ts';
+import { CARS, isCar, type CarId } from './car-catalog.ts';
 import { wheelRim, type WheelRimPick } from './wheel-rim-catalog.ts';
 import { normalizeRimPreferences, type WheelRimPreferences } from './wheel-rim-preference.ts';
 import { DEMO_BALANCE_LIMIT, DEMO_QUOTE_LIFETIME_MS, DEMO_RETENTION_MS, DEMO_REPLAY_LIMIT, WAVE3_CATALOG_VERSION, WAVE3_EXPERIENCE_VERSION, sameDemoScope, validDemoEconomy } from './wave3-experience-contract.ts';
@@ -13,8 +13,12 @@ export type Wave3DemoCheckpoint = Readonly<{
   generation?: string;
   missionTime?: number;
 }>;
-/** Rim inventory is trial-only; the shared settlement module also ships in locked builds. */
+/** Rim and car offers are trial-only; the shared settlement module also ships in locked builds. */
 const demoOffer = (id: string) => {
+  if (isCar(id)) {
+    const car = CARS[id];
+    return car.stars === null ? { currency: 'points' as const, cost: car.points } : undefined;
+  }
   const rim = wheelRim(id);
   return rim ? { currency: 'coins' as const, cost: rim.cost } : effectOffer(id);
 };
@@ -182,7 +186,7 @@ export function createWave3LocalDemo(options: {
       diamonds = incoming.demoEconomy?.diamonds ?? 0;
       firstFinishes = new Set(incoming.demoEconomy?.firstFinishes);
       redeemed = new Set(incoming.demoInventory);
-      equippedPreview = incoming.equippedPreview && !wheelRim(incoming.equippedPreview) ? incoming.equippedPreview : null;
+      equippedPreview = incoming.equippedPreview && effectOffer(incoming.equippedPreview) ? incoming.equippedPreview : null;
       equippedWheelRims = normalizeRimPreferences(incoming.equippedWheelRims, canEquipRim);
       seenEvents = new Set(value.seenEvents);
       settled = new Set(value.settledCompletions);
@@ -258,7 +262,7 @@ export function createWave3LocalDemo(options: {
     },
     redeemPreview(itemId: string, quote?: DemoRedemptionQuote): ExperienceResult {
       const offer = demoOffer(itemId);
-      if (!offer) return result('invalid');
+      if (!offer || (isCar(itemId) && !quote)) return result('invalid');
       const time = now();
       if (quote && (!sameDemoScope(quote.scope, scope()) || !validTime(quote.expiresAt) ||
         time >= quote.expiresAt || quote.expiresAt - time > DEMO_QUOTE_LIFETIME_MS ||
@@ -292,7 +296,7 @@ export function createWave3LocalDemo(options: {
       return result('completed', publish());
     },
     equipPreview(itemId: string, expectedScope?: DemoOperationScope) {
-      if (wheelRim(itemId)) return result('invalid');
+      if (wheelRim(itemId) || isCar(itemId)) return result('invalid');
       if (expectedScope && !sameDemoScope(expectedScope, scope())) return result('expired');
       if (!redeemed.has(itemId)) return result('ineligible');
       if (options.applyEquipment && !options.applyEquipment(itemId, accountId)) return result('unavailable');

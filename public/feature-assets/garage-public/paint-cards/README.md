@@ -1,6 +1,6 @@
 # Garage paint artwork (@3x)
 
-Seven 960×510 WebP car-body thumbnails are stored here at **3× design density**, so the nominal layout size is 320×170 CSS pixels, further responsive to the collection grid. The game renders assets at **1× UI size**, never upsizes raster imagery at runtime.
+Nine 960×510 WebP car-body thumbnails are stored here at **3× design density**, so the nominal layout size is 320×170 CSS pixels, further responsive to the collection grid. The game renders assets at **1× UI size**, never upsizes raster imagery at runtime.
 
 Original artwork:
 - pearl@3x.webp, aurora@3x.webp, glacier@3x.webp
@@ -14,6 +14,14 @@ Shared Deep Crimson finish:
   reframes the car geometry used for the previous factory artwork (`assets-src/cars/crimson-gt/build.py` and its
   Blender master). The Roadster thumbnail uses the actual procedural car from `src/car-model.js`. Both are
   rendered under the same studio light rig, with the full wheels and wing visible, at up to 144×66 CSS pixels.
+
+Shared Solar Sprint (曜黑競速黃) finish:
+- `eclipse-yellow@3x.webp` keeps the original paint ID for saved finishes. The
+  image uses the Coral card as its editing base and the supplied Solar Vortex GT
+  reference for the yellow centre stripe, pinstripes and black finish.
+- In 3D the Solar uses its factory atlas. The other models project the pattern
+  in the car's closed pose so opening a door carries the graphics with it.
+  Keep the full-car Blender render in the picker.
 
 Shared Matte Gray (消光灰) finish and the Riftfin T2 picker:
 - `matte-gray@3x.webp` and `../car-picker/riftfin-t2@3x.webp` are Cycles renders of the Riftfin T2's game master

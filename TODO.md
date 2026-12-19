@@ -1,3 +1,50 @@
+# Solar → 自動夜燈分支整合（2026-12-19）
+
+- [x] 將 `feature/solar-vortex-gt` 的 `de655e55` 合入 `feature/automatic-night-car-lights`；17 個來源獨有提交、46 個變更檔案，Git 自動整合成功，沒有文字或二進位衝突。保留目標分支的自動夜燈實作及回歸測試。
+- [x] 合併樹的 `node --test tests/module-size.test.js` 3/3；`git diff --cached --check` 通過。這是既有實作的分支整合，沒有新增功能或手動解衝突程式碼，未另造 RED 測試。
+- [x] `pnpm run build` 通過，production lock 確認沒有 development-only unlock／diagnostic module；日誌在 `.artifacts/solar-night-merge-dec19/build.log`。
+- [x] 合併樹 `pnpm run typecheck` 的 TS／Vue／JS 三項通過；夜燈、Solar 座艙、門板及車篷重點回歸 30/30，日誌在 `.artifacts/solar-night-merge-dec19/focused.log`。
+- [ ] 完整本機 `make verify`：主機 load average 最高約 308，型別檢查通過，單元測試尚未結束時停止（exit 143），避免與正常 pre-push 的完整單元檢查重複。未執行其中的瀏覽器與 World Tour；日誌在 `.artifacts/solar-night-merge-dec19/verify.log`。推送仍須通過原有 module-size／unit／layout hook，合併提交要求 `[full-regression]` CI。
+- [ ] 推送合併提交後確認 exact-HEAD GitHub `quality-gate`。實體手機／平板及完整人工視覺驗收尚未執行。
+
+# 夜間自動車燈
+
+- [x] 夜間、低能見度與高山隧道路段自動亮前後燈，日間保留原設定與尾燈掃光；現有五款可選車的高／低 LOD 和程序化備援都走同一規則。
+- [x] 紅燈先驗證十份正式 GLB 在原版的日夜輸出相同；綠燈確認前後發光、日間復原、原尾燈以及倒數行為。
+- [ ] 確認新分支完整 GitHub CI 與實體手機／平板表現。
+
+## 天航 R2 左右前大燈（2026-12-19）
+
+- [x] **RED：** 原版 `c0ec9f5c` 兩份 R2 GLB（高／低 LOD）只有全寬燈條 `headlamp`，左右三角大燈沒有任何發光件；程序化 Roadster 的三角大燈放在常駐隱藏的 concealed 群組裡，夜間調高功率也不會亮（`[false,false]`）。
+- [x] **GREEN：** R2 的左右前大燈依參考照片 05 的倒三角位置，在實際車殼上貼合一片夜間鏡片（`LENS_STRIPS.roadster2`），綁定時投影一次並依車殼幾何快取，不做每幀配置；日間隱藏，外觀不變。程序化備援只在夜間顯示原本的三角大燈。夜燈單元測試 15/15；重點單元（夜燈、Garage rig、反射、尾燈掃光、Garage 車模、瀏覽器計時與 spec 載入、module-size）134/134；TS／Vue／JS 型別檢查通過；`vite build` 加 production lock 檢查通過。
+- [x] 軟體 WebGL 瀏覽器 spec（Riftfin T2、Solar Vortex GT、R2）3/3：夜間前後燈亮、日間復原。R2 夜間實拍（Low 畫質，`artifacts/night-lights-r2/roadster-front-{desktop,portrait,landscape}.png`，不提交）看得到左右兩盞前大燈。
+- [ ] 未執行：完整 `make verify`、這個提交的 exact-HEAD GitHub CI、實體手機／平板、High／Ultra 畫質的泛光效果。
+
+# 起跑倒數：發車燈與音效（2026-12-19）
+
+- [x] 3／2／1 分別播放原創電子發車音及短促繼電器聲；GO 用不同頻段的信號和機械低頻。無人聲、無外部音源，保留 SFX 音量、靜音、暫停、載入及 Free Drive 行為。RED 重現三個舊行為；GREEN 音效及混音回歸 136/136。
+- [x] 一、二、三顆紅燈亮起，GO 熄燈。每次只推動一條局部光帶，數字不縮放／閃爍；減少動態時保留同一個靜態 layout。HUD、時序和 UI 契約測試 22/22。參考 [F1 發車燈](https://www.formula1.com/en/latest/article/the-beginners-guide-to-the-formula-1-weekend.5RFZzGXNhEi9AEuMXwo987) 和 [Forza Motorsport 的三秒倒數](https://forza.net/news/forza-motorsport-update-12)，未複製素材。
+- [ ] 完整實戰驗收倒數燈序、音量聽感及桌面、直向、橫向排版；檢查最終提交的 GitHub CI。
+
+# 車篷操作：首頁、設定與練習（Solar Vortex GT）
+
+- [x] **RED/GREEN：** 新增實際車模生命週期回歸測試；原版 `81b301f` 車模已載入時首頁仍無車篷控制（20/21）。修正後 21/21，包含實際車篷位移、模型缺件、固定車頂、Garage/展示/開場、倒數／行駛／暫停等狀態。
+- [x] 共用車篷按鈕、狀態和圖示，加入「設定 → 駕駛操控」，練習說明涵蓋鍵盤／觸控兩頁。不新增快捷鍵。新增 [控制配置規範](.claude/rules/control-placement.md)。
+- [ ] 跑完整遊戲測試：一般首頁鍵盤，直向／橫向觸控，正式練習及暫停設定，確認未遮住鄰近按鈕。檢查最終提交的 `quality-gate` CI。
+
+# Solar Vortex GT hardtop airflow (2026-12-18)
+
+- [x] RED on `8b0f0e97`: a new test dresses Solar Vortex GT through the Garage path, opens and closes the hardtop in 0.1 s steps and raycasts every stream against the posed body. Mid-travel the rear deck lifted through the closed-roof streams (gap -0.055 m at 0.2 s, -0.79 m at its peak).
+- [x] GREEN: the fit now builds three stream sets once per model: closed, open, and one that clears every pose of the travel. The static body is measured once and only the roof and deck are posed and added, about 45 ms more than a plain fit at load and nothing per frame. The hardtop shows the travel set while it moves and the matching set when it settles, in Garage Studio, Home and race. The closed set matches the earlier fit exactly on all five cars. All 11 car-fit checks, the adaptive-fit, aero, Solar and Garage model tests, type checks and module-size passed.
+- [ ] Not run here: real WebGL captures of the roof opening and closing in Garage Studio and race, desktop and both phone orientations. Confirm the pushed commit's GitHub `quality-gate`.
+
+# Garage loading and return visits (2026-12-19)
+
+- [x] Solar Vortex GT uses its own yellow silhouette while downloading and compiling. Reduced motion uses a still wire, and the loading state retires only after its matching live scene presents. Regression reproduced early retirement on `81b301f`.
+- [x] Revisit any of the five cached cars in the same Garage visit, view and quality on the first Garage draw without a wire, stale car, body asset request or body shader warmup. Quality, host release, context restore and Garage exit invalidate affected parked instances; unvisited cars are never prefetched. Regression reproduced a forced cold path on `81b301f`.
+- [x] Software Chromium desktop at Low quality presented the exact cached Solar instance after switching to Cyan; one Solar GLB request, no repeated loading state and no model errors. Inspected the yellow wire in the actual Garage with the request held.
+- [ ] Confirm exact-commit CI and physical-device cold and warm switching. Unit, software WebGL, and physical-device evidence are separate.
+
 # 入門車車庫點播
 
 - [x] 天航 R2 與裂鰭 T2 使用可重播的「觀看亮相」。沿用獎勵的 3D 車模運鏡，但不建立獎勵、換車或寫入進度。
@@ -42,6 +89,74 @@
 - [x] RED on `6107a934`: a new test dresses every packaged car and LOD (Roadster, Crimson GT, Riftfin T2, Cyan Widebody GT, high and low) through the real Garage path and raycasts each roof and flank stream against the shown meshes. All 8 failed: roof lanes floated 0.35 to 0.51 m above the body against a 0.18 m clearance, because every lane used its section's highest point and every flank height its widest point.
 - [x] GREEN: the measured profile now keeps a crown height per lateral lane and a width per height band for each section, so roof lanes follow the cabin and fenders and flank lines tuck in beside narrow cabins. All 8 cars and LODs pass with typical gaps of 0.20 to 0.30 m and no stream inside a body. The existing adaptive-fit test now checks penetration against the real surface instead of the section box, and still fails when the roof clearance is removed. Solar Vortex GT's high LOD then showed an upper flank line cutting through the rear shoulder where the cabin ends; a new fastback stand-in reproduces it (gap 0.034 m) and flank lines now take twice the points and clear the heights halfway to their neighbours. The measure runs once per model change, 6 to 17 ms slower than before. Module-size, type checks and the production build passed.
 - [ ] Not run here: real WebGL captures per car and airflow style in Garage Studio and race, desktop and both phone orientations (no browser installed in this environment). Confirm the pushed commit's GitHub `quality-gate`.
+
+# Solar Vortex GT model preparation (2026-12-18)
+
+- [x] Sizing walked 36 box indices for an unused airflow profile. The test now measures zero reads before the final fit. The door fixture wrote nine vertices for five distinct corners. It now preserves both UVs at the seam and reuses the shared vertices.
+- [x] LOCAL-NODE vs `a50a77b1`. All five cars at both LODs matched on display scale, fitted airflow and expanded triangle attributes. Solar body and glass buffers including indices fell from 3,541,872 to 1,565,560 bytes on Medium through Ultra and from 1,960,080 to 987,072 on Low. Three alternating runs of nine samples on a busy host put median sizing at 33.58 → 3.19 ms and door cutting at 285.66 → 177.87 ms on the larger mesh. These timings cover model preparation only.
+- [x] LOCAL-CHROME on Apple M4 vs `a50a77b1`. The visual fidelity probe equipped Solar Sprint and checked the Solar roof and open door hinge. Maximum pixel delta was zero in Studio at all four tiers and driving Tokyo High and Coast Low. Scene draws and triangles matched. The Low Studio rerun waited for the GLB to finish loading.
+- [x] 159 targeted unit checks, type checks, trial build and bundle audit passed. Chrome exercised all five cars with doors open and rim swaps, plus Solar roof travel and four, six and eight jets on Coast.
+- [ ] Full browser and World Tour suites, physical device power and frame pacing, and remote CI remain separate checks.
+
+# Solar Vortex GT surface detail (2026-12-18)
+
+- [x] Both GLBs lacked the packed metalness and roughness map. The new material check covers the shell, roof and deck. Repacked the mirrored livery, filtered stripe edges and smoothed the panel normals. Compared front and rear views in the same studio light.
+- [x] Blender 5.3, both GLB budgets, module sizes, 13 targeted tests, trial build and six Garage and driving browser tests passed. Four Chrome quality checks measured 29,376 visible Solar mesh triangles on Low and 53,574 on Medium through Ultra with factory rims, doors and roof closed. The corresponding Roadster counts were 11,086 and 12,946.
+- [ ] Full browser and World Tour suites, physical devices and the pushed commit's quality gate remain unverified.
+
+# Retractable roof during races
+
+- [x] RED: failed Solar model requests left a roof switch in Garage and Inspect. GREEN: both views and the race HUD now use the mounted model's roof binding. Chrome passed seven scenarios, including the Roadster on a phone, Solar roof travel through Garage, Inspect and Coast, and touch on Tokyo in both orientations.
+- [ ] Complete the full browser and World Tour suites, physical-device checks and the pushed commit's quality gate for roof availability.
+- [x] The Coast browser test reached racing with the roof open from Garage and failed because the race toolbar had no roof control. With the control in place, mouse and Space closed and opened the real roof, with intermediate deck travel and the existing exhaust checks passing.
+- [x] Chrome touch emulation passed on Tokyo at 320×640 and 743×340 in Traditional Chinese with reduced motion. Checked 44 px targets, neighboring controls, pause and resume, and the control's absence on Roadster. Type checks, locked build and 42 focused unit tests passed.
+- [ ] Complete full browser, World Tour, pushed-commit CI and physical-device verification.
+
+# Solar Vortex GT original Tripo engine cover (2026-12-18)
+
+- [x] The old cover failed the tapered pocket test. Extracted the original ducts, spine and pocket from Tripo and baked colour and normals onto both game models. Tapered the moving deck and relocated its pivot to clear the fixed wing supports.
+- [x] Checked the original and game meshes from the same camera. Found no intersections with the fixed body at 0.10, 0.34 or 0.72 radians. Both GLBs passed at 59,878 and 32,648 triangles. Blender version, module size, 13 targeted tests and two WebGL cases passed, covering doors, rim swaps, roof travel, racing and exhaust stages.
+- [ ] Full browser suite, physical device review and GitHub quality gate remain unverified for this change.
+
+# Solar Vortex GT rear lights (2026-12-18)
+
+- [x] The previous GLBs failed the centre-strip absence check. Removed the added light over the badge, kept the rear lip and wing and directed the brake and boost signal to the existing red side lenses.
+- [x] High and Low passed validation at 59,576 and 32,554 triangles with 57 draws. Blender rear view, type checks, 42 targeted unit tests, the Solar door suite and two Chrome scenarios passed. The race test checks brake application and release followed by all three jet combinations.
+
+# Solar Sprint shared paint (2026-12-18)
+
+- [x] The original finish showed solid yellow on other cars and failed the shared stripe test. Kept the saved paint ID, renamed the finish and used the common Coral camera crop for its 960 × 510 card. The Solar retains its original atlas.
+- [x] Type checks, the trial build, 91 focused unit checks and 12 browser cases passed. Checked the new card in the Traditional Chinese Garage. A separate Chrome run equipped the finish and opened and closed the doors on all five models without WebGL errors.
+- [ ] Full serial browser suite, physical device review and the pushed commit's GitHub quality gate remain separate checks.
+
+# Solar Vortex GT engine cover profile (2026-12-18)
+
+- [x] Rendered the untouched Tripo scan beside the game master. The flat vent panel failed the new spine depth check. Rebuilt the centre rib, two recessed sections per side and diagonal ducts from measured cross sections. Kept the glass and retractable roof.
+- [x] Validated both GLBs (59,912 and 32,722 triangles, 58 draws each). All 13 Solar fit and motion tests passed. Checked the rebuilt master in Blender material preview and verified roof, doors, rims and 4/6/8 exhaust operation in Chrome.
+
+# Solar Vortex GT glazing and engine cover (2026-12-18)
+
+- [x] Reproduced two raised strips across the windscreen, faceted side glass and a distorted engine cover under neutral lighting from above. The earlier model failed the separate glass check.
+- [x] Replaced the affected scan surfaces with curved panes and paired louvres. Matched shading across the hardtop seams. Confirmed the assembled scene in Blender material preview with all three textures packed.
+- [x] Both GLBs passed validation. High has 59,712 triangles and 780,404 bytes. Low has 32,634 triangles and 480,392 bytes. Each has 59 draws. All 13 Solar fit and motion checks and 22 shared door, trim and module checks passed.
+- [x] The preceding wheel and tread revision passed both ten-track matrices and both carousels before the interrupted run. Verify the latest packaging in focused browser checks. The full browser suite, World Tour, physical phones and remote CI remain separate.
+
+# Solar Vortex GT reference and motion pass (2026-12-18)
+
+- [x] Rechecked the supplied scan and the annotated door, rear, wheel and side views. Compared neutral and painted Blender renders. Removed the mast and smoothed the glass, roof and body without rounding off the intake. Kept the fixed wing.
+- [x] RED included a Low door crossing the intake at 5% travel, exposed brackets, ten separate spokes at the hub, missing tread maps, a floating Low rear tire and no intermediate deck motion on Low. Restored clearance, fitted the forked rim and tread, and separated roof motion from the shimmer quality switch.
+- [x] GREEN on both packaged models. The 13 vehicle, door sweep and hardware checks passed. Wheel centres are recessed, five roots split into ten tips and both LODs sit within 2.1 mm of the road. High has 59,876 triangles and 786,724 bytes. Low has 32,648 triangles and 483,364 bytes. Each has 56 draws. Blender version, type and module-size checks passed.
+- [x] Chrome exercised first purchase, phone shortfalls, both doors, roof movement on Low, race carry-over and 4/6/8 jets. Re-ran Aurora, Tokyo and Alpine phone failures in isolation. The final rim-swap check preserved all four tread normal maps and restored the factory preview. See the [rebuild and access notes](assets-src/cars/solar-vortex-gt/README.md).
+- [ ] Full browser and World Tour coverage, physical devices and the pushed commit's GitHub quality gate remain separate from the focused local checks.
+
+# Solar Vortex GT (2026-12-17)
+
+- [x] Reviewed the supplied scan, reference views, Garage equipment, acquisition, asset and release rules. See [build and pricing notes](assets-src/cars/solar-vortex-gt/README.md) for the source hash, fixed wing and 1,400-point estimate.
+- [x] RED before integration included missing model/door registrations, shimmer and offer, a visible fixed-wing switch, gold bleeding into matte paint, and a Low hinge vertex 36 mm outside. Added regressions for checkout, account isolation, reveal, door travel, rims, paint, jets, LODs and untouched source copies.
+- [x] GREEN in Blender and WebGL. Packaged High/Low 46,971/25,409 triangles, 673,764/395,104 bytes, 41 draws each. Standard re-export matched the raw GLB byte-for-byte. Blender version and module-size checks passed. Proxy packing preserves all four previous cars’ vertex/index arrays when regenerated from their Low GLBs.
+- [x] Chrome desktop and emulated phone passed the 10-track matrix with HERO_CAR=solar-vortex-gt (collision, BOOST, NITRO, FLY, land, finish and retry). Re-ran three phone tracks interrupted by Vite reload. Checked all paints and skin categories, wheel swap with both doors open, Studio and Home, no mid-race shader compilation, purchase, cancel, reload and both languages. Local captures under .artifacts/solar/{focused,resume,phone} include solar-doors, solar-premiere, race-nitro-purple and race-fly-void. Firebase emulators passed 5 rules and 18 browser tests on an isolated source snapshot.
+- [x] Locked and trial builds passed. make verify passed type checks and units (6,577 passed, 4 skipped), then built trial and ran 22 passing browser cases before the 2,673-case serial browser stage was stopped for targeted coverage.
+- [ ] Complete the full browser and World Tour suites and physical-device acceptance. Check the pushed SHA's focused CI separately.
 
 # Upcoming announcement and media audit (2026-12-18)
 
@@ -124,6 +239,7 @@
 - [x] The tail lights of the Roadster, Crimson GT and Cyan GT spread outward from the first frame of the 3, for 0.75 s. One shared mask covers every `*_light` material in both model detail levels.
 - [x] Typecheck, unit suite (6,561 passed, 4 skipped), locked production build and 32 related Chromium tests passed. Checked real GPU captures of the three cars on desktop, the Roadster and Cyan GT in phone portrait, and the Roadster and Crimson GT in phone landscape.
 - [ ] Riftfin T2 has no lit tail lamp in its approved model, so it has no sweep. Adding lamps needs an owner decision.
+- Solar retains its original atlas-backed side lenses for brake and boost. Its approved model has no separate sweepable lamp mesh; it does not gain a countdown sweep in this merge. Its red lip bar (2026-12-19) is atlas paint, not a mesh.
 - [ ] Verify the exact pushed commit's full GitHub `quality-gate`. Physical devices remain separate.
 
 # Results Next Track launch button (2026-12-17)
@@ -8424,3 +8540,31 @@ Original graphite/cyan GT concept: select an independent car in Garage, preserve
 - [x] The settled Garage render has a maximum pixel delta of 0 against the baseline in all three Garage scenes in `scripts/final-report/visual-fidelity.mjs`.
 - [x] Production-preview Chrome verified Garage entry, car framing and Home focus restoration at 1440×900 desktop, 390×844 touch portrait and 844×390 touch landscape.
 - [ ] Complete `make verify` and check GitHub CI for the pushed commit.
+
+## Solar Vortex GT tail repaint (2026-12-19)
+
+Owner request: the upper tail was dirty (scan-baked wing shadow) and lacked the reference's red lip bar. Reverses the 2026-12-18 "no centre strip" stance in spirit: the bar is atlas paint only, no mesh, so the `brake_strip` guards stay green.
+
+- [x] RED: `tests/solar-vortex-gt.test.js` (*tail is painted at under 5 mm a texel and its lip lamp lights with the side lamps*) failed on the old GLB at 8.78 mm a texel.
+- [x] `assets-src/cars/solar-vortex-gt/tail.py`: 2.2x texel density on the tail, clean yellow deck with a centre pinstripe, red lip bar (pointed ends, smoked housing), saturated side lamps. The shader mask (`SOLAR_BADGE_TOP`) lets the bar glow and keeps the badge dark.
+- [x] GREEN: solar, tail-light-sweep and model-manifest tests (32 passed), `tsc --noEmit`, `node scripts/build-garage-browser.mjs`, full `pnpm test` (0 failed, 4 skipped; pre-merge tree). GLB 1,174,764 B / 59,878 tris, low 876,544 B / 32,648 tris, both within budget.
+- [x] Real WebGL capture, Garage Studio rear, desktop 1440x900 @2x (`LOCAL-CHROME`, High): clean yellow deck, red lip bar and saturated side lamps visible.
+- [ ] Phone portrait and landscape captures, race brake/boost glow, KTX2 look of the thin bar.
+- [ ] Exact-HEAD full GitHub `quality-gate`, art sign-off against the references (they disagree on the lower panel colour and the pinstripe through the bar; chosen: continuous bar, yellow lower panel, pinstripe on the deck only).
+
+## Solar Vortex GT two-seat race cockpit (2026-12-19)
+
+Owner request: a real GT cockpit inside the original car, item-by-item against `docs/designs/solar-vortex-gt-interior/details-gpt-image-2-6/` 01-05. The exterior, size and door/roof travel come from the master and the closed-hardtop reference, never the AI images.
+
+- [x] Builder, not a hand-edited master: `cockpit.py`, `cabin_seat.py`, `cabin_controls.py`, `cabin_geom.py` and the `cabin_atlas.py` atlas (`cabin-atlas.json`) are read by `hardtop.py` (keeps the `solar_cockpit` node) and `hardware.py` (door cards). A clean full rebuild (`build.py`, no `--assemble`) reproduced both GLBs byte for byte (high `66a20be6…`, low `420d0909…`).
+- [x] RED then GREEN: `tests/solar-cockpit.test.js` (seats, mounts and harness, wheel/displays/switches/pedals/floor/sills/bulkheads/door cards, roof, deck and doors through full travel, containment in the closed shell) on both LODs. Door-card RED: the handle became an Object3D while the card was its child; the card is now a root sibling `door_card_<s>` (`src/door-hardware.ts` HARDWARE/MOVING). Spoke RED (`'alloy' !== 'carbon'`, both LODs) → GREEN after the carbon spokes of reference 04.
+- [x] Budgets: high 59,548 tris, 1,268,880 B; low 33,238 tris, 931,612 B; 61 draws each (≤ 60,000 tris, ≤ 1.5 MB). Manifest re-pinned, shimmer proxies regenerated.
+- [x] `pnpm test` 6,657 tests, 6,653 pass, 0 fail, 4 skipped; typecheck and `pnpm run build` exit 0; `node --test tests/module-size.test.js` 3/3; `make blender-check` 1/1 master in Blender 5.3.
+- [x] Real WebGL Garage captures (`LOCAL-CHROME`, High), desktop 1440×900, phone portrait 390×844, phone landscape 844×390: closed, doors open, roof and doors open, roof open, seats, driver view, wheel, footwell, door card, harness. Displays show standby dashes (no hard-coded gear/lap), labelled switch panel legible, spokes carbon.
+- [x] `scripts/final-report/visual-fidelity.mjs` against `b7cd9030`: 19 of 20 scenes at max 0 or at their repeat floor (`m-race-neon-ultra` max 5 = repeat 5). `d-home-coast` max 6, 21 px changed, 0 over 8, reproducible; with the new Solar GLBs and `src/model-manifest-solar-gt.ts` copied into the base it reads max 0, so it is the intended Solar model change.
+- [x] Browser specs, serial, `LOCAL-CHROME`: `garage-doors-wheel-rims`, `wheel-rims`, `garage-door-availability`, `garage-door-selection`, `airflow-wake` all pass. RED: the Solar roof switch moved into Inspect's View options (`dc98ff7e`) and `garage-doors-wheel-rims` / `solar-vortex-purchase` (open roof into the race) still clicked it directly → GREEN after `9f938cba` opens the disclosure first. A parallel first run's `wheel-rims` boot timeouts all passed serially. Focused node tests (Garage door contract, door hardware, Solar cockpit, Solar Vortex GT, module size) 52/52.
+- [ ] `solar-vortex-purchase` 5 of 7 at HEAD: the price/premiere test and the zh-TW point-shortfall test fail at `waitForHome` on `b7cd9030` too. Cause: the first page on a fresh per-worker Vite dev server booted in 10.5 s and 54.8 s on a loaded host (load average 47-141) against the 10 s budget; later tests in the worker pass. Pre-existing harness timing, not the cockpit; re-run on an idle host or CI.
+- [x] Performance A/B, Garage Studio, Solar closed, `LOCAL-CHROME` Apple M4 ANGLE Metal, 390×844 DPR 3 (render DPR 1.5), High, 4× MSAA, `?perf=deep` 20 s window, ABAB 3 runs per side, fresh page and Vite server per run, `b7cd9030` → `9f938cba`. Renderer counters (identical every run): draws 87 → 91, triangles 78,365 → 78,035, geometries 122 → 125, textures 27 → 29, shader programs 74 → 76. Frame interval 16.7 ms p50/p95 on both sides; CPU submission p50 0.7 ms on both sides. (`scripts/thermal-compare.mjs` only takes track scenarios; the table comes from per-run medians, and mismatched config/GPU/viewport runs are refused.)
+- [ ] GPU time re-measure on an idle host: medians 2.062 → 2.147 ms p50, 2.29 → 2.79 ms p95, measured while the host load average rose from 47 to 141, so this is noise until repeated.
+- [x] `origin/develop` merged twice (`86f50c4d`, `bbc21e82`; TODO.md and `src/GarageCarPicker.vue` kept both sides). On `bbc21e82`: `pnpm test` 6,674 tests, 6,670 pass, 0 fail, 4 skipped; typecheck and `pnpm run build` exit 0; module size 3/3; `garage-starter-premiere-browser` 2/2.
+- [ ] Live Blender MCP review, physical phones, exact-HEAD GitHub `quality-gate`, art sign-off. Known limits: the 13-segment rim reads faceted up close (≈450 tris of budget left); instruments are not wired to live race data.

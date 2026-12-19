@@ -25,8 +25,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LENGTH = 4.6  # metres: the Crimson GT's length, so its rigs frame this car the same way
 
 T0 = time.time()
-mode, out = sys.argv[sys.argv.index("--") + 1:][:2]
-bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "..", "riftfin-t2.blend"))
+mode, out, *master = sys.argv[sys.argv.index("--") + 1:]
+bpy.ops.wm.open_mainfile(filepath=master[0] if master else os.path.join(HERE, "..", "riftfin-t2.blend"))
 scene = bpy.context.scene
 for ob in [o for o in scene.objects if o.type in {"CAMERA", "LIGHT"}]:
     bpy.data.objects.remove(ob)

@@ -1,6 +1,7 @@
 import { pendingDriftNitro } from './drive-rules.ts';
 import { fuelAfterNitro } from './ring-layout.ts';
 import { setDriftPreview, setTextIfChanged as setHudText, setHiddenIfChanged as setHudHidden, setAttributeIfChanged as setHudAttr, createAnimationGate, createAnimationBatch, setTransformIfChanged, createSpeedReadoutUpdater, createSpeedTickUpdater } from './hud-dom.ts';
+import { createStartLightsAccent } from './start-lights-accent.ts';
 import { createFlightFxHud } from './flight-fx-hud.ts';
 import { createRaceNitroMeter } from './race-nitro-meter.ts';
 import { createCourseDistanceHud } from './race-course-progress.ts';
@@ -62,7 +63,7 @@ export function createRaceHud(options: HudOptions) {
   const updateCourseDistance = createCourseDistanceHud(ui.distance!, $('#race-length'), $('#race-route-map'));
   trackProgressBottom($('.race-progress'));
   const countdownNumber = $('#countdown-number');
-  const countdownMotion = createAnimationGate(countdownNumber);
+  const updateStartLightsAccent = createStartLightsAccent($('#countdown-kick'), motionOptions);
   const countdownLabel = $('#countdown-label');
   const raceClock = $('#race-clock');
   const raceClockStatus = $('#race-clock-state');
@@ -239,12 +240,9 @@ export function createRaceHud(options: HudOptions) {
     const covered = countdown && options.countdownCovered();
     const loading = countdown && (covered || options.waitingForScenery());
     setHudHidden(ui.countdown!, covered || !(countdown || (race.phase === 'racing' && now < options.getGoUntil())));
-    if (loading || ui.countdown!.hidden || calm) countdownMotion.cancel();
     const step = loading ? 'loading' : countdown ? String(Math.ceil(race.countdown)) : 'GO';
-    if (ui.countdown!.dataset.step !== step) {
-      ui.countdown!.dataset.step = step;
-      if (!loading && !calm && !ui.countdown!.hidden) countdownMotion.animate([{ opacity: 0.4, transform: `scale(${countdown ? 1.3 : 0.65})` }, { opacity: 1, transform: 'scale(1)' }], motionOptions(countdown ? 'base' : 'slow'));
-    }
+    if (ui.countdown!.dataset.step !== step) ui.countdown!.dataset.step = step;
+    updateStartLightsAccent(race, step, !ui.countdown!.hidden && !loading, calm);
     setHudText(countdownNumber, loading ? '' : countdown ? step : L['hud.go']!);
     setHudText(countdownLabel, L[loading ? 'hud.loadingScenery' : countdown ? options.isAutoThrottle() ? 'hud.autoReady' : 'hud.holdReady' : 'hud.goSkyline']!);
   }

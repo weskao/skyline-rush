@@ -1,5 +1,7 @@
 # Button surfaces and focus
 
+- Use `RaceLaunchButton.vue` for a standalone Start race action at any viewport size. It provides the shared `start.race` label and accessible name, the double chevron, and the face in `race-action-surfaces.css`. Keep each caller's ID, description, disabled state and handler; keep responsive placement separate. Daily, retry, next race, resume and ordinary practice exit retain their own labels and behavior rather than becoming Start race.
+
 - Use one recognizable button face. Do not add a separate outline, frame, or background plate around a button or its parent just to announce focus, hover, or press.
 - Keep a clear keyboard-only focus indicator **inside** the visible button. Rectangular or rounded buttons use the shared inset outline in `src/style.css`; a chamfered or clipped button lights the existing painted face rather than drawing an external rectangle. Retain a system-color inset outline in Forced Colors.
 - Keep the hit target, keyboard order and accessible name intact; never remove focus without a readable replacement. Do not draw focus after pointer or touch input where the app suppresses it. For cases needing additional feedback, reuse the existing button component/styles and verify hover, keyboard and touch separately.

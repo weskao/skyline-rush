@@ -6,6 +6,11 @@ export const FEEDBACK_SOUNDS = {
   'cinematic-ignite': [[62, 97, .21, 0, .048, 'triangle'], [122, 84, .14, .02, .022]],
   'cinematic-reveal': [[138, 68, .24, 0, .035, 'triangle'], [330, 415, .19, .02, .016]],
   'cinematic-logo': [[130.81, 130.81, .34, 0, .044, 'triangle'], [392, 392, .23, .07, .025], [523.25, 523.25, .21, .13, .019]],
+  // Original electric starting gantry: rising short signal plus the relay texture below; GO adds a motor-like body.
+  'grid-3': [[690, 690, .18, 0, .101, 'triangle']],
+  'grid-2': [[810, 810, .18, 0, .108, 'triangle']],
+  'grid-1': [[960, 960, .22, 0, .116, 'triangle']],
+  go: [[830, 1110, .36, 0, .113, 'triangle'], [106, 48, .19, 0, .057, 'triangle'], [1660, 2220, .24, .013, .035]],
   // Dry cockpit controls: short, quiet and distinct from a race or reward cue.
   'menu-tap': [[620, 440, .057, 0, .025, 'triangle']],
   'menu-select': [[765, 925, .059, 0, .024, 'triangle']],
@@ -71,6 +76,10 @@ export const FEEDBACK_SOUNDS = {
 // Filtered noise for surface contact, air movement and item effects.
 export const FEEDBACK_TEXTURES = {
   'cinematic-ignite': [610, 276, .13, .032],
+  'grid-3': [2500, 630, .064, .035],
+  'grid-2': [2820, 700, .064, .036],
+  'grid-1': [3100, 820, .072, .04],
+  go: [1580, 330, .18, .033],
   'freeze-hit': [3900, 1100, .25, .045],
   'freeze-thaw': [5100, 2250, .16, .035],
   'emp-hit': [1850, 460, .22, .043],

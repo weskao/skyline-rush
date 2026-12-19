@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
-import { createAnimationGate, createSpeedReadoutUpdater, setHiddenIfChanged, setTextIfChanged } from '../src/hud-dom.ts';
+import { createSpeedReadoutUpdater, setHiddenIfChanged, setTextIfChanged } from '../src/hud-dom.ts';
 
 const source = readFileSync(new URL('../src/race-hud.ts', import.meta.url), 'utf8');
 function extract(start, end) {
@@ -11,38 +11,38 @@ function extract(start, end) {
   return stripTypeScriptTypes(source.slice(from, to));
 }
 
-test('countdown motion is owned, visible-only and cancelled by calm mode, GO expiry or scenery wait', () => {
+// The beam's own animate/cancel timing is guarded in tests/start-lights-accent.test.js; this checks the HUD feeds it.
+test('countdown hands the start-lights accent its step, visibility and calm mode across GO expiry, scenery wait and film', () => {
   const ui = { countdown: { hidden: true, dataset: {} } };
-  let starts = 0, cancels = 0, loading = false, film = false;
-  const number = { animate() { starts++; return { cancel() { cancels++; } }; } };
-  const label = {};
+  let loading = false, film = false;
+  const calls = [], number = {}, label = {};
   const options = { waitingForScenery: () => loading, countdownCovered: () => film, getGoUntil: () => 2, isAutoThrottle: () => false };
   const update = new Function('ui', 'countdownNumber', 'countdownLabel', 'options', 'setHudHidden', 'setHudText',
-    'L', 'motionOptions', 'countdownMotion', extract('  function updateCountdown(', '  function updateStatus(') + '\nreturn updateCountdown;')(
-    ui, number, label, options, setHiddenIfChanged, setTextIfChanged, { 'hud.go': 'GO' }, () => ({}), createAnimationGate(number));
+    'L', 'updateStartLightsAccent', extract('  function updateCountdown(', '  function updateStatus(') + '\nreturn updateCountdown;')(
+    ui, number, label, options, setHiddenIfChanged, setTextIfChanged, { 'hud.go': 'GO' },
+    (race, step, visible, calm) => calls.push([step, visible, calm]));
+  const last = () => calls.at(-1);
   update(0, { phase: 'ready' }, false);
-  assert.equal(starts, 0);
+  assert.deepEqual(last(), ['GO', false, false]);
   update(0, { phase: 'countdown', countdown: 3 }, false);
+  assert.deepEqual(last(), ['3', true, false]);
   update(.1, { phase: 'countdown', countdown: 2 }, false);
-  assert.deepEqual([starts, cancels], [2, 1]);
+  assert.deepEqual(last(), ['2', true, false]);
   update(.2, { phase: 'countdown', countdown: 2 }, true);
-  assert.equal(cancels, 2);
-  update(.3, { phase: 'countdown', countdown: 2 }, false);
-  assert.equal(starts, 2);
+  assert.deepEqual(last(), ['2', true, true]);
   update(1, { phase: 'racing' }, false);
-  assert.equal(number.textContent, 'GO');
+  assert.deepEqual([last(), number.textContent], [['GO', true, false], 'GO']);
   update(3, { phase: 'racing' }, false);
-  assert.deepEqual([starts, cancels, ui.countdown.hidden], [3, 3, true]);
-  update(0, { phase: 'countdown', countdown: 3 }, false);
+  assert.deepEqual([last(), ui.countdown.hidden], [['GO', false, false], true]);
   loading = true;
   update(.1, { phase: 'countdown', countdown: 3 }, false);
-  assert.deepEqual([starts, cancels, number.textContent, ui.countdown.hidden], [4, 4, '', false]);
+  assert.deepEqual([last(), number.textContent, ui.countdown.hidden], [['loading', false, false], '', false]);
   loading = false; film = true;
   update(.2, { phase: 'countdown', countdown: 3 }, false);
-  assert.deepEqual([starts, number.textContent, ui.countdown.hidden], [4, '', true]);
+  assert.deepEqual([last(), number.textContent, ui.countdown.hidden], [['loading', false, false], '', true]);
   film = false;
   update(.3, { phase: 'countdown', countdown: 3 }, false);
-  assert.deepEqual([starts, number.textContent, ui.countdown.hidden], [5, '3', false]);
+  assert.deepEqual([last(), number.textContent, ui.countdown.hidden], [['3', true, false], '3', false]);
 });
 
 test('BOOST state matches its charge caption and paused tunnel thrust is no longer active', () => {

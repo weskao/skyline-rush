@@ -1,3 +1,4 @@
+import { expectResultScene } from './helpers/result-scene-browser.js';
 import { writeFileSync } from 'node:fs';
 import { test } from './helpers/gameplay-browser.js';
 import { expect, settled, waitForWorldFrame } from './helpers/test.js';
@@ -44,6 +45,7 @@ for (const { name, viewport, axis, from, to } of devices) {
       await expect(page.locator('footer.telemetry')).toBeHidden();
       const overlay = page.locator('#race-overlay');
       await settled(overlay.locator('.overlay-content'));
+      await expectResultScene(page, axis ? 0.8 : 0.77);
       const reward = page.locator('.wave3-demo-results--earned');
       const retry = page.locator('#again-button');
       const settings = page.locator('#settings-button');

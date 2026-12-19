@@ -1,5 +1,5 @@
 import { openGarageSection } from './helpers/garage-browser.js';
-import { test, captureHooks, seedHeroCar } from './helpers/gameplay-browser.js';
+import { test, captureHooks, HERO_MODEL, seedHeroCar } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { expect } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -15,7 +15,8 @@ test.skip(!process.env.GARAGE_EQUIPMENT_AUDIT, 'owner audit captures only: set G
 
 const OUT = fileURLToPath(new URL(`../docs/designs/3d-pipeline/audits/garage-equipment${process.env.HERO_CAR ? `-${process.env.HERO_CAR}` : ''}/`, import.meta.url));
 const CARS = ['procedural', 'glb'];
-const COMBOS = ['bright', 'dim'].flatMap(light => ['ground', 'flight', 'wing'].map(pose => ({ light, pose })));
+const poses = HERO_MODEL === 'solar-vortex-gt' ? ['ground', 'flight'] : ['ground', 'flight', 'wing'];
+const COMBOS = ['bright', 'dim'].flatMap(light => poses.map(pose => ({ light, pose })));
 const ITEMS = [
   ...Object.keys(PAINTS).map(id => ({ id, group: 'paint', select: `[data-paint="${id}"]` })),
   ...GARAGE_SKINS.map(({ id, category }) => ({ id, group: category, category, select: `[data-skin="${id}"] .garage-skin-preview-hitarea` })),
@@ -29,7 +30,7 @@ async function open(page, url, car, quality = 'high') {
     localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: q, enabled: true, comfortable: false }));
   }, quality);
   await seedHeroCar(page);
-  if (car === 'procedural') await page.route(/\/models\/cars\/(roadster2|crimson-gt)\/.*\.glb$/, route => route.fulfill({ status: 404, body: '' }));
+  if (car === 'procedural') await page.route(url => url.pathname.startsWith(`/models/cars/${HERO_MODEL}/`) && url.pathname.endsWith('.glb'), route => route.fulfill({ status: 404, body: '' }));
   await page.goto(url);
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
   await expect(page.locator('#world')).toHaveAttribute('data-garage-model', car === 'glb' ? 'model' : 'fallback:missing', { timeout: ciTimeout(20000) });

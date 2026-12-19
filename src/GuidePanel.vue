@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CloseButton from './CloseButton.vue';
+import RaceLaunchButton from './RaceLaunchButton.vue';
 import { ICON_ATTRS, icons } from './icons.ts';
 import MobileGuide from './MobileGuide.vue';
 import CollectiblesGuide from './CollectiblesGuide.vue';
@@ -35,8 +36,12 @@ function touchTip(action: typeof quickControls[number]['name']): string {
     </ul>
     <div class="guide-start-actions">
       <button id="guide-practice" class="controls-reset tutorial-start" :data-i18n="guideView.practiceKey">{{ guideView.practiceText }}</button>
-      <button id="guide-start-race" class="controls-reset" :hidden="!guideView.firstStart" data-i18n="tutorial.raceDirect">Race now</button>
+      <RaceLaunchButton id="guide-start-race" :hidden="!guideView.firstStart" />
     </div>
+    <p v-show="guideView.selectedDevice !== 'items'" class="guide-roof">
+      <svg v-bind="ICON_ATTRS" viewBox="0 0 28 20" v-html="icons.roof"></svg>
+      <span><strong data-i18n="roof.aria">Open/close roof</strong> · <span data-i18n="roof.guide">Convertibles: use the roof button in the top bar on Home or while driving, including Practice. It is also in Settings → Driving controls.</span></span>
+    </p>
     <p id="guide-intro" data-i18n="guide.intro">A quick control guide. Open it anytime from Practice on the home screen or Controls → How to play.</p>
     <div v-show="!guideView.firstStart" class="guide-manual">
       <div class="guide-devices" role="group" aria-label="Control guide" data-i18n-aria-label="guide.devices">
@@ -69,10 +74,11 @@ function touchTip(action: typeof quickControls[number]['name']): string {
 .guide-quick-art { display: flex; align-items: center; gap: 4px; color: #96e3ff; }
 .guide-quick-art svg { width: 20px; height: 20px; }
 .guide-quick [data-guide-quick-keys] { display: flex; flex-wrap: wrap; align-items: center; }
+.guide-roof { display: flex; align-items: start; gap: 8px; margin: 10px 0; color: #c4d3e2; font-size: 12px; line-height: 1.5; }
+.guide-roof svg { width: 20px; height: 20px; color: #96e3ff; flex: none; }
 .guide-start-actions { display: flex; gap: 8px; margin-top: 12px; }
 .guide-start-actions > button { flex: 1; margin: 0; }
 .guide-start-actions .tutorial-start { width: auto; margin: 0; }
-.guide-start-actions #guide-start-race { padding-inline: 12px; font-weight: 700; }
 @media (max-width: 550px) {
   .guide-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

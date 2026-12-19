@@ -1,4 +1,5 @@
 import { createWave3LocalDemo } from './wave3-local-demo.ts';
+import { syncCarInventory } from './car-catalog.ts';
 import { garagePlaytestStorage } from '#garage-playtest-storage';
 import type { Wave3DemoCheckpoint } from './wave3-local-demo.ts';
 import { createWave3DemoStorage, encodeWave3DemoCheckpoint, readWave3DemoCheckpoint, WAVE3_DEMO_STORAGE_PREFIX } from './wave3-demo-storage.ts';
@@ -289,6 +290,9 @@ export const wave3DemoExperience = createWave3BrowserExperience({
   applyEquipment: typeof window === 'undefined' ? undefined : equipWave3DemoSkin,
   clearEquipment: typeof window === 'undefined' ? undefined : resetWave3DemoSkin,
 });
+
+syncCarInventory(wave3DemoExperience.getSnapshot());
+wave3DemoExperience.subscribe(syncCarInventory);
 
 if (typeof window !== 'undefined') {
   onWave3DemoSkinOverride((itemId, accountId) => {

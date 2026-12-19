@@ -6,6 +6,7 @@ import CollectibleIcon from './CollectibleIcon.vue';
 import Wave3CurrencyAmount from './Wave3CurrencyAmount.vue';
 import { garagePlaytestStorage } from '#garage-playtest-storage';
 import { t } from './i18n.ts';
+import { hasTrial } from './car-catalog.ts';
 import { garageCars, garageStudioView } from './garage-view-state.ts';
 import { clearWheelRimPreview, previewWheelRim } from './wheel-rim-preference.ts';
 import { garageWheelCloseup } from './garage-wheel-closeup.ts';
@@ -68,7 +69,13 @@ onUnmounted(() => {
   unsubscribe();
   close();
 });
-watch([() => props.active, () => garageStudioView.page], close, { flush: 'sync' });
+watch(() => props.active, close, { flush: 'sync' });
+watch(() => garageStudioView.page, () => {
+  // Garage and Inspect are two views of the same car. Keep its live rim preview.
+  if (selection.value === equipped.value) { close(); return; }
+  quote.value = null;
+  message.value = '';
+}, { flush: 'sync' });
 watch(car, target => {
   if (props.store) return close();
   quote.value = null;
@@ -240,7 +247,9 @@ const art = (file: string) => `${import.meta.env.BASE_URL}feature-assets/wheel-r
           :disabled="pending || coins < offer.cost" @click="review">
           {{ tr('Buy rim', '購買輪框') }} · <Wave3CurrencyAmount currency="coins" :amount="offer.cost" :locale="locale" />
         </GarageEquipButton>
-        <p v-if="canApply(picked) && carLocked">{{ tr('Unlock this car or start its test drive to apply.', '解鎖或開始試駕後即可套用。') }}</p>
+        <p v-if="canApply(picked) && carLocked">{{ hasTrial(car) && garageCars.trials[car] === undefined
+          ? tr('Unlock this car or start its test drive to apply.', '解鎖或開始試駕後即可套用。')
+          : tr('Unlock this car to apply.', '解鎖車輛後即可套用。') }}</p>
         <p v-else-if="offer && !canApply(picked) && coins < offer.cost">{{ tr('Demo Coins needed:', '尚缺試玩金幣：') }}
           <Wave3CurrencyAmount currency="coins" :amount="offer.cost - coins" :locale="locale" />
         </p>

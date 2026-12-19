@@ -27,6 +27,8 @@ export type AcquisitionItem = Readonly<{
   artwork?: Readonly<{ src: string; style: 'cover' | 'cutout' | 'icon' }>;
   quantity?: number;
   scope?: 'demo';
+  /** A queued Garage action belongs to the profile that received it. */
+  isCurrent?(): boolean;
   equipmentCategory?: SkinCategory;
   action?: AcquisitionAction;
 }>;

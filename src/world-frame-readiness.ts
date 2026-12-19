@@ -72,6 +72,7 @@ export function createWorldFrameDraw(
   frames: Pick<ReturnType<typeof createWorldFrameReadiness>, 'wait' | 'presented'>,
   deepPerf: { draw(dt: number): void } | null,
   cinematicCamera?: WorldCinematicCamera,
+  presentGarage?: () => void,
 ) {
   const cinematic = cinematicCamera && createWorldCinematicFrames(cinematicCamera);
   function draw(race: DrawableRace, dt: number, snapshot = false, showcaseId: string | null = race.trackId, opening?: OpeningDrawFrame, finishMs?: number | null, preRaceMs?: number | null): boolean {
@@ -85,7 +86,10 @@ export function createWorldFrameDraw(
       cinematicCamera.canvas.dataset.openingVenue = opening.venue;
       cinematic?.presentOpening(opening);
     }
-    if (!snapshot) frames.presented(race, showcaseId);
+    if (!snapshot) {
+      presentGarage?.();
+      frames.presented(race, showcaseId);
+    }
     return true;
   }
   const rehearsal = createCinematicRehearsal();

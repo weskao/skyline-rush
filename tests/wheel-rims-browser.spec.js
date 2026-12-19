@@ -242,6 +242,96 @@ for (const [car, quality] of [['crimson-gt', 'high'], ['riftfin-t2', 'low']]) {
   });
 }
 
+const SOLAR = 'solar-vortex-gt';
+const CORNERS = ['wheel_fl_spin', 'wheel_fr_spin', 'wheel_rl_spin', 'wheel_rr_spin'];
+
+async function solarRimDraws(page, race) {
+  return page.evaluate(inRace => {
+    const game = window.gameScene;
+    const scene = inRace ? game?.player : game?.composer.passes[0].scene;
+    let solar;
+    scene?.traverse(node => { if (node.userData.garageModel === 'solar-vortex-gt' && node.visible) solar = node; });
+    if (!solar) return null;
+    const rims = [];
+    solar.traverse(node => {
+      if (node.name === 'custom_wheel_rim' && node.visible && node.isMesh) rims.push(node);
+    });
+    if (rims.length !== 4) return null;
+    return new Promise(resolve => {
+      const draws = new Set();
+      const originals = rims.map(rim => rim.onBeforeRender);
+      rims.forEach((rim, i) => {
+        rim.onBeforeRender = function (...args) {
+          draws.add(rim.parent.name);
+          return originals[i].apply(this, args);
+        };
+      });
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        rims.forEach((rim, i) => { rim.onBeforeRender = originals[i]; });
+        resolve({
+          draws: draws.size,
+          corners: rims.map(rim => rim.parent.name).sort(),
+          geometry: [...new Set(rims.map(rim => rim.geometry.uuid))],
+          finish: rims.map(rim => [rim.material.roughness, rim.material.metalness]),
+          spin: rims.map(rim => rim.parent.rotation.x),
+        });
+      }));
+    });
+  }, race);
+}
+
+for (const { id, file } of WHEEL_RIMS) {
+  test(`Solar Vortex GT renders ${id} in Garage, Inspect and a real race`, async ({ page, gameplayURL }) => {
+    test.setTimeout(ciTimeout(100_000));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await setup(page, gameplayURL, 'low', [SOLAR, id], SOLAR);
+    await openGarage(page);
+    const garage = page.locator('#garage-screen');
+    const panel = garage.locator('[data-rim-panel="garage"]');
+    const card = panel.locator(`[data-rim-style="${id}"]`);
+    const closeup = garage.locator('#garage-wheel-detail');
+    await expect(garage.locator(`[data-car="${SOLAR}"]`)).toHaveAttribute('data-car-access', 'owned');
+    await expect(garage).toHaveAttribute('data-page', 'home');
+    await closeup.click();
+    await card.click();
+    const expected = { corners: CORNERS, finish: CORNERS.map(() => finishProfiles.get(file)) };
+    const drawnRims = async (race = false) => {
+      const state = await solarRimDraws(page, race);
+      return state?.draws ? state : null;
+    };
+    await expect.poll(() => drawnRims(), { timeout: ciTimeout(20_000) }).toMatchObject(expected);
+    const selected = await drawnRims();
+    expect(selected.geometry).toHaveLength(1);
+    expect((await readSave(page)).equippedWheelRims).toBeUndefined();
+
+    await garage.locator('#garage-studio-open').click();
+    await expect(garage).toHaveAttribute('data-page', 'studio');
+    await expect(card).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => drawnRims()).toMatchObject({ ...expected, geometry: selected.geometry });
+    await closeup.click();
+    await expect(closeup).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => drawnRims()).toMatchObject({ ...expected, geometry: selected.geometry });
+
+    await panel.locator(`[data-rim-apply="${id}"]`).click();
+    await expect.poll(async () => (await readSave(page)).equippedWheelRims).toEqual({ [SOLAR]: id });
+    await garage.locator('#garage-studio-back').click();
+    await expect(garage).toHaveAttribute('data-page', 'home');
+    await expect(card.locator('.rim-card-state')).toHaveText('Applied');
+    await expect.poll(() => drawnRims()).toMatchObject({ ...expected, geometry: selected.geometry });
+    await garage.locator('#garage-close').click();
+    await expect(garage).toBeHidden();
+    await page.locator('#start-button').click();
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(30_000) });
+    await expect(world(page)).toHaveAttribute('data-wheel-rim-home', id);
+    await expect.poll(() => drawnRims(true)).toMatchObject({ ...expected, geometry: selected.geometry });
+    const mounted = await drawnRims(true);
+    await page.keyboard.down('ArrowUp');
+    try {
+      await expect.poll(async () => (await drawnRims(true))?.spin).not.toEqual(mounted.spin);
+    } finally { await page.keyboard.up('ArrowUp'); }
+  });
+}
+
 test('an interrupted first rim download recovers the selected GT preview without another click', async ({ page, gameplayURL }) => {
   test.setTimeout(ciTimeout(100_000));
   let requests = 0;

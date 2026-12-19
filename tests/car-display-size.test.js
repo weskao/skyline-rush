@@ -6,6 +6,7 @@ import { createGarageModel } from '../src/garage-model.ts';
 import { createAeroVFX } from '../src/aero-vfx.js';
 import { CLEARANCE, measureAirflowProfile } from '../src/airflow-geometry.ts';
 import { CARS } from '../src/car-catalog.ts';
+import { fitToRoadsterSize } from '../src/car-display-size.ts';
 
 // Owner, 2026-11-13: every car shows at the Roadster's size on Home, race, Garage and Coming Soon, with no
 // per-car constant. A GLB of any authored size is measured when dressed and its instance scaled to the procedural
@@ -47,6 +48,18 @@ async function dressed(id, size, hostName) {
 
 test('no car carries a hand-tuned display scale', () => {
   for (const [id, car] of Object.entries(CARS)) assert.equal('scale' in car, false, `${id}: scale is measured, not authored`);
+});
+
+test('sizing reads vertex bounds without walking the triangle edges for airflow', () => {
+  const model = glb([2, 1, 4]);
+  const index = model.getObjectByName('body').geometry.index;
+  const read = index.getX.bind(index);
+  let reads = 0;
+  index.getX = i => { reads++; return read(i); };
+  fitToRoadsterSize(model);
+  assert.equal(reads, 0);
+  measureAirflowProfile(model, new THREE.Group());
+  assert.ok(reads > 0, 'the final fitted airflow still samples the edges');
 });
 
 const SIZES = { 'a small, short GLB': [1.6, .8, 3.1], 'a wide, tall, long GLB': [3.4, 2.1, 7.4], 'a GT-proportioned GLB': [2.364, 1.084, 4.348] };

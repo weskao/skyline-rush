@@ -53,6 +53,50 @@ test('a stunt heat with time left offers the next heat; the final heat shows the
   assert.match(last.stats, new RegExp(t('mode.stuntMedal')));
 });
 
+test('Triple burst is named once, has its dedicated icon, and does not show for other awards', () => {
+  try {
+    for (const locale of ['en', 'zh-TW']) {
+      setLocale(locale);
+      const view = resultView(race(), finished({ medals: ['first-win', 'nitro-chain'] }));
+      const label = t('medal.nitro-chain');
+      assert.equal(view.copy.split(label).length - 1, 1);
+      assert.equal(view.medalIcon, 'nitro-chain');
+      assert.equal(resultView(race(), finished({ medals: ['first-win'] })).medalIcon, undefined);
+    }
+  } finally { setLocale('en'); }
+});
+
+test('the results summary paints a legible Triple burst badge and clears it on the next race', () => {
+  const previous = globalThis.document;
+  const nodes = new Map();
+  const node = () => ({
+    dataset: {}, children: [], _text: '',
+    set textContent(value) { this._text = value; this.children = []; },
+    get textContent() { return this._text; },
+    querySelectorAll: () => [], addEventListener() {}, replaceChildren() {},
+    append(...elements) { this.children.push(...elements); },
+  });
+  globalThis.document = { createElement: node, querySelector(selector) {
+    if (!nodes.has(selector)) nodes.set(selector, node());
+    return nodes.get(selector);
+  } };
+  try {
+    const render = setupResultScreen();
+    const summary = document.querySelector('#overlay-copy');
+    const view = resultView(race(), finished({ medals: ['nitro-chain'] }));
+    render({ ...view, style: undefined, counts: [] });
+    assert.equal(summary.children.length, 1);
+    const [badge] = summary.children;
+    assert.equal(badge.className, 'result-career-medal');
+    assert.equal(badge.alt, '');
+    assert.equal(badge.width, 28);
+    assert.equal(badge.height, 28);
+    assert.match(badge.src, /hud-nitro@3x\.webp$/);
+    render({ ...view, style: undefined, medalIcon: undefined, counts: [] });
+    assert.deepEqual(summary.children, []);
+  } finally { globalThis.document = previous; }
+});
+
 test('new personal awards are announced in both languages separately from Career', () => {
   for (const [locale, label] of [['en', 'Clean time trial'], ['zh-TW', '零碰撞計時']]) {
     setLocale(locale);
