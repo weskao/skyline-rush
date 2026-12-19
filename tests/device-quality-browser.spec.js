@@ -110,10 +110,17 @@ for (const [name, panel] of Object.entries(panels)) {
 }
 test('starting a race puts the downgrade notice away so it never covers the race view', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, get: () => 4 }));
+  // This spec is about the notice, not the optional grid film, which can hold the countdown past the
+  // expect budget on a CPU-only runner. race-prelude-browser.spec.js covers the film path.
+  await page.addInitScript(() => localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1'));
   await page.goto('/');
   await expect(page.locator('#performance-notice')).toBeVisible();
   await page.locator('#start-button').click();
-  await expect(page.locator('#countdown')).toBeVisible();
+  // The notice must already be gone while the first grid loads behind its cover.
+  await expect(page.locator('#performance-notice')).toBeHidden();
+  // A first launch at a non-Low tier loads the whole grid before the countdown; that load alone ran past
+  // the default expect budget on CI (develop run 50430403903).
+  await expect(page.locator('#countdown')).toBeVisible({ timeout: ciTimeout(45_000) });
   await expect(page.locator('#performance-notice')).toBeHidden();
 });
 
