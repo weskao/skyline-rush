@@ -112,7 +112,7 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     await expect(crescent).toHaveAttribute('aria-pressed', 'true');
     await expect(factory).toHaveAttribute('aria-pressed', 'false');
     await expect(crescent.locator('.rim-card-art')).toHaveCSS('position', 'relative');
-    await expect(shop.locator('[data-rim-finish] strong')).toHaveText('Blue titanium');
+    await expect(shop.locator('[data-rim-finish] strong')).toHaveText('Cobalt and teal');
     for (const [width, height] of [[1440,900],[820,1180],[390,844],[320,568],[667,320]]) {
       await page.setViewportSize({width,height});
       await expect.poll(() => shop.evaluate(el => {
