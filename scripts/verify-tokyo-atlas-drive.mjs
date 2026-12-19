@@ -3,7 +3,8 @@
 // Records finish, wheel-centre probes, body occlusion, WebGL errors and JPEG captures at the acceptance stations.
 // TOKYO_STOP_M makes a diagnostic-only run. The default flight steering (x=0) samples outside the corridor;
 // a full flight acceptance requires actual gate entry through exit and a main-route touchdown.
-// Screenshot filenames identify requested stations; every shot reports its observed distance/frame bounds.
+// PNGs and their rendered poses are read after the same renderer submit.
+// TOKYO_SHOT_TOLERANCE_M defaults to ±2 m; stations without a qualifying frame are reported as missing.
 // Usage: TOKYO_ROUTE=main TOKYO_VIEW=desktop TOKYO_MOTION=normal TOKYO_QUALITY=high TOKYO_OUT=<dir> \
 //   node scripts/verify-tokyo-atlas-drive.mjs
 // Local Chrome on this machine's own GPU backend (renderer string recorded); it says nothing about a phone's GPU, thermals or fps.
@@ -14,6 +15,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { clickLobbyOption } from '../tests/helpers/home-lobby.js';
 import { tokyoDriveVerdict } from './tokyo-drive-verdict.mjs';
+import { stationFrameUpdates } from './tokyo-station-frames.mjs';
 
 const env = (k, d) => process.env[k] ?? d;
 const route = env('TOKYO_ROUTE', 'main'), view = env('TOKYO_VIEW', 'desktop'), motion = env('TOKYO_MOTION', 'normal');
@@ -21,7 +23,9 @@ const quality = env('TOKYO_QUALITY', 'high'), out = env('TOKYO_OUT', '.tokyo-dri
 const flightX = Number(env('TOKYO_FLIGHT_X', '0')), flightFrom = Number(env('TOKYO_FLIGHT_FROM', '2450'));
 const stopAfterM = Number(env('TOKYO_STOP_M', '0')); // 0 = run to the result screen
 const dpr = Number(env('TOKYO_DPR', '1'));
-const stations = (env('TOKYO_STATIONS', '700,3580,3800,4870,5000,8075,8081,8090')).split(',').map(Number);
+const stations = [...new Set(env('TOKYO_STATIONS', '700,3580,3800,4870,5000,8075,8081,8090').split(',').map(Number))].sort((a,b)=>a-b);
+const shotTolerance = Number(env('TOKYO_SHOT_TOLERANCE_M', '2'));
+if (!stations.every(s=>Number.isFinite(s)&&s>0) || !(shotTolerance>0&&Number.isFinite(shotTolerance))) throw Error('bad TOKYO_STATIONS / TOKYO_SHOT_TOLERANCE_M');
 const VIEWS = { desktop: [1280, 720, false], portrait: [390, 844, true], landscape: [844, 390, true] };
 if (!VIEWS[view] || !['main', 'A', 'B', 'flight'].includes(route) || !['normal', 'reduce'].includes(motion)) throw Error('bad TOKYO_ROUTE / VIEW / MOTION');
 const [width, height, touch] = VIEWS[view];
@@ -45,6 +49,29 @@ try {
     localStorage.setItem('skyline-rush-vfx-v2', JSON.stringify({ quality: q, preset: 'cinematic', enabled: true }));
   }, quality);
   const page = await context.newPage();
+  await page.addInitScript({ content: `(() => {
+    const pick = (${stationFrameUpdates.toString()});
+    const stations = ${JSON.stringify(stations)}, tolerance = ${JSON.stringify(shotTolerance)};
+    const records = Object.create(null);
+    let frame = 0;
+    window.__tokyoStationFrames = records;
+    window.__tokyoAfterDraw = () => {
+      const game = window.gameplay, scene = window.gameScene;
+      if (!scene || game?.race.phase !== 'racing') return;
+      frame++;
+      const { player, renderer, camera } = scene;
+      const distance = player.userData.roadDistance;
+      const targets = pick(stations, records, distance, tolerance);
+      if (!targets.length) return;
+      const image = renderer.domElement.toDataURL('image/png');
+      const witness = {
+        frame, distance, altitude: player.userData.altitude,
+        playerWorld: player.position.toArray(), cameraWorld: camera.position.toArray(),
+        gameDistance: game.race.player.distance, image,
+      };
+      for (const station of targets) records[station] = witness;
+    };
+  })()` });
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 300)); });
   for (const [file, anchor, replacement] of [
@@ -55,6 +82,11 @@ try {
     let src = await response.text();
     if (src.split(anchor).length !== 2) throw Error(`anchor missing in ${file}`);
     src = src.replace(anchor, replacement);
+    if (file === 'main.js') {
+      const submit = 'if (drawn) afterRendererSubmit(renderStarted, world.deepPerf, presentation.afterDraw);';
+      if (src.split(submit).length !== 2) throw Error('renderer witness anchor missing');
+      src = src.replace(submit, submit + ' if (drawn) window.__tokyoAfterDraw?.();');
+    }
     const three = /from\s+["']([^"']*three\.js[^"']*)["']/.exec(src)?.[1];
     if (file === 'world.js' && three) src = `import * as __T from ${JSON.stringify(three)}; window.__THREE = __T;\n` + src;
     await r.fulfill({ response, body: src });
@@ -148,19 +180,11 @@ try {
     requestAnimationFrame(step);
   }, { route, flightX, flightFrom });
 
-  // Node side: poll, capture at stations, stop at the result screen.
-  const shots = []; const pending = [...stations].sort((a, b) => a - b); const t0 = Date.now(); let lastLog = 0, snap;
+  // Node side: poll progress. Only the after-draw hook captures station frames.
+  const t0 = Date.now(); let lastLog = 0, snap;
   while (true) {
     snap = await page.evaluate(() => { const t = window.__tk; return { d: t.distance, x: t.x, a: t.altitude, s: t.speed, b: t.branch, ph: t.phase, done: t.done, f: t.frames }; });
     if (Date.now() - lastLog > 30_000) { lastLog = Date.now(); console.log(`[${tag}] ${snap.ph} ${snap.d?.toFixed(0)} m x=${snap.x?.toFixed(1)} alt=${snap.a?.toFixed(1)} v=${snap.s?.toFixed(0)} br=${snap.b} frames=${snap.f} t=${((Date.now() - t0) / 1000).toFixed(0)}s`); }
-    if (pending.length && snap.d >= pending[0] - 4) {
-      const m = pending.shift(); const file = `${String(m).padStart(5, '0')}m.jpg`;
-      await page.screenshot({ path: join(out, tag, file), type: 'jpeg', quality: 80 });
-      const after = await page.evaluate(() => ({ distance: window.__tk.distance, frame: window.__tk.frames }));
-      // The screenshot is between these samples, not necessarily on the earlier sampled frame.
-      shots.push({ station: m, actual: +snap.d.toFixed(1), x: +snap.x.toFixed(2), altitude: +snap.a.toFixed(2), branch: snap.b,
-        from: { distance: snap.d, frame: snap.f }, to: after, file });
-    }
     if (snap.done || (stopAfterM && snap.d >= stopAfterM) || Date.now() - t0 > 3_000_000) break;
     await page.waitForTimeout(120);
   }
@@ -171,18 +195,27 @@ try {
     resultsVisible = await results.isVisible();
     if (resultsVisible) await page.screenshot({ path: join(out, tag, 'result.jpg'), type: 'jpeg', quality: 80 });
   }
+  const records = await page.evaluate(() => window.__tokyoStationFrames);
+  const shots = [], missingStations = [];
+  for (const station of stations) {
+    const record = records[station];
+    if (!record || !record.image.startsWith('data:image/png;base64,')) { missingStations.push(station); continue; }
+    const { image, ...pose } = record, file = `${String(station).padStart(5, '0')}m.png`;
+    writeFileSync(join(out, tag, file), Buffer.from(image.split(',')[1], 'base64'));
+    shots.push({ station, ...pose, deltaMetres: pose.distance-station, file });
+  }
   const tk = await page.evaluate(() => { const t = window.__tk; return { ...t, probes: t.probes.slice(0, 40), occ: t.occ.slice(0, 80) }; });
   const renderer = await page.evaluate(() => { const gl = window.gameScene.renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'unknown'; });
   const sha = execFileSync('git', ['rev-parse', '--short', 'HEAD']).toString().trim();
   const summary = { tag, route, view, motion, quality, viewport: [width, height], dpr, commit: sha, finished: tk.done, phase: tk.phase, distance: tk.distance, elapsed: tk.elapsed, frames: tk.frames,
     wheelNodes: tk.wheelNames, wheelProbes: tk.wheelN, wheelPenetrations: tk.wheelBad, occlusionSamples: tk.occN, occlusionMaxFraction: tk.occMax, occlusionFramesOver34pct: tk.occBad, occlusionEvents: tk.occ.slice(0, 40),
     resultsVisible, branchTransitions: tk.branchTransitions, flight: tk.flight, branchEntered: tk.entered, flightStart: tk.flightStart, flightEnd: tk.flightEnd, flightFramesAirborne: tk.flew, maxAltitude: +tk.maxAlt.toFixed(2), minX: +tk.minX.toFixed(2), maxX: +tk.maxX.toFixed(2),
-    resets: tk.resets, penetrationSamples: tk.probes, shots, errors, source: 'local-chrome', renderer };
+    resets: tk.resets, penetrationSamples: tk.probes, shots, missingStations, shotTolerance, errors, source: 'local-chrome', renderer };
   const partial = stopAfterM > 0;
   const routeVerdict = tokyoDriveVerdict({ ...summary, partial });
   writeFileSync(join(out, tag, 'summary.json'), JSON.stringify({ ...summary, routeVerdict }, null, 2));
-  if (!partial && !routeVerdict.complete) {
-    console.error(tag + ': ' + routeVerdict.issues.join('; '));
+  if (!partial && (!routeVerdict.complete || missingStations.length)) {
+    console.error(tag + ': ' + [...routeVerdict.issues, ...(missingStations.length?['missing rendered station frames: '+missingStations.join(', ')]:[])].join('; '));
     process.exitCode = 1;
   }
   console.log(JSON.stringify({ ...summary, penetrationSamples: summary.penetrationSamples.length, shots: shots.length }));
