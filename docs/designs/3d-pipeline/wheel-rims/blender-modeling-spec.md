@@ -67,7 +67,7 @@
 1. 一般編修直接改母檔的 `.LOW` 網格和 `Finish` 面角色。雙層網格以同一網格的 `Titanium` 色層保留備案，在材質 Color Attribute 節點切換檢視，存檔前切回 `Finish`。正式匯出暖銅，鈦灰僅在審稿目錄暫存。
 2. `node scripts/assets/generate-wheel-rims.mjs` 在 `artifacts/wheel-rims/` 產生候選，檢查封閉網格、退化面、相交、面數與單一材質。需從剖面重新起模時才加 `--rebuild-master`。此模式需要上述 Git 物件和目前車檔，呼叫 `assets-src/wheel-rims/build.py`，以孔口和倒角截線、約束三角化建立通孔，另存候選母檔，無法保留手改頂點。兩種方式都用 `export.py`。可用 `BLENDER_BIN` 指定執行檔。
 3. 先在審稿目錄用 Three.js 重讀，檢查 [三視圖](review/sections.webp) 與卡鉗掃掠。確認後只複製 `arc-3.glb`、`fork-6.glb`、`bridge-5.glb`、`lattice.glb`、`slot-8.glb` 到 `public/models/wheel-rims/`。如已重建母檔，同步保留通過審查的母檔。切勿整批複製治具或鈦灰。
-4. 本版以 Blender Cycles 離線重烘，從匯出的 GLB 讀回材質。下列指令只會寫入審稿目錄。檢查 WebP 尺寸、透明邊、色彩和投影後，複製五張至 `public/feature-assets/wheel-rims/`。既有 Vite 縮圖入口保留作 Three.js 打光對照，兩者畫面不同。核對交付時使用 `shasum -a 256 -c assets-src/wheel-rims/SHA256SUMS`。
+4. 本版以 Blender Cycles 離線重烘，從匯出的 GLB 讀回材質。下列指令只會寫入審稿目錄。檢查 WebP 尺寸、透明邊、色彩和投影後，複製五張至 `public/feature-assets/wheel-rims/`。車庫及商店縮圖只用沿輪軸的正面正交構圖，保持置中與完整輪緣；斜視及側面僅留作審稿。既有 Vite 縮圖入口使用同一正面構圖作 Three.js 打光對照，兩者光照不同。核對交付時使用 `shasum -a 256 -c assets-src/wheel-rims/SHA256SUMS`。 只更新正面縮圖時可加 `--thumb-only`；沒有 OpenImageDenoise 的 Blender 可加 `--no-denoise`，改以 32 次採樣離線烘製。 WebP 維持每張 12 KB 以下；本次四款以品質 83，細條紋較多的雙層網格以 method 6、品質 68 壓縮。
 
 ```sh
 out=artifacts/wheel-rims

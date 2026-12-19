@@ -4,6 +4,7 @@
 // Fallback meshes draw the roof at 4.5 m. Physics is independent of graphics quality or asset readiness.
 import { TOKYO_RAIL, TOKYO_RUN_ON, TOKYO_RUN_ON_SOLID, TOKYO_TRAIN, tokyoRunOnCentre } from './tokyo-layout.ts';
 import { CAR_HALF_WIDTH, solidSlab, type DeckResetAnchor } from './road-falls.ts';
+import { PLAYER_CONTACT_SIZE } from './vehicle-contact-size.js';
 
 export const NEON_ROOF_HEIGHT = 7.2;
 const FROM = 690, TO = 910, MAX_FLIGHT = 12;
@@ -96,20 +97,27 @@ export function supportNeonRoof(race: RoofRace, car: RoofCar, previousAltitude: 
 // arrival: a car resting against the face (throttle held) is held there without another hit. Its speed
 // stays at most the FLY thrust minimum (game.js: speed >= 18), so it can still climb out over the railing.
 const HELD_SPEED = 18;
-function faceMet(roof: Roof | undefined, car: Pick<RoofCar, 'distance' | 'altitude'>, previousDistance: number) {
+function faceRest(roof: Roof | undefined, car: Pick<RoofCar, 'distance' | 'altitude'>, previousDistance: number, front = 0) {
   if (!roof || car.altitude <= (roof.under ?? INSIDE_TOP) || car.altitude >= roof.railingTop) return undefined;
-  for (const face of roof.faces) if (previousDistance < face && car.distance >= face) return face;
+  for (const face of roof.faces) {
+    const stop = face - front - REST;
+    if (previousDistance < face && car.distance >= (front > 0 ? stop : face)) return stop;
+  }
   return undefined;
 }
 export function blockNeonPortal(race: RoofRace, car: Pick<RoofCar, 'distance' | 'altitude'> & { speed: number }, previousDistance: number): boolean {
-  let face = faceMet(roofOf(race), car, previousDistance);
-  if (face === undefined && race.roofs) for (const roof of race.roofs) {
-    if (roof.from > car.distance || face !== undefined) break;
-    face = faceMet(roof, car, previousDistance);
+  let stop = faceRest(roofOf(race), car, previousDistance);
+  // Tokyo's streamed faces clamp the measured nose, not the car pivot.
+  // Legacy tunnel portals keep their existing contact positions.
+  const front = race.trackId === 'tokyo' ? PLAYER_CONTACT_SIZE.front : 0;
+  const reach = front > 0 ? front + REST : 0;
+  if (stop === undefined && race.roofs) for (const roof of race.roofs) {
+    if (roof.from > car.distance + reach || stop !== undefined) break;
+    stop = faceRest(roof, car, previousDistance, front);
   }
-  if (face === undefined) return false;
-  car.distance = face - REST;
-  if (previousDistance !== face - REST) return true;
+  if (stop === undefined) return false;
+  car.distance = stop;
+  if (previousDistance !== stop) return true;
   car.speed = Math.min(car.speed, HELD_SPEED);
   return false;
 }

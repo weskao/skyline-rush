@@ -12,10 +12,11 @@ import { PROP_REACH, createSceneryKit, inTokyoBore, isSolidProp, propParts } fro
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 import { PROP_HIT_RESET } from '../src/prop-carry.ts';
 import { TRAIN_AUDIO_RANGE, tokyoTrainLoudness } from '../src/tokyo-train-audio.ts';
-import { TOKYO_LINE_SPEED, tokyoLineTrainCentre, tokyoRailBridge, tokyoRailBridges } from '../src/tokyo-rail-bridge.ts';
+import { BRIDGE_RAIL, TOKYO_LINE_SPEED, tokyoLineTrainCentre, tokyoRailBridge, tokyoRailBridges } from '../src/tokyo-rail-bridge.ts';
 import { runTokyoLineTrains, tokyoStreamedProp } from '../src/tokyo-rail-line.js';
 import { TOKYO_SHORTCUTS, tokyoShortcutFrame } from '../src/tokyo-shortcuts.ts';
 import { trackFrame } from '../src/track-paths.ts';
+import { vehicleContactSize } from '../src/vehicle-contact-size.js';
 
 // Every streamed Tokyo rail line that reaches into the road bridges it (owner, 2026-12-07): deck, girders and
 // railings kerb to kerb at the height the physics carries a car, a train running the line on race time, heard by
@@ -177,6 +178,42 @@ test('the road under a rail bridge is open, the deck face is one wall hit and th
     for (let i = 0; i < hz / 4; i++) stepRace(over, { fly: true }, 1 / hz);
     assert.equal(flyer.collisions, 0, `${name(bridge)}: free air above the deck at ${hz} Hz`);
   }
+});
+
+test('a streamed Tokyo girder holds the measured nose outside the slab during the hit and while held', () => {
+  const bridge = drivable.find(b => b.at > 2530 && b.at < 2540);
+  assert.ok(bridge, 'the higher crossing line from the live repro');
+  const dtRates = [1 / 30, 1 / 60, 1 / 120];
+  for (const dt of dtRates) for (const x of [-4, 4]) {
+    const race = fresh(), car = race.player;
+    const { front } = vehicleContactSize(race, car);
+    race.elapsed = emptyAt(bridge);
+    Object.assign(car, { distance: bridge.from - 8, x, altitude: bridge.height - .5, verticalSpeed: 0, speed: 52 });
+    let maximumPenetration = 0;
+    for (let t = 0; t < .36; t += dt) {
+      stepRace(race, { throttle: true, steer: x < 0 ? .18 : -.18 }, dt);
+      maximumPenetration = Math.max(maximumPenetration, car.distance + front - bridge.from);
+    }
+    assert.equal(car.collisions, 1, `one initial barrier hit, not one each tick (${x}, ${1 / dt} Hz)`);
+    assert.equal(car.impact?.kind, 'barrier');
+    assert.ok(maximumPenetration <= .02, `nose overlapped the slab ${maximumPenetration.toFixed(3)} m (${x}, ${1 / dt} Hz)`);
+    assert.ok(car.speed <= 18.01, 'holding throttle cannot push through the face');
+    for (let t = 0; t < 1.4 && car.distance < bridge.from + 4; t += dt) stepRace(race, { throttle: true, fly: true }, dt);
+    assert.ok(car.distance >= bridge.from + 4, 'ordinary FLY releases the held car over the railing');
+    assert.ok(car.altitude >= bridge.height + BRIDGE_RAIL * bridge.size, 'cleared over the railing, not through the slab');
+    assert.equal(car.collisions, 1, 'no duplicate barrier hit on release');
+  }
+});
+
+test('the reachable high Tokyo flight remains clear under the streamed girder', () => {
+  const race = fresh(), car = race.player;
+  Object.assign(car, { distance: 2430.8, x: .32, altitude: 0, speed: 88 });
+  while (car.distance < 2548 && race.elapsed < 3) stepRace(race, { throttle: true, fly: true }, 1 / 60);
+  assert.ok(car.distance >= 2548);
+  assert.equal(car.x, .32);
+  assert.equal(car.collisions, 0);
+  assert.equal(car.falls, 0);
+  assert.equal(car.inShortcut, false);
 });
 
 test('all crossing trains have six coupled cars and run at 90 km/h', () => {
