@@ -1,5 +1,7 @@
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
+import { selectLocale } from './helpers/locale-browser.js';
+import { chooseGarageAngle } from './helpers/garage-angle.js';
 import { openGarage } from './helpers/test.js';
 import { openViewOptions } from './helpers/garage-browser.js';
 
@@ -45,3 +47,38 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
     expect(errors).toEqual([]);
   });
 }
+
+test('R2 in Garage and Inspect switches the actual covers with the sun/moon control', async ({ gameplayPage: page }) => {
+  const shots = process.env.NIGHT_CAR_SHOTS;
+  if (shots) {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await selectLocale(page, 'zh-TW');
+  }
+  const state = () => page.evaluate(() => {
+    const scene = window.gameScene.composer.passes[0].scene;
+    return ['r2_cover', 'r2_optics', 'r2_led'].map(name => scene.getObjectByName(name)?.visible);
+  });
+  await openGarage(page);
+  const toggle = page.locator('#garage-lighting');
+  await expect.poll(state).toEqual([true, false, false]);
+  await toggle.click();
+  await expect.poll(state).toEqual([false, true, true]);
+  await page.locator('#garage-studio-open').click();
+  await expect(page.locator('#garage-screen')).toHaveAttribute('data-page', 'studio');
+  await chooseGarageAngle(page, 'front');
+  await expect.poll(state).toEqual([false, true, true]);
+  if (shots) {
+    await page.locator('#garage-effects-toggle[aria-pressed="true"]').click();
+    for (let i = 0; i < 3; i++) await page.locator('#garage-zoom-in').click();
+    await page.mouse.move(0, 0);
+    await page.screenshot({ path: shots + '/studio-open.png' });
+  }
+  await openViewOptions(page);
+  await toggle.click();
+  await expect.poll(state).toEqual([true, false, false]);
+  if (shots) {
+    await page.locator('#garage-view-options-toggle').click();
+    await page.mouse.move(0, 0);
+    await page.screenshot({ path: shots + '/studio-closed.png' });
+  }
+});

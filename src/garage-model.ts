@@ -87,6 +87,7 @@ export function createGarageModel({ id, cache, compile, dataset, rims, beforeDre
     if (!dressing) return;
     rims?.clear(host);
     moveRearPorts(host);
+    host.car.userData.fitBeams?.();
     delete host.car.userData.displayScale;
     host.fitAirflow?.();
     dressing.instance.removeFromParent();
@@ -137,7 +138,7 @@ export function createGarageModel({ id, cache, compile, dataset, rims, beforeDre
     }
     const { instance, rig, masks, airflow } = dressing;
     if (!masks.size) for (const part of host.car.children) {
-      if (part === host.keep || (part === host.car.userData.jets && !instance.getObjectByName('lift_fans'))) continue;
+      if (part.name === 'Low beams' || part === host.keep || (part === host.car.userData.jets && !instance.getObjectByName('lift_fans'))) continue;
       part.traverse(object => { if (!rig.riders.includes(object)) { masks.set(object, object.layers.mask); object.layers.set(HIDDEN_LAYER); } });
     }
     // Fitting samples the neutral shell. Keep the open/moving pose of a previously shown roof.
@@ -152,6 +153,7 @@ export function createGarageModel({ id, cache, compile, dataset, rims, beforeDre
     rig.update();
     moveRearPorts(host, instance);
     host.car.userData.displayScale = instance.scale;
+    host.car.userData.fitBeams?.(instance);
     host.car.add(instance);
     dressed.set(host, dressing);
     report();

@@ -1,3 +1,4 @@
+import { installHeadlights } from './car-running-lights.ts';
 import { disposeGarageStageAero } from './garage-stage-disposal.ts';
 import { createGarageWheelCamera } from './garage-wheel-camera.ts';
 import { createGarageInspectionBay } from './garage-inspection-bay.ts';
@@ -50,6 +51,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   const paintSweep = createGaragePaintSweep(finish);
   car.position.y = 0.06;
   scene.add(car);
+  installHeadlights(car);
   function poseCar(flying: boolean, tilt = 0) {
     car.userData.jets.visible = flying;
     poseWing(car.userData.wing, tilt, flying ? 1 : 0);

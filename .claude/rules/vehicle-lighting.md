@@ -52,3 +52,15 @@ purpose), `tests/rear-light.test.js`.
   Roadster's triangular headlamps sat in an always-hidden "concealed" group, so raising their power lit nothing;
   `bindProceduralHeadlamps` now reveals a hidden ancestor of a front lamp at night only. Guard:
   `tests/automatic-night-car-lights.test.js` (*corner headlamps*, *triangular corner headlamps*).
+
+### R2 authored corner lamps (2026-12-19, supersedes the projected R2 fit above)
+
+Both R2 GLBs now contain the blade, painted cover, surround, seal, optics and LED. Leave R2 out of
+`LENS_STRIPS` to avoid a duplicate lit triangle. The Garage moon previously dimmed the image with
+the lid still closed. The preview now uses the running-light state too. Verify actual cover and LED
+visibility with `tests/garage-lighting-browser.spec.js` and check the first visible surface across
+each brow in `tests/automatic-night-car-lights.test.js`. Following the fender crease at every point
+bends the LED into a V in Inspect even when the front macro looks straight.
+The exposed triangular optic and its brighter upper strip both use `_lamp` materials. A lit strip
+alone leaves the main optic dark. The corner-headlamp test samples visible emission across both
+triangles on both LODs, below and beside the strip.

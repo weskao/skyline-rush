@@ -84,6 +84,16 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
     if ([mesh.material].flat().some(m => m.name.endsWith('_paint') && m.name !== 'solar_paint'))
       prepareSolarPosition(mesh, instance);
   });
+  const corners = instance.getObjectByName('r2_cover');
+  const ledStrip = instance.getObjectByName('r2_led');
+  const optics = instance.getObjectByName('r2_optics');
+  const setCorners = (on: boolean) => {
+    if (corners && ledStrip && optics) {
+      corners.visible = !on;
+      ledStrip.visible = optics.visible = on;
+    }
+  };
+  setCorners(false);
   const model = String(instance.userData.garageModel ?? '');
   const frontLens = fitRunningLens(instance, model, true);
   const rearLens = fitRunningLens(instance, model, false);
@@ -142,6 +152,7 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
       if (night !== (parts.nightRunningLights === true)) {
         night = parts.nightRunningLights === true;
         for (const [light, day] of frontLamps) light.emissiveIntensity = night ? nightFrontPower(day) : day;
+        setCorners(night);
         if (frontLens) {
           frontLens.visible = night;
           frontLens.material.emissiveIntensity = night ? nightFrontPower(0) : 0;
