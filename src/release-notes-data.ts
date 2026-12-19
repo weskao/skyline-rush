@@ -41,45 +41,45 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
   // Garage portrait fixes) and rechecked v0.34.0..b7b3a56deaf4f0801f2f7e1a03a7a94946476ae2 for shipped features missing from the draft: added the
   // wheel rims and the pre-race film; both still need real-game media before the release review.
   // Continuation: audited b7b3a56deaf4f0801f2f7e1a03a7a94946476ae2..a94942da86e86ba718379c8d991ed7d6c3bc7fb0
-  // (published develop, 76 commits; Solar Vortex GT, night running lights, starting lights, starter premieres). Solar
-  // Vortex GT, night lights and starting lights still need real-game media before the release review.
+  // and winner presentation through 3a1548a278162bf6f8fdedf8f73da479a36eef41, plus loading fix
+  // 437c6d1c562e42e9a4ff7d746e4c7ebe4d38e551; integrated through 1cdc253cb43add969e7698d70ee51a441690aa7b.
+  // This cutoff includes the default-off vehicle gate and its compatible night-light coverage.
   {
-    version: UPCOMING, date: '2026-12-11', image: null,
+    version: UPCOMING, date: '2026-12-19', image: null,
     highlights: [
       {
-        id: 'riftfin-t2', kind: 'new', image: localizedMedia('riftfin-t2', 'webp'),
+        id: 'riftfin-t2', kind: 'new', image: localizedMedia('riftfin-t2', 'webp'), video: video('riftfin-t2'),
         responsiveImages: { portrait: localizedMedia('riftfin-t2', 'webp', 'portrait') },
         title: { en: 'New car: Riftfin T2', 'zh-TW': '新車登場：裂鰭 T2' },
-        description: { en: 'A new car with twin rear jets joins the Garage, and it is yours from the start. Watch its premiere in the Garage. Its new Matte Gray paint fits every car.', 'zh-TW': '配備雙後噴口的裂鰭 T2 加入車庫，一開始就能駕駛，還能在車庫觀看亮相。新塗裝「消光灰」所有車輛皆可使用。' }
+        description: { en: 'A new car with twin rear jets joins the Garage, and it is yours from the start. Its new Matte Gray paint fits every car.', 'zh-TW': '配備雙後噴口的裂鰭 T2 加入車庫，一開始就能駕駛。新塗裝「消光灰」所有車輛皆可使用。' }
       },
       {
-        id: 'solar-vortex-gt', kind: 'new', image: null,
-        title: { en: 'New car: Solar Vortex GT', 'zh-TW': '新車登場：日渦 GT' },
-        description: { en: 'Get the Solar Vortex GT with Demo points: scissor doors, a two-seat cockpit and a hardtop you can open while driving. Its Solar Sprint paint fits every car.', 'zh-TW': '用試玩點數入手日渦 GT：剪刀門、雙座座艙，行駛中也能開關硬頂。新塗裝「曜黑競速黃」所有車輛皆可使用。' }
-      },
-      {
-        id: 'cyan-widebody-gt', kind: 'new', image: localizedMedia('cyan-widebody-gt', 'webp'),
+        id: 'cyan-widebody-gt', kind: 'new', image: localizedMedia('cyan-widebody-gt', 'webp'), video: video('cyan-widebody-gt'),
         responsiveImages: { portrait: localizedMedia('cyan-widebody-gt', 'webp', 'portrait') },
         title: { en: 'New car: Cyan Widebody GT', 'zh-TW': '新車登場：蒼鋒 GT' },
         description: { en: 'The Cyan Widebody GT joins the Garage, with a wide stance, four rear exhausts and doors you can open in Inspect. Earn 24 Career stars to unlock it.', 'zh-TW': '蒼鋒 GT 加入車庫：寬體車身、四出尾管，還能在檢視模式打開車門。集滿 24 顆生涯星星即可解鎖。' }
       },
       {
-        id: 'wheel-rims', kind: 'new', image: null,
+        id: 'wheel-rims', kind: 'new', image: localizedMedia('wheel-rims', 'webp'),
+        responsiveImages: { portrait: localizedMedia('wheel-rims', 'webp', 'portrait') },
         title: { en: 'New wheel rims for every car', 'zh-TW': '全新輪框，每台車都能裝' },
         description: { en: 'Choose from five new wheel rims in the Garage, see them up close on your car, and fit the ones you own to any car.', 'zh-TW': '在車庫挑選五款全新輪框，近距離預覽裝上的樣子；已擁有的輪框每台車都能裝。' }
       },
       {
-        id: 'pre-race-cinematic', kind: 'new', image: null,
+        id: 'pre-race-cinematic', kind: 'new', image: localizedMedia('pre-race-cinematic', 'webp'),
+        responsiveImages: { portrait: localizedMedia('pre-race-cinematic', 'webp', 'portrait') },
         title: { en: 'A short film before the countdown', 'zh-TW': '倒數前的開場短片' },
         description: { en: 'A short film sets the scene on the starting grid before the countdown. Tap to skip, or turn on Skip pre-race cinematic in Settings.', 'zh-TW': '倒數前會先播放起跑線短片。點一下即可跳過，也能在設定開啟「跳過賽前動畫」。' }
       },
       {
-        id: 'tokyo-afterdark-rebuilt', kind: 'improvement', image: null,
+        id: 'tokyo-afterdark-rebuilt', kind: 'improvement', image: localizedMedia('tokyo-afterdark-rebuilt', 'webp'),
+        responsiveImages: { portrait: localizedMedia('tokyo-afterdark-rebuilt', 'webp', 'portrait') },
         title: { en: 'Tokyo Afterdark, rebuilt', 'zh-TW': '東京夜行全面改版' },
-        description: { en: 'Race rebuilt Tokyo streets with shops, food stalls, buses and taxis as trains cross overhead. Find the neighborhood shortcuts to a new Japanese remix.', 'zh-TW': '重新打造的東京街道有商店、路邊攤、公車與計程車，列車從頭頂駛過。找出巷弄捷徑，搭配全新的日式賽車配樂。' }
+        description: { en: 'Race rebuilt Tokyo streets with shops, food stalls, buses and taxis as trains cross overhead. Explore neighborhood shortcuts with a new Japanese racing remix.', 'zh-TW': '重新打造的東京街道有商店、路邊攤、公車與計程車，列車從頭頂駛過。探索巷弄捷徑，搭配全新的日式賽車混音配樂。' }
       },
       {
-        id: 'drift-trails', kind: 'improvement', image: null,
+        id: 'drift-trails', kind: 'improvement', image: localizedMedia('drift-trails', 'webp'),
+        responsiveImages: { portrait: localizedMedia('drift-trails', 'webp', 'portrait') },
         title: { en: 'Richer drift trails', 'zh-TW': '甩尾軌跡更豐富' },
         description: { en: 'All six drift trails look richer, and you can replay each preview in the Garage.', 'zh-TW': '六款甩尾軌跡特效全面升級，還能在車庫重播預覽。' }
       },
@@ -104,33 +104,35 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         id: 'track-poster-gallery', kind: 'improvement', image: localizedMedia('track-poster-gallery', 'webp'),
         responsiveImages: { portrait: localizedMedia('track-poster-gallery', 'webp', 'portrait'), landscape: localizedMedia('track-poster-gallery', 'webp', 'landscape') },
         title: { en: 'Browse tracks by poster', 'zh-TW': '滑動海報，挑選賽道' },
-        description: { en: 'On a phone in landscape or a larger tablet, swipe through track posters and filter by category. Phones in portrait keep the compact grid.', 'zh-TW': '手機橫拿或使用較大的平板時，可滑動海報並依類別篩選；手機直向維持原來的格狀版面。' }
+        description: { en: 'Swipe through track posters and filter by category on wider screens. Your selected track opens in view, while portrait phones keep the compact grid.', 'zh-TW': '較寬的畫面可滑動海報並依類別篩選，開啟時會先顯示目前選擇的賽道；手機直向維持格狀版面。' }
       },
       {
         id: 'race-grid-loading', kind: 'fix', image: localizedMedia('race-grid-loading', 'webp'),
         responsiveImages: { portrait: localizedMedia('race-grid-loading', 'webp', 'portrait') },
-        title: { en: 'A track preview while the race gets ready', 'zh-TW': '賽道準備中，先看預覽' },
-        description: { en: 'If a race takes a moment to load, a full-screen track preview covers the wait. Quick loads go straight to the grid.', 'zh-TW': '比賽需要較久準備時，會先顯示全螢幕賽道預覽；載入很快時則直接進入起跑線。' }
+        title: { en: 'A clear view while your track gets ready', 'zh-TW': '賽道準備中，預覽不間斷' },
+        description: { en: 'A track preview stays visible while your selection loads, without a blank screen when you confirm. Quick loads go straight to the grid.', 'zh-TW': '確認賽道後，準備期間會持續顯示預覽，不再閃過空白畫面；載入很快時則直接進入起跑線。' }
       },
       {
         id: 'countdown-tail-light-sweep', kind: 'improvement', video: video('countdown-tail-light-sweep'),
-        title: { en: 'Tail lights sweep at the starting grid', 'zh-TW': '起跑倒數，尾燈由內向外亮起' },
-        description: { en: 'Watch the tail lights sweep outward when the countdown starts on the Stratosway R2, Vantaire GT and Cyan Widebody GT.', 'zh-TW': '倒數開始時，天航 R2、夜鋒 GT 和蒼鋒 GT 的尾燈會從中央向兩側亮起。' }
-      },
-      {
-        id: 'night-running-lights', kind: 'improvement', image: null,
-        title: { en: 'Lights on after dark', 'zh-TW': '入夜自動亮燈' },
-        description: { en: 'Every car turns on its headlights and tail lights on night tracks and in poor weather. The Stratosway R2 also lights its corner headlamps.', 'zh-TW': '夜間賽道或天候不佳時，每台車都會自動開啟頭燈與尾燈；天航 R2 還會點亮兩側轉角頭燈。' }
-      },
-      {
-        id: 'grid-starting-lights', kind: 'improvement', image: null,
-        title: { en: 'Starting lights for the countdown', 'zh-TW': '起跑紅燈倒數' },
-        description: { en: 'A red light comes on with each count and they all go out at GO, with new starting sounds.', 'zh-TW': '倒數時紅燈逐一亮起，GO 時全部熄滅，並搭配全新的起跑音效。' }
+        title: { en: 'Sharper signals on the starting grid', 'zh-TW': '起跑倒數訊號更鮮明' },
+        description: { en: 'Sharper lights and sounds mark 3–2–1–GO. Stratosway R2, Vantaire GT and Cyan Widebody GT tail lights sweep outward as the countdown begins.', 'zh-TW': '起跑燈與音效讓倒數更鮮明；天航 R2、夜鋒 GT 和蒼鋒 GT 的尾燈會在倒數開始時，由中央向兩側亮起。' }
       },
       {
         id: 'first-place-confetti', kind: 'improvement', video: video('first-place-confetti'),
         title: { en: 'Cheers and confetti at the finish', 'zh-TW': '衝線歡呼，冠軍灑彩紙' },
-        description: { en: 'Hear the crowd cheer as you cross the finish line. Take first place to see the driver’s victory pose and falling confetti.', 'zh-TW': '衝過終點線時觀眾齊聲歡呼；拿下第一名，完賽畫面會出現車手慶祝的圖像並灑下彩紙。' }
+        description: { en: 'Hear the crowd as you cross the line. Take first place to celebrate with confetti and a larger victory portrait behind your results.', 'zh-TW': '衝過終點線時觀眾齊聲歡呼；拿下第一名，彩紙與放大的車手慶祝圖像陪你查看完賽成績。' }
+      },
+      {
+        id: 'night-running-lights', kind: 'improvement', image: localizedMedia('night-running-lights', 'webp'),
+        responsiveImages: { portrait: localizedMedia('night-running-lights', 'webp', 'portrait') },
+        title: { en: 'Lights that follow the scene', 'zh-TW': '車燈隨環境自動亮起' },
+        description: { en: 'Front and rear lights turn on automatically in dark scenes and poor weather, with tunnel lighting on Alpine Rail Pass.', 'zh-TW': '夜間或天候昏暗時，前後車燈會自動亮起；駛入山岳鐵道的隧道時也會亮燈。' }
+      },
+      {
+        id: 'starter-car-premieres', kind: 'new', image: localizedMedia('starter-car-premieres', 'webp'),
+        responsiveImages: { portrait: localizedMedia('starter-car-premieres', 'webp', 'portrait') },
+        title: { en: 'Watch your starter cars make an entrance', 'zh-TW': '隨時重看初始車款亮相' },
+        description: { en: 'Replay the vehicle premiere for the Stratosway R2 or Riftfin T2 from the Garage whenever you like.', 'zh-TW': '在車庫隨時重播天航 R2 或裂鰭 T2 的車款亮相，重新欣賞愛車登場。' }
       },
     ],
   },
