@@ -1,0 +1,72 @@
+name: Results winner hero review captures
+# Real-game PNG captures of the first-place Results hero (and an 8th-place
+# comparison) at phone, tablet and desktop viewports
+# (tests/results-winner-hero-browser.spec.js with RESULTS_HERO_SHOTS).
+# Evidence for a human review; it gates nothing.
+on:
+  push:
+    branches: ['feature/results-winner-hero']
+    paths:
+      - '.github/workflows/results-hero-review.yml'
+      - 'tests/results-winner-hero-browser.spec.js'
+      - 'tests/victory-driver-browser.spec.js'
+      - 'tests/motorsport-*-browser.spec.js'
+      - 'src/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: results-hero-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  capture:
+    name: Capture Results hero zh-TW ${{ matrix.shard }}/3
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Ensure Traditional Chinese glyph coverage
+        run: bash scripts/motorsport-visual-install-cjk.sh
+      - run: node scripts/build-garage-browser.mjs
+      - name: Capture
+        env:
+          RESULTS_HERO_SHOTS: '1'
+          MOTORSPORT_VICTORY_VISUAL: '1'
+          MOTORSPORT_VICTORY_LOCALE: zh-TW
+        run: >-
+          pnpm exec playwright test --retries=1 --shard=${{ matrix.shard }}/3
+          tests/results-winner-hero-browser.spec.js
+          ${{ github.event_name == 'workflow_dispatch' && 'tests/victory-driver-browser.spec.js tests/motorsport-widescreen-podium-browser.spec.js tests/motorsport-desktop-victory-browser.spec.js' || '' }}
+      - name: Print captures to the log
+        if: always()
+        run: |
+          find test-results -name 'results-hero-*.png' | sort | while read -r file; do
+            name=$(basename "$file")
+            echo "::group::$name"
+            echo "BEGIN-CAPTURE $name"
+            if command -v convert >/dev/null; then
+              convert "$file" -resize '1400x1400>' -quality 82 jpg:- | base64 -w 120
+            else
+              base64 -w 120 "$file"
+            fi
+            echo "END-CAPTURE $name"
+            echo "::endgroup::"
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-hero-review-${{ matrix.shard }}
+          path: |
+            test-results/**/results-hero-*.png
+            test-results/**/*.png
+          if-no-files-found: warn

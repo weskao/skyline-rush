@@ -23,8 +23,9 @@ test('capture desktop victory and ordinary result with real settlement',async({g
   expect(await laurelRequests()).toBe(0);
   const overlay = page.locator('#race-overlay');
   const content = overlay.locator('.overlay-content');
-  const podiumStyle = () => content.evaluate(element => {
-    const art = getComputedStyle(element, '::before');
+  const stage = overlay.locator(':scope > .result-winner-hero');
+  const podiumStyle = () => stage.evaluate(element => {
+    const art = getComputedStyle(element, '::after');
     return {image:art.backgroundImage,size:art.backgroundSize,content:art.content,hit:art.pointerEvents};
   });
   for (const [kind,opener] of [['victory','#start-button'],['complete','#again-button']]) {
@@ -59,8 +60,8 @@ test('capture desktop victory and ordinary result with real settlement',async({g
       expect(art.image).toContain('radial-gradient');
       expect(art.content).toBe('""');
       await expect.poll(imageryRequests).toBeGreaterThanOrEqual(1);
-      expect(await content.evaluate(async element => {
-        const url = getComputedStyle(element,'::before').backgroundImage.match(/url\("([^"]+)"\)/)?.[1];
+      expect(await stage.evaluate(async element => {
+        const url = getComputedStyle(element,'::after').backgroundImage.match(/url\("([^"]+)"\)/)?.[1];
         if (!url) return null;
         const img = new Image();
         img.src = url;

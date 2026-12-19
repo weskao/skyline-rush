@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Pause / results overlay markup; race-navigation-ui.ts and cloud-ui.ts drive it by id.
 import './race-pause-panel.css';
+import './result-winner-hero.css';
 import CloseButton from './CloseButton.vue';
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import RaceLaunchChevron from './RaceLaunchChevron.vue';
@@ -11,6 +12,7 @@ import { cloudView } from './cloud-view-state.ts';
 
 <template>
 <section class="race-overlay" data-scroll-cue id="race-overlay" aria-labelledby="overlay-title" hidden>
+  <div class="result-winner-hero" aria-hidden="true"></div>
   <div class="overlay-content">
     <div id="result-reader" data-scroll-cue role="group" aria-labelledby="overlay-title" tabindex="0" hidden></div>
     <div class="overlay-summary">
