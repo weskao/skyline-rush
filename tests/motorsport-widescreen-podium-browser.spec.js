@@ -80,15 +80,25 @@ test('the widescreen victory board fills the stage without covering real awards 
   const stage = overlay.locator(':scope > .result-winner-hero');
   const compact = await content.evaluate(el => {
     const slot = getComputedStyle(el, '::before');
-    const hero = getComputedStyle(el.parentElement.querySelector(':scope > .result-winner-hero'), '::after');
+    const overlay = el.parentElement;
+    const stage = overlay.querySelector(':scope > .result-winner-hero');
+    const hero = getComputedStyle(stage, '::after');
+    const chrome = parseFloat(getComputedStyle(overlay).paddingBlockStart);
+    const stageHeight = stage.getBoundingClientRect().height;
+    const artHeight = parseFloat(hero.height);
+    const artTop = hero.top === 'auto' ? stageHeight - artHeight - parseFloat(hero.bottom) : parseFloat(hero.top);
     return { caption: parseFloat(getComputedStyle(el.querySelector('#overlay-title')).fontSize),
       slot: slot.backgroundImage, height: parseFloat(slot.height), width: parseFloat(slot.width),
-      art: hero.backgroundImage, artHeight: parseFloat(hero.height) };
+      art: hero.backgroundImage, artHeight, artTop, chrome, stageHeight };
   });
   expect(compact.caption).toBeLessThanOrEqual(40);
   expect(compact.slot).not.toContain('/victory-driver@3x.webp');
   expect(compact.art).toContain('/victory-driver@3x.webp');
-  expect(compact.artHeight).toBeGreaterThanOrEqual(900 * .9);
+  // Fill the stage without covering the measured brand/toolbar band.
+  const available = compact.stageHeight - compact.chrome;
+  expect(compact.artHeight).toBeGreaterThanOrEqual(Math.min(compact.stageHeight * .9, available) - 1);
+  expect(compact.artHeight).toBeLessThanOrEqual(available + 1);
+  expect(compact.artTop).toBeGreaterThanOrEqual(compact.chrome - 1);
   expect(compact.height).toBe(440);
   expect(compact.width).toBeLessThanOrEqual(340);
   await expect(stage).toHaveCSS('pointer-events', 'none');
