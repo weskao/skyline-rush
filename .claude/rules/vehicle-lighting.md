@@ -46,3 +46,9 @@ purpose), `tests/rear-light.test.js`.
   Do not infer lamp positions from the procedural Roadster, or add a point light per car.
 - Keep daytime materials and the daytime countdown sweep as authored. At night the rear lamp is already lit
   at the 3, with brake and boost signals still brighter. Reuse the same policy for newly selectable cars.
+- An authored lamp does not prove every lamp is authored. The Stratosway R2 GLBs carry only the full-width
+  blade; its two corner headlamps (reference photo 05) are fitted lenses (`roadster2` in `LENS_STRIPS`), and the
+  rig fits a listed model's lenses even when it also has `_lamp` materials. Trap (2026-12-19): the procedural
+  Roadster's triangular headlamps sat in an always-hidden "concealed" group, so raising their power lit nothing;
+  `bindProceduralHeadlamps` now reveals a hidden ancestor of a front lamp at night only. Guard:
+  `tests/automatic-night-car-lights.test.js` (*corner headlamps*, *triangular corner headlamps*).

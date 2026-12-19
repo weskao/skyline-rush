@@ -85,7 +85,7 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
       prepareSolarPosition(mesh, instance);
   });
   const model = String(instance.userData.garageModel ?? '');
-  const frontLens = frontLamps.size ? undefined : fitRunningLens(instance, model, true);
+  const frontLens = fitRunningLens(instance, model, true);
   const rearLens = fitRunningLens(instance, model, false);
   const paints = [...owned.values()].filter(m => m.name.endsWith('_paint'));
   const solarPaint = paints.find(m => m.name === 'solar_paint');

@@ -13,6 +13,13 @@
 - [x] 紅燈先驗證十份正式 GLB 在原版的日夜輸出相同；綠燈確認前後發光、日間復原、原尾燈以及倒數行為。
 - [ ] 確認新分支完整 GitHub CI 與實體手機／平板表現。
 
+## 天航 R2 左右前大燈（2026-12-19）
+
+- [x] **RED：** 原版 `c0ec9f5c` 兩份 R2 GLB（高／低 LOD）只有全寬燈條 `headlamp`，左右三角大燈沒有任何發光件；程序化 Roadster 的三角大燈放在常駐隱藏的 concealed 群組裡，夜間調高功率也不會亮（`[false,false]`）。
+- [x] **GREEN：** R2 的左右前大燈依參考照片 05 的倒三角位置，在實際車殼上貼合一片夜間鏡片（`LENS_STRIPS.roadster2`），綁定時投影一次並依車殼幾何快取，不做每幀配置；日間隱藏，外觀不變。程序化備援只在夜間顯示原本的三角大燈。夜燈單元測試 15/15；重點單元（夜燈、Garage rig、反射、尾燈掃光、Garage 車模、瀏覽器計時與 spec 載入、module-size）134/134；TS／Vue／JS 型別檢查通過；`vite build` 加 production lock 檢查通過。
+- [x] 軟體 WebGL 瀏覽器 spec（Riftfin T2、Solar Vortex GT、R2）3/3：夜間前後燈亮、日間復原。R2 夜間實拍（Low 畫質，`artifacts/night-lights-r2/roadster-front-{desktop,portrait,landscape}.png`，不提交）看得到左右兩盞前大燈。
+- [ ] 未執行：完整 `make verify`、這個提交的 exact-HEAD GitHub CI、實體手機／平板、High／Ultra 畫質的泛光效果。
+
 # 起跑倒數：發車燈與音效（2026-12-19）
 
 - [x] 3／2／1 分別播放原創電子發車音及短促繼電器聲；GO 用不同頻段的信號和機械低頻。無人聲、無外部音源，保留 SFX 音量、靜音、暫停、載入及 Free Drive 行為。RED 重現三個舊行為；GREEN 音效及混音回歸 136/136。

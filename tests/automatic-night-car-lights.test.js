@@ -68,3 +68,48 @@ test('a procedural Roadster lights both ends independently of the shared source 
   left.userData.headlamps(false);
   assert.equal(front(left), initial);
 });
+
+// Photo 05 (docs/designs/roadster2-reference/05-front-nose-light-blade.jpeg): a triangular lamp in each upper nose
+// corner, above the full-width blade. The GLB authors only the blade, so each corner lens is fitted to its own shell.
+for (const path of [MODEL_MANIFEST.roadster2.url, ...MODEL_MANIFEST.roadster2.lods.map(lod => lod.url)]) {
+  test(`${path}: the left and right corner headlamps light up at night on the shell`, async () => {
+    const { scene } = await parseGlb(readFileSync(new URL(`../public/${path}`, import.meta.url)));
+    scene.userData.garageModel = 'roadster2';
+    const car = makeCar(CAR_STYLES.roadster);
+    const rig = bindGarageRig(car, scene);
+    const lens = scene.getObjectByName('front running lens');
+    assert.ok(lens, 'no fitted corner lens');
+    rig.update();
+    assert.equal(lens.visible, false, 'daytime look unchanged');
+    car.userData.nightRunningLights = true;
+    rig.update();
+    assert.ok(lens.visible && lens.material.emissiveIntensity >= 1.5);
+    assert.ok(scene.getObjectByName('headlamp').material.emissiveIntensity >= 1.5, 'the blade stays lit too');
+    const p = lens.geometry.getAttribute('position'), sides = { left: 0, right: 0 };
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i);
+      assert.ok(Math.abs(x) > .7 && Math.abs(x) < 1.1 && y > .64 && y < .86, `corner lamp vertex ${x}, ${y}`);
+      sides[x < 0 ? 'left' : 'right']++;
+    }
+    assert.ok(sides.left > 0 && sides.left === sides.right, JSON.stringify(sides));
+    const n = lens.geometry.getAttribute('normal');
+    for (let i = 0; i < n.count; i++) assert.ok(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 1e-3, 'unit normals');
+    car.userData.nightRunningLights = false;
+    rig.update();
+    assert.equal(lens.visible, false);
+    rig.dispose();
+  });
+}
+
+test('the procedural Roadster shows both triangular corner headlamps at night only', () => {
+  const car = makeCar(CAR_STYLES.roadster);
+  const lamps = [];
+  car.traverse(o => { if (o.name === 'Roadster triangular headlamp') lamps.push(o); });
+  assert.equal(lamps.length, 2);
+  const shown = () => lamps.map(lamp => { let o = lamp; while (o && o.visible) o = o.parent; return !o; });
+  assert.deepEqual(shown(), [false, false]);
+  car.userData.headlamps(true);
+  assert.deepEqual(shown(), [true, true]);
+  car.userData.headlamps(false);
+  assert.deepEqual(shown(), [false, false]);
+});
