@@ -61,6 +61,16 @@ for (const { name, ...options } of devices) {
             hit: getComputedStyle(stage).pointerEvents, covers: box.width >= innerWidth - 1 && box.height >= innerHeight - 1,
             hidden: stage.getAttribute('aria-hidden'),
             controlsClear: ['#overlay-title', '#again-button'].every(selector => hits(el.querySelector(selector))),
+            // The figure's raised fist starts below the brand mark, never on it.
+            logoClear: (() => {
+              const brand = document.querySelector('a.brand');
+              if (!brand?.getClientRects().length) return true;
+              const logo = brand.getBoundingClientRect();
+              const top = parseFloat(after.top);
+              const left = parseFloat(after.left), right = left + parseFloat(after.width);
+              return right <= logo.left || left >= logo.right || top >= logo.bottom - 1;
+            })(),
+            statsPanel: getComputedStyle(el.querySelector('#result-stats')).getPropertyValue('--motorsport-panel').trim(),
           };
         });
         const race = async (win, opener) => {
@@ -110,6 +120,8 @@ for (const { name, ...options } of devices) {
           expect(hero.opacity).toBeGreaterThan(.3);
           expect(hero.hidden).toBe('true');
           expect(hero.controlsClear, 'the title and Retry stay clear of the hero').toBe(true);
+          expect(hero.logoClear, 'the raised fist stays below the brand mark').toBe(true);
+          expect(hero.statsPanel, 'the timing band lets the scene and driver show through').toMatch(/^#[0-9a-f]{6}[0-9a-f]{2}$/i);
           await capture('first');
         }
 

@@ -58,7 +58,8 @@ test('the widescreen victory board fills the stage without covering real awards 
   const shell = () => overlay.evaluate(el => getComputedStyle(el).backgroundImage);
   await expectResultScene(page, 0.75);
   const wideShell = await shell();
-  expect(wideShell).toContain('repeating-linear-gradient');
+  // A first place keeps the corner clear: no hatched panel behind the toolbar.
+  expect(wideShell).not.toContain('repeating-linear-gradient');
   const photo = await content.evaluate(el => {
     const s = getComputedStyle(el, '::before');
     return { w: parseFloat(s.width), h: parseFloat(s.height), ptr: s.pointerEvents };
@@ -70,7 +71,7 @@ test('the widescreen victory board fills the stage without covering real awards 
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect.poll(async () => (await content.boundingBox()).width).toBeLessThan(1480);
   const compactShell = await shell();
-  expect(compactShell).toContain('repeating-linear-gradient');
+  expect(compactShell).not.toContain('repeating-linear-gradient');
   expect(compactShell).not.toBe(wideShell);
   await expect(next).toBeFocused();
   await expect.poll(railPaint).toEqual(clearRail);
