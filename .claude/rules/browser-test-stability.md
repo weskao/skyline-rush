@@ -389,6 +389,13 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   under the test. Trap (2026-11-13): a fast-forward during `make verify` changed `src/aero-vfx.js`; the
   race in progress went back to Home and the test failed with `#race-status` "READY" instead of "RACING".
   The run log names the cause: `[vite] (client) page reload <file>`.
+- **The per-worker dev server is compiled before the first test sees its URL.** A fresh `gameplayURL` server
+  compiles ~1,300 modules on its first page load: 7.6-11.5 s cold against 2.1-3.7 s warm, the whole 10 s Home
+  wait, so the first test of every worker (and every test after a failure restarts it) failed `waitForHome`
+  (`solar-vortex-purchase`, 2026-12-19). The fixture warms `startup-entry.ts` and `main.js` and awaits
+  `waitForRequestsIdle()` before `use()`; never raise the Home wait instead. A module rewrite (`captureHooks`,
+  `widenModelDeadline`, `rival-drive-browser.js`) routes by RegExp, never a function: a function matcher pauses every
+  one of those requests on the test process that also runs Vite. Guard: `tests/gameplay-browser-helper.test.js`.
 - Before blaming the product, grep the run log for `page reload` and compare `git reflog` times with the
   failure time. A run whose HEAD moved proves nothing about either commit: rerun it.
 - Run `make verify` and other long gates on a detached worktree pinned to the commit

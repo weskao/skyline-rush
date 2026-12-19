@@ -15,7 +15,7 @@ export async function sceneHooks(page, mainEdits = []) {
   for (const [file, anchor, replacement] of [
     ['main.js', 'let race = createRace();', 'let race = createRace(); window.gameplay = { get race() { return race; } };'],
     ['world.js', 'scene.add(player);', 'scene.add(player); window.gameScene = { scene, player, renderer, camera, composer, get rivals() { return rivals; }, get upcoming() { return upcomingStage; } };'],
-  ]) await page.route(url => url.pathname === `/src/${file}`, async route => {
+  ]) await page.route(new RegExp(`^https?://[^/]+/src/${file.replace(".", "\\.")}(?:\\?|$)`), async route => {
     // The local module fetch can hit a transient connection reset during startup.
     const response = await route.fetch({ maxRetries: 1 });
     let source = await response.text();
@@ -52,6 +52,9 @@ export const test = base.extend({
     });
     try {
       await server.listen();
+      // A fresh server compiles ~1,300 modules on the first page load; do it here so a test's Home wait times Home.
+      await Promise.all(['/src/startup-entry.ts', '/src/main.js'].map(id => server.warmupRequest(id)));
+      await server.waitForRequestsIdle();
       await use(server.resolvedUrls.local[0]);
     } finally { await server.close(); }
   }, { scope: 'worker' }],
@@ -95,8 +98,8 @@ export const landed = page => page.evaluate(async () => {
  * (`timeoutMs` in src/asset-model-loader.ts) and see `fallback:timeout`. Serve the dev module with a wider deadline;
  * the shipped value is untouched, and the timeout/fallback paths have their own tests. Gameplay (Vite dev) server only.
  */
-export const widenModelDeadline = (page, includeDecode = false) => page.route(url => url.pathname === '/src/asset-model-loader.ts', async route => {
-  const response = await route.fetch();
+export const widenModelDeadline = (page, includeDecode = false) => page.route(/^https?:\/\/[^/]+\/src\/asset-model-loader\.ts(?:\?|$)/, async route => {
+  const response = await route.fetch({ maxRetries: 1 });
   const source = await response.text();
   const deadline = /\btimeoutMs\s*=\s*(?:15000|15e3)\b/;
   if (!deadline.test(source)) throw new Error('src/asset-model-loader.ts no longer holds the normal model download deadline');
