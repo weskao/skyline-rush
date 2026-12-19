@@ -1,3 +1,12 @@
+# Solar → 自動夜燈分支整合（2026-12-19）
+
+- [x] 將 `feature/solar-vortex-gt` 的 `de655e55` 合入 `feature/automatic-night-car-lights`；17 個來源獨有提交、46 個變更檔案，Git 自動整合成功，沒有文字或二進位衝突。保留目標分支的自動夜燈實作及回歸測試。
+- [x] 合併樹的 `node --test tests/module-size.test.js` 3/3；`git diff --cached --check` 通過。這是既有實作的分支整合，沒有新增功能或手動解衝突程式碼，未另造 RED 測試。
+- [x] `pnpm run build` 通過，production lock 確認沒有 development-only unlock／diagnostic module；日誌在 `.artifacts/solar-night-merge-dec19/build.log`。
+- [x] 合併樹 `pnpm run typecheck` 的 TS／Vue／JS 三項通過；夜燈、Solar 座艙、門板及車篷重點回歸 30/30，日誌在 `.artifacts/solar-night-merge-dec19/focused.log`。
+- [ ] 完整本機 `make verify`：主機 load average 最高約 308，型別檢查通過，單元測試尚未結束時停止（exit 143），避免與正常 pre-push 的完整單元檢查重複。未執行其中的瀏覽器與 World Tour；日誌在 `.artifacts/solar-night-merge-dec19/verify.log`。推送仍須通過原有 module-size／unit／layout hook，合併提交要求 `[full-regression]` CI。
+- [ ] 推送合併提交後確認 exact-HEAD GitHub `quality-gate`。實體手機／平板及完整人工視覺驗收尚未執行。
+
 # 夜間自動車燈
 
 - [x] 夜間、低能見度與高山隧道路段自動亮前後燈，日間保留原設定與尾燈掃光；現有五款可選車的高／低 LOD 和程序化備援都走同一規則。
@@ -28,6 +37,11 @@
 - [x] Revisit any of the five cached cars in the same Garage visit, view and quality on the first Garage draw without a wire, stale car, body asset request or body shader warmup. Quality, host release, context restore and Garage exit invalidate affected parked instances; unvisited cars are never prefetched. Regression reproduced a forced cold path on `81b301f`.
 - [x] Software Chromium desktop at Low quality presented the exact cached Solar instance after switching to Cyan; one Solar GLB request, no repeated loading state and no model errors. Inspected the yellow wire in the actual Garage with the request held.
 - [ ] Confirm exact-commit CI and physical-device cold and warm switching. Unit, software WebGL, and physical-device evidence are separate.
+
+# 入門車車庫點播
+
+- [x] 天航 R2 與裂鰭 T2 使用可重播的「觀看亮相」。沿用獎勵的 3D 車模運鏡，但不建立獎勵、換車或寫入進度。
+- [ ] 確認推送後的完整 CI 與實體手機／平板。點播的生命週期與驗收方式見 `docs/acquisition-reveal.md`。
 
 # 六組分叉輻深金內框（2026-12-18）
 
@@ -8530,3 +8544,20 @@ Owner request: the upper tail was dirty (scan-baked wing shadow) and lacked the 
 - [x] Real WebGL capture, Garage Studio rear, desktop 1440x900 @2x (`LOCAL-CHROME`, High): clean yellow deck, red lip bar and saturated side lamps visible.
 - [ ] Phone portrait and landscape captures, race brake/boost glow, KTX2 look of the thin bar.
 - [ ] Exact-HEAD full GitHub `quality-gate`, art sign-off against the references (they disagree on the lower panel colour and the pinstripe through the bar; chosen: continuous bar, yellow lower panel, pinstripe on the deck only).
+
+## Solar Vortex GT two-seat race cockpit (2026-12-19)
+
+Owner request: a real GT cockpit inside the original car, item-by-item against `docs/designs/solar-vortex-gt-interior/details-gpt-image-2-6/` 01-05. The exterior, size and door/roof travel come from the master and the closed-hardtop reference, never the AI images.
+
+- [x] Builder, not a hand-edited master: `cockpit.py`, `cabin_seat.py`, `cabin_controls.py`, `cabin_geom.py` and the `cabin_atlas.py` atlas (`cabin-atlas.json`) are read by `hardtop.py` (keeps the `solar_cockpit` node) and `hardware.py` (door cards). A clean full rebuild (`build.py`, no `--assemble`) reproduced both GLBs byte for byte (high `66a20be6…`, low `420d0909…`).
+- [x] RED then GREEN: `tests/solar-cockpit.test.js` (seats, mounts and harness, wheel/displays/switches/pedals/floor/sills/bulkheads/door cards, roof, deck and doors through full travel, containment in the closed shell) on both LODs. Door-card RED: the handle became an Object3D while the card was its child; the card is now a root sibling `door_card_<s>` (`src/door-hardware.ts` HARDWARE/MOVING). Spoke RED (`'alloy' !== 'carbon'`, both LODs) → GREEN after the carbon spokes of reference 04.
+- [x] Budgets: high 59,548 tris, 1,268,880 B; low 33,238 tris, 931,612 B; 61 draws each (≤ 60,000 tris, ≤ 1.5 MB). Manifest re-pinned, shimmer proxies regenerated.
+- [x] `pnpm test` 6,657 tests, 6,653 pass, 0 fail, 4 skipped; typecheck and `pnpm run build` exit 0; `node --test tests/module-size.test.js` 3/3; `make blender-check` 1/1 master in Blender 5.3.
+- [x] Real WebGL Garage captures (`LOCAL-CHROME`, High), desktop 1440×900, phone portrait 390×844, phone landscape 844×390: closed, doors open, roof and doors open, roof open, seats, driver view, wheel, footwell, door card, harness. Displays show standby dashes (no hard-coded gear/lap), labelled switch panel legible, spokes carbon.
+- [x] `scripts/final-report/visual-fidelity.mjs` against `b7cd9030`: 19 of 20 scenes at max 0 or at their repeat floor (`m-race-neon-ultra` max 5 = repeat 5). `d-home-coast` max 6, 21 px changed, 0 over 8, reproducible; with the new Solar GLBs and `src/model-manifest-solar-gt.ts` copied into the base it reads max 0, so it is the intended Solar model change.
+- [x] Browser specs, serial, `LOCAL-CHROME`: `garage-doors-wheel-rims`, `wheel-rims`, `garage-door-availability`, `garage-door-selection`, `airflow-wake` all pass. RED: the Solar roof switch moved into Inspect's View options (`dc98ff7e`) and `garage-doors-wheel-rims` / `solar-vortex-purchase` (open roof into the race) still clicked it directly → GREEN after `9f938cba` opens the disclosure first. A parallel first run's `wheel-rims` boot timeouts all passed serially. Focused node tests (Garage door contract, door hardware, Solar cockpit, Solar Vortex GT, module size) 52/52.
+- [ ] `solar-vortex-purchase` 5 of 7 at HEAD: the price/premiere test and the zh-TW point-shortfall test fail at `waitForHome` on `b7cd9030` too. Cause: the first page on a fresh per-worker Vite dev server booted in 10.5 s and 54.8 s on a loaded host (load average 47-141) against the 10 s budget; later tests in the worker pass. Pre-existing harness timing, not the cockpit; re-run on an idle host or CI.
+- [x] Performance A/B, Garage Studio, Solar closed, `LOCAL-CHROME` Apple M4 ANGLE Metal, 390×844 DPR 3 (render DPR 1.5), High, 4× MSAA, `?perf=deep` 20 s window, ABAB 3 runs per side, fresh page and Vite server per run, `b7cd9030` → `9f938cba`. Renderer counters (identical every run): draws 87 → 91, triangles 78,365 → 78,035, geometries 122 → 125, textures 27 → 29, shader programs 74 → 76. Frame interval 16.7 ms p50/p95 on both sides; CPU submission p50 0.7 ms on both sides. (`scripts/thermal-compare.mjs` only takes track scenarios; the table comes from per-run medians, and mismatched config/GPU/viewport runs are refused.)
+- [ ] GPU time re-measure on an idle host: medians 2.062 → 2.147 ms p50, 2.29 → 2.79 ms p95, measured while the host load average rose from 47 to 141, so this is noise until repeated.
+- [x] `origin/develop` merged twice (`86f50c4d`, `bbc21e82`; TODO.md and `src/GarageCarPicker.vue` kept both sides). On `bbc21e82`: `pnpm test` 6,674 tests, 6,670 pass, 0 fail, 4 skipped; typecheck and `pnpm run build` exit 0; module size 3/3; `garage-starter-premiere-browser` 2/2.
+- [ ] Live Blender MCP review, physical phones, exact-HEAD GitHub `quality-gate`, art sign-off. Known limits: the 13-segment rim reads faceted up close (≈450 tris of budget left); instruments are not wired to live race data.

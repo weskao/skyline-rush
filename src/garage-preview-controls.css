@@ -199,6 +199,8 @@
 }
 
 @container (width < 440px) {
+  /* In a book-fold pane, keep the pose labels and hit targets, not their decorative icons. */
+  #garage-screen[data-page="studio"][data-garage-layout="segmented"] .garage-pose-segments .collectible-icon { display: none; }
   #garage-screen[data-page="studio"] .garage-visual .garage-hint { display: none; }
   /* − ‹ angle › + in one row. */
   #garage-screen[data-page="studio"] .garage-visual .garage-camera-controls { display: flex; flex-direction: row; justify-content: center; gap: 4px; }

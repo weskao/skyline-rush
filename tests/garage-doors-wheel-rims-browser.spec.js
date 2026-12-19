@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import { test, captureHooks, widenModelDeadline } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { openGarage } from './helpers/test.js';
+import { openViewOptions } from './helpers/garage-browser.js';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
 import { encodeWave3DemoCheckpoint } from '../src/wave3-demo-storage.ts';
@@ -69,6 +70,8 @@ test('all Garage cars can change rims with both doors open, then close and resto
     const roof = page.locator('#garage-roof');
     if (car.id === 'solar-vortex-gt') {
       expect(before.tyres.every(([, , , tread]) => !!tread)).toBe(true);
+      // The roof switch lives in Inspect's View options disclosure (dc98ff7e).
+      await openViewOptions(page);
       await roof.click();
       await expect(roof).toHaveAttribute('aria-checked', 'true');
       await expect.poll(async () => (await mountState(page, car))?.roof).toBeLessThan(.9);
@@ -83,6 +86,8 @@ test('all Garage cars can change rims with both doors open, then close and resto
     expect(installed.open).toEqual([true,true]);
     if (car.id === 'solar-vortex-gt') await page.screenshot({ path: test.info().outputPath('solar-doors.png') });
     if (car.id === 'solar-vortex-gt') {
+      // A rim press outside the pose and camera rows folds View options again.
+      await openViewOptions(page);
       await roof.click();
       await expect.poll(async () => (await mountState(page, car))?.roof).toBeGreaterThan(1.2);
     }

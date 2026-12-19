@@ -6,16 +6,18 @@ import * as T from 'three';
  * - `door_hinge_fixed_<s>`: body-static mounts (fixed knuckles, bracket, jamb returns, seal, striker).
  * - `door_hinge_leaf_<s>`: door-side parts (leaf knuckles, gooseneck, latch, inner skin), carried by the door.
  * - `door_handle_<s>`: exterior handle, carried by the door and always visible.
+ * - `door_card_<s>` (optional): interior door card, carried by the door and always visible. A sibling of the
+ *   handle, never its child: quantization splits a mesh node that has children, and the handle stops being a Mesh.
  * - each `fit.links[].node + '_<s>'`: a link whose origin is its body anchor, aimed at its door anchor each frame;
  *   its optional `rod` child slides along it (a telescoping strut). Anchors come from door-fit.json, the file the
  *   Blender kit (assets-src/cars/door_kit.py) builds the geometry from.
- * Every `door_<part>_<s>` except the handle is hardware: hidden while the doors are shut, so a closed car and
- * every race draw none of it.
+ * Every `door_<part>_<s>` except the handle and card is hardware: hidden while the doors are shut, so a closed car
+ * and every race draw none of it.
  */
 export type DoorLink = { node:string; body:number[]; door:number[]; rod?:string };
 const SIDES = ['l', 'r'] as const;
-const HARDWARE = /^door_(?!handle_)[a-z_]+_[lr]$/;
-const MOVING = ['door_handle', 'door_hinge_leaf'];
+const HARDWARE = /^door_(?!handle_|card_)[a-z_]+_[lr]$/;
+const MOVING = ['door_handle', 'door_card', 'door_hinge_leaf'];
 
 export const sideTag = (index:number) => SIDES[index]!;
 const mirror = (p:number[], sign:number, out:T.Vector3) => out.set(sign * p[0]!, p[1]!, p[2]!);

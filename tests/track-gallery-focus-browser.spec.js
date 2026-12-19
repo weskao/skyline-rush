@@ -66,6 +66,52 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [844
         await inspectOpening();
       }
     });
+
+    // Middle of the list centers; the first poster can't, so it rests against the start.
+    for (const track of ['tokyo', 'coast']) test(`opens with ${track} already centered and focused, without a scroll animation`, async ({ page }) => {
+      await page.addInitScript(track => {
+        localStorage.setItem('skyline-rush-unlocked', JSON.stringify(['coast', 'neon', 'tokyo']));
+        localStorage.setItem('skyline-rush-last-track', track);
+      }, track);
+      await gotoHome(page);
+      await expect(page.locator('#intro')).toHaveAttribute('data-lobby-track', track);
+      const opener = page.locator('#lobby-tracks-toggle');
+      const chooser = page.locator('#track-chooser');
+      const shelf = chooser.locator('.track-select');
+      const selected = chooser.locator(`.track-card-select[data-track="${track}"]`);
+      // Sample the shelf on every frame of the entrance: it must not travel.
+      await opener.evaluate(button => {
+        button.addEventListener('click', () => {
+          const list = document.querySelector('#track-chooser .track-select');
+          window.trackOpeningScroll = new Promise(resolve => {
+            const samples = [], start = performance.now();
+            const sample = () => {
+              samples.push({ left: list.scrollLeft, top: list.scrollTop, gliding: list.hasAttribute('data-track-gliding'),
+                translate: getComputedStyle(list).translate,
+                focused: document.activeElement?.dataset?.track ?? null });
+              if (samples.length < 4 || performance.now() - start < 700) requestAnimationFrame(sample);
+              else resolve(samples);
+            };
+            requestAnimationFrame(sample);
+          });
+        }, { once: true });
+      });
+      if (touch) await opener.tap();
+      else await opener.click();
+      await settled(chooser);
+      const samples = await page.evaluate(() => window.trackOpeningScroll);
+      expect(samples.length).toBeGreaterThan(3);
+      const [first] = samples;
+      for (const frame of samples) {
+        expect(frame).toMatchObject({ left: first.left, top: first.top, gliding: false, focused: track });
+        expect(['none', '0px']).toContain(frame.translate);
+      }
+      await expect(selected).toBeFocused();
+      expect(await aligned(selected, (await page.evaluate(() => matchMedia(
+        '(min-width: 1200px) and (min-height: 701px), (pointer: coarse) and (min-width: 320px) and (min-height: 350px) and ((orientation: landscape) or (width > 760px))',
+      ).matches)) ? 'x' : 'y')).toBe(true);
+      if (track === 'coast') expect(await shelf.evaluate(el => el.scrollLeft + el.scrollTop)).toBe(0);
+    });
   });
 }
 

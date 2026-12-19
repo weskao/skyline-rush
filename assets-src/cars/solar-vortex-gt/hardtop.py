@@ -1,10 +1,11 @@
-"""Separate the painted roof and rear clamshell, preserving the scan's UVs and shared edges."""
-import math
-
+"""Separate the painted roof and rear clamshell, preserving the scan's UVs and shared edges, and build the
+cockpit they open onto (cockpit.py)."""
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
-from roadster_geom import cylinder, extrude, loft, merge, node, part, to_blender
+
+import cockpit
+from roadster_geom import node, to_blender
 
 
 def panel(body, collection, name, limits, hinge):
@@ -57,37 +58,4 @@ def build(body, collection, mats):
     deck = [((0, 0, 1), .985), ((0, -1, 0), .46), ((0, 1, 0), -1.99),
             ((1, 0, 0), -.65), ((-1, 0, 0), -.65), ((1, 1, 0), -2.24), ((-1, 1, 0), -2.24)]
     panel(body, collection, 'solar_deck', deck, (0, 1.095, 1.99))
-
-    def pad(x, y, z, w, h, d, tilt=0):
-        return extrude([(x - w / 2, y + a, z + b + tilt * a)
-                        for a, b in ((0, 0), (0, d), (h, d), (h, 0))], (w, 0, 0))
-
-    trim = [pad(0, .32, -.8, 1.72, .055, 1.45), pad(0, .35, .6, 1.40, .79, .05),
-            pad(0, .37, -.6, .23, .25, 1.15), pad(0, .68, -.84, 1.58, .21, .31, -.14),
-            pad(0, .87, -.66, .32, .16, .053, -.2)]
-    piping = []
-    for side in (-1, 1):
-        x = side * .403
-        trim += [pad(x, .415, -.16, .46, .12, .54), pad(x, .465, .295, .446, .48, .11, .19),
-                 pad(x, .93, .385, .25, .165, .108, .18), pad(side * .86, .34, -.75, .16, .064, 1.08)]
-        for sign in (-1, 1):
-            trim += [pad(x + sign * .202, .49, .234, .077, .384, .12, .22),
-                     pad(x + sign * .204, .485, -.15, .073, .108, .47)]
-            piping.append(cylinder((x + sign * .159, .54, .233), (x + sign * .159, .88, .31), .007, .007, 8))
-        piping.append(pad(x, .982, .386, .105, .022, .009, .18))
-    # Three-spoke steering wheel, tipped toward the driver.
-    rim = []
-    for i in range(32):
-        a = i * math.tau / 32
-        rim.append([(-.4 + (.152 + .017 * math.cos(b)) * math.cos(a), .814 + (.147 + .017 * math.cos(b)) * math.sin(a),
-                     -.402 - .05 * math.sin(a) + .017 * math.sin(b)) for b in [j * math.tau / 8 for j in range(8)]])
-    hub = (-.4, .814, -.402)
-    trim += [cylinder((-.4, .84, -.6), hub, .05, .059, 16)]
-    trim += [cylinder(hub, rim[i][0], .024, .016, 8) for i in (0, 16, 24)]
-    cabin = part('solar_cockpit', collection, *merge(*trim), bpy.data.materials['solar_interior'])
-    bevel = cabin.modifiers.new('Seat bolsters', 'BEVEL')
-    bevel.width, bevel.segments, bevel.use_clamp_overlap = .019, 1, True
-    bpy.context.view_layer.objects.active = cabin
-    bpy.ops.object.modifier_apply(modifier=bevel.name)
-    part('solar_piping', collection, *merge(*piping), mats['solar_stitch'])
-    part('solar_wheel', collection, *loft(rim + [rim[0]], False), mats['solar_trim'])
+    cockpit.build(collection)

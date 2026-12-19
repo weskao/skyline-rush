@@ -43,6 +43,17 @@ the full Tripo file. `engine_cover.py` crops its mesh, welds the UV seams,
 reduces the insert and bakes 512 × 512 diffuse and normal maps. Recheck the
 manifest hashes, both GLBs and the generated shimmer geometry after rebuilding.
 
+The two-seat cockpit under `solar_cockpit` comes from `cockpit.py` (tub, floor,
+sills, bulkheads, door cards), `cabin_seat.py` (carbon buckets, mounts and
+six-point harness), `cabin_controls.py` (wheel, paddles, displays, switches and
+pedal box) and the shared mesh helpers in `cabin_geom.py`. They draw on one
+`solar_cabin` atlas whose rectangles are listed in `cabin-atlas.json`. After
+changing a rectangle or its paint, run
+`python3 assets-src/cars/solar-vortex-gt/cabin_atlas.py` before the Blender step
+to repaint `cabin-atlas.png` and `cabin-emission.png`. The displays show their
+standby page and are not connected to live race data.
+`tests/solar-cockpit.test.js` checks the cockpit on both LODs.
+
 Use the game model for the transparent picker only. The shared Solar Sprint card
 uses the Coral close-up described in the [paint artwork notes](../../../public/feature-assets/garage-public/paint-cards/README.md).
 

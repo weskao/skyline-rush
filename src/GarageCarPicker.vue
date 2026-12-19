@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import GarageCarOffer from '#garage-car-offer';
 import { CARS, carArtwork, hasTrial, trialEndsAt, type CarId } from './car-catalog.ts';
 import GarageArtworkImage from './GarageArtworkImage.vue';
+import GarageStarterPremiere from './GarageStarterPremiere.vue';
 import { garageCars, garageStudioView } from './garage-view-state.ts';
 import { formatDate, t } from './i18n.ts';
 
@@ -36,6 +37,7 @@ const artworkBase = import.meta.env.BASE_URL;
       </button>
     </div>
     <GarageCarOffer v-if="offer" :key="offer.id" :car="offer.id" :cost="offer.cost" :locale="locale" />
+    <GarageStarterPremiere :locale="locale" />
     <div v-if="STAR_CARS.some(id => access(id) !== 'owned')" class="garage-car-trials">
     <template v-for="id in STAR_CARS" :key="id">
       <div v-if="access(id) !== 'owned'" :id="`car-trial-${id}`" class="garage-car-trial" :data-trial-car="id">

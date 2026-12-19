@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import { test, captureHooks, dressedAs, widenModelDeadline } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { gotoHome, openGarage } from './helpers/test.js';
+import { openViewOptions } from './helpers/garage-browser.js';
 import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
 import { encodeWave3DemoCheckpoint, WAVE3_DEMO_STORAGE_PREFIX } from '../src/wave3-demo-storage.ts';
 import { openSettingsSection } from './helpers/settings-browser.js';
@@ -133,6 +134,8 @@ test('Solar carries its open roof into the race and steps from four to six to ei
   await page.screenshot({ path: info.outputPath('solar-open.png') });
   await page.locator('#garage-studio-open').click();
   await expect(page.locator('#garage-screen')).toHaveAttribute('data-page', 'studio');
+  // Inspect folds the roof switch into View options (dc98ff7e).
+  await openViewOptions(page);
   await expect(roof).toBeVisible();
   await expect(roof).toHaveAttribute('aria-checked', 'true');
   await page.screenshot({ path: info.outputPath('solar-inspect-roof-open.png') });
