@@ -1,5 +1,6 @@
 // Pin the car at one pose in the real Tokyo race and report body occlusion + a screenshot (local Chrome, high tier).
-// Usage: V=desktop|portrait|landscape M=normal|reduce OUT=<dir> POSES='[{"distance":2598.7,"x":0,"altitude":5.5,"speed":32}]' node scripts/repro-tokyo-pinned-pose.mjs
+// FLY=1 holds Space (the camera only runs the rail chase for a flying or corridor car). SHOT=<name> prefixes the screenshots.
+// Usage: V=desktop|portrait|landscape M=normal|reduce OUT=<dir> [FLY=1] POSES='[{"distance":2598.7,"x":0,"altitude":5.5,"speed":32}]' node scripts/repro-tokyo-pinned-pose.mjs
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -41,6 +42,7 @@ try {
   await page.locator('#start-button').click();
   await page.waitForFunction(() => document.body.dataset.phase === 'racing', null, { timeout: 240_000 });
   await page.evaluate(() => { const { race } = window.gameplay; race.traffic = []; race.pickups = []; race.rings = []; });
+  if (process.env.FLY === '1') await page.keyboard.down('Space');
   const results = [];
   for (const [i, pose] of poses.entries()) {
     await page.evaluate(state => {
@@ -64,9 +66,9 @@ try {
       }
       return { frac: +(blocked / n).toFixed(2), names, cam: cam.toArray().map(v => +v.toFixed(2)), distance: window.gameplay.race.player.distance };
     });
-    await page.screenshot({ path: join(out, `${view}-${motion}-${i}.jpg`), type: 'jpeg', quality: 80 });
+    await page.screenshot({ path: join(out, `${process.env.SHOT ?? ''}${view}-${motion}-${i}.jpg`), type: 'jpeg', quality: 80 });
     results.push({ pose, ...r });
   }
-  writeFileSync(join(out, `${view}-${motion}.json`), JSON.stringify(results, null, 1));
+  writeFileSync(join(out, `${process.env.SHOT ?? ''}${view}-${motion}.json`), JSON.stringify(results, null, 1));
   console.log(JSON.stringify(results));
 } finally { await browser.close(); await server.close(); }
