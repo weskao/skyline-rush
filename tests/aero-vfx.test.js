@@ -589,3 +589,40 @@ test('the airflow streamline and pressure shaders live in their own module', asy
   const aero = readFileSync(new URL('../src/aero-vfx.js', import.meta.url), 'utf8');
   assert.doesNotMatch(aero, /vertexShader|fragmentShader/, 'aero-vfx.js no longer holds shader source');
 });
+
+test('every parked airflow showcase runs the streams at the Garage (non-showroom) speed; racing still follows the car', async () => {
+  const { SHOWROOM } = await import('../src/sprint-plume.ts');
+  const { SHOWCASE_AIRFLOW_STRENGTH, airflowTravelSpeed } = await import('../src/aero-vfx.js');
+  // One stage per surface, driven the way its caller drives it.
+  const surface = (phase, driver, studioDemo, settings = {}, sprintFrame = null, cinematicRoad = false) => {
+    const scene = new Scene(), vehicle = new Group();
+    vehicle.userData.body = new Mesh(new BoxGeometry(2, 1, 4));
+    scene.add(vehicle);
+    const vfx = createAeroVFX(scene, vehicle), race = { phase, player: { speed: 0, boosting: false, nitroTime: 0, miniBoost: 0, impact: null, altitude: 0, trick: null, ...driver } };
+    const options = vfxSettings({ airflow: true, ...settings }), origin = new Vector3();
+    const flow = vfx.group.children.find(mesh => mesh.material?.uniforms?.speed);
+    for (let i = 0; i < 90; i++) vfx.update(race, 1 / 60, origin, options, false, sprintFrame, studioDemo, false, cinematicRoad);
+    return flow.material.uniforms.speed.value;
+  };
+  const idleSprint = { power: 0, lightPower: 0, nitroMix: 0, lines: 0 };
+  // Garage with 展示間 off: the Home stage behind the Garage panel (world.js, garageHomePreview).
+  const garage = surface('ready', {}, true, {}, idleSprint);
+  assert.equal(garage, airflowTravelSpeed(1, 0, SHOWCASE_AIRFLOW_STRENGTH, false), 'the Garage reference is the parked race formula');
+  const studio = { speed: SHOWROOM.speed };
+  const cases = {
+    'Garage 展示間 / Studio, top sprint tier (garage-stage.ts default)': surface('racing', { ...studio, boosting: true, nitroTime: 1 }, true),
+    'Garage 展示間 / Studio, BOOST tier': surface('racing', { ...studio, boosting: true }, true),
+    'Garage 展示間 / Studio, NITRO tier': surface('racing', { ...studio, nitroTime: 1 }, true),
+    'Home upcoming-track stage and its Garage preview (upcoming-showcase.ts)': surface('racing', { ...studio, boosting: true, nitroTime: 1 }, true),
+    'Home classic track preview': surface('ready', {}, false, {}, idleSprint),
+  };
+  for (const [name, speed] of Object.entries(cases)) assert.ok(Math.abs(speed - garage) < 1e-9, `${name}: ${speed} vs Garage ${garage}`);
+  assert.ok(Math.abs(surface('racing', { ...studio, boosting: true, nitroTime: 1 }, true, { airflowSpeed: 2 }) - 2 * garage) < 1e-9,
+    'the Airflow speed setting still scales every showcase');
+  // Live racing and driving films keep following the car (unchanged).
+  const race80 = surface('racing', { speed: 80 }, false), race160 = surface('racing', { speed: 160 }, false);
+  assert.ok(Math.abs(race80 - (0.45 + 80 / 90)) < 1e-9, `race at 80: ${race80}`);
+  assert.ok(race160 > race80, 'racing streams speed up with the car');
+  const film = surface('racing', { speed: 160 }, false, {}, null, true);
+  assert.ok(Math.abs(film - race160) < 1e-9, 'a driving film follows its car like the race');
+});

@@ -19,6 +19,17 @@ export { REAR_PORTS };
 const MAX_PARTICLES = 512, MAX_GHOSTS = 8;
 const clamp = THREE.MathUtils.clamp;
 
+/** The airflow strength a parked showroom demonstrates (no race, no NITRO input). */
+export const SHOWCASE_AIRFLOW_STRENGTH = 0.32;
+/** How fast the streamlines travel. Racing (and a driving film) follows the car's speed and sprint lines.
+ *  Every parked showcase (Garage with or without 展示間, Studio, Home and upcoming-track stages) runs at one
+ *  rate: the race formula at standstill with the demonstration strength, the Garage's own non-showroom speed.
+ *  A stage's stand-in driver speed or sprint tier never changes it. */
+export function airflowTravelSpeed(airflowSpeed, carSpeed, lines, showcase) {
+  return showcase ? airflowTravelSpeed(airflowSpeed, 0, SHOWCASE_AIRFLOW_STRENGTH, false)
+    : airflowSpeed * (0.45 + carSpeed / 90 + lines * 0.6);
+}
+
 // Sample only the observed, collision-resolved path; cap both span and work after a long frame.
 export function dashSamples(from, to, spacing, limit, visit) {
   const length = from.distanceTo(to);
@@ -213,11 +224,11 @@ export function createAeroVFX(scene, vehicle, ground, roadsterStudio = false) { 
       const show = settings.airflow && enabled; // V/AIRFLOW alone owns the streamlines; sprint keeps jets, ribbon and screen streaks
       const stillStudio = calm && studioDemo; // a still model must not fade its airflow on each startup frame
       reveal = !enabled ? 0 : stillStudio ? Number(show) : THREE.MathUtils.damp(reveal, show ? 1 : 0, show ? 3 : 6, dt);
-      const demonstration = show && preview ? 0.32 * THREE.MathUtils.smoothstep(reveal, 0.85, 0.99) : 0;
+      const demonstration = show && preview ? SHOWCASE_AIRFLOW_STRENGTH * THREE.MathUtils.smoothstep(reveal, 0.85, 0.99) : 0;
       strength = !enabled ? 0 : stillStudio ? (boost ? lightPower : demonstration) : THREE.MathUtils.damp(strength, boost ? lightPower : demonstration, boost ? 55 : 7, dt);
       // A selected showroom skin must be visible without requiring racing or NITRO input.
       // This presentation-only floor never changes race physics or Reduced Motion.
-      if (studioDemo && preview && enabled && !calm) strength = Math.max(strength, 0.32);
+      if (studioDemo && preview && enabled && !calm) strength = Math.max(strength, SHOWCASE_AIRFLOW_STRENGTH);
       wakeStrength = Math.max(strength, rollStrength * .7);
       vehicle.updateWorldMatrix(true, false);
       current.copy(vehicle.position).add(origin);
@@ -244,7 +255,7 @@ export function createAeroVFX(scene, vehicle, ground, roadsterStudio = false) { 
       shockAge += dt;
       const fu = flow.material.uniforms;
       const lines = Math.max(strength, sprintFrame?.lines ?? sprintPower); // the sprint ladder's speed lines: travel and density, never light
-      fu.time.value = time; fu.speed.value = settings.airflowSpeed * (0.45 + car.speed / 90 + lines * 0.6);
+      fu.time.value = time; fu.speed.value = airflowTravelSpeed(settings.airflowSpeed, car.speed, lines, studioDemo && !cinematicRoad || preview);
       fu.nitroMix.value = nitroMix; fu.edgeDetail.value = detail;
       fu.power.value = calm ? reveal * settings.airflowOpacity * 0.15 : Math.max(reveal * settings.airflowOpacity * (1 + strength * 0.35), lightPower * settings.speedLines * 0.65);
       fu.density.value = Math.max(settings.airflowDensity * (0.5 + quality * 0.5), lines * settings.speedLines * (0.5 + quality * 0.5));
