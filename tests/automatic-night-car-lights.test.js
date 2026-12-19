@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Raycaster, Vector3 } from 'three';
+import { fitToRoadsterSize } from '../src/car-display-size.ts';
+import { installHeadlights, setNightRunningLights } from '../src/car-running-lights.ts';
 import { CARS } from '../src/car-catalog.ts';
 import { CAR_STYLES, makeCar } from '../src/car-model.js';
 import { bindGarageRig } from '../src/garage-model-rig.ts';
@@ -15,7 +17,15 @@ for (const { model } of Object.values(CARS)) {
       const { scene } = await parseGlb(readFileSync(new URL(`../public/${path}`, import.meta.url)));
       scene.userData.garageModel = model;
       const car = makeCar(CAR_STYLES.roadster);
+      fitToRoadsterSize(scene);
+      installHeadlights(car);
       const rig = bindGarageRig(car, scene);
+      car.userData.fitBeams(scene);
+      const beams = car.getObjectsByProperty('isSpotLight', true);
+      assert.equal(beams.length, 2);
+      for (const { position: p } of beams) {
+        assert.ok(Math.abs(p.x) > .5 && Math.abs(p.x) < 1.2 && p.y > .3 && p.y < .9 && p.z < -2 && p.z > -3.2, p.toArray());
+      }
       const output = () => {
         let front = 0, rear = 0;
         scene.traverseVisible(o => {
@@ -29,12 +39,14 @@ for (const { model } of Object.values(CARS)) {
       };
       rig.update();
       const day = output();
-      car.userData.nightRunningLights = true;
+      setNightRunningLights(car, true);
+      assert.ok(beams.every(b => b.intensity > 0 && b.layers.isEnabled(0)));
       rig.update();
       const night = output();
       assert.ok(night[0] > day[0] && night[0] >= 1.5, `front: ${day[0]} → ${night[0]}`);
       assert.ok(night[1] > day[1] && night[1] >= .5, `rear: ${day[1]} → ${night[1]}`);
-      car.userData.nightRunningLights = false;
+      setNightRunningLights(car, false);
+      assert.ok(beams.every(b => b.intensity === 0));
       rig.update();
       assert.deepEqual(output(), day);
       rig.dispose();
@@ -145,4 +157,27 @@ test('the procedural Roadster shows both triangular corner headlamps at night on
   assert.deepEqual(shown(), [true, true]);
   car.userData.headlamps(false);
   assert.deepEqual(shown(), [false, false]);
+});
+
+test('white low beams illuminate the road and a bumper, follow the car and stay compiled by day', () => {
+  const car = makeCar(CAR_STYLES.roadster);
+  installHeadlights(car);
+  const beams = car.getObjectsByProperty('isSpotLight', true);
+  assert.equal(beams.length, 2);
+  assert.ok(beams.every(b => b.intensity === 0));
+  setNightRunningLights(car, true);
+  car.position.set(12, 2, 9);
+  car.rotation.set(.12, 1.2, -.18);
+  car.updateMatrixWorld(true);
+  for (const beam of beams) {
+    assert.equal(beam.color.getHex(), 0xffffff);
+    assert.ok(beam.intensity > 0 && beam.distance > 15 && beam.decay === 2);
+    const at = beam.getWorldPosition(new Vector3());
+    const axis = beam.target.getWorldPosition(new Vector3()).sub(at);
+    const angle = (x, y, z) => axis.angleTo(car.localToWorld(new Vector3(x, y, z)).sub(at));
+    assert.ok(angle(0, 0, -9) < beam.angle && angle(0, .8, -9) < beam.angle);
+    assert.ok(angle(6, .8, -9) > beam.angle && angle(0, 0, 3) > beam.angle);
+  }
+  setNightRunningLights(car, false);
+  assert.ok(beams.every(b => b.visible && b.intensity === 0));
 });

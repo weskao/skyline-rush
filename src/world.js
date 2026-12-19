@@ -35,13 +35,12 @@ import { warmupShaders } from './shader-warmup.ts'; import { createGaragePaintWa
 import { createRenderer } from './webgl-renderer.ts';
 import { createWorldFrameReadiness, createWorldFrameDraw, worldCinematicLayout, noGarageCinematicView, createHomeArrivalEffects, createHomeArrivalLayers } from './world-frame-readiness.ts';
 import { t, getLocale, onLocaleChange } from './i18n.ts';
-import { createRearLight } from './rear-light.ts';
 import { createRaceVisuals, blizzardLevel, weatherDrops } from './race-visuals.ts';
 import { createPreparedGarageStage, GARAGE_LIGHTING } from './garage-stage.ts';
 import { createGarageDoorPresentation } from './roadster-doors.ts';
 import { applyCarReflections, createCarEnvironment, outdoorCarRoughness } from './car-reflections.ts'; import { applyPaintFinish } from './appearance.ts';
 import { createDeepPerf } from './deep-perf.ts';
-import { nightRunningLights, setNightRunningLights } from './car-running-lights.ts'; import { createCarBounds } from './car-bounds.ts'; import { drawnTriangles } from './perf.ts';
+import { installHeadlights, nightRunningLights, setNightRunningLights } from './car-running-lights.ts'; import { createCarBounds } from './car-bounds.ts'; import { drawnTriangles } from './perf.ts';
 import { currentFoldableLayout, foldScenePane, updateFoldableProjection } from './foldable-viewport.ts';
 import { createUpcomingShowcase } from './upcoming-showcase.ts';
 import { UPCOMING_ENVIRONMENTS } from './upcoming-scenes/index.ts';
@@ -184,6 +183,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const stopLocaleSigns = onLocaleChange(redrawSectionSigns);
   const player = makeCar(CAR_STYLES.roadster);
   scene.add(player);
+  installHeadlights(player);
   applyCarReflections(player, carEnvironment, 'outdoor');
   const ghostPhase = createGhostPhase(player); // before aero VFX attach to it
   const rearLight = player.userData.rearLight;

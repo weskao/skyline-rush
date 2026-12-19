@@ -1,4 +1,4 @@
-import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshStandardMaterial, Raycaster, Vector3, type Object3D } from 'three';
+import { Box3, DataTexture, Group, LinearFilter, SpotLight, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshStandardMaterial, Raycaster, Vector3, type Object3D } from 'three';
 import { clearDay } from './track-look.ts';
 
 export function bindProceduralHeadlamps(car: Object3D, update: (night: boolean) => void) {
@@ -36,9 +36,57 @@ export function nightRunningLights(track: string, preset: string, sections: read
       (s.type === 'tunnel' || s.type === 'boost-tunnel') && distance >= s.from && distance < s.to);
 }
 
+// One shared vertical beam profile. Concentrate light just below the horizon, with a soft
+// cutoff above the bumper and less glare from the wet asphalt immediately under the nose.
+function lowBeamProfile() {
+  const pixels = new Uint8Array(64 * 4);
+  for (let row = 0; row < 64; row++) {
+    const y = (row + .5) / 64 - .5;
+    const gain = .12 + .88 * Math.exp(-(((y + .125) / .07) ** 2));
+    const cutoff = Math.max(0, Math.min(1, (.18 - y) * 12));
+    pixels.fill(Math.round(255 * gain * cutoff), row * 4, row * 4 + 4);
+  }
+  const map = new DataTexture(pixels, 1, 64);
+  map.minFilter = map.magFilter = LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
+const profile = lowBeamProfile();
+
+// Keep the light count stable across tunnels and weather changes, including during GLB swaps.
+export function installHeadlights(car: Object3D): void {
+  const group = new Group();
+  group.name = 'Low beams';
+  const beams = [-1, 1].map(side => {
+    const light = new SpotLight(0xffffff, 0, 34, .46, .75, 2);
+    light.map = profile;
+    light.target.position.set(1.15 * side, -.85, -15);
+    group.add(light, light.target);
+    return light;
+  });
+  car.add(group);
+  car.userData.switchBeams = (on: boolean) => {
+    for (const light of beams) light.intensity = on ? 310 : 0;
+  };
+  car.userData.fitBeams = (instance?: Object3D) => {
+    // Measure the fitted lens before the instance inherits the car's race pose.
+    const lens = instance?.getObjectByName('r2_led') ?? instance?.getObjectByName('front running lens')
+      ?? instance?.getObjectByName('headlamp') ?? instance?.getObjectByName('static_cyan_gt_lamp');
+    lens?.updateWorldMatrix(true, false);
+    const box = lens && new Box3().setFromObject(lens, true);
+    beams.forEach((light, i) => {
+      const side = i ? 1 : -1;
+      if (box && !box.isEmpty()) light.position.set(side * box.max.x * .88, (box.min.y + box.max.y) / 2, box.min.z - .25);
+      else light.position.set(.8 * side, .68, -2.55);
+    });
+  };
+  car.userData.fitBeams();
+}
+
 export function setNightRunningLights(car: Object3D, night: boolean): void {
   car.userData.nightRunningLights = night;
   car.userData.headlamps?.(night);
+  car.userData.switchBeams?.(night);
 }
 
 export function frontLampMesh(mesh: Mesh): boolean {

@@ -1,3 +1,4 @@
+import { installHeadlights } from './car-running-lights.ts';
 import * as THREE from 'three';
 import { makeCar, CAR_STYLES } from './car-model.js';
 import { applyCarReflections } from './car-reflections.ts';
@@ -124,6 +125,7 @@ export function createUpcomingShowcase(
     const cars = [CAR_STYLES.roadster, CAR_STYLES.nova, CAR_STYLES.orbit, CAR_STYLES.apex]
       .map(style => makeCar(style));
     cars.forEach(car => scene.add(car));
+    installHeadlights(cars[0]!);
     cars.forEach(car => applyCarReflections(car, carEnvironment));
     const aero = createAeroVFX(scene, cars[0]!);
     syncEffects(aero);

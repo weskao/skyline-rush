@@ -39,10 +39,58 @@ const frontShot = async (page, path, detail = false) => writeFile(path, Buffer.f
   }
 }, detail), 'base64'));
 
-for (const { car, model = car, frontName = 'front running lens', rear = ['rear running lens', 'solar_paint'], dayTail = false, quality, viewport } of [
+// Hold the actual night scene still and change only the light power, not the lens, sky or camera.
+const measureBeams = page => page.evaluate(() => {
+  const { player, camera, composer, renderer, rivals } = window.gameScene;
+  const rival = rivals[0], old = camera.clone(), pose = rival.position.clone(), turn = rival.quaternion.clone(), shown = rival.visible;
+  const beams = player.getObjectsByProperty('isSpotLight', true);
+  const power = beams.map(b => b.intensity);
+  const local = (x, y, z) => player.localToWorld(pose.clone().set(x, y, z));
+  const canvas = document.createElement('canvas');
+  canvas.width = 320;
+  canvas.height = 200;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const sample = point => {
+    const { x, y } = point.project(camera);
+    const { data } = ctx.getImageData(Math.round((1 + x) * 160) - 5, Math.round((1 - y) * 100) - 5, 11, 11);
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 4) sum += data[i] + data[i+1] + data[i+2];
+    return sum / (121 * 3);
+  };
+  const frame = on => {
+    beams.forEach((b, i) => b.intensity = on ? power[i] : 0);
+    composer.render(0);
+    ctx.drawImage(renderer.domElement, 0, 0, 320, 200);
+    return [sample(local(.8, 0, -5.6)), sample(local(0, .67, -7.6)), sample(local(-3.6, 0, -5.6))];
+  };
+  try {
+    rival.visible = true;
+    rival.position.copy(local(0, 0, -9.6));
+    rival.quaternion.copy(player.quaternion);
+    camera.clearViewOffset();
+    camera.fov = 44;
+    camera.position.copy(local(0, 2, 1));
+    camera.lookAt(local(0, 0, -8));
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
+    const lit = frame(true), dark = frame(false), restored = frame(true);
+    return lit.map((v, i) => Math.min(v, restored[i]) - dark[i]);
+  } finally {
+    beams.forEach((b, i) => b.intensity = power[i]);
+    rival.position.copy(pose);
+    rival.quaternion.copy(turn);
+    rival.visible = shown;
+    camera.copy(old);
+    camera.updateMatrixWorld(true);
+  }
+});
+
+for (const { car, model = car, frontName = 'front running lens', rear = ['rear running lens', 'solar_paint'], dayTail = false, dayFront = 0, quality, viewport } of [
   { car: 'riftfin-t2', quality: 'low', viewport: { width: 844, height: 390 } },
   { car: 'solar-vortex-gt', quality: 'low', viewport: { width: 1058, height: 652 } },
-  // Stratosway R2: corner headlamps fitted above its authored blade (reference photo 05).
+  { car: 'crimson-gt', quality: 'high', frontName: 'gt_lamp', rear: ['gt_light'], dayTail: true, dayFront: 3.5, viewport: { width: 1280, height: 800 } },
+  { car: 'cyan-widebody-gt', quality: 'low', frontName: 'cyan_gt_lamp', rear: ['cyan_gt_light'], dayTail: true, dayFront: 2, viewport: { width: 844, height: 390 } },
+  // Stratosway R2: authored corner lamps above the full-width blade (reference photo 05).
   // Its authored tail lamp stays lit by day, dimmer than at night.
   ...['low', 'high'].map(quality => ({
     car: 'roadster', model: 'roadster2', frontName: 'r2_led_lamp', rear: ['roadster_light'], dayTail: true,
@@ -97,12 +145,24 @@ for (const { car, model = car, frontName = 'front running lens', rear = ['rear r
       expect(await page.evaluate(() => window.gameplay.race.trackId)).toBe('coast');
       if (day) {
         expect(await page.evaluate(() => window.gameplay.race.session.presentation.visualPreset)).toBe('day');
-        if (dayTail) await expect.poll(async () => { const { front, rear } = await levels(); return { front, dimmer: rear < nightRear }; }).toEqual({ front: 0, dimmer: true });
+        if (dayTail) await expect.poll(async () => { const { front, rear } = await levels(); return { front, dimmer: rear < nightRear }; }).toEqual({ front: dayFront, dimmer: true });
         else await expect.poll(levels).toEqual({ front: 0, rear: 0 });
       } else {
-        await expect.poll(levels).toEqual(expect.objectContaining({ front: 1.8, rear: expect.any(Number) }));
+        await expect.poll(levels).toEqual(expect.objectContaining({ front: dayFront ? dayFront * 1.25 : 1.8, rear: expect.any(Number) }));
         nightRear = (await levels()).rear;
         expect(nightRear).toBeGreaterThan(.5);
+      }
+      const beams = await page.evaluate(() => {
+        const { player, camera } = window.gameScene;
+        return player.getObjectsByProperty('isSpotLight', true).filter(b => b.visible && b.layers.test(camera.layers))
+          .map(b => b.intensity > 0);
+      });
+      expect(beams).toEqual([!day, !day]);
+      if (!day && viewport.width > viewport.height) {
+        const delta = await measureBeams(page);
+        expect(delta[0], 'road, bumper, outside: ' + delta).toBeGreaterThan(2);
+        expect(delta[1], 'road, bumper, outside: ' + delta).toBeGreaterThan(5);
+        expect(Math.abs(delta[2]), 'road, bumper, outside: ' + delta).toBeLessThan(4);
       }
       const shots = process.env.NIGHT_CAR_SHOTS;
       const prefix = quality === 'high' ? 'high-' : '';
