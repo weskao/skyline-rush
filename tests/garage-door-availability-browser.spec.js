@@ -25,7 +25,7 @@ for (const [quality, width, height, locale] of [
       demoInventory: [RIM], equippedWheelRims: { [CAR]: RIM } } });
     await page.addInitScript(({ raw, key, car, language, quality }) => {
       for (const [name, value] of [['guide-seen','1'], ['tutorial-completed','1'], ['music','off'], ['sound','off'],
-        ['locale',language], ['car',JSON.stringify(car)], ['riftfin-t2-trial-started-at',JSON.stringify(Date.now() - 1000)],
+        ['locale',language], ['car',JSON.stringify(car)], ['stars',JSON.stringify({ coast: 3, neon: 3, canyon: 3, aurora: 3 })],
         ['vfx',JSON.stringify({ quality, enabled:true, comfortable:true })]])
         localStorage.setItem('skyline-rush-' + name,value);
       localStorage.setItem(key,raw);

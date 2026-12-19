@@ -98,6 +98,7 @@ test.describe('desktop fine pointer', () => {
   });
 
   test('paint and effect equip feedback remains, while car selection is immediate', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('skyline-rush-stars', JSON.stringify({ coast: 3, neon: 3, canyon: 3, aurora: 3 })));
     await gotoHome(page);
     await openGarage(page);
     await page.locator('#garage-screen').evaluate(garage => {

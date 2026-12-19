@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import AcquisitionCarStage from './AcquisitionCarStage.vue';
 import CollectibleIcon from './CollectibleIcon.vue';
 import { CARS, carArtwork, type CarId } from './car-catalog.ts';
+import { garageCars } from './garage-view-state.ts';
 import { dialogNavigation } from './dialog-navigation.ts';
 import { t } from './i18n.ts';
 
@@ -13,7 +14,8 @@ const labels = {
 } as const;
 const copy = computed(() => props.locale === 'zh-TW' ? labels['zh-TW'] : labels.en);
 const name = (car: CarId) => t(`car.${car}`, undefined, props.locale);
-const starters = (Object.keys(CARS) as CarId[]).filter(car => CARS[car].stars === 0);
+const premieres = computed(() => (Object.keys(CARS) as CarId[]).filter(car =>
+  CARS[car].stars === 0 || (car === 'riftfin-t2' && garageCars.access[car] === 'owned')));
 const dialog = ref<HTMLDialogElement>();
 const selected = ref<CarId | null>(null);
 const loadout = computed(() => selected.value ? { car: selected.value } : null);
@@ -31,7 +33,7 @@ onMounted(() => {
 onUnmounted(() => navigation?.close(true));
 
 function open(car: CarId, event: MouseEvent) {
-  if (dialog.value?.open || !starters.includes(car)) return;
+  if (dialog.value?.open || !premieres.value.includes(car)) return;
   trigger = event.currentTarget as HTMLElement;
   failedArt.value = false;
   selected.value = car;
@@ -41,9 +43,9 @@ function close() { navigation?.close(); }
 </script>
 
 <template>
-  <div v-if="starters.length" class="starter-premiere-actions" role="group" :aria-label="copy.title">
+  <div v-if="premieres.length" class="starter-premiere-actions" role="group" :aria-label="copy.title">
     <span class="starter-premiere-caption">{{ copy.watch }}</span>
-    <button v-for="car in starters" :key="car" type="button" class="text-button" aria-haspopup="dialog"
+    <button v-for="car in premieres" :key="car" type="button" class="text-button" aria-haspopup="dialog"
       :aria-label="`${copy.watch}: ${name(car)}`" @click="open(car, $event)">
       <CollectibleIcon name="play" /><span>{{ name(car) }}</span>
     </button>

@@ -39,8 +39,9 @@ const setup = async (page, url, q, owned = [], car = 'roadster', equipped = {}) 
     if (localStorage.getItem(key) === null) {
       localStorage.setItem(key, raw);
       localStorage.setItem('skyline-rush-car', JSON.stringify(car));
-      // Roadster and Riftfin T2 are starter cars; the GT runs on its trial and the Cyan Widebody GT on 24 Career stars.
+      // Seed ordinary access: Vantaire's trial, or the Career unlock for Riftfin and Cyan.
       if (car === 'crimson-gt') localStorage.setItem('skyline-rush-gt-trial-started-at', JSON.stringify(Date.now() - 1000));
+      if (car === 'riftfin-t2') localStorage.setItem('skyline-rush-stars', JSON.stringify({ coast: 3, neon: 3, canyon: 3, aurora: 3 }));
       if (car === 'cyan-widebody-gt') localStorage.setItem('skyline-rush-stars', JSON.stringify({ coast: 3, neon: 3, canyon: 3, aurora: 3, spiral: 3, taipei: 3, tokyo: 3, alpine: 3 }));
     }
   }, { key: KEY, raw, quality: q, car });

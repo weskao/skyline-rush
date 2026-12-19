@@ -45,7 +45,7 @@ test('the Garage refresh reports every car\'s access and each trial car\'s own s
   owner.actions.refresh();
   const { actions, panel } = setup(0);
   actions.refresh();
-  assert.deepEqual({ ...garageCars.access }, { roadster: 'owned', 'crimson-gt': 'locked', 'riftfin-t2': 'owned', 'cyan-widebody-gt': 'locked', 'solar-vortex-gt': 'locked' });
+  assert.deepEqual({ ...garageCars.access }, { roadster: 'owned', 'crimson-gt': 'locked', 'riftfin-t2': 'locked', 'cyan-widebody-gt': 'locked', 'solar-vortex-gt': 'locked' });
   assert.equal(garageCars.trials['crimson-gt'], undefined);
   store.set(CAR_TRIALS['crimson-gt'].key, String(Date.now() - 1000));
   actions.refresh();
@@ -55,12 +55,13 @@ test('the Garage refresh reports every car\'s access and each trial car\'s own s
   actions.refresh();
 });
 
-test('a trial button starts its own car\'s trial and selects that car; a starter car never starts one', () => {
+test('a trial button starts its own car\'s trial and selects that car; a star-only car cannot start one', () => {
   store.clear();
-  const { panel, calls } = setup(0);
+  const { panel, actions, calls } = setup(0);
+  actions.refresh();
   panel.dispatchEvent(new FakeClick({ 'data-car-trial': 'riftfin-t2' }));
-  assert.ok(!store.has(CAR_TRIALS['riftfin-t2'].key), 'the Riftfin T2 is a starter car: nothing to try');
-  assert.equal(garageCars.access['riftfin-t2'], 'owned');
+  assert.ok(!store.has(CAR_TRIALS['riftfin-t2'].key), 'the Riftfin T2 is star-only and cannot open a retired trial');
+  assert.equal(garageCars.access['riftfin-t2'], 'locked');
   assert.equal(calls.syncs, 0);
   panel.dispatchEvent(new FakeClick({ 'data-car-trial': 'crimson-gt' }));
   assert.ok(store.has(CAR_TRIALS['crimson-gt'].key), 'GT trial saved');

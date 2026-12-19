@@ -384,7 +384,7 @@ test('firestore.rules accepts exactly the catalog\'s car ids in the optional car
   const { CARS } = await import('../src/car-catalog.ts');
   const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
   const [, ids] = rules.match(/data\.get\('car', 'roadster'\) in \[([^\]]+)\]/) ?? [];
-  assert.deepEqual(ids?.split(',').map(id => id.trim().replaceAll("'", '')), Object.keys(CARS));
+  assert.deepEqual(ids?.split(',').map(id => id.trim().replaceAll("'", '')).sort(), Object.keys(CARS).sort());
   assert.match(rules, /hasOnly\(\['version', 'unlocked', 'stars', 'bests', 'medals', 'history', 'modeHistory', 'daily', 'car', 'gtTrialStartedAt', 'riftfinTrialStartedAt'\]\)/);
   assert.match(rules, /let riftfinTrial = data\.get\('riftfinTrialStartedAt', 1\);/);
   assert.match(rules, /&& riftfinTrial is int\s+&& riftfinTrial > 0\s+&& riftfinTrial <= 9007199254740991/);
