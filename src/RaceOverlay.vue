@@ -2,6 +2,7 @@
 // Pause / results overlay markup; race-navigation-ui.ts and cloud-ui.ts drive it by id.
 import './race-pause-panel.css';
 import './result-winner-hero.css';
+import './result-winner-rank.css';
 import CloseButton from './CloseButton.vue';
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import RaceLaunchChevron from './RaceLaunchChevron.vue';

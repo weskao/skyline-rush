@@ -44,6 +44,9 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
   // and winner presentation through 3a1548a278162bf6f8fdedf8f73da479a36eef41, plus loading fix
   // 437c6d1c562e42e9a4ff7d746e4c7ebe4d38e551; integrated through 1cdc253cb43add969e7698d70ee51a441690aa7b.
   // This cutoff includes the default-off vehicle gate and its compatible night-light coverage.
+  // Continuation: audited 1cdc253cb43add969e7698d70ee51a441690aa7b..350239b5e6583920cf6f3997b455c10cdec41bf5.
+  // Later R2 lamps, low beams, winner layout and test fixes are covered by the same 15 highlights;
+  // media was captured at the preceding runtime cutoff, using the unchanged shared acquisition camera.
   {
     version: UPCOMING, date: '2026-12-19', image: null,
     highlights: [

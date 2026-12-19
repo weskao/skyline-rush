@@ -42,12 +42,14 @@ for (const { width, height, locale, touch } of profiles) {
               '.track-loading-status', '.track-loading-rail',
             ].map(selector => target.querySelector(selector));
             const [poster, copy, name, status, rail] = elements.map(element => element.getBoundingClientRect());
+            const railStyle = getComputedStyle(elements[4]);
             const inside = rect => rect.left >= copy.left && rect.right <= copy.right &&
               rect.top >= copy.top && rect.bottom <= copy.bottom;
             const paint = window.trackLoadFirstPaint = {
               route, opacity: style.opacity, busy: target.getAttribute('aria-busy'),
               kicker: text('.track-loading-kicker'), name: text('.track-loading-name'), meta: text('.track-loading-meta'),
               art: target.style.getPropertyValue('--track-loading-art'), bodyRatio: null,
+              segmentRepeat: railStyle.maskRepeat, railHasSlant: railStyle.transform !== 'none',
               layout: {
                 accent: getComputedStyle(target, '::before').display,
                 hasArt: getComputedStyle(elements[0]).visibility === 'visible' &&
@@ -117,6 +119,7 @@ for (const { width, height, locale, touch } of profiles) {
           kicker: locale === 'en' ? 'LOADING TRACK' : '載入賽道',
           name: (await page.locator('#lobby-track-name').textContent()).trim(),
           meta: expect.stringMatching(/^[\d.]+ KM$/), art: expect.stringMatching(art),
+          segmentRepeat: 'no-repeat', railHasSlant: true,
         });
         if (height > width && width <= 600) {
           expect(layout).toEqual({ accent: 'none', hasArt: true, clear: true, edgeSpace: true });

@@ -45,7 +45,8 @@ test('capture desktop victory and ordinary result with real settlement',async({g
     await expect(page.locator('#again-button')).toBeInViewport({ratio:1});
     const art = await podiumStyle();
     const stats = page.locator('#result-stats');
-    const textFits = await stats.locator(':scope > div > strong').evaluateAll(values => values.every(value => {
+    // The first-place rank cell is visually hidden (screen readers only); the emblem shows the rank.
+    const textFits = await stats.locator(':scope > div:not(:first-child) > strong').evaluateAll(values => values.every(value => {
       const enclosing = value.closest('div').getBoundingClientRect();
       const range = document.createRange();
       range.selectNodeContents(value);
@@ -122,7 +123,7 @@ test('capture desktop victory and ordinary result with real settlement',async({g
       await expect(next).toBeFocused();
       await page.setViewportSize({width:1100,height:720});
       await expect(overlay).not.toHaveAttribute('data-action-rail','');
-      await expect(hero).toBeHidden();
+      await expect(hero).toBeVisible();
       await expect(next).toBeFocused();
       await page.setViewportSize({width:1440,height:900});
       await expect(overlay).toHaveAttribute('data-action-rail','');

@@ -256,6 +256,10 @@ existing and future cars.
   persists while driving (a retractable roof stowed for the race) refits when it settles, and
   while it moves the fit keeps the envelope that clears both poses. A temporary Garage preview,
   such as an open door, does not refit.
+- **One parked travel speed.** Racing streams follow the car (`airflowTravelSpeed`, `src/aero-vfx.js`).
+  Every parked showcase (Garage with or without 展示間, Studio, Home and upcoming-track stages)
+  runs the Garage's non-showroom rate: the race formula at standstill with
+  `SHOWCASE_AIRFLOW_STRENGTH`. A stage's stand-in driver speed or sprint tier never changes it.
 - **Cheap by construction.** Measurement, raycasts and geometry builds are event-driven, never
   per frame; the streams stay one merged draw and the wake keeps its pooled buffers. Keep the
   selected quality, density and Comfort / Reduced Motion behaviour.
