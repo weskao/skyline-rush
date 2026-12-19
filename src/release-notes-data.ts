@@ -40,6 +40,9 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
   // Continuation: audited 3e0903a018936cd7df81a754ea23e7bb59104333..b7b3a56deaf4f0801f2f7e1a03a7a94946476ae2 (published develop; wheel rims, airflow,
   // Garage portrait fixes) and rechecked v0.34.0..b7b3a56deaf4f0801f2f7e1a03a7a94946476ae2 for shipped features missing from the draft: added the
   // wheel rims and the pre-race film; both still need real-game media before the release review.
+  // Continuation: audited b7b3a56deaf4f0801f2f7e1a03a7a94946476ae2..a94942da86e86ba718379c8d991ed7d6c3bc7fb0
+  // (published develop, 76 commits; Solar Vortex GT, night running lights, starting lights, starter premieres). Solar
+  // Vortex GT, night lights and starting lights still need real-game media before the release review.
   {
     version: UPCOMING, date: '2026-12-11', image: null,
     highlights: [
@@ -47,7 +50,12 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         id: 'riftfin-t2', kind: 'new', image: localizedMedia('riftfin-t2', 'webp'),
         responsiveImages: { portrait: localizedMedia('riftfin-t2', 'webp', 'portrait') },
         title: { en: 'New car: Riftfin T2', 'zh-TW': '新車登場：裂鰭 T2' },
-        description: { en: 'A new car with twin rear jets joins the Garage, and it is yours from the start. Its new Matte Gray paint fits every car.', 'zh-TW': '配備雙後噴口的裂鰭 T2 加入車庫，一開始就能駕駛。新塗裝「消光灰」所有車輛皆可使用。' }
+        description: { en: 'A new car with twin rear jets joins the Garage, and it is yours from the start. Watch its premiere in the Garage. Its new Matte Gray paint fits every car.', 'zh-TW': '配備雙後噴口的裂鰭 T2 加入車庫，一開始就能駕駛，還能在車庫觀看亮相。新塗裝「消光灰」所有車輛皆可使用。' }
+      },
+      {
+        id: 'solar-vortex-gt', kind: 'new', image: null,
+        title: { en: 'New car: Solar Vortex GT', 'zh-TW': '新車登場：日渦 GT' },
+        description: { en: 'Get the Solar Vortex GT with Demo points: scissor doors, a two-seat cockpit and a hardtop you can open while driving. Its Solar Sprint paint fits every car.', 'zh-TW': '用試玩點數入手日渦 GT：剪刀門、雙座座艙，行駛中也能開關硬頂。新塗裝「曜黑競速黃」所有車輛皆可使用。' }
       },
       {
         id: 'cyan-widebody-gt', kind: 'new', image: localizedMedia('cyan-widebody-gt', 'webp'),
@@ -108,6 +116,16 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         id: 'countdown-tail-light-sweep', kind: 'improvement', video: video('countdown-tail-light-sweep'),
         title: { en: 'Tail lights sweep at the starting grid', 'zh-TW': '起跑倒數，尾燈由內向外亮起' },
         description: { en: 'Watch the tail lights sweep outward when the countdown starts on the Stratosway R2, Vantaire GT and Cyan Widebody GT.', 'zh-TW': '倒數開始時，天航 R2、夜鋒 GT 和蒼鋒 GT 的尾燈會從中央向兩側亮起。' }
+      },
+      {
+        id: 'night-running-lights', kind: 'improvement', image: null,
+        title: { en: 'Lights on after dark', 'zh-TW': '入夜自動亮燈' },
+        description: { en: 'Every car turns on its headlights and tail lights on night tracks and in poor weather. The Stratosway R2 also lights its corner headlamps.', 'zh-TW': '夜間賽道或天候不佳時，每台車都會自動開啟頭燈與尾燈；天航 R2 還會點亮兩側轉角頭燈。' }
+      },
+      {
+        id: 'grid-starting-lights', kind: 'improvement', image: null,
+        title: { en: 'Starting lights for the countdown', 'zh-TW': '起跑紅燈倒數' },
+        description: { en: 'A red light comes on with each count and they all go out at GO, with new starting sounds.', 'zh-TW': '倒數時紅燈逐一亮起，GO 時全部熄滅，並搭配全新的起跑音效。' }
       },
       {
         id: 'first-place-confetti', kind: 'improvement', video: video('first-place-confetti'),

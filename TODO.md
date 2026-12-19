@@ -1,3 +1,12 @@
+# 0.35.0 發版前置：公告與預檢（2026-12-19）
+
+- [x] 公告 UPCOMING 稽核 `b7b3a56d..a94942da`（76 個提交，58 個非合併）：新增「日渦 GT」、「入夜自動亮燈」、「起跑紅燈倒數」三項，裂鰭 T2 補上車庫亮相；`check-release-notes.mjs 0.35.0` 只剩「未審核」，公告與 module-size 測試 34/34。選車頁置中、結果頁與 HUD 小修、東京低軌鏡頭等修正未列入公告。
+- [x] `make verify` 單元階段在主機 load 約 137 時失敗 1 項：`model-asset-loader` 的逾時測試用真實 50 ms 計時，重試尚未放行就逾時。以 setTimeout 延遲 60 ms 的前置腳本穩定重現（RED），改用 mock timers 後 GREEN，單獨重跑 10/10，重跑單元 6690/6690。
+- [ ] 日渦 GT、入夜亮燈、起跑紅燈、輪框、開場短片仍缺實機截圖或影片；發版審核前補拍。
+- [ ] `/review-release-notes 0.35.0`（新鮮視角審核與擁有者核准）尚未執行。
+- [ ] 發版閘門 `check-motorsport-release.mjs` 未通過：Motorsport 重新驗收清單有 155 項未勾（TODO 95、release-recheck 60），多為實體裝置與擁有者視覺驗收。
+- [ ] `firestore.rules` 自 v0.34.0 起有變更（新增 tokyo@6／@7、新車與 riftfinTrialStartedAt，只放寬不收緊）：發版時須先跑 `pnpm run test:cloud` 並部署規則（/release Phase F）。
+
 # Solar → 自動夜燈分支整合（2026-12-19）
 
 - [x] 將 `feature/solar-vortex-gt` 的 `de655e55` 合入 `feature/automatic-night-car-lights`；17 個來源獨有提交、46 個變更檔案，Git 自動整合成功，沒有文字或二進位衝突。保留目標分支的自動夜燈實作及回歸測試。
