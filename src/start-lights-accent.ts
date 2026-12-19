@@ -20,8 +20,8 @@ export function createStartLightsAccent(
     if (calm) return;
     const launch = step === 'GO';
     batch.animate(number, [
-      { transform: launch ? 'translateX(-12%) scale(.72)' : 'scale(1.12)', opacity: .8 },
-      { transform: 'none', opacity: 1 },
+      { translate: launch ? '-12% 0' : '0', scale: launch ? '.72' : '1.12', opacity: .8 },
+      { translate: '0', scale: '1', opacity: 1 },
     ], motionOptions(launch ? 'slow' : 'base'));
     batch.animate(streaks, [
       { transform: launch ? 'scaleX(.6)' : 'scaleX(1.55)', opacity: 0 },

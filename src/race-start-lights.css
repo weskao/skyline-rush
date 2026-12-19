@@ -41,9 +41,8 @@ body[data-phase="countdown"]:has(#countdown[data-step]:not([hidden], [data-step=
   position: relative;
   width: max-content;
   margin-inline: auto;
-  top: -.035em;
-  font-size: 1.13em;
-  line-height: .86;
+  font: 900 1.04em/.94 var(--font-ui);
+  transform: skewX(-9deg);
   font-variant-numeric: tabular-nums;
   color: white;
   text-shadow: 0 .02em #bad6ee, 0 .04em #11213a, 0 .05em .1em #020817;
@@ -55,7 +54,7 @@ body[data-phase="countdown"]:has(#countdown[data-step]:not([hidden], [data-step=
   left: 50%;
   top: 50%;
   translate: -50% -50%;
-  width: 1.2em;
+  width: 1.33em;
   aspect-ratio: 1;
   border-radius: 50%;
 }
@@ -63,6 +62,7 @@ body[data-phase="countdown"]:has(#countdown[data-step]:not([hidden], [data-step=
   background: radial-gradient(circle, #061025a8, #0c1d3478 44%, transparent 70%);
 }
 #countdown-number::after {
+  transform: skewX(9deg);
   background: conic-gradient(
     transparent 42deg, #e2f1ff9c 42deg calc(138deg - var(--sweep)), #ff5439 0 138deg,
     transparent 138deg 222deg, #ff5439 222deg calc(222deg + var(--sweep)), #e2f1ff9c 0 318deg, transparent 318deg);
@@ -71,24 +71,24 @@ body[data-phase="countdown"]:has(#countdown[data-step]:not([hidden], [data-step=
   mask-composite: intersect;
 }
 #countdown[data-step="GO"] #countdown-number {
-  font-size: 1.24em;
-  line-height: .8;
+  font-size: 1.06em;
+  line-height: .93;
   color: #86ffda;
-  letter-spacing: -.025em;
+  letter-spacing: .01em;
   text-shadow: 0 .022em #1eac93, 0 .045em #032237, 0 .05em .1em #02112a;
 }
 #countdown[data-step="GO"] #countdown-number:lang(zh-TW) {
-  top: 0;
-  font-size: .81em;
-  letter-spacing: .03em;
-  line-height: 1.2;
+  transform: skewX(-6deg);
+  font-size: .78em;
+  letter-spacing: .02em;
+  line-height: 1.25;
 }
 #countdown[data-step="GO"] #countdown-number::before { width: 180%; height: 155%; }
 #countdown[data-step="GO"] #countdown-number::after {
   width: calc(100% + 1.12em);
   height: .36em;
   border-radius: 0;
-  transform: skewX(-13deg);
+  transform: none;
   background: repeating-conic-gradient(#acffe7 0 25%, transparent 0 50%) 50% 50% / .12em .12em;
   mask: linear-gradient(90deg, transparent, black .48em, transparent .48em calc(100% - .48em), black 0, transparent);
 }
@@ -111,21 +111,24 @@ body[data-phase="countdown"]:has(#countdown[data-step]:not([hidden], [data-step=
   clip-path: polygon(15% 0, 97% 0, 100% 20%, 34% 24%, 96% 40%, 99% 56%, 0 58%, 95% 78%, 98% 100%, 25% 88%);
 }
 #countdown-kick::after { right: auto; left: calc(50% + var(--offset, .61em)); scale: -1 1; }
-#countdown[data-step="GO"] #countdown-kick { --offset: 1.06em; }
+#countdown[data-step="GO"] #countdown-kick { --offset: 1.22em; }
 #countdown[data-step="GO"] #countdown-kick::before,
 #countdown[data-step="GO"] #countdown-kick::after {
   background: linear-gradient(90deg, transparent, #62ffdc 80%, white);
 }
 #countdown:not([data-step="loading"]) #countdown-label {
   position: relative;
+  width: fit-content;
   max-width: 100%;
+  box-sizing: border-box;
+  padding-inline: .65em;
   margin-inline: auto;
   font-size: clamp(10px, 1.65dvmin, 12px);
   line-height: 1.35;
   letter-spacing: .085em;
   text-wrap: balance;
   background: #061224e6;
-  box-shadow: 0 0 0 3px #061224e6;
+  box-shadow: 0 2px #061224e6, 0 -2px #061224e6;
   color: white;
 }
 #countdown:not([data-step="loading"]) #countdown-label:lang(zh-TW) { letter-spacing: .035em; }

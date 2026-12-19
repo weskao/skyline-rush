@@ -29,7 +29,7 @@ test('one synchronized hit and sweep per visible beat, cancelled together on pau
   assert.match(sweeps[1].frames[0].transform, /scaleX\(1\./);
   assert.match(sweeps[2].frames.at(-1).transform, /scaleX\(1\./);
   assert.ok(sweeps.every(sweep => sweep.frames.at(-1).opacity === 0));
-  assert.ok(strikes.every(strike => strike.frames.at(-1).transform === 'none' &&
+  assert.ok(strikes.every(strike => strike.frames.at(-1).scale === '1' && !('transform' in strike.frames[0]) &&
     strike.frames.every(frame => frame.opacity >= .7)));
   update(race, 'GO', true, true);
   assert.ok(strikes[2].cancelled && sweeps[2].cancelled);
@@ -39,5 +39,5 @@ test('one synchronized hit and sweep per visible beat, cancelled together on pau
   assert.equal(strikes.length, 5);
   assert.equal(sweeps.length, 5);
   assert.ok([...strikes, ...sweeps].every(item => item.frames.every(frame =>
-    Object.keys(frame).every(key => ['transform', 'opacity', 'offset', 'easing'].includes(key)))));
+    Object.keys(frame).every(key => ['transform', 'translate', 'scale', 'opacity', 'offset', 'easing'].includes(key)))));
 });
