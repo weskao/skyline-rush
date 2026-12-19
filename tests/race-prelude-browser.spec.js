@@ -170,7 +170,7 @@ test('Always skip persists after reload and leaves the normal countdown', async 
 test.describe('countdown sound on a freshly drawn grid', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => { window.preludeGridCues = []; });
-    await page.route(url => url.pathname === '/src/race-audio-events.ts', async route => {
+    await page.route(/^https?:\/\/[^/]+\/src\/race-audio-events\.ts(?:\?|$)/, async route => {
       const response = await route.fetch({ maxRetries: 1 }), source = await response.text();
       // Observe the cues delivered by the production event frame, not how it constructs their names.
       const anchor = 'return frame;';

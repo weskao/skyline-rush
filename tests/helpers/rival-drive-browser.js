@@ -12,7 +12,7 @@ export const serveBefore = async page => {
   if (!process.env.BEFORE) return;
   const old = ts.transpileModule(execFileSync('git', ['show', `${process.env.BEFORE}:src/rival-drive-vfx.ts`], { encoding: 'utf8' }),
     { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
-  await page.route(url => url.pathname === '/src/rival-drive-vfx.ts', async route => {
+  await page.route(/^https?:\/\/[^/]+\/src\/rival-drive-vfx\.ts(?:\?|$)/, async route => {
     const response = await route.fetch(), imports = (await response.text()).split('\n').filter(line => line.startsWith('import '));
     await route.fulfill({ response, body: [...imports, ...old.split('\n').filter(line => !line.startsWith('import '))].join('\n') });
   });
