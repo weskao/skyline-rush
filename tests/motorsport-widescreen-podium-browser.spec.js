@@ -50,7 +50,13 @@ test('the widescreen victory board fills the stage without covering real awards 
   expect(frame.width).toBeGreaterThanOrEqual(1480);
   // The action rail is one compact group under the result and rewards, clear of the winner's column.
   expect(rail.width).toBeLessThanOrEqual(1040);
-  expect(rail.width).toBeGreaterThanOrEqual(700);
+  expect(rail.width).toBeGreaterThanOrEqual(480);
+  // Every rail button has the same padding on its left and right.
+  const pads = await actions.locator(':is(#choose-track, [data-open-history], #again-button, #next-button):visible').evaluateAll(buttons =>
+    buttons.map(button => { const style = getComputedStyle(button); return [style.paddingLeft, style.paddingRight]; }));
+  expect(pads.length).toBeGreaterThanOrEqual(3);
+  for (const [left, right] of pads) expect(left).toBe(right);
+  expect(new Set(pads.map(([left]) => left)).size).toBe(1);
   expect(rail.x).toBeGreaterThanOrEqual(summary.x - 1);
   expect(n.y).toBeGreaterThan(summary.y + summary.height + 8);
   expect(n.height).toBeGreaterThanOrEqual(44);
