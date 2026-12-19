@@ -42,7 +42,12 @@
 
 **全圖連續實跑（2026-12-19，`eb0e51ae`，LOCAL-CHROME，本機 Chrome／Apple M4 Metal，高畫質；非軟體 WebGL，不代表手機 GPU、溫升或幀率）**：`scripts/verify-tokyo-atlas-drive.mjs` 以原物理、預設追車鏡頭及真實鍵盤事件，把主線、A、B、飛行捷徑各跑完 10 km 至結算，涵蓋桌面 1280×720、手機直向 390×844、橫向 844×390，各分正常／減少動態，共 24 趟，24／24 衝線到結算畫面，0 個 WebGL／頁面錯誤。每趟另拍 0.700、3.580、3.800、4.870、5.000、8.075、8.081、8.090 km 實拍（A 加 2.000／2.400／2.840，飛行加 2.600／3.000／3.300）；A 於 1.950 km、B 於 7.210 km 進入，飛行路線 2.450→3.300 km 回主線。重跑：`TOKYO_ROUTE=main|A|B|flight TOKYO_VIEW=desktop|portrait|landscape TOKYO_MOTION=normal|reduce TOKYO_OUT=<dir> node scripts/verify-tokyo-atlas-drive.mjs`。
 未結案，不勾選：
-1. **低空飛越下層鐵道時整車被遮（可重現）**：`V=<desktop|portrait|landscape> M=<normal|reduce> POSES='[{"distance":2598.7,"x":0,"altitude":5.5,"speed":32}]' node scripts/repro-tokyo-pinned-pose.mjs`，六組視窗／動態在 2.599 km、高度 5.5 m 全部 100% 被 `scenery instance batch` 擋住；高度 7 m 為 0–100%，9.5 m 為 0–33%。自然實跑中橫向手機正常動態曾在 2.599 km 高度 5.54 m 同樣整車被遮（`flight-landscape-normal`），另有直向／桌面減少動態在 2.53–2.60 km 的同類遮擋與輪位讀數。原因在 `orientTokyoRailChase`：低於下層橋底時不能用內側鏡位，外側鏡位又被橋台擋住；任何修法都要改追車鏡位，需另行決定，未動。
+1. **低空飛越下層鐵道時整車被遮（已修，2026-12-19）**：按住 FLY 的車停在 2.599 km、x=0（廊道外，`inShortcut` 為 false）、高度 5.5 m 時整車 100% 被 `scenery instance batch` 擋住。
+   根因：`orientTokyoRailChase` 在 `!inShortcut` 且行經 `shortcut.from` 之後直接回傳 0，廊道外的飛行車保留原始追車眼位（車上方 3.7 m，高於下層橋底 6.74 m），視線穿過橋面。廊道內（|x−7.5|<3）走另一條路，已正常。
+   修法：新增 `tuckEyeUnderLowRail`（`src/race-camera.ts`），車低於橋底時把眼位壓在橋底下 0.3 m，沿用同一個軌道權重緩入／緩出；車在橋面或更高、未按 FLY、離橋 > 20 m 時不動。RED：`tests/tokyo-low-rail-flight-camera.test.js`（舊程式 2／3 失敗，權重為 0）。
+   前後對照（本機 Chrome／Apple M4，高畫質，距離 2598.7 m、x=0、高度 5.5 m、32 m/s，Space 按住；前 = `51cb35e0`，後 = `51cb35e0` + 本次修改，尚未提交）：車身遮擋比例 桌面 100%→33%、手機直向 100%→33%、橫向 100%→33%、桌面減少動態 100%→33%；殘餘 33% 為鏡頭旁的橋台與場景批次邊緣，整車清楚入鏡（見下列圖）。
+   圖：`docs/designs/3d-pipeline/track-profiles/tokyo/evidence/low-rail-flight-camera/{before,after}-{desktop,portrait,landscape}-normal-2598.7m-x0-alt5.5.jpg`。重跑：`FLY=1 V=<desktop|portrait|landscape> M=<normal|reduce> OUT=<dir> POSES='[{"distance":2598.7,"x":0,"altitude":5.5,"speed":32}]' node scripts/repro-tokyo-pinned-pose.mjs`（舊版腳本沒有 `FLY=1`，姿態釘住時不會觸發軌道追車，不可當對照）。
+   未涵蓋：x=4（廊道邊緣外）殘餘遮擋 56–78%（鏡頭旁場景批次）；較高的上層橋（2.533 km，橋底 8.74 m）廊道外飛行未驗；高度 ≥ 7 m 未重測。
 2. **B 8.081 km 濕路接縫**：24 趟的 8.075／8.081／8.090 km 實拍未見新的車身遮擋或輪位異常，但接縫色差的既有結論未變，仍待解決。
 3. **單筆輪位讀數未分類**：6 趟各有 1–4 筆輪心上方 2–2.5 m 內有實體（公車、對手彩繪、場景批次），每趟僅 25 畫格抽樣一次、尚未逐畫格區分是碰撞接觸瞬間還是探針誤判；0 筆為輪胎陷入路面。需逐畫格紀錄後才能判定是否違反 `impact-clearance.md`。
 4. 車身遮擋抽樣的其餘 >34% 畫格多為相鄰公車／計程車、路面帶或場景批次短暫穿過視線（單畫格），未逐一判定。
