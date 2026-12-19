@@ -272,17 +272,18 @@ test('a Solar preview without its working roof model has no roof control', async
   await expect(roof, 'Inspect fallback has no functional roof').toHaveCount(0);
 });
 
-test('Solar roof shares its state across Home, Driving settings and live Practice', async ({ page }) => {
+test('Solar roof shares its state across Home, Driving settings and live Practice', async ({ page, gameplayURL }) => {
   test.setTimeout(ciTimeout(100_000));
   const { seedAllCars } = await import('./helpers/gt-progress.js');
   await seedAllCars(page);
+  await captureHooks(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.addInitScript(id => {
     localStorage.setItem('skyline-rush-car', JSON.stringify(id));
     localStorage.setItem('skyline-rush-locale', 'en');
   }, id);
-  await gotoHome(page);
+  await gotoHome(page, gameplayURL);
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
 
   const toolbar = page.locator('#race-roof'), settings = page.locator('#settings-roof');
