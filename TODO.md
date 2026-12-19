@@ -25,6 +25,12 @@
 - [x] 推送檢查回歸修復：RED 重現 CI timeout factor 遺漏及隔離 artwork fixture 缺少可用性模組（76/78）；改用 `ciTimeout(90000)` 並補齊 fixture 相依檔後，同一組測試 GREEN 78/78，正式產物三種 viewport 3/3、模組大小 3/3、diff check 通過。日誌：`.artifacts/solar-hook-fixes-{red,green,browser,module-size}.log`。
 - [ ] 完整 `make verify`、實體裝置及最終提交的 GitHub `quality-gate`。來源伺服器測試曾在初始化前失敗，與通過的正式產物驗證分開記錄，不視為通過。
 
+# 起跑倒數音效瀏覽器回歸（2026-12-20）
+
+- [x] 在 `5a4903a` 本機重現 [瀏覽器第 2 組](https://github.com/weskao/skyline-rush/actions/runs/50505074701/job/155836921209) 失敗。測試還在改寫已淘汰的 `tick` 事件，未到達遊戲斷言。
+- [x] 改為只讀取既有音效事件；本機 Chromium 通過真實 Space 跳過開場並驗證不在開場期間播放、之後恰有 `grid-3`、`grid-2`、`grid-1`。169 項相關測試與試玩正式建置通過。未變更遊戲程式。
+- [ ] 確認獨立修復分支的完整 GitHub CI；未變更 develop 或部署。
+
 # 0.35.0 發版前置：公告與預檢（2026-12-19）
 
 - [x] 公告 UPCOMING 稽核 `b7b3a56d..a94942da`（76 個提交，58 個非合併）：新增「日渦 GT」、「入夜自動亮燈」、「起跑紅燈倒數」三項，裂鰭 T2 補上車庫亮相；`check-release-notes.mjs 0.35.0` 只剩「未審核」，公告與 module-size 測試 34/34。選車頁置中、結果頁與 HUD 小修、東京低軌鏡頭等修正未列入公告。
