@@ -106,6 +106,8 @@ function zoomHero() {
   </dialog>
 </template>
 <style scoped>
+/* Keep the dialog entrance; individual cards must stay flat under its sticky chrome. */
+.release-screen[open] .release-entry { animation: none; }
 .release-panel { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
 .release-meta { margin: 0; }
 @media (max-height: 420px) and (orientation: landscape) {
