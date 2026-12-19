@@ -95,15 +95,16 @@
   }
 }
 
-/* Phone landscape: two short columns. The figure fills the height on the
-   left, under the headline and timing, and is gone before the actions. */
+/* Phone landscape: two short columns. The figure stands under the toolbar
+   behind the headline and the see-through timing band, and is gone before
+   the actions. */
 @media (max-height: 500px) and (orientation: landscape) and (forced-colors: none) {
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]):has(#overlay-title[data-outcome="victory"]) > .result-winner-hero {
-    --hero-height: calc(104dvh - var(--hero-clear));
-    --hero-left: calc(var(--safe-left, 0px) - 3vw);
-    --hero-bottom: -4dvh;
-    --hero-opacity: .5;
-    --hero-fade-x: linear-gradient(90deg, #000 0 34%, #0006 62%, transparent 90%);
+    --hero-height: calc(112dvh - var(--hero-clear));
+    --hero-left: calc(var(--safe-left, 0px) + 2vw);
+    --hero-bottom: -12dvh;
+    --hero-opacity: .64;
+    --hero-fade-x: linear-gradient(90deg, #000 0 52%, #0008 74%, transparent 96%);
   }
 }
 
