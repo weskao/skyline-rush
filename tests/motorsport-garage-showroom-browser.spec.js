@@ -37,7 +37,7 @@ for (const { width, height, showroomRatio } of [
         expect(catalog.x).toBeGreaterThanOrEqual(showroom.x + showroom.width);
       }
 
-      for (const car of ['roadster', 'crimson-gt']) {
+      for (const car of ['roadster', 'riftfin-t2']) {
         await expect(collection.locator(`[data-car="${car}"]`)).toBeInViewport({ ratio: portrait ? .99 : .5 });
       }
       const primary = ['#garage-zoom-in', '#garage-angle-next', '[data-garage-section="paints"]'];

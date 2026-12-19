@@ -201,6 +201,7 @@ test.describe('hero picture and animated pictures', () => {
     const errors = await openNotes(page, gameplayURL, `
       CURRENT_RELEASE.video = null;
       CURRENT_RELEASE.image = 'whats-new/0.26.0/world-tour-scenery.webp';
+      CURRENT_RELEASE.highlights[0].video = undefined; // A video card takes precedence over its image.
       CURRENT_RELEASE.highlights[0].image = '${GIF_PATH}';
       CURRENT_RELEASE.highlights[0].responsiveImages = { portrait: '${GIF_PATH}' };
     `);
@@ -214,6 +215,7 @@ test.describe('hero picture and animated pictures', () => {
     await page.keyboard.press('Escape');
     await expect(hero).toBeFocused();
     const animated = page.locator('#release-items .release-zoom').filter({ has: page.locator('img[src$="animated.gif"]') });
+    await expect(animated).toHaveCount(1);
     await animated.scrollIntoViewIfNeeded();
     await press(animated, touch);
     await expect(shown).toHaveAttribute('src', /animated\.gif$/);
