@@ -9,6 +9,8 @@ import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
 import { encodeWave3DemoCheckpoint } from '../src/wave3-demo-storage.ts';
 import { WHEEL_RIMS } from '../src/wheel-rim-catalog.ts';
 
+test.use({ gameplayViteConfig: { define: { __SOLAR_VORTEX_GT_ENABLED__: 'true' } } });
+
 const KEY = 'skyline-rush-wave3-demo:v1:guest';
 const readSave = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)).snapshot, KEY);
 const world = page => page.locator('#world');

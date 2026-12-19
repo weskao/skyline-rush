@@ -6,7 +6,7 @@ import { openGarageSection, useGarageRoadView } from './helpers/garage-browser.j
 import { clickLobbyOption } from './helpers/home-lobby.js';
 import { ciTimeout } from './helpers/ci.js';
 import { waitForHome, waitForWorldFrame } from './helpers/test.js';
-import { PAINTS } from '../src/appearance.ts';
+import { AVAILABLE_PAINTS as PAINTS } from '../src/appearance.ts';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 import { UPCOMING_TRACKS } from '../src/upcoming-tracks.ts';
 

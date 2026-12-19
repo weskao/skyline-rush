@@ -5,8 +5,8 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { CAR_REVEAL_MS, PAINT_REVEAL_MS, carRevealShot, paintRevealShot } from '../src/acquisition-car-camera.ts';
 import { revealLoadout } from '../src/acquisition-stage-loadout.ts';
-import { CARS } from '../src/car-catalog.ts';
-import { PAINTS } from '../src/appearance.ts';
+import { AVAILABLE_CARS } from '../src/car-catalog.ts';
+import { AVAILABLE_PAINTS as PAINTS } from '../src/appearance.ts';
 
 const AXES = ['yaw', 'pitch', 'fill', 'focus', 'fov', 'key'];
 const read = path => readFileSync(new URL('../src/' + path, import.meta.url), 'utf8');
@@ -71,7 +71,7 @@ test('stage loadout: a paint is shown on the equipped car, a car on its own fact
   const equipped = () => { asked++; return 'cyan-widebody-gt'; };
   for (const paint of Object.keys(PAINTS))
     assert.deepEqual(revealLoadout({ id: paint, kind: 'paint' }, equipped), { car: 'cyan-widebody-gt', paint });
-  for (const car of Object.keys(CARS)) assert.deepEqual(revealLoadout({ id: car, kind: 'car' }, equipped), { car });
+  for (const car of Object.keys(AVAILABLE_CARS)) assert.deepEqual(revealLoadout({ id: car, kind: 'car' }, equipped), { car });
   assert.equal(asked, Object.keys(PAINTS).length, 'only a paint asks for the equipped car');
   assert.equal(revealLoadout({ id: 'unknown-paint', kind: 'paint' }, equipped), undefined);
   assert.equal(revealLoadout({ id: 'toString', kind: 'paint' }, equipped), undefined);

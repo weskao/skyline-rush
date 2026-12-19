@@ -3,7 +3,7 @@
 // No localStorage writes: switching back to `make` immediately restores real progression.
 import { RACE_TRACKS } from '../game.js';
 import { raceTrack } from '../race-tracks.ts';
-import { PAINTS } from '../appearance.ts';
+import { AVAILABLE_PAINTS as PAINTS } from '../appearance.ts';
 import { isUpcomingTrack, upcomingReadiness, UPCOMING_TRACKS, type UpcomingReadiness } from '../upcoming-tracks.ts';
 export const ENTERABLE_STAGES: ReadonlySet<UpcomingReadiness> = new Set(['playable', 'ready']);
 

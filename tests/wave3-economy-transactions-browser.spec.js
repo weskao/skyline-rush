@@ -2,7 +2,7 @@ import { test, dressedAs } from './helpers/gameplay-browser.js';
 import { seedAllCars } from './helpers/gt-progress.js';
 import { expect } from '@playwright/test';
 import { ciTimeout } from './helpers/ci.js';
-import { CARS } from '../src/car-catalog.ts';
+import { AVAILABLE_CARS as CARS } from '../src/car-catalog.ts';
 
 const fixturePath = 'tests/fixtures/wave3-economy.html';
 const demoKey = 'skyline-rush-wave3-demo:v1:guest';

@@ -2,7 +2,7 @@
 import CollectibleIcon from './CollectibleIcon.vue';
 import { computed } from 'vue';
 import GarageCarOffer from '#garage-car-offer';
-import { CARS, carArtwork, hasTrial, trialEndsAt, type CarId } from './car-catalog.ts';
+import { AVAILABLE_CARS, CARS, isCarAvailable, carArtwork, hasTrial, trialEndsAt, type CarId } from './car-catalog.ts';
 import GarageArtworkImage from './GarageArtworkImage.vue';
 import GarageStarterPremiere from './GarageStarterPremiere.vue';
 import { garageCars, garageStudioView } from './garage-view-state.ts';
@@ -11,11 +11,11 @@ import { formatDate, t } from './i18n.ts';
 // garage-ui.ts owns the click (equip, save, world); this component renders the car shown separately from the equipped car.
 const props = defineProps<{ locale: string }>();
 const text = (key: string, params?: Record<string, number | string>): string => t(key, params, props.locale);
-const STAR_CARS = (Object.keys(CARS) as CarId[]).filter(id => (CARS[id].stars ?? 0) > 0); // each one's star row; trial cars add a button; points cars use the offer
+const STAR_CARS = (Object.keys(AVAILABLE_CARS) as CarId[]).filter(id => (CARS[id].stars ?? 0) > 0); // each one's star row; trial cars add a button; points cars use the offer
 const access = (id: CarId) => garageCars.access[id];
 const offer = computed(() => {
   const id = garageCars.previewCar;
-  if (!id || access(id) !== 'locked') return;
+  if (!isCarAvailable(id) || access(id) !== 'locked') return;
   const car = CARS[id];
   return car.stars === null ? { id, cost: car.points } : undefined;
 });
@@ -27,7 +27,7 @@ const artworkBase = import.meta.env.BASE_URL;
   <section class="garage-cars">
     <h3 id="garage-cars-title">{{ text('garage.cars') }}</h3>
     <div class="garage-car-options" role="group" :aria-label="text('garage.cars.pick')">
-      <button v-for="(_, id) in CARS" :key="id" type="button" :data-car="id" :data-car-access="access(id)" :data-car-preview="garageCars.previewCar === id"
+      <button v-for="(_, id) in AVAILABLE_CARS" :key="id" type="button" :data-car="id" :data-car-access="access(id)" :data-car-preview="garageCars.previewCar === id"
         :aria-label="text('car.' + id)" :aria-describedby="access(id) !== 'owned' ? `car-trial-${id}` : undefined" :aria-pressed="id === (garageCars.previewCar ?? garageStudioView.car)" :data-car-equipped="id === garageStudioView.car">
         <span class="garage-car-art" aria-hidden="true">
           <GarageArtworkImage :src="artworkBase + carArtwork(id)" :size="144" :height="66" alt="" />

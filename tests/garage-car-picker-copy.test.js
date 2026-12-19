@@ -28,7 +28,7 @@ test('every trial string exists in both locales', () => {
 test('the picker shows the star requirement for every car that needs stars, and a trial button only for trial cars', () => {
   const vue = readFileSync(new URL('../src/GarageCarPicker.vue', import.meta.url), 'utf8');
   assert.deepEqual(Object.keys(CAR_TRIALS), ['crimson-gt', 'riftfin-t2']);
-  assert.match(vue, /Object\.keys\(CARS\)[^\n]*\.stars( \?\? 0\))? > 0/, 'every car that needs stars gets a row, trial or not');
+  assert.match(vue, /Object\.keys\(AVAILABLE_CARS\)[^\n]*\.stars( \?\? 0\))? > 0/, 'every car that needs stars gets a row, trial or not');
   assert.match(vue, /<template v-if="hasTrial\(id\)">/, 'the trial button and its states stay on trial cars');
   assert.match(vue, /:aria-describedby="access\(id\) !== 'owned' \? `car-trial-\$\{id\}` : undefined"/);
   assert.match(vue, /:id="`car-trial-\$\{id\}`"/);

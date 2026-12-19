@@ -4,7 +4,7 @@ import { ciTimeout } from './helpers/ci.js';
 import { expect } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { PAINTS } from '../src/appearance.ts';
+import { AVAILABLE_PAINTS as PAINTS } from '../src/appearance.ts';
 import { GARAGE_SKINS } from '../src/garage-skin-catalog.ts';
 
 // Task 4c owner audit (not a gate): every Garage paint and skin, procedural fallback vs equipped GLB, in Garage Home

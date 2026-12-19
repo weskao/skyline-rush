@@ -1,5 +1,5 @@
-import { PAINTS } from './appearance.ts';
-import { carArtwork, equippedCar, isCar, type CarId } from './car-catalog.ts';
+import { AVAILABLE_PAINTS as PAINTS } from './appearance.ts';
+import { carArtwork, equippedCar, isCarAvailable, type CarId } from './car-catalog.ts';
 import { t } from './i18n.ts';
 import { demoAcquisitionId } from './acquisition-demo-items.ts';
 import { ACQUISITION_KIND, type AcquisitionActionFor, type AcquisitionBatch, type AcquisitionItem } from './acquisition-reveal.ts';
@@ -18,7 +18,7 @@ export function demoCarAcquisitionBatch(
   port: Pick<Wave3ExperiencePort, 'getOperationScope'>,
 ): AcquisitionBatch | undefined {
   const isCurrent = () => sameDemoScope(scope, port.getOperationScope());
-  if (receipt.status !== 'completed' || !receipt.operationId || !receipt.snapshot.demoInventory.includes(id) || !isCurrent()) return;
+  if (!isCarAvailable(id) || receipt.status !== 'completed' || !receipt.operationId || !receipt.snapshot.demoInventory.includes(id) || !isCurrent()) return;
   return { id: demoAcquisitionId('store', scope, receipt.operationId),
     items: [{ ...carAcquisitionItem(id), scope: 'demo', isCurrent }] };
 }
@@ -29,7 +29,7 @@ export function acquisitionGarageActions(garage: {
 }): AcquisitionActionFor {
   return item => {
     const { id } = item;
-    if (item.kind === 'car' && isCar(id)) {
+    if (item.kind === 'car' && isCarAvailable(id)) {
       return { kind: 'drive', apply: () => (item.isCurrent?.() ?? true) && garage.equipCar(id),
         isApplied: () => equippedCar() === id && (item.isCurrent?.() ?? true) };
     }

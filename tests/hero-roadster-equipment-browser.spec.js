@@ -3,7 +3,7 @@ import { openGarageSection, useGarageRoadView } from './helpers/garage-browser.j
 import { test, programs, modelInstances as instances, landed } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { expect } from '@playwright/test';
-import { PAINTS } from '../src/appearance.ts';
+import { AVAILABLE_PAINTS as PAINTS } from '../src/appearance.ts';
 import { defaultPaint } from '../src/car-catalog.ts';
 import { GARAGE_SKINS, SKIN_CATEGORIES } from '../src/garage-skin-catalog.ts';
 
