@@ -60,10 +60,10 @@ for (const viewport of viewports) {
   test.describe(`public Garage artwork at ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport, hasTouch: viewport.width < 1000, isMobile: viewport.width < 1000 });
 
-    test('Cyan Widebody GT picker art shows the front facing right', async ({ page }, testInfo) => {
+    for (const id of ['cyan-widebody-gt', 'solar-vortex-gt']) test(`${id} picker art shows the front facing right`, async ({ page }, testInfo) => {
       await openArtworkGarage(page);
       const picker = page.locator('.garage-car-options');
-      const card = picker.locator('[data-car="cyan-widebody-gt"]');
+      const card = picker.locator(`[data-car="${id}"]`);
       const image = card.locator('.garage-car-art img');
       await expect(image).toBeVisible();
       await image.scrollIntoViewIfNeeded();

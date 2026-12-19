@@ -2,5 +2,5 @@ assets-src/cars/riftfin-t2/*.blend filter=lfs diff=lfs merge=lfs -text
 docs/designs/3d-pipeline/track-profiles/tokyo/jp_house.glb filter=lfs diff=lfs merge=lfs -text
 docs/designs/3d-pipeline/track-profiles/tokyo/jp_house.blend filter=lfs diff=lfs merge=lfs -text
 assets-src/cars/glacier-sprint-gt/glacier-sprint-gt.blend filter=lfs diff=lfs merge=lfs -text
-assets-src/cars/solar-vortex-gt/solar-vortex-gt.blend filter=lfs diff=lfs merge=lfs -text
+assets-src/cars/solar-vortex-gt/solar-vortex-gt-tripo.blend filter=lfs diff=lfs merge=lfs -text
 assets-src/cars/solar-vortex-gt/solar-vortex-gt.glb filter=lfs diff=lfs merge=lfs -text

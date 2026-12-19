@@ -38,10 +38,16 @@ for (const locale of ['en', 'zh-TW']) {
       });
       expect((await clearance()).instruments).toBeGreaterThanOrEqual(6);
       expect((await clearance()).topLane).toBeGreaterThanOrEqual(4);
-      // The normal entrance scales to 1.3. Keep the bottom edge out of the instruments there too.
-      await overlay.evaluate(node => { node.style.transform = 'scale(1.3)'; });
-      expect((await clearance()).instruments).toBeGreaterThanOrEqual(6);
-      await overlay.evaluate(node => { node.style.removeProperty('transform'); });
+      await expect(page.locator('#countdown-kick')).toBeHidden();
+      const lamps = () => overlay.locator('.start-lights > i').evaluateAll(nodes =>
+        nodes.filter(node => getComputedStyle(node).backgroundColor === 'rgb(255, 78, 74)').length);
+      for (const [count, lit] of [[3, 1], [2, 2], [1, 3]]) {
+        await page.evaluate(value => { globalThis.gameplay.race.countdown = value; }, count);
+        await expect(overlay).toHaveAttribute('data-step', String(count));
+        await expect(page.locator('#countdown-number')).toHaveText(String(count));
+        expect(await lamps()).toBe(lit);
+        expect((await clearance()).instruments).toBeGreaterThanOrEqual(6);
+      }
       await page.evaluate(() => {
         globalThis.__motorsportCaptureCountdown = false;
         globalThis.gameplay.race.countdown = .01;

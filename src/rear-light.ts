@@ -59,17 +59,17 @@ export function createRearLight() {
   return {
     group,
     reset() { age = time = 0; },
-    update(race: RearLightRace, dt: number, calm: boolean) {
+    update(race: RearLightRace, dt: number, calm: boolean, night = false) {
       if (race.phase !== 'paused' && race.phase !== 'finished') { age += dt; time += dt; }
       // The count is the clock: it stands at 3 behind a loading cover or the pre-race film, so the scan waits with it.
       if (race.phase === 'countdown') age = COUNTDOWN_SECONDS - race.countdown;
       const car = race.player;
       const boost = car.boosting || car.nitroTime > 0 || car.miniBoost > 0;
-      lights.scale.x = calm ? 1 : THREE.MathUtils.smoothstep(age, 0, 0.75) * 0.999 + 0.001;
+      lights.scale.x = night || calm ? 1 : THREE.MathUtils.smoothstep(age, 0, 0.75) * 0.999 + 0.001;
       // Brake/boost stay clearly above cruising without washing the chase-camera view of the rear fascia.
       const power = car.braking ? 2.6 : boost ? 1.6 + (calm ? 0 : Math.sin(time * 22) * 0.3) : 1;
       core.material.emissiveIntensity = power;
-      glow.material.uniforms.power.value = power;
+      glow.material.uniforms.power.value = power + (night ? .44 : 0);
       flow.visible = !calm && !boost && !car.braking && car.speed >= MAX_SPEED && age >= 0.75;
       if (flow.visible) {
         const x = ((time * 0.45) % 1 * 2 - 1) * 0.9;

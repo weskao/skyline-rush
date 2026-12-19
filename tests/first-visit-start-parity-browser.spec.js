@@ -9,14 +9,35 @@ async function chooseNeonTimeAttack(page) {
 
 test.use({ guideSeen: false });
 
-for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [844, 390, true]]) {
+const startPaint = button => button.evaluate(node => ({
+  face: getComputedStyle(node, '::after').backgroundImage,
+  outline: getComputedStyle(node, '::before').clipPath,
+}));
+async function expectRaceLaunch(button, label) {
+  await expect(button).toHaveCount(1);
+  await expect(button).toHaveClass(/\bprimary-button\b/);
+  await expect(button).toHaveAccessibleName(label);
+  await expect(button.locator(':scope > [data-i18n="start.race"]')).toHaveText(label);
+  const chevron = button.locator(':scope > .race-launch-chevron');
+  await expect(chevron).toBeVisible();
+  await expect(chevron).toHaveAttribute('aria-hidden', 'true');
+  await expect(chevron.locator('path')).toHaveAttribute('d', 'm4 4 7 8-7 8m8-16 7 8-7 8');
+}
+
+for (const [width, height, touch, locale] of [[1440, 900, false, 'en-US'], [320, 568, true, 'zh-TW'], [844, 390, true, 'en-US'], [820, 1180, true, 'zh-TW']]) {
   test.describe(`fresh visitor game start ${width}x${height}`, () => {
-    test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+    test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch, locale });
     test('first Start offers a choice and directly races the selected mode and track', async ({ page }, testInfo) => {
       await page.addInitScript(() => localStorage.setItem('skyline-rush-unlocked', '["coast","neon"]'));
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       await chooseNeonTimeAttack(page);
-      await page.locator('#start-button').click();
+      const label = locale === 'zh-TW' ? '開始比賽' : 'Start race';
+      const start = page.locator('#start-button');
+      await expectRaceLaunch(start, label);
+      await expect(start).toHaveAttribute('aria-describedby', 'track-note');
+      const paint = await startPaint(start);
+      expect(paint.outline).toMatch(/^polygon/);
+      await start.click();
       const guide = page.locator('#guide-screen');
       await expect(guide).toBeVisible();
       await expect(page.locator('#tutorial-coach')).toBeHidden();
@@ -24,11 +45,17 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [844
       await expect(firstScreen).toBeInViewport({ ratio: 1 });
       await expect(firstScreen.locator('li')).toHaveCount(4);
       await expect(guide.locator('.guide-manual')).toBeHidden();
-      await expect(guide.locator('#guide-practice')).toHaveText('Practice first');
-      await expect(guide.locator('#guide-start-race')).toBeInViewport({ ratio: 1 });
+      await expect(guide.locator('#guide-practice')).not.toHaveClass(/race-launch-button/);
+      const direct = guide.locator('#guide-start-race');
+      await expectRaceLaunch(direct, label);
+      await expect(direct).toBeInViewport({ ratio: 1 });
+      expect(await startPaint(direct)).toEqual(paint);
+      const { width: actionWidth, height: actionHeight } = await direct.boundingBox();
+      expect(actionWidth).toBeGreaterThanOrEqual(44);
+      expect(actionHeight).toBeGreaterThanOrEqual(44);
       await page.screenshot({ path: testInfo.outputPath('first-start.png'), scale: 'css' });
-      await guide.locator('#guide-start-race').click();
-      await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(12000) });
+      await direct.click();
+      await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(12000) });
       await expect(page.locator('body')).toHaveAttribute('data-race-mode', 'time');
       await expect(page.locator('#race-route-map')).toHaveAttribute('data-theme', 'neon');
       await expect(page.locator('#tutorial-coach')).toBeHidden();

@@ -10,7 +10,7 @@ const midiHz = note => 440 * 2 ** ((note - 69) / 12);
 function installAudio(t) {
   const nodes = [];
   const param = () => ({ value: 0, setValueAtTime(value) { this.value = value; },
-    setTargetAtTime(value) { this.value = value; }, linearRampToValueAtTime(value) { this.value = value; },
+    setTargetAtTime(value) { this.value = value; }, linearRampToValueAtTime(value) { this.value = value; this.attackPeak = value; },
     exponentialRampToValueAtTime(value) { this.value = value; }, cancelScheduledValues() {} });
   const node = kind => {
     const result = { kind, frequency: param(), gain: param(), Q: param(), threshold: param(), ratio: param(),
@@ -1098,4 +1098,41 @@ test('opening vehicle voices borrow the live mixer, then Skip stops only the fil
   sound.presentOpening(flight);
   sound.update(race);
   assert.equal(nodes.length, count, 'a frame published after Skip cannot restart the effect');
+});
+
+test('race grid plays distinct amplified signals with short mechanical texture on the existing effects bus', t => {
+  const { nodes, sound } = installAudio(t);
+  const race = createRace();
+  race.phase = 'countdown';
+  sound.setEnabled(true, .5);
+  const limiter = nodes.find(node => node.kind === 'compressor');
+  const master = nodes.find(node => node.kind === 'gain' && node.destination === limiter && node.gain.value > 0);
+  assert.ok(master.gain.value > 0 && master.gain.value < 1.6, 'the half-level user setting controls all layers');
+  const onsets = [];
+  const frames = [2.8, 1.8, .8, 0];
+  for (const seconds of frames) {
+    race.countdown = seconds;
+    if (!seconds) race.phase = 'racing';
+    const offset = nodes.length;
+    sound.update(race);
+    const voices = nodes.slice(offset).filter(node => node.kind === 'oscillator' || node.kind === 'buffer');
+    assert.equal(voices.filter(voice => voice.kind === 'buffer').length, 1, 'short relay/launch texture from shared noise');
+    assert.ok(voices.length <= 4, 'bounded layering');
+    const signal = voices.find(node => node.kind === 'oscillator');
+    assert.ok(signal.destination.gain.attackPeak >= 2 * .045, 'louder signal than the legacy .045-gain tick');
+    onsets.push(signal.frequency.value);
+    let maxPeak = 0;
+    for (const voice of voices) {
+      const envelope = voice.kind === 'buffer' ? voice.destination.destination : voice.destination;
+      assert.equal(envelope.destination, master);
+      maxPeak += envelope.gain.attackPeak;
+      assert.ok(voice.stopped <= (seconds ? .27 : .46), 'short tail never reaches the next countdown beat');
+      voice.onended();
+    }
+    assert.ok(maxPeak * 1.6 < .4, 'voices keep more than 8 dB headroom at max SFX even without the limiter');
+    const settled = nodes.length;
+    sound.update(race);
+    assert.equal(nodes.length, settled, 'no audio nodes allocated between events');
+  }
+  assert.equal(new Set(onsets).size, 4, '3, 2, 1 and GO have distinguishable pitches');
 });

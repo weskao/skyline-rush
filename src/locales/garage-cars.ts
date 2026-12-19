@@ -7,6 +7,7 @@ export const GARAGE_CARS_COPY = {
     'car.crimson-gt': 'Vantaire GT',
     'car.riftfin-t2': 'Riftfin T2',
     'car.cyan-widebody-gt': 'Cyan Widebody GT',
+    'car.solar-vortex-gt': 'Solar Vortex GT',
     'car.inUse': 'In use',
     'car.select': 'Select',
     'car.preview': 'Preview',
@@ -20,6 +21,7 @@ export const GARAGE_CARS_COPY = {
     'car.trial.trialError': 'Could not save the test drive on this device.',
     'car.openGarage': 'Go to Garage',
     'paint.crimson': 'Deep Crimson',
+    'paint.eclipse-yellow': 'Solar Sprint',
     'paint.matte-gray': 'Matte Gray',
   },
   'zh-TW': {
@@ -29,6 +31,7 @@ export const GARAGE_CARS_COPY = {
     'car.crimson-gt': '夜鋒 GT',
     'car.riftfin-t2': '裂鰭 T2',
     'car.cyan-widebody-gt': '蒼鋒 GT',
+    'car.solar-vortex-gt': '日渦 GT',
     'car.inUse': '使用中',
     'car.select': '選用',
     'car.preview': '預覽',
@@ -42,6 +45,7 @@ export const GARAGE_CARS_COPY = {
     'car.trial.trialError': '無法在此裝置儲存試駕進度。',
     'car.openGarage': '前往車庫',
     'paint.crimson': '深紅',
+    'paint.eclipse-yellow': '曜黑競速黃',
     'paint.matte-gray': '消光灰',
   },
 } as const;

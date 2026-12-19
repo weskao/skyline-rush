@@ -39,7 +39,7 @@ export function addPlayerCarTrim(instance: Object3D, id: string): void {
   if (!body?.isMesh || !body.parent) return;
   // Door hardware sits inside the shut doors: draw none of it until the Garage opens one.
   setDoorHardwareVisible(instance, false);
-  if (id !== 'roadster2') tonePaintedShutLines(instance, body, id);
+  if (id !== 'roadster2' && id !== 'solar-vortex-gt') tonePaintedShutLines(instance, body, id);
   if (id !== 'roadster2' && id !== 'crimson-gt') return;
   if (id === 'crimson-gt') {
     body.parent.add(createCrimsonGtSideDetails(body, !!instance.getObjectByName('door_handle_l')));

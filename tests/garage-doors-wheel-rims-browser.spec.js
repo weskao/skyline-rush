@@ -2,12 +2,14 @@ import { expect } from '@playwright/test';
 import { test, captureHooks, widenModelDeadline } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { openGarage } from './helpers/test.js';
+import { openViewOptions } from './helpers/garage-browser.js';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
 import { encodeWave3DemoCheckpoint } from '../src/wave3-demo-storage.ts';
 
 const KEY = 'skyline-rush-wave3-demo:v1:guest';
 const candidates = [
+  { id: 'solar-vortex-gt', model: 'solar-vortex-gt', rim: 'rim-slot-8', doors: ['Solar Vortex GT left door hinge','Solar Vortex GT right door hinge'] },
   { id: 'roadster', model: 'roadster2', rim: 'rim-arc-3', doors: ['Roadster left dihedral door','Roadster right dihedral door'] },
   { id: 'crimson-gt', model: 'crimson-gt', rim: 'rim-fork-6', doors: ['Vantaire GT left door hinge','Vantaire GT right door hinge'] },
   { id: 'riftfin-t2', model: 'riftfin-t2', rim: 'rim-bridge-5', doors: ['Riftfin T2 left door hinge','Riftfin T2 right door hinge'] },
@@ -25,11 +27,11 @@ async function mountState(page, car) {
     rig.traverse(node => {
       if (node.name === 'custom_wheel_rim' && node.visible) rims.push(node.geometry.uuid);
       if (node.isMesh && (node.material?.name === 'riftfin_tyre' || /^(?:wheel_)?[fr][lr]_tire$/.test(node.name)))
-        tyres.push([node.name, node.geometry.uuid, node.visible]);
+        tyres.push([node.name, node.geometry.uuid, node.visible, node.material.normalMap?.uuid]);
     });
     const open = doors.map(name => stage.getObjectByName(name))
       .map(hinge => !!hinge && hinge.quaternion.angleTo(hinge.quaternion.clone().identity()) > .25);
-    return { rims: rims.sort(), tyres: tyres.sort(), open };
+    return { rims: rims.sort(), tyres: tyres.sort(), open, roof: rig.getObjectByName('solar_roof')?.position.y };
   }, car);
 }
 
@@ -39,7 +41,7 @@ test('all Garage cars can change rims with both doors open, then close and resto
   await widenModelDeadline(page, true);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const demo = createWave3LocalDemo(), checkpoint = demo.getCheckpoint();
-  demo.restoreCheckpoint({ ...checkpoint, snapshot: { ...checkpoint.snapshot, demoInventory: candidates.map(car => car.rim) } });
+  demo.restoreCheckpoint({ ...checkpoint, snapshot: { ...checkpoint.snapshot, demoInventory: ['solar-vortex-gt', ...candidates.map(car => car.rim)] } });
   const raw = encodeWave3DemoCheckpoint(demo.getCheckpoint(), Date.now());
   const stars = Object.fromEntries(Object.keys(RACE_TRACKS).map(id => [id,3]));
   await page.addInitScript(({ raw, stars, key }) => {
@@ -65,6 +67,16 @@ test('all Garage cars can change rims with both doors open, then close and resto
     const before = await mountState(page,car);
     expect(before.tyres).toHaveLength(4);
     expect(before.tyres.every(([, , visible]) => visible)).toBe(true);
+    const roof = page.locator('#garage-roof');
+    if (car.id === 'solar-vortex-gt') {
+      expect(before.tyres.every(([, , , tread]) => !!tread)).toBe(true);
+      // The roof switch lives in Inspect's View options disclosure (dc98ff7e).
+      await openViewOptions(page);
+      await roof.click();
+      await expect(roof).toHaveAttribute('aria-checked', 'true');
+      await expect.poll(async () => (await mountState(page, car))?.roof).toBeLessThan(.9);
+      await page.screenshot({ path: test.info().outputPath('solar-top-down.png') });
+    } else await expect(roof).toHaveCount(0);
     await door.click();
     await expect(door).toHaveAttribute('aria-checked','true');
     await expect.poll(() => mountState(page,car)).toMatchObject({open:[true,true]});
@@ -72,6 +84,13 @@ test('all Garage cars can change rims with both doors open, then close and resto
     await expect(page.locator('#world')).toHaveAttribute('data-wheel-rim-studio',car.rim);
     const installed = await mountState(page,car);
     expect(installed.open).toEqual([true,true]);
+    if (car.id === 'solar-vortex-gt') await page.screenshot({ path: test.info().outputPath('solar-doors.png') });
+    if (car.id === 'solar-vortex-gt') {
+      // A rim press outside the pose and camera rows folds View options again.
+      await openViewOptions(page);
+      await roof.click();
+      await expect.poll(async () => (await mountState(page, car))?.roof).toBeGreaterThan(1.2);
+    }
     expect(installed.rims).toHaveLength(4);
     expect(new Set(installed.rims).size).toBe(1);
     expect(installed.tyres).toEqual(before.tyres);
@@ -81,7 +100,7 @@ test('all Garage cars can change rims with both doors open, then close and resto
     expect(await equipped()).toEqual(choices);
     await door.click();
     await expect(door).toHaveAttribute('aria-checked','false');
-    await expect.poll(() => mountState(page,car)).toEqual({...installed,open:[false,false]});
+    await expect.poll(() => mountState(page,car)).toEqual({...installed,roof:before.roof,open:[false,false]});
     await style('factory').click();
     await expect(page.locator('#world')).toHaveAttribute('data-wheel-rim-studio','factory');
     await expect.poll(() => mountState(page,car)).toEqual(before);

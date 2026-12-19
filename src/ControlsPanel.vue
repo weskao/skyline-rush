@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { icons, ICON_ATTRS } from './icons.ts';
+import RaceRoofButton from './RaceRoofButton.vue';
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import { panelsView } from './control-panels-view-state.ts';
+defineProps<{ locale: string }>();
 const STEERING_CHOICES = {
   mode: ['Steering method', [['buttons', 'Buttons'], ['slide', 'Slide'], ['tilt', 'Tilt']]],
   hand: ['Steering hand', [['left', 'Left'], ['right', 'Right']]],
@@ -21,6 +23,11 @@ const TOUCH_CHOICES = {
               <label class="ghost-setting"><input id="ghost-enabled" type="checkbox" aria-describedby="ghost-status"><span data-i18n="controls.ghost">Show best-run ghost</span></label>
             </div>
             <p id="ghost-status" class="controls-note">No best-run replay recorded yet.</p>
+          </section>
+          <section class="controls-section" aria-labelledby="settings-vehicle-controls">
+            <h4 id="settings-vehicle-controls" data-i18n="controls.vehicle">Vehicle controls</h4>
+            <RaceRoofButton :locale="locale" settings />
+            <p class="controls-note" data-i18n="roof.available">The roof button is only available on a convertible with its working model loaded.</p>
           </section>
           <section class="controls-section" role="group" aria-labelledby="controls-touch-title">
             <h4 id="controls-touch-title" data-i18n="controls.section.touch"></h4>

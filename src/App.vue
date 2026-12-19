@@ -4,12 +4,14 @@
 // Text that main.js always rewrites before it is seen (HUD readouts, statuses, route heading) stays untagged.
 import { ref, onMounted, onUnmounted } from 'vue';
 import { getLocale, onLocaleChange, t } from './i18n.ts';
+import RaceRoofButton from './RaceRoofButton.vue';
 import { wave3DemoExperience } from '#wave3-demo-race';
 import Wave3CurrencyStrip from './Wave3CurrencyStrip.vue';
 import TrackChooser from './TrackChooser.vue';
 import TrackLoadingScreen from './TrackLoadingScreen.vue';
 import './progress-bars.css';
 import './race-loading.css';
+import './race-start-lights.css';
 import './touch-sprint-buttons.css';
 import ModeGallery from './ModeGallery.vue';
 import { modeGalleryVisible } from './race-mode-gallery-ui.ts';
@@ -76,7 +78,7 @@ import './motorsport-control-feedback.css';
 import './race-action-surfaces.css';
 import './result-action-dock.css';
 import './result-scoreboard.css';
-import RaceLaunchChevron from './RaceLaunchChevron.vue';
+import RaceLaunchButton from './RaceLaunchButton.vue';
 import './scroll-cues.css';
 import './race-setup-atmosphere.css';
 import './track-chooser-ambient.css';
@@ -132,7 +134,7 @@ const BASE_URL = import.meta.env.BASE_URL;
       <button type="button" class="icon-button home-airflow-toggle" id="home-airflow-toggle" aria-pressed="false" aria-keyshortcuts="V" title="Toggle airflow · V" data-i18n-title="aero.toggleTitle"><ToolbarArtwork name="airflow" /><span data-i18n="aero.airflow">AIRFLOW</span><kbd class="key-badge" aria-hidden="true">V</kbd></button>
       <SettingsPanel>
         <template #driving>
-          <ControlsPanel>
+          <ControlsPanel :locale="homeWalletLocale">
             <template #assist><button class="icon-button assist-button" id="assist-button" aria-label="Auto accelerate" data-i18n-aria-label="assist.aria" aria-pressed="false" title="Auto accelerator · F2" aria-keyshortcuts="F2"><MotorsportArtIcon name="wheel" fallback="◴" /><span data-i18n="assist.label">AUTO</span><kbd class="key-badge" aria-hidden="true">F2</kbd></button></template>
           </ControlsPanel>
         </template>
@@ -142,6 +144,7 @@ const BASE_URL = import.meta.env.BASE_URL;
         </template>
       </SettingsPanel>
       <button class="icon-button" id="camera-button" aria-label="Change camera" data-i18n-aria-label="camera.aria" aria-pressed="false" title="Camera · C" data-i18n-title="camera.title" aria-keyshortcuts="C"><MotorsportArtIcon name="camera" :size="22" fallback="▣" /><kbd class="key-badge" aria-hidden="true">C</kbd></button>
+      <RaceRoofButton :locale="homeWalletLocale" />
       <button class="icon-button" id="restart-button" aria-label="Restart race" data-i18n-aria-label="restart.aria" title="Restart · Backspace" data-i18n-title="restart.title" aria-keyshortcuts="Backspace" hidden><MotorsportArtIcon name="retry" :size="24" fallback="↻" /><kbd class="key-badge" aria-hidden="true">⌫</kbd></button>
       <button type="button" class="icon-button" id="vehicle-reset-button" aria-label="Reset vehicle" data-i18n-aria-label="controls.vehicleReset" data-i18n-title="controls.vehicleResetTitle" title="Reset vehicle · R" aria-keyshortcuts="R">
         <MotorsportArtIcon name="reset" :size="22" fallback="↶" /><kbd class="key-badge" aria-hidden="true">R</kbd>
@@ -286,14 +289,14 @@ const BASE_URL = import.meta.env.BASE_URL;
         <button type="button" class="text-button history-button motorsport-glass-surface" data-open-history><img class="lobby-action-art" :src="`${BASE_URL}feature-assets/race-lobby/nav-progress@3x.webp`" width="24" height="24" alt="" draggable="false"><span data-i18n="nav.progress">Progress</span></button>
         <button type="button" class="text-button practice-button motorsport-glass-surface" id="practice-button"><img class="lobby-action-art" :src="`${BASE_URL}feature-assets/race-lobby/nav-practice@3x.webp`" width="24" height="24" alt="" draggable="false"><span data-i18n="nav.practice">Practice</span></button>
         <div v-show="dailyInDock" id="home-daily-dock"></div>
-        <div class="intro-primary"><button class="primary-button" id="start-button" aria-label="Start race" data-i18n-aria-label="start.race"><span data-i18n="start.race">Start race</span><RaceLaunchChevron /></button></div>
+        <div class="intro-primary"><RaceLaunchButton id="start-button" aria-describedby="track-note" /></div>
         <span class="start-hint"><span data-i18n="start.hint">or press</span> <kbd>ENTER</kbd></span>
       </div>
     </section>
 
     <RaceInfo />
 
-    <div class="countdown" id="countdown" role="status" aria-live="polite" hidden><div class="start-lights" aria-hidden="true"><i></i><i></i><i></i></div><strong id="countdown-number">3</strong><div class="race-loading-rail" aria-hidden="true"></div><span id="countdown-label">HOLD ACCELERATOR · GET READY</span></div>
+    <div class="countdown" id="countdown" role="status" aria-live="polite" hidden><div class="start-lights" aria-hidden="true"><i></i><i></i><i></i></div><i id="countdown-kick" aria-hidden="true"></i><strong id="countdown-number">3</strong><div class="race-loading-rail" aria-hidden="true"></div><span id="countdown-label">HOLD ACCELERATOR · GET READY</span></div>
     <div class="event-callout" id="event-callout" role="status" aria-live="polite" aria-atomic="true" hidden>
       <div id="maneuver-report" hidden></div><div id="skill-report" hidden></div><div id="action-report" hidden></div>
     </div>

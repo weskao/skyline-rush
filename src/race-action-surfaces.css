@@ -1,8 +1,14 @@
-/* Home Start and primary Results launch actions share paint and feedback, not geometry.
-   Keep the native rectangular targets and a system-colored forced-colors style. */
+/* Launch actions share paint and feedback, not geometry. Home keeps its responsive rail;
+   inline launches fit their existing guide or coach row without widening it. */
+.race-launch-button:not(#start-button) {
+  position: relative; min-width: 0; min-height: 44px; height: auto;
+  padding: 6px 20px; gap: 6px; --start-arrow: 20px;
+}
+.race-launch-button:not(#start-button) > span { min-width: 0; text-wrap: balance; overflow-wrap: anywhere; }
+
 @media (forced-colors: none) {
   :is(
-    body[data-phase="ready"]:not(.airflow-active) #intro.lobby-compact #start-button,
+    .race-launch-button,
     body[data-phase="finished"]:not([data-tutorial]) #race-overlay :is(#again-button, #next-button)[data-primary-action]
   ):not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
     --start-outline: polygon(24px 0, calc(100% - 6px) 0, 100% 6px, calc(100% - 16px) calc(100% - 4px), calc(100% - 24px) 100%, 6px 100%, 0 calc(100% - 7px), 17px 5px);

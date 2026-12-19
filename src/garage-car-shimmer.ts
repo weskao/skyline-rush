@@ -33,6 +33,7 @@ export const GARAGE_LOADING_COLORS: Readonly<Record<string, Readonly<{ lineColor
   roadster2: Object.freeze({ lineColor: 0xd8f1ff, fillColor: 0x040912 }), // pearl white with a cool ice edge
   'crimson-gt': Object.freeze({ lineColor: 0xff3d52, fillColor: 0x100204 }), // crimson paint
   'riftfin-t2': Object.freeze({ lineColor: 0xffa63a, fillColor: 0x0e0702 }), // matte gray body lit by amber jet glow
+  'solar-vortex-gt': Object.freeze({ lineColor: 0xffe42b, fillColor: 0x110e02 }),
   'cyan-widebody-gt': Object.freeze({ lineColor: 0x3de6ff, fillColor: 0x020b10 }), // its namesake cyan
 });
 

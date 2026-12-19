@@ -130,7 +130,7 @@
    .garage-visual is the inline-size container. */
 @container (width < 440px) {
   #garage-screen .garage-mode-controls { gap: 4px; }
-  #garage-screen .garage-mode-controls #garage-wing { padding-inline: 4px; }
+  #garage-screen .garage-mode-controls :is(#garage-wing, #garage-roof) { padding-inline: 4px; }
   #garage-screen .garage-mode-controls .garage-door-toggle {
     width: 44px; padding: 0; justify-content: center;
   }

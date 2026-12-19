@@ -1,6 +1,25 @@
-import { CARS, carAccess, equippedCar, equipCar, hasTrial, isCar, savedTrial, setGaragePreviewCar, startTrial, trialEndsAt,
+import { CARS, carAccess, equippedCar, equipCar, hasTrial, isCar, savedCar, savedTrial, setGaragePreviewCar, startTrial, trialEndsAt,
   type CarAccess, type CarId, type TrialCar } from './car-catalog.ts';
 import { garageCars } from './garage-view-state.ts';
+import type { Wave3ExperiencePort } from './wave3-experience-contract.ts';
+
+/** New purchases only grant access. A profile restore can also restore its saved selection. */
+export function watchCarInventory(
+  port: Wave3ExperiencePort & { ready(): Promise<void> | null }, refresh: () => void, adoptCar: () => void,
+) {
+  let previous = port.getSnapshot();
+  return port.subscribe(snapshot => {
+    const before = previous;
+    previous = snapshot;
+    const gained = snapshot.demoInventory.filter(id => isCar(id) && !before.demoInventory.includes(id));
+    const lost = before.demoInventory.filter(id => isCar(id) && !snapshot.demoInventory.includes(id));
+    if (!gained.length && !lost.length) return;
+    const restoring = before.accountId !== snapshot.accountId || (gained.length > 0 && port.ready() !== null);
+    const saved = restoring ? savedCar() : undefined;
+    if (lost.includes(equippedCar()) || (saved && gained.includes(saved))) adoptCar();
+    else refresh();
+  });
+}
 
 interface CarActions {
   getStars(): number;

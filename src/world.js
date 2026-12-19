@@ -41,7 +41,7 @@ import { createPreparedGarageStage, GARAGE_LIGHTING } from './garage-stage.ts';
 import { createGarageDoorPresentation } from './roadster-doors.ts';
 import { applyCarReflections, createCarEnvironment, outdoorCarRoughness } from './car-reflections.ts'; import { applyPaintFinish } from './appearance.ts';
 import { createDeepPerf } from './deep-perf.ts';
-import { createCarBounds } from './car-bounds.ts'; import { drawnTriangles } from './perf.ts';
+import { nightRunningLights, setNightRunningLights } from './car-running-lights.ts'; import { createCarBounds } from './car-bounds.ts'; import { drawnTriangles } from './perf.ts';
 import { currentFoldableLayout, foldScenePane, updateFoldableProjection } from './foldable-viewport.ts';
 import { createUpcomingShowcase } from './upcoming-showcase.ts';
 import { UPCOMING_ENVIRONMENTS } from './upcoming-scenes/index.ts';
@@ -244,7 +244,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const effects = createEffects(scene, (s) => trackId === CIRCUIT_ID ? 0 : framedRoad(trackId, endlessActive) ? trackPoint(trackId,s).x : trackId === 'spiral' ? skyPosition(s)[0] : roadCenter(s), { camera, renderer, pickupEnvironment: carEnvironment, player, roadShadow: shadow });
   const aero = createAeroVFX(scene, player, shadow), arrivalEffects = createHomeArrivalEffects(ids => { aero.setSkins(ids); effects.setDriftTrail(ids['drift-trail']); effects.setNitroTrail(ids); }), arrivalLayers = createHomeArrivalLayers(aero.worldEffects, effects.previewParticles, effects.previewMarks, ...effects.previewDriftTrail);
   const garageDoorPresentation = createGarageDoorPresentation();
-  const garageModel = createWorldGarageModel(canvas, renderer, camera), homeModelHost = { name: 'home', car: player, keep: aero.group, scene, fitAirflow: aero.fitAirflow };
+  const garageModel = createWorldGarageModel(canvas, renderer, camera), homeModelHost = { name: 'home', car: player, keep: aero.group, scene, fitAirflow: aero.fitAirflow, showAirflow: aero.showAirflow };
   const sprintVisual = createSprintVfx();
   const sprintInput = { phase: 'ready', nitro: false, chain: 0, boost: false, speed: 0, cap: 110, dt: 0, enabled: true, quality: 'high', reducedMotion: false };
   let garageHomeVisual = { ...visual, airflow: true }, garageHiddenVisual = { ...visual, enabled: false };
@@ -275,7 +275,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const sizing = observeRenderSize(canvas, renderer, composer, camera, visual.quality);
   const frames = createWorldFrameReadiness(canvas);
   const withOpeningRims = (look, submit) => garageStage ? garageModel.drawOpeningRims(garageStage.modelHost, look, submit) : submit();
-  const drawFrame = createWorldFrameDraw(renderer, composer, frames, deepPerf, { canvas, camera, player, withOpeningRims, finishTint: lens.uniforms.tint.value, getStageActor: () => (garageCamera && garageStage ? garageStage.modelHost.car : undefined), ...worldCinematicLayout(canvas, getGarageView), allowRaceMotion: () => visual.enabled && !visual.comfortable && visual.quality !== 'low' && !motionPreference.matches && !cameraMode && !document.body.dataset.tutorial, onHomeArrivalEnd: () => { if (arrivalEffects.stop()) { aero.reset(); effects.reset(); } } });
+  const drawFrame = createWorldFrameDraw(renderer, composer, frames, deepPerf, { canvas, camera, player, withOpeningRims, finishTint: lens.uniforms.tint.value, getStageActor: () => (garageCamera && garageStage ? garageStage.modelHost.car : undefined), ...worldCinematicLayout(canvas, getGarageView), allowRaceMotion: () => visual.enabled && !visual.comfortable && visual.quality !== 'low' && !motionPreference.matches && !cameraMode && !document.body.dataset.tutorial, onHomeArrivalEnd: () => { if (arrivalEffects.stop()) { aero.reset(); effects.reset(); } } }, () => garageModel.presented(renderPass.scene));
   const homeShowroom = createHomeShowroom(scene, camera, player, [ambient, sunlight], canvas);
   function updateCar(mesh, car, distance, center, time, dt, isPlayer = false, input = {}, pose = car, graphTravel = undefined) {
     const graphView = lastRace?.course && isCourseRuntime(trackId) ? graphCarVisual(lastRace.course, isPlayer ? 'YOU' : car.id, courseOriginPoint, graphTravel) : null;
@@ -318,8 +318,8 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
     }
     if (!mesh.userData.jets) return; // a traffic pose: its instanced car has no moving parts
     if (mesh.userData.rivalFitOffset) mesh.translateZ(mesh.userData.rivalFitOffset);
-    mesh.userData.jets.visible = !!car.thrusting;
-    mesh.userData.brakeLight.color.copy(mesh.userData.lightColor).multiplyScalar(Math.max(car.braking ? 2.3 : 1, mesh.userData.driveCue?.update(car, visual, motionPreference.matches || visual.comfortable, time, distance) ?? 1)); // rivals only carry driveCue
+    mesh.userData.jets.visible = !!car.thrusting; if (!isPlayer) setNightRunningLights(mesh, player.userData.nightRunningLights);
+    mesh.userData.brakeLight.color.copy(mesh.userData.lightColor).multiplyScalar(Math.max(car.braking ? 2.3 : 1, mesh.userData.driveCue?.update(car, visual, motionPreference.matches || visual.comfortable, time, distance) ?? 1) + (!isPlayer && player.userData.nightRunningLights ? .35 : 0)); // rivals only carry driveCue
     const { wing } = mesh.userData;
     const downforce = isPlayer && visual.enabled && visual.airflow && visual.aeroMode === 'downforce';
     const boosting = car.boosting || car.nitroTime > 0 || car.miniBoost > 0;
@@ -364,11 +364,14 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const opening = drawFrame.prepareOpening(race, snapshot, performance.now()), studioPose = garageCamera ?? opening?.studio, cinematicRoad = !!opening?.road;
       if (opening?.venue !== 'tokyo') openingTokyoRoadLights.clear();
       if (opening && opening.venue !== 'home') { if (opening.studio) ensureGarageStage(); if (opening.road) race = opening.road; snapshot = true; }
+      const reducedMotion = motionPreference.matches || visual.comfortable;
+      setNightRunningLights(player, nightRunningLights(race.trackId, photoView?.sky === 'night' ? 'night' : racePreset(race), race.sections, race.player.distance));
+      if (upcomingStage.modelHost) setNightRunningLights(upcomingStage.modelHost.car, !garageHomePreview && player.userData.nightRunningLights);
       const modelPending = garageModel.frame(playerCarAssetQuality(visual.quality), race.phase, garageHomePreview || !!studioPose, studioPose ? garageStage?.modelHost ?? null : null, race.phase === 'ready' && !cinematicRoad ? upcomingStage.modelHost : null, homeModelHost, !frames.hasRaceFrame(race), !!opening,
-        { time: idleTime, animate: visual.enabled && visual.quality !== 'low' && !visual.comfortable && !motionPreference.matches });
+        { time: race.elapsed + idleTime, reducedMotion, animate: visual.enabled && visual.quality !== 'low' && !reducedMotion });
       const preview = race.phase === 'ready', foldable = currentFoldableLayout(), recovery = recoveryView.update(race.phase, race.player.recovery);
       const doorActor = studioPose ? garageStage?.modelHost.car ?? null : upcomingStage.modelHost?.car ?? player;
-      const doorTravel = garageDoorPresentation.frame(!opening && preview, doorActor, idleTime, motionPreference.matches || visual.comfortable);
+      const doorTravel = garageDoorPresentation.frame(!opening && preview, doorActor, idleTime, reducedMotion);
       // Garage has a live procedural replacement while the selected model downloads. Only the regular Home/race first frame waits.
       const modelBlocksScene = modelPending && !(preview && garageHomePreview);
       // Rehearsal uses a ready-state race, but its authored road lens must not inherit the Home panel crop.
@@ -396,7 +399,6 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       const lighting = upcomingRaceLighting(race.trackId);
       const car = race.player;
       const alpha = race.phase === 'racing' ? motion?.alpha ?? 1 : 1; let visualCar = poseFor(player, car, motion?.previous?.player, alpha);
-      const reducedMotion = motionPreference.matches || visual.comfortable;
       const motionDt = preview || race.phase === 'racing' || race.phase === 'countdown' ? dt : 0;
       if (trackId !== race.trackId) {
         sprintVisual.reset();
@@ -562,7 +564,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       trafficFleet.sync(race.traffic, visual.quality, sideTraffic.draw, reducedMotion);
       ghostPhase.update(car, !preview && race.phase !== 'finished', reducedMotion);
       ghostCar.visible = !preview && !!ghost;
-      rearLight.update(race, motionDt, reducedMotion || !visual.enabled);
+      rearLight.update(race, motionDt, reducedMotion || !visual.enabled, player.userData.nightRunningLights);
       if (ghostCar.visible) { // samples carry no span flag: a Frostbite ghost inside the Rift corridor box is drawn on the span
         const ghostSpan = trackId === FROSTBITE_ID && frostbiteObjectSpan(ghost.distance, ghost.x, ghost.altitude);
         if (curvedClassic) {

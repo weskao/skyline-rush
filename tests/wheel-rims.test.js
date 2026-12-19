@@ -169,6 +169,7 @@ for (const [car, { model }] of Object.entries(CARS)) {
       for (const lod of ['', '-low']) {
         const { scene } = await read(`models/cars/${model}/${model}${lod}.glb`);
         const isCyan = car === 'cyan-widebody-gt';
+        const isSolar = car === 'solar-vortex-gt';
         const factory = corners.map(c => scene.getObjectByName(isCyan ? `${c}_tire` : `wheel_${c}_${car === 'riftfin-t2' ? 'wheel' : 'tire'}`));
         const cyanRims = isCyan ? corners.flatMap(c => [scene.getObjectByName(`wheel_${c}_spin_cyan_gt_rim`), scene.getObjectByName(`${c}_rim_cyan`)]) : [];
         const factoryRims = factory.map(node => node.isGroup
@@ -199,6 +200,8 @@ for (const [car, { model }] of Object.entries(CARS)) {
                 assert.equal(tyres[i].geometry, original[i]);
                 assert.equal(scene.getObjectByName(`${corners[i]}_caliper`).visible, true);
                 assert.equal(scene.getObjectByName(`${corners[i]}_disc`).visible, true);
+              }
+              if (isCyan || isSolar) {
                 // New face stays within the authored lip and inside the wheel envelope on both sides.
                 rim.updateMatrix();
                 const pos = rim.geometry.getAttribute('position'), point = new Vector3();
@@ -206,10 +209,21 @@ for (const [car, { model }] of Object.entries(CARS)) {
                 for (let j = 0; j < pos.count; j++) {
                   point.fromBufferAttribute(pos, j).applyMatrix4(rim.matrix);
                   x = Math.max(x, Math.abs(point.x));
-                  radial = Math.max(radial, Math.hypot(point.y, point.z));
+                  const r = Math.hypot(point.y, point.z);
+                  radial = Math.max(radial, r);
+                  if (isSolar && r < .27) assert.ok(Math.abs(point.x) > .09, 'spokes clear the fixed caliper');
                 }
-                assert.ok(x > .15 && x <= .171, `flush wheel face: ${x}`);
+                assert.ok(isSolar ? x > .137 && x < .145 : x > .15 && x <= .171, `flush wheel face: ${x}`);
                 assert.ok(radial > .31 && radial <= .323, `fits the authored outer lip: ${radial}`);
+              }
+              if (isSolar) {
+                const base = `wheel_${corners[i]}`;
+                assert.equal(tyres[i].geometry, original[i]);
+                assert.equal(scene.getObjectByName(base + '_rim').visible, false);
+                assert.equal(scene.getObjectByName(base + '_caliper').visible, true);
+                assert.equal(scene.getObjectByName(base + '_disc').visible, true);
+                assert.equal(scene.getObjectByName(base + '_caliper').parent.name, base + '_axle');
+                assert.equal(scene.getObjectByName(base + '_disc').parent.name, base + '_spin');
               }
               if (car === 'crimson-gt') {
                 assert.equal(scene.getObjectByName(`wheel_${corners[i]}_caliper`).visible, true);
@@ -229,6 +243,7 @@ for (const [car, { model }] of Object.entries(CARS)) {
           assert.deepEqual(tyres.map(t => t.geometry), original);
           assert.ok(factoryRims.every(rim => !rim || rim.visible));
           assert.ok(cyanRims.every(rim => rim.visible));
+          if (isSolar) assert.ok(corners.every(c => scene.getObjectByName(`wheel_${c}_rim`).visible));
           assert.equal(scene.getObjectByName('custom_wheel_rim'), undefined);
         }
       }

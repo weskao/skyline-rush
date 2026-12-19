@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import CollectibleIcon from './CollectibleIcon.vue';
+import { computed } from 'vue';
+import GarageCarOffer from '#garage-car-offer';
 import { CARS, carArtwork, hasTrial, trialEndsAt, type CarId } from './car-catalog.ts';
 import GarageArtworkImage from './GarageArtworkImage.vue';
 import GarageStarterPremiere from './GarageStarterPremiere.vue';
@@ -9,8 +11,14 @@ import { formatDate, t } from './i18n.ts';
 // garage-ui.ts owns the click (equip, save, world); this component renders the car shown separately from the equipped car.
 const props = defineProps<{ locale: string }>();
 const text = (key: string, params?: Record<string, number | string>): string => t(key, params, props.locale);
-const STAR_CARS = (Object.keys(CARS) as CarId[]).filter(id => CARS[id].stars > 0); // each one's star row; trial cars add a button
+const STAR_CARS = (Object.keys(CARS) as CarId[]).filter(id => (CARS[id].stars ?? 0) > 0); // each one's star row; trial cars add a button; points cars use the offer
 const access = (id: CarId) => garageCars.access[id];
+const offer = computed(() => {
+  const id = garageCars.previewCar;
+  if (!id || access(id) !== 'locked') return;
+  const car = CARS[id];
+  return car.stars === null ? { id, cost: car.points } : undefined;
+});
 const trialExpiry = (startedAt: number) => formatDate(trialEndsAt(startedAt), { dateStyle: 'short', timeStyle: 'short' }, props.locale);
 const artworkBase = import.meta.env.BASE_URL;
 </script>
@@ -28,12 +36,13 @@ const artworkBase = import.meta.env.BASE_URL;
         <span class="garage-car-badge" aria-hidden="true"><CollectibleIcon :name="id === garageStudioView.car ? 'check' : access(id) === 'locked' ? 'locked' : 'car'" />{{ id === garageStudioView.car ? text('car.inUse') : garageCars.previewCar === id ? text('car.previewing') : access(id) === 'locked' ? text('car.preview') : text('car.select') }}</span>
       </button>
     </div>
+    <GarageCarOffer v-if="offer" :key="offer.id" :car="offer.id" :cost="offer.cost" :locale="locale" />
     <GarageStarterPremiere :locale="locale" />
     <div v-if="STAR_CARS.some(id => access(id) !== 'owned')" class="garage-car-trials">
     <template v-for="id in STAR_CARS" :key="id">
       <div v-if="access(id) !== 'owned'" :id="`car-trial-${id}`" class="garage-car-trial" :data-trial-car="id">
         <strong>{{ text('car.' + id) }}</strong>
-        <span>{{ text('car.trial.progress', { stars: garageCars.stars, need: CARS[id].stars }) }}</span>
+        <span>{{ text('car.trial.progress', { stars: garageCars.stars, need: CARS[id].stars ?? 0 }) }}</span>
         <template v-if="hasTrial(id)">
           <span v-if="access(id) === 'trial' && garageCars.trials[id] !== undefined">
             {{ text('car.trial.trialUntil', { time: trialExpiry(garageCars.trials[id]) }) }}
@@ -68,6 +77,7 @@ const artworkBase = import.meta.env.BASE_URL;
 }
 #garage-screen .garage-car-options button[data-car="crimson-gt"] { --car-light: #ed606655; }
 #garage-screen .garage-car-options button[data-car="riftfin-t2"] { --car-light: #9fb4c855; }
+#garage-screen .garage-car-options button[data-car="solar-vortex-gt"] { --car-light: #ffc34966; }
 #garage-screen .garage-car-options button:active { box-shadow: inset 0 2px 6px #030c16b8, inset 0 -1px 0 #cceaf55c; }
 #garage-screen .garage-car-options > button[data-car]:focus-visible { outline: 2px solid #dbffff; outline-offset: -3px; }
 /* The car not in use steps back, so the lit one reads as the choice at a glance. */

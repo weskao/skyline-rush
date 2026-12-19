@@ -4,7 +4,7 @@ import { demoAcquisitionItems } from './acquisition-demo-items.ts';
 import { getWave3DemoReceipt } from '#wave3-demo-race';
 import { playResultFeedback, type PlayCue, type RaceOutcome } from './result-audio.ts';
 import type { Settlement } from './race-results.ts';
-import { carArtwork } from './car-catalog.ts';
+import { carAcquisitionItem } from './acquisition-garage-actions.ts';
 
 const presented = new WeakSet<object>();
 let sequence = 0;
@@ -16,10 +16,7 @@ const medal = (id: string, key: string): AcquisitionItem => ({
 });
 
 export function raceAcquisitionItems(result: Settlement, openTrack?: (id: string) => void): AcquisitionItem[] {
-  const items: AcquisitionItem[] = result.unlockedCars.map(id => ({
-    id, kind: ACQUISITION_KIND.CAR, status: 'unlocked', name: localized(locale => t('car.' + id, undefined, locale)),
-    artwork: { src: carArtwork(id), style: 'cutout' },
-  }));
+  const items: AcquisitionItem[] = result.unlockedCars.map(carAcquisitionItem);
   if (result.next && result.unlockedTrack) {
     const id = result.next;
     items.push({ id, kind: ACQUISITION_KIND.TRACK, status: 'unlocked', name: localized(locale => trackName(id, locale)),

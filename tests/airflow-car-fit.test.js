@@ -9,6 +9,7 @@ import { CAR_STYLES, makeCar } from '../src/car-model.js';
 import { createGarageModel } from '../src/garage-model.ts';
 import { MODEL_MANIFEST } from '../src/model-manifest.ts';
 import { parseGlb } from '../scripts/assets/check-glb.mjs';
+import { solarRoofOpen } from '../src/solar-hardtop.ts';
 
 // Owner, 2026-12-18: every car's airflow follows its own shape (CLAUDE.md "Car airflow effects"). The streams were
 // fitted to each section's bounding box, so lines beside a narrow cabin or over a low fender floated up to a metre
@@ -24,18 +25,20 @@ async function dressedCar(id, url) {
   const aero = createAeroVFX(scene, car);
   const cache = { async load() { return { kind: 'model', id, instance: () => original.clone(true), release() {} }; } };
   const model = createGarageModel({ id: CARS[id].model, cache, dataset: {}, compile: async () => {} });
-  model.sync(true, 'high', { name: 'studio', car, keep: aero.group, scene, fitAirflow: aero.fitAirflow }, 'garage');
+  const host = { name: 'studio', car, keep: aero.group, scene, fitAirflow: aero.fitAirflow, showAirflow: aero.showAirflow };
+  model.sync(true, 'high', host, 'garage');
   await settle();
   const instance = car.children.find(child => child.userData.garageModel === CARS[id].model);
   assert.ok(instance, `${id} dressed`);
   car.updateWorldMatrix(true, true);
   const meshes = [];
   instance.traverse(object => { if (object.isMesh && object.visible && !object.userData.followsBody) meshes.push(object); });
-  return { aero, meshes, bounds: car.userData.visualBounds };
+  return { aero, meshes, bounds: car.userData.visualBounds, car, host, model };
 }
 
 /** Gap from each roof / flank stream to the surface under or beside it, grouped per stream. */
-function streamGaps({ aero, meshes, bounds }) {
+function streamGaps({ aero, meshes, bounds, car }) {
+  car.updateWorldMatrix(true, true); // a moving body part may have been posed since
   const [flow] = aero.group.children;
   const { position, flowType, flowOutward, lane } = flow.geometry.attributes;
   const ray = new THREE.Raycaster(), point = new THREE.Vector3(), from = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
@@ -71,3 +74,34 @@ for (const [id, car] of Object.entries(CARS)) {
     });
   }
 }
+
+// Owner, 2026-12-18: the Solar hardtop is a body part that moves for good. Its rear deck lifts 0.8 m through the
+// closed-roof streams mid-travel, and the stowed roof changes the shell. The streams clear every pose of the travel
+// while it moves and hug whichever shell it settles on.
+test('solar-vortex-gt: airflow clears the hardtop through its travel and refits when it settles', async () => {
+  const median = gaps => gaps.toSorted((a, b) => a - b)[gaps.length >> 1];
+  const check = (streams, pose) => {
+    for (const [stream, gaps] of streams) assert.ok(Math.min(...gaps) > CLEARANCE * .5, `${pose}: ${stream} enters the body: gap ${Math.min(...gaps).toFixed(3)}`);
+  };
+  solarRoofOpen.value = false;
+  const dressed = await dressedCar('solar-vortex-gt', MODEL_MANIFEST[CARS['solar-vortex-gt'].model].url);
+  const { aero, host, model } = dressed, [flow] = aero.group.children;
+  const closed = flow.geometry;
+  check(streamGaps(dressed), 'closed');
+  try {
+    for (const [target, label] of [[true, 'opening'], [false, 'closing']]) {
+      solarRoofOpen.value = target;
+      model.sync(true, 'high', host, 'garage', false, 0, true);
+      for (let time = .1; time <= 2.6; time += .1) {
+        model.sync(true, 'high', host, 'garage', false, time, true);
+        check(streamGaps(dressed), `${label} at ${time.toFixed(1)} s`);
+      }
+      if (target) {
+        assert.notEqual(flow.geometry, closed, 'the open roof gets its own streams');
+        for (const [stream, gaps] of streamGaps(dressed)) assert.ok(median(gaps) < TYPICAL_GAP, `open: ${stream} floats off the body`);
+      } else assert.equal(flow.geometry, closed, 'closing restores the closed-roof streams');
+    }
+  } finally {
+    solarRoofOpen.value = false;
+  }
+});

@@ -15,7 +15,8 @@ import { createGaragePreviewInspection, type GarageInspectionWorld } from './gar
 import type { GarageCamera } from './garage-camera.ts';
 import type { GarageLighting } from './garage-stage.ts';
 import { t } from './i18n.ts';
-import { setupGarageCarActions } from './garage-car-actions.ts';
+import { setupGarageCarActions, watchCarInventory } from './garage-car-actions.ts';
+import { wave3DemoExperience } from '#wave3-demo-race';
 import { acquisitionGarageActions } from './acquisition-garage-actions.ts';
 type Paint = PaintPreset;
 interface GarageWorld extends GarageInspectionWorld, GarageSkinPreviewWorld {
@@ -269,6 +270,7 @@ export function setupGarageUI({
     },
     onTrialExpired: () => { if (garageScreen.open) { applyCar(() => validateEquippedCar(getStars())); showGarage(); } },
   });
+  if (wave3DemoExperience) watchCarInventory(wave3DemoExperience, carActions.refresh, adoptCar);
   $('#garage-button').addEventListener('click', () => {
     const world = getWorld();
     if (!world || !canOpen() || garageScreen.open) return;

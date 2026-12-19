@@ -1,3 +1,4 @@
+import { bindProceduralHeadlamps } from './car-running-lights.ts';
 import { createRoadsterRoofFrame } from './roadster-roof-frame.ts';
 import { createRoadsterSideDetails } from './roadster-side-details.ts';
 import * as THREE from 'three';
@@ -237,7 +238,8 @@ export function makeCar(style, color = style.color, separateDoorFrame = false) {
     group.add(createRoadsterSideDetails(body, true, glazing));
     addRoadsterDiffuserGate(group);
   }
-  Object.assign(group.userData, { wheels, jets, body, wing, brakeLight: light, lightColor: light.color.clone() });
+  const headlamps = bindProceduralHeadlamps(group, night => white.color.setRGB(1.5, 2.1, 2.6).multiplyScalar(night ? 1.25 : 1));
+  Object.assign(group.userData, { headlamps, wheels, jets, body, wing, brakeLight: light, lightColor: light.color.clone() });
   return group;
 }
 

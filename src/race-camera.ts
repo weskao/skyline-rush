@@ -261,6 +261,29 @@ export function frameFlatRaceCamera(
   }
 }
 
+/**
+ * Outside the flight corridor, the stock eye can sit above a rail soffit even
+ * while the car is below it. Ease that eye under the girder without moving the car.
+ */
+function tuckEyeUnderRail(
+  eye: Vector3, car: Vector3, forward: readonly number[], shortcut: TrackSection,
+  distance: number, altitude: number, aspect: number,
+): number {
+  const lowerStrength=tokyoFlightRailWeight(shortcut,distance,aspect,true,altitude);
+  const lower=lowerStrength>0?tokyoFlightRails?.find(row=>row.under<7.2&&distance>row.from-20&&distance<row.to+32):undefined;
+  // The portrait eye trails farther back. Don't lift it until the eye, not
+  // just the car, clears the upper girder's outgoing edge.
+  const clearBehind=Math.max(0,(car.x-eye.x)*forward[0]!+(car.z-eye.z)*forward[2]!)+.4;
+  const upper=!lower&&altitude>.6?tokyoFlightRails?.find(row=>row.under>=7.2&&distance>row.from-20&&distance<row.to+clearBehind+3):undefined;
+  const rail=lower??upper;
+  if (!rail || (upper&&eye.y<=upper.under-.3)) return 0;
+  const strength=upper?MathUtils.smoothstep(distance,rail.from-20,rail.from-5)*(1-MathUtils.smoothstep(distance,rail.to+clearBehind,rail.to+clearBehind+3)):lowerStrength;
+  const weight=strength*MathUtils.smoothstep(rail.under-altitude,.15,.45);
+  if (!(weight>0)) return 0;
+  eye.y=MathUtils.lerp(eye.y,Math.min(eye.y,rail.under-.3),weight);
+  return weight;
+}
+
 let tokyoApproachRail: TokyoRailBridge | null | undefined;
 export function orientTokyoRailChase(
   eye: Vector3, look: Vector3, car: Vector3, right: readonly number[],
@@ -270,7 +293,8 @@ export function orientTokyoRailChase(
   const shortcut=sections.find(s=>s.type==='shortcut'&&distance>=s.from-155&&distance<=s.to);
   if (!shortcut) return 0;
   if (!inShortcut) {
-    if (!launching || !(aspect > 0) || distance>=shortcut.from) return 0;
+    if (!launching || !(aspect > 0)) return 0;
+    if (distance>=shortcut.from) return tuckEyeUnderRail(eye,car,forward,shortcut,distance,altitude,aspect);
     if (tokyoApproachRail===undefined) tokyoApproachRail=tokyoRailBridges().find(row =>
       row.solid&&row.across&&row.side>0&&row.at>=shortcut.from-155&&row.at<shortcut.from&&row.under<8)??null;
     const rail=tokyoApproachRail;

@@ -85,3 +85,19 @@ test('opening rim changes use the actual paint orbit beats and only wrap the Gar
   draw(ready, .016);
   assert.equal(seen.at(-1), 0);
 });
+
+test('Garage presentation runs after a real draw, not a snapshot or a lost context', () => {
+  let lost = true;
+  const calls = [];
+  const draw = frameModule.createWorldFrameDraw(
+    { info: { reset() {} }, getContext: () => ({ isContextLost: () => lost }) },
+    { render: () => calls.push('render') },
+    { wait: () => false, presented: () => calls.push('track') },
+    null, undefined, () => calls.push('garage'),
+  );
+  assert.equal(draw(race, .02), false);
+  lost = false;
+  draw(race, .02, true);
+  draw(race, .02);
+  assert.deepEqual(calls, ['render', 'render', 'render', 'garage', 'track']);
+});

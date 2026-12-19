@@ -207,7 +207,7 @@ test('trial-only live mission UI and race port cannot leak into locked releases'
 });
 
 test('production audit rejects missing public Garage artwork in locked and Pages trial bundles', async t => {
-  const { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } = await import('node:fs');
+  const { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { spawnSync } = await import('node:child_process');
@@ -217,6 +217,8 @@ test('production audit rejects missing public Garage artwork in locked and Pages
   const script = join(root, 'scripts', 'assert-production-locked.mjs');
   copyFileSync(new URL('../scripts/assert-production-locked.mjs', import.meta.url), script);
   copyFileSync(new URL('../src/wheel-rim-catalog.ts', import.meta.url), join(root, 'src', 'wheel-rim-catalog.ts'));
+  // Resolve Three.js from the real module while the fixture edits its own paint catalog.
+  symlinkSync(new URL('../src/solar-livery.ts', import.meta.url), join(root, 'src', 'solar-livery.ts'));
   const catalog = readFileSync(new URL('../src/appearance.ts', import.meta.url), 'utf8');
   writeFileSync(join(root, 'package.json'), '{"type":"module"}');
   writeFileSync(join(root, 'src', 'appearance.ts'), catalog + '\nPAINTS["test-violet"] = { ...PAINTS.pearl };\n');
@@ -295,4 +297,19 @@ test('locked jet effects accept a different car’s ports without allocating eff
   const trail = createNitroTrail();
   for (const effect of [beams, trail]) effect.setPorts(ports);
   assert.deepEqual([beams.mesh, trail.streaks, trail.halo, trail.pool].map(part => part.visible), [false, false, false, false]);
+});
+
+test('only the trial car picker contains the points purchase action when the Wave 3 switch is off', async () => {
+  const { build } = await import('vite');
+  const { default: vue } = await import('@vitejs/plugin-vue');
+  for (const mode of ['coming-soon', 'released', 'trial']) {
+    const bundle = await build({
+      configFile: false, plugins: [vue()], logLevel: 'silent',
+      resolve: { alias: selectGarageReleaseBuild('production', mode, '0').aliases },
+      build: { write: false, copyPublicDir: false, lib: { entry: 'src/GarageCarPicker.vue', formats: ['es'] } },
+    });
+    const code = bundle.flatMap(result => result.output).filter(o => o.type === 'chunk').map(o => o.code).join('');
+    assert.equal(code.includes('data-car-buy'), mode === 'trial', mode);
+    assert.equal(code.includes('Preview only in this version.'), mode !== 'trial', mode);
+  }
 });

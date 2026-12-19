@@ -13,8 +13,8 @@ const memoryStorage = (initial = {}) => {
 const careerSave = { 'skyline-rush-stars': '{"coast":3,"neon":3,"canyon":3,"aurora":3,"spiral":3,"taipei":3}' };
 const OWNED = ['pearl', 'crimson', 'aurora', 'cobalt'];
 
-test('four cars: existing cars and Cyan Widebody GT', () => {
-  assert.deepEqual(Object.keys(CARS), ['roadster', 'crimson-gt', 'riftfin-t2', 'cyan-widebody-gt']);
+test('the five-car roster includes Solar Vortex GT', () => {
+  assert.deepEqual(Object.keys(CARS), ['roadster', 'crimson-gt', 'riftfin-t2', 'cyan-widebody-gt', 'solar-vortex-gt']);
   assert.deepEqual(CARS['riftfin-t2'], { model: 'riftfin-t2', defaultPaint: 'matte-gray', stars: 0 });
   assert.equal(CARS['cyan-widebody-gt'].stars, 24);
   assert.equal(CARS.roadster.model, 'roadster2');
@@ -86,7 +86,7 @@ test('the equipped car is saved and read back', () => {
 
 test('every car can equip the shared Deep Crimson paint at zero stars', () => {
   const available = ownedPaints(0);
-  assert.deepEqual(available, ['pearl', 'crimson', 'matte-gray']);
+  assert.deepEqual(available, ['pearl', 'crimson', 'matte-gray', 'eclipse-yellow']);
   assert.equal(PAINTS.crimson.paint, '#9a1424');
   for (const car of Object.keys(CARS)) {
     const storage = memoryStorage();

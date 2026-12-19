@@ -11,6 +11,7 @@ import { createRiftfinContour } from './cinematic-lighting.ts';
 import { SHOWROOM } from './sprint-plume.ts';
 import { vfxSettings } from './vfx-settings.ts';
 import type { VfxSettings } from './vfx-settings.ts';
+import type { AirflowMotion } from './airflow-geometry.ts';
 import type { SkinCategory, SkinId } from './garage-skin-catalog.ts';
 import type { GarageCamera, GarageDoorEnvelope } from './garage-camera.ts';
 import { createGarageInspectionLens, GARAGE_CAMERA_FOV, garageFramedDistance } from './garage-camera.ts';
@@ -134,9 +135,9 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   const turntable = [platform, ...stageRims];
   const inspectBounds = createGarageBoundsInspector(car, aero.group, studioViewProjection, () => articulated);
   const wheelCamera = createGarageWheelCamera(car, (car.userData.wheels as THREE.Object3D[]).find(wheel => wheel.position.x > 0 && wheel.position.z < 0));
-  function fitVehicle(model?: THREE.Object3D) {
+  function fitVehicle(model?: THREE.Object3D, motion?: AirflowMotion) {
     wheelCamera.setModel(model);
-    const bounds = aero.fitAirflow(model);
+    const bounds = aero.fitAirflow(model, motion);
     if (model) {
       bounds.getCenter(neutralCenter);
       neutralCenter.y += .06; // profile is in car space
@@ -313,7 +314,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   return {
     scene, update, inspectBounds, setPaint, dispose, drawOpeningStudio, ignitionContour, setEffectsVisible,
     getCameraYaw: () => renderedYaw,
-    modelHost: { name: 'studio' as const, car, keep: aero.group as THREE.Object3D, scene, fitAirflow: fitVehicle }, // ?model=probe (garage-model.ts)
+    modelHost: { name: 'studio' as const, car, keep: aero.group as THREE.Object3D, scene, fitAirflow: fitVehicle, showAirflow: aero.showAirflow }, // ?model=probe (garage-model.ts)
     inspectCosmetics: aero.inspectCosmetics,
     setSkins(ids: Partial<Record<SkinCategory, SkinId>>) { aero.setSkins(ids); },
     configureVFX(settings: VfxSettings) { previewSettings = { ...settings, airflow: settings.enabled }; },

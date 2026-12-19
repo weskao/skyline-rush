@@ -5,6 +5,20 @@ import { partitionRoadsterDoor, roadsterDoorPose, stepDoorTravel } from '../src/
 import { CAR_STYLES, makeCar } from '../src/car-model.js';
 
 const point=(x,y,z)=>new Three.Vector3(x,y,z);
+test('door cutting shares repeated corners without welding separate UVs at the same position', () => {
+  const source = new Three.BufferGeometry();
+  source.setAttribute('position', new Three.Float32BufferAttribute([
+    1,.5,0, 1,.5,.2, 1,.7,0, 1,.7,.2, 1,.5,0,
+  ], 3));
+  source.setAttribute('uv', new Three.Float32BufferAttribute([0,0, 1,0, 0,1, 1,1, .5,.5], 2));
+  source.setIndex([0,1,2, 2,1,3, 4,2,3]);
+  source.computeVertexNormals();
+  const { right } = partitionRoadsterDoor(source, new Three.Matrix4());
+  assert.equal(right.attributes.position.count, 5);
+  assert.deepEqual(right.index.array, source.index.array);
+  assert.deepEqual(right.attributes.uv.array, source.attributes.uv.array);
+});
+
 test('the real side flank is split off on both sides without cutting the roof spine or wheel arch',()=>{
  const source=makeCar(CAR_STYLES.roadster).userData.body.geometry;
  const split=partitionRoadsterDoor(source,new Three.Matrix4());

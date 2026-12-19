@@ -24,6 +24,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 
 | Starting on… | → Read first |
 | --- | --- |
+| Adding a playable car or changing how one is prepared for display | → Read `.claude/rules/new-player-car.md` before implementation. Start with model preparation costs. For new cars, also cover user decisions and the integration checklist. |
 | Home / HUD layout, any `(orientation: landscape)` or `max-height` media query | `.claude/rules/orientation-layout.md` (iOS paints portrait and landscape differently; check both) |
 | Cinematic opening, race or menu transitions, shot references | Keep the camera override presentation-only and restore all live state on skip and handoff. → Read `.claude/rules/cinematics.md`. |
 | Home track previews | Frame a signature playable section in the default view, such as the Tokyo Tower approach for Tokyo Afterdark. Verify that the landmark and road are recognizable through the actual Home UI on desktop and in both phone orientations. → Read `.claude/rules/track-showcase.md`. |
@@ -46,6 +47,7 @@ exactly. Topics whose work often starts before a scoped file is open:
 | Animated Garage/HUD/Store/VFX art (GIF, sprite sheet) | `.claude/rules/animated-image-production.md`, `.claude/rules/raster-artwork.md` |
 | Garage/Store access in `make *unlocked` | `.claude/rules/unlock-separation.md` |
 | Track teaser JPEGs under `public/track-teasers/` | `.claude/rules/track-teaser-artwork.md` |
+| Adding, removing or moving a Home, HUD, Settings or Practice control | `.claude/rules/control-placement.md` |
 | Button design, translated labels, hover/press, focus and button borders | `.claude/rules/button-focus-and-surfaces.md` |
 | Mode picker icons or layout; desktop Track Chooser poster derivatives | `.claude/rules/race-gallery-artwork.md` |
 | Dressing a map with trees, rocks, lamps or other props; building, changing or moving any procedurally built 3D model, existing or new | `.claude/rules/prop-reuse.md` (one parametric builder per species, vary per instance first, prove defaults with `scripts/assets/glb_ab.py`) |
@@ -72,9 +74,11 @@ Unless a specific requirement explicitly calls for overflow or truncation, keep 
 visible label, value, badge and keyboard focus cue inside its intended visual container.
 Measure each rendered line against the painted face, including angled or clipped corners,
 not the rectangular hit box. Do not clip or obscure a neighboring control or cause
-page-level horizontal scrolling. Keep touch targets at least 44 × 44 CSS px. Wrap longer
-translations or reflow controls to another column or row before reducing readable space.
-Do not truncate, squeeze, scale or shrink glyphs to make them fit.
+page-level horizontal scrolling. Keep touch targets at least 44 × 44 CSS px. Use the
+shared label spacing tokens beyond any bevel or inset focus rim, on both axes; reserve
+a separate gap and the full hover/press travel for icons. Let dynamic labels wrap and
+the control grow, or reflow controls, before reducing readable space. Do not truncate,
+squeeze, scale or shrink glyphs to make them fit.
 
 Verify the longest English and Traditional Chinese strings, dynamic text and badges,
 keyboard focus and enlarged copy at a restrictive viewport. Include the 320 CSS px phone
@@ -96,20 +100,17 @@ eligibility and saves. Follow `.claude/rules/unlock-separation.md` for build iso
 
 ## Shared Garage paint artwork (all cars and finishes)
 
-Garage and inspection / Studio mode must use one model-independent paint-card visual
-family. This is a project-wide invariant for existing and future cars and paints.
+**Always use the same car and change only the body paint colors.** This applies
+to every new or regenerated paint card in Garage and Studio, for all current
+and future cars, including paints introduced with a new vehicle.
 
-- When adding or replacing a paint-card image, use an existing approved paint card
-  as the image-edit reference. Change only the body paint color and its finish
-  (gloss, satin or matte) to match the corresponding `PAINTS` preset in
-  `src/appearance.ts`. Preserve the reference car silhouette, close-up crop, camera,
-  perspective, composition, background, lighting direction, headlights, glass,
-  wheels and trim. Keep matte reflections soft and restrained; do not turn the
-  entire image grayscale, substitute a different car or use a model-specific
-  showroom render as the paint card.
-- For Matte Gray (`matte-gray`, 消光灰), use the approved shared Coral card as the
-  reference and the catalog color `#52575f`. The same rule applies to every future
-  color or finish; use the catalog as the source of truth, not a guessed swatch.
+- Start every edit from the original [Coral card](public/feature-assets/garage-public/paint-cards/coral@3x.webp).
+  Never generate a new car, use a showroom render or recolor a previous variant.
+  Use the colors from `PAINTS` in `src/appearance.ts` (Matte Gray uses `#52575f`).
+  For multicolor paints, apply the specified colors only to the painted panels.
+- Compare against Coral before export. Keep the car model, silhouette, crop,
+  camera, perspective, background, lighting, reflections, headlights, glass,
+  wheels and trim unchanged. Reject any change outside the painted panels.
 - Store exactly one shared native 960 × 510 (320 × 170 logical, 3×) WebP per paint
   ID under `public/feature-assets/garage-public/paint-cards/<id>@3x.webp`.
   Reuse `GaragePaintPreview.vue` and the shared catalog in Garage and Studio;

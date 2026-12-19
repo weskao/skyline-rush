@@ -21,6 +21,17 @@ export function createCarEnvironment(renderer: THREE.WebGLRenderer): THREE.Textu
 // Broaden only tight lobes. Slick paints retain their relative finish, while already rough trim stays the same.
 export const outdoorCarRoughness = (roughness: number): number => roughness < 0.3 ? (roughness + 0.3) / 2 : roughness;
 
+/** The softened map already used by a procedural car, if it has one. */
+export function carReflectionMapOf(car: THREE.Object3D): THREE.Texture | null {
+  let map: THREE.Texture | null = null;
+  car.traverse(object => {
+    const { material } = object as THREE.Mesh;
+    for (const item of Array.isArray(material) ? material : material ? [material] : [])
+      map ??= (item as THREE.MeshStandardMaterial).envMap ?? null;
+  });
+  return map;
+}
+
 /** Gives lit car materials the softened map and, outdoors, spreads tight highlights from every light source. */
 export function applyCarReflections(car: THREE.Object3D, envMap: THREE.Texture, finish: 'studio' | 'outdoor' = 'studio'): void {
   const materials = new Set<THREE.MeshStandardMaterial>();

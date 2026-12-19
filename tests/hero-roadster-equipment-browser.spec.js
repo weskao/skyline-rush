@@ -38,7 +38,7 @@ const audit = page => page.evaluate(() => {
   const glow = car.getObjectByName('Launch flare body glow');
   return {
     paint: body.material.color.getHexString(), proc: car.userData.body.material.color.getHexString(), opacity: body.material.opacity,
-    sweep: Object.hasOwn(body.material, 'onBeforeCompile'), hidden,
+    sweep: body.material.customProgramCacheKey().startsWith('garage-paint-sweep-'), hidden,
     glow: glow && { onGlb: glow.parent === body, drawn: glow.layers.test(camera.layers), shown: shown(glow) },
     gpu: { programs: renderer.info.programs.length, geometries: renderer.info.memory.geometries },
   };
