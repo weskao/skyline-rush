@@ -71,9 +71,10 @@
 }
 
 /* As with the full-screen Garage, stop covered Home UI from compositing over
-   this screen on WebKit. Top-level sibling dialogs can still open above it. */
-#app:has(> #track-chooser[open]) > :not(dialog),
-#app:has(> #track-chooser[open]) > :not(dialog) * { visibility: hidden !important; }
+   this screen on WebKit. Top-level sibling dialogs can still open above it.
+   The track loading cover stays painted: the chooser's exit fade reveals it, never a blank Home. */
+#app:has(> #track-chooser[open]) > :not(dialog, #track-loading),
+#app:has(> #track-chooser[open]) > :not(dialog, #track-loading) * { visibility: hidden !important; }
 #app:has(> #track-chooser[open]) :is(.intro .garage-button, .intro .garage-new-tag, .intro .track-preview),
 #app:has(> #track-chooser[open]) .intro .primary-button::after,
 #app:has(> #track-chooser[open]) .bottomline .build-version.has-update::after,

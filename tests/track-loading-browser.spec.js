@@ -34,7 +34,7 @@ for (const { width, height, locale, touch } of profiles) {
             if (!route || target.hidden || target.dataset.state !== 'in' ||
               route !== window.trackLoadHold || window.trackLoadFirstPaint?.route === route) return;
             const style = getComputedStyle(target);
-            if (style.visibility !== 'visible') return; // the open chooser intentionally covers it
+            if (style.visibility !== 'visible') return; // not painted yet
             const text = selector => target.querySelector(selector).textContent.trim();
             // Measure the same painted frame as the copy, before the cover can give up on a slow track.
             const elements = [
@@ -63,8 +63,23 @@ for (const { width, height, locale, touch } of profiles) {
             observer.observe(target.querySelector('.track-loading-body'));
           });
         }
+        // The chooser's exit fades it and its backdrop out: every frame of that fade must reveal the
+        // cover, never a blank Home whose UI the open chooser hides (the blank screen after Confirm track).
+        function recordExit(dialog) {
+          const overlay = document.querySelector('#track-loading');
+          const frames = window.trackLoadExitFrames = [];
+          const sample = () => {
+            if (!dialog.open || overlay.hidden) return;
+            const visibility = selector => getComputedStyle(selector ? overlay.querySelector(selector) : overlay).visibility;
+            frames.push(`${visibility()}/${visibility('.track-loading-name')}/${visibility('.track-loading-rail')}`);
+            requestAnimationFrame(sample);
+          };
+          sample();
+        }
         addEventListener('DOMContentLoaded', () => new MutationObserver(records => {
-          for (const { target } of records) {
+          for (const { target, attributeName } of records) {
+            if (target.id === 'track-chooser' && attributeName === 'data-menu-leaving' &&
+              target.hasAttribute('data-menu-leaving')) recordExit(target);
             if (target.id === 'track-loading' && !target.hidden) capturePaint(target);
             // Home must never show between the chooser's exit and the overlay.
             if (target.id === 'track-chooser' && !target.open) {
@@ -73,7 +88,7 @@ for (const { width, height, locale, touch } of profiles) {
               if (!overlay.hidden) capturePaint(overlay);
             }
           }
-        }).observe(document, { subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] }));
+        }).observe(document, { subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'data-menu-leaving'] }));
       }, locale);
       await gotoHome(page);
       await waitForWorldFrame(page);
@@ -120,6 +135,11 @@ for (const { width, height, locale, touch } of profiles) {
       await page.locator(`#track-chooser [data-track="${previewTrack}"]`)[action]();
       await page.locator('#track-choose-confirm')[action]();
       await expect.poll(() => page.evaluate(() => window.trackLoadCoveredAtClose)).toBe(true);
+      if (!touch) { // reduced motion (the touch profiles) closes the chooser without a fade
+        const exit = await page.evaluate(() => window.trackLoadExitFrames ?? []); // settled: recorded before close
+        expect(exit.length).toBeGreaterThan(0);
+        expect(new Set(exit)).toEqual(new Set(['visible/visible/visible']));
+      }
       await verify(previewTrack, capturePortrait ? /tokyo\.jpg/ : /neon\.jpg/);
 
       await hold('harbor-circuit');
