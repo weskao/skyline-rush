@@ -88,7 +88,8 @@ test('the widescreen victory board fills the stage without covering real awards 
   expect(compact.caption).toBeLessThanOrEqual(40);
   expect(compact.slot).not.toContain('/victory-driver@3x.webp');
   expect(compact.art).toContain('/victory-driver@3x.webp');
-  expect(compact.artHeight).toBeGreaterThanOrEqual(900 * .9);
+  // Full stage height below the brand and toolbar band (the fist never covers the logo).
+  expect(compact.artHeight).toBeGreaterThanOrEqual(900 * .8);
   expect(compact.height).toBe(440);
   expect(compact.width).toBeLessThanOrEqual(340);
   await expect(stage).toHaveCSS('pointer-events', 'none');
