@@ -751,8 +751,9 @@
     --setting-toast-top: max(246px, calc(var(--reference-portrait-map-top) + var(--live-map-h) + 18px));
   }
   body:is([data-phase="racing"], [data-phase="countdown"]):not([data-tutorial], [data-fold-axis], [data-hud-map-visible="false"], [data-race-mode="endless"], .layout-editing) #race-info .race-progress {
-    /* Mode rows keep their vertical anchor and use only the lane left of radar. */
+    /* The Competitive flex row must honor the same width as the fixed HUD. */
     left: 0;
+    flex-basis: auto;
     width: calc(100% - var(--live-map-w) - 8px);
     transform: none;
   }

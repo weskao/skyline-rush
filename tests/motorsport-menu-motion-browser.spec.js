@@ -3,8 +3,8 @@ import { ciTimeout } from './helpers/ci.js';
 import { clickLobbyOption } from './helpers/home-lobby.js';
 
 const panels = [
-  { name: 'mode', root: '#lobby-mode-options', opener: '#lobby-modes-toggle', rail: '.mode-gallery-layout', back: '#mode-gallery-back', active: 'button[data-race-mode][aria-pressed="true"]' },
-  { name: 'track', root: '#track-chooser', opener: '#lobby-tracks-toggle', rail: '#lobby-track-options', back: '#track-choose-close', active: '.track-card-select[aria-pressed="true"]' },
+  { name: 'mode', entrance: 'motorsport-menu-in', root: '#lobby-mode-options', opener: '#lobby-modes-toggle', rail: '.mode-gallery-layout', back: '#mode-gallery-back', active: 'button[data-race-mode][aria-pressed="true"]' },
+  { name: 'track', entrance: 'motorsport-menu-shell', root: '#track-chooser', opener: '#lobby-tracks-toggle', rail: '#lobby-track-options', back: '#track-choose-close', active: '.track-card-select[aria-pressed="true"]' },
 ];
 const motionName = (page, selector) => page.locator(selector).evaluate(el => getComputedStyle(el).animationName);
 
@@ -22,12 +22,12 @@ for (const [width, height, touch, fold] of [
       }));
       await gotoHome(page);
       if (fold) await expect(page.locator('body')).toHaveAttribute('data-fold-axis', 'vertical');
-      for (const { name, root, opener, rail, back, active } of panels) {
+      for (const { name, entrance, root, opener, rail, back, active } of panels) {
         const panel = page.locator(root);
         const button = page.locator(opener);
         await button[touch ? 'tap' : 'click']();
         await expect(panel).toBeVisible();
-        expect(await motionName(page, `${root} ${rail}`), name).toBe('motorsport-menu-in');
+        expect(await motionName(page, `${root} ${rail}`), name).toBe(entrance);
         const selected = panel.locator(active);
         await expect(selected).toBeVisible();
         await panel.evaluate(root => {
