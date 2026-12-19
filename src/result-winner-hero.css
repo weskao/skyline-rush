@@ -15,7 +15,9 @@
     /* Desktop and tablet landscape: the figure rises from the floor on the left,
        behind the headline column, with the fist clear of the brand bar, and
        fades before the action column. */
-    --hero-height: min(88dvh, 980px);
+    /* The fist always starts below the brand and toolbar band. */
+    --hero-clear: var(--result-chrome-height, calc(var(--safe-top, 0px) + 86px));
+    --hero-height: min(88dvh, 980px, calc(100dvh - var(--hero-clear)));
     --hero-left: calc(var(--safe-left, 0px) - 1vw);
     --hero-top: auto;
     --hero-bottom: 0px;
@@ -69,13 +71,19 @@
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"] {
     filter: drop-shadow(0 4px 14px #050b16cc);
   }
+  /* The timing band turns see-through on a win so the scene and the driver
+     read behind it; every label and number keeps a dark halo instead. */
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]) #overlay-title[data-outcome="victory"] ~ #result-stats {
+    --motorsport-panel: #10202d8f;
+    & :is(span, strong, small) { text-shadow: 0 1px 2px #050b16, 0 0 10px #050b16e6; }
+  }
 }
 
 /* Wide desktop podium: the empty first column is a window onto the figure,
    so it can stand almost at full strength there and fade under the summary. */
 @media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) and (forced-colors: none) {
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]):has(#overlay-title[data-outcome="victory"]) > .result-winner-hero {
-    --hero-height: min(92dvh, 1000px);
+    --hero-height: min(92dvh, 1000px, calc(100dvh - var(--hero-clear)));
     --hero-left: calc((100vw - min(1300px, 100vw - 64px)) / 2 - 3vw);
     --hero-opacity: .86;
     --hero-fade-x: linear-gradient(90deg, #000 0 46%, #0008 68%, transparent 96%);
@@ -91,7 +99,7 @@
    left, under the headline and timing, and is gone before the actions. */
 @media (max-height: 500px) and (orientation: landscape) and (forced-colors: none) {
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]):has(#overlay-title[data-outcome="victory"]) > .result-winner-hero {
-    --hero-height: 104dvh;
+    --hero-height: calc(104dvh - var(--hero-clear));
     --hero-left: calc(var(--safe-left, 0px) - 3vw);
     --hero-bottom: -4dvh;
     --hero-opacity: .5;
@@ -99,19 +107,18 @@
   }
 }
 
-/* Portrait phones: the toolbar and the timing card cover most of the screen,
-   so the figure leans in from the left edge with the fist between the logo
-   and the toolbar buttons and the helmet beside the headline, then
-   dissolves before the timing card and the action dock. */
+/* Portrait phones: the figure leans in from the left edge just under the
+   toolbar, the helmet showing through the see-through timing card, and
+   dissolves before the rewards and the action dock. */
 @media (orientation: portrait) and (forced-colors: none) {
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]):has(#overlay-title[data-outcome="victory"]) > .result-winner-hero {
     --hero-height: min(56dvh, 128vw);
     --hero-left: calc(var(--safe-left, 0px) - 24vw);
-    --hero-top: calc(var(--safe-top, 0px) + 4px);
+    --hero-top: var(--hero-clear);
     --hero-bottom: auto;
     --hero-opacity: .56;
     --hero-fade-x: linear-gradient(90deg, #000 0 62%, transparent 98%);
-    --hero-fade-y: linear-gradient(180deg, #000 0 44%, #0008 62%, transparent 84%);
+    --hero-fade-y: linear-gradient(180deg, #000 0 52%, #0008 70%, transparent 90%);
   }
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]):has(#overlay-title[data-outcome="victory"]) > .result-winner-hero::before {
     background:
@@ -125,7 +132,7 @@
   body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:not([hidden]):has(#overlay-title[data-outcome="victory"]) > .result-winner-hero {
     --hero-height: min(60dvh, 900px);
     --hero-left: calc(var(--safe-left, 0px) - 8vw);
-    --hero-top: calc(var(--safe-top, 0px) + 56px);
+    --hero-top: calc(var(--hero-clear) + 8px);
     --hero-opacity: .5;
   }
 }
