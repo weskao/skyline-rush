@@ -1,3 +1,9 @@
+# develop 分支整合（2026-12-20）
+
+- [x] 限定使用者列出的 16 個 GitHub 分支；Solar Vortex GT 遠端分支先前已在本機 develop，其兩筆尚未推送的測試提交保留在來源分支。
+- [x] 保留現有雙語公告影片與 Garage Inspect 截圖。整合五款輪框的獨立圖卡、夜間車燈與來源分支驗證紀錄。Garage 完整車身截圖可用 `node scripts/record-whats-new-stills.mjs garage-inspection-workshop --workshop-closeup`，一般錄製維持原有語系及版面。
+- [ ] 整合候選提交的完整測試、真實裝置驗收與 GitHub quality-gate。
+
 # v0.35.0：公告與整合驗證（2026-12-19）
 
 - [x] 保留原始 v0.34.0 基準與各次後續提交審計，整合截止點固定為 `1cdc253cb43add969e7698d70ee51a441690aa7b`。即將推出公告 15 則（新功能 5、改善 9、修正 1），日期 2026-12-19；已發布公告內容不變，玩家文案沒有預設隱藏車款或專屬塗裝。

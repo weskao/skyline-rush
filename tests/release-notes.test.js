@@ -112,6 +112,22 @@ test('the Tokyo Afterdark rebuild keeps its bundled gameplay collage in both lan
   }
 });
 
+test('the Garage Workshop bundles localized Inspect views for desktop and portrait', () => {
+  const workshop = RELEASE_NOTES.flatMap(entry => entry.highlights).find(item => item.id === 'garage-inspection-workshop');
+  assert.ok(workshop);
+  const root = 'whats-new/garage-inspection-workshop/garage-inspection-workshop';
+  for (const locale of ['en', 'zh-TW']) {
+    const desktop = `${root}.${locale}.webp`;
+    const portrait = `${root}.portrait.${locale}.webp`;
+    assert.equal(releaseText(workshop.image, locale), desktop);
+    assert.equal(releaseText(workshop.responsiveImages?.portrait, locale), portrait);
+    for (const path of [desktop, portrait]) {
+      const image = fs.readFileSync(new URL('../public/' + path, import.meta.url));
+      assert.equal(image.toString('ascii', 8, 12), 'WEBP');
+    }
+  }
+});
+
 test('every stored release, shown or archived, is complete in both languages with bundled images', () => {
   const versions = RELEASE_NOTES.map(r => r.version);
   assert.equal(new Set(versions).size, versions.length, 'unique versions (one upcoming entry at most: stamp the released one with its version and date first)');
