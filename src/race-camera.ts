@@ -261,6 +261,21 @@ export function frameFlatRaceCamera(
   }
 }
 
+/**
+ * A car holding FLY outside the corridor keeps the stock eye, which sits above the lower deck's soffit and sees the car
+ * through the deck (2.599 km). Hold the eye under the soffit while the car is below it; the sightline then never crosses
+ * the deck. Eased by the same rail weight as the corridor rig; a car at or above the deck keeps the stock eye.
+ */
+function tuckEyeUnderLowRail(eye: Vector3, shortcut: TrackSection, distance: number, altitude: number, aspect: number): number {
+  const strength=tokyoFlightRailWeight(shortcut,distance,aspect,true,altitude);
+  const rail=strength>0?tokyoFlightRails?.find(row=>row.under<7.2&&distance>row.from-20&&distance<row.to+32):undefined;
+  if (!rail) return 0;
+  const weight=strength*MathUtils.smoothstep(rail.under-altitude,.15,.45);
+  if (!(weight>0)) return 0;
+  eye.y=MathUtils.lerp(eye.y,Math.min(eye.y,rail.under-.3),weight);
+  return weight;
+}
+
 let tokyoApproachRail: TokyoRailBridge | null | undefined;
 export function orientTokyoRailChase(
   eye: Vector3, look: Vector3, car: Vector3, right: readonly number[],
@@ -270,7 +285,8 @@ export function orientTokyoRailChase(
   const shortcut=sections.find(s=>s.type==='shortcut'&&distance>=s.from-155&&distance<=s.to);
   if (!shortcut) return 0;
   if (!inShortcut) {
-    if (!launching || !(aspect > 0) || distance>=shortcut.from) return 0;
+    if (!launching || !(aspect > 0)) return 0;
+    if (distance>=shortcut.from) return tuckEyeUnderLowRail(eye,shortcut,distance,altitude,aspect);
     if (tokyoApproachRail===undefined) tokyoApproachRail=tokyoRailBridges().find(row =>
       row.solid&&row.across&&row.side>0&&row.at>=shortcut.from-155&&row.at<shortcut.from&&row.under<8)??null;
     const rail=tokyoApproachRail;
