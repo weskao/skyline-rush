@@ -1,6 +1,9 @@
 // Whole-course Tokyo Afterdark drive on the real game: real physics, real keyboard events, default chase camera.
 // Routes: main | A | B | flight (hold FLY over the lower rail span, then rejoin the main road).
 // Records finish, wheel-centre probes, body occlusion, WebGL errors and JPEG captures at the acceptance stations.
+// TOKYO_STOP_M makes a diagnostic-only run. The default flight steering (x=0) samples outside the corridor;
+// a full flight acceptance requires actual gate entry through exit and a main-route touchdown.
+// Screenshot filenames identify requested stations; every shot reports its observed distance/frame bounds.
 // Usage: TOKYO_ROUTE=main TOKYO_VIEW=desktop TOKYO_MOTION=normal TOKYO_QUALITY=high TOKYO_OUT=<dir> \
 //   node scripts/verify-tokyo-atlas-drive.mjs
 // Local Chrome on this machine's own GPU backend (renderer string recorded); it says nothing about a phone's GPU, thermals or fps.
@@ -10,6 +13,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { clickLobbyOption } from '../tests/helpers/home-lobby.js';
+import { tokyoDriveVerdict } from './tokyo-drive-verdict.mjs';
 
 const env = (k, d) => process.env[k] ?? d;
 const route = env('TOKYO_ROUTE', 'main'), view = env('TOKYO_VIEW', 'desktop'), motion = env('TOKYO_MOTION', 'normal');
@@ -69,8 +73,11 @@ try {
     const { race } = window.gameplay, { scene, player, camera } = window.gameScene, T = window.__THREE;
     const held = new Set();
     const key = (code, down) => { if (down === held.has(code)) return; down ? held.add(code) : held.delete(code); window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true, cancelable: true })); };
-    const tk = window.__tk = { frames: 0, log: [], probes: [], maxAlt: 0, flew: 0, entered: null, done: false, wheelBad: 0, wheelN: 0, occ: [], occN: 0, occMax: 0, occBad: 0, flightStart: null, flightEnd: null, minX: 0, maxX: 0, resets: 0, lastDist: 0 };
+    const tk = window.__tk = { frames: 0, log: [], probes: [], maxAlt: 0, flew: 0, entered: null, done: false, wheelBad: 0, wheelN: 0, occ: [], occN: 0, occMax: 0, occBad: 0, flightStart: null, flightEnd: null, minX: 0, maxX: 0, resets: 0, lastDist: 0, branchTransitions: [], flight: { runs: [] } };
+    let previousBranch = null, wasInCorridor = false;
     const lane = -7, branch = { A: [1950, 2830], B: [7210, 8080] }[route];
+    const flightGate = race.sections.find(section => section.type === 'shortcut');
+    if (flightGate) tk.flight.gate = { from: flightGate.from, to: flightGate.to };
     const ray = T ? new T.Raycaster() : null;
     const tmp = T ? new T.Vector3() : null, dir = new T.Vector3(), box = new T.Box3();
     const wheelNodes = [];
@@ -104,7 +111,27 @@ try {
       tk.phase = race.phase; tk.distance = p.distance; tk.x = p.x; tk.altitude = p.altitude ?? 0; tk.speed = p.speed; tk.branch = p.tokyoShortcut ?? null; tk.elapsed = race.elapsed;
       tk.maxAlt = Math.max(tk.maxAlt, tk.altitude);
       if (race.phase !== 'racing') { for (const c of [...held]) key(c, false); if (race.phase === 'finished') tk.done = true; requestAnimationFrame(step); return; }
-      if (p.distance + 5 < tk.lastDist) tk.resets++; tk.lastDist = p.distance;
+      const previousDistance = tk.lastDist;
+      if (p.distance + 5 < previousDistance) tk.resets++; tk.lastDist = p.distance;
+      if (tk.branch !== previousBranch) {
+        if (previousBranch) tk.branchTransitions.at(-1).exit = p.distance;
+        if (tk.branch) tk.branchTransitions.push({ id: tk.branch, enter: p.distance, exit: null });
+        previousBranch = tk.branch;
+      }
+      // The engine computes inShortcut before integrating distance. The actual
+      // corridor witness is valid only while the observed car is inside the authored gate.
+      const inside = p.inShortcut && flightGate && p.distance >= flightGate.from && p.distance < flightGate.to;
+      if (inside && !wasInCorridor) {
+        tk.flight.runs.push({ beforeEntry: previousDistance, enter: p.distance, last: p.distance, exit: null });
+        tk.flight.touchdown = null;
+      }
+      const activeFlight = tk.flight.runs.at(-1);
+      if (inside) activeFlight.last = p.distance;
+      else if (wasInCorridor) activeFlight.exit = p.distance;
+      wasInCorridor = !!inside;
+      if (activeFlight?.exit != null && !tk.branch && p.distance >= (flightGate?.to ?? Infinity) && tk.altitude === 0) {
+        tk.flight.touchdown ??= p.distance;
+      }
       let target = 0, fly = false;
       if (branch && p.distance > branch[0] - 330 && p.distance < branch[0] && !p.tokyoShortcut) target = lane;
       if (branch && p.tokyoShortcut) { tk.entered ??= +p.distance.toFixed(1); target = 0; }
@@ -129,19 +156,34 @@ try {
     if (pending.length && snap.d >= pending[0] - 4) {
       const m = pending.shift(); const file = `${String(m).padStart(5, '0')}m.jpg`;
       await page.screenshot({ path: join(out, tag, file), type: 'jpeg', quality: 80 });
-      shots.push({ station: m, actual: +snap.d.toFixed(1), x: +snap.x.toFixed(2), altitude: +snap.a.toFixed(2), branch: snap.b, file });
+      const after = await page.evaluate(() => ({ distance: window.__tk.distance, frame: window.__tk.frames }));
+      // The screenshot is between these samples, not necessarily on the earlier sampled frame.
+      shots.push({ station: m, actual: +snap.d.toFixed(1), x: +snap.x.toFixed(2), altitude: +snap.a.toFixed(2), branch: snap.b,
+        from: { distance: snap.d, frame: snap.f }, to: after, file });
     }
     if (snap.done || (stopAfterM && snap.d >= stopAfterM) || Date.now() - t0 > 3_000_000) break;
     await page.waitForTimeout(120);
   }
-  if (snap.done) { await page.waitForTimeout(2500); await page.screenshot({ path: join(out, tag, 'result.jpg'), type: 'jpeg', quality: 80 }); }
+  let resultsVisible = false;
+  if (snap.done) {
+    const results = page.locator('#race-overlay');
+    await results.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {});
+    resultsVisible = await results.isVisible();
+    if (resultsVisible) await page.screenshot({ path: join(out, tag, 'result.jpg'), type: 'jpeg', quality: 80 });
+  }
   const tk = await page.evaluate(() => { const t = window.__tk; return { ...t, probes: t.probes.slice(0, 40), occ: t.occ.slice(0, 80) }; });
   const renderer = await page.evaluate(() => { const gl = window.gameScene.renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'unknown'; });
   const sha = execFileSync('git', ['rev-parse', '--short', 'HEAD']).toString().trim();
   const summary = { tag, route, view, motion, quality, viewport: [width, height], dpr, commit: sha, finished: tk.done, phase: tk.phase, distance: tk.distance, elapsed: tk.elapsed, frames: tk.frames,
     wheelNodes: tk.wheelNames, wheelProbes: tk.wheelN, wheelPenetrations: tk.wheelBad, occlusionSamples: tk.occN, occlusionMaxFraction: tk.occMax, occlusionFramesOver34pct: tk.occBad, occlusionEvents: tk.occ.slice(0, 40),
-    branchEntered: tk.entered, flightStart: tk.flightStart, flightEnd: tk.flightEnd, flightFramesAirborne: tk.flew, maxAltitude: +tk.maxAlt.toFixed(2), minX: +tk.minX.toFixed(2), maxX: +tk.maxX.toFixed(2),
+    resultsVisible, branchTransitions: tk.branchTransitions, flight: tk.flight, branchEntered: tk.entered, flightStart: tk.flightStart, flightEnd: tk.flightEnd, flightFramesAirborne: tk.flew, maxAltitude: +tk.maxAlt.toFixed(2), minX: +tk.minX.toFixed(2), maxX: +tk.maxX.toFixed(2),
     resets: tk.resets, penetrationSamples: tk.probes, shots, errors, source: 'local-chrome', renderer };
-  writeFileSync(join(out, tag, 'summary.json'), JSON.stringify(summary, null, 2));
+  const partial = stopAfterM > 0;
+  const routeVerdict = tokyoDriveVerdict({ ...summary, partial });
+  writeFileSync(join(out, tag, 'summary.json'), JSON.stringify({ ...summary, routeVerdict }, null, 2));
+  if (!partial && !routeVerdict.complete) {
+    console.error(tag + ': ' + routeVerdict.issues.join('; '));
+    process.exitCode = 1;
+  }
   console.log(JSON.stringify({ ...summary, penetrationSamples: summary.penetrationSamples.length, shots: shots.length }));
 } finally { await browser.close(); await server.close(); }
