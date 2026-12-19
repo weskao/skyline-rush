@@ -53,10 +53,11 @@ test('Airflow fits two complete English lines on the compact rail without its we
   const button = page.locator('#start-button');
   await expect(button).toBeInViewport({ ratio: 1 });
   const result = await button.evaluate(node => {
-    const label = node.querySelector('span'), arrow = node.querySelector('svg').getBoundingClientRect();
+    const label = node.querySelector('span');
     const before = node.getBoundingClientRect();
     label.textContent = 'Start the race now on this course';
     const after = node.getBoundingClientRect();
+    const arrow = node.querySelector('svg').getBoundingClientRect();
     const range = document.createRange();
     range.selectNodeContents(label);
     const lines = [...range.getClientRects()];
