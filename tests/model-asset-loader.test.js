@@ -72,17 +72,23 @@ test('network error resolves to fallback "network"', async () => {
   assert.equal(result.reason, 'network');
 });
 
-test('slow GLB times out, aborts the fetch and ignores the late response', async () => {
+test('slow GLB times out, aborts the fetch and ignores the late response', async ({ mock }) => {
+  // Mocked deadline: on a loaded host the real 50 ms timer fired before the retry was released (make verify, 2026-12-19).
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const flush = () => new Promise(r => setImmediate(r));
   const slow = deferredFetch();
   const cache = cacheWith(slow.fetch);
-  const result = await cache.load('probe-test');
+  const first = cache.load('probe-test');
+  await flush();
+  mock.timers.tick(51);
+  const result = await first;
   assert.equal(result.kind, 'fallback');
   assert.equal(result.reason, 'timeout');
   assert.equal(slow.calls[0].signal.aborted, true, 'timed-out fetch is aborted');
   slow.release(); // late response must not resurrect the entry
-  await tick();
+  await flush();
   const retry = cache.load('probe-test');
-  await tick();
+  await flush();
   assert.equal(slow.calls.length, 2, 'timed-out entry was not cached');
   slow.release();
   assert.equal((await retry).kind, 'model');
