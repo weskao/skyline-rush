@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { ciTimeout } from './helpers/ci.js';
 import { test, gotoHome, openGarage } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
 import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
@@ -11,7 +12,7 @@ for (const [label, viewport] of [
 ]) test.describe(`Solar release visibility ${label}`, () => {
   test.use({ viewport, reducedMotion: 'reduce', hasTouch: viewport.width < 1000 });
   test('old ownership and selected paint expose no Solar cards, offers, previews or models', async ({ page }, info) => {
-    test.setTimeout(90000);
+    test.setTimeout(ciTimeout(90000));
     const old = createWave3LocalDemo().getCheckpoint();
     const key = WAVE3_DEMO_STORAGE_PREFIX + 'guest';
     const raw = encodeWave3DemoCheckpoint({ ...old, snapshot: { ...old.snapshot, demoInventory: ['solar-vortex-gt'] } }, Date.now());
