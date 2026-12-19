@@ -48,7 +48,10 @@ test('the widescreen victory board fills the stage without covering real awards 
     next.boundingBox(), overlay.locator('.overlay-summary').boundingBox()]);
   if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath('widescreen-podium.png'), scale: 'css' });
   expect(frame.width).toBeGreaterThanOrEqual(1480);
-  expect(rail.width).toBeGreaterThanOrEqual(1480);
+  // The action rail is one compact group under the result and rewards, clear of the winner's column.
+  expect(rail.width).toBeLessThanOrEqual(1040);
+  expect(rail.width).toBeGreaterThanOrEqual(700);
+  expect(rail.x).toBeGreaterThanOrEqual(summary.x - 1);
   expect(n.y).toBeGreaterThan(summary.y + summary.height + 8);
   expect(n.height).toBeGreaterThanOrEqual(44);
   expect(await next.evaluate(el => {
@@ -88,7 +91,8 @@ test('the widescreen victory board fills the stage without covering real awards 
   expect(compact.caption).toBeLessThanOrEqual(40);
   expect(compact.slot).not.toContain('/victory-driver@3x.webp');
   expect(compact.art).toContain('/victory-driver@3x.webp');
-  expect(compact.artHeight).toBeGreaterThanOrEqual(900 * .9);
+  // Full stage height below the brand and toolbar band (the fist never covers the logo).
+  expect(compact.artHeight).toBeGreaterThanOrEqual(900 * .8);
   expect(compact.height).toBe(440);
   expect(compact.width).toBeLessThanOrEqual(340);
   await expect(stage).toHaveCSS('pointer-events', 'none');
