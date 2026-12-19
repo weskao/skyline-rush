@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tokyoDriveVerdict } from '../scripts/tokyo-drive-verdict.mjs';
+import { tokyoDriveVerdict, isFlightCorridorSample } from '../scripts/tokyo-drive-verdict.mjs';
 
 const base = { route: 'main', finished: true, resultsVisible: true, errors: [], branchTransitions: [], flight: {}, resets: 0 };
 const A = { id: 'A', enter: 1953, exit: 2833 };
@@ -36,4 +36,15 @@ test('FLY held outside the official corridor does not count; actual rejoin and t
     { ...flight, touchdown: 2800 },
   ]) assert.equal(tokyoDriveVerdict({ ...base, route: 'flight', flight: observed }).complete, false);
   assert.equal(tokyoDriveVerdict({ ...base, flight }).complete, false);
+});
+
+test('corridor evidence resolves sampled position against the authored gate, not a stale tick flag', () => {
+  const gate = { from: 2450, to: 2950, x: 7.5, altitude: 6 };
+  const inside = { distance: 2451.139, x: 7.469, altitude: 4.9975, inShortcut: false };
+  const witness = (car) => isFlightCorridorSample(car, gate, 3, 2.5);
+  assert.equal(witness(inside), true, 'native position crossed into the gate before inShortcut refreshes');
+  assert.equal(witness({ ...inside, distance: 2950.2, inShortcut: true }), false, 'late tick flag cannot extend the gate');
+  assert.equal(witness({ ...inside, x: 0, inShortcut: true }), false, 'outside-corridor keyboard diagnostics do not count');
+  assert.equal(witness({ ...inside, altitude: 9, inShortcut: true }), false, 'above the authored corridor does not count');
+  assert.equal(witness({ ...inside, tokyoShortcut: 'B' }), false, 'a separate ground shortcut does not count');
 });

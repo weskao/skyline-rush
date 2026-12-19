@@ -14,7 +14,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { clickLobbyOption } from '../tests/helpers/home-lobby.js';
-import { tokyoDriveVerdict } from './tokyo-drive-verdict.mjs';
+import { tokyoDriveVerdict, isFlightCorridorSample } from './tokyo-drive-verdict.mjs';
+import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE } from '../src/game.js';
 import { stationFrameUpdates } from './tokyo-station-frames.mjs';
 
 const env = (k, d) => process.env[k] ?? d;
@@ -23,7 +24,7 @@ const quality = env('TOKYO_QUALITY', 'high'), out = env('TOKYO_OUT', '.tokyo-dri
 const flightX = Number(env('TOKYO_FLIGHT_X', '0')), flightFrom = Number(env('TOKYO_FLIGHT_FROM', '2450'));
 const stopAfterM = Number(env('TOKYO_STOP_M', '0')); // 0 = run to the result screen
 const dpr = Number(env('TOKYO_DPR', '1'));
-const stations = [...new Set(env('TOKYO_STATIONS', '700,3580,3800,4870,5000,8075,8081,8090').split(',').map(Number))].sort((a,b)=>a-b);
+const stations = [...new Set(env('TOKYO_STATIONS', '700,2528,2533,2650,3580,3800,4870,5000,8075,8081,8090').split(',').map(Number))].sort((a,b)=>a-b);
 const shotTolerance = Number(env('TOKYO_SHOT_TOLERANCE_M', '2'));
 if (!stations.every(s=>Number.isFinite(s)&&s>0) || !(shotTolerance>0&&Number.isFinite(shotTolerance))) throw Error('bad TOKYO_STATIONS / TOKYO_SHOT_TOLERANCE_M');
 const VIEWS = { desktop: [1280, 720, false], portrait: [390, 844, true], landscape: [844, 390, true] };
@@ -51,6 +52,7 @@ try {
   const page = await context.newPage();
   await page.addInitScript({ content: `(() => {
     const pick = (${stationFrameUpdates.toString()});
+    window.__tokyoFlightSample = (${isFlightCorridorSample.toString()});
     const stations = ${JSON.stringify(stations)}, tolerance = ${JSON.stringify(shotTolerance)};
     const records = Object.create(null);
     let frame = 0;
@@ -101,7 +103,7 @@ try {
   await page.locator('#start-button').click();
   await page.waitForFunction(() => document.body.dataset.phase === 'racing', null, { timeout: 240_000 });
 
-  await page.evaluate(({ route, flightX, flightFrom }) => {
+  await page.evaluate(({ route, flightX, flightFrom, halfWidth, altitudeTolerance }) => {
     const { race } = window.gameplay, { scene, player, camera } = window.gameScene, T = window.__THREE;
     const held = new Set();
     const key = (code, down) => { if (down === held.has(code)) return; down ? held.add(code) : held.delete(code); window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true, cancelable: true })); };
@@ -150,9 +152,8 @@ try {
         if (tk.branch) tk.branchTransitions.push({ id: tk.branch, enter: p.distance, exit: null });
         previousBranch = tk.branch;
       }
-      // The engine computes inShortcut before integrating distance. The actual
-      // corridor witness is valid only while the observed car is inside the authored gate.
-      const inside = p.inShortcut && flightGate && p.distance >= flightGate.from && p.distance < flightGate.to;
+      // inShortcut is computed before integrating distance; sample the actual pose with the same authored limits.
+      const inside = window.__tokyoFlightSample(p, flightGate, halfWidth, altitudeTolerance);
       if (inside && !wasInCorridor) {
         tk.flight.runs.push({ beforeEntry: previousDistance, enter: p.distance, last: p.distance, exit: null });
         tk.flight.touchdown = null;
@@ -178,7 +179,7 @@ try {
       requestAnimationFrame(step);
     }
     requestAnimationFrame(step);
-  }, { route, flightX, flightFrom });
+  }, { route, flightX, flightFrom, halfWidth: SHORTCUT_HALF_WIDTH, altitudeTolerance: SHORTCUT_TOLERANCE });
 
   // Node side: poll progress. Only the after-draw hook captures station frames.
   const t0 = Date.now(); let lastLog = 0, snap;

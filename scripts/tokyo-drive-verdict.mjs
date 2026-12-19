@@ -26,3 +26,8 @@ export function tokyoDriveVerdict({
   } else if (runs.length) issues.push('unexpected flight corridor');
   return { complete: issues.length === 0, issues };
 }
+
+export function isFlightCorridorSample(car, gate, halfWidth, altitudeTolerance) {
+  return !car.tokyoShortcut && !!gate && car.distance >= gate.from && car.distance < gate.to &&
+    Math.abs(car.x - gate.x) < halfWidth && Math.abs(car.altitude - gate.altitude) < altitudeTolerance;
+}
