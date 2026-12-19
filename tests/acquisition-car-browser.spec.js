@@ -105,3 +105,17 @@ test('a failed car model fetch restores the card art and leaves Continue availab
   await dialog.getByRole('button', { name: 'Continue' }).click();
   await expect(dialog.getByRole('heading', { name: 'Collection token' })).toBeVisible();
 });
+
+for (const [car, locale, model, title] of [
+  ['riftfin-t2', 'zh-TW', 'riftfin-t2', '裂鰭 T2'],
+  ['cyan-widebody-gt', 'en', 'cyan-widebody-gt', 'Cyan Widebody GT'],
+]) test('the capture fixture films ' + car + ' with its own model and localized title', async ({ page, gameplayURL }) => {
+  const loaded = page.waitForResponse(response =>
+    new URL(response.url()).pathname.endsWith('/models/cars/' + model + '/' + model + '.glb'));
+  await page.goto(fixture(gameplayURL) + '?' + new URLSearchParams({ car, lang: locale }));
+  await page.getByRole('button', { name: 'Present reward' }).click();
+  expect((await loaded).ok()).toBe(true);
+  const hero = page.locator('[data-car-showcase="' + car + '"]');
+  await expect(hero.getByRole('heading', { name: title, exact: true })).toBeVisible();
+  await expect(hero.locator('[data-cinematic]')).toHaveAttribute('data-shot', 'hero', { timeout: ciTimeout(26000) });
+});

@@ -87,7 +87,7 @@
 - **資產**：GLB 的輪面朝 +Z、半徑 1，執行期以各車輪組的原始尺度調整、左右鏡像。原廠胎、固定卡鉗、煞車盤、軸偏移不改。裂鰭 T2 新版輪組分開輪胎與輪框，只置換輪框；仍相容舊版合併網格，保留原頂點與胎壁、只裁去替換區的外側三角面。復原時回到完整原檔。
 - **預算**：每款 1 個 primitive、1 個 PBR 材質、最多 2,500 個三角面。使用頂點色，不增加輪框貼圖、光暈、發光、投影或後處理。四輪共用幾何和場景材質；每款每 renderer 最多 fetch／parse 一次，GLB 及材質由 renderer 清理。Ghost Phase 隨車體透明度，不另做特效。
 - **失敗回退**：已套用的輪框與車身平行準備，不讓輪框阻塞開賽。下載、編譯或輪組契約失敗，保留原廠輪框；GO 後不新增輪框或編譯。高、低畫質用同一款模型，不複製五款三份。
-- **外觀**：五款各有粗糙度、金屬度與凹面深度。輪面與車銑倒角受光，內桶和開窗側壁較暗。封閉式輪面在中心鎖周圍留出座孔，輪輻旋轉時與固定卡鉗保持間隙。縮圖由同一份 GLB 以斜角重新打光烘製。造型參考使用 [Apex SM-10RS 的凹面和輪輻側銑](https://apexwheels.com/wheels/forged/sprint-line/sm-10rs) 與 [Enkei RPF1RS 的深輪面、外唇和螺栓座](https://enkei.com/shop/wheels/racing/rpf1rs/)。
+- **外觀**：五款各有粗糙度、金屬度與凹面深度。輪面與車銑倒角受光，內桶和開窗側壁較暗。封閉式輪面在中心鎖周圍留出座孔，輪輻旋轉時與固定卡鉗保持間隙。縮圖由同一份 GLB 沿輪面軸線正交烘製，五款共用置中構圖；原廠圖示不變。造型參考使用 [Apex SM-10RS 的凹面和輪輻側銑](https://apexwheels.com/wheels/forged/sprint-line/sm-10rs) 與 [Enkei RPF1RS 的深輪面、外唇和螺栓座](https://enkei.com/shop/wheels/racing/rpf1rs/)。
 - **重建**：依 [建模規格](blender-modeling-spec.md) 從共享 Blender 母檔匯出候選。遊戲只讀正式 GLB，商品卡由 Blender Cycles 讀取同一份 GLB 離線烘製。
 
 ## 驗收

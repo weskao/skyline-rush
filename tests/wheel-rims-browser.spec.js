@@ -602,14 +602,20 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
 }
 
 for (const [width, height] of [[390, 844], [844, 390], [820, 1180], [1440, 900]]) {
-  test(`Store GLB thumbnails keep their full silhouette at ${width}×${height}`, async ({ page, gameplayURL }) => {
+  test(`Garage and Store GLB rim images show the full front at ${width}×${height}`, async ({ page, gameplayURL }) => {
     await page.setViewportSize({ width, height });
     await setup(page, gameplayURL, 'low');
     await openGarage(page);
+    const garage = page.locator('[data-rim-panel="garage"]');
+    await expect(garage.locator('[data-rim-style="factory"] .rim-factory-icon')).toBeVisible();
+    const garageImages = garage.locator('.rim-card-art img');
+    await expect(garageImages).toHaveCount(WHEEL_RIMS.length);
+    const garageSources = await garageImages.evaluateAll(cards => cards.map(img => img.src));
     await openGarageSection(page, 'store');
     await page.locator('[data-rim-open-store]').click();
     const images = page.locator('[data-rim-panel="store"] .rim-card-art img');
     await expect(images).toHaveCount(WHEEL_RIMS.length);
+    expect(await images.evaluateAll(cards => cards.map(img => img.src))).toEqual(garageSources);
     for (const image of await images.all()) {
       const card = await image.evaluate(async img => {
         await img.decode();
@@ -618,22 +624,24 @@ for (const [width, height] of [[390, 844], [844, 390], [820, 1180], [1440, 900]]
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0);
         const pixels = ctx.getImageData(0, 0, 216, 216).data;
-        let margin = 216;
+        let margin = 216, left = 216, top = 216, right = -1, bottom = -1;
         for (let i = 0; i < 216 * 216; i++) {
           if (pixels[i * 4 + 3] <= 16) continue;
           const x = i % 216, y = Math.floor(i / 216);
           margin = Math.min(margin, x, y, 215 - x, 215 - y);
+          left = Math.min(left, x); top = Math.min(top, y); right = Math.max(right, x); bottom = Math.max(bottom, y);
         }
         const button = img.closest('button');
         const box = button.getBoundingClientRect();
         const art = img.getBoundingClientRect();
         const label = button.querySelector('.rim-card-name').getBoundingClientRect();
         const fits = rect => rect.left >= box.left && rect.right <= box.right && rect.top >= box.top && rect.bottom <= box.bottom;
-        return { size: [img.naturalWidth, img.naturalHeight], margin, fits: fits(art) && fits(label) && art.bottom <= label.top };
+        return { size: [img.naturalWidth, img.naturalHeight], margin, frontError: Math.max(Math.abs((right - left) - (bottom - top)), Math.abs(left + right - 215), Math.abs(top + bottom - 215)), fits: fits(art) && fits(label) && art.bottom <= label.top };
       });
       expect(card.size).toEqual([216, 216]);
       expect(card.margin).toBeGreaterThanOrEqual(20);
       expect(card.margin).toBeLessThan(108);
+      expect(card.frontError).toBeLessThanOrEqual(2);
       expect(card.fits).toBe(true);
     }
   });
