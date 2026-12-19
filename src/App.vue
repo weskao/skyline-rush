@@ -81,6 +81,8 @@ import './result-scoreboard.css';
 import RaceLaunchButton from './RaceLaunchButton.vue';
 import './scroll-cues.css';
 import './race-setup-atmosphere.css';
+import './track-chooser-ambient.css';
+import './track-card-shade.css';
 import './menu-motion.css';
 import './cinematic-opening.css';
 import { installScrollCues } from './scroll-cues.ts';
