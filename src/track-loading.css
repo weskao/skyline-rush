@@ -39,10 +39,12 @@
 .track-loading-meta { color: #b4d9ed; font: 700 14px/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .08em; }
 .track-loading-meta:empty { display: none; }
 .track-loading-status { color: #d8f5ff; font: 650 13px/1.3 system-ui, sans-serif; letter-spacing: .04em; }
-/* Segmented slanted rail: the fill is the same pattern in amber, revealed by scaleX. */
+/* Round the tile count to fit the rail, then lean the whole strip so no end tile is clipped. */
 .track-loading-rail {
-  --seg: repeating-linear-gradient(110deg, #000 0 14px, #0000 14px 18px);
-  position: relative; height: 12px; margin-top: 10px; overflow: hidden;
+  --seg: linear-gradient(90deg, #0000 2px, #000 2px calc(100% - 2px), #0000 calc(100% - 2px))
+    0 0 / 19px 100% round no-repeat;
+  position: relative; height: 12px; margin: 10px 3px 0; overflow: hidden;
+  transform: skewX(-20deg);
   background: #8fb5ca3d; -webkit-mask: var(--seg); mask: var(--seg);
 }
 .track-loading-fill {
