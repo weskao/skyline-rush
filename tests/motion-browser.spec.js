@@ -2,6 +2,7 @@ import { toggleSettingsSection } from './helpers/settings-browser.js';
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
+import { waitForHome } from './helpers/test.js';
 
 const open = async page => {
   await page.goto('/');
@@ -233,8 +234,9 @@ test('speed dial eases as speed rises and a lost place flips with a readable dow
   await expect.poll(() => page.locator('#position').evaluate(element => element.getAnimations().length)).toBe(0);
 });
 
-test('leaderboard moves the same racer rows with FLIP only when order changes', async ({ page }) => {
-  await open(page);
+test('leaderboard moves the same racer rows with FLIP only when order changes', async ({ gameplayPage: page }) => {
+  await waitForHome(page);
+  await expect(page.locator('#leaderboard .racer').first()).toBeAttached();
   await page.evaluate(() => {
     const board = document.querySelector('#leaderboard');
     const original = new Map([...board.children].map(row => [row.querySelector('strong').textContent, row]));
@@ -247,7 +249,19 @@ test('leaderboard moves the same racer rows with FLIP only when order changes', 
   await page.waitForTimeout(150);
   expect(await page.evaluate(() => window.reorders)).toEqual([]);
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await expect(page.locator('body')).toHaveAttribute('data-phase', /countdown|racing/);
+  // This check needs the racing HUD, so release the fixture's countdown after START.
+  await page.evaluate(() => {
+    const { race } = window.gameplay;
+    if (race.phase === 'countdown') race.countdown = .01;
+  });
+  await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(45_000) });
+  await page.evaluate(() => {
+    const { player, rivals } = window.gameplay.race;
+    const leader = Math.max(...rivals.map(rival => rival.distance));
+    if (player.distance > leader) rivals[0].distance = player.distance + 100;
+    else player.distance = leader + 100;
+  });
   await expect.poll(() => page.evaluate(() => window.reorders.some(change => change.stable && change.animated))).toBe(true);
   await page.locator('#pause-button').click();
   await page.waitForTimeout(600);

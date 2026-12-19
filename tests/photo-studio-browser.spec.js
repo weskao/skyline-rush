@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { captureHooks, seedHeroCar, test } from './helpers/gameplay-browser.js';
-import { openLobbyModes, clickLobbyOption } from './helpers/home-lobby.js';
+import { clickLobbyOption } from './helpers/home-lobby.js';
 import { RACE_TRACKS } from '../src/game.js';
 import { ciTimeout } from './helpers/ci.js';
 import { resizeTo } from './helpers/viewport.js';
@@ -56,10 +56,11 @@ for (const [name, viewport, hasTouch, locale, trackIds, more = []] of layouts) {
         test.setTimeout(ciTimeout(more.length ? 80000 : 45000)); // folded sizes: estimated 113 s CI for phone, 76 s for landscape
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
-        await page.addInitScript(ids => {
+        await page.addInitScript(({ ids, selected }) => {
           localStorage.setItem('skyline-rush-unlocked', JSON.stringify(ids));
+          localStorage.setItem('skyline-rush-last-track', selected);
           localStorage.setItem('skyline-rush-music', 'off');
-        }, tracks);
+        }, { ids: tracks, selected: trackId });
         await page.addLocatorHandler(page.locator('#music-prompt'), () => page.locator('#music-no').click());
         // Seed and instrument the only navigation; gameplayPage would boot the
         // 3D lobby once before the perf query and unlocks are applied.
@@ -68,11 +69,12 @@ for (const [name, viewport, hasTouch, locale, trackIds, more = []] of layouts) {
         await page.goto(`${gameplayURL}?perf`, { waitUntil: 'domcontentloaded' });
         await page.locator('#start-button').waitFor({ state: 'attached' });
         await waitForHome(page);
-        await clickLobbyOption(page, `[data-track="${trackId}"]`);
-        await openLobbyModes(page);
         await clickLobbyOption(page, 'button[data-race-mode="free"]');
         await page.locator('#start-button').click();
-        await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
+        await expect.poll(() => page.evaluate(() => {
+          const { phase, mode, trackId } = window.gameplay.race;
+          return [phase, mode, trackId];
+        })).toEqual(['racing', 'free', trackId]);
         await page.keyboard.down('ArrowUp');
         await expect.poll(() => page.evaluate(() => window.gameplay.race.player.distance)).toBeGreaterThan(1);
         await page.keyboard.up('ArrowUp');
