@@ -28,7 +28,8 @@ function loaded(event: Event) {
 .motorsport-art-fallback { font-size: var(--art-size); line-height: 1; font-weight: 800; }
 @media (forced-colors: none) {
   .motorsport-art-icon[data-hide-when-unavailable="true"]:has(> img[data-loaded="true"]) { display: inline-grid; }
-  .motorsport-art-icon > img[data-loaded="true"] { visibility: visible; }
+  /* A loaded icon must stay hidden when its button or HUD is hidden. */
+  .motorsport-art-icon > img[data-loaded="true"] { visibility: inherit; }
   .motorsport-art-icon > img[data-loaded="true"] + .motorsport-art-fallback { visibility: hidden; }
 }
 </style>
