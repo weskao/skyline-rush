@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { CAR_STYLES, makeCar, poseWing } from '../src/car-model.js';
 import { createGarageModel, garageModelId } from '../src/garage-model.ts';
 import { REAR_PORTS, createAeroVFX } from '../src/aero-vfx.js';
+import { applyPaintFinish, PAINTS } from '../src/appearance.ts';
 import { createGaragePaintSweep } from '../src/garage-paint-shader.ts';
 import { createGraceFade } from '../src/grace-fade.ts';
 import { fitToRoadsterSize } from '../src/car-display-size.ts';
@@ -39,13 +40,13 @@ function roadsterGlb() {
   return scene;
 }
 
-function setup() {
+function setup(compile = async () => {}) {
   const car = makeCar(CAR_STYLES.roadster), scene = new THREE.Scene(), keep = new THREE.Group();
   car.add(keep);
   scene.add(car);
   const original = roadsterGlb();
   const cache = { async load(id) { return { kind: 'model', id, instance: () => original.clone(true), release() {} }; } };
-  const model = createGarageModel({ id: 'roadster2', cache, dataset: {}, compile: async () => {} });
+  const model = createGarageModel({ id: 'roadster2', cache, dataset: {}, compile });
   const host = { name: 'studio', car, keep, scene };
   return { car, model, host, original };
 }
@@ -256,9 +257,33 @@ test('a GLB without a body mesh (the probe) leaves the launch flare glow hidden 
   assert.equal(drawn(glow), false, 'masked with the procedural car');
 });
 
-test('the Studio paint sweep shader hook carries over to the GLB paint, and only where the procedural paint has it', async () => {
+test('Solar Sprint reuses the livery shader compiled before the Roadster was drawn', async () => {
+  let warmed;
+  const { car, model, host } = setup(async instance => { warmed = instance.getObjectByName('body').material.customProgramCacheKey(); });
+  model.sync(true, 'high', host);
+  await settle();
+  const material = glbBody(car).material;
+  const version = material.version;
+  for (const paint of ['pearl', 'eclipse-yellow', 'crimson']) {
+    applyPaintFinish(car.userData.body.material, PAINTS[paint]);
+    model.sync(true, 'high', host);
+    assert.equal(material.customProgramCacheKey(), warmed, paint);
+    assert.equal(material.version, version, paint + ' leaves the GPU program valid');
+  }
+  assert.match(warmed, /:solar-stripes$/);
+});
+
+test('the GLB paint carries Solar stripes and only adds the Studio sweep where the procedural paint has it', async () => {
+  function shaderFor(material) {
+    const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>',
+      fragmentShader: '#include <common>\n#include <map_fragment>\n#include <color_fragment>' };
+    material.onBeforeCompile(shader);
+    return shader;
+  }
   const plain = await dressed();
-  assert.ok(glbBody(plain.car).material.onBeforeCompile === THREE.Material.prototype.onBeforeCompile, 'Home/race paint: no sweep');
+  const home = shaderFor(glbBody(plain.car).material);
+  assert.match(home.fragmentShader, /float solarStripe/);
+  assert.ok(!('garagePaintSweep' in home.uniforms), 'Home/race paint: no sweep');
   const ctx = setup();
   const finish = new THREE.MeshPhysicalMaterial();
   ctx.car.userData.body.material = finish;
@@ -266,8 +291,10 @@ test('the Studio paint sweep shader hook carries over to the GLB paint, and only
   ctx.model.sync(true, 'high', ctx.host);
   await settle();
   const paint = glbBody(ctx.car).material;
-  assert.ok(paint.onBeforeCompile === finish.onBeforeCompile, 'sweep hook carried over');
-  assert.equal(paint.customProgramCacheKey(), 'garage-paint-sweep-v2');
+  const studio = shaderFor(paint);
+  assert.ok(studio.uniforms.garagePaintSweep, 'sweep hook carried over');
+  assert.match(studio.fragmentShader, /float solarStripe/);
+  assert.equal(paint.customProgramCacheKey(), 'garage-paint-sweep-v2:solar-stripes');
 });
 
 test('a GLB wheel without its _spin pivot (pre-rig contract, e.g. the probe) keeps its own transform', async () => {

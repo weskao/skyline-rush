@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { test, expect } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 import { recentReleases, UPCOMING } from '../src/release-notes.ts';
+import { WHEEL_RIMS } from '../src/wheel-rim-catalog.ts';
 
 const { version } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const SEEN_KEY = 'skyline-rush-whats-new-seen-v1';
@@ -46,6 +47,44 @@ test('players can read bilingual release notes, dismiss and reopen them', async 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(opener).toBeFocused();
+});
+
+test('the wheel-rim announcement shows five individually zoomable catalog images', async ({ page }) => {
+  const release = recentReleases().find(note => note.highlights.some(item => item.id === 'wheel-rims'));
+  test.skip(!release, 'The wheel launch is no longer available in the visible release history.');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('#whats-new-open').click();
+  const dialog = page.locator('#whats-new-screen');
+  await tabFor(dialog, release.version).click();
+  const gallery = dialog.locator('.release-gallery');
+  await expect(gallery.locator('li')).toHaveCount(WHEEL_RIMS.length);
+  for (const rim of WHEEL_RIMS) {
+    const tile = gallery.locator(`[data-gallery-item="${rim.file}"]`);
+    await expect(tile).toContainText(rim.name.en);
+    const button = tile.getByRole('button');
+    await button.scrollIntoViewIfNeeded();
+    const image = button.locator('img');
+    await expect(image).toHaveJSProperty('complete', true);
+    expect(await image.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+    expect(await image.evaluate(img => new URL(img.currentSrc).pathname)).toMatch(
+      '/whats-new/wheel-rims/' + rim.file + '.webp',
+    );
+  }
+  const rim = WHEEL_RIMS[1];
+  const button = gallery.locator(`[data-gallery-item="${rim.file}"]`).getByRole('button');
+  await button.focus();
+  await page.keyboard.press('Enter');
+  const viewer = page.locator('#release-media-viewer');
+  await expect(viewer).toBeVisible();
+  await expect(viewer.getByRole('img', { name: rim.name.en })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(viewer).toBeHidden();
+  await expect(button).toBeFocused();
+  await page.locator('#locale-select').selectOption('zh-TW', { force: true });
+  await expect(gallery.locator('li')).toHaveText(WHEEL_RIMS.map(item => item.name['zh-TW']));
+  const width = await gallery.evaluate(el => [el.scrollWidth, el.clientWidth]);
+  expect(width[0]).toBeLessThanOrEqual(width[1] + 1);
 });
 
 test('players switch between the latest releases by click and keyboard', async ({ page }) => {

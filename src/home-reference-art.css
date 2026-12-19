@@ -81,6 +81,7 @@
 
 /* Airflow shares the Start face. Two lines must still fit its 46px compact rail
    even while the condensed webfont is unavailable. */
+body.airflow-active[data-phase="ready"] #intro #start-button { --race-launch-justify: space-between; }
 body.airflow-active[data-phase="ready"] #intro #start-button > span {
   line-height: 1.05; padding: 0 2px; text-wrap: balance;
 }

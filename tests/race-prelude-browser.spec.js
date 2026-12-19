@@ -169,13 +169,21 @@ test('Always skip persists after reload and leaves the normal countdown', async 
 
 test.describe('countdown sound on a freshly drawn grid', () => {
   test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => { window.preludeTicks = []; });
-    await page.route(url => url.pathname === '/src/race-audio-events.ts', async route => {
-      const response = await route.fetch(), source = await response.text();
-      // Each grid beat plays its own cue (grid-3, grid-2, grid-1) since the sharper start lights.
-      const cue = /if \(count !== null && count !== previousCount\) sounds\.push\(`grid-\$\{count\}`\);/;
-      if (!cue.test(source)) throw new Error('The countdown cue probe lost its anchor');
-      await route.fulfill({ response, body: source.replace(cue, 'if (count !== null && count !== previousCount) { sounds.push(`grid-${count}`); window.preludeTicks.push({ count, film: document.body.hasAttribute("data-race-prelude") }); }') });
+    await page.addInitScript(() => { window.preludeGridCues = []; });
+    await page.route(/^https?:\/\/[^/]+\/src\/race-audio-events\.ts(?:\?|$)/, async route => {
+      const response = await route.fetch({ maxRetries: 1 }), source = await response.text();
+      // Observe the cues delivered by the production event frame, not how it constructs their names.
+      const anchor = 'return frame;';
+      if (source.split(anchor).length !== 2) throw new Error('Missing or repeated countdown audio frame');
+      const body = source.replace(anchor, `
+        for (const cue of frame.sounds) {
+          if (typeof cue === 'string' && cue.startsWith('grid-')) {
+            window.preludeGridCues.push({ cue, film: document.body.hasAttribute('data-race-prelude') });
+          }
+        }
+        return frame;
+      `);
+      await route.fulfill({ response, body });
     });
   });
 
@@ -184,11 +192,11 @@ test.describe('countdown sound on a freshly drawn grid', () => {
     await watchFirstDigit(page);
     await start(page);
     await expect(film(page)).toBeVisible({ timeout: ciTimeout(25_000) });
-    expect(await page.evaluate(() => window.preludeTicks)).toEqual([]);
+    expect(await page.evaluate(() => window.preludeGridCues)).toEqual([]);
     await page.keyboard.press('Space');
     await expect(film(page)).toBeHidden();
     await expectRestoredCountdown(page);
     await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(12_000) });
-    expect(await page.evaluate(() => window.preludeTicks)).toEqual([3, 2, 1].map(count => ({ count, film: false })));
+    expect(await page.evaluate(() => window.preludeGridCues)).toEqual(['grid-3', 'grid-2', 'grid-1'].map(cue => ({ cue, film: false })));
   });
 });

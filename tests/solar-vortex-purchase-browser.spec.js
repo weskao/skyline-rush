@@ -272,11 +272,12 @@ test('a Solar preview without its working roof model has no roof control', async
   await expect(roof, 'Inspect fallback has no functional roof').toHaveCount(0);
 });
 
-// The preview's dist/ hides Solar (53ef0daa); only the gameplay server builds it with the release flag.
+// The gameplay server enables the Solar release flag for this test.
 test('Solar roof shares its state across Home, Driving settings and live Practice', async ({ page, gameplayURL }) => {
   test.setTimeout(ciTimeout(100_000));
   const { seedAllCars } = await import('./helpers/gt-progress.js');
   await seedAllCars(page);
+  await captureHooks(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.addInitScript(id => {

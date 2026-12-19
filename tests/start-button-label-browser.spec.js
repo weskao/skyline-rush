@@ -63,11 +63,12 @@ test('Airflow fits two complete English lines on the compact rail without its we
     const lines = [...range.getClientRects()];
     return {
       sameSize: before.width === after.width && before.height === after.height,
+      arrowStaysPut: Math.abs(node.querySelector('svg').getBoundingClientRect().left - arrow.left) < 1,
       lines: new Set(lines.map(line => line.top)).size,
       labelFits: label.scrollHeight <= label.clientHeight + 1 && label.scrollWidth <= label.clientWidth + 1,
       insidePlate: lines.every(line => line.top >= after.top && line.bottom <= after.bottom &&
         line.left >= after.left && line.right <= arrow.left),
     };
   });
-  expect(result).toEqual({ sameSize: true, lines: 2, labelFits: true, insidePlate: true });
+  expect(result).toEqual({ sameSize: true, arrowStaysPut: true, lines: 2, labelFits: true, insidePlate: true });
 });

@@ -33,7 +33,7 @@ for (const [layout, width, height, touch] of [
       await expect.poll(() => thumbnail.evaluate(img => [img.complete, img.naturalWidth > 0])).toEqual([true, true]);
       expect(await thumbnail.evaluate(img => new URL(img.currentSrc).pathname)).toContain(releaseText(image, locale));
       if (highlight === release.highlights[0]) await page.screenshot({ path: info.outputPath(`announcement-${layout}-${locale}.png`) });
-      if (highlight.id === 'track-poster-gallery') {
+      if (['track-poster-gallery', 'tokyo-afterdark-rebuilt', 'garage-inspection-workshop'].includes(highlight.id)) {
         const zoom = card.locator('.release-zoom');
         await zoom.click();
         const enlarged = viewer.locator('img.ready');
