@@ -84,12 +84,15 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [844
         button.addEventListener('click', () => {
           const list = document.querySelector('#track-chooser .track-select');
           const samples = window.trackOpeningScroll = [];
+          window.trackOpeningSamplingDone = false;
           const start = performance.now();
           const sample = () => {
             samples.push({ left: list.scrollLeft, top: list.scrollTop, gliding: list.hasAttribute('data-track-gliding'),
               translate: getComputedStyle(list).translate,
               focused: document.activeElement?.dataset?.track ?? null });
-            if (performance.now() - start < 700) requestAnimationFrame(sample);
+            // Keep the whole entrance window and capture at least four actual frames on slow runners.
+            if (samples.length < 4 || performance.now() - start < 700) requestAnimationFrame(sample);
+            else window.trackOpeningSamplingDone = true;
           };
           requestAnimationFrame(sample);
         }, { once: true });
@@ -97,7 +100,7 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [844
       if (touch) await opener.tap();
       else await opener.click();
       await settled(chooser);
-      await page.waitForTimeout(ciTimeout(800));
+      await page.waitForFunction(() => window.trackOpeningSamplingDone);
       const samples = await page.evaluate(() => window.trackOpeningScroll);
       expect(samples.length).toBeGreaterThan(3);
       const [first] = samples;
