@@ -36,7 +36,8 @@ const zoomImage = (src: string, label: string, event: Event) => {
 };
 const clipMedia = (clip: ReleaseClipView, label: string): ZoomedMedia => ({ kind: 'video', src: clip.src || clip.source, poster: clip.poster, source: clip.source, label });
 // A highlight's poster opens its clip enlarged; the hero (playing inline) opens from its corner button, or from a tap on the clip itself.
-const playClip = (clip: ReleaseClipView, label: string, event: Event) => enlarge(clipMedia(clip, label), event.currentTarget as HTMLElement);
+const playClip = (clip: ReleaseClipView, label: string, event: Event, showTitle = false) =>
+  enlarge({ ...clipMedia(clip, label), showTitle }, event.currentTarget as HTMLElement);
 function zoomHero() {
   const clip = releaseView.heroVideo, from = document.getElementById('release-video-zoom');
   if (clip && from) enlarge(clipMedia(clip, releaseView.zoom.video), from, true);
@@ -81,7 +82,7 @@ function zoomHero() {
       </button>
       <div id="release-items" class="release-entries">
         <article v-for="(entry, index) in releaseView.entries" :key="index" class="release-entry" :data-kind="entry.kind">
-          <button v-if="entry.video" type="button" class="release-zoom release-play" :aria-label="entry.playLabel" @click="playClip(entry.video, entry.title, $event)">
+          <button v-if="entry.video" type="button" class="release-zoom release-play" :aria-label="entry.playLabel" @click="playClip(entry.video, entry.title, $event, true)">
             <img :src="entry.video.poster" alt="" loading="lazy" @error="entry.video = null">
             <ReleasePlayBadge />
           </button>
@@ -96,6 +97,14 @@ function zoomHero() {
             </picture>
           </button>
           <div><span class="release-kind">{{ entry.kindLabel }}</span><strong>{{ entry.title }}</strong><p>{{ entry.description }}</p></div>
+          <ul v-if="entry.gallery?.length" class="release-gallery" :aria-label="entry.title">
+            <li v-for="art in entry.gallery" :key="art.id" :data-gallery-item="art.id">
+              <button v-if="art.image" type="button" class="release-zoom" :aria-label="art.zoomLabel" @click="zoomImage(art.image, art.title, $event)">
+                <img :src="art.image" alt="" loading="lazy" decoding="async" @error="art.image = ''">
+              </button>
+              <span>{{ art.title }}</span>
+            </li>
+          </ul>
         </article>
       </div>
     </section>
@@ -110,6 +119,12 @@ function zoomHero() {
 .release-screen[open] .release-entry { animation: none; }
 .release-panel { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
 .release-meta { margin: 0; }
+.release-entry:has(> .release-gallery):not(:has(> .release-zoom)) { grid-template-columns: minmax(0, 1fr); }
+.release-gallery { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 103px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.release-gallery li { min-width: 0; display: grid; align-content: start; gap: 4px; text-align: center; }
+.release-gallery button { min-height: 44px; }
+.release-gallery img { display: block; aspect-ratio: 1; max-height: 100px; object-fit: contain; }
+.release-gallery span { font-size: 12px; color: #bfd0dc; overflow-wrap: anywhere; }
 @media (max-height: 420px) and (orientation: landscape) {
   .release-panel { row-gap: 8px; }
 }

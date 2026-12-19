@@ -201,6 +201,8 @@ test.describe('hero picture and animated pictures', () => {
     const errors = await openNotes(page, gameplayURL, `
       CURRENT_RELEASE.video = null;
       CURRENT_RELEASE.image = 'whats-new/0.26.0/world-tour-scenery.webp';
+      // Vehicle showcases prefer video over their fallback picture. This fixture exercises an image.
+      delete CURRENT_RELEASE.highlights[0].video;
       CURRENT_RELEASE.highlights[0].image = '${GIF_PATH}';
       CURRENT_RELEASE.highlights[0].responsiveImages = { portrait: '${GIF_PATH}' };
     `);

@@ -60,8 +60,15 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         description: { en: 'The Cyan Widebody GT joins the Garage, with a wide stance, four rear exhausts and doors you can open in Inspect. Earn 24 Career stars to unlock it.', 'zh-TW': '蒼鋒 GT 加入車庫：寬體車身、四出尾管，還能在檢視模式打開車門。集滿 24 顆生涯星星即可解鎖。' }
       },
       {
-        id: 'wheel-rims', kind: 'new', image: localizedMedia('wheel-rims', 'webp'),
-        responsiveImages: { portrait: localizedMedia('wheel-rims', 'webp', 'portrait') },
+        id: 'wheel-rims', kind: 'new',
+        // Announcement stills are public; do not import the unreleased Studio catalog or models.
+        gallery: [
+          { id: 'arc-3', title: { en: 'Crescent Arc', 'zh-TW': '裂月三孔' }, image: 'whats-new/wheel-rims/arc-3.webp' },
+          { id: 'fork-6', title: { en: 'Champagne Fork', 'zh-TW': '六組分叉輻' }, image: 'whats-new/wheel-rims/fork-6.webp' },
+          { id: 'bridge-5', title: { en: 'Silver Bridge', 'zh-TW': '五橋式肋' }, image: 'whats-new/wheel-rims/bridge-5.webp' },
+          { id: 'lattice', title: { en: 'Cross Lattice', 'zh-TW': '雙層網格' }, image: 'whats-new/wheel-rims/lattice.webp' },
+          { id: 'slot-8', title: { en: 'Octane Eight', 'zh-TW': '八窗厚盤' }, image: 'whats-new/wheel-rims/slot-8.webp' },
+        ],
         title: { en: 'New wheel rims for every car', 'zh-TW': '全新輪框，每台車都能裝' },
         description: { en: 'Choose from five new wheel rims in the Garage, see them up close on your car, and fit the ones you own to any car.', 'zh-TW': '在車庫挑選五款全新輪框，近距離預覽裝上的樣子；已擁有的輪框每台車都能裝。' }
       },

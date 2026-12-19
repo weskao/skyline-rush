@@ -39,7 +39,7 @@ async function record(browser, car, shape, viewport) {
     await page.clock.install({ time: 0 });
     const url = new URL('tests/fixtures/acquisition-reveal.html', server.resolvedUrls.local[0]);
     url.searchParams.set('car', car);
-    await page.goto(url);
+    await page.goto(url.href);
     await page.evaluate(() => { document.body.dataset.vfxQuality = 'high'; });
     // Only the real stage is recorded. Do not show the test fixture's reward badge or buttons.
     const hero = page.locator('[data-car-showcase="' + car + '"]');
@@ -50,7 +50,7 @@ async function record(browser, car, shape, viewport) {
     await page.locator('#opener').click();
     const response = await model;
     if (!response.ok()) throw new Error('Vehicle GLB returned HTTP ' + response.status() + ': ' + car);
-    const heading = await hero.locator('#acquisition-name').innerText();
+    const heading = (await hero.locator('#acquisition-name').textContent())?.trim();
     if (heading !== cars[car]) throw new Error('Wrong showcase vehicle: ' + heading);
     // The first draw can run in the same task as the model's decode. Clock stays paused while that real work settles.
     for (let i = 0; await stage.getAttribute('data-cinematic') === 'loading'; i++) {

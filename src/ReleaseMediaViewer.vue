@@ -5,7 +5,7 @@ import ReleasePlayBadge from './ReleasePlayBadge.vue';
 import { dialogNavigation } from './dialog-navigation.ts';
 
 // `startAt` carries a clip on from the frame the inline hero reached.
-export interface ZoomedMedia { kind: 'image' | 'video'; src: string; label: string; poster?: string; source?: string; startAt?: number }
+export interface ZoomedMedia { kind: 'image' | 'video'; src: string; label: string; poster?: string; source?: string; startAt?: number; showTitle?: boolean }
 defineProps<{ closeLabel: string; pauseLabel: string; resumeLabel: string }>();
 // The clip's last frame (null for a picture), so the inline hero can carry on from it.
 const emit = defineEmits<{ closed: [time: number | null] }>();
@@ -85,8 +85,9 @@ function restore(): void {
 defineExpose({ open });
 </script>
 <template>
-  <dialog ref="dialog" id="release-media-viewer" class="release-media-viewer" :aria-label="media?.label" @click="onTap" @cancel="cancel" @close="restore">
+  <dialog ref="dialog" id="release-media-viewer" class="release-media-viewer" :aria-label="media?.showTitle ? undefined : media?.label" :aria-labelledby="media?.showTitle ? 'release-viewer-title' : undefined" @click="onTap" @cancel="cancel" @close="restore">
     <CloseButton class="release-viewer-close" :label="closeLabel" />
+    <h2 v-if="media?.showTitle" id="release-viewer-title" class="release-viewer-title">{{ media.label }}</h2>
     <img v-if="media?.kind === 'image'" :src="media.src" :alt="media.label" :class="{ ready }" @load="ready = true" @error="ready = true">
     <!-- The poster is a still from mid-clip, so a playing clip goes without it and shows from its own first frame. -->
     <video v-else-if="media" ref="clip" :src="media.src" :poster="still ? media.poster : undefined" :data-source="media.source" muted loop playsinline disablepictureinpicture
@@ -112,5 +113,10 @@ defineExpose({ open });
 /* A tap on a clip pauses it (the backdrop and pictures keep zoom-out: a tap closes). */
 .release-media-viewer video:not([controls]) { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .release-media-viewer img, .release-media-viewer video { transition: none; } }
+.release-viewer-title {
+  position: absolute; inset: max(14px, var(--safe-top)) max(64px, calc(var(--safe-right) + 52px)) auto max(16px, var(--safe-left));
+  margin: 0; color: #edf5ff; font-size: clamp(16px, 2.5vmin, 22px); line-height: 1.2;
+  overflow-wrap: anywhere; pointer-events: none;
+}
 .release-viewer-close { position: fixed; top: max(12px, var(--safe-top)); right: max(12px, var(--safe-right)); }
 </style>

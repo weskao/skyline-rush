@@ -1,7 +1,7 @@
 import { nextTick } from 'vue';
 import { releaseView, updateReleaseView } from './release-view-state.ts';
 import { getLocale, t, formatDate, SUPPORTED_LOCALES } from './i18n.ts';
-import { CURRENT_RELEASE, UPCOMING, recentReleases, shouldAnnounce, markAnnouncementSeen, releaseHighlightCopy, releaseImage, releaseHeroVideo, highlightsByKind, type ReleaseVideo } from './release-notes.ts';
+import { CURRENT_RELEASE, UPCOMING, recentReleases, shouldAnnounce, markAnnouncementSeen, releaseHighlightCopy, releaseText, releaseImage, releaseHeroVideo, highlightsByKind, type ReleaseVideo } from './release-notes.ts';
 import type { ReleaseClipView } from './ui-state-contracts.ts';
 import { createReleaseMediaCache } from './release-media-cache.ts';
 import { onUserActivation } from './user-activation.ts';
@@ -112,6 +112,11 @@ export function setupReleaseNotesUI({ canOpen, canAutoOpen, beforeOpen, afterClo
               return [variant, file ? import.meta.env.BASE_URL + file : ''];
             })
           ) : null,
+          gallery: item.gallery?.map(art => {
+            const label = releaseText(art.title, locale);
+            const file = releaseImage(art.image, locale);
+            return { id: art.id, title: label, image: file ? import.meta.env.BASE_URL + file : '', zoomLabel: t('release.zoomEntry', { title: label }) };
+          }),
           video: clipView(item.video, locale),
           playLabel: t('release.playEntry', { title }),
         };

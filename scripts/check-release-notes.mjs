@@ -101,8 +101,11 @@ export function checkReleaseNotes(raw, { notes = RELEASE_NOTES, reviews = loadRe
         if (!releaseText(item.title, locale) || !releaseText(item.description, locale)) {
           problems.push(`${release.version} ${item.id}: missing ${locale} title or description`);
         }
+        for (const art of item.gallery ?? []) {
+          if (!releaseText(art.title, locale)) problems.push(`${release.version} ${item.id}/${art.id}: missing ${locale} gallery label`);
+        }
       }
-      for (const image of [release.image, ...(release.highlights ?? []).flatMap(item => [item.image, ...Object.values(item.responsiveImages ?? {})])].filter(Boolean)) {
+      for (const image of [release.image, ...(release.highlights ?? []).flatMap(item => [item.image, ...Object.values(item.responsiveImages ?? {}), ...(item.gallery ?? []).map(art => art.image)])].filter(Boolean)) {
         const file = releaseImage(image, locale);
         if (!file || !fs.existsSync(new URL(`../public/${file}`, import.meta.url))) {
           problems.push(`${release.version}: ${locale} image ${JSON.stringify(image[locale] ?? image)} is not a file in public/`);
