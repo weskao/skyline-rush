@@ -39,10 +39,11 @@
 .track-loading-meta { color: #b4d9ed; font: 700 14px/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .08em; }
 .track-loading-meta:empty { display: none; }
 .track-loading-status { color: #d8f5ff; font: 650 13px/1.3 system-ui, sans-serif; letter-spacing: .04em; }
-/* Round the tile count to fit the rail, then lean the whole strip so no end tile is clipped. */
+/* Size each segment as a fraction of the rail. A single mask avoids independently rounded tiles at the edge. */
 .track-loading-rail {
-  --seg: linear-gradient(90deg, #0000 2px, #000 2px calc(100% - 2px), #0000 calc(100% - 2px))
-    0 0 / 19px 100% round no-repeat;
+  --segment: calc(100% / 24);
+  --seg: repeating-linear-gradient(90deg, #0000 0 2px, #000 2px calc(var(--segment) - 2px),
+    #0000 calc(var(--segment) - 2px) var(--segment)) no-repeat;
   position: relative; height: 12px; margin: 10px 3px 0; overflow: hidden;
   transform: skewX(-20deg);
   background: #8fb5ca3d; -webkit-mask: var(--seg); mask: var(--seg);
@@ -104,7 +105,7 @@
   .track-loading-name { font-size: clamp(26px, min(8.2vw, 6vh), 46px); line-height: 1.1; }
   .track-loading-meta { font-size: 12px; }
   .track-loading-status { font-size: 12px; line-height: 1.4; }
-  .track-loading-rail { height: 8px; margin-top: 5px; }
+  .track-loading-rail { --segment: calc(100% / 16); height: 8px; margin-top: 5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .track-loading { transition: none; }

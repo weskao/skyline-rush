@@ -119,7 +119,7 @@ for (const { width, height, locale, touch } of profiles) {
           kicker: locale === 'en' ? 'LOADING TRACK' : '載入賽道',
           name: (await page.locator('#lobby-track-name').textContent()).trim(),
           meta: expect.stringMatching(/^[\d.]+ KM$/), art: expect.stringMatching(art),
-          segmentRepeat: 'round no-repeat', railHasSlant: true,
+          segmentRepeat: 'no-repeat', railHasSlant: true,
         });
         if (height > width && width <= 600) {
           expect(layout).toEqual({ accent: 'none', hasArt: true, clear: true, edgeSpace: true });
