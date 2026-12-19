@@ -1,4 +1,4 @@
-"""Blender-built R2 corner lamps with separate painted lids and dark optical inserts."""
+"""Blender-built R2 corner lamps with separate painted lids and lit optical inserts."""
 from math import cos, pi, sqrt
 
 import bpy
@@ -19,7 +19,9 @@ def build_corner_lamps(collection, body):
     """Inferred depths follow the editable fender. Both sides share one draw per finish."""
     mats = make_materials({
         "r2_seal": ((.009, .011, .015), .27, .49, {}),
-        "r2_smoke": ((1, 1, 1), .42, .21, {"coat": .52, "coat_rough": .14}),
+        "r2_optics_lamp": ((1, 1, 1), .42, .21, {
+            "coat": .52, "coat_rough": .14, "emit": (.42, .55, .73), "emit_strength": 1,
+        }),
         "r2_cover_paint": ((.86, .87, .865), .10, .34, {"coat": .45, "coat_rough": .22}),
         "r2_led_lamp": ((.62, .78, 1), .1, .18, {"emit": (.77, .89, 1), "emit_strength": 1}),
     })
@@ -121,7 +123,7 @@ def build_corner_lamps(collection, body):
         strip(*edge(j/24), *edge((j+.96)/24), max(4, 72 - 2 * (3*j//2)), .014, None)
     strip((483, 321), (1061, 303), (483, 356), (1061, 338), 44, .014, .12, radius=16)
     strip((504, 327), (1044, 311), (504, 352), (1044, 336), 44, .015, .46, radius=12)
-    finish("r2_optics", "r2_smoke")
+    finish("r2_optics", "r2_optics_lamp")
     strip((515, 331), (1037, 317), (515, 347), (1037, 333), 48, .017, 1, radius=7)
     finish("r2_led", "r2_led_lamp")
     rim(.018, .048, .009, 1)

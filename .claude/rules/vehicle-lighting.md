@@ -61,3 +61,6 @@ the lid still closed. The preview now uses the running-light state too. Verify a
 visibility with `tests/garage-lighting-browser.spec.js` and check the first visible surface across
 each brow in `tests/automatic-night-car-lights.test.js`. Following the fender crease at every point
 bends the LED into a V in Inspect even when the front macro looks straight.
+The exposed triangular optic and its brighter upper strip both use `_lamp` materials. A lit strip
+alone leaves the main optic dark. The corner-headlamp test samples visible emission across both
+triangles on both LODs, below and beside the strip.

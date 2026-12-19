@@ -128,6 +128,17 @@ for (const path of [MODEL_MANIFEST.roadster2.url, ...MODEL_MANIFEST.roadster2.lo
     assert.ok(!cover.visible && lens.visible && lens.material.emissiveIntensity >= 1.5);
     checkBrow(lens);
     assert.ok(optics.visible && optics.geometry.getAttribute('color'), 'faceted reflector under LED');
+    const visible = [];
+    scene.traverseVisible(o => { if (o.isMesh) visible.push(o); });
+    for (const side of [-1, 1]) {
+      for (const [x, y] of [[.751, .743], [.848, .743], [.765, .71], [.834, .71], [.791, .69], [.78, .65]]) {
+        const ray = new Raycaster(new Vector3(side * x, y, -4), new Vector3(0, 0, 1));
+        const [hit] = ray.intersectObjects(visible, false);
+        const m = hit?.object.material;
+        assert.equal(hit?.object, optics, `clear lamp face at ${side * x}, ${y}`);
+        assert.ok(m.emissive.g * m.emissiveIntensity >= .55, `visible emission at ${side * x}, ${y}`);
+      }
+    }
     assert.ok(scene.getObjectByName('headlamp').material.emissiveIntensity >= 1.5, 'the blade stays lit too');
     const p = lens.geometry.getAttribute('position'), sides = { left: 0, right: 0 };
     for (let i = 0; i < p.count; i++) {

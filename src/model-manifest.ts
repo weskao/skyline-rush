@@ -112,10 +112,10 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
     source: {
       master: 'assets-src/cars/roadster2/roadster2.blend',
       script: 'assets-src/cars/roadster2/build.py',
-      masterSha256: '0c1f99f5875ac2f68bffa4d3db7bbdc42e384070c2c70d155e6965a4061a7192',
+      masterSha256: 'c2ea2457147c2284b1af0caa1f354889543f0101038b6cdde33c044144b848be',
       scriptSha256: '62ee838bd3bfa9028601c816585fe6b52c178d01db1ebb895ca118baac7f985e',
     },
-    glb: { sha256: '2416238e7c008ed6b2f5381179d2728373646f572db242d6d7a4a524e725f712', bytes: 1_479_480 },
+    glb: { sha256: 'ca087d00e7842afc5f9a8ff332d81e605a747c3aed5956385562368d10f4473a', bytes: 1_479_564 },
     license: { id: 'owned', creator: 'Skyline Rush project' },
     provenance: {
       blender: '5.3.1',
