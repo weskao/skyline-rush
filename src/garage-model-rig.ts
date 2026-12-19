@@ -108,8 +108,8 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
     paint.onBeforeCompile = finish.onBeforeCompile;
     paint.customProgramCacheKey = finish.customProgramCacheKey;
   }
-  for (const paint of paints) if (paint.name === 'solar_paint') bindLivery(paint);
-  let stripesBound = false;
+  // Compose stripe shading before the first warm-up. Paint changes then only select the livery by color.
+  paints.forEach(bindLivery);
   // Effects that wrap the body (`followsBody`: the launch flare glow) wrap the GLB body instead. Moved in update(), not
   // here: a re-dress binds the new rig before the old one lets go.
   const glbBody = instance.getObjectByName('body') as Mesh | undefined;
@@ -139,10 +139,6 @@ export function bindGarageRig(car: Object3D, instance: Object3D, ownFinish = fal
         target.visible = source.visible;
       }
       const body = parts.body?.material as Tinted | undefined;
-      if (body?.userData.solarSprint && !stripesBound) {
-        paints.forEach(bindLivery);
-        stripesBound = true;
-      }
       if (body?.color) for (const paint of paints) {
         paint.color?.copy(body.color);
         paint.metalness = body.metalness;
