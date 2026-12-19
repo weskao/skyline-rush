@@ -1,12 +1,133 @@
-/* One shared starting gantry for ordinary races and interactive Practice. Geometry stays in the HUD layout. */
-#countdown .start-lights { position: relative; isolation: isolate; width: max-content; }
+/* Darken only the world behind the race HUD. Release the vignette at lights out. */
+body[data-phase="countdown"]:has(#countdown[data-step]:not([hidden], [data-step="loading"])) .scene-shade::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 54%, transparent 15%, #0614284d 58%, #0209189c);
+}
+
+#countdown .start-lights {
+  position: relative;
+  width: max-content;
+  z-index: 1;
+  gap: 8px;
+  padding-inline: 8px;
+}
+#countdown .start-lights::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -5px 0;
+  border: 1px solid #6d8195;
+  border-radius: 30px;
+  background: linear-gradient(#304255, #050d1a 60%);
+  box-shadow: 0 2px 6px #020811a6;
+}
+#countdown .start-lights > i { box-shadow: inset 0 2px 4px #010713; }
 #countdown[data-step="3"] .start-lights > i:first-child,
 #countdown[data-step="2"] .start-lights > i:nth-child(-n+2),
-#countdown[data-step="1"] .start-lights > i { background: radial-gradient(circle at 35% 30%, #ffb29d, transparent 56%) #ff4e4a; border-color: #ffbaac; box-shadow: 0 0 12px #ff503eb8; }
-#countdown[data-step="GO"] .start-lights > i { background: #2b3948; border-color: #6b7b8a; box-shadow: none; }
-#countdown[data-step="GO"] #countdown-number { font-size: .86em; letter-spacing: .015em; }
-#countdown[data-step="GO"] #countdown-number:lang(zh-TW) { font-size: .74em; letter-spacing: 0; }
-#countdown:not([data-step="loading"]) #countdown-label { max-width: 100%; margin-inline: auto; font-size: clamp(10px, 1.65dvmin, 12px); line-height: 1.35; letter-spacing: .085em; text-wrap: balance; }
+#countdown[data-step="1"] .start-lights > i {
+  background: radial-gradient(circle at 42% 40%, #fff2b6, transparent 58%) #ff4e4a;
+  border-color: #ffbaac;
+  box-shadow: 0 0 9px #ff4028, 0 0 18px #ff322689;
+}
+#countdown[data-step="GO"] .start-lights { visibility: hidden; }
+
+/* Two banks of rev marks fill from the bottom as the lights build. */
+#countdown[data-step="3"] { --sweep: 32deg; }
+#countdown[data-step="2"] { --sweep: 64deg; }
+#countdown[data-step="1"] { --sweep: 96deg; }
+#countdown:not([data-step="loading"]) #countdown-number {
+  position: relative;
+  width: max-content;
+  margin-inline: auto;
+  top: -.035em;
+  font-size: 1.13em;
+  line-height: .86;
+  font-variant-numeric: tabular-nums;
+  color: white;
+  text-shadow: 0 .02em #bad6ee, 0 .04em #11213a, 0 .05em .1em #020817;
+}
+#countdown-number::before, #countdown-number::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: 1.2em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+#countdown-number::before {
+  background: radial-gradient(circle, #061025a8, #0c1d3478 44%, transparent 70%);
+}
+#countdown-number::after {
+  background: conic-gradient(
+    transparent 42deg, #e2f1ff9c 42deg calc(138deg - var(--sweep)), #ff5439 0 138deg,
+    transparent 138deg 222deg, #ff5439 222deg calc(222deg + var(--sweep)), #e2f1ff9c 0 318deg, transparent 318deg);
+  mask: radial-gradient(closest-side, transparent 81%, black 82% 90%, transparent 91%),
+    repeating-conic-gradient(transparent 0 1.4deg, black 1.4deg 6deg);
+  mask-composite: intersect;
+}
+#countdown[data-step="GO"] #countdown-number {
+  font-size: 1.24em;
+  line-height: .8;
+  color: #86ffda;
+  letter-spacing: -.025em;
+  text-shadow: 0 .022em #1eac93, 0 .045em #032237, 0 .05em .1em #02112a;
+}
+#countdown[data-step="GO"] #countdown-number:lang(zh-TW) {
+  top: 0;
+  font-size: .81em;
+  letter-spacing: .03em;
+  line-height: 1.2;
+}
+#countdown[data-step="GO"] #countdown-number::before { width: 180%; height: 155%; }
+#countdown[data-step="GO"] #countdown-number::after {
+  width: calc(100% + 1.12em);
+  height: .36em;
+  border-radius: 0;
+  transform: skewX(-13deg);
+  background: repeating-conic-gradient(#acffe7 0 25%, transparent 0 50%) 50% 50% / .12em .12em;
+  mask: linear-gradient(90deg, transparent, black .48em, transparent .48em calc(100% - .48em), black 0, transparent);
+}
+
+/* Keep the streaks aligned with the digit even when a translated hint wraps. */
+#countdown-kick {
+  display: block;
+  position: relative;
+  height: 0;
+  opacity: 0;
+}
+#countdown-kick::before, #countdown-kick::after {
+  content: "";
+  position: absolute;
+  top: .35em;
+  width: min(1.6em, 25vw);
+  height: .23em;
+  right: calc(50% + var(--offset, .61em));
+  background: linear-gradient(90deg, transparent, #ff563c 80%, #ffdfa1);
+  clip-path: polygon(15% 0, 97% 0, 100% 20%, 34% 24%, 96% 40%, 99% 56%, 0 58%, 95% 78%, 98% 100%, 25% 88%);
+}
+#countdown-kick::after { right: auto; left: calc(50% + var(--offset, .61em)); scale: -1 1; }
+#countdown[data-step="GO"] #countdown-kick { --offset: 1.06em; }
+#countdown[data-step="GO"] #countdown-kick::before,
+#countdown[data-step="GO"] #countdown-kick::after {
+  background: linear-gradient(90deg, transparent, #62ffdc 80%, white);
+}
+#countdown:not([data-step="loading"]) #countdown-label {
+  position: relative;
+  max-width: 100%;
+  margin-inline: auto;
+  font-size: clamp(10px, 1.65dvmin, 12px);
+  line-height: 1.35;
+  letter-spacing: .085em;
+  text-wrap: balance;
+  background: #061224e6;
+  box-shadow: 0 0 0 3px #061224e6;
+  color: white;
+}
 #countdown:not([data-step="loading"]) #countdown-label:lang(zh-TW) { letter-spacing: .035em; }
 @media (orientation: portrait) and (max-width: 340px) {
   #countdown:not([data-step="loading"]) #countdown-label { font-size: clamp(8px, 2.55vw, 10px); }
@@ -14,64 +135,11 @@
 @media (orientation: landscape) and (max-height: 380px) {
   #countdown:not([data-step="loading"]) #countdown-label { font-size: clamp(8px, 2.55dvh, 10px); }
 }
-#countdown-kick { position: absolute; inset: calc(.48em + 14px) auto auto 50%; width: min(2.6em, 76vw); height: clamp(10px, .18em, 24px); opacity: 0; background: linear-gradient(95deg, transparent 5%, #ff533600 16%, #ff553f9c 40%, #ffe3b7 51%, #ff5946b0 62%, transparent 96%); }
-#countdown[data-step="GO"] #countdown-kick { background: linear-gradient(95deg, transparent 5%, #54ffcd00 16%, #54ffcdb8 40%, #e1fdff 51%, #54ffcdb8 62%, transparent 96%); }
 .vfx-comfort #countdown-kick, .countdown[data-step="loading"] #countdown-kick { display: none; }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) { #countdown-kick { display: none; } }
 @media (forced-colors: active) {
-  .start-lights::before { border-color: CanvasText; }
-  .start-lights > i { border-color: CanvasText; }
+  #countdown-number::before, #countdown-number::after { display: none; }
   #countdown[data-step="3"] .start-lights > i:first-child,
   #countdown[data-step="2"] .start-lights > i:nth-child(-n+2),
   #countdown[data-step="1"] .start-lights > i { forced-color-adjust: none; background: Highlight; border-color: HighlightText; }
-}
-
-/* Keep the signal inside the existing HUD lane, independent of localized hint width. */
-#countdown:not([data-step="loading"]) {
-  --signal: #ff563c;
-}
-#countdown[data-step="GO"] { --signal: #54ffcd; }
-#countdown .start-lights::before {
-  content: ""; position: absolute; z-index: -1; border: 1px solid #53748b;
-  inset: -5px -14px;
-  border-radius: 2px;
-  transform: skewX(-12deg);
-  background: linear-gradient(#405368, #0c1622 42%, #172638);
-  box-shadow: inset 0 1px #dcecff80, 0 2px 5px #020811ad;
-}
-#countdown .start-lights > i { box-shadow: inset 0 2px 4px #010713; }
-#countdown:not([data-step="loading"]) #countdown-number {
-  position: relative; isolation: isolate; font-variant-numeric: tabular-nums;
-  width: max-content;
-  min-width: .76em;
-  height: 1em; line-height: .89;
-  margin-inline: auto;
-  transform: skewX(-10deg);
-  color: white;
-  text-shadow: 0 .026em #b8c8d6, 0 .052em #06101f;
-}
-#countdown[data-step="GO"] #countdown-number { color: var(--signal); text-shadow: 0 .03em #188f79; }
-#countdown-number::before, #countdown-number::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-}
-#countdown-number::before {
-  inset: .065em -.075em;
-  background: linear-gradient(165deg, #34485afa, #111f30ed 48%, #06101ef2 49%);
-  border-block: max(2px, .022em) solid var(--signal);
-  clip-path: polygon(0 0, 100% 0, 100% 84%, calc(100% - .14em) 100%, 0 100%);
-}
-#countdown-number::after {
-  inset: 30% -.4em;
-  background: repeating-linear-gradient(90deg, var(--signal) 0 .055em, transparent .055em .095em);
-  mask-image: linear-gradient(90deg, #0003, #000 .27em, transparent .27em calc(100% - .27em), #000 calc(100% - .27em), #0003);
-}
-#countdown:not([data-step="loading"]) #countdown-label {
-  background: #081424e6;
-  box-shadow: 0 0 0 3px #081424e6;
-  color: white;
-}
-@media (forced-colors: active) {
-  #countdown-number::before, #countdown-number::after { display: none; }
 }
