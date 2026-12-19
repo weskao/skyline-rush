@@ -84,6 +84,11 @@ function replaceFrontOfPocket(source) {
 
 const splitterCache = new WeakMap();
 export function refineAuthoredRoadsterNose(car) {
+  // The acquisition preview has no race rig. Park with the body paint visible inside the seal.
+  for (const name of ['r2_led', 'r2_optics']) {
+    const part = car.getObjectByName(name);
+    if (part) part.visible = false;
+  }
   const headlamp = car.getObjectByName('headlamp');
   const pocket = car.getObjectByName('lamp_pockets');
   const oldSplitter = car.getObjectByName('splitter');

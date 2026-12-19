@@ -112,14 +112,14 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
     source: {
       master: 'assets-src/cars/roadster2/roadster2.blend',
       script: 'assets-src/cars/roadster2/build.py',
-      masterSha256: '559ac16bdb954483160b84f10636bc8a99dd94e79827da3be0f28c9d4739fd6c',
+      masterSha256: 'c2ea2457147c2284b1af0caa1f354889543f0101038b6cdde33c044144b848be',
       scriptSha256: '62ee838bd3bfa9028601c816585fe6b52c178d01db1ebb895ca118baac7f985e',
     },
-    glb: { sha256: '95ffccb798625550cb0cc9a28ddacafea6fa051638e5630e3ee6d014bc864dc9', bytes: 1_348_668 },
+    glb: { sha256: 'ca087d00e7842afc5f9a8ff332d81e605a747c3aed5956385562368d10f4473a', bytes: 1_479_564 },
     license: { id: 'owned', creator: 'Skyline Rush project' },
     provenance: {
-      blender: '5.2.3',
-      exporter: '5.2.41',
+      blender: '5.3.1',
+      exporter: '5.3.43',
       gltfTransform: '4.5.1',
       commands: [
         '$BLENDER_BIN --background --factory-startup --python assets-src/cars/roadster2/build.py',
@@ -127,6 +127,7 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
         'node scripts/assets/optimize-glb.mjs roadster2',
         'node scripts/assets/check-glb.mjs roadster2 --promote',
         '$BLENDER_BIN --background --factory-startup --python assets-src/cars/roadster2/promote-photo-trim.py',
+        '$BLENDER_BIN --background --factory-startup --python-exit-code 7 --python assets-src/cars/roadster2/build-headlamps.py',
       ],
     },
     nodes: [

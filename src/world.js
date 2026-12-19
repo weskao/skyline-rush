@@ -35,13 +35,12 @@ import { warmupShaders } from './shader-warmup.ts'; import { createGaragePaintWa
 import { createRenderer } from './webgl-renderer.ts';
 import { createWorldFrameReadiness, createWorldFrameDraw, worldCinematicLayout, noGarageCinematicView, createHomeArrivalEffects, createHomeArrivalLayers } from './world-frame-readiness.ts';
 import { t, getLocale, onLocaleChange } from './i18n.ts';
-import { createRearLight } from './rear-light.ts';
 import { createRaceVisuals, blizzardLevel, weatherDrops } from './race-visuals.ts';
 import { createPreparedGarageStage, GARAGE_LIGHTING } from './garage-stage.ts';
 import { createGarageDoorPresentation } from './roadster-doors.ts';
 import { applyCarReflections, createCarEnvironment, outdoorCarRoughness } from './car-reflections.ts'; import { applyPaintFinish } from './appearance.ts';
 import { createDeepPerf } from './deep-perf.ts';
-import { nightRunningLights, setNightRunningLights } from './car-running-lights.ts'; import { createCarBounds } from './car-bounds.ts'; import { drawnTriangles } from './perf.ts';
+import { installHeadlights, nightRunningLights, setNightRunningLights } from './car-running-lights.ts'; import { createCarBounds } from './car-bounds.ts'; import { drawnTriangles } from './perf.ts';
 import { currentFoldableLayout, foldScenePane, updateFoldableProjection } from './foldable-viewport.ts';
 import { createUpcomingShowcase } from './upcoming-showcase.ts';
 import { UPCOMING_ENVIRONMENTS } from './upcoming-scenes/index.ts';
@@ -184,6 +183,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const stopLocaleSigns = onLocaleChange(redrawSectionSigns);
   const player = makeCar(CAR_STYLES.roadster);
   scene.add(player);
+  installHeadlights(player);
   applyCarReflections(player, carEnvironment, 'outdoor');
   const ghostPhase = createGhostPhase(player); // before aero VFX attach to it
   const rearLight = player.userData.rearLight;
@@ -262,7 +262,7 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
   const classicRoadRender = createClassicRoadRender({ road, laneLines, curbs, edgeLines, railLights, tunnelRoofs, tunnelWalls, shortcutDeck, surfaceMarks }, segments, put, SHORTCUT_TOLERANCE);
   const photoCapture = createPhotoCaptureQueue(renderer);
   let photoView = null, garageCamera = null, garageHomePreview = false, garagePose = null, garageLighting = 'bright'; const isRaceFilmView = () => !cameraMode && !photoView;
-  const syncGarageLighting = () => { lens.uniforms.gain.value = garageCamera || garagePose ? GARAGE_LIGHTING[garageLighting] : 1; };
+  const syncGarageLighting = () => { lens.uniforms.gain.value = garageCamera || garagePose ? GARAGE_LIGHTING[garageLighting] : 1; if (garageStage) setNightRunningLights(garageStage.modelHost.car, !!garageCamera && garageLighting === 'dim'); };
   const raceVisuals = createRaceVisuals({ scene, renderer, sky: sky.material.uniforms });
   let warmupPending = true, garageWarmupPending = true; const garagePaintWarmup = createGaragePaintWarmup(renderer, camera);
   function ensureGarageStage() {
@@ -365,8 +365,8 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       if (opening?.venue !== 'tokyo') openingTokyoRoadLights.clear();
       if (opening && opening.venue !== 'home') { if (opening.studio) ensureGarageStage(); if (opening.road) race = opening.road; snapshot = true; }
       const reducedMotion = motionPreference.matches || visual.comfortable;
-      setNightRunningLights(player, nightRunningLights(race.trackId, photoView?.sky === 'night' ? 'night' : racePreset(race), race.sections, race.player.distance));
-      if (upcomingStage.modelHost) setNightRunningLights(upcomingStage.modelHost.car, !garageHomePreview && player.userData.nightRunningLights);
+      setNightRunningLights(player, garageHomePreview ? garageLighting === 'dim' : nightRunningLights(race.trackId, photoView?.sky === 'night' ? 'night' : racePreset(race), race.sections, race.player.distance));
+      if (upcomingStage.modelHost) setNightRunningLights(upcomingStage.modelHost.car, player.userData.nightRunningLights);
       const modelPending = garageModel.frame(playerCarAssetQuality(visual.quality), race.phase, garageHomePreview || !!studioPose, studioPose ? garageStage?.modelHost ?? null : null, race.phase === 'ready' && !cinematicRoad ? upcomingStage.modelHost : null, homeModelHost, !frames.hasRaceFrame(race), !!opening,
         { time: race.elapsed + idleTime, reducedMotion, animate: visual.enabled && visual.quality !== 'low' && !reducedMotion });
       const preview = race.phase === 'ready', foldable = currentFoldableLayout(), recovery = recoveryView.update(race.phase, race.player.recovery);
