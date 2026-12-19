@@ -472,3 +472,24 @@ test('train contact is not lost when a slow frame crosses the reseat boundary', 
   assert.deepEqual(read(), ['train-crash-contact', 'recovery-return']);
   assert.deepEqual(read(), []);
 });
+
+test('grid signals climb over a short relay knock and release into a longer, higher GO', async () => {
+  const { FEEDBACK_SOUNDS: sounds } = await import('../src/feedback-sounds.ts');
+  let pitch = 0;
+  for (const key of ['grid-3', 'grid-2', 'grid-1']) {
+    const [signal, knock] = sounds[key];
+    assert.ok(signal[0] > pitch && signal[2] <= .2);
+    assert.ok(knock && knock[0] < 400 && knock[1] < knock[0] && knock[2] < .1);
+    pitch = signal[0];
+  }
+  assert.ok(sounds.go[0][0] > pitch && sounds.go[0][2] >= .35);
+});
+
+test('grid counterline moves from a stable fifth through a pickup and riser into launch', async () => {
+  const { FEEDBACK_SOUNDS: sounds } = await import('../src/feedback-sounds.ts');
+  const [first, second, last, release] = ['grid-3', 'grid-2', 'grid-1', 'go'].map(key => sounds[key][2]);
+  assert.equal(first[0], first[1]);
+  assert.ok(second[3] > first[3] && second[0] < second[1]);
+  assert.ok(last[1] / last[0] > second[1] / second[0]);
+  assert.ok(release[0] < release[1] && release[2] > last[2]);
+});
