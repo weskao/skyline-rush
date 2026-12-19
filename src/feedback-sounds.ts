@@ -7,10 +7,10 @@ export const FEEDBACK_SOUNDS = {
   'cinematic-reveal': [[138, 68, .24, 0, .035, 'triangle'], [330, 415, .19, .02, .016]],
   'cinematic-logo': [[130.81, 130.81, .34, 0, .044, 'triangle'], [392, 392, .23, .07, .025], [523.25, 523.25, .21, .13, .019]],
   // Original electric starting gantry: rising short signal plus the relay texture below; GO adds a motor-like body.
-  'grid-3': [[690, 690, .18, 0, .101, 'triangle']],
-  'grid-2': [[810, 810, .18, 0, .108, 'triangle']],
-  'grid-1': [[960, 960, .22, 0, .116, 'triangle']],
-  go: [[830, 1110, .36, 0, .113, 'triangle'], [106, 48, .19, 0, .057, 'triangle'], [1660, 2220, .24, .013, .035]],
+  'grid-3': [[659, 659, .16, 0, .091, 'triangle'], [225, 94, .068, 0, .042]],
+  'grid-2': [[784, 784, .16, 0, .094, 'triangle'], [252, 104, .068, 0, .044]],
+  'grid-1': [[988, 988, .19, 0, .098, 'triangle'], [288, 118, .078, 0, .048]],
+  go: [[1318, 1318, .39, 0, .103, 'triangle'], [155, 55, .21, 0, .059], [330, 659, .32, .018, .039, 'triangle']],
   // Dry cockpit controls: short, quiet and distinct from a race or reward cue.
   'menu-tap': [[620, 440, .057, 0, .025, 'triangle']],
   'menu-select': [[765, 925, .059, 0, .024, 'triangle']],

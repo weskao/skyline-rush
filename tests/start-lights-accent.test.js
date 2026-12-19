@@ -28,6 +28,9 @@ test('one localized beam animation per visible real countdown beat, without anim
   update(race, '1', true, false);
   update(race, 'GO', true, false);
   assert.equal(animations.length, 3);
+  assert.match(animations[1].frames[0].transform, /scaleX\(1\)/);
+  assert.match(animations[2].frames[0].transform, /scaleX\(\.2\)/);
+  assert.equal(animations[2].frames.at(-1).opacity, 0);
   assert.equal(animations[1].cancelled, true);
   assert.deepEqual(selectedDurations, ['fast', 'fast', 'base']);
   assert.ok(animations.every(item => item.frames.every(frame => Object.hasOwn(frame, 'transform') &&
