@@ -166,3 +166,19 @@ and seals), all on `roadster_trim` and left out of the AO bake. The door now tur
 both LODs: high 16,350 triangles and 69 draws (12,366 and 59 without the hardware), low 9,656 and 69 (7,556 and
 59); shipped 1,361,032 B high and 569,596 B low after `promote-photo-trim.py`. The ten new draws are hidden
 while the doors are shut, so a race draws none of them.
+
+## Corner lamps (2026-12-19)
+
+The open and closed plates in `docs/designs/roadster2-reference/r2-headlamp-*-concept.png` define a
+single shut line above the running blade. Depth and curvature are inferred from the fender. The
+Blender collection `CORNER_LAMPS` opens with the LED and optics exposed. To inspect the parked
+finish, hide `r2_led` and `r2_optics` and show `r2_cover` in the viewport and render. Leave the
+painted surround and gasket visible. This is a two-state design without a mechanical linkage.
+
+Run `build-headlamps.py` in Blender after `promote-photo-trim.py` as listed in the manifest.
+It regenerates this collection and the corresponding terminal meshes in both GLBs. Keep hand edits
+outside that collection. The clear-coated insert uses vertex colours and 24 ridged rows. Both
+sides share each finish. No extra image fetch or per-frame projection is needed. High has 23,342
+triangles and Low has 19,518 including hidden parts. Use the Garage sun/moon control to inspect
+both states. The optional `NIGHT_CAR_SHOTS` directory on the lighting browser specs collects the
+matching Coast front views, macro shots and Garage screenshots.

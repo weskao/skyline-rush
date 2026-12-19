@@ -108,6 +108,9 @@ def append_trim(path, parts, extra, replace_family=None, already=None, additions
         assert existing.keys() == names, "Refusing a partially patched GLB"
         print(f"{path.name}: trim already applied")
         return
+    if replace_family == "corner-lamps" and existing:
+        assert existing.keys() == names, "Refusing a partial lamp assembly"
+        data = remove_terminal_export(model, data, set(existing.values()))
     if replace_family == "wheel-and-lamp":
         recess_wheel_liner(model)
         retired = {

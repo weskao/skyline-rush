@@ -8,33 +8,48 @@ import { writeFile } from 'node:fs/promises';
 
 // NIGHT_CAR_SHOTS=<dir>: a front three-quarter frame of the live car at night, drawn by the race composer.
 const SHOT_VIEWPORTS = [['desktop', 1280, 800], ['portrait', 390, 844], ['landscape', 844, 390]];
-const frontShot = async (page, path) => writeFile(path, Buffer.from(await page.evaluate(() => {
+const frontShot = async (page, path, detail = false) => writeFile(path, Buffer.from(await page.evaluate(detail => {
   const { camera, composer, player, renderer } = window.gameScene;
-  const position = camera.position.clone(), rotation = camera.quaternion.clone();
+  const position = camera.position.clone(), rotation = camera.quaternion.clone(), fov = camera.fov, near = camera.near;
   try {
     // The dressed GLB's own frame: nose towards -z (its measured shell), whatever the player group's yaw.
     const actor = player.children.find(o => o.userData.garageModel);
     actor.updateMatrixWorld(true);
     camera.position.copy(actor.localToWorld(position.clone().set(0, 1.15, -6)));
     camera.lookAt(actor.localToWorld(position.clone().set(0, .62, -1.6)));
+    if (detail) {
+      // Long lens, matched to the two R2 macros. Use the live materials, exposure and post stack.
+      const target = position.clone().set(-.791, .693, -2.35);
+      camera.position.copy(actor.localToWorld(target.clone().add(position.clone().set(0, 0, -30))));
+      camera.lookAt(actor.localToWorld(target));
+      camera.near = 29;
+      camera.fov = .43;
+      camera.updateProjectionMatrix();
+    }
     camera.updateMatrixWorld(true);
     composer.render(0);
     return renderer.domElement.toDataURL('image/png').split(',')[1];
   } finally {
     camera.position.copy(position);
     camera.quaternion.copy(rotation);
+    camera.near = near;
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);
   }
-}), 'base64'));
+}, detail), 'base64'));
 
-for (const { car, model = car, rear = ['rear running lens', 'solar_paint'], dayTail = false, quality, viewport } of [
+for (const { car, model = car, frontName = 'front running lens', rear = ['rear running lens', 'solar_paint'], dayTail = false, quality, viewport } of [
   { car: 'riftfin-t2', quality: 'low', viewport: { width: 844, height: 390 } },
   { car: 'solar-vortex-gt', quality: 'low', viewport: { width: 1058, height: 652 } },
   // Stratosway R2: corner headlamps fitted above its authored blade (reference photo 05).
   // Its authored tail lamp stays lit by day, dimmer than at night.
-  { car: 'roadster', model: 'roadster2', rear: ['roadster_light'], dayTail: true, quality: 'low', viewport: { width: 390, height: 844 } },
+  ...['low', 'high'].map(quality => ({
+    car: 'roadster', model: 'roadster2', frontName: 'r2_led_lamp', rear: ['roadster_light'], dayTail: true,
+    quality, viewport: quality === 'low' ? { width: 390, height: 844 } : { width: 1280, height: 800 },
+  })),
 ]) {
-  test(`${car}: Coast custom race starts with front and rear lights on, then restores daylight`, async ({ page, gameplayURL }) => {
+  test(`${car}: Coast custom race starts with front and rear lights on, then restores daylight (${quality})`, async ({ page, gameplayURL }) => {
     test.setTimeout(ciTimeout(100_000));
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -52,18 +67,18 @@ for (const { car, model = car, rear = ['rear running lens', 'solar_paint'], dayT
       localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1');
     }, { car, quality });
 
-    const levels = () => page.evaluate(rear => {
+    const levels = () => page.evaluate(({ rear, frontName }) => {
       const actor = window.gameScene.player.children.find(o => o.userData.garageModel);
       let front = 0, lit = 0;
       actor?.traverseVisible(o => {
         if (!o.isMesh) return;
         for (const m of [o.material].flat()) {
-          if (m.name === 'front running lens') front = Math.max(front, m.emissiveIntensity);
+          if (m.name === frontName) front = Math.max(front, m.emissiveIntensity);
           if (rear.includes(m.name)) lit = Math.max(lit, m.emissiveIntensity);
         }
       });
       return { front, rear: lit };
-    }, rear);
+    }, { rear, frontName });
     let nightRear = 0;
     for (const day of [false, true]) {
       await page.goto(gameplayURL, { waitUntil: 'domcontentloaded' });
@@ -88,16 +103,24 @@ for (const { car, model = car, rear = ['rear running lens', 'solar_paint'], dayT
         await expect.poll(levels).toEqual(expect.objectContaining({ front: 1.8, rear: expect.any(Number) }));
         nightRear = (await levels()).rear;
         expect(nightRear).toBeGreaterThan(.5);
-        if (process.env.NIGHT_CAR_SHOTS) {
-          await page.screenshot({ path: `${process.env.NIGHT_CAR_SHOTS}/${car}-chase.png` });
-          await page.locator('#pause-button').click();
-          for (const [name, width, height] of SHOT_VIEWPORTS) {
-            await page.setViewportSize({ width, height });
-            await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
-            await frontShot(page, `${process.env.NIGHT_CAR_SHOTS}/${car}-front-${name}.png`);
-          }
-          await page.setViewportSize(viewport);
+      }
+      const shots = process.env.NIGHT_CAR_SHOTS;
+      const prefix = quality === 'high' ? 'high-' : '';
+      if (shots && (!day || car === 'roadster')) {
+        const pose = day ? 'closed' : 'open';
+        if (!day) await page.screenshot({ path: `${shots}/${prefix}${car}-chase.png` });
+        await page.locator('#pause-button').click();
+        for (const [name, width, height] of SHOT_VIEWPORTS) {
+          await page.setViewportSize({ width, height });
+          await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+          await frontShot(page, `${shots}/${prefix}${car}-front-${name}${day ? '-day' : ''}.png`);
         }
+        if (car === 'roadster') {
+          await page.setViewportSize({ width: 1536, height: 1024 });
+          await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+          await frontShot(page, `${shots}/${prefix}r2-${pose}.png`, true);
+        }
+        await page.setViewportSize(viewport);
       }
     }
     expect(errors).toEqual([]);

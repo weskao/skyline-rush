@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { Raycaster, Vector3 } from 'three';
 import { CARS } from '../src/car-catalog.ts';
 import { CAR_STYLES, makeCar } from '../src/car-model.js';
 import { bindGarageRig } from '../src/garage-model-rig.ts';
@@ -70,20 +71,51 @@ test('a procedural Roadster lights both ends independently of the shared source 
 });
 
 // Photo 05 (docs/designs/roadster2-reference/05-front-nose-light-blade.jpeg): a triangular lamp in each upper nose
-// corner, above the full-width blade. The GLB authors only the blade, so each corner lens is fitted to its own shell.
+// corner, above the full-width blade. The two close-ups define its shut line and the recessed optics.
 for (const path of [MODEL_MANIFEST.roadster2.url, ...MODEL_MANIFEST.roadster2.lods.map(lod => lod.url)]) {
   test(`${path}: the left and right corner headlamps light up at night on the shell`, async () => {
     const { scene } = await parseGlb(readFileSync(new URL(`../public/${path}`, import.meta.url)));
     scene.userData.garageModel = 'roadster2';
     const car = makeCar(CAR_STYLES.roadster);
+    const seam = scene.getObjectByName('r2_seam'), optics = scene.getObjectByName('r2_optics');
+    const lens = scene.getObjectByName('r2_led'), cover = scene.getObjectByName('r2_cover');
+    assert.ok(seam && optics && lens && cover, 'both LODs must ship the Blender-built corner lamps');
+    const v = seam.geometry.getAttribute('position');
+    for (const side of [-1, 1]) {
+      // Fitted corners (404,286), (1204,193), (763,803), aligned to the running blade.
+      for (const [x, y] of [[.710, .743], [.888, .763], [.790, .629]]) {
+        assert.ok(Array.from({ length: v.count }, (_, i) => i).some(i =>
+          Math.hypot(v.getX(i) - side * x, v.getY(i) - y) < .002), 'triangle follows the close-up');
+      }
+    }
     const rig = bindGarageRig(car, scene);
-    const lens = scene.getObjectByName('front running lens');
-    assert.ok(lens, 'no fitted corner lens');
+    assert.ok(seam.visible && cover.visible && !optics.visible, 'painted cover by day');
+    assert.ok(optics.material.clearcoat > .5 && optics.material.roughness < .25);
+    car.userData.body.material.color.set('#982456');
+    assert.equal(scene.getObjectByName('front running lens'), undefined, 'no projected duplicate');
     rig.update();
     assert.equal(lens.visible, false, 'daytime look unchanged');
+    assert.ok(cover.material.color.equals(car.userData.body.material.color));
+    scene.updateMatrixWorld(true);
+    function checkBrow(expected) {
+      const visible = [];
+      scene.traverseVisible(o => { if (o.isMesh) visible.push(o); });
+      for (const side of [-1, 1]) {
+        const depths = [.739, .79, .845].map(x => {
+          const origin = new Vector3(side * x, .731 + (x - .735) * .027, -4);
+          const [hit] = new Raycaster(origin, new Vector3(0, 0, 1)).intersectObjects(visible, false);
+          assert.equal(hit.object.name, expected.name);
+          return hit.distance;
+        });
+        assert.ok(Math.max(...depths) - Math.min(...depths) < .015, 'no V-shaped crease over the brow');
+      }
+    }
+    checkBrow(cover);
     car.userData.nightRunningLights = true;
     rig.update();
-    assert.ok(lens.visible && lens.material.emissiveIntensity >= 1.5);
+    assert.ok(!cover.visible && lens.visible && lens.material.emissiveIntensity >= 1.5);
+    checkBrow(lens);
+    assert.ok(optics.visible && optics.geometry.getAttribute('color'), 'faceted reflector under LED');
     assert.ok(scene.getObjectByName('headlamp').material.emissiveIntensity >= 1.5, 'the blade stays lit too');
     const p = lens.geometry.getAttribute('position'), sides = { left: 0, right: 0 };
     for (let i = 0; i < p.count; i++) {
@@ -97,6 +129,7 @@ for (const path of [MODEL_MANIFEST.roadster2.url, ...MODEL_MANIFEST.roadster2.lo
     car.userData.nightRunningLights = false;
     rig.update();
     assert.equal(lens.visible, false);
+    assert.ok(seam.visible && cover.visible && !optics.visible);
     rig.dispose();
   });
 }

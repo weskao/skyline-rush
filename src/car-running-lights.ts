@@ -55,19 +55,9 @@ type Strip = readonly [innerX: number, outerX: number, innerY: number, outerY: n
 const riftfinFront: Strip[] = [[.59, .96, .59, .66, .026], [.62, .93, .545, .604, .018]];
 const riftfinRear: Strip[] = [[.25, 1.02, .66, .78, .029]];
 const solarFront: Strip[] = [[.49, .92, .53, .74, .034]];
-// Stratosway R2 corner headlamps above the blade, measured on reference photo 05 at the shell's scale (1.19 m
-// half-width, blade at .62 m): per side an inverted triangle, inner top (.77, .776), outer top (.968, .81) and
-// lower apex (.898, .675). Stations are (x, lower edge, upper edge).
-const r2Corner = [[.77, .775, .777], [.834, .7255, .787], [.898, .675, .798], [.933, .7425, .804],
-  [.968, .809, .811]] as const;
-const r2Front: Strip[] = r2Corner.slice(1).map(([x, low, high], i) => {
-  const [x0, low0, high0] = r2Corner[i];
-  return [x0, x, (low0 + high0) / 2, (low + high) / 2, high0 - low0, high - low];
-});
 const LENS_STRIPS: Record<string, { front?: Strip[], rear?: Strip[] }> = {
   'riftfin-t2': { front: riftfinFront, rear: riftfinRear },
   'solar-vortex-gt': { front: solarFront },
-  roadster2: { front: r2Front },
 };
 
 /** Imported shells lacking standalone lamps get a thin projected lens on their real surface.

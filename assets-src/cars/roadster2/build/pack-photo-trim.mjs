@@ -12,7 +12,8 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
 const [, , input, output] = process.argv;
 const document = await io.read(input);
-await document.transform(quantize({ pattern: /^(NORMAL|COLOR_0)$/, quantizeNormal: 8 }));
+const lamps = document.getRoot().listNodes().some(node => node.getName() === 'r2_led');
+await document.transform(quantize({ pattern: /^(NORMAL|COLOR_0)$/, quantizeNormal: lamps ? 14 : 8 }));
 document.createExtension(EXTMeshoptCompression).setRequired(true)
   .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
 await io.write(output, document);
