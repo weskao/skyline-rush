@@ -24,7 +24,7 @@ test('requested ground shortcut needs both transitions in order and the correct 
 });
 
 test('FLY held outside the official corridor does not count; actual rejoin and touchdown are required', () => {
-  const flight = { gate: { from: 2450, to: 2950 }, runs: [{ beforeEntry: 2448, enter: 2450.1, last: 2948, exit: 2951.2 }], touchdown: 3047.8 };
+  const flight = sampledFlight();
   assert.equal(tokyoDriveVerdict({ ...base, route: 'flight', flight }).complete, true);
   for (const observed of [
     { heldFrom: 2450, heldUntil: 3300, airborneFrames: 80 },
@@ -47,4 +47,26 @@ test('corridor evidence resolves sampled position against the authored gate, not
   assert.equal(witness({ ...inside, x: 0, inShortcut: true }), false, 'outside-corridor keyboard diagnostics do not count');
   assert.equal(witness({ ...inside, altitude: 9, inShortcut: true }), false, 'above the authored corridor does not count');
   assert.equal(witness({ ...inside, tokyoShortcut: 'B' }), false, 'a separate ground shortcut does not count');
+});
+
+function sampledFlight() {
+  const from = 2450, to = 2950, stepSeconds = 1 / 60;
+  const trace = Array.from({ length: to - from + 2 }, (_, tick) => {
+    const distance = from - 1 + tick;
+    return { tick, distance, elapsed: 50 + tick * stepSeconds, speed: 60, inside: distance >= from && distance < to };
+  });
+  return { gate: { from, to }, stepSeconds, runs: [{ beforeEntry: from - 1, enter: from, last: to - 1, exit: to, trace }], touchdown: 3047.8 };
+}
+
+test('endpoint brackets and visible Results cannot hide missing native flight steps', () => {
+  const flight = sampledFlight();
+  const [run] = flight.runs;
+  const sparse = { ...run, last: run.enter, trace: [run.trace[0], run.trace[1], run.trace.at(-1)] };
+  const missingStep = { ...run, trace: run.trace.filter((_, tick) => tick !== 250) };
+  const elapsedGap = { ...run, trace: run.trace.map((sample, tick) => tick >= 250 ? { ...sample, elapsed: sample.elapsed + flight.stepSeconds } : sample) };
+  const fasterThanPhysics = { ...run, trace: run.trace.map((sample, tick) => tick === 250 ? { ...sample, distance: sample.distance + 0.75 } : sample) };
+  const brieflyOutside = { ...run, trace: run.trace.map((sample, tick) => tick === 250 ? { ...sample, inside: false } : sample) };
+  for (const invalid of [sparse, missingStep, elapsedGap, fasterThanPhysics, brieflyOutside]) {
+    assert.equal(tokyoDriveVerdict({ ...base, route: 'flight', flight: { ...flight, runs: [invalid] } }).complete, false);
+  }
 });

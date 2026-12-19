@@ -2,7 +2,7 @@
 // Routes: main | A | B | flight (hold FLY over the lower rail span, then rejoin the main road).
 // Records finish, wheel-centre probes, body occlusion, WebGL errors and JPEG captures at the acceptance stations.
 // TOKYO_STOP_M makes a diagnostic-only run. The default flight steering (x=0) samples outside the corridor;
-// a full flight acceptance requires actual gate entry through exit and a main-route touchdown.
+// A full flight acceptance requires a gap-free native physics trace through the gate and a main-route touchdown.
 // PNGs and their rendered poses are read after the same renderer submit.
 // TOKYO_SHOT_TOLERANCE_M defaults to ±2 m; stations without a qualifying frame are reported as missing.
 // Usage: TOKYO_ROUTE=main TOKYO_VIEW=desktop TOKYO_MOTION=normal TOKYO_QUALITY=high TOKYO_OUT=<dir> \
@@ -88,6 +88,9 @@ try {
       const submit = 'if (drawn) afterRendererSubmit(renderStarted, world.deepPerf, presentation.afterDraw);';
       if (src.split(submit).length !== 2) throw Error('renderer witness anchor missing');
       src = src.replace(submit, submit + ' if (drawn) window.__tokyoAfterDraw?.();');
+      const simulate = 'stepRace(race, input, SIM_STEP);';
+      if (src.split(simulate).length !== 2) throw Error('native simulation witness anchor missing');
+      src = src.replace(simulate, simulate + ' window.__tokyoAfterStep?.(race, SIM_STEP);');
     }
     const three = /from\s+["']([^"']*three\.js[^"']*)["']/.exec(src)?.[1];
     if (file === 'world.js' && three) src = `import * as __T from ${JSON.stringify(three)}; window.__THREE = __T;\n` + src;
@@ -108,7 +111,7 @@ try {
     const held = new Set();
     const key = (code, down) => { if (down === held.has(code)) return; down ? held.add(code) : held.delete(code); window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true, cancelable: true })); };
     const tk = window.__tk = { frames: 0, log: [], probes: [], maxAlt: 0, flew: 0, entered: null, done: false, wheelBad: 0, wheelN: 0, occ: [], occN: 0, occMax: 0, occBad: 0, flightStart: null, flightEnd: null, minX: 0, maxX: 0, resets: 0, lastDist: 0, branchTransitions: [], flight: { runs: [] } };
-    let previousBranch = null, wasInCorridor = false;
+    let previousBranch = null, previousFlightSample = null, flightTick = 0;
     const lane = -7, branch = { A: [1950, 2830], B: [7210, 8080] }[route];
     const flightGate = race.sections.find(section => section.type === 'shortcut');
     if (flightGate) tk.flight.gate = { from: flightGate.from, to: flightGate.to };
@@ -140,6 +143,32 @@ try {
         if (hit && hit.point.y > tmp.y + 0.02) { tk.wheelBad++; tk.probes.push({ d: +race.player.distance.toFixed(1), pen: +(hit.point.y - tmp.y).toFixed(3), what: hit.object.name || hit.object.parent?.name || '?' }); }
       }
     }
+    window.__tokyoAfterStep = (steppedRace, stepSeconds) => {
+      if (steppedRace !== race || race.phase !== 'racing' || !flightGate) return;
+      const p = race.player;
+      // inShortcut is computed before integration. Check the pose after each native tick, not each paint.
+      const inside = window.__tokyoFlightSample(p, flightGate, halfWidth, altitudeTolerance);
+      const sample = { tick: ++flightTick, elapsed: race.elapsed, distance: p.distance, speed: p.speed,
+        x: p.x, altitude: p.altitude ?? 0, inside };
+      tk.flight.stepSeconds = stepSeconds;
+      if (inside && !previousFlightSample?.inside) {
+        tk.flight.runs.push({ beforeEntry: previousFlightSample?.distance, enter: p.distance, last: p.distance,
+          exit: null, trace: previousFlightSample ? [previousFlightSample] : [] });
+        tk.flight.touchdown = null;
+      }
+      const active = tk.flight.runs.at(-1);
+      if (inside) {
+        active.last = p.distance;
+        active.trace.push(sample);
+      } else if (previousFlightSample?.inside) {
+        active.exit = p.distance;
+        active.trace.push(sample);
+      }
+      if (active?.exit != null && !p.tokyoShortcut && p.distance >= flightGate.to && sample.altitude === 0) {
+        tk.flight.touchdown ??= p.distance;
+      }
+      previousFlightSample = sample;
+    };
     function step() {
       const p = race.player; tk.frames++;
       tk.phase = race.phase; tk.distance = p.distance; tk.x = p.x; tk.altitude = p.altitude ?? 0; tk.speed = p.speed; tk.branch = p.tokyoShortcut ?? null; tk.elapsed = race.elapsed;
@@ -151,19 +180,6 @@ try {
         if (previousBranch) tk.branchTransitions.at(-1).exit = p.distance;
         if (tk.branch) tk.branchTransitions.push({ id: tk.branch, enter: p.distance, exit: null });
         previousBranch = tk.branch;
-      }
-      // inShortcut is computed before integrating distance; sample the actual pose with the same authored limits.
-      const inside = window.__tokyoFlightSample(p, flightGate, halfWidth, altitudeTolerance);
-      if (inside && !wasInCorridor) {
-        tk.flight.runs.push({ beforeEntry: previousDistance, enter: p.distance, last: p.distance, exit: null });
-        tk.flight.touchdown = null;
-      }
-      const activeFlight = tk.flight.runs.at(-1);
-      if (inside) activeFlight.last = p.distance;
-      else if (wasInCorridor) activeFlight.exit = p.distance;
-      wasInCorridor = !!inside;
-      if (activeFlight?.exit != null && !tk.branch && p.distance >= (flightGate?.to ?? Infinity) && tk.altitude === 0) {
-        tk.flight.touchdown ??= p.distance;
       }
       let target = 0, fly = false;
       if (branch && p.distance > branch[0] - 330 && p.distance < branch[0] && !p.tokyoShortcut) target = lane;
@@ -219,5 +235,6 @@ try {
     console.error(tag + ': ' + [...routeVerdict.issues, ...(missingStations.length?['missing rendered station frames: '+missingStations.join(', ')]:[])].join('; '));
     process.exitCode = 1;
   }
-  console.log(JSON.stringify({ ...summary, penetrationSamples: summary.penetrationSamples.length, shots: shots.length }));
+  const flight = { ...summary.flight, runs: summary.flight.runs.map(({ trace, ...run }) => ({ ...run, nativeSamples: trace.length })) };
+  console.log(JSON.stringify({ ...summary, flight, routeVerdict, penetrationSamples: summary.penetrationSamples.length, shots: shots.length }));
 } finally { await browser.close(); await server.close(); }
