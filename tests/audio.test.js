@@ -501,7 +501,7 @@ test('re-primes music after world setup without restarting its queued beat grid 
   sound.primeStartupMusic();
   const added = musicNotes(nodes).slice(existing.length);
   assert.ok(added.every(note => note.started > tail), 'queued notes are not restarted or overlapped');
-  assert.ok(Math.max(...added.map(note => note.started)) >= 11.5, 'world setup does not spend the shader warm-up buffer');
+  assert.ok(Math.max(...added.map(note => note.started)) >= 19.5, 'startup keeps a bounded 16 s score through a cold software draw');
   assert.equal(made.length, 1);
   made[0].state = 'suspended';
   made[0].currentTime = 5;

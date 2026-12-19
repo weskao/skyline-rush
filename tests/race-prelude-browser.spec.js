@@ -22,8 +22,12 @@ async function watchFirstDigit(page, touch = false) {
       if (document.body.hasAttribute('data-race-prelude')) {
         const skip = document.querySelector('#skip-race-prelude');
         if (visible(skip) && !window.firstPreludeHud) {
+          const detachedArtwork = [...document.querySelectorAll('.toolbar button img[data-loaded="true"]')]
+            .filter(image => visible(image) && !visible(image.closest('button')))
+            .map(image => image.closest('button').id);
           window.firstPreludeHud = { hud: selectors.map(selector => !!visible(document.querySelector(selector))),
-            clock: !!visible(countdown), touchHint: [...skip.querySelectorAll('.race-prelude-touch')].find(visible)?.textContent.trim() };
+            clock: !!visible(countdown), touchHint: [...skip.querySelectorAll('.race-prelude-touch')].find(visible)?.textContent.trim(),
+            detachedArtwork };
         }
         return;
       }
@@ -110,6 +114,9 @@ test.describe('touch landscape', () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true });
   test('a tap away from the hint skips and starts at three', async ({ gameplayPage: page }) => {
     test.setTimeout(ciTimeout(85_000));
+    for (const id of ['camera', 'pause']) {
+      await expect(page.locator(`#${id}-button img`).first()).toHaveAttribute('data-loaded', 'true');
+    }
     await watchFirstDigit(page, true);
     await page.evaluate(() => {
       window.tappedLivePrelude = false;
@@ -124,7 +131,7 @@ test.describe('touch landscape', () => {
     await expect(film(page)).toBeHidden();
     // Use one in-frame snapshot, not independent visibility polls across a 3-second film.
     expect(await page.evaluate(() => ({ snapshot: window.firstPreludeHud, tap: window.tappedLivePrelude }))).toEqual({
-      snapshot: { hud: Array(hud.length + 1).fill(false), clock: false, touchHint: 'Tap anywhere' }, tap: true,
+      snapshot: { hud: Array(hud.length + 1).fill(false), clock: false, touchHint: 'Tap anywhere', detachedArtwork: [] }, tap: true,
     });
     await expectRestoredCountdown(page, true);
   });

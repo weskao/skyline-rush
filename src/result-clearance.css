@@ -29,6 +29,30 @@ body[data-phase="finished"]:not([data-fold-axis="horizontal"], [data-tutorial]) 
   gap: 2px 4px;
   font-size: 9px;
 }
+/* The amber face cuts up to 26px into the rectangular target. Keep the
+   label and arrow beyond that bevel, including the arrow's 4px hover travel. */
+body[data-phase="finished"]:not([data-tutorial]) #race-overlay #next-button[data-primary-action] {
+  --next-face-inset: calc(26px + var(--ui-label-inline));
+  block-size: auto;
+  min-block-size: 48px;
+  padding-block: calc(var(--ui-label-block) + 3px);
+  padding-inline: var(--next-face-inset) calc(var(--next-face-inset) + 4px);
+  text-align: start;
+  white-space: normal;
+
+  & > span:first-child {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Wrap before the map name; only break within names wider than the label. */
+  & #next-track {
+    display: inline-block;
+    max-inline-size: 100%;
+  }
+}
+
 @media (max-width: 760px) and (orientation: portrait) {
   body[data-phase="finished"]:not([data-fold-axis], [data-tutorial]) {
     --result-map-height: clamp(32px, calc(90px - var(--result-map-top)), 62px);
@@ -70,19 +94,9 @@ body[data-phase="finished"]:not([data-fold-axis="horizontal"], [data-tutorial]) 
     box-shadow: none;
   }
   body[data-phase="finished"] #race-overlay[data-result-reader] #next-button {
-    height: auto;
-    min-height: 48px;
-    padding: 6px 10px 6px 14px;
-    gap: 8px;
     font-size: clamp(16px, 4.7vw, 20px);
     line-height: 1.15;
     letter-spacing: .08em;
-    text-align: start;
-  }
-  #race-overlay[data-result-reader] #next-button > span:first-child {
-    flex: 1 1 0;
-    min-inline-size: 0;
-    overflow-wrap: anywhere;
   }
   body[data-phase="finished"] #race-overlay[data-result-reader] .result-cloud { margin: 0; }
   #race-overlay[data-result-reader] .result-rewards:empty { display: none; }

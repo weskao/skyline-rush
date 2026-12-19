@@ -72,9 +72,11 @@ Unless a specific requirement explicitly calls for overflow or truncation, keep 
 visible label, value, badge and keyboard focus cue inside its intended visual container.
 Measure each rendered line against the painted face, including angled or clipped corners,
 not the rectangular hit box. Do not clip or obscure a neighboring control or cause
-page-level horizontal scrolling. Keep touch targets at least 44 × 44 CSS px. Wrap longer
-translations or reflow controls to another column or row before reducing readable space.
-Do not truncate, squeeze, scale or shrink glyphs to make them fit.
+page-level horizontal scrolling. Keep touch targets at least 44 × 44 CSS px. Use the
+shared label spacing tokens beyond any bevel or inset focus rim, on both axes; reserve
+a separate gap and the full hover/press travel for icons. Let dynamic labels wrap and
+the control grow, or reflow controls, before reducing readable space. Do not truncate,
+squeeze, scale or shrink glyphs to make them fit.
 
 Verify the longest English and Traditional Chinese strings, dynamic text and badges,
 keyboard focus and enlarged copy at a restrictive viewport. Include the 320 CSS px phone

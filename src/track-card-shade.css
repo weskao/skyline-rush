@@ -1,0 +1,41 @@
+/* Track card art shade for the grid layouts between the phone portrait
+   reference and the wide poster shelf (squarish windows, small laptops,
+   tablets with a mouse). Match the phone portrait read: a light neutral dim
+   on the photo, plus a scrim only where the copy sits. The copy always sits
+   on the card's left edge, at the top or the foot depending on the column
+   width, so the scrim runs from the left and the foot and leaves the right
+   and upper art clear. The staged and hovered cards lift to full brightness
+   so the selection stays distinct. Phone portrait, the poster shelf and fold
+   panes keep their own treatment. No transition here: the compact grid
+   already owns the image's scale transition. */
+@media (forced-colors: none)
+  and (not ((orientation: portrait) and (max-width: 540px)))
+  and (not ((min-width: 1200px) and (min-height: 701px)))
+  and (not ((pointer: coarse) and (min-width: 320px) and (min-height: 350px) and ((orientation: landscape) or (width > 760px)))) {
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select .track-preview {
+    opacity: 1;
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select .track-preview img {
+    filter: brightness(.86);
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select .track-preview::after {
+    --track-art-shade: 9 22 33;
+    background:
+      linear-gradient(90deg, rgb(var(--track-art-shade) / .62), rgb(var(--track-art-shade) / .36) 34%, rgb(var(--track-art-shade) / .08) 66%, transparent 84%),
+      linear-gradient(to top, rgb(var(--track-art-shade) / .58), rgb(var(--track-art-shade) / .22) 38%, transparent 62%);
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select[aria-pressed="true"] .track-preview img {
+    filter: brightness(.98);
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select.is-locked .track-preview img {
+    filter: brightness(.86) saturate(.5);
+  }
+  body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select > :is(strong, span:last-child) {
+    text-shadow: 0 1px 2px #091621, 0 0 6px #091621;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    body:not([data-fold-axis]) #track-chooser[open] .track-select .track-card-select:not(:disabled, [aria-pressed="true"]):hover .track-preview img {
+      filter: brightness(1.02);
+    }
+  }
+}

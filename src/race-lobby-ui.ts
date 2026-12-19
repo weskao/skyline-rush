@@ -256,7 +256,8 @@ export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: ()
     navigation.open();
     previews.start();
     opener.setAttribute('aria-expanded', 'true');
-    if (pending && !trackFocus.reveal(pending, 'nearest', false)) pending.focus();
+    // Open on the staged poster already centered and focused; no glide, no native focus scroll.
+    if (pending && !trackFocus.present(pending)) pending.focus();
     browse.open();
     wide.addEventListener('change', syncFilterSurface);
     window.addEventListener('foldablelayoutchange', syncFilterSurface);

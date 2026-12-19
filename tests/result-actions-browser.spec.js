@@ -46,6 +46,29 @@ async function assertPodiumLayout(page, testInfo, medalFirst = false) {
   await page.locator('#next-button').click({ trial: true });
 }
 
+// A native hit target includes the missing triangles at the bevel. Measure glyphs
+// and the direction marker inside the opaque face, not just inside the button.
+async function expectReadableNextAction(next) {
+  await expect(next).toHaveAttribute('data-primary-action', '');
+  await expect.poll(() => next.evaluate(button => {
+    const face = button.getBoundingClientRect();
+    const label = button.firstElementChild;
+    const chevron = button.querySelector('.race-launch-chevron').getBoundingClientRect();
+    const text = document.createRange();
+    text.selectNodeContents(label);
+    const rects = [...text.getClientRects()].filter(rect => rect.width && rect.height);
+    return {
+      readable: rects.length > 0 && rects.every(line =>
+        line.left - face.left >= 32 && face.right - line.right >= 32 &&
+        line.top - face.top >= 7 && face.bottom - line.bottom >= 7 &&
+        chevron.left - line.right >= 7),
+      marker: face.right - chevron.right >= 32,
+      target: face.width >= 44 && face.height >= 44,
+      noPageOverflow: document.documentElement.scrollWidth <= window.innerWidth,
+    };
+  })).toEqual({ readable: true, marker: true, target: true, noPageOverflow: true });
+}
+
 const loseContext = page => page.evaluate(() => {
   window.lostContext = document.querySelector('#world').getContext('webgl2').getExtension('WEBGL_lose_context');
   window.lostContext.loseContext();
@@ -82,6 +105,41 @@ for (const [name, viewport, hasTouch] of [
 
   test(name === 'phone' ? 'portrait placement badge leads before the aligned podium metrics' : 'podium metrics align above the placement badge',
     async ({ gameplayPage: page }, testInfo) => assertPodiumLayout(page, testInfo, name === 'phone'));
+
+  if (name === 'phone') test('NEXT keeps Traditional Chinese clear of the bevel at narrow widths', async ({ gameplayPage: page }, info) => {
+    await selectLocale(page, 'zh-TW');
+    await finishRace(page, { racing: '比賽中' });
+    await settled(page.locator('#race-overlay .overlay-content'));
+    const next = page.locator('#next-button');
+    await expect(next).toContainText('下一站');
+    for (const size of [viewport, { width: 320, height: 568 }, { width: 844, height: 390 }, { width: 820, height: 1180 }]) {
+      await page.setViewportSize(size);
+      await expectReadableNextAction(next);
+      if (process.env.RESULT_STATS_SHOTS && size === viewport) {
+        await page.screenshot({ path: info.outputPath('next-zh-TW-390.png'), scale: 'css' });
+      }
+    }
+    await page.setViewportSize({ width: 320, height: 568 });
+    const normalHeight = (await next.boundingBox()).height;
+    const nameLayout = () => next.evaluate(button => {
+      const prefix = button.querySelector('[data-i18n="result.next"]');
+      const name = button.querySelector('#next-track');
+      const range = document.createRange();
+      range.selectNodeContents(name);
+      const rows = [...range.getClientRects()].filter(rect => rect.width && rect.height);
+      const prefixTop = prefix.getBoundingClientRect().top;
+      return { lines: new Set(rows.map(rect => Math.round(rect.top))).size,
+        belowPrefix: rows.length > 0 && rows.every(rect => rect.top > prefixTop + 2) };
+    });
+    await expect(next.locator('#next-track')).toHaveText('霓虹都會');
+    await expect.poll(nameLayout).toEqual({ lines: 1, belowPrefix: false });
+    // Increase actual text size, not the viewport or page magnification.
+    await next.evaluate(button => { button.style.fontSize = `${parseFloat(getComputedStyle(button).fontSize) * 1.5}px`; });
+    await expectReadableNextAction(next);
+    await expect.poll(nameLayout).toEqual({ lines: 1, belowPrefix: true });
+    expect((await next.boundingBox()).height).toBeGreaterThan(normalHeight);
+    await next.tap({ trial: true });
+  });
 
   test('NEXT covers Results before closing and waits for the new grid', async ({ gameplayPage: page }) => {
     test.setTimeout(ciTimeout(85_000));
@@ -164,6 +222,7 @@ for (const [name, viewport, hasTouch] of [
     // The Home button can leave the desktop pointer resting over the new Results rail.
     if (!hasTouch) await page.mouse.move(0, 0);
     await expect(next).toHaveAttribute('data-primary-action', '');
+    await expectReadableNextAction(next);
     expect(await launchSurface(next)).toEqual(startFace);
     await expect(next.locator('svg:visible path')).toHaveAttribute('d', startGlyph);
     const resting = await next.boundingBox();

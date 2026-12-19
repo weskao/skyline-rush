@@ -10,6 +10,15 @@ export function trackGlideProgress(t: number): number {
 type TrackAnchor = 'center' | 'nearest' | 'first' | 'last';
 const clamp = (value: number, max: number): number => Math.max(0, Math.min(max, value));
 
+/**
+ * Scroll offset that centers an item of `length` starting at `start` in a
+ * scrollport of `viewport`, clamped to `[0, max]` so an item near either end
+ * rests against that end instead of leaving empty space.
+ */
+export function centeredScrollOffset(start: number, length: number, viewport: number, max: number): number {
+  return Math.round(clamp(start + (length - viewport) / 2, Math.max(0, max)));
+}
+
 /** One scroll owner for staged posters, keyboard focus and browse arrows. */
 export function setupTrackGalleryFocus(dialog: HTMLDialogElement, list: HTMLElement, wide: MediaQueryList) {
   const desktop = window.matchMedia('(min-width: 761px) and (min-height: 501px) and (hover: hover) and (pointer: fine)');
@@ -216,6 +225,24 @@ export function setupTrackGalleryFocus(dialog: HTMLDialogElement, list: HTMLElem
     return true;
   }
 
+  /**
+   * Opening the chooser: the staged poster is already centered on the first
+   * painted frame (clamped at either end of the list) and holds focus. On every
+   * layout and pointer type this is a single instant write, never a glide or a
+   * native focus scroll, so nothing visibly travels while the dialog appears.
+   */
+  function present(card: HTMLButtonElement): boolean {
+    const shell = card.parentElement;
+    if (!canMove() || !shell || shell.hidden) return false;
+    stop();
+    const horizontal = wide.matches;
+    const start = horizontal ? shell.offsetLeft : shell.offsetTop;
+    const length = horizontal ? shell.offsetWidth : shell.offsetHeight;
+    setOffset(horizontal, centeredScrollOffset(start, length, size(horizontal), extent(horizontal)));
+    card.focus({ preventScroll: true });
+    return true;
+  }
+
   function restore(card: HTMLButtonElement): void {
     expand(card, true);
     // Restore layout focus, not DOM focus: keyboard users stay on the category.
@@ -227,5 +254,5 @@ export function setupTrackGalleryFocus(dialog: HTMLDialogElement, list: HTMLElem
     const position = clamp(offset(true) + direction * Math.round(size(true) * .75), extent(true));
     move(true, () => position, true);
   }
-  return { clear, expand, reveal, restore, browse };
+  return { clear, expand, reveal, present, restore, browse };
 }

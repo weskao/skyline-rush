@@ -22,6 +22,9 @@
     #garage-screen[open] > .garage-heading, #garage-screen[open] .garage-preview-controls,
     #photo-screen[open] .photo-tools
   ) { animation: motorsport-menu-in var(--dur-base) var(--ease-out); }
+  /* The track shelf opens where the staged poster already sits (centered on the
+     first frame). A slide of the shelf reads as a scroll, so it only fades in place. */
+  body:not(.vfx-comfort) #track-chooser[open] > .track-select { animation-name: motorsport-menu-shell; }
 
   body:not(.vfx-comfort) #race-overlay:not([hidden]) > .overlay-content > :is(.overlay-summary, #result-reader:not([hidden]), .overlay-actions) {
     animation: motorsport-overlay-in var(--dur-base) var(--ease-out);
