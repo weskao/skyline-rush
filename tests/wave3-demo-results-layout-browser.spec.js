@@ -147,13 +147,14 @@ for (const viewport of [
         await expect.poll(() => page.evaluate(() => {
           const overlay = document.querySelector('#race-overlay');
           const box = overlay.getBoundingClientRect();
-          return ['#result-stats > div:nth-child(1)', '#result-stats > div:nth-child(2)',
+          const rank = document.querySelector('#result-stats > .desktop-result-winning-emblem') ? '#result-stats > .desktop-result-winning-emblem' : '#result-stats > div:nth-child(1)';
+          return [rank, '#result-stats > div:nth-child(2)',
             '#result-stats > div:nth-child(3)', '.wave3-demo-results__credit:not(.wave3-demo-results__coin-credit)',
             '.wave3-demo-results__coin-credit', '#next-button'].filter(selector => {
             const node = document.querySelector(selector);
             const r = node.getBoundingClientRect();
             return !r.width || !r.height || r.top < box.top || r.bottom > box.bottom ||
-              !node.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+              (getComputedStyle(node).pointerEvents !== 'none' && !node.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)));
           });
         })).toEqual([]);
       }

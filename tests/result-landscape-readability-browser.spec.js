@@ -7,7 +7,7 @@ import { ciTimeout } from './helpers/ci.js';
 for (const viewport of [{ width: 844, height: 390 }, { width: 568, height: 320 }]) {
   test.describe(`phone landscape result readability ${viewport.width}×${viewport.height}`, () => {
     test.use({ viewport, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
-    test('keeps a clean timing row, full-width medal and reachable action rail', async ({ gameplayPage: page }, info) => {
+    test('keeps the winner emblem over a clean timing row and reachable action rail', async ({ gameplayPage: page }, info) => {
       test.setTimeout(ciTimeout(55_000));
       await selectLocale(page, 'zh-TW');
       await waitForWorldFrame(page);
@@ -27,7 +27,9 @@ for (const viewport of [{ width: 844, height: 390 }, { width: 568, height: 320 }
       const measure = () => page.evaluate(() => {
         const panel = document.querySelector('#result-stats');
         const children = [...panel.children];
-        const [rank, time, best, medal] = children.map(child => child.getBoundingClientRect());
+        const [, time, best, medal] = children.map(child => child.getBoundingClientRect());
+        // A first place shows its rank once, as the laurel emblem above the timing row.
+        const emblem = panel.querySelector('.desktop-result-winning-emblem').getBoundingClientRect();
         const noDividers = children.every(child => {
           const style = getComputedStyle(child);
           return ['borderBlockStartWidth', 'borderInlineEndWidth'].every(key => parseFloat(style[key]) === 0)
@@ -46,8 +48,8 @@ for (const viewport of [{ width: 844, height: 390 }, { width: 568, height: 320 }
         };
         return {
           noDividers,
-          sameTimingRow: rank.top === time.top && time.top === best.top && rank.right + 5 <= time.left,
-          medalUnder: medal.top >= rank.bottom && medal.width > panel.clientWidth * .95,
+          sameTimingRow: time.top === best.top && time.right + 5 <= best.left && emblem.bottom <= time.top + 1,
+          medalBeside: Math.abs(medal.top - time.top) < 2 && best.right + 5 <= medal.left,
           comfortableCopy: parseFloat(getComputedStyle(document.querySelector('#overlay-copy')).lineHeight) >= 16,
           primaryTarget: actionRect.height >= 44 && hit(action),
           secondaryTargets: controls.filter(button => button.closest('.overlay-buttons') || button.id === 'result-cloud-login' || button.matches('.wave3-demo-results__toggle')).every(button => button.getBoundingClientRect().height >= 44 && hit(button)),
@@ -56,7 +58,7 @@ for (const viewport of [{ width: 844, height: 390 }, { width: 568, height: 320 }
       });
       if (process.env.OVERLAY_READABILITY_SHOTS) await page.screenshot({ path: `${process.env.OVERLAY_READABILITY_SHOTS}/results-${viewport.width}.png`, animations: 'disabled', scale: 'css' });
       console.log("READABILITY_GEOMETRY", JSON.stringify(await measure()));
-      await expect.poll(measure).toEqual({ noDividers: true, sameTimingRow: true, medalUnder: true,
+      await expect.poll(measure).toEqual({ noDividers: true, sameTimingRow: true, medalBeside: true,
         comfortableCopy: true, primaryTarget: true, secondaryTargets: true, overflow: 0 });
       await page.locator('#again-button').tap();
       await expect(page.locator('body')).toHaveAttribute('data-phase', /countdown|racing/);

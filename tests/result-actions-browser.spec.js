@@ -32,14 +32,23 @@ async function assertPodiumLayout(page, testInfo, medalFirst = false) {
     const { top, bottom, width } = node.getBoundingClientRect();
     return { top, bottom, width, fits: node.scrollWidth <= node.clientWidth };
   }));
-  expect(rank.top).toBe(time.top);
-  expect(rank.top).toBe(best.top);
-  expect(rank.width).toBeCloseTo(time.width, 0);
-  expect(rank.width).toBeCloseTo(best.width, 0);
-  // The tall touch portrait scoreboard leads with the medal; every other layout keeps it after the metrics.
-  if (medalFirst) expect(badge.bottom).toBeLessThanOrEqual(rank.top);
-  else expect(badge.top).toBeGreaterThanOrEqual(rank.bottom);
-  expect([rank, time, best, badge].every(stat => stat.fits)).toBe(true);
+  // A first place shows its rank once, as the laurel emblem; the plain rank
+  // cell stays only for screen readers.
+  const emblem = await stats.locator('.desktop-result-winning-emblem').boundingBox();
+  expect(emblem.height).toBeGreaterThan(40);
+  expect(rank.width).toBeLessThanOrEqual(1);
+  await expect(stats.locator(':scope > div').first().locator('strong')).toHaveText(/^1\s*\/\s*\d+$/);
+  expect(time.top).toBe(best.top);
+  expect(time.width).toBeCloseTo(best.width, 0);
+  expect(emblem.y + emblem.height).toBeLessThanOrEqual(time.top + 1);
+  // The tall touch portrait scoreboard leads with the medal; short landscape phones
+  // set it beside time and best; every other layout keeps it after the metrics.
+  const viewport = page.viewportSize();
+  const shortLandscape = viewport.height <= 500 && viewport.width > viewport.height;
+  if (medalFirst) expect(badge.bottom).toBeLessThanOrEqual(time.top);
+  else if (shortLandscape) expect(Math.abs(badge.top - time.top)).toBeLessThan(2);
+  else expect(badge.top).toBeGreaterThanOrEqual(time.bottom);
+  expect([time, best, badge].every(stat => stat.fits)).toBe(true);
   const trophy = await stats.locator('.result-trophy-art').boundingBox();
   const medal = await stats.getByText('金牌', { exact: true }).boundingBox();
   expect(medal.x).toBeGreaterThan(trophy.x + trophy.width);

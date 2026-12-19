@@ -22,7 +22,7 @@ jobs:
   capture:
     name: Capture Results hero zh-TW ${{ matrix.shard }}/3
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -46,7 +46,7 @@ jobs:
         run: >-
           pnpm exec playwright test --retries=1 --shard=${{ matrix.shard }}/3
           tests/results-winner-hero-browser.spec.js
-          ${{ github.event_name == 'workflow_dispatch' && 'tests/victory-driver-browser.spec.js tests/motorsport-widescreen-podium-browser.spec.js tests/motorsport-desktop-victory-browser.spec.js' || '' }}
+          ${{ github.event_name == 'workflow_dispatch' && 'tests/victory-driver-browser.spec.js tests/motorsport-widescreen-podium-browser.spec.js tests/motorsport-desktop-victory-browser.spec.js tests/result-actions-browser.spec.js tests/result-landscape-readability-browser.spec.js tests/motorsport-color-result-portrait-browser.spec.js tests/wave3-demo-results-layout-browser.spec.js tests/motorsport-result-mobile-browser.spec.js tests/motorsport-completed-campaign-victory-browser.spec.js tests/motorsport-result-hud-browser.spec.js' || '' }}
       - name: Print captures to the log
         if: always()
         run: |
