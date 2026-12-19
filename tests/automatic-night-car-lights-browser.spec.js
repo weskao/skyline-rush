@@ -6,6 +6,9 @@ import { seedAllCars } from './helpers/gt-progress.js';
 import { waitForHome, waitForWorldFrame } from './helpers/test.js';
 import { writeFile } from 'node:fs/promises';
 
+// Cover the withheld model's lights; production visibility has its own default-off regression.
+test.use({ gameplayViteConfig: { define: { __SOLAR_VORTEX_GT_ENABLED__: 'true' } } });
+
 // NIGHT_CAR_SHOTS=<dir>: a front three-quarter frame of the live car at night, drawn by the race composer.
 const SHOT_VIEWPORTS = [['desktop', 1280, 800], ['portrait', 390, 844], ['landscape', 844, 390]];
 const frontShot = async (page, path) => writeFile(path, Buffer.from(await page.evaluate(() => {

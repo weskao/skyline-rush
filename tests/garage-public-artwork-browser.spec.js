@@ -1,7 +1,8 @@
+import { createServer } from 'vite';
 import { test, expect, gotoHome, openGarage } from './helpers/test.js';
 import { openGarageSection } from './helpers/garage-browser.js';
-import { PAINTS } from '../src/appearance.ts';
-import { CARS } from '../src/car-catalog.ts';
+import { AVAILABLE_PAINTS as PAINTS } from '../src/appearance.ts';
+import { AVAILABLE_CARS as CARS } from '../src/car-catalog.ts';
 
 const paintCount = Object.keys(PAINTS).length;
 
@@ -35,13 +36,13 @@ const viewports = [
   { width: 844, height: 390 },
 ];
 
-async function openArtworkGarage(page) {
+async function openArtworkGarage(page, url = './') {
   await page.addInitScript(() => {
     localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', enabled: true, comfortable: false }));
     localStorage.setItem('skyline-rush-music', 'off');
     localStorage.setItem('skyline-rush-sound', 'off');
   });
-  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
   await openGarage(page);
 }
 
@@ -61,51 +62,55 @@ for (const viewport of viewports) {
     test.use({ viewport, hasTouch: viewport.width < 1000, isMobile: viewport.width < 1000 });
 
     for (const id of ['cyan-widebody-gt', 'solar-vortex-gt']) test(`${id} picker art shows the front facing right`, async ({ page }, testInfo) => {
-      await openArtworkGarage(page);
-      const picker = page.locator('.garage-car-options');
-      const card = picker.locator(`[data-car="${id}"]`);
-      const image = card.locator('.garage-car-art img');
-      await expect(image).toBeVisible();
-      await image.scrollIntoViewIfNeeded();
-      await expect(image).toHaveJSProperty('naturalWidth', 432);
-      await expect(image).toHaveJSProperty('naturalHeight', 198);
-      const art = await image.evaluate(img => {
-        const width = img.naturalWidth;
-        const height = img.naturalHeight;
-        const canvas = Object.assign(document.createElement('canvas'), { width, height });
-        const context = canvas.getContext('2d');
-        context.drawImage(img, 0, 0);
-        const { data } = context.getImageData(0, 0, width, height);
-        let leftTop = height;
-        let rightTop = height;
-        let tailLampPixels = 0;
-        let clipped = 0;
-        for (let y = 0; y < height; y++) {
-          for (let x = 0; x < width; x++) {
-            const offset = 4 * (y * width + x);
-            if (data[offset + 3] <= 16) continue;
-            if (x < width / 8) leftTop = Math.min(leftTop, y);
-            if (x >= width * 7 / 8) rightTop = Math.min(rightTop, y);
-            if (data[offset] > 140 && data[offset] > 1.6 * Math.max(data[offset + 1], data[offset + 2])) tailLampPixels++;
-            if (x < 4 || y < 4 || x >= width - 4 || y >= height - 4) clipped++;
+      const server = id === 'solar-vortex-gt' ? await createServer({ define: { __SOLAR_VORTEX_GT_ENABLED__: 'true' }, server: { host: '127.0.0.1', port: 0 } }) : null;
+      if (server) await server.listen();
+      try {
+        await openArtworkGarage(page, server?.resolvedUrls.local[0]);
+        const picker = page.locator('.garage-car-options');
+        const card = picker.locator(`[data-car="${id}"]`);
+        const image = card.locator('.garage-car-art img');
+        await expect(image).toBeVisible();
+        await image.scrollIntoViewIfNeeded();
+        await expect(image).toHaveJSProperty('naturalWidth', 432);
+        await expect(image).toHaveJSProperty('naturalHeight', 198);
+        const art = await image.evaluate(img => {
+          const width = img.naturalWidth;
+          const height = img.naturalHeight;
+          const canvas = Object.assign(document.createElement('canvas'), { width, height });
+          const context = canvas.getContext('2d');
+          context.drawImage(img, 0, 0);
+          const { data } = context.getImageData(0, 0, width, height);
+          let leftTop = height;
+          let rightTop = height;
+          let tailLampPixels = 0;
+          let clipped = 0;
+          for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+              const offset = 4 * (y * width + x);
+              if (data[offset + 3] <= 16) continue;
+              if (x < width / 8) leftTop = Math.min(leftTop, y);
+              if (x >= width * 7 / 8) rightTop = Math.min(rightTop, y);
+              if (data[offset] > 140 && data[offset] > 1.6 * Math.max(data[offset + 1], data[offset + 2])) tailLampPixels++;
+              if (x < 4 || y < 4 || x >= width - 4 || y >= height - 4) clipped++;
+            }
           }
-        }
-        const { left, top, right, bottom, width: displayedWidth } = img.getBoundingClientRect();
-        const frame = img.closest('.garage-car-art').getBoundingClientRect();
-        const caption = img.closest('[data-car]').querySelector('.garage-car-name').getBoundingClientRect();
-        return { leftTop, rightTop, tailLampPixels, clipped, displayedWidth,
-          fitsFrame: left >= frame.left && top >= frame.top && right <= frame.right && bottom <= frame.bottom,
-          clearsCaption: right <= caption.left || left >= caption.right || bottom <= caption.top || top >= caption.bottom };
-      });
-      await card.scrollIntoViewIfNeeded();
-      await page.screenshot({ path: testInfo.outputPath('car-picker.png'), scale: 'css' });
-      expect(art.leftTop, 'rear wing should sit to the left of the lower nose').toBeLessThan(art.rightTop);
-      expect(art.tailLampPixels, 'the front view should only show glints of red at the rear').toBeLessThan(250);
-      expect(art.clipped).toBe(0);
-      expect(art.displayedWidth).toBeGreaterThan(0);
-      expect(art.displayedWidth).toBeLessThanOrEqual(144);
-      expect(art.fitsFrame).toBe(true);
-      expect(art.clearsCaption).toBe(true);
+          const { left, top, right, bottom, width: displayedWidth } = img.getBoundingClientRect();
+          const frame = img.closest('.garage-car-art').getBoundingClientRect();
+          const caption = img.closest('[data-car]').querySelector('.garage-car-name').getBoundingClientRect();
+          return { leftTop, rightTop, tailLampPixels, clipped, displayedWidth,
+            fitsFrame: left >= frame.left && top >= frame.top && right <= frame.right && bottom <= frame.bottom,
+            clearsCaption: right <= caption.left || left >= caption.right || bottom <= caption.top || top >= caption.bottom };
+        });
+        await card.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: testInfo.outputPath('car-picker.png'), scale: 'css' });
+        expect(art.leftTop, 'rear wing should sit to the left of the lower nose').toBeLessThan(art.rightTop);
+        expect(art.tailLampPixels, 'the front view should only show glints of red at the rear').toBeLessThan(250);
+        expect(art.clipped).toBe(0);
+        expect(art.displayedWidth).toBeGreaterThan(0);
+        expect(art.displayedWidth).toBeLessThanOrEqual(144);
+        expect(art.fitsFrame).toBe(true);
+        expect(art.clearsCaption).toBe(true);
+      } finally { await server?.close(); }
     });
 
     test('dist artwork decodes and the demo store follows the build mode', async ({ page, baseURL }) => {

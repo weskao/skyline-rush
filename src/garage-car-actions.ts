@@ -1,4 +1,4 @@
-import { CARS, carAccess, equippedCar, equipCar, hasTrial, isCar, savedCar, savedTrial, setGaragePreviewCar, startTrial, trialEndsAt,
+import { CARS, carAccess, equippedCar, equipCar, hasTrial, isCar, isCarAvailable, savedCar, savedTrial, setGaragePreviewCar, startTrial, trialEndsAt,
   type CarAccess, type CarId, type TrialCar } from './car-catalog.ts';
 import { garageCars } from './garage-view-state.ts';
 import type { Wave3ExperiencePort } from './wave3-experience-contract.ts';
@@ -64,7 +64,7 @@ export function setupGarageCarActions(panel: HTMLDialogElement, actions: CarActi
   }
 
   function select(id: CarId): void {
-    if (equip(id)) return;
+    if (!isCarAvailable(id) || equip(id)) return;
     garageCars.trialError = false;
     garageCars.previewCar = id;
     setGaragePreviewCar(id);

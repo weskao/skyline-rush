@@ -1,7 +1,7 @@
 import { createGarageDoorControl, syncGarageDoorView } from './garage-door-control.ts';
 import { garagePresentation } from './garage-presentation.ts';
 export { garagePresentation } from './garage-presentation.ts';
-import { PAINTS, type PaintPreset } from './appearance.ts';
+import { AVAILABLE_PAINTS as PAINTS, type PaintPreset } from './appearance.ts';
 import { defaultPaint, equippedCar, loadCarPaint, reloadCar, validateEquippedCar, type CarId } from './car-catalog.ts';
 import { cancelGarageSkinPreview } from '#garage-skin-runtime';
 import { setupGarageSkinPreview, type GarageSkinPreviewWorld } from './garage-skin-preview.ts';

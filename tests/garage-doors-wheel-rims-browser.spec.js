@@ -7,6 +7,8 @@ import { RACE_TRACKS } from '../src/race-tracks.ts';
 import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
 import { encodeWave3DemoCheckpoint } from '../src/wave3-demo-storage.ts';
 
+test.use({ gameplayViteConfig: { define: { __SOLAR_VORTEX_GT_ENABLED__: 'true' } } });
+
 const KEY = 'skyline-rush-wave3-demo:v1:guest';
 const candidates = [
   { id: 'solar-vortex-gt', model: 'solar-vortex-gt', rim: 'rim-slot-8', doors: ['Solar Vortex GT left door hinge','Solar Vortex GT right door hinge'] },

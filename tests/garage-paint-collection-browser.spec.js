@@ -10,14 +10,13 @@ for (const quality of ['low', 'medium', 'high']) {
     await openGarage(page);
     await openGarageSection(page, 'paints');
     const options = page.locator('.garage-collection .paint-options button');
-    await expect(options).toHaveCount(9);
+    await expect(options).toHaveCount(8);
     const rows = await options.evaluateAll(buttons => buttons.map(button => button.offsetTop));
     expect(rows.slice(0, 4)).toEqual(Array(4).fill(rows[0]));
     expect(rows.slice(4, 8)).toEqual(Array(4).fill(rows[4]));
-    expect(rows[8]).toBeGreaterThan(rows[4]);
     expect(rows[4]).toBeGreaterThan(rows[0]);
     await expect(page.locator('body')).toHaveAttribute('data-vfx-quality', quality);
-    const paints = ['pearl', 'crimson', 'matte-gray', 'eclipse-yellow', 'aurora', 'glacier', 'coral', 'cobalt', 'obsidian'];
+    const paints = ['pearl', 'crimson', 'matte-gray', 'aurora', 'glacier', 'coral', 'cobalt', 'obsidian'];
     for (const id of paints) {
       const button = page.locator(`[data-paint="${id}"]`);
       const preview = button.locator('.garage-paint-preview');
@@ -128,7 +127,7 @@ for (const [width, height, locale] of [[1680, 900, 'zh-TW'], [820, 1180, 'en-US'
       await openGarage(page);
       await openGarageSection(page, 'paints');
       const tiles = page.locator('.paint-options > button[data-paint]');
-      await expect(tiles).toHaveCount(9);
+      await expect(tiles).toHaveCount(8);
       const layout = await tiles.evaluateAll(buttons => buttons.map(button => {
         const card = button.getBoundingClientRect();
         const art = button.querySelector('.garage-paint-preview').getBoundingClientRect();

@@ -189,6 +189,9 @@ removes it, and a guard test that is RED on the old code.
   `.claude/rules/module-size.md`.
 - `.githooks/pre-push` runs the module-size gate (even with `SKIP_LAYOUT_GATE=1`) and `pnpm test`;
   never bypass it with `--no-verify`. A new clone enables the hooks with `make setup`.
+  The full suite (~6.7k tests) can exceed the agent's 10-minute Bash limit on a loaded host, so run
+  `git push` in the background. A tool timeout is not a push failure: judge only by the hook's
+  `BLOCKED` lines, `ℹ fail N`, the exit code and `git status -sb`.
 - GitHub API/connector commits bypass local Git hooks: run the available checks yourself, inspect
   the exact-HEAD remote CI and report every command not executed.
 

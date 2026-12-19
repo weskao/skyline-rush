@@ -86,7 +86,7 @@ test('the equipped car is saved and read back', () => {
 
 test('every car can equip the shared Deep Crimson paint at zero stars', () => {
   const available = ownedPaints(0);
-  assert.deepEqual(available, ['pearl', 'crimson', 'matte-gray', 'eclipse-yellow']);
+  assert.deepEqual(available, ['pearl', 'crimson', 'matte-gray']);
   assert.equal(PAINTS.crimson.paint, '#9a1424');
   for (const car of Object.keys(CARS)) {
     const storage = memoryStorage();

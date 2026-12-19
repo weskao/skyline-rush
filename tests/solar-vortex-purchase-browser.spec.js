@@ -8,7 +8,7 @@ import { encodeWave3DemoCheckpoint, WAVE3_DEMO_STORAGE_PREFIX } from '../src/wav
 import { openSettingsSection } from './helpers/settings-browser.js';
 import { SOLAR_VORTEX_PRICE } from '../src/car-catalog.ts';
 
-test.use({ keepAcquisitionOpen: true, hasTouch: true });
+test.use({ gameplayViteConfig: { define: { __SOLAR_VORTEX_GT_ENABLED__: 'true' } }, keepAcquisitionOpen: true, hasTouch: true });
 const key = WAVE3_DEMO_STORAGE_PREFIX + 'guest';
 const id = 'solar-vortex-gt';
 const readSave = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)).snapshot, key);

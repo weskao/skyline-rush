@@ -1,3 +1,4 @@
+import './helpers/enable-solar.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { acquisitionReveal, createAcquisitionQueue } from '../src/acquisition-reveal.ts';

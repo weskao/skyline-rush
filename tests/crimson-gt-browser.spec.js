@@ -7,7 +7,7 @@ import { expect } from '@playwright/test';
 import { openGarage } from './helpers/test.js';
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PAINTS } from '../src/appearance.ts';
+import { AVAILABLE_PAINTS as PAINTS } from '../src/appearance.ts';
 import { GARAGE_SKINS, SKIN_CATEGORIES } from '../src/garage-skin-catalog.ts';
 import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { fitToRoadsterSize } from '../src/car-display-size.ts';

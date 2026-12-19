@@ -1,3 +1,12 @@
+# v0.35.0：Solar 車款預設隱藏（2026-12-19）
+
+- [x] `.env.local` 設定 `VITE_SOLAR_VORTEX_GT=false`；未設定亦預設隱藏，只有明確 `true` 啟用。`.env.example` 記錄開關及重啟方式，解鎖模式不能繞過此開關。
+- [x] 車庫、塗裝、預覽、購買與獎勵展示共用可用性判斷，隱藏車款及專屬塗裝。舊持有資料、雲端格式及本機選擇不刪除，首頁／比賽改用可用車款。
+- [x] RED 重現三個車款入口及塗裝洩漏；GREEN 核心 20/20、相關 92/92、標準／解鎖建置政策 8/8、模組大小 3/3、TS／Vue 型別及正式建置通過。獨立靜態審查未發現遺漏。
+- [x] Chrome 正式產物驗證 3/3：1280×720、390×844、844×390，確認四張車款卡、無隱藏車款／塗裝／模型請求且舊存檔原樣保留；已檢視三張截圖。詳細命令、日誌與圖片位於 `.artifacts/solar-visibility-handoff.md`。
+- [x] 推送檢查回歸修復：RED 重現 CI timeout factor 遺漏及隔離 artwork fixture 缺少可用性模組（76/78）；改用 `ciTimeout(90000)` 並補齊 fixture 相依檔後，同一組測試 GREEN 78/78，正式產物三種 viewport 3/3、模組大小 3/3、diff check 通過。日誌：`.artifacts/solar-hook-fixes-{red,green,browser,module-size}.log`。
+- [ ] 完整 `make verify`、實體裝置及最終提交的 GitHub `quality-gate`。來源伺服器測試曾在初始化前失敗，與通過的正式產物驗證分開記錄，不視為通過。
+
 # 0.35.0 發版前置：公告與預檢（2026-12-19）
 
 - [x] 公告 UPCOMING 稽核 `b7b3a56d..a94942da`（76 個提交，58 個非合併）：新增「日渦 GT」、「入夜自動亮燈」、「起跑紅燈倒數」三項，裂鰭 T2 補上車庫亮相；`check-release-notes.mjs 0.35.0` 只剩「未審核」，公告與 module-size 測試 34/34。選車頁置中、結果頁與 HUD 小修、東京低軌鏡頭等修正未列入公告。

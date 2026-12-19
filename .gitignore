@@ -46,3 +46,4 @@ assets-src/**/*.blend[0-9]*
 docs/performance/local/
 .vercel
 .env*
+!.env.example
