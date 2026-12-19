@@ -48,7 +48,10 @@ test('the widescreen victory board fills the stage without covering real awards 
     next.boundingBox(), overlay.locator('.overlay-summary').boundingBox()]);
   if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath('widescreen-podium.png'), scale: 'css' });
   expect(frame.width).toBeGreaterThanOrEqual(1480);
-  expect(rail.width).toBeGreaterThanOrEqual(1480);
+  // The action rail is one compact group under the result and rewards, clear of the winner's column.
+  expect(rail.width).toBeLessThanOrEqual(1040);
+  expect(rail.width).toBeGreaterThanOrEqual(700);
+  expect(rail.x).toBeGreaterThanOrEqual(summary.x - 1);
   expect(n.y).toBeGreaterThan(summary.y + summary.height + 8);
   expect(n.height).toBeGreaterThanOrEqual(44);
   expect(await next.evaluate(el => {
