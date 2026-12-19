@@ -358,3 +358,23 @@ for (const [track, selector] of [
     await page.screenshot({ path: foldHudTest.info().outputPath(`foldable-hud-${track}.png`), animations: 'disabled' });
   });
 }
+
+test.describe('tall portrait Competitive HUD', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('Checkpoint Rush mode rows leave the live radar its own lane', async ({ gameplayPage: page }) => {
+    await page.evaluate(() => sessionStorage.setItem('hud-overlap-setup', JSON.stringify({ locale: 'en', hud: 'competitive' })));
+    await page.reload();
+    if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
+    await expect(page.locator('body')).toHaveAttribute('data-hud-mode', 'competitive');
+    await clickLobbyOption(page, 'button[data-race-mode="checkpoint"]');
+    await page.locator('#start-button').click();
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(30_000) });
+    await expect(page.locator('#checkpoint-hud')).toBeVisible();
+    await expect(page.locator('#race-route-map')).toBeVisible();
+    const gap = await page.evaluate(() =>
+      document.getElementById('race-route-map').getBoundingClientRect().left -
+      document.querySelector('.race-progress').getBoundingClientRect().right);
+    expect(gap).toBeGreaterThanOrEqual(MIN_GAP);
+  });
+});
