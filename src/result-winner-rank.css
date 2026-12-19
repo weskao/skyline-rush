@@ -46,6 +46,17 @@
   }
 }
 
+/* Short desktops and tablets in landscape: a smaller emblem, and the scoring
+   footnote steps aside so the whole result fits without scrolling. */
+@media (min-width: 761px) and (min-height: 501px) and (max-height: 820px) and (orientation: landscape) and (forced-colors: none) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:has(#overlay-title[data-outcome="victory"]) {
+    & #result-stats.result-stats:not([hidden]):has(> .desktop-result-winning-emblem) {
+      --winner-rank-size: clamp(72px, 12vh, 112px);
+    }
+    & #result-style > small { display: none; }
+  }
+}
+
 /* Folded screens show the results in one pane: keep the emblem compact. */
 @media (forced-colors: none) {
   body[data-phase="finished"][data-fold-axis]:not([data-tutorial]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats.result-stats:not([hidden]):has(> .desktop-result-winning-emblem) {
