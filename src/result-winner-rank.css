@@ -1,0 +1,79 @@
+/* A first place shows its rank once, as the gold laurel "1 / 8" emblem, on
+   every device. The plain rank cell stays in the DOM, visually hidden, so
+   screen readers still hear the position; the emblem itself is aria-hidden.
+   Time and best share the row below, and the placement badge keeps its own
+   row (first on tall portrait phones, last elsewhere). Lower places, other
+   modes, folds, the tutorial and forced colours keep the three-cell strip. */
+@media (forced-colors: none) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats.result-stats:not([hidden]):has(> .desktop-result-winning-emblem) {
+    --winner-rank-size: clamp(96px, min(10.4vw, 16vh), 165px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    & > div:first-child:not(.result-placement) {
+      position: absolute;
+      inline-size: 1px; block-size: 1px;
+      margin: -1px; padding: 0; border: 0;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    & > .result-placement { grid-column: 1 / -1; }
+    & > .desktop-result-winning-emblem {
+      grid-area: 1 / 1 / 2 / -1;
+      display: grid;
+      justify-items: center;
+      align-items: center;
+      margin-block: 2px 6px;
+      pointer-events: none;
+    }
+    & > .desktop-result-winning-emblem > strong {
+      position: relative; isolation: isolate; box-sizing: border-box;
+      inline-size: min(100%, 2.4em); padding-inline: .42em;
+      text-align: center;
+      font-size: var(--winner-rank-size); line-height: .73;
+      color: #ffcf6a; text-shadow: 0 .02em #854612, 0 .04em .15em #d779375b;
+
+      & small { font-size: max(13px, .11em); color: #e7dcc6; }
+      &::before, &::after {
+        content: ''; position: absolute; z-index: -1; pointer-events: none;
+        inset-block-start: 50%; translate: 0 -50%;
+        inline-size: .45em; block-size: .72em;
+        background: url('/feature-assets/race-results/victory-laurel.svg') center / contain no-repeat;
+        opacity: .95;
+      }
+      &::before { inset-inline-start: 0; }
+      &::after { inset-inline-end: 0; scale: -1 1; }
+    }
+  }
+}
+
+/* Tall portrait phones: the emblem leads, the placement medal follows. */
+@media (orientation: portrait) and (max-width: 760px) and (forced-colors: none) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats.result-stats:not([hidden]):has(> .desktop-result-winning-emblem) {
+    --winner-rank-size: clamp(66px, 19vw, 92px);
+    & > .result-placement { grid-area: 2 / 1 / 3 / -1; }
+  }
+}
+
+/* Short landscape phones: one calm column. A compact emblem, then time,
+   best and the medal on one row; the scoring footnote is left to Progress. */
+@media (max-height: 500px) and (orientation: landscape) and (forced-colors: none) {
+  body[data-phase="finished"]:not([data-tutorial], [data-fold-axis]) #race-overlay:has(#overlay-title[data-outcome="victory"]) {
+    & #result-stats.result-stats:not([hidden]):has(> .desktop-result-winning-emblem) {
+      --winner-rank-size: clamp(46px, 14dvh, 64px);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      row-gap: 6px;
+      margin-block: 4px 8px;
+      & > .desktop-result-winning-emblem { margin-block: 0 2px; }
+      & > .result-placement {
+        grid-column: auto;
+        flex-direction: row; justify-content: center; align-items: center; gap: 6px;
+        & > div > span, & > span { display: none; }
+      }
+    }
+    & #overlay-copy {
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+      overflow: hidden;
+    }
+    & #result-style > small { display: none; }
+  }
+}
