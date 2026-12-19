@@ -65,3 +65,16 @@ Medium 使用車模的低 LOD，High／Ultra 使用完整 GLB。Low、減少動�
 ## 裝備音效
 
 車庫裝備以原有的目錄 ID 傳入 `kind: 'equipment'`，並將分類填入 `equipmentCategory`。獎勵彈窗依目錄分類播放推進器的點火、氣流的左右穿越、氮氣尾跡的噴射、起跑閃焰的短爆發或甩尾痕跡的輪胎擦地。未列入目錄的裝備仍有共用扣合聲。所有音效由原有的 SFX 音量與靜音設定控制，切換或關閉時淡出目前的立體聲段落。
+
+## Starter cars: player-initiated Garage premiere
+
+The two zero-star cars already belong to the player. The Garage Cars list offers
+a separately labeled Watch premiere action for each of them, sourced from the
+starter catalog. It reuses `AcquisitionCarStage.vue` and the real factory-painted
+3D models and camera beats, not the reward dialog or receipt queue. It neither
+equips a car nor changes ownership, inventory, paint or progression. There is no
+auto-play on entry and no first-view flag. Low graphics, Reduced Motion,
+Comfort Mode, disabled effects or model failure show the existing cutout instead.
+Dismissal via Close, Escape or browser Back releases the stage and returns focus
+to the launcher. An opaque modal backdrop uses the existing renderer visibility
+gate so the Garage does not submit unseen frames behind the premiere.

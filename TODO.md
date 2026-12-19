@@ -23,6 +23,11 @@
 - [x] Software Chromium desktop at Low quality presented the exact cached Solar instance after switching to Cyan; one Solar GLB request, no repeated loading state and no model errors. Inspected the yellow wire in the actual Garage with the request held.
 - [ ] Confirm exact-commit CI and physical-device cold and warm switching. Unit, software WebGL, and physical-device evidence are separate.
 
+# 入門車車庫點播
+
+- [x] 天航 R2 與裂鰭 T2 使用可重播的「觀看亮相」。沿用獎勵的 3D 車模運鏡，但不建立獎勵、換車或寫入進度。
+- [ ] 確認推送後的完整 CI 與實體手機／平板。點播的生命週期與驗收方式見 `docs/acquisition-reveal.md`。
+
 # 六組分叉輻深金內框（2026-12-18）
 
 - [x] [參考圖、舊版、新版及下緣特寫](docs/designs/3d-pipeline/wheel-rims/review/fork-6-inner-ring.jpg)。舊版未通過新增的內圈朝向檢查。重建連續的深金斜面、凹槽與銅橘桶壁，輪桶由 36 段增至 42 段，維持 2,492 面。由正式 GLB 重烘 216×216 WebP。

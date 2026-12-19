@@ -28,6 +28,7 @@ export function createSound(gapWarning = () => null) {
   const ignore = () => {};
   // The live fallback starts before the 3D world and bridges startup until the native music loop is ready.
   const PRELUDE = 8;
+  const STARTUP_DRAW_LOOKAHEAD = 16;
   // The film can enter an unwarmed scene well after the initial queue. Keep enough score on the audio thread
   // to cover that transition without scheduling shot accents early or changing the race scheduler.
   const OPENING_LOOKAHEAD = 4.5;
@@ -63,13 +64,13 @@ export function createSound(gapWarning = () => null) {
     return voice(type, frequency, endFrequency, context.currentTime + delay, duration, volume, 0.008, master);
   }
   // Opening and lobby music can play through a shader-loading stall.
-  function prelude() {
+  function prelude(ahead = PRELUDE) {
     if (!musicOn || (!opening && current && musicForMode(current) !== 'intro')) return;
     const name = opening ? 'opening' : 'intro';
     musicPlayback.select(name);
     music.gain.setTargetAtTime(musicLevel * (opening ? .32 : .65), context.currentTime, 0.1);
     mixer.forget(music.gain); // written outside the mixer
-    musicPlayback.schedule(PRELUDE);
+    musicPlayback.schedule(ahead);
   }
   // Ring chimes: short and a bit quieter than 'pickup'; a quick train climbs a major scale (up to 5 steps) so six in a row stay musical, not a repeated blip.
   const RING_CLIMB = [0, 2, 4, 5, 7, 9];
@@ -338,7 +339,8 @@ export function createSound(gapWarning = () => null) {
     // unlock a suspended context, restart the song or change user settings.
     primeStartupMusic() {
       if (!musicOn || context?.state !== 'running' || !foreground()) return;
-      try { prelude(); } catch { /* Optional warm-up must never block the first game frame. */ }
+      // Cold software WebGL can spend the ordinary lead-in before its first draw finishes.
+      try { prelude(STARTUP_DRAW_LOOKAHEAD); } catch { /* Optional warm-up must never block the first game frame. */ }
     },
     refreshOpeningMusic() {
       if (!opening) return;

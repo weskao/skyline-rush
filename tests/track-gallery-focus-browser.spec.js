@@ -83,21 +83,22 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [844
       await opener.evaluate(button => {
         button.addEventListener('click', () => {
           const list = document.querySelector('#track-chooser .track-select');
-          const samples = window.trackOpeningScroll = [];
-          const start = performance.now();
-          const sample = () => {
-            samples.push({ left: list.scrollLeft, top: list.scrollTop, gliding: list.hasAttribute('data-track-gliding'),
-              translate: getComputedStyle(list).translate,
-              focused: document.activeElement?.dataset?.track ?? null });
-            if (performance.now() - start < 700) requestAnimationFrame(sample);
-          };
-          requestAnimationFrame(sample);
+          window.trackOpeningScroll = new Promise(resolve => {
+            const samples = [], start = performance.now();
+            const sample = () => {
+              samples.push({ left: list.scrollLeft, top: list.scrollTop, gliding: list.hasAttribute('data-track-gliding'),
+                translate: getComputedStyle(list).translate,
+                focused: document.activeElement?.dataset?.track ?? null });
+              if (samples.length < 4 || performance.now() - start < 700) requestAnimationFrame(sample);
+              else resolve(samples);
+            };
+            requestAnimationFrame(sample);
+          });
         }, { once: true });
       });
       if (touch) await opener.tap();
       else await opener.click();
       await settled(chooser);
-      await page.waitForTimeout(ciTimeout(800));
       const samples = await page.evaluate(() => window.trackOpeningScroll);
       expect(samples.length).toBeGreaterThan(3);
       const [first] = samples;

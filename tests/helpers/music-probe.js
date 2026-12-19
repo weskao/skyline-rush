@@ -13,7 +13,7 @@ export async function installMusicProbe(page) {
       const ctx = m.ctxs.indexOf(this.context);
       if (ctx >= 0 && typeof when === 'number') {
         const events = this.type === 'sine' ? m.effects : m.notes;
-        events.push({ ctx, when, raf: m.rafs });
+        events.push({ ctx, when, raf: m.rafs, queuedAt: performance.now() });
       }
       return start.apply(this, arguments);
     };
@@ -53,7 +53,7 @@ export const musicTimeline = page => page.evaluate(() => {
   if (!first || !frame) return { firstNote: null, firstFrame: frame?.[0] ?? null, queuedPastFirstFrame: false };
   const ts = m.ctxs[first.ctx].getOutputTimestamp();
   const audible = when => ts.performanceTime + (when - ts.contextTime) * 1000;
-  const horizon = Math.max(...m.notes.filter(note => note.ctx === first.ctx && note.raf === 0).map(note => audible(note.when)));
+  const horizon = Math.max(...m.notes.filter(note => note.ctx === first.ctx && note.queuedAt <= frame[0]).map(note => audible(note.when)));
   return { firstNote: audible(first.when), firstFrame: frame[0], queuedPastFirstFrame: horizon > frame[1] };
 });
 
