@@ -56,7 +56,7 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         id: 'riftfin-t2', kind: 'new', image: localizedMedia('riftfin-t2', 'webp'), video: video('riftfin-t2'),
         responsiveImages: { portrait: localizedMedia('riftfin-t2', 'webp', 'portrait') },
         title: { en: 'New car: Riftfin T2', 'zh-TW': '新車登場：裂鰭 T2' },
-        description: { en: 'Earn 12 Career stars to unlock the Riftfin T2, a new car with twin rear jets. Its Matte Gray paint fits every car.', 'zh-TW': '累積 12 顆生涯星即可解鎖配備雙後噴口的裂鰭 T2。新塗裝「消光灰」適用於所有車款。' }
+        description: { en: 'Earn 12 Career stars to unlock the Riftfin T2, a new car with twin rear jets. Its Matte Gray paint fits every car.', 'zh-TW': '累積 12 顆生涯星星即可解鎖配備雙後噴口的裂鰭 T2。新塗裝「消光灰」適用於所有車款。' }
       },
       {
         id: 'cyan-widebody-gt', kind: 'new', image: localizedMedia('cyan-widebody-gt', 'webp'), video: video('cyan-widebody-gt'),
@@ -126,8 +126,8 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
       },
       {
         id: 'countdown-tail-light-sweep', kind: 'improvement', video: video('countdown-tail-light-sweep'),
-        title: { en: 'Sharper signals on the starting grid', 'zh-TW': '起跑倒數訊號更鮮明' },
-        description: { en: 'Start lights, a rising crowd and revving rivals build to a higher GO. Stratosway R2, Vantaire GT and Cyan Widebody GT tail lights sweep outward.', 'zh-TW': '起跑燈號、逐漸高漲的觀眾聲與對手催油一路堆疊到更高亢的 GO；天航 R2、夜鋒 GT 和蒼鋒 GT 的尾燈由中央向兩側亮起。' }
+        title: { en: 'A livelier start on the grid', 'zh-TW': '起跑倒數更有臨場感' },
+        description: { en: 'Start lights, a rising crowd and revving rivals build to a ringing GO. Stratosway R2, Vantaire GT and Cyan Widebody GT tail lights sweep outward.', 'zh-TW': '起跑燈號、逐漸高漲的觀眾聲與對手催油一路堆疊到更高亢的 GO；天航 R2、夜鋒 GT 和蒼鋒 GT 的尾燈由中央向兩側亮起。' }
       },
       {
         id: 'first-place-confetti', kind: 'improvement', video: video('first-place-confetti'),
