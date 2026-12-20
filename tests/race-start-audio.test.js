@@ -26,21 +26,21 @@ test('only the four grid calls are race-start cues', () => {
   assert.equal(isRaceStartCue('hasOwnProperty'), false);
 });
 
-test('each count sounds the start-light pitch and GO the octave above it, in the rendered audio itself', () => {
+test('each count rings the bell on A5 and GO the octave above it, in the rendered audio itself', () => {
   for (const name of RACE_START_CUES) {
-    const [left] = raceStartPcm(name), count = RACE_START_CALLS['grid-3'].signal.hz;
-    const ownPitch = RACE_START_CALLS[name].signal.hz, other = name === 'go' ? count : count * 2;
+    const [left] = raceStartPcm(name), count = RACE_START_CALLS['grid-3'].bell.hz;
+    const ownPitch = RACE_START_CALLS[name].bell.hz, other = name === 'go' ? count : count * 2;
     // The first 120 ms belong to the call; the other tone is at least 10 dB weaker there.
     assert.ok(power(left, ownPitch, .02, .14) > 10 * power(left, other, .02, .14), name);
   }
 });
 
-test('the call stands clear of its own crowd and engines, and GO is the loudest moment of the start', () => {
+test('the call stands clear of its own crowd, and GO is the loudest moment of the start', () => {
   const onset = name => rms(raceStartPcm(name)[0], .01, .15);
   const after = name => rms(raceStartPcm(name)[0], .4, .9);
   for (const name of ['grid-3', 'grid-2', 'grid-1']) assert.ok(onset(name) > 2.5 * after(name), `${name} reads as a beat over the bed`);
   assert.ok(onset('go') > onset('grid-3'), 'GO hits harder than a count');
-  assert.ok(rms(raceStartPcm('go')[0], .4, .7) > after('grid-3'), 'the launch and the crowd burst follow the GO hit');
+  assert.ok(rms(raceStartPcm('go')[0], .4, .7) > after('grid-3'), 'the crowd burst follows the GO hit');
   assert.ok(after('grid-1') > after('grid-3'), 'the grid is louder on 1 than on 3');
 });
 
@@ -81,7 +81,7 @@ test('a call needed before prewarming finished renders on demand without losing 
   assert.equal(raceStartPcm('go'), go, 'a finished call is kept, not rendered again');
 });
 
-test('GO leaves no sustained tail: no engine drone or crowd swell rings on after the call', () => {
+test('GO leaves no sustained tail: no crowd swell rings on after the call', () => {
   const [left, right] = raceStartPcm('go'), seconds = left.length / SR;
   assert.ok(seconds <= 1, `GO lasts ${seconds}s`);
   const hit = rms(left, .01, .15), end = Math.max(rms(left, seconds - .15, seconds), rms(right, seconds - .15, seconds));
