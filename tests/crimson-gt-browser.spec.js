@@ -394,11 +394,15 @@ test('keyboard: Tab walks the cars in catalog order, Enter equips the focused ca
   await page.locator('#garage-button').click();
   await carButton(page, 'roadster').focus();
   await page.keyboard.press('Tab');
+  await expect(carButton(page, 'riftfin-t2')).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(carButton(page, 'crimson-gt')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(carButton(page, 'crimson-gt')).toHaveAttribute('aria-pressed', 'true');
   await modelReady(page);
   await expect(carButton(page, 'crimson-gt'), 'equipping keeps the focus on the picked car').toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(carButton(page, 'riftfin-t2')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(carButton(page, 'roadster')).toBeFocused();
   const paints = page.locator('[data-garage-section="paints"]');
