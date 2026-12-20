@@ -47,6 +47,8 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
   // Continuation: audited 1cdc253cb43add969e7698d70ee51a441690aa7b..350239b5e6583920cf6f3997b455c10cdec41bf5.
   // Later R2 lamps, low beams, winner layout and test fixes are covered by the same 15 highlights;
   // media was captured at the preceding runtime cutoff, using the unchanged shared acquisition camera.
+  // Continuation: audited 350239b5e6583920cf6f3997b455c10cdec41bf5..92923ac98d81dc537b5a7b94f8e54a3a26cd3158
+  // (published develop): rebuilt start call and first-place confetti cannons and laurel; both clips re-recorded.
   {
     version: UPCOMING, date: '2026-12-19', image: null,
     highlights: [
@@ -125,12 +127,12 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
       {
         id: 'countdown-tail-light-sweep', kind: 'improvement', video: video('countdown-tail-light-sweep'),
         title: { en: 'Sharper signals on the starting grid', 'zh-TW': '起跑倒數訊號更鮮明' },
-        description: { en: 'Sharper lights and sounds mark 3–2–1–GO. Stratosway R2, Vantaire GT and Cyan Widebody GT tail lights sweep outward as the countdown begins.', 'zh-TW': '起跑燈與音效讓倒數更鮮明；天航 R2、夜鋒 GT 和蒼鋒 GT 的尾燈會在倒數開始時，由中央向兩側亮起。' }
+        description: { en: 'Start lights, a rising crowd and revving rivals build to a higher GO. Stratosway R2, Vantaire GT and Cyan Widebody GT tail lights sweep outward.', 'zh-TW': '起跑燈號、逐漸高漲的觀眾聲與對手催油一路堆疊到更高亢的 GO；天航 R2、夜鋒 GT 和蒼鋒 GT 的尾燈由中央向兩側亮起。' }
       },
       {
         id: 'first-place-confetti', kind: 'improvement', video: video('first-place-confetti'),
         title: { en: 'Cheers and confetti for the winner', 'zh-TW': '冠軍衝線，全場歡呼' },
-        description: { en: 'Win a race and the grandstand erupts as you cross the line. Confetti and streamers burst over your results, beside a larger victory portrait.', 'zh-TW': '拿下第一名衝過終點，看台觀眾爆出歡呼；彩紙與彩帶在完賽成績上方噴發，放大的車手慶祝圖像陪你一起慶祝。' }
+        description: { en: 'Win a race and the grandstand erupts. Confetti cannons fire over your results, with a larger victory portrait and a gold laurel marking first place.', 'zh-TW': '拿下第一名，看台觀眾爆出歡呼；彩紙砲在完賽成績上方噴發，放大的車手慶祝圖像與金色桂冠標示你的冠軍。' }
       },
       {
         id: 'night-running-lights', kind: 'improvement', image: localizedMedia('night-running-lights', 'webp'),
