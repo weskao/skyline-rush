@@ -1,7 +1,6 @@
 import { clickLobbyOption, openLobbyTracks } from './helpers/home-lobby.js';
 import { selectLocale } from './helpers/locale-browser.js';
-import { test, expect, gotoHome, settled, waitForWorldFrame } from './helpers/test.js';
-import { ciTimeout } from './helpers/ci.js';
+import { test, expect, gotoHome, settled, waitForRaceRunning, waitForWorldFrame } from './helpers/test.js';
 import { resizeTo } from './helpers/viewport.js';
 import { RACE_TRACKS } from '../src/game.js';
 import { UPCOMING_TRACKS } from '../src/upcoming-tracks.ts';
@@ -173,8 +172,9 @@ test('capture the Taipei race HUD on desktop and portrait', async ({ page }, inf
   await gotoHome(page);
   await clickLobbyOption(page, '[data-track="taipei"]');
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(25_000) });
+  await waitForRaceRunning(page);
   await expect(page.locator('#race-route-map [data-racer]')).toHaveCount(8);
+  await expect(page.locator('#countdown')).toBeHidden();
   await tourShot(page, info, 'taipei-race-map');
   await resizeTo(page, 390, 844);
   await expect(page.locator('#race-route-map')).toBeVisible();

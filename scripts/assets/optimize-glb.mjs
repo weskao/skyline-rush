@@ -4,7 +4,7 @@
 // Entries listing the `ktx2` decoder then get KTX2 textures (needs KTX-Software `ktx` on PATH):
 // UASTC for linear data maps (normal/AO/metal-rough keep detail), ETC1S for sRGB colour maps.
 import { fileURLToPath } from 'node:url';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const KTX2_PASSES = [
   ['uastc', 'normalTexture', '--level=2', '--zstd=18'],
@@ -52,7 +52,9 @@ async function main() {
   const { lodArg, manifestEntry, optGlbPath, rawGlbPath, requireFile, run } = await import('./common.mjs');
   const entry = await manifestEntry(process.argv[2]);
   const lod = lodArg(process.argv.slice(3));
-  const raw = rawGlbPath(entry.id);
+  // A master with LOD collections exports its own LOD1 (export-glb.mjs --lod low), which is then simplified further.
+  const ownLod = lod && existsSync(rawGlbPath(`${entry.id}-${lod}`));
+  const raw = rawGlbPath(ownLod ? `${entry.id}-${lod}` : entry.id);
   requireFile(raw, `Run: node scripts/assets/export-glb.mjs ${entry.id}`);
   const out = optGlbPath(lod ? `${entry.id}-${lod}` : entry.id);
   for (const step of optimizeSteps(entry, raw, out, { lod })) run('pnpm', ['exec', 'gltf-transform', ...step]);
