@@ -45,6 +45,13 @@ the pool rebuilds each mesh's bound from that frame's cars. A traffic car that n
 light, indicator, spinning wheel) gets an instanced attribute or its own pooled mesh, never a group per car.
 Guards: `tests/traffic-fleet.test.js`, `tests/traffic-instancing-browser.spec.js`.
 
+## Rival tires share one draw per car
+
+The full Neon grid exposes every rival at once. Keep each rival's four identical tires in one instanced
+draw, with matrices from the live wheel pivots. The original meshes supply the Skyfall road-contact
+vertices, while the rims retain their independent spin. Guards: `tests/rival-motorsport-bodies.test.js`
+and the 16-probe race budget in `tests/neon-look-browser.spec.js`.
+
 ## Home map switching: preserve the last two Coming Soon stages
 
 The 3D swipe snapshots temporarily select the neighbor and then return to the selected track.

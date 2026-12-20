@@ -1,3 +1,12 @@
+# Neon Downtown High race draw calls (2026-12-20)
+
+- [x] RED on `7a6e10d3` in the unchanged `tests/neon-look-browser.spec.js` real-race test. Local Chrome measured 381–382 calls at the grid against the existing 380-call limit. The instrumented baseline also measured 386 at the boulevard with rivals still in view. At that run's grid, the main scene submitted 336 calls, wet mirror 34, bloom 12, and lens 1. The seven rivals submitted 28 identical tire draws within the main scene.
+- [x] Batch the four tires of each rival without reallocating a scene object. Keep the wheel contact geometry, independent rims, quality geometry, and steering/flight pivots. The focused unit regression is RED on the original code and GREEN with the fix. The instrumented candidate stayed within the cap at all 16 probes, peaking at 353 on the grid and 349 on the boulevard.
+- [x] Two unchanged Chrome test runs measured grid peaks of 361 and 353, with all 16 sectors within budget in both and at least 19 calls of headroom. Neon Low retained its procedural fallback in both runs. The fixed Tokyo race frame compared pixel-identically when the tire batch was split in the same scene.
+- [x] Final source passed the wheel, drive cue, landing and module-size checks (20 tests), typecheck, and the locked production build. The unchanged race spec, real WebGL comparisons, cross-track countdown tests, and `make verify` use independent build and Playwright paths. Local evidence is in the ignored `.artifacts/neon-high/` directory.
+- [ ] Complete the full local regression, fidelity review, and the feature commit's GitHub `quality-gate` before integration.
+- [ ] Exercise Neon High and the start sequence on a physical phone. The configured iPhone was unavailable and no Android device was connected during the device check.
+
 # 起跑倒數顯示範圍（2026-12-20）
 
 - [x] 在 568×320 橫向、844×390 左右分割與 600×900 上下分割重現光帶越過儀表的問題。窄橫屏及分割畫面保留中央倒數與旗紋，收起兩側光帶。解除分割後恢復。

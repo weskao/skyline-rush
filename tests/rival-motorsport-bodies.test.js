@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Box3, Raycaster, Scene, Texture, Vector3 } from 'three';
+import { Box3, Matrix4, Raycaster, Scene, Texture, Vector3 } from 'three';
 import { createCup } from '../src/championship-cup.ts';
 import { retryCupHeat, loadCupProgress, saveCupProgress } from '../src/cup-progress.ts';
 import { RACE_DRIVER_IDS } from '../src/race-grid.ts';
 import { vehicleContactSize } from '../src/vehicle-contact-size.js';
+import { updateVehicleWheels } from '../src/vehicle-wheel-visuals.ts';
 
 const ids = RACE_DRIVER_IDS.slice(1);
 const field = () => ids.map(id => ({ id, name: id }));
@@ -18,11 +19,44 @@ function drawn(car) {
   let triangles = 0, draws = 0;
   car.traverseVisible(part => {
     if (!part.isMesh) return;
-    triangles += (part.geometry.index?.count ?? part.geometry.attributes.position.count) / 3;
+    triangles += (part.geometry.index?.count ?? part.geometry.attributes.position.count) / 3 * (part.isInstancedMesh ? part.count : 1);
     draws++;
   });
   return { triangles, draws };
 }
+
+test('rival tires share one draw while keeping their steer, flight tilt and quality geometry', async () => {
+  const { createRivalFleet } = await loadFleet();
+  const fleet = createRivalFleet(new Scene(), new Texture());
+  const event = race(31);
+  const actual = new Matrix4(), expected = new Matrix4();
+  for (const quality of ['high', 'low', 'medium', 'high']) {
+    fleet.sync(event, quality);
+    for (const car of fleet.cars) {
+      const batch = car.getObjectByName('Rival tires');
+      assert.ok(batch?.isInstancedMesh, 'four tire submissions use a single instanced mesh');
+      assert.equal(batch.count, 4);
+      const { wheels } = car.userData;
+      for (const altitude of [0, 3, 0]) {
+        updateVehicleWheels(car, { altitude, steering: 0.7, speed: 90 }, false, 1 / 60);
+        for (const [i, wheel] of wheels.entries()) {
+          const [tire, rim] = wheel.children;
+          assert.equal(tire.visible, i === 0, 'only the first wheel submits the batched tires');
+          assert.equal(rim.visible, true, 'the spinning rim still renders independently');
+          assert.equal(batch.geometry, tire.geometry);
+          assert.equal(batch.material, tire.material);
+          wheel.updateMatrix();
+          tire.updateMatrix();
+          expected.multiplyMatrices(wheel.matrix, tire.matrix);
+          batch.getMatrixAt(i, actual);
+          actual.premultiply(batch.matrix).premultiply(wheels[0].matrix);
+          assert.ok(actual.elements.every((value, index) => Math.abs(value - expected.elements[index]) < 1e-6));
+        }
+      }
+    }
+  }
+  fleet.dispose();
+});
 
 test('seven new race bodies have curved shells, visibly different tail lamps and a bounded low tier', async () => {
   const { createRivalFleet } = await loadFleet();

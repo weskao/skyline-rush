@@ -207,7 +207,8 @@ export function makeCar(style, color = style.color, separateDoorFrame = false) {
   const rimGeometry = detailed ? detailedRimGeometry : new THREE.CylinderGeometry(0.3, 0.3, 0.285, 10);
   for (const x of [-1.05, 1.05]) for (const z of [-1.35, 1.42]) {
     const wheel = new THREE.Group();
-    const tire = new THREE.Mesh(tireGeometry, tires);
+    const tire = style.motorsport && wheels.length === 0
+      ? new THREE.InstancedMesh(tireGeometry, tires, 4) : new THREE.Mesh(tireGeometry, tires);
     const rim = new THREE.Mesh(rimGeometry, rims);
     rim.rotation.z = Math.PI / 2;
     if (!detailed) tire.rotation.z = Math.PI / 2;
