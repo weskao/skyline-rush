@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { clickLobbyOption } from './helpers/home-lobby.js';
 import { toggleAirflowPreview } from './helpers/settings-browser.js';
 import { test, expect } from './helpers/test.js';
@@ -188,11 +189,11 @@ test('language switches relabel live AIRFLOW values before the next HUD tick', a
   }
 });
 
-// The home camera picker is the shared custom dropdown (same as the language picker), and no label
-// is clipped: the button shows each view's full name and the open list stays inside the viewport.
-for (const [width, height] of [[1440, 900], [390, 844], [320, 568], [760, 501], [768, 1024], [844, 390]]) {
+// Each locale has its own browser budget and screenshot while exercising all six camera views.
+for (const [width, height] of [[1440, 900], [390, 844], [320, 568], [760, 501], [768, 1024], [844, 390]]) for (const locale of ['en', 'zh-TW']) test.describe(`camera dock ${locale}`, () => {
+  test.use({ locale });
   // The dock is a ‹ name › stepper: no dropdown, the name sits centred between the arrows and is never cut.
-  test(`home camera dock uses a two-arrow stepper with uncut labels at ${width}x${height}`, async ({ page }, info) => {
+  test(`home camera dock uses a two-arrow stepper with uncut labels at ${width}x${height} (${locale})`, async ({ page }, info) => {
     await page.setViewportSize({ width, height });
     await page.addInitScript(() => localStorage.setItem('skyline-rush-music', 'off'));
     await page.goto('/');
@@ -200,40 +201,57 @@ for (const [width, height] of [[1440, 900], [390, 844], [320, 568], [760, 501], 
     const dock = page.locator('#showcase-camera-dock');
     const name = page.locator('#showcase-camera-name');
     await expect(name).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', locale);
     await expect(dock.locator('select, [role="combobox"], [role="listbox"]')).toHaveCount(0);
-    for (const locale of ['en', 'zh-TW']) {
-      if (locale !== 'en') await selectLocale(page, locale);
-      for (const view of ['drive', 'front', 'rear', 'left', 'right', 'orbit']) {
-        await expect(dock).toHaveAttribute('data-view', view);
-        // Read the whole layout in one frame so software WebGL does not run between each measurement.
-        const { cut, lines, words, prev, label, next } = await name.evaluate(el => {
-          const range = document.createRange();
-          range.selectNodeContents(el);
-          const dock = el.closest('#showcase-camera-dock');
-          return {
-            cut: el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight,
-            lines: new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size,
-            words: el.textContent.trim().split(/\s+/).length,
-            prev: dock.querySelector('#showcase-camera-prev').getBoundingClientRect().toJSON(),
-            label: el.getBoundingClientRect().toJSON(),
-            next: dock.querySelector('#showcase-camera-next').getBoundingClientRect().toJSON(),
-          };
+    // Validate the actual pointer targets in both directions before sampling the synchronous label updates.
+    await page.locator('#showcase-camera-prev').click();
+    await expect(dock).toHaveAttribute('data-view', 'orbit');
+    await page.locator('#showcase-camera-next').click();
+    const { samples, wrappedView, phase } = await dock.evaluate(el => {
+      const label = el.querySelector('#showcase-camera-name');
+      const previous = el.querySelector('#showcase-camera-prev');
+      const next = el.querySelector('#showcase-camera-next');
+      const samples = [];
+      for (let i = 0; i < 6; i++) {
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const box = next.getBoundingClientRect();
+        samples.push({
+          view: el.dataset.view,
+          cut: label.scrollWidth > label.clientWidth || label.scrollHeight > label.clientHeight,
+          lines: new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size,
+          words: label.textContent.trim().split(/\s+/).length,
+          prev: previous.getBoundingClientRect().toJSON(),
+          label: label.getBoundingClientRect().toJSON(),
+          next: box.toJSON(),
+          hit: next.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)),
         });
-        expect(cut, `${locale} ${view}: camera label is cut`).toBe(false);
-        // A label may wrap between words ("Driving / camera") but never inside one ("Drivin / g").
-        expect(lines, `${locale} ${view}: camera label breaks inside a word`).toBeLessThanOrEqual(words);
-        expect(prev.width >= 44 && prev.height >= 44 && next.width >= 44 && next.height >= 44, `${locale}: arrows keep 44px targets`).toBe(true);
-        expect(prev.x + prev.width <= label.x + 1 && label.x + label.width <= next.x + 1, `${locale} ${view}: name sits between the arrows`).toBe(true);
-        expect(Math.abs((prev.x + next.x + next.width) / 2 - (label.x + label.width / 2)) <= 1, `${locale} ${view}: name is centred`).toBe(true);
-        expect(prev.x >= 0 && next.x + next.width <= width, `${locale}: arrows inside the viewport`).toBe(true);
-        await page.locator('#showcase-camera-next').click();
+        next.click();
       }
-      await expect(dock).toHaveAttribute('data-view', 'drive'); // wraps around
-      await page.locator('#showcase-camera-prev').click();
-      await expect(dock).toHaveAttribute('data-view', 'orbit');
-      await page.locator('#showcase-camera-next').click();
-      await dock.screenshot({ path: info.outputPath(`camera-dock-${locale}-${width}x${height}.png`) });
-      await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
+      return { samples, wrappedView: el.dataset.view, phase: document.body.dataset.phase };
+    });
+    expect(samples.map(({ view }) => view)).toEqual(['drive', 'front', 'rear', 'left', 'right', 'orbit']);
+    expect(wrappedView).toBe('drive');
+    expect(phase).toBe('ready');
+    for (const { view, cut, lines, words, prev, label, next, hit } of samples) {
+      expect(hit, `${locale} ${view}: next arrow receives pointer input`).toBe(true);
+      expect(cut, `${locale} ${view}: camera label is cut`).toBe(false);
+      // A label may wrap between words ("Driving / camera") but never inside one ("Drivin / g").
+      expect(lines, `${locale} ${view}: camera label breaks inside a word`).toBeLessThanOrEqual(words);
+      expect(prev.width >= 44 && prev.height >= 44 && next.width >= 44 && next.height >= 44, `${locale}: arrows keep 44px targets`).toBe(true);
+      expect(prev.x + prev.width <= label.x + 1 && label.x + label.width <= next.x + 1, `${locale} ${view}: name sits between the arrows`).toBe(true);
+      expect(Math.abs((prev.x + next.x + next.width) / 2 - (label.x + label.width / 2)) <= 1, `${locale} ${view}: name is centred`).toBe(true);
+      expect(prev.x >= 0 && next.x + next.width <= width, `${locale}: arrows inside the viewport`).toBe(true);
+    }
+    // The dock already fits the viewport. Capture its real compositor pixels without a second scroll or animation wait.
+    const clip = await dock.boundingBox();
+    expect(clip).not.toBeNull();
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', fromSurface: true, clip: { ...clip, scale: 1 } });
+      await writeFile(info.outputPath(`camera-dock-${locale}-${width}x${height}.png`), Buffer.from(data, 'base64'));
+    } finally {
+      await cdp.detach();
     }
   });
-}
+});
