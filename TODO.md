@@ -18,6 +18,7 @@
 - [x] [GitHub CI 50583362591](https://github.com/weskao/skyline-rush/actions/runs/50583362591) 第 3 組：Coast High 等待 WebGL 繪圖、操作指南與桌面小地圖等待起跑逾時。以首頁就緒及實際行駛階段同步，針對這些案例停用選用的賽前短片，Coast 等待第一筆有效效能樣本。SwiftShader 重現並修復 Coast 與指南（2/2），Chrome 小地圖完整 spec 通過 5/5。小地圖 SwiftShader 重試在首頁初始化逾時。
 - [x] 候選 `5bd298a` 的 Coast High、操作指南、桌面小地圖及兩款車的 Nitro 瀏覽器案例，SwiftShader 本機 5/5。第 3 組的操作指南及桌面小地圖在 GitHub 首次通過。
 - [x] [GitHub CI 50607694143 第 3 組](https://github.com/weskao/skyline-rush/actions/runs/50607694143/job/156157033413) 的暫停練習與桌面完賽在重試才通過。本機 SwiftShader 兩項均重現起跑等待逾時。以共用函式分開等候場景載入和倒數，正常發車。SwiftShader 暫停練習、桌面完賽和手機減少動態完賽 3/3，Chrome 四 worker、零重試 24/24，模組及瀏覽器檢查 58/58。
+- [x] [GitHub CI 50607694143 第 6 組](https://github.com/weskao/skyline-rush/actions/runs/50607694143/job/156157033402) 的飛行 HUD 初次在電量仍為 18% 時等待逾時，失敗快照已下降到 10%，顯示軟體渲染下實際飛行仍在進行。重試則在起跑逾時，本機 SwiftShader 重現。重用起跑等待並逐幀在低電量時送出 Space 放開事件，保留真實起飛、下降、著地、充電與 HUD 斷言。SwiftShader 1/1、Chrome 四 worker、零重試 8/8、輸入與瀏覽器檢查 102/102。
 - [ ] 最新候選提交的 GitHub quality-gate 與實體裝置驗收。
 
 # v0.35.0：公告與整合驗證（2026-12-19）
