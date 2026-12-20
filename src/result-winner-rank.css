@@ -62,6 +62,11 @@
   body[data-phase="finished"][data-fold-axis]:not([data-tutorial]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats.result-stats:not([hidden]):has(> .desktop-result-winning-emblem) {
     --winner-rank-size: clamp(52px, 9vmin, 88px);
   }
+  @media (max-height: 500px) and (orientation: landscape) {
+    body[data-phase="finished"][data-fold-axis="vertical"]:not([data-tutorial]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats.result-stats:not([hidden]):has(> .desktop-result-winning-emblem) > .desktop-result-winning-emblem {
+      margin-block: 0 2px;
+    }
+  }
   body[data-phase="finished"][data-fold-axis="horizontal"]:not([data-tutorial]) #race-overlay #overlay-title[data-outcome="victory"] ~ #result-stats.result-stats:not([hidden]):has(> .desktop-result-winning-emblem) {
     --winner-rank-size: clamp(44px, 8dvh, 64px);
   }

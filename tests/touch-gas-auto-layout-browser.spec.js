@@ -8,10 +8,12 @@ const SIZES = [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width
 const CONTROLS = ['nitro', 'throttle', 'boost', 'fly'];
 
 const start = async page => {
+  // These tests begin with live driving input, not the optional pre-race film.
+  await page.addInitScript(() => localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1'));
   await gotoHome(page);
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
   await page.locator('#start-button').click();
-  await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(30_000) });
   await expect(page.locator('#touch-controls')).toBeVisible();
 };
 const auto = (page, on) => expect(page.locator('#assist-button')).toHaveAttribute('aria-pressed', String(on));
