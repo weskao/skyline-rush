@@ -70,6 +70,7 @@
 - [x] [GitHub CI 50607694143 第 3 組](https://github.com/weskao/skyline-rush/actions/runs/50607694143/job/156157033413) 的暫停練習與桌面完賽在重試才通過。本機 SwiftShader 兩項均重現起跑等待逾時。以共用函式分開等候場景載入和倒數，正常發車。SwiftShader 暫停練習、桌面完賽和手機減少動態完賽 3/3，Chrome 四 worker、零重試 24/24，模組及瀏覽器檢查 58/58。
 - [x] [GitHub CI 50607694143 第 6 組](https://github.com/weskao/skyline-rush/actions/runs/50607694143/job/156157033402) 的飛行 HUD 初次在電量仍為 18% 時等待逾時，失敗快照已下降到 10%，顯示軟體渲染下實際飛行仍在進行。重試則在起跑逾時，本機 SwiftShader 重現。重用起跑等待並逐幀在低電量時送出 Space 放開事件，保留真實起飛、下降、著地、充電與 HUD 斷言。SwiftShader 1/1、Chrome 四 worker、零重試 8/8、輸入與瀏覽器檢查 102/102。
 - [x] [GitHub CI 50631223045 第 7 組](https://github.com/weskao/skyline-rush/actions/runs/50631223045/job/156242089787) 的返回導覽、完賽返回首頁與 World Tour 擷取逾時。返回導覽在首頁就緒後才送出還原事件。沿用 develop 的逐賽道擷取，讓完賽和台北 HUD 共用分段起跑等待並保留語系斷言。Chrome 針對性測試 12/12，台北最終桌面及直向擷取通過，已檢視起跑字樣消失後的實際 WebGL 畫面。另一次本機 SwiftShader 測試在首頁初始化逾時。
+- [x] [GitHub CI 50631223045 第 10 組](https://github.com/weskao/skyline-rush/actions/runs/50631223045/job/156242089746) 六輪自由駕駛測試在起跑及返回首頁逾時。保留六輪及 GPU 資源等量斷言，逐輪等待分段起跑及真正完成繪圖的影格，並依六輪所需時間調整測試總限時。Chrome 桌面與手機各重複兩次均通過，瀏覽器穩定性與模組大小檢查 57/57。
 - [ ] 最新候選提交的 GitHub quality-gate 與實體裝置驗收。
 
 # v0.35.0：公告與整合驗證（2026-12-19）
