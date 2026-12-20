@@ -1,46 +1,30 @@
-// The race-start call: 3, 2, 1, GO as a motorsport grid sounds, not as UI beeps.
+// The race-start call: 3, 2, 1, GO as popular racing games pace it, voiced by an orchestra instead of beeps.
 //
-// Racing games (and real start systems) keep the three count tones identical and announce GO with a
-// higher, longer tone, so a player can launch on pitch alone. What makes it sound like a real grid is
-// everything around that tone: the start-light PA bouncing off the grandstands, a crowd that builds on
-// every count, rival engines revving harder each second, then a launch with tyre chirp and a roar at GO.
+// The convention stays: one cue a second, the three counts identical in pitch and length, and GO an octave
+// higher, brighter and stronger, so a player can launch on pitch alone. Each count is a struck bell on A5
+// over a brass-and-strings stab and a timpani hit; GO is the bell an octave up over a full major-chord stab,
+// timpani and a crash cymbal. Around it, the stands: grandstand slap-back, an open-air hall and a crowd that
+// builds on every count and cheers once at GO. No car sounds; the player's own engine is the only car heard.
 //
 // Every layer is original synthesis (no recorded or copied samples), rendered once per page into stereo PCM
 // in short steps spread over idle frames, then played as one buffer voice per cue on the shared SFX bus, so
 // mute, volume, pause and the voice cap work exactly as for every other effect.
 import { START_SAMPLE_RATE as SR, addHallSide, addReflections, limitAndFade } from './race-start-dsp.ts';
-import { addCrowd, addEngine, addLaunchContact, addRelay, addSignal, renderCrowdChannel,
-  type Crowd, type Engine, type Mix, type Signal } from './race-start-voices.ts';
+import { addCrowd, renderCrowdChannel, type Crowd, type Mix } from './race-start-voices.ts';
+import { addBell, addCymbal, addStab, addTimpani, type Bell, type Drum, type Stab } from './race-start-instruments.ts';
 
-type StartCall = { seconds: number; signal: Signal; relay: boolean; crowd: Crowd; engines: readonly Engine[]; launch: boolean; duck: number };
+type StartCall = { seconds: number; bell: Bell; stab: Stab; timpani: Drum; cymbal: number; crowd: Crowd; duck: number };
 
-const IDLE = 1050;
-/** A free rev on the grid: throttle blip to `peak`, held for `hold`, then the lift-off fall back to idle. */
-function blip(at: number, peak: number, hold: number, pan: number, distance: number): Engine {
-  return { pan: [pan, pan], distance: [distance, distance], keys: [[0, IDLE, .1], [at, IDLE, .25], [at + .13, peak, 1],
-    [at + .13 + hold, peak * .98, 1], [at + .24 + hold, peak * .7, .2], [at + .5 + hold, 1500, .15], [at + .9 + hold, IDLE, .12]] };
-}
-/** Held high revs on the last count, eased off only as the next call takes over. */
-function staged(at: number, peak: number, pan: number, distance: number): Engine {
-  return { pan: [pan, pan], distance: [distance, distance], keys: [[0, IDLE, .15], [at, IDLE, .3], [at + .2, peak, 1],
-    [.95, peak * 1.02, 1], [1.06, peak * .85, .2], [1.45, 3000, .1]] };
-}
-/** Clutch drop: the engine bogs under load and flares as the car leaves the line, then gets out of the way. */
-function launch(pan: readonly [number, number], distance: readonly [number, number], pace: number): Engine {
-  return { pan, distance, keys: [[0, 6700, 1], [.07, 4400, 1], [.5 / pace, 8000, 1], [.68, 6500, .25], [1, 3500, .1]] };
-}
-
-const COUNT_TONE = { hz: 880, hold: .16, level: .12, under: 0 } as const;
+// Counts: an A power voicing (A3 E4 A4) under the bell. GO: an open A major (A3 E4 A4 C#5 E5).
+const COUNT = { bell: { hz: 880, decay: .22, level: .1 }, stab: { notes: [220, 329.63, 440], hold: .13, level: .065 },
+  timpani: { hz: 110, decay: .15, level: .06 }, cymbal: 0 } as const;
 export const RACE_START_CALLS = {
-  'grid-3': { seconds: 1.45, signal: COUNT_TONE, relay: true, crowd: { from: .45, to: .6, roar: 0 },
-    engines: [blip(.2, 5400, .04, -.6, .65)], launch: false, duck: .3 },
-  'grid-2': { seconds: 1.45, signal: COUNT_TONE, relay: true, crowd: { from: .6, to: .78, roar: 0 },
-    engines: [blip(.1, 5900, .05, .55, .6), blip(.46, 6300, .05, -.3, .7)], launch: false, duck: .3 },
-  'grid-1': { seconds: 1.45, signal: COUNT_TONE, relay: true, crowd: { from: .78, to: 1, roar: 0 },
-    engines: [staged(.05, 6600, -.5, .6), staged(.12, 7000, .45, .55)], launch: false, duck: .3 },
-  // GO ends with its own ring-out: no sustained engine drone or crowd tail after the call (owner, 2026-12-20).
-  go: { seconds: 1, signal: { hz: 1760, hold: .5, level: .16, under: .3 }, relay: false, crowd: { from: 1, to: .2, roar: 1 },
-    engines: [launch([-.5, -.35], [.6, .75], 1.05), launch([.55, .7], [.65, .8], .95)], launch: true, duck: .6 },
+  'grid-3': { seconds: 1.45, ...COUNT, crowd: { from: .45, to: .6, roar: 0 }, duck: .3 },
+  'grid-2': { seconds: 1.45, ...COUNT, crowd: { from: .6, to: .78, roar: 0 }, duck: .3 },
+  'grid-1': { seconds: 1.45, ...COUNT, crowd: { from: .78, to: 1, roar: 0 }, duck: .3 },
+  // GO ends with its own ring-out and no car sounds (owner, 2026-12-20): no engine drone, tyre or crowd tail.
+  go: { seconds: 1, bell: { hz: 1760, decay: .22, level: .11 }, stab: { notes: [220, 329.63, 440, 554.37, 659.25], hold: .42, level: .055 },
+    timpani: { hz: 110, decay: .22, level: .075 }, cymbal: .05, crowd: { from: 1, to: .2, roar: 1 }, duck: .6 },
 } as const satisfies Readonly<Record<string, StartCall>>;
 export type RaceStartCue = keyof typeof RACE_START_CALLS;
 export const RACE_START_CUES = Object.keys(RACE_START_CALLS) as RaceStartCue[];
@@ -66,9 +50,9 @@ function renderSteps(name: RaceStartCue, mix: Mix): (() => void)[] {
   const call: StartCall = RACE_START_CALLS[name], texture = call.crowd.roar ? 'cheer' : 'bed';
   return [
     ...textureSteps(texture),
-    () => { addSignal(call.signal, mix); if (call.relay) addRelay(mix); if (call.launch) addLaunchContact(mix); },
+    () => { addBell(call.bell, mix); addTimpani(call.timpani, mix); if (call.cymbal) addCymbal(call.cymbal, mix); },
+    () => addStab(call.stab, mix),
     () => addCrowd(call.crowd, mix, crowd[texture]!, call.seconds),
-    ...call.engines.map((engine, index) => () => addEngine(engine, mix, 300 + index * 17)),
     () => addReflections(mix.send, mix.left, mix.right),
     () => addHallSide(mix.send, mix.left, 0, .9),
     () => addHallSide(mix.send, mix.right, .53, .9),
