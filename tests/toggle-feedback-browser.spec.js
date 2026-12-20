@@ -167,10 +167,30 @@ const contrast = (a, b) => {
 
 test('the ON and OFF badges differ in colour and fill, and both stay readable', async ({ page }) => {
   await home(page);
-  await page.keyboard.press('m');
-  const off = await expectToast(page, 'Sound', 'off');
-  await page.keyboard.press('m');
-  const on = await expectToast(page, 'Sound', 'on');
+  // Arm the observer before the real keypress; the pill can unmount before a separate Playwright call arrives.
+  await page.evaluate(() => {
+    const region = document.querySelector('#game-toast');
+    const samples = window.soundBadgeSamples = {};
+    const observer = new MutationObserver(() => {
+      for (const pill of region.querySelectorAll('.game-toast-pill')) {
+        const state = pill.dataset.state, badge = pill.querySelector('.game-toast-state');
+        const word = state === 'off' ? 'OFF' : state === 'on' ? 'ON' : null;
+        if (!word || samples[state] || pill.querySelector('.game-toast-label')?.textContent.trim() !== 'Sound'
+          || badge?.textContent.trim() !== word) continue;
+        const style = getComputedStyle(badge);
+        samples[state] = { color: style.color, bg: style.backgroundColor,
+          pillBg: getComputedStyle(pill).backgroundColor, font: Number.parseFloat(style.fontSize) };
+      }
+      if (samples.off && samples.on) observer.disconnect();
+    });
+    observer.observe(region, { childList: true, subtree: true });
+  });
+  const readSoundBadge = async state => {
+    await page.keyboard.press('m');
+    return (await page.waitForFunction(key => window.soundBadgeSamples[key], state)).jsonValue();
+  };
+  const off = await readSoundBadge('off');
+  const on = await readSoundBadge('on');
   expect(on.color).not.toBe(off.color);
   expect(off.bg, 'OFF is an outlined badge, ON a filled one: the state never rests on hue alone').toBe('rgba(0, 0, 0, 0)');
   expect(on.bg).not.toBe(off.bg);
