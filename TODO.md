@@ -1,3 +1,11 @@
+# v0.35.0 candidate browser and Pages checks (2026-12-21)
+
+- [x] Verified `a76d17dfb5a3e27986dd6a0d7db4266911ac5203`, which has the same tree as remote develop `698d06a9`. Chrome passed 27 settings-icon, Garage zoom and device matrix cases. The matrix covered all six tabs in 19 emulated configurations, including both hinge directions, with reachable 44 CSS px targets.
+- [x] Chrome passed 15 Garage Effects toolbar, trial-terms and rotation cases. Reviewed the actual 844×390 Traditional Chinese disclosure and 390×844 English dock screenshots. The present landscape toolbar preserves access to all five categories and the trial terms.
+- [x] Chrome passed five forced-colors and toolbar cases. All 118 candidate asset hashes and decoded dimensions matched the manifest. Seven icon-provenance and visual comparison tests passed.
+- [x] Verified the production Trial build with the GitHub Pages `/skyline-rush/` base and all 20 HTML asset URLs. The production audit found no development-only unlock or diagnostics.
+- [x] The [Motorsport resource lifecycle run](https://github.com/weskao/skyline-rush/actions/runs/50673971962) passed 20 visits. The matched screenshot and performance comparisons and exact-commit CI remain tracked in the [release recheck](docs/designs/motorsport-ui-overhaul/release-recheck.md).
+
 # Audio test timing on develop
 
 - [x] Reproduce the pre-push one-shot cue failure caused by host time advancing while the recording AudioContext clock is paused. The focused test fails when the fixture leaves the wall clock live.
