@@ -34,7 +34,7 @@ export const CONFETTI_CONFIG = freezeDeep({
     perSecond: 3, // new streamers per second from the top edge
     openingShare: 0.3, // share already falling on the first frame
     segments: 16, // body points
-    lengthPx: range(50, 210), // short twists to long ribbons, skewed towards the short end
+    lengthPx: range(22, 90), // short twists to longer ribbons, skewed towards the short end
     widthPx: range(5, 8),
     terminalVelocity: range(0.09, 0.16), // ribbon is all drag: it falls slower than paper
     gravityScale: 0.7,
