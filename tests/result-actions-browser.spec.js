@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
 import { selectLocale } from './helpers/locale-browser.js';
-import { settled } from './helpers/test.js';
+import { settled, waitForRaceRunning } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 import { launchSurface } from './helpers/race-launch-surface.js';
 import { openGarageSection } from './helpers/garage-browser.js';
@@ -9,7 +9,7 @@ import { openGarageSection } from './helpers/garage-browser.js';
 // Teleports the running race over the line; rivalsFirst finishes every rival ahead (last place).
 async function finishRace(page, { rivalsFirst = false, racing = 'RACING' } = {}) {
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText(racing);
+  await waitForRaceRunning(page, racing);
   await page.evaluate(rivalsFirst => {
     const race = window.gameplay.race;
     race.elapsed = 80;
