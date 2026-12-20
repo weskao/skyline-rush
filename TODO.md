@@ -1026,7 +1026,7 @@
 - [x] 實際行車視角發現匝道中心虛線疊在箭頭上。兩處皆重現失敗，讓中心虛線避開箭頭後，捷徑與道路標線焦點回歸共 24 項通過。
 - [x] Chrome WebGL 夜間，桌面 Medium 及模擬手機橫向 Low 已確認 A／B 右合流箭頭清楚，桌面兩支直行箭頭、A 主線預告與 9.640 km 禁駐牌已核對。標註圖已送出（Telegram 27509）。
 - [ ] 完整本機驗證及整合提交的 GitHub quality-gate。
-- [ ] TOK-BUS-01 細節重製 `e7408f86` 依該案原有驗收條件暫緩整合。既有紀錄顯示 Medium 樣本 144,305／140,000 三角形，視覺差值 229／1，完整測試亦未通過。
+- [ ] TOK-BUS-01 細節重製 `e7408f86` 的整合候選已在 `cf40ca44` 上解決六個衝突。驗收進度與剩餘檢查見下方東京巴士項目。
 
 ## 東京夜行 · 列車速度與六節編組（2026-12-09）
 
@@ -1056,15 +1056,28 @@
 
 ## 東京夜行 · TOK-BUS-01 巴士內部結構及剖面建模（2026-12-08）
 
-以[原始巴士六視角](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)為外觀基準；[內裝圖像索引](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/README.md)。內裝與車身外觀由同一個巴士主檔維護，沿用既有車軸、碰撞和交通設定。
+以[原始巴士六視角](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)為外觀基準。內裝與車身由同一個 Blender 主檔維護，沿用既有車軸、碰撞和交通設定。[Blender 對照、WebGL 實拍及像素差異](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/tok-bus-01-fidelity/README.md) · [A/B 效能與貼圖成本](docs/performance/tokyo-bus-fidelity.md)
 
 - [x] 生成並保存四張內部結構建模參考 PNG：[縱向全車剖面](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/longitudinal-cutaway.png)、[俯視座位配置](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/overhead-floor-plan.png)、[駕駛區與前門特寫](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/driver-and-front-entry.png)、[中門／橫剖／後艙](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/doors-rear-cross-sections.png)。
-- [x] 依縱剖與俯視圖建立深灰走道、前後輪拱、頂棚、兩段後排踏階與高地板。一般與 Low GLB 皆以射線檢查階梯高度及票機位置。
-- [x] 補入右駕方向盤、儀表台、駕駛椅與前門票機，沿用左側前門和中門。
-- [ ] 後續可補無障礙區標示、隔板與獨立 IC 感應器。
-- [ ] 後續可補吊環、停車鈴及車廂空調出風口。
-- [x] 以共享材質呈現深綠椅面、黃色扶手、深灰地板及暖色頂燈。兩種 LOD 使用半透明藍灰窗與環境反射後視鏡。
+- [x] 依縱剖及俯視圖建立走道、前後輪拱、頂棚、後排踏階與高地板。LOD0 射線測試讀到 0.444、0.64、0.84 m 三段踏面，並驗證感應器朝向。
+- [x] 補入右駕方向盤、儀表台、駕駛椅、隔板、前門票機、獨立 IC 感應器及中門無障礙區。Blender 剖面與日夜 WebGL 核對前門與駕駛室。
+- [x] 加入吊環、停車鈴、空調出風口及暖色頂燈。Medium 至 Ultra 在離相機 40 m 內顯示內裝與半透明玻璃。遠距及 Low 使用不透明窗，並省略內裝；日夜 40 m 截圖已記錄可見的窗色變化。
 - [ ] P2：輸出及驗證內裝資產，保留東京專屬車型、既有碰撞外殼、車流與道路淨距；以 `tokyo-bus-model.test.js` 等相關測試保護外觀與 LOD，核對 Blender 多角度、實際 WebGL（日／夜、各畫質）、三角形、draw calls、顯存及手機效能，完成 exact-HEAD CI 驗收後才勾選。
+- [x] 共用參數化建構函式製作一般座、博愛座、輪椅區折疊座、後排平台座和駕駛座。LOD0 測試涵蓋配置與座椅數，LOD1 省略座椅。Blender 並排圖與 WebGL 近拍可見深綠織紋，座位幾何與 draw calls 已列入效能報告。
+- [x] 精細化前後燈、方向燈、透明外罩和前／側／後「渋谷駅」LED 方向幕。日夜 WebGL 近照可辨識三面文字，駅的馬部點陣較粗；Blender 保存參考及前後對照。測試涵蓋兩套 KTX2 貼圖、燈光批次及透明材質。方向幕的貼圖位元組與圖元／draw calls 已列入效能報告。
+- [x] 本機合併後，模組大小及 92 項聚焦 Node 測試、正式建置、18 項東京車流／列車／倒數／shader 瀏覽器案例與 Tokyo Medium 1440 × 900 的 Phase 5 瀏覽器斷言通過。
+- [ ] 驗收 Tokyo Medium 街景效能。最初樣本為 139,979 三角形，完整套件樣本為 155,211，本機 SwiftShader（DPR 0.25）為 144,305，超過既有 140,000 門檻。合入後續路側細節優化 `81a026c5` 時須重測。
+- [ ] 完成 `make verify`。本機型別檢查、單元測試（4,529 通過、4 跳過）及正式建置通過。主瀏覽器套件 1,643 通過、89 跳過、4 失敗：Neon 手機畫質切換未讀到場景，Volcanic Crown 桌面／手機及高速 VFX 逾時。以相同設定單獨重跑，四項仍失敗。另跑 World Tour 套件，97 通過、1 失敗，Frostbite P01 桌面啟動未進入 ready 狀態。東京案例通過。
+  - 在 `797c58ed` 重現 Neon 及高速 VFX 失敗，Volcanic Crown 的桌面及手機案例通過。巴士版再測桌面通過，手機已完賽但關閉獎勵視窗逾時。Frostbite P01 桌面在巴士版重現，`797c58ed` 對照通過。兩組在不同的主機負載下執行，尚無法判定這兩項差異的成因。
+- [ ] 完成視覺相容性門檻。相對 `797c58ed` 的 20 場景比較，巴士整合版東京峰值為 234，合併道路及鐵道後為 229。兩輪候選版重複取樣最大差均為 0。Coast 首頁 5 像素超過 1，基準版本身重測亦重現。依使用者決定保留 ≤1 門檻並暫停推送。
+
+### 2026-12-21 · 重新整合與驗收
+
+- [x] 在最新 `develop`（`cf40ca44`）重解六個衝突。保留既有計程車 Medium 遠距 LOD、車輛資產路徑及新版巴士的兩套 LOD。車流焦點測試實測 High 預載兩套巴士，切到 Medium 只新增計程車 Low 模型。89 項焦點測試（含模組大小）通過。
+- [x] 巴士主檔用 Blender 5.3 轉存，192 個物件的幾何、位置、集合、材質指派及 UV 一致。使用同一個匯出程式比對兩版 LOD0／LOD1 原始 GLB，兩套輸出均逐位元組相同。`make blender-check BLEND_BASE=cf40ca44` 通過。
+- [ ] 在此候選重測街景。Tokyo Medium 1440 × 900 的 Phase 5 本機三次實測為 111,886、108,530、101,056 三角形，上限維持 140,000。另以相同 SwiftShader 設定對照兩版。
+- [ ] 依使用者核准的範圍驗收：巴士及它的倒影可呈現預期差異，其他畫面像素差值維持 ≤1。標準工具的東京五場景中，東京手機首頁原始差值為 206，候選重拍差值為 0。以相同亂數序列及巴士繪製範圍核對其餘像素。
+- [ ] 在相同候選提交上完成 `make verify`、完整瀏覽器及 World Tour CI，確認 `quality-gate` 通過。
 
 ## Tokyo street-life integration audit
 
@@ -1145,9 +1158,9 @@
 ### 東京專屬交通車（Traffic Vehicles）
 
 - [x] 保存更新後的六視角建模參考：[TOK-BUS-01 日式低地板巴士（渋谷駅）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)、[TOK-TAXI-01 黑色日式計程車（不透明車窗）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/taxi-turnaround.png)；[車型建模說明](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/README.md)。
-- [x] 建模 TOK-BUS-01：綠白車身、橘色方向幕「渋谷駅」、左側乘客門、兩軸輪組、車頂空調、頭尾燈；兩種 LOD 皆有淡色半透明車窗、右駕駛座、座椅、扶手、暖色頂燈及環境反射後視鏡。核對 `assets-src/tokyo-bus/build.py` 與 `tokyo-bus-model.test.js`。
-- [x] 巴士外觀回歸：舊模型在透光、鏡片與執行期混合檢查出現 10 個預期失敗。新版檢查車窗射線、後視鏡朝向、Low／Full LOD 與現有 6,000 三角形、120,000 位元組上限。
-- [x] 在 Blender 開啟更新後的巴士場景。Chrome WebGL 擷取桌面 High、模擬手機直向 High 與橫向 Low 的賽中畫面，確認兩種 LOD 的半透明材質與環境貼圖。新版一般／Low GLB 為 5,808／4,546 個三角形、119,756／113,496 B。
+- [x] 初版 TOK-BUS-01 建模及車流整合，含綠白車身、橘色方向幕「渋谷駅」、左側乘客門、兩軸輪組、車頂空調和頭尾燈。最新車窗與內裝 LOD 以本檔的 TOK-BUS-01 精細化項目為準。
+- [x] 初版巴士外觀回歸曾在透光、鏡片與執行期混合檢查出現 10 個預期失敗。最新測試涵蓋車窗射線、後視鏡和各 LOD 的材質與預算；Low 保留 6,000 三角形、120,000 位元組上限。
+- [x] 初版巴士在 Blender 開啟，並用 Chrome WebGL 擷取桌面 High、手機直向 High 與橫向 Low。當時一般／Low GLB 為 5,808／4,546 個三角形、119,756／113,496 B；最新量測見 TOK-BUS-01 效能報告。
 - [ ] 巴士外觀尚待實體手機直橫向及整合提交完整 CI 驗收。
 - [x] 建模 TOK-TAXI-01：黑色箱型四門車身、葉子板後視鏡、暖白車頂燈牌、鍍鉻飾條、方形燈組及不透明深色反光玻璃。核對 `assets-src/tokyo-taxi/build.py`、`tokyo-traffic-fleet.test.js` 與[車頭](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/tokyo-taxi/desktop-front.webp)、[車尾](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/tokyo-taxi/desktop-rear.webp)畫面；[模型說明](assets-src/tokyo-taxi/asset-brief.md)記錄與概念輪廓的尺寸差。
 - [x] 將兩款模型導出優化 GLB，加入 Tokyo 專屬 traffic vehicle 選擇配置，只在 `tokyo` 地圖生成。共用交通行為、碰撞與渲染池；其他地圖保持各自車型，不改玩家車庫。`tokyo-traffic-vehicles.test.js` 通過；公開 GLB 解碼及預算檢查通過，計程車一般／Low 為 158,348／133,076 B。

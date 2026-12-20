@@ -106,6 +106,16 @@ test('lods: quality high|low, unique, url rules apply', () => {
   assert.deepEqual(validateManifestEntry(ok, ok.id), []);
 });
 
+test('lods: asset overrides still obey the rig, material, hash and budget rules', () => {
+  const low = { quality: 'low', url: 'models/probe-test/probe-test-low.glb' };
+  for (const [field, override] of [
+    ['nodes', { nodes: [] }],
+    ['materials', { materials: ['paint', 'paint'] }],
+    ['glb.sha256', { glb: { sha256: 'bad', bytes: 1000 } }],
+    ['glb.bytes', { budgets: { triangles: 5000, bytes: 900, textureMaxPx: 0 } }],
+  ]) rejects(`lods.low.${field}`, e => { e.lods = [{ ...low, ...override }]; });
+});
+
 test('fallback and decoders: known keys only (meshopt, and ktx2 since Task 4; no Draco)', () => {
   rejects('fallback', e => { e.fallback = 'cube'; });
   rejects('decoders', e => { e.decoders = ['draco']; });
@@ -141,6 +151,10 @@ test('MODEL_MANIFEST: committed files exist and match recorded hashes', () => {
     }
     assert.equal(sha256(`public/${entry.url}`), entry.glb.sha256, `${entry.id}: glb sha256`);
     assert.equal(readFileSync(new URL(`public/${entry.url}`, root)).length, entry.glb.bytes, `${entry.id}: glb bytes`);
+    for (const lod of entry.lods.filter(lod => lod.glb)) {
+      assert.equal(sha256(`public/${lod.url}`), lod.glb.sha256, `${entry.id} ${lod.quality}: glb sha256`);
+      assert.equal(readFileSync(new URL(`public/${lod.url}`, root)).length, lod.glb.bytes, `${entry.id} ${lod.quality}: glb bytes`);
+    }
     assert.equal(sha256(entry.source.master), entry.source.masterSha256, `${entry.id}: master sha256`);
     assert.equal(sha256(entry.source.script), entry.source.scriptSha256, `${entry.id}: script sha256`);
   }
