@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createSound } from '../src/audio.js';
 import { startRoadRecovery } from '../src/road-falls.ts';
 import { createRace, requestRaceReset, stepRace } from '../src/game.js';
+import { raceStartReady, resetRaceStartRender } from '../src/race-start-audio.ts';
 
 const midiHz = note => 440 * 2 ** ((note - 69) / 12);
 
@@ -1100,42 +1101,63 @@ test('opening vehicle voices borrow the live mixer, then Skip stops only the fil
   assert.equal(nodes.length, count, 'a frame published after Skip cannot restart the effect');
 });
 
-test('race grid plays distinct amplified signals with short mechanical texture on the existing effects bus', t => {
+test('the grid call renders in idle steps before the countdown, never while racing or with effects off', t => {
+  const { sound } = installAudio(t);
+  const race = createRace();
+  resetRaceStartRender();
+  t.after(resetRaceStartRender);
+  race.phase = 'ready';
+  for (let i = 0; i < 80; i++) sound.update(race);
+  assert.equal(raceStartReady(), false, 'nothing is rendered while effects are off');
+  sound.setEnabled(true);
+  race.phase = 'racing';
+  for (let i = 0; i < 80; i++) sound.update(race);
+  assert.equal(raceStartReady(), false, 'racing frames never pay for it');
+  race.phase = 'ready';
+  let frames = 0;
+  while (!raceStartReady() && frames < 80) { sound.update(race); frames++; }
+  assert.ok(raceStartReady() && frames > 20, `spread over ${frames} ready frames`);
+});
+
+test('race grid plays one pre-rendered stadium voice per call on the existing effects bus, with the music under it', t => {
   const { nodes, sound } = installAudio(t);
   const race = createRace();
   race.phase = 'countdown';
   sound.setEnabled(true, .5);
+  sound.setMusic(true);
   const limiter = nodes.find(node => node.kind === 'compressor');
   const master = nodes.find(node => node.kind === 'gain' && node.destination === limiter && node.gain.value > 0);
-  assert.ok(master.gain.value > 0 && master.gain.value < 1.6, 'the half-level user setting controls all layers');
-  const onsets = [];
-  const frames = [2.8, 1.8, .8, 0];
-  for (const seconds of frames) {
+  assert.ok(master.gain.value > 0 && master.gain.value < 1.6, 'the half-level user setting controls the whole call');
+  const music = nodes.find(node => node.kind === 'gain' && node.destination === limiter && node !== master);
+  const lengths = [];
+  for (const seconds of [2.8, 1.8, .8, 0]) {
     race.countdown = seconds;
     if (!seconds) race.phase = 'racing';
     const offset = nodes.length;
     sound.update(race);
-    const voices = nodes.slice(offset).filter(node => node.kind === 'oscillator' || node.kind === 'buffer');
-    assert.equal(voices.filter(voice => voice.kind === 'buffer').length, 1, 'short relay/launch texture from shared noise');
-    assert.ok(voices.length <= 4, 'bounded layering');
-    const signal = voices.find(node => node.kind === 'oscillator');
-    assert.ok(signal.destination.gain.attackPeak >= 2 * .045, 'louder signal than the legacy .045-gain tick');
-    const sustain = signal.destination.gain.lastSet - signal.started;
-    assert.ok(sustain >= (seconds ? .07 : .18) && sustain < signal.stopped - signal.started,
-      'the horn holds after its attack before releasing, longer at GO');
-    onsets.push(signal.frequency.value);
-    let maxPeak = 0;
-    for (const voice of voices) {
-      const envelope = voice.kind === 'buffer' ? voice.destination.destination : voice.destination;
-      assert.equal(envelope.destination, master);
-      maxPeak += envelope.gain.attackPeak;
-      assert.ok(voice.stopped <= (seconds ? .27 : .46), 'short tail never reaches the next countdown beat');
-      voice.onended();
-    }
-    assert.ok(maxPeak * 1.6 < .4, 'voices keep more than 8 dB headroom at max SFX even without the limiter');
+    const onEffects = node => node.destination === master || node.destination?.destination === master;
+    const voices = nodes.slice(offset).filter(node => (node.kind === 'oscillator' || node.kind === 'buffer') && onEffects(node));
+    assert.equal(voices.length, 1, 'one effects voice per call: every layer is in its buffer');
+    const [voice] = voices;
+    assert.equal(voice.kind, 'buffer');
+    assert.equal(voice.destination, master, 'mute, volume and pause act on the call like any other effect');
+    assert.equal(voice.buffer.numberOfChannels, 2);
+    const left = voice.buffer.getChannelData(0), right = voice.buffer.getChannelData(1);
+    assert.ok(left.every((sample, i) => Math.abs(sample) <= .24 && Math.abs(right[i]) <= .24),
+      'peaks keep 8 dB headroom under the bus limiter at max SFX');
+    assert.ok(left.some((sample, i) => Math.abs(sample - right[i]) > .005), 'the grid is stereo, not a centred beep');
+    assert.equal(voice.stopped - voice.started, voice.buffer.length / voice.buffer.sampleRate);
+    if (seconds) assert.ok(Math.abs(music.gain.value - 2.5 * .65 * .55) < 1e-9, 'the music dips under the call');
+    lengths.push(voice.buffer.length);
+    voice.onended();
     const settled = nodes.length;
     sound.update(race);
     assert.equal(nodes.length, settled, 'no audio nodes allocated between events');
   }
-  assert.equal(new Set(onsets).size, 4, '3, 2, 1 and GO have distinguishable pitches');
+  assert.ok(lengths[3] > lengths[0] * 1.5, 'GO rings out longer than a count');
+  sound.setEnabled(false);
+  race.phase = 'countdown'; race.countdown = 2.5;
+  const muted = nodes.length;
+  sound.cue('grid-3');
+  assert.equal(nodes.length, muted, 'nothing plays with effects off');
 });

@@ -5,12 +5,14 @@ import { audioSessionInterrupted, createAudioContextHealth } from './audio-conte
 import { FEEDBACK_SOUNDS, FEEDBACK_TEXTURES, STINGERS, playTrainCrash } from './feedback-sounds.ts';
 import { musicForMode } from './mode-audio.ts'; import { driftTier } from './drive-rules.ts';
 import { createRaceAudioEvents } from './race-audio-events.ts';
-import { FINISH_CROWD, duckFinishCrowd, finishCrowdCheers, playFinishCrowd, warmVictoryCrowd } from './finish-crowd-audio.ts';
+import { FINISH_CROWD, duckFinishCrowd, finishCrowdCheers, playFinishCrowd } from './finish-crowd-audio.ts';
 import { createParamMixer, writeEngineParams, writeVehicleParams } from './audio-engine-mix.ts';
 import { createOpeningAudioState } from './cinematic-audio.ts';
 import { sprintFactor } from './music-tracks.ts';
 import { startTone } from './audio-tone.ts';
 import { createMusicPlayback } from './music-playback.ts';
+import { isRaceStartCue, playRaceStart } from './race-start-audio.ts';
+import { warmRenderedCues } from './audio-idle-render.ts';
 
 /** @param {(race: any) => number | null} gapWarning */
 export function createSound(gapWarning = () => null) {
@@ -139,6 +141,10 @@ export function createSound(gapWarning = () => null) {
       return;
     }
     if (!enabled || !running()) return;
+    if (isRaceStartCue(name)) { // one pre-rendered grid voice per count; the music dips under the call
+      if (voices.size < 24) [duckFrom, duckUntil, duckRatio, acquisitionDuck] = [...playRaceStart(context, master, name, startAfter, track), .55, false];
+      return;
+    }
     const acquisition = name.startsWith('acquisition-');
     const carPremiere = name === 'acquisition-car' || name.startsWith('acquisition-car-');
     const notes = FEEDBACK_SOUNDS[name.startsWith('acquisition-equipment-') ? 'acquisition-equipment' : name];
@@ -362,7 +368,6 @@ export function createSound(gapWarning = () => null) {
       current = race;
       contextHealth.retry(context, canResume);
       const audible = enabled && running();
-      if (audible && race.phase !== 'finished') warmVictoryCrowd(); // render the win cheer in idle slices, long before a finish
       const { silence, sounds, active, boosting } = raceEvents.update(race, audible,
         race.phase === 'racing' ? gapWarning(race) : null, halfwayStarted, waitingForScenery);
       if (silence) silenceCues();
@@ -371,6 +376,7 @@ export function createSound(gapWarning = () => null) {
         else if (sound.train) playTrainCrash(sound.intensity, voices.size, context.currentTime, filteredBurst, tone);
         else impulse(sound.intensity, sound.landing, sound.barrier);
       }
+      warmRenderedCues(race.phase, audible, !sounds.length); // the win cheer and the grid call, long before their frames
       if (context) {
         const now = context.currentTime;
         const musicMix = opening ? .32 : race.phase === 'paused' ? .25 : active ? .5 : .65;

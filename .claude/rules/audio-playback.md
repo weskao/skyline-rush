@@ -7,6 +7,11 @@ paths:
   - "src/audio-noise.ts"
   - "src/audio-engine-mix.ts"
   - "src/race-audio-events.ts"
+  - "src/audio-idle-render.ts"
+  - "src/race-start-audio.ts"
+  - "src/race-start-voices.ts"
+  - "src/race-start-dsp.ts"
+  - "tests/race-start-audio.test.js"
   - "src/tokyo-train-audio.ts"
   - "src/tokyo-train-voice.ts"
   - "tests/tokyo-train-audio.test.js"
@@ -116,6 +121,21 @@ separate causes, each now removed in `src/audio.js` / `src/audio-ui.ts`:
   Guard: `tests/finish-crowd-audio.test.js`.
 - Preserve: per-course race songs, the shared intro on home selection, suspend on page hidden, iOS
   silent-switch playback (`navigator.audioSession.type = 'playback'`), the 1 s iOS rebuild guard.
+
+## Race-start call (3, 2, 1, GO)
+
+Owner, 2026-12-20: the start sounds like a motorsport grid, not UI beeps. `src/race-start-audio.ts` owns it.
+
+- Count tones are identical (880 Hz start-light PA); GO is the octave above (1760 Hz), longer and louder,
+  so a player can launch on pitch alone. Do not give each count its own pitch again.
+- Around the tone: grandstand slap-back and an open-air hall, a crowd bed that rises on every count and
+  cheers just after GO, rival engines revving harder each second, then a launch with tyre chirp. All
+  original synthesis; never paste in recorded game audio.
+- Each cue is one pre-rendered stereo buffer voice on `master` (mute, volume, pause, voice cap unchanged);
+  the music ducks to 55 % under it. Peaks stay ≤ 0.24 (8 dB under the limiter at max SFX).
+- The PCM renders once per page in ~35 short steps (`prewarmRaceStart`, one per idle `sound.update` outside
+  racing, via `src/audio-idle-render.ts`), never in one frame; a cue needed early finishes its own render on demand. Keep any new layer a
+  bounded step. Guards: `tests/race-start-audio.test.js`, `tests/audio.test.js`, `tests/race-audio-events.test.js`.
 
 ## Spatial audio for course objects
 
