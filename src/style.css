@@ -933,11 +933,6 @@ body.layout-editing #touch-controls { display: grid; }
 .touch-pad.tutorial-target { outline-offset: -5px; background: rgb(150 227 255 / .08); }
 body[data-tutorial] :is(#race-route-map, #leaderboard, #practice-hud, #sprint-stage, #stunt-hud, #checkpoint-hud, #clean-trial-hud) { visibility: hidden; }
 body[data-tutorial] .tutorial-coach { pointer-events: auto; }
-/* Before GO (countdown, or paused during it) the live course map and its distance caption stay hidden on every
-   device. visibility keeps the box, so no HUD block moves at GO; the map fades in once the race starts. */
-body[data-race-prestart] #race-route-map { visibility: hidden; opacity: 0; transition: none; }
-#race-route-map { transition: opacity .24s ease-out; }
-@media (prefers-reduced-motion: reduce) { #race-route-map { transition: none; } }
 /* Narrow portrait: the full-width card starts under the AIRFLOW/VFX row (top 70px + 30px), not over it. */
 @media (max-width: 760px) and (min-height: 501px) { .tutorial-coach { top: calc(var(--safe-top) + 108px); } }
 @media (max-height: 500px) and (orientation: landscape) { .tutorial-coach { top: 70px; width: min(410px, calc(50vw - 24px)); padding: 8px; } .tutorial-copy { max-height: calc(55dvh - 154px); } .tutorial-copy small { display: none; } .tutorial-coach progress { margin: 4px 0; } .tutorial-copy p { margin: 2px 0 4px; font-size: 12px; } }
@@ -2991,3 +2986,9 @@ body.low-charge:not([data-phase="racing"]) .fuel-track > i { animation: none; }
     background: #102337; border-radius: 6px; box-shadow: inset 0 0 0 1px #405a70;
   }
 }
+
+/* Before GO (countdown, or paused during it) the live course map and its distance caption stay hidden on every
+   device. visibility keeps the box, so no HUD block moves at GO; the map fades in once the race starts. */
+body[data-race-prestart] #race-route-map { visibility: hidden; opacity: 0; transition: none; }
+#race-route-map { transition: opacity .24s ease-out; }
+@media (prefers-reduced-motion: reduce) { #race-route-map { transition: none; } }
