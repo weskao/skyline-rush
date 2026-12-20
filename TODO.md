@@ -1,5 +1,7 @@
 # v0.35.0 candidate browser and Pages checks (2026-12-21)
 
+- [x] Reproduced blank Track Atlas posters at 1440×900 and 844×390 in the matched visual fixture. The images had loaded but were still decoding. Wait for the visible posters and briefing teaser to decode before taking the screenshot. The fixture passed all 12 viewport and locale combinations and produced 144 captures from the same candidate game source. Both previously affected layouts display the actual posters in the new captures.
+- [x] The folded-layout, keyboard and result regression passed 35 cases with one conditional skip on `a76d17df`. Reviewed screenshots away from both hinge directions. The owner waived physical-device testing for this version.
 - [x] Verified `a76d17dfb5a3e27986dd6a0d7db4266911ac5203`, which has the same tree as remote develop `698d06a9`. Chrome passed 27 settings-icon, Garage zoom and device matrix cases. The matrix covered all six tabs in 19 emulated configurations, including both hinge directions, with reachable 44 CSS px targets.
 - [x] Chrome passed 15 Garage Effects toolbar, trial-terms and rotation cases. Reviewed the actual 844×390 Traditional Chinese disclosure and 390×844 English dock screenshots. The present landscape toolbar preserves access to all five categories and the trial terms.
 - [x] Chrome passed five forced-colors and toolbar cases. All 118 candidate asset hashes and decoded dimensions matched the manifest. Seven icon-provenance and visual comparison tests passed.

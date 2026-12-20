@@ -130,16 +130,19 @@ for (const viewport of evidenceViewports) for (const locale of evidenceLocales) 
           }
           await page.locator('#lobby-tracks-toggle').click();
           await settled(page.locator('#track-chooser'));
-          // A settled dialog animation does not guarantee its native lazy teasers have decoded.
-          await expect.poll(() => page.locator('#track-chooser .track-preview img').evaluateAll(images => {
+          // Image load can finish before the browser decodes the native posters for painting.
+          await expect.poll(() => page.locator('#track-chooser :is(.track-preview img, #track-choose-art[src])').evaluateAll(async images => {
             const list = document.querySelector('#track-chooser .track-select').getBoundingClientRect();
             const visible = images.filter(image => {
               const box = image.getBoundingClientRect();
-              return box.width > 0 && box.height > 0 && box.bottom > list.top && box.top < list.bottom
-                && box.right > list.left && box.left < list.right;
+              return box.width > 0 && box.height > 0 && (image.id === 'track-choose-art'
+                || (box.bottom > list.top && box.top < list.bottom && box.right > list.left && box.left < list.right));
             });
-            return visible.length > 0 && visible.every(image => image.complete && image.naturalWidth > 0);
-          }), { timeout: ciTimeout(20_000), message: 'The visible authored track artwork has loaded' }).toBe(true);
+            if (!visible.length || visible.some(image => !image.complete || !image.naturalWidth)) return false;
+            await Promise.all(visible.map(image => image.decode()));
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            return true;
+          }), { timeout: ciTimeout(20_000), message: 'The visible authored track artwork is ready to paint' }).toBe(true);
           await capture(page, info, 'tracks', records);
           await page.locator('#track-choose-close').click();
           await expect(page.locator('#track-chooser')).toBeHidden();
