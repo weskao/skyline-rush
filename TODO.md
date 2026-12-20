@@ -12,7 +12,11 @@
 - [x] 四項原失敗瀏覽器案例在整合後通過 4/4，公告圖卡與影片通過 4/4。重現 CI 50520831637 的尾燈測試失敗，改為確認尾燈動畫不進入烤漆著色器，且快取原始材質保持完整。尾燈、車庫與模組大小測試 38/38 通過。
 - [x] 合併 GitHub develop 的精簡頒獎操作列，保留素材高度和工具列避讓斷言；倒數測試驗證實際送出的三個音效。合併本機 develop 的 Solar 瀏覽器預熱和測試修正。
 - [x] 檢查 CI 50525044363 的瀏覽器註解。用軟體 WebGL 重現車庫、排行榜、拍照模式逾時。車庫只啟動一次，排行榜以可控名次驗證原列重排，拍照模式預載指定賽道並檢查實際競賽模式與賽道。Chrome 六項針對性測試通過，含 Coast 熱量探針。
-- [ ] 整合候選提交的完整測試、真實裝置驗收與 GitHub quality-gate。
+- [x] 整合候選 `64aed36a` 的 [GitHub CI 50532847207](https://github.com/weskao/skyline-rush/actions/runs/50532847207) 通過 quality-gate，包括 16 組瀏覽器、兩組 World Tour、cloud-save 與單元測試。確認指定的 16 個分支提交均已納入 `develop`。
+- [x] 後續 `develop` 的 [GitHub CI 50539753351](https://github.com/weskao/skyline-rush/actions/runs/50539753351) 在手機橫向頒獎版面、AUTO 切換油門及 Crimson GT 起跑失敗。整合頒獎及觸控修正，讓 Nitro 測試在首次載入前備妥車輛及 High 畫質，按下 START 後等待實際行駛再量測尾焰。Chrome 相關案例 7/7、模組大小及回歸單元 79/79、trial 建置通過。
+- [x] 本機 SwiftShader 重現 Crimson GT 卡在 READY。修正首輪啟動後，保留 844×390 橫向版面、High 畫質與原尾焰門檻，CI 使用 1× 像素密度，並等待實際進入競賽階段，涵蓋場景載入及倒數。
+- [x] [GitHub CI 50583362591](https://github.com/weskao/skyline-rush/actions/runs/50583362591) 第 3 組：Coast High 等待 WebGL 繪圖、操作指南與桌面小地圖等待起跑逾時。以首頁就緒及實際行駛階段同步，針對這些案例停用選用的賽前短片，Coast 等待第一筆有效效能樣本。SwiftShader 重現並修復 Coast 與指南（2/2），Chrome 小地圖完整 spec 通過 5/5。小地圖 SwiftShader 重試在首頁初始化逾時。
+- [ ] 最新候選提交的 GitHub quality-gate 與實體裝置驗收。
 
 # v0.35.0：公告與整合驗證（2026-12-19）
 
