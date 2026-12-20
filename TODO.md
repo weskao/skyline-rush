@@ -1,4 +1,6 @@
-# 正式開放 Solar Vortex GT，移除 `VITE_SOLAR_VORTEX_GT` 開關（2026-12-20 待辦）
+# 正式開放 Solar Vortex GT，移除 `VITE_SOLAR_VORTEX_GT` 開關（預定 v0.36.0；2026-12-20 待辦）
+
+排程：下下個版本才開放。v0.35.0 維持預設隱藏，開關與相關程式在 v0.35.0 發版前不要動；v0.36.0 開發時再執行下列項目。
 
 目前日渦 GT（`solar-vortex-gt`）與專屬塗裝 Solar Sprint（`eclipse-yellow`）只在建置環境 `VITE_SOLAR_VORTEX_GT=true` 時出現（見下方「v0.35.0：Solar 車款預設隱藏」）。開放後所有建置一律可用，不再保留開關。
 
