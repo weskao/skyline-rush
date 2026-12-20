@@ -76,17 +76,18 @@ watch(termsOpen, (open, _, onCleanup) => {
   transform-origin: 100% 0; transform: scale(.86);
 }
 .garage-vfx-terms[data-open="true"] .garage-vfx-terms-content { transform: none; }
-/* Keep the zero-height row mounted so the first tap has a real start value.
+/* Owner, 2026-12-20: open and close run at 1.3× the earlier speed (each time = old ÷ 1.3).
+   Keep the zero-height row mounted so the first tap has a real start value.
    Delay visibility only while closing; inert/aria-hidden change immediately. */
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .garage-vfx-terms {
-    transition: grid-template-rows 150ms ease-in, opacity 120ms ease-in, visibility 0ms linear 150ms;
+    transition: grid-template-rows 115ms ease-in, opacity 92ms ease-in, visibility 0ms linear 115ms;
   }
   .garage-vfx-terms[data-open="true"] {
-    transition: grid-template-rows 180ms ease-out, opacity 150ms ease-out, visibility 0ms;
+    transition: grid-template-rows 138ms ease-out, opacity 115ms ease-out, visibility 0ms;
   }
-  .garage-vfx-terms-content { transition: transform 150ms ease-in; }
-  .garage-vfx-terms[data-open="true"] .garage-vfx-terms-content { transition: transform 220ms cubic-bezier(.2, .9, .3, 1); }
+  .garage-vfx-terms-content { transition: transform 115ms ease-in; }
+  .garage-vfx-terms[data-open="true"] .garage-vfx-terms-content { transition: transform 169ms cubic-bezier(.2, .9, .3, 1); }
   :global(body:is(.vfx-comfort, [data-vfx-enabled="false"]) :is(.garage-vfx-terms, .garage-vfx-terms-content)) { transition: none; }
 }
 .garage-vfx-terms p { margin: 0; }
