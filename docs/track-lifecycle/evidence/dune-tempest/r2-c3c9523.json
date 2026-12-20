@@ -1,0 +1,74 @@
+{
+  "ticks": 8611,
+  "grid": 8,
+  "edges": [
+    "sunset-start",
+    "dune-s-bends",
+    "winding-wadi",
+    "rock-gate-descent",
+    "canyon-approach",
+    "canyon-air-crossing",
+    "canyon-switchbacks",
+    "stone-ring-corridor",
+    "sandstorm-climb",
+    "natural-arch-pass",
+    "stone-ring-outlet",
+    "finish-sprint"
+  ],
+  "fall": {
+    "reason": "fall",
+    "edge": "canyon-air-crossing",
+    "count": 1,
+    "checkpoint": 2,
+    "time": 52.63333333333163
+  },
+  "recovered": {
+    "edge": "canyon-switchbacks",
+    "altitude": 0,
+    "checkpoint": 2,
+    "time": 53.86666666666489
+  },
+  "contextLosses": 0,
+  "collisions": 5,
+  "falls": 1,
+  "rejections": 0,
+  "result": {
+    "position": 2,
+    "time": 143.5047324650421,
+    "collisions": 5,
+    "nearMisses": 53,
+    "nitroUses": 0,
+    "nitroChain": 0,
+    "longestCombo": 5,
+    "rings": 43,
+    "perfectLines": 1,
+    "fuelOuts": 0,
+    "gapFalls": 1,
+    "score": 29650,
+    "stars": 3,
+    "success": true
+  },
+  "elapsed": 143.5047324650421,
+  "history": [
+    {
+      "date": "2026-12-19T20:34:43.123Z",
+      "track": "dune-tempest",
+      "position": 2,
+      "time": 143.5047324650421,
+      "collisions": 5,
+      "nearMisses": 53,
+      "rings": 43,
+      "perfectLines": 1,
+      "nitroUses": 0,
+      "longestCombo": 5,
+      "score": 29650,
+      "fuelOuts": 0,
+      "gapFalls": 1,
+      "distance": 13949
+    }
+  ],
+  "best": {
+    "dune-tempest@t2l1": 143.5047324650421
+  },
+  "errors": []
+}

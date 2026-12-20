@@ -32,4 +32,25 @@ The unlocked browser spec is `tests/dune-tempest-race-browser.spec.js`; rebuild 
 `desktop-dune-finish.png` and `phone-dune-finish.png`. The paths are capture outputs, not
 physical-device evidence.
 
+## R2 software recheck — 2026-12-20 (Taipei)
+
+Tested runtime: `c3c95236c9e13d1b1362617b4ca6003151717ebf` on `fix/skyline-software-acceptance`.
+The unlocked app used Linux Chromium 158 / SwiftShader at a 1440×900 CSS viewport
+(360×225 raster). The test supplied scripted controls at native 60 Hz without
+changing race state or timing. The runner's first attempt crashed mid-race;
+the separate retry with disk-backed browser temporary files passed.
+
+The app showed eight racers, recorded five contacts and one flight-gap fall,
+recovered to canyon switchbacks at road height without advancing checkpoint 2,
+and finished second in 143.505 simulated seconds (8,611 native steps). Results
+rendered and browser storage contained exactly one Dune history row and the
+matching `dune-tempest@t2l1` best time. No route rejections, in-game page errors
+or WebGL context losses were observed.
+
+[Eight-racer HUD](evidence/dune-tempest/r2-c3c9523-grid.png) ·
+[Results](evidence/dune-tempest/r2-c3c9523-results.png) ·
+[Receipt](evidence/dune-tempest/r2-c3c9523.json).
+This is additional R2 software evidence, not an R1/R3 device run, R4 invocation,
+R5 CI result, release, or R6 approval.
+
 R6 and the release approval remain user-owned. No catalog or Coming Soon changes were made.
