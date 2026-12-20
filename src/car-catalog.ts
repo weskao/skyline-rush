@@ -7,8 +7,8 @@ import { starTotal } from './history-stats.ts';
 import { readStored, writeStored, type HistoryStorage } from './history-storage.ts';
 import { garagePlaytestStorage } from '#garage-playtest-storage';
 
+export const RIFTFIN_UNLOCK_STARS = 12;
 export const GT_UNLOCK_STARS = 18;
-/** The Riftfin T2 is a starter car beside the Roadster (owner, 2026-12-18); the Cyan Widebody GT took its 24-star slot. */
 export const CYAN_UNLOCK_STARS = 24;
 export const SOLAR_VORTEX_PRICE = 1_400;
 /** model: MODEL_MANIFEST id drawn over the procedural fallback.
@@ -17,8 +17,8 @@ export const SOLAR_VORTEX_PRICE = 1_400;
 type CarEntry = { model: string; defaultPaint: string } & ({ stars: number } | { stars: null; points: number });
 export const CARS = Object.freeze({
   roadster: { model: 'roadster2', defaultPaint: 'pearl', stars: 0 },
+  'riftfin-t2': { model: 'riftfin-t2', defaultPaint: 'matte-gray', stars: RIFTFIN_UNLOCK_STARS },
   'crimson-gt': { model: 'crimson-gt', defaultPaint: 'crimson', stars: GT_UNLOCK_STARS },
-  'riftfin-t2': { model: 'riftfin-t2', defaultPaint: 'matte-gray', stars: 0 },
   'cyan-widebody-gt': { model: 'cyan-widebody-gt', defaultPaint: 'matte-gray', stars: CYAN_UNLOCK_STARS },
   'solar-vortex-gt': { model: 'solar-vortex-gt', defaultPaint: 'eclipse-yellow', stars: null, points: SOLAR_VORTEX_PRICE },
 } satisfies Record<string, CarEntry>);
@@ -30,16 +30,14 @@ export const AVAILABLE_CARS = Object.freeze(Object.fromEntries(
 )) as Readonly<Partial<typeof CARS>>;
 export const CAR_KEY = 'skyline-rush-car';
 export const GT_TRIAL_KEY = 'skyline-rush-gt-trial-started-at';
-/** Cars with a one-time 24-hour test drive: device key and Cloud Save field. The GT keeps its original names.
- *  The Riftfin T2 is now a starter car, so its trial can never start; its entry stays so Cloud Save and
- *  firestore.rules keep carrying `riftfinTrialStartedAt` from saves made while it needed stars. */
+/** Device keys and Cloud Save fields, including the retired Riftfin trial for old saves. */
 export const CAR_TRIALS = Object.freeze({
   'crimson-gt': { key: GT_TRIAL_KEY, cloud: 'gtTrialStartedAt' },
   'riftfin-t2': { key: 'skyline-rush-riftfin-t2-trial-started-at', cloud: 'riftfinTrialStartedAt' },
 } as const satisfies Partial<Record<CarId, { key: string; cloud: string }>>);
 export type TrialCar = keyof typeof CAR_TRIALS;
 export type TrialField = typeof CAR_TRIALS[TrialCar]['cloud'];
-export const hasTrial = (id: CarId): id is TrialCar => Object.hasOwn(CAR_TRIALS, id);
+export const hasTrial = (id: CarId): id is 'crimson-gt' => id === 'crimson-gt';
 const TRIAL_MS = 24 * 60 * 60 * 1000;
 export type CarAccess = 'locked' | 'trial' | 'owned';
 
@@ -65,7 +63,7 @@ export function trialEndsAt(startedAt: number): number {
   return startedAt + TRIAL_MS;
 }
 export function startTrial(id: TrialCar, stars: number, storage?: HistoryStorage, now = Date.now()): boolean {
-  if (!validTrialStart(now) || stars >= CARS[id].stars || savedTrial(id, storage) !== undefined) return false;
+  if (!hasTrial(id) || !validTrialStart(now) || stars >= CARS[id].stars || savedTrial(id, storage) !== undefined) return false;
   writeStored(CAR_TRIALS[id].key, now, storage);
   return savedTrial(id, storage) === now;
 }

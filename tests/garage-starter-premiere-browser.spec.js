@@ -5,9 +5,14 @@ import { ciTimeout } from './helpers/ci.js';
 
 const cars = [['roadster', 'Stratosway R2'], ['riftfin-t2', 'Riftfin T2']];
 const picker = '#garage-screen';
-test('starter premieres are opt in, repeatable, and never grant or equip a car', async ({ page, gameplayURL }) => {
+const riftfinUnlock = { coast: 3, neon: 3, canyon: 3, aurora: 3 };
+const seedRiftfinUnlock = page => page.addInitScript(stars => {
+  localStorage.setItem('skyline-rush-stars', JSON.stringify(stars));
+}, riftfinUnlock);
+test('available Garage premieres are opt in, repeatable, and never grant or equip a car', async ({ page, gameplayURL }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await seedRiftfinUnlock(page);
   await gotoHome(page, gameplayURL + '?raced=coast');
   await openGarage(page);
   const garage = page.locator(picker);
@@ -35,9 +40,10 @@ test('starter premieres are opt in, repeatable, and never grant or equip a car',
   expect(await saved()).toEqual(before);
 });
 
-test('two starter cars play the same live 3D stage on demand and release it on close', async ({ page, gameplayURL }) => {
+test('the Roadster and unlocked Riftfin play the same live 3D stage on demand and release it on close', async ({ page, gameplayURL }) => {
   test.setTimeout(ciTimeout(90_000));
   await page.setViewportSize({ width: 844, height: 390 });
+  await seedRiftfinUnlock(page);
   await page.addInitScript(() => localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'medium', enabled: true })));
   await gotoHome(page, gameplayURL + '?raced=coast');
   await openGarage(page);

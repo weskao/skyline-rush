@@ -8676,3 +8676,9 @@ Owner request: a real GT cockpit inside the original car, item-by-item against `
 - [ ] GPU time re-measure on an idle host: medians 2.062 → 2.147 ms p50, 2.29 → 2.79 ms p95, measured while the host load average rose from 47 to 141, so this is noise until repeated.
 - [x] `origin/develop` merged twice (`86f50c4d`, `bbc21e82`; TODO.md and `src/GarageCarPicker.vue` kept both sides). On `bbc21e82`: `pnpm test` 6,674 tests, 6,670 pass, 0 fail, 4 skipped; typecheck and `pnpm run build` exit 0; module size 3/3; `garage-starter-premiere-browser` 2/2.
 - [ ] Live Blender MCP review, physical phones, exact-HEAD GitHub `quality-gate`, art sign-off. Known limits: the 13-segment rim reads faceted up close (≈450 tris of budget left); instruments are not wired to live race data.
+
+## 裂鰭 T2：車庫順序與 12 星解鎖
+
+- [x] Garage / 檢視共用清單：裂鰭 T2 和夜鋒 GT 互換；其他車款位置不變。桌機繁中檢視與卡片順序已確認。
+- [x] 裂鰭 T2 未滿 12 生涯星只能預覽，達 12 星由共用獲車流程解鎖，不自動換車；不重啟舊試駕。目標測試 RED 3 項，實作後相關單元／規格 63/63。
+- [ ] 驗證正式建置、桌機及手機直向／橫向、完整 CI，再合入 develop。

@@ -97,8 +97,13 @@ test('desktop Studio places the live showroom alongside its car rail, above the 
     }
     await expect(selectSection('paints')).toBeInViewport({ ratio: .99 });
     const trialActions = garage.locator('[data-car-trial]');
-    await expect(garage.locator('[data-trial-car]')).toHaveCount(2); // the GT and the Cyan Widebody GT need stars
-    await expect(trialActions).toHaveCount(1); // only the GT has a test drive
+    await expect(garage.locator('[data-trial-car]')).toHaveCount(3);
+    for (const id of ['riftfin-t2', 'crimson-gt', 'cyan-widebody-gt']) {
+      await expect(garage.locator(`[data-trial-car="${id}"]`)).toHaveCount(1);
+      await expect(garage.locator(`[data-car="${id}"]`)).toHaveAttribute('data-car-access', 'locked');
+    }
+    await expect(trialActions).toHaveCount(1);
+    await expect(trialActions).toHaveAttribute('data-car-trial', 'crimson-gt');
     for (const trial of await trialActions.all()) {
       await trial.scrollIntoViewIfNeeded();
       await expect(trial).toBeInViewport({ ratio: .99 });

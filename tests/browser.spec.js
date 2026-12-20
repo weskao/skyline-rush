@@ -1,5 +1,5 @@
 import { toggleSettingsSection, toggleAirflowPreview } from './helpers/settings-browser.js';
-import { test, expect, chromium, gotoHome } from './helpers/test.js';
+import { test, expect, chromium, gotoHome, waitForRaceRunning } from './helpers/test.js';
 import { saveArtifact } from './helpers/artifact.js';
 import { test as gameplayTest } from './helpers/gameplay-browser.js';
 import { slow, ciTimeout } from './helpers/ci.js';
@@ -657,7 +657,7 @@ test('a page preserved for back navigation keeps its renderer, animation and inp
     window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
   });
   await page.getByRole('button', { name: 'Start race' }).click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await page.keyboard.down('w');
   await expect.poll(async () => Number(await page.locator('#speed').textContent())).toBeGreaterThan(30);
 });
@@ -717,7 +717,7 @@ gameplayTest('a complete 5 km sprint reaches results, saves a best time and can 
 
 gameplayTest('flight HUD explains ascent, descent, touchdown and recharging', async ({ gameplayPage: page }) => {
   await page.getByRole('button', { name: 'Start race' }).click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   // No rings or pickups: their charge and MINI BOOST would shift or mask the flight states under test.
   await page.evaluate(() => Object.assign(window.gameplay.race, { rings: [], pickups: [] }));
   await page.keyboard.down('w');

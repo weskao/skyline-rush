@@ -45,6 +45,15 @@ test('a podium Classic finish unlocks the next track, offers NEXT and saves the 
   assert.equal(context.progress.history.length, 1);
 });
 
+test('a new Career best crossing 12 stars unlocks the Riftfin once', () => {
+  const progress = loadSessionProgress(['coast']);
+  Object.assign(progress.stars, { coast: 2, neon: 3, canyon: 3, aurora: 3 });
+  assert.deepEqual(settle(classic({ stars: 2 }), { progress }).settlement.unlockedCars, []);
+  assert.deepEqual(settle(classic({ stars: 3 }, { mode: 'time' }), { progress }).settlement.unlockedCars, []);
+  assert.deepEqual(settle(classic({ stars: 3 }), { progress }).settlement.unlockedCars, ['riftfin-t2']);
+  assert.deepEqual(settle(classic({ stars: 3 }), { progress }).settlement.unlockedCars, []);
+});
+
 test('a new Career best crossing 18 stars unlocks the GT once', () => {
   const progress = loadSessionProgress(['coast']);
   Object.assign(progress.stars, { coast: 2, neon: 3, canyon: 3, aurora: 3, spiral: 3, taipei: 3 });
