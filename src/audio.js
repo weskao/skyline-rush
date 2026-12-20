@@ -5,7 +5,7 @@ import { audioSessionInterrupted, createAudioContextHealth } from './audio-conte
 import { FEEDBACK_SOUNDS, FEEDBACK_TEXTURES, STINGERS, playTrainCrash } from './feedback-sounds.ts';
 import { musicForMode } from './mode-audio.ts'; import { driftTier } from './drive-rules.ts';
 import { createRaceAudioEvents } from './race-audio-events.ts';
-import { finishCrowdIntensity, playFinishCrowd } from './finish-crowd-audio.ts';
+import { FINISH_CROWD, duckFinishCrowd, finishCrowdCheers, playFinishCrowd, warmVictoryCrowd } from './finish-crowd-audio.ts';
 import { createParamMixer, writeEngineParams, writeVehicleParams } from './audio-engine-mix.ts';
 import { createOpeningAudioState } from './cinematic-audio.ts';
 import { sprintFactor } from './music-tracks.ts';
@@ -162,12 +162,17 @@ export function createSound(gapWarning = () => null) {
         duckFrom = context.currentTime + Math.max(0, startAfter - .05);
         const noteEnd = Math.max(0, ...(notes ?? []).map(([, , duration, delay]) => duration + delay));
         duckUntil = context.currentTime + startAfter + Math.max(end, noteEnd);
+        duckFinishCrowd(context, duckFrom, duckUntil - duckFrom);
       }
       return;
     }
-    if (name === 'finish') { // the line arpeggio first, then a grandstand swell under it in the voices left
+    if (name === 'finish') { // the line arpeggio, and on a win the grandstand erupts under it while the music steps back
       [523, 659, 784, 1047].forEach((pitch, i) => tone(pitch, pitch, 0.35, i * 0.13));
-      playFinishCrowd({ context, destination: master, noise: noiseBuffer, track }, finishCrowdIntensity(current), 24 - voices.size);
+      if (finishCrowdCheers(current) && voices.size < 24) {
+        playFinishCrowd({ context, destination: master, track });
+        const now = context.currentTime, { ratio, seconds } = FINISH_CROWD.music;
+        if (!(duckUntil > now)) { duckRatio = ratio; duckFrom = now; duckUntil = now + seconds; }
+      }
     }
     else if (name === 'boost' || name === 'whoosh') {
       if (name === 'boost') tone(95, 42, 0.23, 0, 0.045);
@@ -357,6 +362,7 @@ export function createSound(gapWarning = () => null) {
       current = race;
       contextHealth.retry(context, canResume);
       const audible = enabled && running();
+      if (audible && race.phase !== 'finished') warmVictoryCrowd(); // render the win cheer in idle slices, long before a finish
       const { silence, sounds, active, boosting } = raceEvents.update(race, audible,
         race.phase === 'racing' ? gapWarning(race) : null, halfwayStarted, waitingForScenery);
       if (silence) silenceCues();

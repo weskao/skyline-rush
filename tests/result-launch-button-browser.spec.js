@@ -117,8 +117,13 @@ if (review) for (const device of [
       await settled(page.locator('#race-overlay .overlay-content'));
       const confetti = page.locator('canvas.victory-confetti');
       await expect.poll(() => confetti.evaluate(canvas => canvas.width > 0 && getComputedStyle(canvas).display !== 'none')).toBe(true);
-      await page.waitForTimeout(1200);
-      await page.screenshot({ path: info.outputPath(`results-review-${slug(name)}.png`), scale: 'css' });
+      // The cannons' first shot, the show at full swing, and the long tail of streamers (it runs 12.5 s, then fades).
+      let waited = 0;
+      for (const at of [1200, 3800, 9000]) {
+        await page.waitForTimeout(at - waited);
+        waited = at;
+        await page.screenshot({ path: info.outputPath(`results-review-${slug(name)}-${at / 1000}s.png`), scale: 'css' });
+      }
     });
   });
 }
