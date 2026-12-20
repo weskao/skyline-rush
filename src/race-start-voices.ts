@@ -77,11 +77,11 @@ export function addCrowd({ from, to, roar }: Crowd, { left, right, send }: Mix, 
     send[i] = send[i]! + (l + r) * .15;
   }
 }
-/** The stands react a beat after the lights go out, swell, then settle to a sustained cheer. */
+/** The stands react a beat after the lights go out with one short burst that is gone as GO rings out. */
 function crowdRoar(t: number, peak: number, seconds: number): number {
-  const rise = Math.max(0, Math.min(1, (t - .12) / .35)), shaped = rise * rise * (3 - 2 * rise);
-  const settle = t < .9 ? 1 : .5 + .5 * Math.exp(-(t - .9) / .8);
-  return peak * shaped * settle * fadeInOut(t, seconds, .01, .6);
+  const rise = Math.max(0, Math.min(1, (t - .1) / .25)), shaped = rise * rise * (3 - 2 * rise);
+  const settle = t < .45 ? 1 : Math.exp(-(t - .45) / .18);
+  return peak * shaped * settle * fadeInOut(t, seconds, .01, .3);
 }
 
 function engineState(keys: readonly EngineKey[], t: number): readonly [number, number] {
