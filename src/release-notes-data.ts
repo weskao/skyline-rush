@@ -129,8 +129,8 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
       },
       {
         id: 'first-place-confetti', kind: 'improvement', video: video('first-place-confetti'),
-        title: { en: 'Cheers and confetti at the finish', 'zh-TW': '衝線歡呼，冠軍灑彩紙' },
-        description: { en: 'Hear the crowd as you cross the line. Take first place to celebrate with confetti and a larger victory portrait behind your results.', 'zh-TW': '衝過終點線時觀眾齊聲歡呼；拿下第一名，彩紙與放大的車手慶祝圖像陪你查看完賽成績。' }
+        title: { en: 'Cheers and confetti for the winner', 'zh-TW': '冠軍衝線，全場歡呼' },
+        description: { en: 'Win a race and the grandstand erupts as you cross the line. Confetti and streamers burst over your results, beside a larger victory portrait.', 'zh-TW': '拿下第一名衝過終點，看台觀眾爆出歡呼；彩紙與彩帶在完賽成績上方噴發，放大的車手慶祝圖像陪你一起慶祝。' }
       },
       {
         id: 'night-running-lights', kind: 'improvement', image: localizedMedia('night-running-lights', 'webp'),
