@@ -40,7 +40,7 @@ test('the call stands clear of its own crowd and engines, and GO is the loudest 
   const after = name => rms(raceStartPcm(name)[0], .4, .9);
   for (const name of ['grid-3', 'grid-2', 'grid-1']) assert.ok(onset(name) > 2.5 * after(name), `${name} reads as a beat over the bed`);
   assert.ok(onset('go') > onset('grid-3'), 'GO hits harder than a count');
-  assert.ok(after('go') > after('grid-1'), 'the launch and the cheer carry on after GO');
+  assert.ok(rms(raceStartPcm('go')[0], .4, .7) > after('grid-3'), 'the launch and the crowd burst follow the GO hit');
   assert.ok(after('grid-1') > after('grid-3'), 'the grid is louder on 1 than on 3');
 });
 
@@ -79,4 +79,11 @@ test('a call needed before prewarming finished renders on demand without losing 
   assert.equal(raceStartReady(), false);
   while (!raceStartReady()) prewarmRaceStart();
   assert.equal(raceStartPcm('go'), go, 'a finished call is kept, not rendered again');
+});
+
+test('GO leaves no sustained tail: no engine drone or crowd swell rings on after the call', () => {
+  const [left, right] = raceStartPcm('go'), seconds = left.length / SR;
+  assert.ok(seconds <= 1, `GO lasts ${seconds}s`);
+  const hit = rms(left, .01, .15), end = Math.max(rms(left, seconds - .15, seconds), rms(right, seconds - .15, seconds));
+  assert.ok(end < hit / 20, `last 150 ms at ${(20 * Math.log10(end / hit)).toFixed(1)} dB under the hit`);
 });

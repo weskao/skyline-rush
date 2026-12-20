@@ -131,6 +131,8 @@ Owner, 2026-12-20: the start sounds like a motorsport grid, not UI beeps. `src/r
 - Around the tone: grandstand slap-back and an open-air hall, a crowd bed that rises on every count and
   cheers just after GO, rival engines revving harder each second, then a launch with tyre chirp. All
   original synthesis; never paste in recorded game audio.
+- GO ends within 1 s with its own ring-out (owner, 2026-12-20): the launch and the crowd burst are short and
+  nothing sustains after the call. Do not bring back a long engine drone or cheer tail under GO.
 - Each cue is one pre-rendered stereo buffer voice on `master` (mute, volume, pause, voice cap unchanged);
   the music ducks to 55 % under it. Peaks stay ≤ 0.24 (8 dB under the limiter at max SFX).
 - The PCM renders once per page in ~35 short steps (`prewarmRaceStart`, one per idle `sound.update` outside

@@ -1154,7 +1154,7 @@ test('race grid plays one pre-rendered stadium voice per call on the existing ef
     sound.update(race);
     assert.equal(nodes.length, settled, 'no audio nodes allocated between events');
   }
-  assert.ok(lengths[3] > lengths[0] * 1.5, 'GO rings out longer than a count');
+  assert.ok(lengths[3] <= lengths[0], 'GO ends with its ring-out: no sustained tail past a count');
   sound.setEnabled(false);
   race.phase = 'countdown'; race.countdown = 2.5;
   const muted = nodes.length;

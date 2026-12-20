@@ -25,10 +25,9 @@ function staged(at: number, peak: number, pan: number, distance: number): Engine
   return { pan: [pan, pan], distance: [distance, distance], keys: [[0, IDLE, .15], [at, IDLE, .3], [at + .2, peak, 1],
     [.95, peak * 1.02, 1], [1.06, peak * .85, .2], [1.45, 3000, .1]] };
 }
-/** Clutch drop: the engine bogs under load, climbs, shifts once, then pulls away. */
+/** Clutch drop: the engine bogs under load and flares as the car leaves the line, then gets out of the way. */
 function launch(pan: readonly [number, number], distance: readonly [number, number], pace: number): Engine {
-  return { pan, distance, keys: [[0, 6700, 1], [.07, 4400, 1], [.86 / pace, 8500, 1], [.92 / pace, 6000, .7],
-    [.97 / pace, 6100, 1], [2.1 / pace, 8300, 1], [2.9, 8300, .8]] };
+  return { pan, distance, keys: [[0, 6700, 1], [.07, 4400, 1], [.5 / pace, 8000, 1], [.68, 6500, .25], [1, 3500, .1]] };
 }
 
 const COUNT_TONE = { hz: 880, hold: .16, level: .12, under: 0 } as const;
@@ -39,8 +38,9 @@ export const RACE_START_CALLS = {
     engines: [blip(.1, 5900, .05, .55, .6), blip(.46, 6300, .05, -.3, .7)], launch: false, duck: .3 },
   'grid-1': { seconds: 1.45, signal: COUNT_TONE, relay: true, crowd: { from: .78, to: 1, roar: 0 },
     engines: [staged(.05, 6600, -.5, .6), staged(.12, 7000, .45, .55)], launch: false, duck: .3 },
-  go: { seconds: 2.7, signal: { hz: 1760, hold: .5, level: .16, under: .3 }, relay: false, crowd: { from: 1, to: 1, roar: 1 },
-    engines: [launch([-.5, -.2], [.6, .85], 1.05), launch([.55, .8], [.65, .95], .95)], launch: true, duck: .75 },
+  // GO ends with its own ring-out: no sustained engine drone or crowd tail after the call (owner, 2026-12-20).
+  go: { seconds: 1, signal: { hz: 1760, hold: .5, level: .16, under: .3 }, relay: false, crowd: { from: 1, to: .2, roar: 1 },
+    engines: [launch([-.5, -.35], [.6, .75], 1.05), launch([.55, .7], [.65, .8], .95)], launch: true, duck: .6 },
 } as const satisfies Readonly<Record<string, StartCall>>;
 export type RaceStartCue = keyof typeof RACE_START_CALLS;
 export const RACE_START_CUES = Object.keys(RACE_START_CALLS) as RaceStartCue[];
