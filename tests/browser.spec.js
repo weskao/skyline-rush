@@ -650,7 +650,8 @@ test('WebGL initialization failure offers an actionable error', async ({ page })
 });
 
 test('a page preserved for back navigation keeps its renderer, animation and inputs', async ({ page }) => {
-  await page.goto('/');
+  await page.addInitScript(() => localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1'));
+  await gotoHome(page);
   await expect(page.getByRole('button', { name: 'Start race' })).toBeVisible();
   await page.evaluate(() => {
     window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
