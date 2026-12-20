@@ -14,8 +14,8 @@ const careerSave = { 'skyline-rush-stars': '{"coast":3,"neon":3,"canyon":3,"auro
 const OWNED = ['pearl', 'crimson', 'aurora', 'cobalt'];
 
 test('the five-car roster includes Solar Vortex GT', () => {
-  assert.deepEqual(Object.keys(CARS), ['roadster', 'crimson-gt', 'riftfin-t2', 'cyan-widebody-gt', 'solar-vortex-gt']);
-  assert.deepEqual(CARS['riftfin-t2'], { model: 'riftfin-t2', defaultPaint: 'matte-gray', stars: 0 });
+  assert.deepEqual(Object.keys(CARS), ['roadster', 'riftfin-t2', 'crimson-gt', 'cyan-widebody-gt', 'solar-vortex-gt']);
+  assert.deepEqual(CARS['riftfin-t2'], { model: 'riftfin-t2', defaultPaint: 'matte-gray', stars: 12 });
   assert.equal(CARS['cyan-widebody-gt'].stars, 24);
   assert.equal(CARS.roadster.model, 'roadster2');
   assert.ok(MODEL_MANIFEST[CARS.roadster.model]);
@@ -98,24 +98,38 @@ test('every car can equip the shared Deep Crimson paint at zero stars', () => {
   assert.equal(defaultPaint('riftfin-t2'), 'matte-gray');
 });
 
-test('the Roadster and the Riftfin T2 are starter cars; the Cyan Widebody GT needs 24 Career stars', () => {
+test('the Roadster is the starter and the Cyan Widebody GT needs 24 Career stars', () => {
   const now = 1_700_000_000_000;
-  assert.deepEqual(earnedCars(0), ['roadster', 'riftfin-t2']);
-  assert.deepEqual(earnedCars(18), ['roadster', 'crimson-gt', 'riftfin-t2']);
-  assert.deepEqual(earnedCars(24), ['roadster', 'crimson-gt', 'riftfin-t2', 'cyan-widebody-gt']);
-  assert.equal(carAccess('riftfin-t2', 0, undefined, now), 'owned');
+  assert.deepEqual(earnedCars(0), ['roadster']);
+  assert.deepEqual(earnedCars(18), ['roadster', 'riftfin-t2', 'crimson-gt']);
+  assert.deepEqual(earnedCars(24), ['roadster', 'riftfin-t2', 'crimson-gt', 'cyan-widebody-gt']);
   assert.equal(carAccess('cyan-widebody-gt', 23, undefined, now), 'locked');
   assert.equal(carAccess('cyan-widebody-gt', 24, undefined, now), 'owned');
   assert.equal(hasTrial('cyan-widebody-gt'), false, 'the Cyan Widebody GT has no test drive');
-  assert.equal(loadCar(memoryStorage({ 'skyline-rush-car': '"riftfin-t2"' }), 0), 'riftfin-t2');
   const cyan = memoryStorage({ 'skyline-rush-car': '"cyan-widebody-gt"' });
   assert.equal(loadCar(cyan, 23), 'roadster', 'a saved Cyan pick below 24 stars falls back to the Roadster');
   assert.equal(cyan.data.get('skyline-rush-car'), '"cyan-widebody-gt"', 'the saved pick is kept for when the stars arrive');
   assert.equal(loadCar(cyan, 24), 'cyan-widebody-gt');
-  const storage = memoryStorage({ 'skyline-rush-riftfin-t2-trial-started-at': JSON.stringify(now - 86_400_000) });
-  assert.equal(carAccess('riftfin-t2', 0, savedTrial('riftfin-t2', storage), now), 'owned', 'an old T2 trial, even ended, never locks a starter car');
-  assert.equal(startTrial('riftfin-t2', 0, memoryStorage()), false, 'a starter car has no trial to start');
-  assert.equal(startTrial('crimson-gt', 0, storage), true, 'the GT keeps its own trial');
+  assert.equal(startTrial('crimson-gt', 0, memoryStorage()), true, 'the GT keeps its own trial');
+});
+
+test('the Riftfin unlocks at 12 Career stars without a test-drive shortcut', () => {
+  const now = 1_700_000_000_000;
+  const storage = memoryStorage({
+    'skyline-rush-car': '"riftfin-t2"',
+    'skyline-rush-riftfin-t2-trial-started-at': JSON.stringify(now),
+  });
+  assert.equal(carAccess('riftfin-t2', 11, undefined, now), 'locked');
+  assert.equal(carAccess('riftfin-t2', 11, savedTrial('riftfin-t2', storage), now), 'locked');
+  assert.equal(carAccess('riftfin-t2', 12, undefined, now), 'owned');
+  assert.equal(hasTrial('riftfin-t2'), false);
+  assert.equal(startTrial('riftfin-t2', 11, memoryStorage(), now), false);
+  assert.equal(loadCar(storage, 11), 'roadster');
+  assert.equal(savedCar(storage), 'riftfin-t2', 'the former starter selection is not deleted');
+  assert.equal(equipCar('riftfin-t2', storage, 11), false);
+  assert.deepEqual(earnedCars(12), ['roadster', 'riftfin-t2']);
+  assert.equal(loadCar(storage, 12), 'riftfin-t2');
+  assert.equal(equipCar('riftfin-t2', storage, 12), true);
 });
 
 test('the Riftfin defaults to Matte Gray and remembers its own paint', () => {

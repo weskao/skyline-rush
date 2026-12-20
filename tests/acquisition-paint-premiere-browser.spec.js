@@ -13,7 +13,10 @@ const fixture = url => url + 'tests/fixtures/acquisition-paint-premiere.html';
 const storage = page => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
 
 async function open(page, gameplayURL, car) {
-  if (car) await page.addInitScript(id => localStorage.setItem('skyline-rush-car', JSON.stringify(id)), car);
+  if (car) await page.addInitScript(id => {
+    localStorage.setItem('skyline-rush-stars', JSON.stringify({ coast: 3, neon: 3, canyon: 3, aurora: 3 }));
+    localStorage.setItem('skyline-rush-car', JSON.stringify(id));
+  }, car);
   await page.goto(fixture(gameplayURL));
   const before = await storage(page);
   await page.getByRole('button', { name: 'Present reward' }).click();

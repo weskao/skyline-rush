@@ -1,6 +1,8 @@
 import { clickLobbyOption, openLobbyTracks } from './helpers/home-lobby.js';
 import { selectLocale } from './helpers/locale-browser.js';
-import { test, expect, settled } from './helpers/test.js';
+import { test, expect, gotoHome, settled, waitForWorldFrame } from './helpers/test.js';
+import { ciTimeout } from './helpers/ci.js';
+import { resizeTo } from './helpers/viewport.js';
 import { RACE_TRACKS } from '../src/game.js';
 import { UPCOMING_TRACKS } from '../src/upcoming-tracks.ts';
 import { brightness } from './helpers/frame-brightness.js';
@@ -153,23 +155,30 @@ test('live minimap does not duplicate secret corridors and moves marker position
   await expect(marker).not.toHaveAttribute('cy',start);
 });
 
-// Real browser output for review, kept in test-results so committed artifacts stay untouched.
-test('capture genuine world-tour scenes and race HUD', async ({ page }, testInfo) => {
-  const shot = name => page.screenshot({ path: testInfo.outputPath(`world-tour-${name}.png`), animations: 'disabled' });
+// Keep review captures on the real renderer, one course per test so a cold
+// software-WebGL scene cannot use up the shared budget for the remaining shots.
+const tourShot = (page, info, name) => page.screenshot({
+  path: info.outputPath(`world-tour-${name}.png`), animations: 'disabled',
+});
+for (const id of newIds) test(`capture the ${id} World Tour desktop preview`, async ({ page }, info) => {
   await seed(page);
-  await page.goto('/');
-  for (const id of newIds) {
-    await clickLobbyOption(page, `[data-track="${id}"]`);
-    await page.waitForTimeout(400);
-    await shot(`${id}-desktop`);
-  }
+  await gotoHome(page);
+  await clickLobbyOption(page, `[data-track="${id}"]`);
+  await waitForWorldFrame(page);
+  await tourShot(page, info, `${id}-desktop`);
+});
+
+test('capture the Taipei race HUD on desktop and portrait', async ({ page }, info) => {
+  await seed(page);
+  await gotoHome(page);
   await clickLobbyOption(page, '[data-track="taipei"]');
   await page.locator('#start-button').click();
-  await page.waitForTimeout(4300);
-  await shot('taipei-race-map');
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForTimeout(250);
-  await shot('taipei-mobile');
+  await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(25_000) });
+  await expect(page.locator('#race-route-map [data-racer]')).toHaveCount(8);
+  await tourShot(page, info, 'taipei-race-map');
+  await resizeTo(page, 390, 844);
+  await expect(page.locator('#race-route-map')).toBeVisible();
+  await tourShot(page, info, 'taipei-mobile');
 });
 
 test('Alpine and Cosmic minimaps expose cached climb and descent cues from the main road',async({page})=>{

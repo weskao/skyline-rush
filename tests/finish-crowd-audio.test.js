@@ -2,20 +2,24 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSound } from '../src/audio.js';
 import { createRace } from '../src/game.js';
-import { FINISH_CROWD, finishCrowdIntensity, planFinishCrowd, playFinishCrowd } from '../src/finish-crowd-audio.ts';
+import { FINISH_CROWD, finishCrowdCheers, victoryCrowdReady, warmVictoryCrowd } from '../src/finish-crowd-audio.ts';
+import { VICTORY_CROWD, excitementAt, renderVictoryCrowd, renderVictoryCrowdNow } from '../src/victory-crowd-render.ts';
+import { CROWD_SAMPLE_RATE as RATE, WORDS, createRandom, randomSpeaker, renderClap, renderShout } from '../src/crowd-voice-synth.ts';
 
-// Deterministic stand-in for Math.random (32-bit LCG).
-function seeded(seed) {
-  let state = seed >>> 0;
-  return () => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 2 ** 32; };
-}
+const frozen = value => value === null || typeof value !== 'object' || (Object.isFrozen(value) && Object.values(value).every(frozen));
+const rms = (pcm, from, to) => {
+  let sum = 0; const a = Math.round(from * RATE), b = Math.round(to * RATE);
+  for (let i = a; i < b; i++) sum += pcm.left[i] ** 2 + pcm.right[i] ** 2;
+  return Math.sqrt(sum / (2 * (b - a)));
+};
+const db = (a, b) => 20 * Math.log10(a / b);
 
-// Record the Web Audio boundary like tests/audio.test.js, plus automation history, loop flags and disconnects.
+// Record the Web Audio boundary like tests/audio.test.js, plus automation history and disconnects.
 function fakeAudio(t) {
   const nodes = [];
   const param = () => ({ value: 0, events: [],
     setValueAtTime(value, time) { this.value = value; this.events.push(['set', value, time]); },
-    setTargetAtTime(value) { this.value = value; },
+    setTargetAtTime(value, time) { this.value = value; this.events.push(['target', value, time]); },
     linearRampToValueAtTime(value, time) { this.value = value; this.events.push(['linear', value, time]); },
     exponentialRampToValueAtTime(value, time) { this.value = value; this.events.push(['exp', value, time]); },
     cancelScheduledValues() {} });
@@ -26,7 +30,7 @@ function fakeAudio(t) {
     nodes.push(result); return result;
   };
   globalThis.AudioContext = class {
-    currentTime = 0; sampleRate = 100; state = 'running'; destination = {};
+    currentTime = 0; sampleRate = 48000; state = 'running'; destination = {};
     createOscillator() { return node('oscillator'); }
     createGain() { return node('gain'); }
     createBiquadFilter() { return node('filter'); }
@@ -46,150 +50,154 @@ function fakeAudio(t) {
   return nodes;
 }
 
-const tracked = nodes => nodes.filter(node => 'stopped' in node && node.onended); // voices under track()
-const crowdSources = nodes => tracked(nodes).filter(node => node.kind === 'buffer' && node.loop === true);
-const peak = gainNode => Math.max(0, ...gainNode.gain.events.map(([, value]) => value));
+const crowdVoices = nodes => nodes.filter(node => node.kind === 'buffer' && node.buffer?.numberOfChannels === 2 && node.onended);
 
-function finishScene(t, result, { mode = 'classic', busy = 0 } = {}) {
+function finishScene(t, result, { mode = 'classic', rivals } = {}) {
   const nodes = fakeAudio(t);
   const sound = createSound();
   t.after(() => sound.dispose());
   assert.equal(sound.setEnabled(true), true);
   const race = createRace();
   race.mode = mode;
+  if (rivals) race.rivals = rivals;
   race.phase = 'racing';
   sound.update(race);
-  for (let i = 0; i < busy; i++) sound.cue('tick');
   const before = nodes.length;
   race.phase = 'finished';
   race.result = result;
   sound.update(race);
   const master = nodes.find(node => node.kind === 'gain' && node.destination?.kind === 'compressor');
-  return { nodes, added: nodes.slice(before), master, race };
+  return { nodes, added: nodes.slice(before), master, race, sound };
 }
 
-test('FINISH_CROWD is frozen all the way down and stays a presence layer in the speech band', () => {
-  const frozen = value => value === null || typeof value !== 'object' || (Object.isFrozen(value) && Object.values(value).every(frozen));
-  assert.ok(frozen(FINISH_CROWD));
-  const { roar, claps, whoos, intensity } = FINISH_CROWD;
-  assert.ok(roar.bands.length >= 2);
-  for (const band of roar.bands) {
-    assert.ok(band.frequency >= 300 && band.frequency <= 3000, `roar band ${band.frequency} Hz`);
-    assert.ok(band.gain > 0 && band.gain <= .16, 'a noise bed, not a blast');
-  }
-  assert.ok(roar.attack >= .15 && roar.attack <= .3);
-  assert.ok(roar.decay[0] >= 2 && roar.decay[1] <= 4 && roar.decay[0] < roar.decay[1]);
-  assert.ok(claps.count > 0 && claps.duration < .08 && claps.gain <= .1);
-  assert.ok(whoos.count > 0 && whoos.rise > 1, 'whoos glide upwards');
-  assert.ok(intensity.win === 1 && intensity.win > intensity.podium && intensity.podium > intensity.field &&
-    intensity.field >= intensity.last && intensity.last > 0 && intensity.solo > 0);
+test('the warm-up renders the cheer in bounded slices before any finish', async () => {
+  const slices = [...function* () { const steps = renderVictoryCrowd(); while (!steps.next().done) yield; }()].length;
+  assert.ok(slices > 300, `the render is split into many small steps (${slices})`);
+  warmVictoryCrowd();
+  for (let waited = 0; !victoryCrowdReady() && waited < 60_000; waited += 50) await new Promise(done => setTimeout(done, 50));
+  assert.equal(victoryCrowdReady(), true);
 });
 
-test('only a completed crossing cheers, and a win cheers loudest', () => {
+test('tuning tables are frozen and the cheer keeps phone-audible, safe levels', () => {
+  assert.ok(frozen(VICTORY_CROWD) && frozen(FINISH_CROWD));
+  assert.ok(VICTORY_CROWD.highpass >= 100 && VICTORY_CROWD.highpass <= 200);
+  assert.ok(FINISH_CROWD.level > 0 && FINISH_CROWD.level <= .4);
+  assert.ok(FINISH_CROWD.stinger.ratio < 1 && FINISH_CROWD.music.ratio < 1);
+  const shares = VICTORY_CROWD.words.reduce((sum, [, share]) => sum + share, 0);
+  assert.ok(Math.abs(shares - 1) < 1e-9, 'word shares add up to the whole crowd');
+});
+
+test('only a real 1st place at the line cheers', () => {
   const race = (result, extra = {}) => ({ phase: 'finished', mode: 'classic', rivals: new Array(7), result, ...extra });
-  const { win, podium, field, last, solo } = FINISH_CROWD.intensity;
-  assert.equal(finishCrowdIntensity(race({ position: 1, success: true })), win);
-  assert.equal(finishCrowdIntensity(race({ position: 3, success: true })), podium);
-  assert.equal(finishCrowdIntensity(race({ position: 4, success: true })), field);
-  assert.equal(finishCrowdIntensity(race({ position: 8, success: true })), last);
-  assert.ok(finishCrowdIntensity(race({ position: 6, success: true })) < field);
-  assert.equal(finishCrowdIntensity(race({ time: 61, success: true }, { mode: 'time', rivals: [] })), solo);
-  assert.equal(finishCrowdIntensity(race({ position: 1, success: false })), 0, 'a failed run gets no crowd');
-  assert.equal(finishCrowdIntensity(race({ success: true, endReason: 'collisions' }, { mode: 'endless', rivals: [] })), 0);
-  assert.equal(finishCrowdIntensity(race(null)), 0);
-  assert.equal(finishCrowdIntensity({ ...race({ position: 1 }), phase: 'racing' }), 0);
-  assert.equal(finishCrowdIntensity(null), 0);
+  assert.equal(finishCrowdCheers(race({ position: 1, success: true })), true);
+  assert.equal(finishCrowdCheers(race({ position: 1, success: true }, { mode: 'elimination' })), true);
+  for (const position of [2, 3, 5, 8]) assert.equal(finishCrowdCheers(race({ position, success: true })), false, `P${position}`);
+  assert.equal(finishCrowdCheers(race({ position: 1, success: false })), false, 'a failed run gets no crowd');
+  assert.equal(finishCrowdCheers(race({ position: 1, time: 61, success: true }, { mode: 'time', rivals: [] })), false, 'a solo run has nobody to beat');
+  assert.equal(finishCrowdCheers(race({ success: true, endReason: 'collisions', position: 1 }, { mode: 'endless' })), false);
+  assert.equal(finishCrowdCheers({ ...race({ position: 1 }), phase: 'racing' }), false);
+  assert.equal(finishCrowdCheers(race(null)), false);
+  assert.equal(finishCrowdCheers(null), false);
 });
 
-test('the crowd schedule is deterministic for one RNG and varies between seeds', () => {
-  assert.deepEqual(planFinishCrowd(1, 24, seeded(7)), planFinishCrowd(1, 24, seeded(7)));
-  assert.notDeepEqual(planFinishCrowd(1, 24, seeded(7)).claps.hits, planFinishCrowd(1, 24, seeded(8)).claps.hits);
+test('the excitement curve erupts at the line, swells again, then settles to silence', () => {
+  assert.ok(excitementAt(0) > 0 && excitementAt(0) < .5, 'the stands are already loud on the approach');
+  assert.equal(Math.max(...[.4, .5, .6, .7].map(excitementAt)), 1);
+  assert.ok(excitementAt(2.25) > excitementAt(1.5), 'a second swell');
+  assert.ok(excitementAt(4.4) < .5 && excitementAt(7) === 0);
 });
 
-test('a win schedules a bigger, longer crowd than a mid-pack finish', () => {
-  const win = planFinishCrowd(1, 24, seeded(3)), mid = planFinishCrowd(FINISH_CROWD.intensity.field, 24, seeded(3));
-  assert.ok(win.claps.hits.length > mid.claps.hits.length);
-  assert.ok(win.whoos.length > mid.whoos.length && mid.whoos.length >= 1);
-  assert.ok(win.roar[0].peak > mid.roar[0].peak);
-  assert.ok(win.roar[0].end > mid.roar[0].end);
-  assert.equal(win.voices, win.roar.length + 1 + win.whoos.length);
-});
-
-test('the roar swells in fast and tails off naturally; claps are sparse transients; whoos rise', () => {
-  const plan = planFinishCrowd(1, 24, seeded(11)), { roar, claps } = FINISH_CROWD;
-  for (const layer of plan.roar) {
-    assert.equal(layer.attack, roar.attack);
-    assert.ok(layer.end - layer.attack - layer.hold >= roar.decay[0]);
+test('the rendered cheer is deterministic, wide, erupts at the line and dies away cleanly', () => {
+  const pcm = renderVictoryCrowdNow(), again = renderVictoryCrowdNow();
+  assert.equal(pcm.left.length, Math.round(VICTORY_CROWD.seconds * RATE));
+  assert.deepEqual(pcm.left.subarray(40000, 40100), again.left.subarray(40000, 40100));
+  let peak = 0, difference = 0;
+  for (let i = 0; i < pcm.left.length; i++) {
+    peak = Math.max(peak, Math.abs(pcm.left[i]), Math.abs(pcm.right[i]));
+    difference += Math.abs(pcm.left[i] - pcm.right[i]);
   }
-  const hits = plan.claps.hits.map(hit => hit.at);
-  assert.deepEqual(hits, [...hits].sort((a, b) => a - b));
-  hits.slice(1).forEach((at, i) => assert.ok(at - hits[i] > claps.duration, 'claps never overlap on the shared envelope'));
-  assert.ok(hits[0] >= claps.start && hits.at(-1) <= claps.start + claps.spread + 1e-9);
-  for (const whoo of plan.whoos) assert.ok(whoo.to > whoo.from);
+  assert.ok(peak < 1, `soft-limited peak ${peak}`);
+  assert.ok(difference / pcm.left.length > .01, 'a stereo stadium, not a mono point');
+  const approach = rms(pcm, .01, .08), eruption = rms(pcm, .5, 1.2), settling = rms(pcm, 4.6, 5.4), tail = rms(pcm, 7.6, 8.2);
+  assert.ok(db(eruption, approach) >= 4, `the stands erupt at the line (${db(eruption, approach).toFixed(1)} dB)`);
+  assert.ok(db(eruption, settling) >= 6, `then settle (${db(eruption, settling).toFixed(1)} dB)`);
+  assert.ok(db(eruption, tail) >= 30, 'the reverb tail fades out');
+  assert.equal(Math.abs(pcm.left.at(-1)) + Math.abs(pcm.right.at(-1)), 0, 'the last sample is silent');
 });
 
-test('no intensity or no free voice schedules nothing; a tight budget keeps the roar first', () => {
-  assert.equal(planFinishCrowd(0, 24, seeded(1)).voices, 0);
-  assert.equal(planFinishCrowd(1, 0, seeded(1)).voices, 0);
-  const one = planFinishCrowd(1, 1, seeded(1));
-  assert.equal(one.voices, 1);
-  assert.equal(one.roar.length, 1);
-  assert.equal(one.claps, null);
-  assert.equal(one.whoos.length, 0);
-  const three = planFinishCrowd(1, 3, seeded(1));
-  assert.deepEqual([three.roar.length, !!three.claps, three.whoos.length], [2, true, 0]);
+test('the cheer carries its energy where phone speakers play it, with a live presence on top', () => {
+  const pcm = renderVictoryCrowdNow();
+  const share = (cutoff, high) => {
+    const k = 1 - Math.exp(-2 * Math.PI * cutoff / RATE);
+    let low = 0, all = 0, total = 0;
+    for (let i = Math.round(.3 * RATE); i < 3 * RATE; i++) { low += (pcm.left[i] - low) * k; all += low * low; total += pcm.left[i] ** 2; }
+    return high ? 1 - all / total : all / total;
+  };
+  assert.ok(share(200, false) < .12, 'most energy is above 200 Hz');
+  assert.ok(share(2000, true) > .08, 'shouts, claps and whistles keep 2 kHz and up alive');
 });
 
-test('playFinishCrowd builds every layer from the shared noise through the given bus and hands it to track()', t => {
-  const nodes = fakeAudio(t);
-  const context = new AudioContext();
-  context.currentTime = 10;
-  const destination = { kind: 'master' }, noise = { kind: 'noise' }, handed = [];
-  const used = playFinishCrowd({ context, destination, noise, track: (source, owned, end) => handed.push({ source, owned, end }) },
-    1, 24, seeded(5));
-  const plan = planFinishCrowd(1, 24, seeded(5));
-  assert.equal(used, plan.voices);
-  assert.equal(handed.length, plan.voices);
-  for (const { source, owned, end } of handed) {
-    assert.equal(source.buffer, noise);
-    assert.equal(source.loop, true, 'layers longer than the 1 s buffer loop it');
-    assert.ok(source.started >= 10 && end > source.started);
-    assert.deepEqual(owned, [source.destination, source.destination.destination], 'filter and envelope are cleaned with the voice');
-    assert.equal(source.destination.destination.destination, destination);
+test('voices and claps are normalised one-shots with distinct shapes', () => {
+  const random = createRandom(7);
+  for (const word of Object.keys(WORDS)) {
+    const grain = renderShout(word, randomSpeaker(random, word), .6, random);
+    assert.equal(grain.length, Math.round(.6 * RATE));
+    assert.ok(Math.abs(Math.max(...grain.map(Math.abs)) - 1) < 1e-6, `${word} peaks at 1`);
+    assert.ok(Math.abs(grain.at(-1)) < .05, `${word} releases`);
   }
-  assert.equal(nodes.filter(node => node.kind === 'buffer').length, plan.voices, 'nothing else is created');
+  const clap = renderClap(1800, 4, random);
+  assert.ok(clap.length < .05 * RATE);
+  const head = Math.max(...clap.subarray(0, 200).map(Math.abs)), end = Math.max(...clap.subarray(-200).map(Math.abs));
+  assert.ok(head > .5 && end < .05, 'a sharp transient that dies at once');
+  assert.notDeepEqual(createRandom(1)(), createRandom(2)());
 });
 
-test('a race win plays the crowd under the finish arpeggio through the SFX bus, and every node is released', t => {
+test('a race win plays one stereo cheer voice under the finish arpeggio and steps the music back', t => {
   const { added, master } = finishScene(t, { position: 1, success: true });
   assert.equal(added.filter(node => node.kind === 'oscillator').length, 4, 'the finish arpeggio still plays');
-  const crowd = crowdSources(added);
-  assert.equal(crowd.length, planFinishCrowd(1, 20, seeded(1)).voices);
-  for (const source of crowd) assert.equal(source.destination.destination.destination, master);
-  for (const source of tracked(added)) source.onended();
-  for (const source of crowd) {
-    assert.ok(source.disconnected && source.destination.disconnected && source.destination.destination.disconnected);
+  const [cheer, ...extra] = crowdVoices(added);
+  assert.ok(cheer && extra.length === 0, 'exactly one cheer voice');
+  assert.equal(cheer.buffer.sampleRate, RATE);
+  assert.equal(cheer.buffer.length, Math.round(VICTORY_CROWD.seconds * RATE));
+  assert.equal(cheer.destination.destination, master, 'through the SFX bus, so mute and volume apply');
+  assert.deepEqual(cheer.destination.gain.events[0], ['set', FINISH_CROWD.level, FINISH_CROWD.delay]);
+  assert.ok(cheer.stopped >= VICTORY_CROWD.seconds);
+  cheer.onended();
+  assert.ok(cheer.disconnected && cheer.destination.disconnected, 'the voice and its gain are released');
+});
+
+test('no crowd for a lost, failed, solo or crashed finish', t => {
+  for (const [result, options] of [
+    [{ position: 2, success: true }], [{ position: 6, success: true }], [{ position: 1, success: false }],
+    [{ position: 1, time: 50, success: true }, { mode: 'time', rivals: [] }],
+    [{ position: 1, success: true, endReason: 'collisions' }, { mode: 'endless' }],
+  ]) {
+    assert.equal(crowdVoices(finishScene(t, result, options).added).length, 0, JSON.stringify(result));
   }
 });
 
-test('a race win is louder and fuller than a mid-pack finish', t => {
-  const win = finishScene(t, { position: 1, success: true }).added;
-  const mid = finishScene(t, { position: 5, success: true }).added;
-  assert.ok(crowdSources(win).length > crowdSources(mid).length);
-  const loudest = added => Math.max(...crowdSources(added).map(source => peak(source.destination.destination)));
-  assert.ok(loudest(win) > loudest(mid));
+test('the victory fanfare lowers a playing cheer and lets it come back', t => {
+  const { added, sound } = finishScene(t, { position: 1, success: true });
+  const [cheer] = crowdVoices(added);
+  sound.cue('victory', .5);
+  const targets = cheer.destination.gain.events.filter(([kind]) => kind === 'target');
+  assert.equal(targets.length, 2);
+  assert.ok(targets[0][1] < FINISH_CROWD.level && targets[0][2] >= .4, 'down as the fanfare starts');
+  assert.equal(targets[1][1], FINISH_CROWD.level);
+  assert.ok(targets[1][2] > targets[0][2], 'back up after it');
 });
 
-test('an endless collision end or a failed run gets no cheer', t => {
-  assert.equal(crowdSources(finishScene(t, { success: true, endReason: 'collisions' }, { mode: 'endless' }).added).length, 0);
-  assert.equal(crowdSources(finishScene(t, { position: 1, success: false }).added).length, 0);
-});
-
-test('the crowd only takes voices left under the 24-voice cap', t => {
-  const roomy = finishScene(t, { position: 1, success: true }, { busy: 16 });
-  assert.equal(crowdSources(roomy.added).length, 4, 'trimmed to the four voices left after the arpeggio');
-  assert.ok(tracked(roomy.nodes).length <= 24);
-  const full = finishScene(t, { position: 1, success: true }, { busy: 21 });
-  assert.equal(crowdSources(full.added).length, 0);
-  assert.ok(tracked(full.nodes).length <= 24);
+test('a muted or paused finish starts no cheer', t => {
+  const nodes = fakeAudio(t);
+  const sound = createSound();
+  t.after(() => sound.dispose());
+  sound.setEnabled(true);
+  sound.setEnabled(false);
+  const race = createRace();
+  race.phase = 'racing';
+  sound.update(race);
+  race.phase = 'finished';
+  race.result = { position: 1, success: true };
+  sound.update(race);
+  assert.equal(crowdVoices(nodes).length, 0);
 });

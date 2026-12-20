@@ -7,6 +7,7 @@ paths:
   - "src/audio-noise.ts"
   - "src/audio-engine-mix.ts"
   - "src/race-audio-events.ts"
+  - "src/audio-idle-render.ts"
   - "src/race-start-audio.ts"
   - "src/race-start-voices.ts"
   - "src/race-start-dsp.ts"
@@ -26,6 +27,9 @@ paths:
   - "src/result-audio.ts"
   - "src/feedback-sounds.ts"
   - "src/finish-crowd-audio.ts"
+  - "src/victory-crowd-render.ts"
+  - "src/crowd-voice-synth.ts"
+  - "scripts/audio/render-victory-crowd.mjs"
   - "tests/finish-crowd-audio.test.js"
   - "src/ui-click-audio.ts"
   - "src/mode-audio.ts"
@@ -108,6 +112,13 @@ separate causes, each now removed in `src/audio.js` / `src/audio-ui.ts`:
   then the shared recovery return and tyre touchdown. Manual R plays a short actuator-confirmation layer
   only when accepted. All follow race transitions, respect SFX mute and pause, and never replay consumed cues.
   Guards: `tests/race-audio-events.test.js`, `tests/audio.test.js`.
+- **The finish crowd cheers only a race win** (owner 2026-12-20, `src/finish-crowd-audio.ts`): 1st place against
+  rivals, never a lost, failed, solo or crashed finish. The stadium cheer is synthesized once per page
+  (`victory-crowd-render.ts`: shouted voices, claps and whistles at three distances in one stadium reverb) in idle
+  slices that start when sound is on, then plays as one SFX voice; the music steps back under it and it steps back
+  under the victory fanfare. Never move the render onto the finish frame. Listen with
+  `node scripts/audio/render-victory-crowd.mjs <dir>`; unit tests check shape and level, not taste.
+  Guard: `tests/finish-crowd-audio.test.js`.
 - Preserve: per-course race songs, the shared intro on home selection, suspend on page hidden, iOS
   silent-switch playback (`navigator.audioSession.type = 'playback'`), the 1 s iOS rebuild guard.
 
@@ -123,7 +134,7 @@ Owner, 2026-12-20: the start sounds like a motorsport grid, not UI beeps. `src/r
 - Each cue is one pre-rendered stereo buffer voice on `master` (mute, volume, pause, voice cap unchanged);
   the music ducks to 55 % under it. Peaks stay ≤ 0.24 (8 dB under the limiter at max SFX).
 - The PCM renders once per page in ~35 short steps (`prewarmRaceStart`, one per idle `sound.update` outside
-  racing), never in one frame; a cue needed early finishes its own render on demand. Keep any new layer a
+  racing, via `src/audio-idle-render.ts`), never in one frame; a cue needed early finishes its own render on demand. Keep any new layer a
   bounded step. Guards: `tests/race-start-audio.test.js`, `tests/audio.test.js`, `tests/race-audio-events.test.js`.
 
 ## Spatial audio for course objects

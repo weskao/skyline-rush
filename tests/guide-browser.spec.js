@@ -1,5 +1,5 @@
 import { toggleSettingsSection } from './helpers/settings-browser.js';
-import { test, expect } from './helpers/test.js';
+import { test, expect, waitForHome } from './helpers/test.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 
@@ -21,6 +21,8 @@ test('dismissal records the visit before navigation can interrupt the close even
 });
 
 test('first visit keeps the home screen clear; Controls opens the keyboard guide and closing it skips practice', async ({ page }) => {
+  test.setTimeout(ciTimeout(100_000));
+  await page.addInitScript(() => localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1'));
   await page.goto('/');
   const guide = page.locator('#guide-screen');
   await expect(page.locator('#start-button')).toBeVisible();
@@ -47,8 +49,9 @@ test('first visit keeps the home screen clear; Controls opens the keyboard guide
   await expect(guide).toBeHidden();
   await expect(page.locator('#settings-button')).toBeFocused();
   await page.reload();
+  await waitForHome(page);
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(45_000) });
   await expect(page.locator('#tutorial-coach')).toBeHidden();
 });
 

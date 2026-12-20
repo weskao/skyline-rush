@@ -109,9 +109,8 @@ test('Both cars use shared door icons; GT swings its front-hinged doors out with
   await expect(image).toHaveAttribute('src',sharedClosed);
 });
 
-// Cyan Widebody GT is a Career unlock (24 stars), so its pass seeds three stars per track; the others run on a fresh save
-// (the Riftfin T2 is a starter car).
-const CAPTURE_CARS = [{name: 'Studio', cars: [['roadster', 'roadster2'], ['crimson-gt', 'crimson-gt'], ['riftfin-t2', 'riftfin-t2']]}, {name: 'Cyan Studio', cars: [['cyan-widebody-gt', 'cyan-widebody-gt']], stars: true}];
+// Give each group enough Career stars for its unlock target; Vantaire is still preview-only at 12 stars.
+const CAPTURE_CARS = [{name: 'Studio', cars: [['roadster', 'roadster2'], ['crimson-gt', 'crimson-gt'], ['riftfin-t2', 'riftfin-t2']], stars: { coast: 3, neon: 3, canyon: 3, aurora: 3 }}, {name: 'Cyan Studio', cars: [['cyan-widebody-gt', 'cyan-widebody-gt']], stars: Object.fromEntries(Object.keys(RACE_TRACKS).map(id => [id, 3]))}];
 for (const {name, cars, stars} of CAPTURE_CARS) for (const viewport of [{width: 1440, height: 900}, {width: 390, height: 844}, {width: 844, height: 390}]) {
   productionTest(`${name} door controls and captures at ${viewport.width}×${viewport.height}`, async ({page}, info) => {
     productionTest.setTimeout(ciTimeout(90000));
@@ -120,7 +119,7 @@ for (const {name, cars, stars} of CAPTURE_CARS) for (const viewport of [{width: 
     const mobile = viewport.width !== 1440;
     const quality = mobile ? 'low' : 'high';
     await page.addInitScript(tier => localStorage.setItem('skyline-rush-vfx', JSON.stringify({quality: tier, enabled: true})), quality);
-    if (stars) await page.addInitScript(owned => localStorage.setItem('skyline-rush-stars', JSON.stringify(owned)), Object.fromEntries(Object.keys(RACE_TRACKS).map(id => [id, 3])));
+    if (stars) await page.addInitScript(owned => localStorage.setItem('skyline-rush-stars', JSON.stringify(owned)), stars);
     const loaded = new Set();
     page.on('response', response => {
       const match = new URL(response.url()).pathname.match(/\/models\/cars\/[^/]+\/([^/]+)\.glb$/);

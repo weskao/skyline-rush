@@ -1,4 +1,5 @@
-import { test, expect } from './helpers/test.js';
+import { test, expect, gotoHome } from './helpers/test.js';
+import { ciTimeout } from './helpers/ci.js';
 
 // Both revisions run the identical production-built WebGL scene and input path.
 // CI's SwiftShader is software rasterization, never physical mobile GPU evidence.
@@ -12,23 +13,25 @@ const sizes=[
 ];
 for (const {width,height,quality} of sizes) {
   test(`Coast ${phase} visual evidence ${width}x${height} (${quality})`, async({page},info)=>{
+    test.setTimeout(ciTimeout(140_000));
     await page.setViewportSize({width,height});
     await page.addInitScript(tier=>{
       localStorage.setItem('skyline-rush-vfx',JSON.stringify({quality:tier,preset:'cinematic',enabled:true}));
       localStorage.setItem('skyline-rush-music','off');
+      localStorage.setItem('skyline-rush-skip-race-prelude-v1','1');
     },quality);
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
-    await page.goto('/?perf');
-    await expect(page.locator('#world')).toBeVisible();
-    await expect(page.locator('#start-button')).toBeVisible();
+    await gotoHome(page, '/?perf');
+    await expect(page.locator('#world')).toBeVisible({ timeout: ciTimeout(30_000) });
     if(await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
     await page.waitForTimeout(900);
     await page.screenshot({path:info.outputPath(`coast-visual-${phase}-showcase-${width}x${height}.png`),animations:'disabled'});
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(45_000) });
     const meter=page.locator('#perf-overlay');
-    await expect(meter).toContainText('FRAME p50');
+    // Cold software WebGL frames can exceed the meter's one-second stall cutoff.
+    await expect(meter).toContainText('FRAME p50', { timeout: ciTimeout(45_000) });
     await page.waitForTimeout(1800);
     const stats=await meter.textContent();
     await page.screenshot({path:info.outputPath(`coast-visual-${phase}-racing-${width}x${height}.png`),animations:'disabled'});

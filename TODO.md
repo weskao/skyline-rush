@@ -6,6 +6,12 @@
 - [x] 單元測試（新增 `tests/race-start-audio.test.js`）、型別檢查、模組大小與正式建置通過。
 - [ ] 瀏覽器回歸（本機無瀏覽器，交給 CI）、實機手機與耳機聽感驗收、是否合併 develop。
 
+# 冠軍衝線歡呼與彩帶（2026-12-20）
+
+- [x] 取代原本所有名次都播放的觀眾聲：只在第一名衝線時播放合成的看台歡呼（遠、中、近三層人聲、掌聲、口哨與球場殘響），首頁開聲後分批預先算好，衝線時只開一個聲部；音樂與勝利號角會互相讓位。單元測試涵蓋名次條件、起伏、頻寬、聲部與釋放。
+- [x] 彩帶秀延長為 2.5 倍（12.5 秒＋3 秒淡出），加入左右下角彩帶砲三波、長短不一的捲曲彩帶、圓點／方片／細條紙片、遠近層次與金屬亮片；減少動態與 Low 畫質規則不變。
+- [ ] 實體 iPhone／Android 喇叭與耳機聆聽歡呼聲音量與真實感；手機實機確認彩帶效能。
+
 # 起跑倒數顯示範圍（2026-12-20）
 
 - [x] 在 568×320 橫向、844×390 左右分割與 600×900 上下分割重現光帶越過儀表的問題。窄橫屏及分割畫面保留中央倒數與旗紋，收起兩側光帶。解除分割後恢復。
@@ -20,7 +26,11 @@
 - [x] 四項原失敗瀏覽器案例在整合後通過 4/4，公告圖卡與影片通過 4/4。重現 CI 50520831637 的尾燈測試失敗，改為確認尾燈動畫不進入烤漆著色器，且快取原始材質保持完整。尾燈、車庫與模組大小測試 38/38 通過。
 - [x] 合併 GitHub develop 的精簡頒獎操作列，保留素材高度和工具列避讓斷言；倒數測試驗證實際送出的三個音效。合併本機 develop 的 Solar 瀏覽器預熱和測試修正。
 - [x] 檢查 CI 50525044363 的瀏覽器註解。用軟體 WebGL 重現車庫、排行榜、拍照模式逾時。車庫只啟動一次，排行榜以可控名次驗證原列重排，拍照模式預載指定賽道並檢查實際競賽模式與賽道。Chrome 六項針對性測試通過，含 Coast 熱量探針。
-- [ ] 整合候選提交的完整測試、真實裝置驗收與 GitHub quality-gate。
+- [x] 整合候選 `64aed36a` 的 [GitHub CI 50532847207](https://github.com/weskao/skyline-rush/actions/runs/50532847207) 通過 quality-gate，包括 16 組瀏覽器、兩組 World Tour、cloud-save 與單元測試。確認指定的 16 個分支提交均已納入 `develop`。
+- [x] 後續 `develop` 的 [GitHub CI 50539753351](https://github.com/weskao/skyline-rush/actions/runs/50539753351) 在手機橫向頒獎版面、AUTO 切換油門及 Crimson GT 起跑失敗。整合頒獎及觸控修正，讓 Nitro 測試在首次載入前備妥車輛及 High 畫質，按下 START 後等待實際行駛再量測尾焰。Chrome 相關案例 7/7、模組大小及回歸單元 79/79、trial 建置通過。
+- [x] 本機 SwiftShader 重現 Crimson GT 卡在 READY。修正首輪啟動後，保留 844×390 橫向版面、High 畫質與原尾焰門檻，CI 使用 1× 像素密度，並等待實際進入競賽階段，涵蓋場景載入及倒數。
+- [x] [GitHub CI 50583362591](https://github.com/weskao/skyline-rush/actions/runs/50583362591) 第 3 組：Coast High 等待 WebGL 繪圖、操作指南與桌面小地圖等待起跑逾時。以首頁就緒及實際行駛階段同步，針對這些案例停用選用的賽前短片，Coast 等待第一筆有效效能樣本。SwiftShader 重現並修復 Coast 與指南（2/2），Chrome 小地圖完整 spec 通過 5/5。小地圖 SwiftShader 重試在首頁初始化逾時。
+- [ ] 最新候選提交的 GitHub quality-gate 與實體裝置驗收。
 
 # v0.35.0：公告與整合驗證（2026-12-19）
 
@@ -8680,3 +8690,9 @@ Owner request: a real GT cockpit inside the original car, item-by-item against `
 - [ ] GPU time re-measure on an idle host: medians 2.062 → 2.147 ms p50, 2.29 → 2.79 ms p95, measured while the host load average rose from 47 to 141, so this is noise until repeated.
 - [x] `origin/develop` merged twice (`86f50c4d`, `bbc21e82`; TODO.md and `src/GarageCarPicker.vue` kept both sides). On `bbc21e82`: `pnpm test` 6,674 tests, 6,670 pass, 0 fail, 4 skipped; typecheck and `pnpm run build` exit 0; module size 3/3; `garage-starter-premiere-browser` 2/2.
 - [ ] Live Blender MCP review, physical phones, exact-HEAD GitHub `quality-gate`, art sign-off. Known limits: the 13-segment rim reads faceted up close (≈450 tris of budget left); instruments are not wired to live race data.
+
+## 裂鰭 T2：車庫順序與 12 星解鎖
+
+- [x] Garage / 檢視共用清單：裂鰭 T2 和夜鋒 GT 互換；其他車款位置不變。桌機繁中檢視與卡片順序已確認。
+- [x] 裂鰭 T2 未滿 12 生涯星只能預覽，達 12 星由共用獲車流程解鎖，不自動換車；不重啟舊試駕。目標測試 RED 3 項，實作後相關單元／規格 63/63。
+- [ ] 驗證正式建置、桌機及手機直向／橫向、完整 CI，再合入 develop。

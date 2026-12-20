@@ -129,12 +129,13 @@ function raceStartBuffer(context: BaseAudioContext, name: RaceStartCue): AudioBu
 }
 
 type Track = (source: AudioBufferSourceNode, nodes: AudioNode[], end: number) => void;
-/** Starts the cue as one buffer voice on `destination`; returns when the music duck under it may end. */
-export function playRaceStart(context: BaseAudioContext, destination: AudioNode, name: RaceStartCue, at: number, track: Track): number {
-  const buffer = raceStartBuffer(context, name), source = context.createBufferSource();
+/** Starts the cue as one buffer voice on `destination`; returns the span the music ducks under it. */
+export function playRaceStart(context: BaseAudioContext, destination: AudioNode, name: RaceStartCue, startAfter: number,
+  track: Track): readonly [number, number] {
+  const buffer = raceStartBuffer(context, name), source = context.createBufferSource(), at = context.currentTime + startAfter;
   source.buffer = buffer;
   source.connect(destination);
   source.start(at);
   track(source, [], at + buffer.length / buffer.sampleRate);
-  return at + RACE_START_CALLS[name].duck;
+  return [at, at + RACE_START_CALLS[name].duck];
 }

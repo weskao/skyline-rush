@@ -74,7 +74,7 @@ for (const [width, height, touch] of [[390, 844, true], [884, 720, true], [1440,
       await tap(info, touch);
       await expect(info).toHaveAttribute('aria-expanded', 'true');
       const grow = await motion(page);
-      expect(grow).toMatchObject({ transition: true, duration: 220 });
+      expect(grow).toMatchObject({ transition: true, duration: 169 });
       expect(grow.samples[0]).toBeCloseTo(.86, 2);
       expect(grow.samples[1]).toBeGreaterThan(grow.samples[0]);
       expect(grow.samples[1]).toBeLessThan(1);
@@ -86,7 +86,7 @@ for (const [width, height, touch] of [[390, 844, true], [884, 720, true], [1440,
       await tap(page.locator('#garage-preview'), touch);
       await expect(info).toHaveAttribute('aria-expanded', 'false');
       const shrink = await motion(page);
-      expect(shrink).toMatchObject({ transition: true, duration: 150 });
+      expect(shrink).toMatchObject({ transition: true, duration: 115 });
       expect(shrink.samples[0]).toBeCloseTo(1, 2);
       expect(shrink.samples[1]).toBeLessThan(shrink.samples[0]);
       expect(shrink.samples[1]).toBeGreaterThan(.86);

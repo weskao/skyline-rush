@@ -1,4 +1,5 @@
 import { closeModeGallery, modeGalleryOpen } from './race-mode-gallery-ui.ts';
+import { publishRacePrestart } from './race-prestart.ts';
 import { dialogNavigation, dialogTabIndex } from './dialog-navigation.ts';
 import { getLocale, t } from './i18n.ts';
 import { CIRCUIT_ID } from './circuit-track.ts';
@@ -116,6 +117,7 @@ export function publishRacePhase(phase: string): void {
     closeModeGallery(false);
   }
   document.body.dataset.phase = phase;
+  publishRacePrestart(phase);
 }
 
 export function setupLobbyPickers(applyTrack: (id: string) => void, getTrack: () => string, onStage: (id: string | null) => void = () => {}, downloadSelected: (id: string) => Promise<boolean> | null = () => null, paintSelection = () => {}, coverTrack: (id: string) => void = () => {}) {

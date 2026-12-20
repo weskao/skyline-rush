@@ -1,9 +1,10 @@
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
+import { waitForRaceRunning } from './helpers/test.js';
 
 test.beforeEach(async ({ gameplayPage: page }) => {
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await page.locator('.brand').click();
 });
 

@@ -54,7 +54,7 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         id: 'riftfin-t2', kind: 'new', image: localizedMedia('riftfin-t2', 'webp'), video: video('riftfin-t2'),
         responsiveImages: { portrait: localizedMedia('riftfin-t2', 'webp', 'portrait') },
         title: { en: 'New car: Riftfin T2', 'zh-TW': '新車登場：裂鰭 T2' },
-        description: { en: 'A new car with twin rear jets joins the Garage, and it is yours from the start. Its new Matte Gray paint fits every car.', 'zh-TW': '配備雙後噴口的裂鰭 T2 加入車庫，一開始就能駕駛。新塗裝「消光灰」所有車輛皆可使用。' }
+        description: { en: 'Earn 12 Career stars to unlock the Riftfin T2, a new car with twin rear jets. Its Matte Gray paint fits every car.', 'zh-TW': '累積 12 顆生涯星即可解鎖配備雙後噴口的裂鰭 T2。新塗裝「消光灰」適用於所有車款。' }
       },
       {
         id: 'cyan-widebody-gt', kind: 'new', image: localizedMedia('cyan-widebody-gt', 'webp'), video: video('cyan-widebody-gt'),
@@ -129,8 +129,8 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
       },
       {
         id: 'first-place-confetti', kind: 'improvement', video: video('first-place-confetti'),
-        title: { en: 'Cheers and confetti at the finish', 'zh-TW': '衝線歡呼，冠軍灑彩紙' },
-        description: { en: 'Hear the crowd as you cross the line. Take first place to celebrate with confetti and a larger victory portrait behind your results.', 'zh-TW': '衝過終點線時觀眾齊聲歡呼；拿下第一名，彩紙與放大的車手慶祝圖像陪你查看完賽成績。' }
+        title: { en: 'Cheers and confetti for the winner', 'zh-TW': '冠軍衝線，全場歡呼' },
+        description: { en: 'Win a race and the grandstand erupts as you cross the line. Confetti and streamers burst over your results, beside a larger victory portrait.', 'zh-TW': '拿下第一名衝過終點，看台觀眾爆出歡呼；彩紙與彩帶在完賽成績上方噴發，放大的車手慶祝圖像陪你一起慶祝。' }
       },
       {
         id: 'night-running-lights', kind: 'improvement', image: localizedMedia('night-running-lights', 'webp'),
@@ -141,8 +141,8 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
       {
         id: 'starter-car-premieres', kind: 'new', image: localizedMedia('starter-car-premieres', 'webp'),
         responsiveImages: { portrait: localizedMedia('starter-car-premieres', 'webp', 'portrait') },
-        title: { en: 'Watch your starter cars make an entrance', 'zh-TW': '隨時重看初始車款亮相' },
-        description: { en: 'Replay the vehicle premiere for the Stratosway R2 or Riftfin T2 from the Garage whenever you like.', 'zh-TW': '在車庫隨時重播天航 R2 或裂鰭 T2 的車款亮相，重新欣賞愛車登場。' }
+        title: { en: 'Replay vehicle premieres in the Garage', 'zh-TW': '在車庫重看車款亮相' },
+        description: { en: 'Replay the Stratosway R2 premiere from the Garage, or watch the Riftfin T2 premiere again after unlocking it.', 'zh-TW': '在車庫隨時重播天航 R2 的亮相，解鎖裂鰭 T2 後也能再次欣賞它登場。' }
       },
     ],
   },
