@@ -32,6 +32,8 @@ for (const locale of ['en', 'zh-TW']) {
         const altitude = box('.altitude-stat .stat-label');
         const charge = box('.fuel-heading');
         return {
+          captionGap: caption.top - box('#countdown-number').bottom,
+          sidePadding: parseFloat(getComputedStyle(document.querySelector('#countdown-label')).paddingInlineStart),
           instruments: Math.min(altitude.top, charge.top) - caption.bottom,
           topLane: box('#countdown-number').top - box('#race-clock').bottom,
         };
@@ -46,7 +48,11 @@ for (const locale of ['en', 'zh-TW']) {
         await expect(overlay).toHaveAttribute('data-step', String(count));
         await expect(page.locator('#countdown-number')).toHaveText(String(count));
         expect(await lamps()).toBe(lit);
-        expect((await clearance()).instruments).toBeGreaterThanOrEqual(6);
+        const room = await clearance();
+        expect(room.instruments).toBeGreaterThanOrEqual(6);
+        expect(room.captionGap).toBeGreaterThanOrEqual(4);
+        expect(room.sidePadding).toBeGreaterThanOrEqual(4);
+        expect(await overlay.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
       }
       await page.evaluate(() => {
         globalThis.__motorsportCaptureCountdown = false;

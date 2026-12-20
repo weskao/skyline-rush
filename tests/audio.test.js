@@ -9,7 +9,7 @@ const midiHz = note => 440 * 2 ** ((note - 69) / 12);
 // Record the Web Audio boundary; synthesizers, cue selection and event tracking stay real.
 function installAudio(t) {
   const nodes = [];
-  const param = () => ({ value: 0, setValueAtTime(value) { this.value = value; },
+  const param = () => ({ value: 0, setValueAtTime(value, time) { this.value = value; this.lastSet = time; },
     setTargetAtTime(value) { this.value = value; }, linearRampToValueAtTime(value) { this.value = value; this.attackPeak = value; },
     exponentialRampToValueAtTime(value) { this.value = value; }, cancelScheduledValues() {} });
   const node = kind => {
@@ -1120,6 +1120,9 @@ test('race grid plays distinct amplified signals with short mechanical texture o
     assert.ok(voices.length <= 4, 'bounded layering');
     const signal = voices.find(node => node.kind === 'oscillator');
     assert.ok(signal.destination.gain.attackPeak >= 2 * .045, 'louder signal than the legacy .045-gain tick');
+    const sustain = signal.destination.gain.lastSet - signal.started;
+    assert.ok(sustain >= (seconds ? .07 : .18) && sustain < signal.stopped - signal.started,
+      'the horn holds after its attack before releasing, longer at GO');
     onsets.push(signal.frequency.value);
     let maxPeak = 0;
     for (const voice of voices) {

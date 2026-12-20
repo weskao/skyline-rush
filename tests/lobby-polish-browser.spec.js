@@ -359,13 +359,16 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 667, height: 375 }
       race.elapsed = 80;
       Object.assign(race.player, { distance: race.length - 10, speed: 60 });
     });
+    await expect(page.locator('#overlay-title')).toHaveAttribute('data-outcome', 'victory');
     const style = page.locator('#result-style');
     await expect(style).toBeVisible();
     await expect(style.locator('strong')).toContainText('風格分');
     await expect(style.locator('small')).toContainText('乾淨駕駛');
     await expect(style.locator('small')).toContainText(/2 星：2500 分.*3 星：5000 分/);
     await expect(style.locator('strong')).toBeInViewport({ ratio: 1 });
-    await expect(style.locator('small')).toBeInViewport({ ratio: 1 });
+    // The compact landscape victory keeps the score and actions, with the thresholds in Progress.
+    if (viewport.height > viewport.width) await expect(style.locator('small')).toBeInViewport({ ratio: 1 });
+    else await expect(style.locator('small')).toBeHidden();
     await expect(page.locator('#result-style-details')).toHaveCount(0);
     await expect(page.locator('#again-button')).toBeVisible();
     await shot(page, info, `result-style-${viewport.width}.png`);

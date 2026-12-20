@@ -1,4 +1,4 @@
-import { test, expect } from './helpers/test.js';
+import { test, expect, waitForRaceRunning } from './helpers/test.js';
 
 // Earning a charge needs a full PERFECT LINE (see handoff-browser.spec.js); this spec only pins the
 // FLY + NITRO label, so the served bundle starts the player with 3 charges instead.
@@ -16,7 +16,7 @@ const chargedStart = async page => {
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
   expect(patched, 'player init text changed in the bundle; update chargedStart').toBe(true);
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await expect(page.locator('#nitro-status')).toHaveText('NITRO READY');
   await expect(page.locator('#nitro-meter')).toHaveAttribute('data-nitro-state', 'ready');
 };

@@ -1,16 +1,16 @@
 import { ACQUISITION_KIND, type AcquisitionKind } from './acquisition-reveal.ts';
 
-// [start Hz, end Hz, length, delay, gain, waveform]. All motifs go through the SFX bus.
-type Note = readonly [number, number, number, number, number, OscillatorType?];
+// [start Hz, end Hz, length, delay, gain, waveform, hold through (seconds)]. All motifs go through the SFX bus.
+type Note = readonly [number, number, number, number, number, OscillatorType?, number?];
 export const FEEDBACK_SOUNDS = {
   'cinematic-ignite': [[62, 97, .21, 0, .048, 'triangle'], [122, 84, .14, .02, .022]],
   'cinematic-reveal': [[138, 68, .24, 0, .035, 'triangle'], [330, 415, .19, .02, .016]],
   'cinematic-logo': [[130.81, 130.81, .34, 0, .044, 'triangle'], [392, 392, .23, .07, .025], [523.25, 523.25, .21, .13, .019]],
-  // Original electric starting gantry: rising short signal plus the relay texture below; GO adds a motor-like body.
-  'grid-3': [[690, 690, .18, 0, .101, 'triangle']],
-  'grid-2': [[810, 810, .18, 0, .108, 'triangle']],
-  'grid-1': [[960, 960, .22, 0, .116, 'triangle']],
-  go: [[830, 1110, .36, 0, .113, 'triangle'], [106, 48, .19, 0, .057, 'triangle'], [1660, 2220, .24, .013, .035]],
+  // Hold the grid horn over a piston strike. Delay the response on two, then wind up into GO.
+  'grid-3': [[440, 440, .18, 0, .092, 'triangle', .093], [190, 58, .096, 0, .064, 'triangle', .026], [660, 660, .17, .006, .034, 'triangle', .07]],
+  'grid-2': [[494, 494, .19, 0, .094, 'triangle', .104], [200, 60, .096, 0, .064, 'triangle', .026], [740, 988, .165, .07, .043, 'sine', .04]],
+  'grid-1': [[554, 554, .2, 0, .096, 'triangle', .12], [210, 62, .096, 0, .064, 'triangle', .026], [554, 1108, .22, .024, .043, 'triangle', .126]],
+  go: [[880, 880, .42, 0, .098, 'triangle', .24], [170, 46, .29, 0, .066, 'triangle', .06], [330, 990, .4, .012, .035, 'sawtooth', .178]],
   // Dry cockpit controls: short, quiet and distinct from a race or reward cue.
   'menu-tap': [[620, 440, .057, 0, .025, 'triangle']],
   'menu-select': [[765, 925, .059, 0, .024, 'triangle']],
@@ -76,10 +76,10 @@ export const FEEDBACK_SOUNDS = {
 // Filtered noise for surface contact, air movement and item effects.
 export const FEEDBACK_TEXTURES = {
   'cinematic-ignite': [610, 276, .13, .032],
-  'grid-3': [2500, 630, .064, .035],
-  'grid-2': [2820, 700, .064, .036],
-  'grid-1': [3100, 820, .072, .04],
-  go: [1580, 330, .18, .033],
+  'grid-3': [3600, 470, .095, .038],
+  'grid-2': [2700, 810, .115, .039],
+  'grid-1': [1000, 4100, .2, .04],
+  go: [2100, 350, .38, .05],
   'freeze-hit': [3900, 1100, .25, .045],
   'freeze-thaw': [5100, 2250, .16, .035],
   'emp-hit': [1850, 460, .22, .043],

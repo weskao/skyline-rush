@@ -1,5 +1,5 @@
 import { test } from './helpers/gameplay-browser.js';
-import { expect } from '@playwright/test';
+import { expect, waitForRaceRunning } from './helpers/test.js';
 import { writeFile } from 'node:fs/promises';
 import { ciTimeout } from './helpers/ci.js';
 
@@ -25,7 +25,7 @@ test('Wave 2 real WebGL: NITRO violet, BOOST cyan, simultaneous bounded and reco
     };
   });
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await page.keyboard.down('w');
   await page.evaluate(() => Object.assign(window.gameplay.race.player, { speed: 80, miniBoost: 3 }));
   await page.waitForTimeout(350);

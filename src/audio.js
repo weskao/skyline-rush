@@ -54,14 +54,14 @@ export function createSound(gapWarning = () => null) {
     duckUntil = 0;
     acquisitionDuck = false;
   }
-  function voice(type, frequency, endFrequency, time, duration, volume, attack, destination) {
-    const { source, envelope } = startTone(context, type, frequency, endFrequency, time, duration, volume, attack, destination);
+  function voice(type, frequency, endFrequency, time, duration, volume, attack, destination, hold) {
+    const { source, envelope } = startTone(context, type, frequency, endFrequency, time, duration, volume, attack, destination, hold);
     track(source, [envelope], time + duration + .02);
     return source;
   }
-  function tone(frequency, endFrequency, duration, delay = 0, volume = 0.045, type = 'sine') {
+  function tone(frequency, endFrequency, duration, delay = 0, volume = 0.045, type = 'sine', hold = 0) {
     if (!enabled || voices.size >= 24) return;
-    return voice(type, frequency, endFrequency, context.currentTime + delay, duration, volume, 0.008, master);
+    return voice(type, frequency, endFrequency, context.currentTime + delay, duration, volume, 0.008, master, hold);
   }
   // Opening and lobby music can play through a shader-loading stall.
   function prelude(ahead = PRELUDE) {
@@ -151,8 +151,8 @@ export function createSound(gapWarning = () => null) {
       const texture = FEEDBACK_TEXTURES[name];
       if (voices.size + (notes?.length ?? 0) + Number(!!buffer) + Number(!!texture) > 24) return;
       const end = buffer ? playAcquisitionLayer(buffer, context.currentTime + startAfter) : 0;
-      for (const [from, to, duration, delay, volume, type] of notes ?? []) {
-        const source = tone(from, to, duration, startAfter + delay, volume, type);
+      for (const [from, to, duration, delay, volume, type, hold] of notes ?? []) {
+        const source = tone(from, to, duration, startAfter + delay, volume, type, hold);
         if (acquisition && source) acquisitionVoices.set(source, null);
       }
       if (texture) filteredBurst(...texture, context.currentTime + startAfter);

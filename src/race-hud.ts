@@ -63,7 +63,7 @@ export function createRaceHud(options: HudOptions) {
   const updateCourseDistance = createCourseDistanceHud(ui.distance!, $('#race-length'), $('#race-route-map'));
   trackProgressBottom($('.race-progress'));
   const countdownNumber = $('#countdown-number');
-  const updateStartLightsAccent = createStartLightsAccent($('#countdown-kick'), motionOptions);
+  const updateStartLightsAccent = createStartLightsAccent($('#countdown-kick'), countdownNumber, motionOptions);
   const countdownLabel = $('#countdown-label');
   const raceClock = $('#race-clock');
   const raceClockStatus = $('#race-clock-state');

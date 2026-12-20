@@ -1,5 +1,5 @@
 import { test } from './helpers/gameplay-browser.js';
-import { expect } from './helpers/test.js';
+import { expect, waitForRaceRunning } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 import { clickLobbyOption } from './helpers/home-lobby.js';
 
@@ -18,8 +18,10 @@ for (const [track, viewport, touch] of [
     test.setTimeout(ciTimeout(100000));
     if(track!=='coast')await clickLobbyOption(page, `[data-upcoming-track="${track}"]`);
     await page.locator('#start-button').click();
+    await waitForRaceRunning(page);
     const button=page.locator('#camera-button');
     await expect(button).toBeVisible();
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
     await page.evaluate(()=>{
       const {camera,composer,player}=window.gameScene;
       const toggle=document.querySelector('#camera-button');
@@ -38,8 +40,10 @@ for (const [track, viewport, touch] of [
     });
     const change=()=>touch?button.tap():page.keyboard.press('c');
     await change();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(()=>page.evaluate(()=>window.cameraTransitions.length)).toBe(1);
     await change();
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
     await expect.poll(()=>page.evaluate(()=>window.cameraTransitions.length)).toBe(2);
     const [first,chase]=await page.evaluate(()=>window.cameraTransitions);
     expect(first.mode).toBe('true');
