@@ -330,6 +330,32 @@ export function orientTokyoRailChase(
     eye.y=MathUtils.lerp(eye.y,MathUtils.lerp(y,car.y+1.7,strength),inward);
     eye.z=MathUtils.lerp(eye.z,MathUtils.lerp(z,car.z-right[2]!*3-forward[2]!*back,strength),inward);
   }
+  // Lower train row: its outboard bed precedes the deck soffit in a wide
+  // chase ray. Bias the existing inland pose only near that edge, then release.
+  if (normalMotion && aspect>=.8 && inlandRail?.kind==='train' && inlandRail.side===1 &&
+      inlandRail.offset===27 && Math.round(inlandRail.at)===2595) {
+    const {from,to,near,side,under}=inlandRail;
+    const lateralWeight=MathUtils.smoothstep(lateral*side,near-3,near-1.7);
+    const headroom=MathUtils.smoothstep(under-altitude,1.3,1.6);
+    // Retain the measured 35% clearance, but hand the eye back to the
+    // stock rig smoothly as it reaches its own full inland weight.
+    const held=.35*lateralWeight*headroom*(1-MathUtils.smoothstep(inward,.75,1));
+    if (held>0) {
+      const back=9/(Math.hypot(forward[0]!,forward[2]!)||1);
+      const inlandX=MathUtils.lerp(x,car.x-right[0]!*3-forward[0]!*back,strength);
+      const inlandY=MathUtils.lerp(y,car.y+Math.min(1.7,under-altitude-.3),strength);
+      const inlandZ=MathUtils.lerp(z,car.z-right[2]!*3-forward[2]!*back,strength);
+      // The tested rail end encloses the bed. Hold the safe side until the
+      // fully held eye, not the vehicle, crosses the trailing edge.
+      const heldEyeAt=distance+(MathUtils.lerp(eye.x,inlandX,held)-car.x)*forward[0]!
+        +(MathUtils.lerp(eye.y,inlandY,held)-car.y)*forward[1]!+(MathUtils.lerp(eye.z,inlandZ,held)-car.z)*forward[2]!;
+      const clear=to+.4;
+      const ease=MathUtils.smoothstep(distance,from-20,from)*(1-MathUtils.smoothstep(heldEyeAt,clear,clear+20));
+      eye.x=MathUtils.lerp(eye.x,inlandX,held*ease);
+      eye.y=MathUtils.lerp(eye.y,inlandY,held*ease);
+      eye.z=MathUtils.lerp(eye.z,inlandZ,held*ease);
+    }
+  }
   return strength;
 }
 
