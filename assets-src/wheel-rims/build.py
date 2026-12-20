@@ -9,7 +9,7 @@ from mathutils import Vector, geometry
 
 # Face, barrel, lip, bevel, metalness, roughness, dish. Colors are sRGB.
 STYLES = {
-    'arc-3': ('1034a0', '243647', '10aab0', '10aab0', .80, .28, .048),
+    'arc-3': ('1f5fd8', '243647', '10aab0', '10aab0', .78, .38, .048),
     'fork-6': ('c59b68', '504137', 'e5caa0', 'e5caa0', .78, .33, .056),
     'lattice': ('167677', '303b42', 'c9d4da', 'c9d4da', .76, .31, .052),
     'slot-8': ('55344e', '333440', 'c9d4da', 'a86186', .67, .39, .041),
@@ -91,6 +91,8 @@ def windows(style):
 
 
 ARC_HEAD = 14  # index of the head apex in the arc-3 outline
+ARC_FOOT = .92  # share of a blade's turn that is scoop; the rest is the wall up to the next edge
+ARC_SHADE = ('184bb2', '11378c', '0a2362')  # cavity shades of the face, one per .006 of scoop depth
 
 
 def valley(r):
@@ -182,15 +184,19 @@ def model(style, high):
 
     hub = {'arc-3':.29,'fork-6':.264,'bridge-5':.303,'lattice':.203,'slot-8':.363}[style]
 
+    def relief(p):
+        # Overlapping arc-3 turbine blades: each falls away in one long scoop, then a short wall
+        # climbs to the next blade's edge. The wall faces the hub and fades out at the head.
+        turn = (pi/2 - atan2(p.y,p.x) - valley(p.length))*3/tau % 1
+        lift = (1-2*sin(pi/2*turn/ARC_FOOT) if turn < ARC_FOOT
+                else 1-2*cos(pi/2*(turn-ARC_FOOT)/(1-ARC_FOOT)))
+        return (.026*lift-.002)*sin(pi*min(1, max(0, (p.length-hub)/(.74-hub))))
+
     def surface(p, limit=True):
         t = min(1, max(0, (p.length-hub)/.55))
         z = .076 - dish*(1-t)**2
         if style == 'arc-3':
-            # A turbine vane: a soft ridge from each window head with a broad scoop behind it.
-            # It fades out at the head, so the windows' outer band stays a plain dish.
-            turn = (pi/2 - atan2(p.y,p.x) - valley(p.length))*3/tau % 1
-            lift = 1-2*sin(pi/2*(turn/.38 if turn < .38 else (1-turn)/.62))
-            z += (.008*lift-.008)*sin(pi*min(1, max(0, (p.length-hub)/(.59-hub))))
+            z += relief(p)
         if style == 'fork-6':
             z += .004*sin(t*pi*2-.2)*sin(t*pi)
         if style == 'slot-8':
@@ -347,8 +353,11 @@ def model(style, high):
             # Carry the blade's curve between the loops instead of across long triangles.
             taken = [Vector((verts[i][0], verts[i][2])) for i in flat]
             holes = [[Vector((verts[i][0], verts[i][2])) for i in ring] for ring in loops[2:]]
+            # Rows follow the vane (constant turn), so no triangle cuts across the scoop.
             for r in (.37, .43, .49, .55, .61):
-                for p in circle(r, int(tau*r/.075)):
+                for turn in [j+t for j in range(3) for t in (.12, .25, .38, .5, .62, .75, .84, ARC_FOOT)]:
+                    t = pi/2 - valley(r) - turn*tau/3
+                    p = Vector((r*cos(t), r*sin(t)))
                     if min((p-q).length for q in taken) > .05 and not any(inside(p, h) for h in holes):
                         taken.append(p)
                         flat.extend(loop([p], surface))
@@ -389,6 +398,10 @@ def model(style, high):
                 if .19**2 < x*x + z*z < .215**2:
                     color = '0e535b'
             v = mesh.loops[idx].vertex_index
+            if style == 'arc-3' and tint == face and poly.index > cap_face:
+                # Baked cavity shade: a scoop darkens toward the foot of the next blade's wall.
+                x, _, z = verts[v]
+                color = (face, *ARC_SHADE)[max(0, min(3, int(-relief(Vector((x,z)))/.006)))]
             if v in rolls and not rolls[v][2] and poly.index < skin_start:
                 color = returns.get(tint, color)
             if tint == inner_gold and verts[v][1] > .30:
@@ -443,7 +456,7 @@ def model(style, high):
                         p += (centre-p).normalized()*.004
                     nx = (surface(p-dx,False)-surface(p+dx,False))/.002
                     ny = (surface(p-dy,False)-surface(p+dy,False))/.002
-                    direction = Vector((nx,-1,ny)) - radial*.11
+                    direction = Vector((nx,-1,ny)) - radial*.30
                     if not skin:
                         axis = crests[v] if v in crests else rolls[v][0]
                         direction -= Vector((axis.x,0,axis.y))*(.01 if v in crests else .06)
