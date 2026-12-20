@@ -169,12 +169,36 @@ export function makeMotorsportRival(chassis) {
   const car = makeCar(style);
   car.name = profile.name;
   const { wheels } = car.userData;
-  const [tireMesh, rimMesh] = wheels[0].children;
-  car.userData.rivalDetail = {
+  const [tires, rimMesh] = wheels[0].children;
+  const detail = car.userData.rivalDetail = {
     style, canopy: car.children.find(part=>part.geometry===style.cabin),
-    rim: detailedRim(profile.wheels), lowTire: tireMesh.geometry, lowRim: rimMesh.geometry,
+    rim: detailedRim(profile.wheels), lowTire: tires.geometry, lowRim: rimMesh.geometry,
     highGraphics: car.userData.graphicsMesh.geometry,
   };
+  // Reuse the first wheel's mesh slot so scene construction consumes the same random stream.
+  tires.name = 'Rival tires';
+  tires.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  tires.updateMatrix();
+  for (let i = 1; i < wheels.length; i++) {
+    const source = wheels[i].children[0];
+    source.updateMatrix();
+    source.visible = false; // Skyfall still samples its original contact geometry.
+  }
+  const localInverse = new THREE.Matrix4(), matrix = new THREE.Matrix4();
+  detail.tires = tires;
+  detail.syncTires = () => {
+    wheels[0].updateMatrix();
+    localInverse.multiplyMatrices(wheels[0].matrix, tires.matrix).invert();
+    for (let i = 1; i < wheels.length; i++) {
+      const wheel = wheels[i];
+      wheel.updateMatrix();
+      matrix.multiplyMatrices(wheel.matrix, wheel.children[0].matrix).premultiply(localInverse);
+      tires.setMatrixAt(i, matrix);
+    }
+    tires.instanceMatrix.needsUpdate = true;
+    tires.computeBoundingSphere();
+  };
+  detail.syncTires();
   return car;
 }
 
@@ -190,11 +214,13 @@ export function setRivalQuality(car, quality) {
     wheel.children[0].geometry = high ? detailedTire : lowTire;
     wheel.children[1].geometry = low ? lowRim : rim;
   }
+  rivalDetail.tires.computeBoundingSphere();
 }
 
 export function disposeRivalLods(car) {
   const { rivalDetail, lowGraphics } = car.userData;
   const { style, rim, lowTire, lowRim, highGraphics } = rivalDetail;
+  rivalDetail.tires.dispose();
   const geometries = new Set([style.lowBody, style.body, style.lowCabin, style.cabin,
     lowGraphics, highGraphics, lowTire, detailedTire, lowRim, rim]);
   car.traverse(part => geometries.delete(part.geometry));
