@@ -1,5 +1,5 @@
 import { toggleSettingsSection } from './helpers/settings-browser.js';
-import { test, expect, waitForHome } from './helpers/test.js';
+import { test, expect, waitForHome, waitForRaceRunning } from './helpers/test.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 
@@ -51,7 +51,7 @@ test('first visit keeps the home screen clear; Controls opens the keyboard guide
   await page.reload();
   await waitForHome(page);
   await page.locator('#start-button').click();
-  await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(45_000) });
+  await waitForRaceRunning(page);
   await expect(page.locator('#tutorial-coach')).toBeHidden();
 });
 
@@ -68,11 +68,11 @@ test('first Start offers practice; Skip races the selected track and is remember
   await selectLocale(page, 'en');
   await page.locator('#tutorial-exit').click();
   await expect(page.locator('#tutorial-coach')).toBeHidden();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   expect(await page.evaluate(() => sessionStorage.getItem('skyline-rush-last-track'))).toBeNull();
   await page.reload();
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await expect(page.locator('#tutorial-coach')).toBeHidden();
   await page.keyboard.press('Escape');
   await toggleSettingsSection(page, 'driving');
@@ -93,7 +93,7 @@ test('guide follows custom key bindings and remains usable with blocked storage'
   await openGuide(page);
   await page.locator('#guide-close').click();
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
 });
 
 test('opening guide from paused controls does not resume the race', async ({ page }) => {
