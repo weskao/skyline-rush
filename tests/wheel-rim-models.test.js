@@ -5,7 +5,7 @@ import { finishProfiles, readWheelGlb } from './helpers/wheel-rim-glb.js';
 
 const finishes = {
   'bridge-5': ['cbd4dc', 'b43239'],
-  'arc-3': ['173f99', '39cabb', '008e94', 'ced6dc'],
+  'arc-3': ['1034a0', '10aab0', '008e94', 'ced6dc'],
   'fork-6': ['c59b68', 'ad6335', 'c08750', '202125'],
   lattice: ['167677', 'c46024', 'c9d4da', '722c0a'],
   'slot-8': ['55344e', 'ca7742', 'e75c1b', '43243c'],
@@ -69,6 +69,13 @@ for (const [file, swatches] of Object.entries(finishes)) {
     for (const [r, count] of sections[file]) {
       const samples = Array.from({ length: 360 }, (_, i) => solid(r, i * Math.PI / 180));
       assert.equal(samples.filter((hit, i) => hit && !samples.at(i - 1)).length, count, file + ' at ' + r);
+    }
+    if (file === 'arc-3') {
+      // The concept's crescent stays wide from its head to its tail (degrees open per window).
+      for (const [r, least] of [[.55, 40], [.85, 34]]) {
+        const open = Array.from({ length: 360 }, (_, i) => solid(r, i * Math.PI / 180)).filter(hit => !hit).length / 3;
+        assert.ok(open >= least, 'arc-3 window opens ' + open + ' degrees at ' + r);
+      }
     }
     if (file === 'fork-6') {
       // Look through all six large windows and all six forks from the studio camera.
