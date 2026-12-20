@@ -3,21 +3,23 @@ import test from 'node:test';
 import { Color, Raycaster, Vector3 } from 'three';
 import { finishProfiles, readWheelGlb } from './helpers/wheel-rim-glb.js';
 
+// The Crescent Arc face darkens in these steps down each turbine scoop.
+const arcShades = ['184bb2', '11378c', '0a2362'];
 const finishes = {
   'bridge-5': ['cbd4dc', 'b43239'],
-  'arc-3': ['1034a0', '10aab0', '008e94', 'ced6dc'],
+  'arc-3': ['1f5fd8', '10aab0', '008e94', 'ced6dc'],
   'fork-6': ['c59b68', 'ad6335', 'c08750', '202125'],
   lattice: ['167677', 'c46024', 'c9d4da', '722c0a'],
   'slot-8': ['55344e', 'ca7742', 'e75c1b', '43243c'],
 };
 
 // Weight the normals by front-view area so subdividing a bevel cannot inflate its share.
-function finishArea({ index, attributes: { position, normal, color } }, hex) {
+function finishArea({ index, attributes: { position, normal, color } }, ...hexes) {
   const area = { total: 0, flat: 0, slope: 0 };
   const swatch = new Color();
   for (let i = 0; i < index.count; i += 3) {
     const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
-    const weight = [a, b, c].filter(j => swatch.fromBufferAttribute(color, j).getHexString() === hex).length / 3;
+    const weight = [a, b, c].filter(j => hexes.includes(swatch.fromBufferAttribute(color, j).getHexString())).length / 3;
     if (!weight) continue;
     if (Math.max(position.getZ(a), position.getZ(b), position.getZ(c)) < 0) continue;
     const x = position.getX(a), y = position.getY(a);
@@ -49,7 +51,10 @@ for (const [file, swatches] of Object.entries(finishes)) {
     for (const hex of swatches) assert.ok(colors.has(hex), file + ' missing #' + hex);
     if (file === 'arc-3') {
       assert.ok(finishArea(mesh.geometry, swatches[1]).total < .36, 'thin turquoise edge');
-      assert.ok(finishArea(mesh.geometry, swatches[0]).slope > 1.3, 'curved cobalt face');
+      for (const hex of arcShades) assert.ok(colors.has(hex), 'arc-3 missing cavity shade #' + hex);
+      assert.ok(finishArea(mesh.geometry, swatches[0], ...arcShades).slope > 1.3, 'curved cobalt face');
+      assert.ok(finishArea(mesh.geometry, swatches[0]).total > finishArea(mesh.geometry, ...arcShades).total,
+        'the bright face outweighs its cavity shades');
     } else if (file === 'lattice') {
       assert.ok(finishArea(mesh.geometry, swatches[1]).slope > .03, 'curved copper shoulders');
     } else if (file === 'fork-6' || file === 'slot-8') {
@@ -76,6 +81,12 @@ for (const [file, swatches] of Object.entries(finishes)) {
         const open = Array.from({ length: 360 }, (_, i) => solid(r, i * Math.PI / 180)).filter(hit => !hit).length / 3;
         assert.ok(open >= least, 'arc-3 window opens ' + open + ' degrees at ' + r);
       }
+      // Three turbine blades: a long scoop, then a short wall up to the next blade's edge.
+      const height = Array.from({ length: 360 }, (_, i) => front(.47, i * Math.PI / 180).point.z);
+      const depth = Math.max(...height) - Math.min(...height);
+      assert.ok(depth > .045, 'arc-3 blades are ' + depth + ' deep at .47');
+      const climbs = height.map((z, i) => Math.abs(height[(i + 8) % 360] - z) > .03);
+      assert.equal(climbs.filter((steep, i) => steep && !climbs.at(i - 1)).length, 3, 'one wall per blade');
     }
     if (file === 'fork-6') {
       // Look through all six large windows and all six forks from the studio camera.
