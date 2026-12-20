@@ -1,8 +1,10 @@
-import { test, expect } from './helpers/test.js';
+import { test, expect, gotoHome } from './helpers/test.js';
+import { ciTimeout } from './helpers/ci.js';
 import { RACE_TRACKS } from '../src/game.js';
 const seed = page => page.addInitScript(trackIds => {
   localStorage.setItem('skyline-rush-unlocked',JSON.stringify(Object.keys(trackIds)));
   localStorage.setItem('skyline-rush-music','off');
+  localStorage.setItem('skyline-rush-skip-race-prelude-v1','1');
 },RACE_TRACKS);
 
 // The route outline, race minimap shape and the 390x844 / 844x390 bounds are asserted for all five tracks in
@@ -28,11 +30,13 @@ for(const [width,height] of [[320,568]]){
 // The player must be findable at a glance: an arrow pointing along the route, clearly larger
 // than any rival dot and in a colour no rival uses.
 const startRace = async (page, width, height) => {
+  test.setTimeout(ciTimeout(90_000));
   await seed(page);
   await page.setViewportSize({ width, height });
-  await page.goto('/');
+  await gotoHome(page);
+  await expect(page.locator('#world')).toBeVisible({ timeout: ciTimeout(30_000) });
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(45_000) });
   return page.locator('#race-route-map');
 };
 for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
