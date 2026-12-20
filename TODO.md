@@ -1,3 +1,8 @@
+# Audio test timing on develop
+
+- [x] Reproduce the pre-push one-shot cue failure caused by host time advancing while the recording AudioContext clock is paused. The focused test fails when the fixture leaves the wall clock live.
+- [ ] Verify the clock fix with the focused audio suite, the full pre-push unit suite, and the exact-commit GitHub quality gate.
+
 # 全場景車輛接觸陰影（2026-12-21）
 
 - [ ] 盤點所有顯示 3D 車輛的場景，包括首頁、車庫／攝影棚、賽道預覽、練習與比賽、起跑／衝線分鏡及車輛獲得展示。涵蓋玩家車、對手與交通車，記錄各場景已有的陰影和缺漏。
