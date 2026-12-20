@@ -1,7 +1,7 @@
 import { seedGtCareer } from './helpers/gt-progress.js';
-import { test } from './helpers/gameplay-browser.js';
+import { captureHooks, test } from './helpers/gameplay-browser.js';
+import { expect, gotoHome, waitForRaceRunning } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
-import { expect } from '@playwright/test';
 import { installPlumeProbes } from './helpers/plume-probe.js';
 
 // Trap (2026-11-14, .claude/rules/sprint-plume.md): the fat jet carried the thin cone's HDR gain over its whole width;
@@ -13,24 +13,23 @@ import { installPlumeProbes } from './helpers/plume-probe.js';
 const VEIL = 80;
 test.use({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 
-for (const car of ['roadster', 'crimson-gt']) test(`NITRO on High leaves the ${car}'s rear readable on a landscape phone`, async ({ gameplayPage: page }) => {
+for (const car of ['roadster', 'crimson-gt']) test(`NITRO on High leaves the ${car}'s rear readable on a landscape phone`, async ({ page, gameplayURL }) => {
   test.setTimeout(ciTimeout(90000));
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.evaluate(car => {
+  await captureHooks(page);
+  if (car === 'crimson-gt') await seedGtCareer(page);
+  await page.addInitScript(car => {
     localStorage.setItem('skyline-rush-car', JSON.stringify(car));
     localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'high', enabled: true, comfortable: false }));
+    localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1');
   }, car);
-  if (car === 'crimson-gt') await seedGtCareer(page);
-  await page.reload();
+  await gotoHome(page, gameplayURL);
+  await expect(page.locator('body')).toHaveAttribute('data-vfx-quality', 'high');
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
   if (car === 'crimson-gt') await expect(page.locator('#world')).toHaveAttribute('data-garage-model', 'model', { timeout: ciTimeout(20000) });
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('COUNTDOWN');
-  // Loading and the pre-race film both report COUNTDOWN. The film hides the numeral
-  // and may consume the first polling window on CPU WebGL. Keep the combined budget
-  // and wait for actual RACING before sampling the live plume, not an intermediate HUD step.
-  await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(30000) });
+  await waitForRaceRunning(page);
   await installPlumeProbes(page);
   await page.keyboard.down('w');
   const contrast = await page.evaluate(async () => {
