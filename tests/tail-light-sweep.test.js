@@ -102,9 +102,13 @@ test('the glow and the lens colour spread together, in one program shared by eve
   const lens = fragmentShader.indexOf('diffuseColor.rgb *= mix(0.06, 1.0, tailLit);');
   assert.ok(lens > 0 && lens < fragmentShader.indexOf('#include <lights_physical_fragment>'));
   assert.match(shader.vertexShader, /vTailLightReach = dot\(tailLightAxis, vec4\(position, 1\.0\)\);/);
+  // The paint has its own warmed livery program, but the tail sweep must never dim it.
   const bodyShader = compiled(body.material);
+  assert.match(bodyShader.fragmentShader, /solarStripe/, 'body retains its prebound livery');
   assert.doesNotMatch(bodyShader.vertexShader, /tailLightAxis|vTailLightReach/, 'the lamp sweep does not modify body paint');
   assert.doesNotMatch(bodyShader.fragmentShader, /tailLightEdge|tailLit/, 'the lamp sweep does not dim body paint');
-  assert.equal(Object.hasOwn(paint, 'onBeforeCompile'), false, 'cached paint untouched');
-  assert.equal(Object.hasOwn(lamp, 'onBeforeCompile'), false, 'cached original untouched');
+  assert.equal(bodyShader.uniforms.tailLightEdge, undefined, 'paint does not receive countdown state');
+  assert.equal(Object.hasOwn(paint, 'onBeforeCompile'), false, 'cached paint original untouched');
+  assert.equal(Object.hasOwn(lamp, 'onBeforeCompile'), false, 'cached lamp original untouched');
+  rig.dispose();
 });
