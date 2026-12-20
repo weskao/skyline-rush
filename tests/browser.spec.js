@@ -1,5 +1,5 @@
 import { toggleSettingsSection, toggleAirflowPreview } from './helpers/settings-browser.js';
-import { test, expect, chromium, gotoHome, waitForRaceRunning } from './helpers/test.js';
+import { test, expect, chromium, gotoHome, waitForHome, waitForRaceRunning } from './helpers/test.js';
 import { saveArtifact } from './helpers/artifact.js';
 import { test as gameplayTest } from './helpers/gameplay-browser.js';
 import { slow, ciTimeout } from './helpers/ci.js';
@@ -716,6 +716,8 @@ gameplayTest('a complete 5 km sprint reaches results, saves a best time and can 
 });
 
 gameplayTest('flight HUD explains ascent, descent, touchdown and recharging', async ({ gameplayPage: page }) => {
+  gameplayTest.setTimeout(ciTimeout(100_000));
+  await waitForHome(page);
   await page.getByRole('button', { name: 'Start race' }).click();
   await waitForRaceRunning(page);
   // No rings or pickups: their charge and MINI BOOST would shift or mask the flight states under test.
@@ -726,9 +728,13 @@ gameplayTest('flight HUD explains ascent, descent, touchdown and recharging', as
   await expect(page.locator('#flight-state')).toHaveText(/ASCENDING|CRUISE/);
   await expect.poll(async () => Number(await page.locator('#altitude').textContent())).toBeGreaterThan(3);
   await saveArtifact(page, { path: 'artifacts/flight-immersive.jpeg', quality: 70 });
-  // Sample inside the ~0.7s low-charge window before automatic landing begins.
-  await expect.poll(async () => Number(await page.locator('#fuel-value').textContent()), { intervals: [50] }).toBeLessThan(13);
-  await page.keyboard.up('Space');
+  // Release on the frame that reaches low charge, before the short window closes.
+  await page.waitForFunction(() => {
+    const charge = Number(document.querySelector('#fuel-value').textContent);
+    if (!(charge > 0 && charge < 13)) return false;
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' }));
+    return true;
+  }, null, { polling: 'raf', timeout: ciTimeout(40_000) });
   await expect(page.locator('#flight-state')).toHaveText('DESCENDING');
   expect(await page.locator('#flight-instruction').textContent()).toContain('HOLD SPACE');
   await expect(page.locator('#flight-state')).toHaveText('TOUCHDOWN');

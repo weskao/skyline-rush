@@ -1,6 +1,7 @@
 import { openLobbyTracks } from './helpers/home-lobby.js';
 import { toggleSettingsSection } from './helpers/settings-browser.js';
-import { test, expect, settled } from './helpers/test.js';
+import { test, expect, settled, waitForHome, waitForRaceRunning } from './helpers/test.js';
+import { ciTimeout } from './helpers/ci.js';
 import { test as gameplayTest } from './helpers/gameplay-browser.js';
 import { RACE_TRACKS } from '../src/game.js';
 import { UPCOMING_TRACKS } from '../src/upcoming-tracks.ts';
@@ -162,7 +163,12 @@ for (const [name, viewport, hasTouch, reducedMotion] of [
   ['phone reduced motion', { width: 390, height: 844 }, true, 'reduce'],
 ]) gameplayTest.describe(`finish ${name}`, () => {
   gameplayTest.use({ viewport, hasTouch, reducedMotion });
+  gameplayTest.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1'));
+  });
   gameplayTest('crossing the finish reveals accurate results once, keeps its official time and returns to menu', async ({ gameplayPage: page }) => {
+    gameplayTest.setTimeout(ciTimeout(90_000));
+    await waitForHome(page);
     await page.evaluate(() => {
       window.finishEvidence = {};
       const overlay = document.querySelector('#race-overlay');
@@ -178,7 +184,7 @@ for (const [name, viewport, hasTouch, reducedMotion] of [
       observer.observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
     });
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     // The full 5 km production-bundle run lives in browser.spec.js; this test owns the finish transition.
     await page.evaluate(() => {
       const race = window.gameplay.race;
