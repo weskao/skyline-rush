@@ -11,6 +11,7 @@ import { createOpeningAudioState } from './cinematic-audio.ts';
 import { sprintFactor } from './music-tracks.ts';
 import { startTone } from './audio-tone.ts';
 import { createMusicPlayback } from './music-playback.ts';
+import { isRaceStartCue, playRaceStart, prewarmRaceStart } from './race-start-audio.ts';
 
 /** @param {(race: any) => number | null} gapWarning */
 export function createSound(gapWarning = () => null) {
@@ -139,6 +140,11 @@ export function createSound(gapWarning = () => null) {
       return;
     }
     if (!enabled || !running()) return;
+    if (isRaceStartCue(name)) { // one pre-rendered grid voice per count; the music dips under the call
+      const at = context.currentTime + startAfter;
+      if (voices.size < 24) [duckFrom, duckUntil, duckRatio, acquisitionDuck] = [at, playRaceStart(context, master, name, at, track), .55, false];
+      return;
+    }
     const acquisition = name.startsWith('acquisition-');
     const carPremiere = name === 'acquisition-car' || name.startsWith('acquisition-car-');
     const notes = FEEDBACK_SOUNDS[name.startsWith('acquisition-equipment-') ? 'acquisition-equipment' : name];
@@ -365,6 +371,8 @@ export function createSound(gapWarning = () => null) {
         else if (sound.train) playTrainCrash(sound.intensity, voices.size, context.currentTime, filteredBurst, tone);
         else impulse(sound.intensity, sound.landing, sound.barrier);
       }
+      // Off the racing frames, render the grid call one short step at a time so GO never pays for it.
+      if (enabled && !sounds.length && race.phase !== 'racing' && race.phase !== 'finished') prewarmRaceStart();
       if (context) {
         const now = context.currentTime;
         const musicMix = opening ? .32 : race.phase === 'paused' ? .25 : active ? .5 : .65;

@@ -473,23 +473,27 @@ test('train contact is not lost when a slow frame crosses the reseat boundary', 
   assert.deepEqual(read(), []);
 });
 
-test('grid signals climb over a short relay knock and release into a longer, higher GO', async () => {
-  const { FEEDBACK_SOUNDS: sounds } = await import('../src/feedback-sounds.ts');
-  let pitch = 0;
-  for (const key of ['grid-3', 'grid-2', 'grid-1']) {
-    const [signal, knock] = sounds[key];
-    assert.ok(signal[0] > pitch && signal[2] <= .2);
-    assert.ok(knock && knock[0] < 400 && knock[1] < knock[0] && knock[2] < .1);
-    pitch = signal[0];
-  }
-  assert.ok(sounds.go[0][0] > pitch && sounds.go[0][2] >= .35);
+test('the start call keeps 3, 2 and 1 on one start-light pitch and lifts GO an octave, longer and louder', async () => {
+  const { RACE_START_CALLS: calls } = await import('../src/race-start-audio.ts');
+  const counts = ['grid-3', 'grid-2', 'grid-1'].map(key => calls[key].signal);
+  // Racing games and real start systems: identical count tones, so the launch is read from the pitch jump alone.
+  assert.equal(new Set(counts.map(signal => `${signal.hz}/${signal.hold}/${signal.level}`)).size, 1);
+  assert.equal(calls.go.signal.hz, counts[0].hz * 2);
+  assert.ok(calls.go.signal.hold >= 3 * counts[0].hold && calls.go.signal.level > counts[0].level);
+  assert.ok(counts[0].hold <= .2, 'count tones stay short so each second reads as a beat');
 });
 
-test('grid counterline moves from a stable fifth through a pickup and riser into launch', async () => {
-  const { FEEDBACK_SOUNDS: sounds } = await import('../src/feedback-sounds.ts');
-  const [first, second, last, release] = ['grid-3', 'grid-2', 'grid-1', 'go'].map(key => sounds[key][2]);
-  assert.equal(first[0], first[1]);
-  assert.ok(second[3] > first[3] && second[0] < second[1]);
-  assert.ok(last[1] / last[0] > second[1] / second[0]);
-  assert.ok(release[0] < release[1] && release[2] > last[2]);
+test('the grid builds tension every second: a louder crowd, harder revs, then a launch and a cheer at GO', async () => {
+  const { RACE_START_CALLS: calls } = await import('../src/race-start-audio.ts');
+  const order = ['grid-3', 'grid-2', 'grid-1'].map(key => calls[key]);
+  const peakRpm = call => Math.max(...call.engines.flatMap(engine => engine.keys.map(([, rpm]) => rpm)));
+  for (let i = 1; i < order.length; i++) {
+    assert.ok(order[i].crowd.from >= order[i - 1].crowd.to - 1e-9, 'the crowd bed never drops between counts');
+    assert.ok(order[i].crowd.to > order[i - 1].crowd.to);
+    assert.ok(peakRpm(order[i]) > peakRpm(order[i - 1]));
+  }
+  assert.ok(order.every(call => call.relay && !call.launch && call.crowd.roar === 0));
+  assert.ok(calls.go.launch && calls.go.crowd.roar > 0 && !calls.go.relay);
+  assert.ok(calls.go.engines.every(engine => engine.keys[0][1] > 6000 && engine.keys[1][1] < engine.keys[0][1]),
+    'the launch starts on held revs and bogs at the clutch drop');
 });
