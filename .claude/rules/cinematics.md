@@ -59,6 +59,8 @@ paths:
   report an actual route or final-lap finish to play this film; timer and survival
   outcomes still use ordinary Results. Skip and Comfort show Results immediately
   without keeping presentation ownership.
+- A winning crossing starts the confetti on entry to the finished phase, so it
+  continues over Results without restarting when the buttons receive focus.
 - Use TDD for timeline boundaries, clocks, cancellation, cleanup and shot-to-normal-camera
   handoff. Capture actual WebGL frames or recordings at desktop, phone portrait and landscape,
   tablet and emulated folds in `artifacts/cinematics/`. Treat framerate, visual match,

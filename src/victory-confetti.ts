@@ -1,5 +1,5 @@
 // Victory confetti: after a real 1st-place finish, two confetti cannons fire from the bottom corners and paper and
-// streamers rain over the results, then fade. One 2D canvas, one short-lived rAF loop, capped pools; nothing is
+// streamers rain from the finish through the results, then fade. One 2D canvas, one short-lived rAF loop, capped pools; nothing is
 // drawn by Three.js. The simulation lives in victory-confetti-sim.ts and is pure so Node tests can drive it.
 import type { VfxQuality } from './vfx-settings.ts';
 import { CONFETTI_CONFIG } from './victory-confetti-config.ts';
@@ -78,14 +78,14 @@ export function drawConfetti(context: CanvasRenderingContext2D, state: ConfettiS
 }
 
 export interface VictoryConfettiOptions {
-  /** Whether the victory results are still the screen in view; checked every frame. */
+  /** Whether the completed race still owns the screen; checked every frame. */
   active(): boolean;
   /** Reduced motion, Comfort or VFX Off. */
   calm(): boolean;
   quality(): VfxQuality;
 }
 
-/** The DOM side: a pointer-transparent canvas over the results, created on first use and emptied when done. */
+/** A pointer-transparent canvas over the finish and results, created on first use and emptied when done. */
 export function createVictoryConfetti({ active, calm, quality }: VictoryConfettiOptions) {
   let canvas: HTMLCanvasElement | null = null, context: CanvasRenderingContext2D | null = null;
   let state: ConfettiState | null = null, frame = 0, last = 0, width = 0, height = 0, ratio = 1;

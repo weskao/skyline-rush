@@ -143,14 +143,13 @@ test('paper has a darker back so a turning piece reads as a thin sheet', () => {
   assert.deepEqual(paperShades('#ff8000'), ['#ff8000', 'rgb(158, 79, 0)']);
 });
 
-test('only a real 1st-place result starts the confetti, and leaving the results stops it', () => {
+test('confetti stays above the finish and results without trapping input or ignoring motion settings', () => {
   const screen = readFileSync(new URL('../src/result-screen.ts', import.meta.url), 'utf8');
   assert.match(screen, /from '\.\/victory-confetti\.ts'/);
   assert.match(screen, /const victory = \(\) => title\?\.getAttribute\('data-outcome'\) === 'victory'/);
-  assert.match(screen, /if \(victory\(\)\) confetti\.start\(\)/);
-  assert.match(screen, /active: \(\) => document\.body\.dataset\.phase === 'finished' && !overlay\.hidden && victory\(\)/);
+  assert.match(screen, /active: \(\) => document\.body\.dataset\.phase === 'finished'/);
   const layer = readFileSync(new URL('../src/victory-confetti.ts', import.meta.url), 'utf8');
-  assert.match(layer, /if \(document\.hidden \|\| !active\(\) \|\| budget\(\) === 0\) return stop\(\)/, 'every frame re-checks the results and motion settings');
+  assert.match(layer, /if \(document\.hidden \|\| !active\(\) \|\| budget\(\) === 0\) return stop\(\)/, 'every frame re-checks the race phase and motion settings');
   assert.match(layer, /pointerEvents = 'none'/);
   assert.match(layer, /setAttribute\('aria-hidden', 'true'\)/);
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');

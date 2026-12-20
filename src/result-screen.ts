@@ -12,6 +12,8 @@ import type { Settlement } from './race-results.ts';
 import type { ChallengeMedalId } from './history-challenge-medals.ts';
 import type { StuntRun } from './stunt-attack.ts';
 import { createVictoryConfetti, type VictoryConfettiOptions } from './victory-confetti.ts';
+import { crossedFinishLine } from './race-finish.js';
+import { finishCrowdCheers } from './finish-crowd-audio.ts';
 
 // The simulation race comes from plain-JS game.js; only its finished result fields are read here.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -255,9 +257,9 @@ export function setupOverlayActions({ calm, quality }: Omit<VictoryConfettiOptio
   const reader = document.getElementById('result-reader')!;
   const title = overlay.querySelector('#overlay-title');
   const victory = () => title?.getAttribute('data-outcome') === 'victory';
-  // Rains only over a real 1st-place result; leaving it (retry, Home, pause) stops it on the next frame.
+  let celebrated: object | null = null;
   const confetti = createVictoryConfetti({ calm, quality,
-    active: () => document.body.dataset.phase === 'finished' && !overlay.hidden && victory() });
+    active: () => document.body.dataset.phase === 'finished' });
   // Short portrait Chromium can scroll the page instead of the focused reader.
   // Keep driving shortcuts out and handle directional scrolling on the reader.
   reader.addEventListener('keydown', event => {
@@ -353,7 +355,11 @@ export function setupOverlayActions({ calm, quality }: Omit<VictoryConfettiOptio
       setPrimary(resume);
       if (!document.querySelector('dialog[open]')) resume.focus({ preventScroll: true });
     },
-    finish(settlement: Settlement, mode: string) {
+    finish(settlement: Settlement, race: FinishedRace) {
+      if (race.result !== celebrated && crossedFinishLine(race.result) && finishCrowdCheers(race)) {
+        celebrated = race.result;
+        confetti.start();
+      }
       syncResultReader();
       setDesktopRail(false);
       resume.hidden = pauseClose.hidden = leave.hidden = photo.hidden = map.hidden = true;
@@ -362,11 +368,10 @@ export function setupOverlayActions({ calm, quality }: Omit<VictoryConfettiOptio
       nextTrack.hidden = !settlement.next;
       if (settlement.next) nextTrack.dataset.next = settlement.next;
       setPrimary(settlement.intermediateStage ? nextStage : settlement.next ? nextTrack :
-        settlement.series.cup || mode === 'free' ? choose : again);
+        settlement.series.cup || race.mode === 'free' ? choose : again);
     },
     focus() {
       syncDesktopRail(); reader.scrollTop = 0; primary.focus({ preventScroll: true });
-      if (victory()) confetti.start();
     },
   };
 }

@@ -176,6 +176,14 @@ test('no crowd for a lost, failed, solo or crashed finish', t => {
   }
 });
 
+test('a winning Cup stage cheers on its finish update and never repeats', t => {
+  const { nodes, added, race, sound } = finishScene(t, { position: 1, success: true }, { mode: 'cup' });
+  assert.equal(crowdVoices(added).length, 1);
+  sound.update(race);
+  assert.equal(crowdVoices(nodes).length, 1);
+  assert.equal(crowdVoices(finishScene(t, { position: 2, success: true }, { mode: 'cup' }).added).length, 0);
+});
+
 test('the victory fanfare lowers a playing cheer and lets it come back', t => {
   const { added, sound } = finishScene(t, { position: 1, success: true });
   const [cheer] = crowdVoices(added);

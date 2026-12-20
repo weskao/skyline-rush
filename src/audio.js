@@ -172,8 +172,9 @@ export function createSound(gapWarning = () => null) {
       }
       return;
     }
-    if (name === 'finish') { // the line arpeggio, and on a win the grandstand erupts under it while the music steps back
-      [523, 659, 784, 1047].forEach((pitch, i) => tone(pitch, pitch, 0.35, i * 0.13));
+    if (name === 'finish' || name === 'cup-stage') {
+      if (name === 'finish') [523, 659, 784, 1047].forEach((pitch, i) => tone(pitch, pitch, 0.35, i * 0.13));
+      else [523, 659, 784].forEach((hz, i) => tone(hz, hz * 1.04, .22, i * .13, .025));
       if (finishCrowdCheers(current) && voices.size < 24) {
         playFinishCrowd({ context, destination: master, track });
         const now = context.currentTime, { ratio, seconds } = FINISH_CROWD.music;
@@ -216,7 +217,6 @@ export function createSound(gapWarning = () => null) {
     else if (name === 'combo-break') { tone(480, 230, .2, 0, .028); }
     else if (name === 'clean-landing') { tone(880, 1320, .25); tone(1175, 1760, .29, .08); }
     else if (name === 'chain-land') { tone(95, 42, .2, 0, .04); tone(784, 1568, .22, .03, .028); tone(1175, 2349, .26, .1, .022); }
-    else if (name === 'cup-stage') [523, 659, 784].forEach((hz,i) => tone(hz, hz * 1.04, .22, i * .13, .025));
     else if (name === 'stunt-finish') [659, 784, 988].forEach((hz,i) => tone(hz, hz * 1.05, .26, i * .12, .025));
     else if (name === 'mode-failed') { tone(400, 260, .25); tone(320, 205, .28, .15); }
     else if (name === 'pause') tone(520, 220, 0.15);

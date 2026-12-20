@@ -42,6 +42,17 @@ for (const wins of [true, false]) {
     const official = await page.evaluate(async wins => {
       const { finishRace, crossedFinishLine } = await import('/src/race-finish.js');
       const race = window.gameplay.race;
+      const skip = document.querySelector('#skip-finish-cinematic');
+      const observer = new MutationObserver(() => {
+        if (skip.hidden) return;
+        observer.disconnect();
+        const canvas = document.querySelector('canvas.victory-confetti');
+        window.finishCelebration = {
+          resultsHidden: document.querySelector('#race-overlay').hidden,
+          confetti: !!canvas && !canvas.hidden && canvas.width > 0,
+        };
+      });
+      observer.observe(skip, { attributes: true, attributeFilter: ['hidden'] });
       for (const rival of race.rivals) rival.finishTime = wins ? null : 55;
       race.elapsed = 79.68;
       Object.assign(race.player, { distance: race.length, speed: 60 });
@@ -52,6 +63,7 @@ for (const wins of [true, false]) {
     if (wins) expect(official.result.position).toBe(1);
     else expect(official.result.position).toBeGreaterThan(1);
     await expect(page.locator('#race-overlay')).toBeVisible({ timeout: ciTimeout(25_000) });
+    expect(await page.evaluate(() => window.finishCelebration)).toEqual({ resultsHidden: true, confetti: wins });
     await expect.poll(() => page.evaluate(() => window.finishGradeFrames.some(frame => frame.resultsVisible)), { timeout: ciTimeout(18_000) }).toBe(true);
     expect(await page.evaluate(() => window.gameplay.race.result)).toEqual(official.result);
     const frames = await page.evaluate(() => window.finishGradeFrames);

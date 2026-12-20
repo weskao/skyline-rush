@@ -272,7 +272,7 @@ test('portrait results reparent live details without losing controls or focus on
     nodes['resume-button'].click = () => resumed++;
     nodes['pause-overlay-close'].listeners.get('click')();
     assert.equal(resumed, 1);
-    controls.finish({ next: 'neon', series: {} }, 'classic');
+    controls.finish({ next: 'neon', series: {} }, { mode: 'classic' });
     assert.deepEqual(reader.children, [summary, reward, cloud]);
     assert.deepEqual(actions.children, [buttons]);
     assert.equal(focused, login);

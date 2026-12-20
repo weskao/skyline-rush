@@ -454,7 +454,7 @@ function phaseUI() {
     ({ sprintSeries, cup } = settled.series);
     if (cup) cupRecovery.remember(cup);
     const { best, record, medals } = settled;
-    overlayActions.finish(settled, race.mode);
+    overlayActions.finish(settled, race);
     cloud.saveRaceProgress(settled.recorded);
     showTracks();
     ui['result-stats'].hidden = false;
