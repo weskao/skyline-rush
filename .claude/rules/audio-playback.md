@@ -10,6 +10,7 @@ paths:
   - "src/audio-idle-render.ts"
   - "src/race-start-audio.ts"
   - "src/race-start-voices.ts"
+  - "src/race-start-instruments.ts"
   - "src/race-start-dsp.ts"
   - "tests/race-start-audio.test.js"
   - "src/tokyo-train-audio.ts"
@@ -124,20 +125,22 @@ separate causes, each now removed in `src/audio.js` / `src/audio-ui.ts`:
 
 ## Race-start call (3, 2, 1, GO)
 
-Owner, 2026-12-20: the start sounds like a motorsport grid, not UI beeps. `src/race-start-audio.ts` owns it.
+Owner, 2026-12-20: the start follows the pattern of popular racing games, voiced by instruments rather than
+UI beeps. `src/race-start-audio.ts` owns it (`race-start-instruments.ts`, `race-start-voices.ts`, `race-start-dsp.ts`).
 
-- Count tones are identical (880 Hz start-light PA); GO is the octave above (1760 Hz), longer and louder,
-  so a player can launch on pitch alone. Do not give each count its own pitch again.
-- Around the tone: grandstand slap-back and an open-air hall, a crowd bed that rises on every count and
-  cheers just after GO, rival engines revving harder each second, then a launch with tyre chirp. All
-  original synthesis; never paste in recorded game audio.
-- GO ends within 1 s with its own ring-out (owner, 2026-12-20): the launch and the crowd burst are short and
-  nothing sustains after the call. Do not bring back a long engine drone or cheer tail under GO.
+- One cue a second. The three counts are identical (a struck bell on A5 = 880 Hz over an A power-chord
+  brass/strings stab and a timpani hit); GO is the bell an octave up (1760 Hz), louder, over a fuller A major
+  stab, timpani and a crash cymbal. Do not give each count its own pitch.
+- No car sounds in the call (owner): no rival revs, launch, gear shift or tyres; the player's engine is the
+  only car heard. GO ends within 1 s with no sustained tail (no drone, long bell ring or crowd swell).
+- Around it: grandstand slap-back, an open-air hall, and a crowd bed that rises on every count and cheers
+  once, briefly, at GO. All original synthesis; never paste in recorded game audio.
 - Each cue is one pre-rendered stereo buffer voice on `master` (mute, volume, pause, voice cap unchanged);
   the music ducks to 55 % under it. Peaks stay ≤ 0.24 (8 dB under the limiter at max SFX).
-- The PCM renders once per page in ~35 short steps (`prewarmRaceStart`, one per idle `sound.update` outside
-  racing, via `src/audio-idle-render.ts`), never in one frame; a cue needed early finishes its own render on demand. Keep any new layer a
-  bounded step. Guards: `tests/race-start-audio.test.js`, `tests/audio.test.js`, `tests/race-audio-events.test.js`.
+- The PCM renders once per page in ~30 short steps (`prewarmRaceStart`, one per quiet `sound.update` outside
+  racing, via `src/audio-idle-render.ts`), never in one frame; a cue needed early finishes its own render on
+  demand. Keep any new layer a bounded step. Guards: `tests/race-start-audio.test.js`, `tests/audio.test.js`,
+  `tests/race-audio-events.test.js`.
 
 ## Spatial audio for course objects
 
