@@ -1,5 +1,5 @@
 import { toggleSettingsSection } from './helpers/settings-browser.js';
-import { test, expect, settled } from './helpers/test.js';
+import { test, expect, settled, waitForRaceRunning } from './helpers/test.js';
 import { test as gameplayTest } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { clickLobbyOption } from './helpers/home-lobby.js';
@@ -250,7 +250,8 @@ gameplayTest('earned ring rewards fill the nitro HUD, announce PERFECT LINE and 
 gameplayTest.describe('drift feedback', () => {
   gameplayTest.beforeEach(async ({ page }) => { await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') }); });
   gameplayTest('brake and steer build blue sparks and releasing earns a mini boost', async ({ gameplayPage: page }) => {
-    await start(page);
+    await page.getByRole('button', { name: 'Start race', exact: true }).click();
+    await waitForRaceRunning(page);
     await page.clock.pauseAt(new Date('2026-01-01T01:00:00Z'));
     // Test drift feedback on a clear road, independent of the ring pilot's traffic and elapsed time.
     await page.evaluate(() => {
