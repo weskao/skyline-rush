@@ -8,6 +8,8 @@ import { installRecordingAudio } from './helpers/audio-recorder.js';
 // bounded rate, never when SFX and music are both off, and never delays a one-shot cue.
 const DT = 1 / 60;
 function setup(t, { sfx = true, music = true } = {}) {
+  // The recorder advances audio time manually, even during slow cue synthesis.
+  t.mock.method(performance, 'now', () => 0);
   const rec = installRecordingAudio();
   t.after(() => rec.uninstall());
   const sound = createSound(); t.after(() => sound.dispose());
