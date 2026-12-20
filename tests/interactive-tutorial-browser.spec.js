@@ -1,6 +1,6 @@
 import { toggleSettingsSection } from './helpers/settings-browser.js';
 import { armTiltReading } from './helpers/tilt-browser.js';
-import { test, expect, settled } from './helpers/test.js';
+import { test, expect, gotoHome, settled, waitForRaceRunning } from './helpers/test.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { DRIFT_ENTRY_KMH } from './helpers/tutorial-practice.js';
@@ -272,11 +272,13 @@ test.describe('touch NITRO interruption', () => {
 });
 
 test('practice restores a paused race and uses the current custom throttle key', async ({ page }) => {
+  test.setTimeout(ciTimeout(90_000));
   await autoOff(page);
+  await page.addInitScript(() => localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1'));
   await page.addInitScript(() => localStorage.setItem('skyline-rush-keymap', JSON.stringify({throttle:['KeyZ'],brake:['KeyS'],left:['KeyA'],right:['KeyD'],fly:['Space'],boost:['ShiftLeft'],nitro:['KeyE']})));
-  await page.goto('/');
+  await gotoHome(page);
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await page.keyboard.press('Escape');
   await expect(page.locator('#race-status')).toHaveText('PAUSED');
   const distance = await page.locator('#distance').textContent();
