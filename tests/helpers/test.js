@@ -1,4 +1,5 @@
 import { test as base, expect, chromium } from '@playwright/test';
+import { ciTimeout } from './ci.js';
 import { initialDeviceVisuals, QUALITY_STORAGE_KEY } from '../../src/device-quality.ts';
 
 // The app picks its first-launch graphics tier from the device (src/device-quality.js). CI's ubuntu-latest runner
@@ -70,6 +71,15 @@ export const waitForWorldFrame = page => expect(page.locator('#world')).not.toHa
 export const gotoHome = async (page, url = '/') => {
   await page.goto(url);
   await waitForHome(page);
+};
+
+// COUNTDOWN includes scenery/GLB warmup. Do not spend the digit budget in
+// that loading hold, and do not short-circuit any part of the actual start.
+export const waitForRaceRunning = async page => {
+  const status = page.locator('#race-status');
+  await expect(status).toHaveText(/^(COUNTDOWN|RACING)$/);
+  await expect(page.locator('#countdown')).not.toHaveAttribute('data-step', 'loading', { timeout: ciTimeout(15_000) });
+  await expect(status).toHaveText('RACING', { timeout: ciTimeout(12_000) });
 };
 
 // Overlays enter with a transform (Garage/history `history-in` translateX 22px; pause and results `.overlay-content`
