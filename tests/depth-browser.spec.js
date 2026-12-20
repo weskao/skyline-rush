@@ -1,6 +1,6 @@
 import { clickLobbyOption, openLobbyTracks } from './helpers/home-lobby.js';
 import { toggleSettingsSection } from './helpers/settings-browser.js';
-import { test, expect } from './helpers/test.js';
+import { test, expect, waitForRaceRunning } from './helpers/test.js';
 import { test as gameplayTest } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
@@ -265,7 +265,7 @@ for (const [name, viewport, hasTouch] of [
   gameplayTest.use({ viewport, hasTouch });
   gameplayTest('gliding names its recharge, and a gap ahead warns when charge cannot cross it', async ({ gameplayPage: page }) => {
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     await expect(page.locator('#countdown')).toBeHidden();
     await page.evaluate(() => {
       const race = window.gameplay.race;
