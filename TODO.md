@@ -8,6 +8,7 @@
 - [x] 檢查 CI 50525044363 的瀏覽器註解。用軟體 WebGL 重現車庫、排行榜、拍照模式逾時。車庫只啟動一次，排行榜以可控名次驗證原列重排，拍照模式預載指定賽道並檢查實際競賽模式與賽道。Chrome 六項針對性測試通過，含 Coast 熱量探針。
 - [x] 整合候選 `64aed36a` 的 [GitHub CI 50532847207](https://github.com/weskao/skyline-rush/actions/runs/50532847207) 通過 quality-gate，包括 16 組瀏覽器、兩組 World Tour、cloud-save 與單元測試。確認指定的 16 個分支提交均已納入 `develop`。
 - [x] 後續 `develop` 的 [GitHub CI 50539753351](https://github.com/weskao/skyline-rush/actions/runs/50539753351) 在手機橫向頒獎版面、AUTO 切換油門及 Crimson GT 起跑失敗。整合頒獎及觸控修正，讓 Nitro 測試在首次載入前備妥車輛及 High 畫質，按下 START 後等待實際行駛再量測尾焰。Chrome 相關案例 7/7、模組大小及回歸單元 79/79、trial 建置通過。
+- [x] 本機 SwiftShader 重現 Crimson GT 卡在 READY。修正首輪啟動後，保留 844×390 橫向版面、High 畫質與原尾焰門檻，CI 使用 1× 像素密度，並等待實際進入競賽階段，涵蓋場景載入及倒數。
 - [ ] 最新候選提交的 GitHub quality-gate 與實體裝置驗收。
 
 # v0.35.0：公告與整合驗證（2026-12-19）

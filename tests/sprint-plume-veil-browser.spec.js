@@ -1,6 +1,6 @@
 import { seedGtCareer } from './helpers/gt-progress.js';
 import { captureHooks, test } from './helpers/gameplay-browser.js';
-import { expect, gotoHome, waitForRaceRunning } from './helpers/test.js';
+import { expect, gotoHome } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 import { installPlumeProbes } from './helpers/plume-probe.js';
 
@@ -11,7 +11,8 @@ import { installPlumeProbes } from './helpers/plume-probe.js';
 // `veil` (0-255 RGB distance): 268 Roadster / 296 GT with the white-out, 50-58 with the jets' mouths in front of the
 // lower bumper, 9-17 for the old thin cone. 80 leaves room for a software renderer.
 const VEIL = 80;
-test.use({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+// One pixel per CSS pixel keeps the landscape layout and High bloom on software WebGL.
+test.use({ viewport: { width: 844, height: 390 }, deviceScaleFactor: process.env.CI ? 1 : 2, isMobile: true, hasTouch: true });
 
 for (const car of ['roadster', 'crimson-gt']) test(`NITRO on High leaves the ${car}'s rear readable on a landscape phone`, async ({ page, gameplayURL }) => {
   test.setTimeout(ciTimeout(90000));
@@ -29,7 +30,8 @@ for (const car of ['roadster', 'crimson-gt']) test(`NITRO on High leaves the ${c
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
   if (car === 'crimson-gt') await expect(page.locator('#world')).toHaveAttribute('data-garage-model', 'model', { timeout: ciTimeout(20000) });
   await page.locator('#start-button').click();
-  await waitForRaceRunning(page);
+  // On High, scenery, model and shader warmup can occupy most of the software renderer's startup budget.
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(45_000) });
   await installPlumeProbes(page);
   await page.keyboard.down('w');
   const contrast = await page.evaluate(async () => {
