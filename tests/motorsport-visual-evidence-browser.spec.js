@@ -43,10 +43,12 @@ async function capture(page, info, surface, records) {
     const countdownInstruments = isCountdown && innerWidth === 844 && innerHeight === 390
       ? Object.fromEntries(['.speedometer', '.fuel-stat', '#race-route-map'].map(selector => [selector, bounds(selector, true)]))
       : undefined;
+    const prestartMinimapBox = countdownInstruments && document.body.hasAttribute('data-race-prestart')
+      ? bounds('#race-route-map') : undefined;
     const applied = isTracks ? document.querySelector('#track-chooser [data-track][aria-current="true"]') : null;
     const appliedTrackPoster = applied ? { id: applied.dataset.track, applied: true,
       selected: applied.getAttribute('aria-pressed') === 'true', composition: applied.parentElement.dataset.trackExpanded ?? null } : undefined;
-    return { boxes, countdownInstruments, appliedTrackPoster, viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
+    return { boxes, countdownInstruments, prestartMinimapBox, appliedTrackPoster, viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
       locale: document.documentElement.lang, quality: document.body.dataset.vfxQuality,
       phase: document.body.dataset.phase, track: race.trackId, mode: race.mode,
       carModel: player.children.find(part => part.userData.garageModel)?.userData.garageModel ?? null,
@@ -173,6 +175,7 @@ for (const viewport of evidenceViewports) for (const locale of evidenceLocales) 
         // Early racing still shows GO. Compare the unobstructed HUD separately from the countdown.
         await expect(page.locator('#countdown')).toBeHidden({ timeout: ciTimeout(30_000) });
         if (!portraitResultsOnly) {
+          await expect(page.locator('#race-route-map')).toBeVisible();
           await capture(page, info, 'race', records);
           await page.evaluate(() => { window.gameplay.race.player.speed = 60; });
           await page.keyboard.down('Space');
