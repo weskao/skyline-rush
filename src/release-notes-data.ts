@@ -127,7 +127,7 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
       {
         id: 'countdown-tail-light-sweep', kind: 'improvement', video: video('countdown-tail-light-sweep'),
         title: { en: 'A livelier start on the grid', 'zh-TW': '起跑倒數更有臨場感' },
-        description: { en: 'Start lights, a rising crowd and revving rivals build to a ringing GO. Stratosway R2, Vantaire GT and Cyan Widebody GT tail lights sweep outward.', 'zh-TW': '起跑燈號、逐漸高漲的觀眾聲與對手催油一路堆疊到更高亢的 GO；天航 R2、夜鋒 GT 和蒼鋒 GT 的尾燈由中央向兩側亮起。' }
+        description: { en: 'Start lights, a rising crowd and a bell-and-brass count build to a ringing GO. Stratosway R2, Vantaire GT and Cyan Widebody GT tail lights sweep outward.', 'zh-TW': '起跑燈號、逐漸高漲的觀眾聲與鐘聲銅管的倒數，一路堆疊到更高亢的 GO；天航 R2、夜鋒 GT 和蒼鋒 GT 的尾燈由中央向兩側亮起。' }
       },
       {
         id: 'first-place-confetti', kind: 'improvement', video: video('first-place-confetti'),
