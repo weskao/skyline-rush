@@ -138,6 +138,11 @@ body[data-phase="countdown"]:has(#countdown[data-step]:not([hidden], [data-step=
 @media (orientation: landscape) and (max-height: 380px) {
   #countdown:not([data-step="loading"]) #countdown-label { font-size: clamp(8px, 2.55dvh, 10px); }
 }
+/* The sweep extends beyond the number into the side instruments on compact grids. */
+@media (orientation: landscape) and (max-width: 760px) {
+  #countdown-kick { display: none; }
+}
+body[data-fold-axis] #countdown-kick,
 .vfx-comfort #countdown-kick, .countdown[data-step="loading"] #countdown-kick { display: none; }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) { #countdown-kick { display: none; } }
 @media (forced-colors: active) {

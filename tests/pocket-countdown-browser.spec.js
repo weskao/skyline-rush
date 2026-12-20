@@ -1,5 +1,5 @@
 import { test } from './helpers/gameplay-browser.js';
-import { expect, waitForHome } from './helpers/test.js';
+import { expect, gotoHome, waitForHome } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 
 for (const locale of ['en', 'zh-TW']) {
@@ -63,3 +63,35 @@ for (const locale of ['en', 'zh-TW']) {
     });
   });
 }
+
+test('start streaks yield to the instruments in narrow landscape and split panes', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await gotoHome(page);
+  await page.locator('#start-button').click();
+  await expect(page.locator('#countdown')).toHaveAttribute('data-step', /^[123]$/, { timeout: ciTimeout(25000) });
+  const streaks = page.locator('#countdown-kick');
+  await expect(streaks).toHaveCSS('display', 'none');
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(streaks).toHaveCSS('display', 'block');
+  const fold = segments => page.evaluate(segments => {
+    Object.defineProperty(window, 'viewport', { configurable: true, value: { segments } });
+    window.dispatchEvent(new Event('resize'));
+  }, segments);
+  await fold([
+    { left: 0, top: 0, width: 410, height: 390 },
+    { left: 434, top: 0, width: 410, height: 390 },
+  ]);
+  await expect(page.locator('body')).toHaveAttribute('data-fold-axis', 'vertical');
+  await expect(streaks).toHaveCSS('display', 'none');
+
+  await page.setViewportSize({ width: 600, height: 900 });
+  await fold([
+    { left: 0, top: 0, width: 600, height: 430 },
+    { left: 0, top: 460, width: 600, height: 440 },
+  ]);
+  await expect(page.locator('body')).toHaveAttribute('data-fold-axis', 'horizontal');
+  await expect(streaks).toHaveCSS('display', 'none');
+  await fold([]);
+  await expect(streaks).toHaveCSS('display', 'block');
+});
