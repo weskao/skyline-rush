@@ -388,7 +388,7 @@ for (const [name, viewport, hasTouch] of [
 // CPU-only renderers can take longer than 250 ms per frame; such frames must still advance the race to its results.
 test('a race still reaches its results when every frame is slow', async ({ gameplayPage: page }) => {
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await page.evaluate(() => {
     const raf = window.requestAnimationFrame.bind(window);
     // One 300 ms stall per frame, shared by every rAF callback in it (the results credit roll runs its own loop).

@@ -135,15 +135,15 @@ for (const [name, width, height, touch] of [['desktop', 1440, 900, false], ['pho
 
 test('M, V and F2 each show one toast that replaces the last and hides itself', async ({ page }) => {
   await home(page);
-  await page.keyboard.press('m');
-  await expectToast(page, 'Sound', 'off');
+  const pressAndReadToast = (key, label, state) => Promise.all([
+    expectToast(page, label, state),
+    page.keyboard.press(key),
+  ]).then(([sample]) => sample);
+  await pressAndReadToast('m', 'Sound', 'off');
   await expect(page.locator('#game-toast')).toHaveAttribute('role', 'status');
-  await page.keyboard.press('m');
-  await expectToast(page, 'Sound', 'on');
-  await page.keyboard.press('v');
-  expect((await expectToast(page, 'Airflow', 'on')).count).toBe(1);
-  await page.keyboard.press('F2');
-  await expectToast(page, 'Auto accelerate', 'off');
+  await pressAndReadToast('m', 'Sound', 'on');
+  expect((await pressAndReadToast('v', 'Airflow', 'on')).count).toBe(1);
+  await pressAndReadToast('F2', 'Auto accelerate', 'off');
   expect(await page.locator('#game-toast').evaluate(el => getComputedStyle(el).pointerEvents)).toBe('none');
   await expect(toast(page)).toHaveCount(0, { timeout: ciTimeout(3000) });
   // The button path, inside the open Settings dialog: the toast still shows above it.
