@@ -37,6 +37,7 @@ for (const [name, mutate] of Object.entries({
   missingCamera: r => { delete r.camera; },
   invalidCounter: r => { data(r).load.drawCalls = null; },
   invalidTiming: r => { data(r).metrics.cpuSimulationMs.p95 = null; },
+  frameIntervalSource: r => { r.frameIntervalSource = 'fixed-step-drawn-frame-raf'; },
 })) test('refuses unmatched or invalid probe evidence: ' + name, () => {
   const before = record(2, 100), after = record(1, 80);
   mutate(after);

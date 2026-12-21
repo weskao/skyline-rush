@@ -108,12 +108,14 @@ const reviewedSelectors = {
     '[data-track="coast"]', '#track-choose-confirm', '#track-choose-map'],
   race: ['.speed-number'],
   countdown: ['.telemetry', '#countdown', '#countdown-number', '#countdown-label'],
+  flight: ['#flight-state'],
   results: ['.overlay-content', '.overlay-summary', '.overlay-actions', '#overlay-title', '#result-stats',
     '#again-button', '#choose-track'],
   'results-ordinary': ['.overlay-content', '.overlay-summary', '.overlay-actions', '#overlay-title', '#result-stats',
     '#again-button'],
   settings: ['#settings-panel', '#settings-audio', '#settings-close'],
-  studio: ['#garage-studio-back'],
+  garage: ['#garage-preview', '.garage-collection', '.garage-section-nav', '#garage-studio-open'],
+  studio: ['#garage-preview', '.garage-collection', '.garage-preview-controls', '#garage-studio-back'],
   pause: ['.overlay-content', '.overlay-summary', '.overlay-actions', '#resume-button', '#again-button'],
 };
 
@@ -133,9 +135,9 @@ export function withReviewedGeometry(before, reference) {
   return { ...before, boxes: { ...before.boxes, ...Object.fromEntries(entries) } };
 }
 
-function loadReviewedGeometry(base, head, mode, modesSha, expected) {
+function loadReviewedGeometry(file, base, head, mode, modesSha, expected) {
   if (mode !== 'preserve-current') return null;
-  const review = JSON.parse(readFileSync(new URL('./motorsport-visual-reviewed-bounds.json', import.meta.url), 'utf8'));
+  const review = JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'));
   if (base !== review.preservationSha || modesSha !== review.modeGallerySha) return null;
   if (!/^[0-9a-f]{40}$/.test(review.sha) || [head, base, modesSha].includes(review.sha)) {
     throw Error('Reviewed bounds must come from an independent visual capture.');
@@ -245,7 +247,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   const colorReferences = mode === 'preserve-current' && base === '4e907434cdab9ff80515df560c9756b443c3d544'
     ? colorGroups.map(group => loadColorReference(group, base, head)) : [];
-  const reviewed = loadReviewedGeometry(base, head, mode, modesSha, expected);
+  const reviewed = loadReviewedGeometry('./motorsport-visual-reviewed-bounds.json', base, head, mode, modesSha, expected);
+  const currentReview = loadReviewedGeometry('./motorsport-visual-release-reviewed-bounds.json', base, head, mode, modesSha, expected);
   const decemberReview = loadDecemberReview(base, head, mode, modesSha, expected);
   const pocketReview = loadPocketHudReview(base, head, mode, modesSha, expected);
   let review = 0, incomplete = 0;
@@ -259,6 +262,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     decemberReview.sha + ' (visual run ' + decemberReview.sourceRun + ').');
   if (pocketReview) console.log('Layer only the 13 owner-reviewed pocket HUD boxes from ' +
     pocketReview.sha + ' (visual run ' + pocketReview.sourceRun + ').');
+  if (currentReview) console.log('Layer the reviewed release bounds in ' + currentReview.byScene.size + ' scenes from ' +
+    currentReview.sha + ' (visual run ' + currentReview.sourceRun + ').');
   console.log('Baseline ' + base + ', candidate ' + head + '. Software WebGL; screenshots and camera/simulation metadata require review, not a pixel similarity score.');
   for (const key of expected) {
     const x = a.get(key), y = b.get(key);
@@ -300,6 +305,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const openingReference = approved?.boxes[coastPoster] ? withOpenedTrackPosterWidth(before) : null;
       if (openingReference) before = openingReference;
       const wrongOpening = openingReference && !hasOpenedTrackPosterWidth(openingReference, after);
+      const currentApproved = currentReview?.byScene.get(`${key}/${surface}`);
+      if (currentApproved) {
+        before = withReviewedGeometry(before, currentApproved);
+        if (!before) { incomplete++; console.log('- Missing or unmatched reviewed release bounds: ' + key + '/' + surface); continue; }
+      }
       const result = compareVisualRecord(before, after, mode);
       const desktopGate = key.startsWith('1440x900/') && required.has(surface);
       const expectedChanges = mode === 'preserve'

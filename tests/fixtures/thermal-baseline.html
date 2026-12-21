@@ -13,6 +13,7 @@
   import { CIRCUIT_ID } from '../../src/circuit-track.ts';
   import { vfxSettings } from '../../src/vfx-settings.ts';
   import { createPresentation } from '../../src/presentation.ts';
+  import { metricStats } from '../../src/deep-perf.ts';
   import { untilDrawn } from './showcase-probe-draw.js';
   const STEP = 1/60, SEED = 12345, INPUT = Object.freeze({ throttle: true, boost: true, steer: 0 });
   const next = () => new Promise(requestAnimationFrame);
@@ -39,7 +40,8 @@
           world.render(race, STEP, 0, INPUT, presentation.update(race, STEP));
         }
       }
-      let previous = await next(), drawnCount = 0;
+      let previous = await next(), drawnCount = 0, lastDrawn = null;
+      const frameIntervals = [];
       const startDistance = race.player.distance, started = performance.now();
       for (let i = 0; i < frames; i++) {
         const now = await next();
@@ -48,13 +50,25 @@
         perf.simulationDone();
         const begin = performance.now();
         const drawn = world.render(race, STEP, phase === 'racing' ? 0 : 2 + i * STEP, INPUT, presentation.update(race, STEP));
-        if (drawn) { drawnCount++; perf.submission(performance.now() - begin); }
+        if (drawn) {
+          perf.submission(performance.now() - begin);
+          if (lastDrawn !== null) frameIntervals.push(now - lastDrawn);
+          lastDrawn = now;
+          drawnCount++;
+        }
         perf.finish(drawn, 60, 1);
       }
+      const diagnostics = perf.snapshot();
+      const report = diagnostics.reports[diagnostics.current];
+      // Keep long gaps and the whole probe window in the offline benchmark.
+      const frameInterval = metricStats(frameIntervals);
+      report.metrics.frameIntervalMs = frameInterval;
+      report.actualFps = frameInterval?.mean > 0 ? 1000 / frameInterval.mean : null;
       return { scenario: phase, track: id, seed: SEED, input: INPUT, camera: 'default-drive-fixed-step',
+        frameIntervalSource: 'fixed-step-drawn-frame-raf',
         requestedFrames: frames, drawnCount, wallSeconds: (performance.now() - started)/1000,
         startDistance, endDistance: race.player.distance, endPhase: race.phase,
-        diagnostics: perf.snapshot() };
+        diagnostics };
     } finally { world.dispose(); }
   };
 </script>

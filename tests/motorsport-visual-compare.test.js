@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { changedGeometry, compareVisualRecord, expectedStage17Change, geometryMeasurements, withModeGeometry, withPortraitResultGeometry, withWideColorGeometry, withPortraitColorGeometry, withLandscapeColorGeometry, withPortraitReceiptGeometry, withPortraitGarageGeometry } from '../scripts/motorsport-visual-compare.mjs';
+import { changedGeometry, compareVisualRecord, expectedStage17Change, geometryMeasurements, withModeGeometry, withPortraitResultGeometry, withWideColorGeometry, withPortraitColorGeometry, withLandscapeColorGeometry, withPortraitReceiptGeometry, withPortraitGarageGeometry, withReviewedGeometry } from '../scripts/motorsport-visual-compare.mjs';
 
 const box = (x=0,y=0,width=.2,height=.1) => ({x,y,width,height});
 const baseline = {surface:'home',locale:'en',quality:'low',track:'coast',mode:'classic',phase:'ready',carModel:'roadster',viewport:{width:1440,height:900,dpr:1},boxes:{dock:box(),start:box(),hidden:null}};
@@ -20,6 +20,18 @@ test('preservation flags hidden controls, newly visible controls and layout move
   const result = compareVisualRecord(baseline, { ...after, boxes: { ...after.boxes, start: null } }, 'preserve');
   assert.deepEqual(result.changes, ['dock', 'start', 'hidden']);
   assert.deepEqual(compareVisualRecord(baseline, { ...after, boxes: { ...after.boxes, start: null } }, 'preserve-current'), result);
+});
+
+test('reviewed Studio bounds preserve unrelated controls and detect a missing preview', () => {
+  const old = { ...baseline, surface: 'studio', boxes: {
+    '#garage-preview': box(), '.garage-preview-controls': box(0, .2), '#garage-studio-back': box(),
+  } };
+  const reviewed = { ...old, boxes: { '#garage-preview': box(.1), '.garage-preview-controls': box(.1, .3) } };
+  const proof = withReviewedGeometry(old, reviewed);
+  assert.deepEqual(proof.boxes, { ...old.boxes, ...reviewed.boxes });
+  assert.deepEqual(compareVisualRecord(proof, { ...proof, boxes: { ...proof.boxes, '#garage-preview': null } },
+    'preserve-current').changes, ['#garage-preview']);
+  assert.equal(withReviewedGeometry(old, { ...reviewed, locale: 'zh-TW' }), null);
 });
 
 test('preservation review reports changed bounds in CSS pixels without exempting a moved gauge', () => {
