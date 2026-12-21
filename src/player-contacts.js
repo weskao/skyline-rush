@@ -1,5 +1,6 @@
 import { tokyoRailResetAnchor } from './tokyo-layer-recovery.ts';
 import { TOKYO_BRANCH_LIMIT } from './tokyo-shortcuts.ts';
+import { tokyoLateralContactWindow } from './tokyo-fork-contact.ts';
 import { aiRetention, hitProp, knock, knockX, propTouches } from './car-collisions.js';
 import { carGap, syncCourseContact } from './course-race-step.ts';
 import { FINISH_IMPACT_RETENTION, isParkedRival, pushFinishedRival } from './finished-rival.js';
@@ -66,10 +67,48 @@ const following = new WeakMap();
 export function clearRecoveryContacts(car) {
   following.delete(car);
   vehicleContacts.delete(car);
+  tokyoForkSides.delete(car);
 }
 export const isFollowingVehicle = car => following.has(car);
 const vehicleContacts = new WeakMap();
 const paceOf = other => other.pace ?? other.speed;
+
+// Only continue contacts the normal resolver already registered on the main road.
+const tokyoForkSides = new WeakMap();
+const entersTokyoFork = (race, car, other) =>
+  race.trackId === 'tokyo' && !race.endless && car.tokyoShortcut === 'B' && !other.tokyoShortcut && race.traffic.includes(other);
+const hasCurrentContact = w => w !== null && w.lower < 0 && w.upper > 0;
+
+function separateHeldTokyoFork(race) {
+  const car = race.player, contacts = vehicleContacts.get(car);
+  if (race.trackId !== 'tokyo' || car.tokyoShortcut !== 'B' || !contacts?.size || car.effects.ghost > 0 ||
+      car.carry || car.recovery) return;
+  const body = vehicleContactSize(race, car), opponents = [...race.traffic, ...race.rivals];
+  const exit = phaseExits.get(car);
+  let sides = tokyoForkSides.get(car);
+  if (!sides) tokyoForkSides.set(car, sides = new WeakMap());
+  for (const other of contacts) {
+    if (!entersTokyoFork(race, car, other) || exit?.cars.has(other)) continue;
+    const otherBody = vehicleContactSize(race, other);
+    const bare = tokyoLateralContactWindow(car, body, other, otherBody);
+    if (!hasCurrentContact(bare)) continue;
+    const padded = tokyoLateralContactWindow(car, body, other, otherBody, SIDE_CLEARANCE);
+    if (!padded) continue;
+    const side = sides.get(other) ?? (Math.abs(bare.lower) < Math.abs(bare.upper) ? -1 : 1);
+    sides.set(other, side);
+    const shift = (side < 0 ? padded.lower : padded.upper) + side * 1e-6;
+    if (!Number.isFinite(shift) || Math.abs(car.x + shift) > TOKYO_BRANCH_LIMIT) continue;
+    // Reject a sweep through any third car, not just a blocked destination.
+    const min = Math.min(shift, 0), max = Math.max(shift, 0);
+    if (opponents.some(o => {
+      if (o === other || exit?.cars.has(o)) return false;
+      const w = tokyoLateralContactWindow(car, body, o, vehicleContactSize(race, o));
+      return w !== null && w.lower < max && w.upper > min;
+    })) continue;
+    car.x += shift;
+  }
+}
+
 
 function spaceFree(race, car, body, x, partner, opponents, exit) {
   if (Math.abs(x) > (car.tokyoShortcut ? TOKYO_BRANCH_LIMIT : ROAD_LIMIT)) return false;
@@ -116,6 +155,14 @@ function resolveVehicles(race, previousDistance, previousX, retention, exit) {
   if (contacts) for (const other of contacts) {
     const gap = opponents.includes(other) ? carGap(race, car, other) : null;
     const size = vehicleContactSize(race, other);
+    if (entersTokyoFork(race, car, other)) {
+      if (!opponents.includes(other) || !hasCurrentContact(tokyoLateralContactWindow(car, body, other, size, RELEASE_CLEARANCE))) {
+        contacts.delete(other);
+        tokyoForkSides.get(car)?.delete(other);
+      }
+      continue;
+    }
+    tokyoForkSides.get(car)?.delete(other);
     if (gap === null || gap > body.front + size.rear + FOLLOW_CLEARANCE + RELEASE_CLEARANCE ||
         gap < -(body.rear + size.front + RELEASE_CLEARANCE) ||
         Math.abs(car.x - other.x) > body.halfWidth + size.halfWidth + RELEASE_CLEARANCE ||
@@ -124,6 +171,11 @@ function resolveVehicles(race, previousDistance, previousX, retention, exit) {
   if (leader) {
     const gap = !isParkedRival(leader) && opponents.includes(leader) && !exit?.cars.has(leader) ? carGap(race, car, leader) : null;
     const size = vehicleContactSize(race, leader), followGap = body.front + size.rear + FOLLOW_CLEARANCE;
+    if (opponents.includes(leader) && !exit?.cars.has(leader) && entersTokyoFork(race, car, leader) &&
+        hasCurrentContact(tokyoLateralContactWindow(car, body, leader, size, RELEASE_CLEARANCE))) {
+      if (!contacts) vehicleContacts.set(car, contacts = new Set());
+      contacts.add(leader);
+    }
     // A car put ahead of its leader (gap respawn) has left the queue: holding on dragged it back, a fall per frame.
     if (gap !== null && gap <= followGap + RELEASE_CLEARANCE && gap > -(body.rear + size.front) &&
         Math.abs(car.x - leader.x) < body.halfWidth + size.halfWidth && bodiesShareHeight(car, leader)) {
@@ -231,10 +283,7 @@ export function resolvePlayerContacts(race, previousDistance, previousX, lateral
       }
       if (!hit || shielded || !carryOn(car, prop)) stepAside(race, car, prop);
     }
-  } else {
-    following.delete(car);
-    vehicleContacts.delete(car);
-  }
+  } else clearRecoveryContacts(car);
   const intensity = clamp(car.speed / 100, 0.25, 1);
   if (roofHit) contact(race, 'barrier', Math.sign(car.x) * (ROAD_LIMIT + 1), intensity, 0.75);
   const pylon = car.section === 'shortcut' && shortcutPylons(section).find(p => p.distance > previousDistance && p.distance <= car.distance &&
@@ -244,6 +293,7 @@ export function resolvePlayerContacts(race, previousDistance, previousX, lateral
     car.x = pylon.x + Math.sign(section.x - pylon.x) * (PYLON_HALF_WIDTH + 0.86);
   }
   resolveRail(race, lateralPosition, intensity, previousX, previousDistance);
+  separateHeldTokyoFork(race);
   if (race.course) syncCourseContact(race, car);
 }
 
