@@ -748,7 +748,7 @@ test('guardrail collision shows impact feedback and recovers without blocking co
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
   await page.getByRole('button', { name: 'Start race' }).click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await page.keyboard.down('w');
   await expect.poll(async () => Number(await page.locator('#speed').textContent())).toBeGreaterThan(110);
   await page.keyboard.down('d');

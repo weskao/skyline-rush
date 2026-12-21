@@ -1,4 +1,4 @@
-import { test, expect } from './helpers/test.js';
+import { test, expect, waitForRaceRunning } from './helpers/test.js';
 
 // RED baseline: the existing HUD repeats DOM lookups and rewrites unchanged labels.
 // Count observable work in the real browser rather than checking source formatting.
@@ -41,7 +41,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     });
     await page.goto('/');
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     await page.evaluate(() => { window.__hudAudit.queries = 0; window.__hudAudit.textWrites = 0; window.__hudAudit.hiddenWrites = 0; window.__hudAudit.redundantTextWrites = 0; window.__hudAuditActive = true; });
     await page.waitForTimeout(900);
     const measured = await page.evaluate(() => { window.__hudAuditActive = false; return window.__hudAudit; });
