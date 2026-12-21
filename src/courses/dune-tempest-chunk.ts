@@ -1,4 +1,5 @@
 import { extendGridStrip } from '../grid-road-approach.ts';
+import { COURSE_HAZARD_CLEARANCE_M } from '../course-race.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DUNE_TEMPEST_COURSE, DUNE_TEMPEST_GRAPH } from './dune-tempest.ts';
@@ -131,6 +132,11 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
     const geometry = sandPit
       ? new THREE.CircleGeometry(hazard.visualRadiusMeters, initialQuality === 'low' ? 12 : 24)
       : new THREE.DodecahedronGeometry(hazard.visualRadiusMeters, 0);
+    if (hazard.id === 'fall-a') {
+      // Keep the authored left-lane footprint, but leave room under a car clearing the shared altitude.
+      geometry.computeBoundingBox();
+      geometry.scale(1, COURSE_HAZARD_CLEARANCE_M / geometry.boundingBox!.max.y, 1);
+    }
     const material = new THREE.MeshStandardMaterial({
       color: hazard.kind === 'sand-pit' ? 0x795136 : hazard.kind === 'scree' ? 0xa77a55 : 0x82523a,
       roughness: 1, side: THREE.DoubleSide, flatShading: true,
