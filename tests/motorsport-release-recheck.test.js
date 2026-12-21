@@ -15,6 +15,18 @@ test('release refuses unchecked implementation, provisional items and unverified
   assert.match(problems.join('\n'), /PROVISIONAL/);
   assert.match(problems.join('\n'), /01-01/);
 });
+test('v0.35.0 defers marked Stage 18 work while keeping current acceptance required', () => {
+  const postponed = 'Finish Stage 18 redesign <!-- Stage 18 deferred from v0.35.0 -->';
+  const stage18 = todo + `- [ ] ${postponed}\n- [ ] Review shipped Garage\n`;
+  const activeRegister = register + `- [ ] Current visuals <!-- Stage 18 deferred from v0.35.0 -->\n`;
+  assert.deepEqual(releaseRecheckProblems(stage18, activeRegister, 'v0.35.0'), [
+    'TODO.md: Review shipped Garage',
+    'release-recheck.md: Current visuals <!-- Stage 18 deferred from v0.35.0 -->',
+  ]);
+  for (const version of [undefined, 'v0.36.0']) {
+    assert.ok(releaseRecheckProblems(stage18, activeRegister, version).includes(`TODO.md: ${postponed}`));
+  }
+});
 test('release refuses absent or accidentally emptied checklist', () => {
   for (const [a, b] of [['', register], [todo, ''], ['## Scope and checklist\n', register], [todo, '## Deferred visual, input and feature acceptance\n']]) {
     assert.ok(releaseRecheckProblems(a, b).length > 0);

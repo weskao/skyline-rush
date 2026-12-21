@@ -14,6 +14,10 @@ The local Chrome matrix captured 144 images across six viewports, two locales an
 
 The Garage concept inventory on this revision passed `make garage-art`. The audit verified the hashes and paths of 113 WebP concepts and 113 PNG masters, and reported zero missing icon mappings. An independent decode loaded all 226 images at their declared dimensions and loaded every mapped WebP icon. This records file integrity for the Stage 18 asset review.
 
+## v0.35.0 Stage 18 scope
+
+The release owner moved the unfinished Stage 18 redesign to the next release on 2026-12-21. The marked TODO items stay open and return to the release check for the next version. This register and acceptance of the current game remain required, including the track/mode workspaces already present in the v0.35.0 candidate and the current Garage.
+
 ## Deferred visual, input and feature acceptance
 
 - [x] **00-01 — Design reference confirmed:** On 2026-12-21 the release owner approved the [four previously supplied references](TODO.md#owner-provided-visual-references-current-conversation-2026-12-02) as the official v0.35.0 comparison baseline. The original share could not be recovered. Candidate screenshot review remains tracked in 00-02 and 07-01.
@@ -54,7 +58,7 @@ On 2026-12-21, Chrome 159.0.8154.110 on macOS initially measured 165 shader prog
 
 ## Automated pre-release guard
 
-`node scripts/check-motorsport-release.mjs` checks both dedicated Markdown checklists. It must return 0 before tagging; the release-gate script calls it automatically. Do not remove the register or delete pending items to satisfy the gate. Resolve each recheck with actual dated evidence. The check does not claim to verify the truth of manual evidence or replace full CI.
+`node scripts/check-motorsport-release.mjs <version>` checks both dedicated Markdown checklists before tagging. The release-gate script supplies the version automatically. Running the check without a version audits all pending items. Do not remove the register or delete pending items to satisfy the gate. Resolve each recheck with actual dated evidence. The check does not claim to verify the truth of manual evidence or replace full CI.
 
 The independent Motorsport lifecycle evidence workflow runs the real 20-visit test on the dedicated branch when its test/workflow changes, and supports manual dispatch once available. Use the exact-SHA artifact; Ubuntu software rendering is not physical GPU or battery evidence. New shared surface finish requires current live visual review across both locales and all layouts; no change to manual pass criteria.
 

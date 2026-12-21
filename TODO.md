@@ -1,5 +1,7 @@
 # v0.35.0 candidate browser and Pages checks (2026-12-21)
 
+- [x] Garage and Inspect tab clearance, 430×840 English split window. On `826a716f`, the Store Preview label measured 0.566 CSS px against a 0.75 CSS px minimum. The narrow portrait dock now uses 8 px inline padding so the label clears the existing bevel. The 22 focused Chrome layout and forced-colors cases passed on the default build. The Trial build used by CI passed 49 Chrome cases, including the 430×840 regression, both fold directions, Effects, Settings, track/mode workspaces and mobile results. Reviewed Garage and Inspect at 430×840 and the track/mode workspaces at 844×390. Evidence is in `.artifacts/v0350-garage-tab-evidence/`.
+
 - [x] Reproduced the CI speedometer shift from countdown to GO on touch landscape. Keep the hidden minimap's dock during prestart. Eight Chromium profiles verified the same speedometer bounds at countdown, on the road and in flight, with the map revealing at GO.
 - [x] Chromium passed the six-cycle Free Drive resource check on desktop and phone, the slow-frame finish, and the setting-toast replacement and dismissal. The tests wait for rendered frames, the real race start and the toast timer.
 - [x] Chromium passed all four nearby navigation profiles after GO and the Solar roof, brake and exhaust checks with manual throttle.
