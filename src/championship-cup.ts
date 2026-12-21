@@ -95,9 +95,11 @@ export function cupStandings(cup: CupState) {
   })).sort((a, b) => b.points - a.points || a.time - b.time || a.name.localeCompare(b.name));
 }
 
+/** Heat 2+ reverses the Cup table, not just the last heat: the points leader starts at the back and the
+ *  last-placed driver on pole, so one bad heat never hands the overall leader the front row. */
 export function nextCupGrid(cup: CupState): string[] | null {
   assertCupStandings(cup);
-  return cup.results.length ? reversedGrid(cup.results[cup.results.length - 1].order) : null;
+  return cup.results.length ? reversedGrid(cupStandings(cup).map(entry => entry.name)) : null;
 }
 export const cupComplete = (cup: CupState): boolean => { assertCupStandings(cup); return cup.results.length === cup.tracks.length; };
 export const cupTotalTime = (cup: CupState): number => { assertCupStandings(cup); return cup.results.reduce((t, r) => t + r.time, 0); };

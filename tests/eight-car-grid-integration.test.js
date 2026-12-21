@@ -42,7 +42,7 @@ test('all 2–8 participants occupy collision-safe, deterministic start slots', 
   assert.throws(() => startingGrid(ids.slice(1), [...ids.slice(1), 'NOVA']), /Invalid/);
 });
 
-test('all eight positions are fully reversed for Cup heat 2, and points carry into heat 3', () => {
+test('all eight positions are fully reversed for Cup heat 2, and heat 3 reverses the points table', () => {
   let cup = addCupResult(createCup(['coast', 'neon', 'canyon'], 'coast'), finish('coast'));
   const order = cup.results[0].order;
   assert.deepEqual(nextCupGrid(cup), [...order].reverse());
@@ -52,10 +52,10 @@ test('all eight positions are fully reversed for Cup heat 2, and points carry in
   const points = cupStandings(cup);
   assert.equal(points.length, 8);
   assert.equal(points.reduce((sum, row) => sum + row.points, 0), 2 * 39);
-  assert.deepEqual(nextCupGrid(cup), [...cup.results[1].order].reverse());
+  assert.deepEqual(nextCupGrid(cup), points.map(row => row.name).reverse());
 });
 
-test('multi-heat Custom sprint reverses full on-track result, legacy sprint remains readable', () => {
+test('multi-heat Custom sprint reverses the full field after heat 1, legacy sprint remains readable', () => {
   const stage1 = addSprintStage(createSprintSeries(3), finish('coast'));
   assert.deepEqual(nextSprintGrid(stage1), reversedGrid(ids));
   const reverse = createRace('neon', { mode: 'custom', rivals: 7 }, {}, nextSprintGrid(stage1));
