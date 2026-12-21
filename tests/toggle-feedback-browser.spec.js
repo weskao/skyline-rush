@@ -134,7 +134,10 @@ for (const [name, width, height, touch] of [['desktop', 1440, 900, false], ['pho
 }
 
 test('M, V and F2 each show one toast that replaces the last and hides itself', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
   await home(page);
+  // Keep the real dismissal timer from expiring between the keypress and the read.
+  await page.clock.pauseAt(new Date('2026-01-01T01:00:00Z'));
   await page.keyboard.press('m');
   await expectToast(page, 'Sound', 'off');
   await expect(page.locator('#game-toast')).toHaveAttribute('role', 'status');
@@ -145,7 +148,8 @@ test('M, V and F2 each show one toast that replaces the last and hides itself', 
   await page.keyboard.press('F2');
   await expectToast(page, 'Auto accelerate', 'off');
   expect(await page.locator('#game-toast').evaluate(el => getComputedStyle(el).pointerEvents)).toBe('none');
-  await expect(toast(page)).toHaveCount(0, { timeout: ciTimeout(3000) });
+  await page.clock.runFor(1_800);
+  await expect(toast(page)).toHaveCount(0);
   // The button path, inside the open Settings dialog: the toast still shows above it.
   await page.locator('#settings-button').click();
   await page.locator('#mute-all').click();

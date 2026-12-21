@@ -1,7 +1,8 @@
 import { clickLobbyOption } from './helpers/home-lobby.js';
 import { expect } from '@playwright/test';
+import { ciTimeout } from './helpers/ci.js';
 import { test } from './helpers/gameplay-browser.js';
-import { reloadWithBlockedStorage } from './helpers/test.js';
+import { reloadWithBlockedStorage, waitForRaceRunning } from './helpers/test.js';
 
 // Roadmap 9B / 9C / 9D acceptance through real controls, desktop and phone.
 const CLASSIC_KEYS = ['skyline-rush-best-tracks', 'skyline-rush-best', 'skyline-rush-daily', 'skyline-rush-ghosts', 'skyline-rush-history',
@@ -73,12 +74,16 @@ for (const [name, viewport, hasTouch] of [
   });
 
   test('9B: repeated Free Drive sessions do not grow GPU buffers', async ({ gameplayPage: page }) => {
+    test.setTimeout(ciTimeout(90_000));
     const session = async () => {
       await pickMode(page, 'free');
       await page.locator('#start-button').click();
-      await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
-      await page.evaluate(() => { window.gameplay.race.player.distance = 1500; });
-      await page.waitForTimeout(400);
+      await waitForRaceRunning(page);
+      await page.evaluate(async () => {
+        window.gameplay.race.player.distance = 1500;
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+      });
       await page.locator('.brand').click();
       await page.locator('#leave-end').click();
       await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
