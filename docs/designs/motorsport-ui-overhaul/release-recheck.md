@@ -6,6 +6,14 @@ Owner-approved temporary development status, 2026-12-02. Code baseline: `efe15c8
 
 The release owner waived physical-device testing for v0.35.0 on 2026-12-21. The waived checks count toward release acceptance. Physical-device results were not measured. This covers native phone and foldable input, rotation and sustained hardware performance. Desktop and emulated browser tests, visual review and automated performance checks still require evidence.
 
+## v0.35.0 candidate visual approval
+
+On 2026-12-21, the release owner approved the reviewed layouts in candidate `7e88d88f5a3d2008b73646224d26220a4264b027`. The review included the desktop Garage layout, portrait results layout, and landscape countdown with the minimap reserved until GO.
+
+The local Chrome matrix captured 144 images across six viewports, two locales and 12 game surfaces. The original comparison had zero incomplete scenes and zero structural flags. The preservation comparison had zero incomplete scenes and 64 flags across the local Chrome and hosted Linux captures. The same-runner [visual workflow](https://github.com/weskao/skyline-rush/actions/runs/50712165130) and the remaining release checks are tracked below.
+
+The Garage concept inventory on this revision passed `make garage-art`. The audit verified the hashes and paths of 113 WebP concepts and 113 PNG masters, and reported zero missing icon mappings. An independent decode loaded all 226 images at their declared dimensions and loaded every mapped WebP icon. This records file integrity for the Stage 18 asset review.
+
 ## Deferred visual, input and feature acceptance
 
 - [x] **00-01 — Design reference confirmed:** On 2026-12-21 the release owner approved the [four previously supplied references](TODO.md#owner-provided-visual-references-current-conversation-2026-12-02) as the official v0.35.0 comparison baseline. The original share could not be recovered. Candidate screenshot review remains tracked in 00-02 and 07-01.
@@ -41,6 +49,8 @@ Four Stage 07 items remain unchecked in the main checklist (resource measurement
 ## Reproducible 20-visit lifecycle evidence
 
 Run `MOTORSPORT_SOAK=1 pnpm exec playwright test tests/motorsport-lifecycle-soak-browser.spec.js --workers=1` on a real Chromium browser with an idle host. The existing low-tier fixture, fixed 844x390 viewport and 60 FPS preference, two warmup visits and 20 alternating track visits exercise the actual UI and capture `render-performance-motorsport-lifecycle.json`. A seeded finish only exercises results UI/settlement, not driving performance. The test verifies no stale modal/preview/renderer ownership and stable window listener counts; inspect per-track heap and GPU resource trends separately. Repeat on the release revision and use matched A/B evidence from the existing thermal harness. This runner is opt-in to avoid adding a long synthetic soak to every software-WebGL CI job; it has not been run in the connector environment.
+
+On 2026-12-21, Chrome 159.0.8154.110 on macOS initially measured 165 shader programs at the third measured visit on `7e88d88f5a3d2008b73646224d26220a4264b027`, one above the first Coast visit. A diagnostic rerun logged each shader cache key and found the same 164 programs through both warmups and all 20 measured visits. All measured visits kept 372 geometries and 42 textures, and neither paused sample drew a frame. The initial increase did not recur in the diagnostic run. The unchanged local test then passed all 20 visits on the same revision at 844×390, DPR 0.25 and Low. It reproduced the stable geometry, texture and shader counts, with no page errors and zero draws in both pause samples. The [hosted lifecycle run](https://github.com/weskao/skyline-rush/actions/runs/50712171568) is a separate check.
 
 ## Automated pre-release guard
 
@@ -93,7 +103,7 @@ For each Stage 09–14 surface, compare the running game side by side with the c
 
 - [ ] **11-01 — Expanded visual target:** Existing portrait bottom and short-landscape side-rail/control layouts retained and tall portrait receives enlarged briefing, icon navigation and cockpit arc. Short landscape keeps compact readout rather than a scaled desktop arc. Full actual road clearance and control review deferred. Record exact HEAD actual-game/browser/device evidence; reopen on failure.
 
-- [ ] **11-02 — Expanded visual target:** Existing dynamic viewport and safe-area/fold geometry remain the layout owners; enlarged tall-phone dock is bounded by dvh and excludes folds. Browser chrome, rotation, tablet and physical fold acceptance deferred. Record exact HEAD actual-game/browser/device evidence; reopen on failure.
+- [x] **11-02 — Adaptive viewport and fold layout.** On 2026-12-21, Linux Chrome passed the compact, tablet and foldable layout checks on `7e88d88f5a3d2008b73646224d26220a4264b027`. The browser tests covered EN/zh-TW 320×568 Home, 390×844 cover and Settings, 568×320 and 844×390 landscape controls, 820×1180 tablet Settings, and both hinge directions. The rotation case retained the saved controls and returned to the cover layout. Reviewed the 390×844 cover and 600×900 stacked screenshots. Physical rotation, native browser chrome and physical fold checks were waived for this release. [Job and screenshots](https://github.com/weskao/skyline-rush/actions/runs/50712165130/job/156484907845).
 
 - [ ] **11-03 — Expanded visual target:** Existing touch controls, handedness, custom positions and input event owners unchanged; new HUD remains under existing pointer-events-none telemetry. Actual multi-touch/tilt and navigation verification deferred. Record exact HEAD actual-game/browser/device evidence; reopen on failure.
 
@@ -125,7 +135,7 @@ For each Stage 09–14 surface, compare the running game side by side with the c
 
 - [ ] **16-01 — Expanded visual target:** At the final SHA compare the original (`5d2b1c3`), pre-optimization redesign (`af2f1808`) and candidate across 12 surfaces, six sizes and two locales (144 snapshots per revision), plus candidate fold emulation. Preserve camera, simulation, quality and DPR metadata. Exact workflow results and physical acceptance are still open.
 
-- [ ] **16-02 — Expanded visual target:** Normalized comparator reports meaningful changed component geometry, flags fewer than two changed desktop boxes per primary surface, rejects unmatched scene metadata; owner must review structure and screenshots. Actual evidence and approval deferred. Review exact candidate SHA and actual evidence; reopen on failure.
+- [x] **16-02 — Structural visual review.** On 2026-12-21, the original-revision comparison for `7e88d88f5a3d2008b73646224d26220a4264b027` evaluated 144 real game captures. Both desktop locales met the structural-change threshold for all primary surfaces. The report had zero incomplete scenes and zero structural flags. For example, the 1440×900 English Garage had four changed component boxes and the results screen had six. The release owner approved the reviewed layouts. The separate preservation comparison is tracked in the [visual approval record](release-recheck.md#v0350-candidate-visual-approval).
 
 - [ ] **16-04 — Expanded visual target:** Physical-device, thermal/power, browser chrome/rotation and explicit owner approval remain release-only gates per owner request; no integration or release authorized. Review exact candidate SHA and actual evidence; reopen on failure.
 
@@ -141,6 +151,10 @@ Review these highlights for the release that includes the Motorsport changes.
 ## Exact-candidate screenshot acceptance
 
 - [ ] Review the six-viewport, bilingual, 12-surface matrix against the actual original and pre-optimization games and the generated concepts as appropriate. Record exact SHA, matching conditions, visual deviations and review outcome. Use [the reproducible macOS commands](visual-evidence-reproduction.md). Software WebGL and emulated touch do not replace physical iOS Safari/Chrome, Android Chrome, rotation, browser chrome and foldable checks.
+
+The [2026-12-21 hosted performance run](https://github.com/weskao/skyline-rush/actions/runs/50712168327) completed three alternating rounds on Linux SwiftShader for candidate `7e88d88f5a3d2008b73646224d26220a4264b027` and the pinned Stage 16 baseline. All 18 scene pairs and all six app replays had different draw calls or triangle counts, so those timings do not meet the matched-workload check. Across all three rounds, Home draws rose 8.9–9.3% and installed geometry counts fell 24–26% in the scene probes. Median observed Home readiness went from 13.63 s to 20.93 s, and chooser settle time from 1.97 s to 0.32 s. SwiftShader supplied no GPU timing query. The [raw artifact and report](https://github.com/weskao/skyline-rush/actions/runs/50712168327/artifacts/17403744381) preserve the measurements.
+
+A separate three-round Mac Chrome comparison of previous main `a76d17df` and candidate `7e88d88f` measured the release fixes. Draw counts were equal in all 18 scene pairs. Four scene pairs had different triangle counts, and only two of six mounted-game replays met the full matching criteria. CPU and GPU p95 results varied between runs. The third round was repeated after the first attempt failed to reach Home on the earlier main commit during high host load. These samples cover the incremental candidate changes. The Stage 16 comparison remains tracked above.
 
 ## Stage 17 physical performance acceptance
 
