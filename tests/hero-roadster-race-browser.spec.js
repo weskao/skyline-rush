@@ -1,6 +1,7 @@
 import { clickLobbyOption } from './helpers/home-lobby.js';
 import { toggleAirflowPreview } from './helpers/settings-browser.js';
 import { test, glbRoots, programs, modelInstances as instances, watchRequests, landed } from './helpers/gameplay-browser.js';
+import { waitForRaceRunning } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 import { expect } from '@playwright/test';
 
@@ -35,7 +36,7 @@ const attach = async (page, name) => {
 };
 const startRace = async page => {
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(15000) });
+  await waitForRaceRunning(page);
 };
 
 test('Home keeps one GLB through grounded Hero, hovering explicit Drive and grounded Airflow', async ({ gameplayPage: page, gameplayURL }) => {
