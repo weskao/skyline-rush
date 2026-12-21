@@ -79,9 +79,10 @@ export function gaugeLaneOffset(gauge: FeedbackRect, controls: FeedbackRect[], o
 }
 
 const SELECTORS = '.brand, .toolbar, .airflow-hud, .race-progress, #landscape-race-progress, .mode-indicator, .position-stat, #race-clock, .speedometer, .flight-telemetry, #nitro-status, .leaderboard, .race-route-map, .impact-report, #touch-controls [data-control], .touch-pad, #tutorial-coach';
-const visible = (el: HTMLElement): boolean => !el.hidden && !!el.getClientRects().length &&
-  !(el.id === 'airflow-hud' && el.getAttribute('aria-hidden') === 'true') &&
-  getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
+const hasLayoutBox = (el: HTMLElement): boolean => !el.hidden && !!el.getClientRects().length &&
+  getComputedStyle(el).display !== 'none';
+const visible = (el: HTMLElement): boolean => hasLayoutBox(el) &&
+  !(el.id === 'airflow-hud' && el.getAttribute('aria-hidden') === 'true') && getComputedStyle(el).visibility !== 'hidden';
 // The countdown hides the telemetry footer (speed, mode chip, flight stats) with visibility only; the mode chip keeps clear of it for GO.
 const reserved = (el: HTMLElement): boolean => visible(el) || (!el.hidden && !!el.getClientRects().length && !!el.closest('.telemetry'));
 const rect = (box: DOMRect): FeedbackRect => ({ left: box.left, right: box.right, top: box.top, bottom: box.bottom });
@@ -192,7 +193,9 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
         const useLandscapeDock = landscapeMap.matches && !colorCockpit && !fold &&
           (body.dataset.phase === 'countdown' || body.dataset.phase === 'racing') &&
           !body.matches('[data-tutorial], [data-hud-map-visible="false"], .layout-editing') &&
-          body.dataset.raceMode === 'classic' && visible(routeMap);
+          // Pre-start hides the map's paint, not the box that anchors both HUD rails.
+          body.dataset.raceMode === 'classic' &&
+          (visible(routeMap) || (body.hasAttribute('data-race-prestart') && hasLayoutBox(routeMap)));
         if (useLandscapeDock) {
           if (routeMap.dataset.referenceDock !== 'right') routeMap.dataset.referenceDock = 'right';
         } else if (routeMap.dataset.referenceDock) delete routeMap.dataset.referenceDock;
