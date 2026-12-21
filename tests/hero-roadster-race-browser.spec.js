@@ -2,7 +2,7 @@ import { clickLobbyOption } from './helpers/home-lobby.js';
 import { toggleAirflowPreview } from './helpers/settings-browser.js';
 import { test, glbRoots, programs, modelInstances as instances, watchRequests, landed } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
-import { expect } from '@playwright/test';
+import { expect, waitForRaceRunning, waitForWorldFrame } from './helpers/test.js';
 
 // The roadster2 GLB dresses the player's car on the Home showcase and in every race
 // (src/garage-model.ts). The procedural car still owns the pose, collisions, road contact, camera and VFX ports.
@@ -34,8 +34,10 @@ const attach = async (page, name) => {
   await test.info().attach(name, { path });
 };
 const startRace = async page => {
+  await waitForWorldFrame(page);
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(15000) });
+  // High quality can spend extra time compiling the first grid frame.
+  await waitForRaceRunning(page, 'RACING', 30_000);
 };
 
 test('Home keeps one GLB through grounded Hero, hovering explicit Drive and grounded Airflow', async ({ gameplayPage: page, gameplayURL }) => {
@@ -145,7 +147,7 @@ test('restart, track switch and End race keep one GLB instance and return GPU me
   const cycle = async () => {
     await startRace(page);
     await page.keyboard.press('Backspace');
-    await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(15000) });
+    await waitForRaceRunning(page);
     await endRace();
     await pick(other);
     await startRace(page);
