@@ -28,7 +28,7 @@ for (const scenario of thermalScenarios) test(`thermal scene: ${scenario.phase}/
   }
 });
 
-test('the fixed-step probe reports frame intervals across slow runner stalls', async ({ page, gameplayURL }) => {
+test('the fixed-step probe reports CPU and frame intervals across slow runner stalls', async ({ page, gameplayURL }) => {
   test.setTimeout(ciTimeout(120000));
   const probe = gameplayURL + 'tests/fixtures/thermal-baseline.html?perf=deep&seed=12345';
   await page.route(url => url.pathname.endsWith('/thermal-baseline.html') && url.searchParams.has('html-proxy'), async route => {
@@ -37,7 +37,7 @@ test('the fixed-step probe reports frame intervals across slow runner stalls', a
     const tick = 'const now = await next();';
     expect(source.split(tick)).toHaveLength(2);
     await route.fulfill({ response, body: source.replace(tick,
-      'const now = (await next()) + Math.floor((i + 1) / 2) * 1200;') });
+      'const now = (await next()) + i * 3000;') });
   });
   await page.goto(probe);
   await page.waitForFunction(() => !!window.thermalRun);
@@ -45,10 +45,12 @@ test('the fixed-step probe reports frame intervals across slow runner stalls', a
   const frames = 8;
   const record = await page.evaluate(options => window.thermalRun(options), { ...scenario, frames });
   const report = record.diagnostics.reports['racing/coast'];
-  expect(report.stalls).toBeGreaterThanOrEqual(4);
+  expect(report.stalls).toBeGreaterThanOrEqual(frames - 1);
+  expect(report.metrics.cpuSimulationMs?.count ?? 0).toBe(frames);
+  expect(report.metrics.cpuRenderSubmissionMs?.count ?? 0).toBe(record.drawnCount);
   validateThermalRecord(record, scenario, frames);
   expect(report.metrics.frameIntervalMs.count).toBe(record.drawnCount - 1);
-  expect(report.metrics.frameIntervalMs.p95).toBeGreaterThanOrEqual(1200);
+  expect(report.metrics.frameIntervalMs.p95).toBeGreaterThanOrEqual(3000);
 });
 
 const snapshot = page => page.locator('#perf-overlay').evaluate(el => JSON.parse(el.dataset.deep || '{}'));

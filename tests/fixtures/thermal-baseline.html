@@ -40,12 +40,15 @@
           world.render(race, STEP, 0, INPUT, presentation.update(race, STEP));
         }
       }
-      let previous = await next(), drawnCount = 0, lastDrawn = null;
+      let previous = await next(), drawnCount = 0, lastDrawn = null, stalls = 0;
       const frameIntervals = [];
       const startDistance = race.player.distance, started = performance.now();
       for (let i = 0; i < frames; i++) {
         const now = await next();
-        perf.start(now, (now - previous) / 1000, race.phase, id); previous = now;
+        if (now - previous > 1000) stalls++;
+        previous = now;
+        // Use the simulation clock for diagnostic retention. CPU durations and frame gaps use real clocks.
+        perf.start(i * STEP * 1000, STEP, race.phase, id);
         if (phase === 'racing') stepRace(race, INPUT, STEP);
         perf.simulationDone();
         const begin = performance.now();
@@ -62,10 +65,11 @@
       const report = diagnostics.reports[diagnostics.current];
       // Keep long gaps and the whole probe window in the offline benchmark.
       const frameInterval = metricStats(frameIntervals);
+      report.stalls = stalls;
       report.metrics.frameIntervalMs = frameInterval;
       report.actualFps = frameInterval?.mean > 0 ? 1000 / frameInterval.mean : null;
       return { scenario: phase, track: id, seed: SEED, input: INPUT, camera: 'default-drive-fixed-step',
-        frameIntervalSource: 'fixed-step-drawn-frame-raf',
+        cpuTimingSource: 'fixed-step-simulation-window', frameIntervalSource: 'fixed-step-drawn-frame-raf',
         requestedFrames: frames, drawnCount, wallSeconds: (performance.now() - started)/1000,
         startDistance, endDistance: race.player.distance, endPhase: race.phase,
         diagnostics };
