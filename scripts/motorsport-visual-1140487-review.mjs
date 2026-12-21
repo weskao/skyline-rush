@@ -9,7 +9,7 @@ const allowed = {
   results: ['.overlay-summary', '#overlay-title'],
   'results-ordinary': ['.overlay-summary', '#overlay-title'],
 };
-const countdownInstruments = ['.speedometer', '.fuel-stat', '#race-route-map'];
+const countdownInstruments = ['.speedometer', '.fuel-stat'];
 const isBox = (box) => box &&
   ['x', 'y', 'width', 'height'].every(field => Number.isFinite(box[field])) &&
   box.width > 0 && box.height > 0;
@@ -30,15 +30,21 @@ function boundsEntries(record) {
     ? entries : null;
 }
 
-// A zero-height layout wrapper is not the HUD. For just these two reviewed
-// countdowns, separately require the actual instruments to be visible on-screen.
+// The two landscape countdown wrappers require visible speed and fuel, plus
+// the minimap's reserved bounds when prestart intentionally hides the map.
 export function withDecemberReview(before, reference, after) {
   if (!reference || !sameScene(before, reference) || !sameScene(reference, after)) return null;
   const entries = boundsEntries(reference);
   if (!entries || entries.some(([selector]) =>
     !Object.hasOwn(before.boxes, selector) || !Object.hasOwn(after.boxes, selector))) return null;
-  if (entries.some(([, box]) => box === null) &&
-      !countdownInstruments.every(selector => isInViewport(after.countdownInstruments?.[selector]))) return null;
+  if (entries.some(([, box]) => box === null)) {
+    const instruments = after.countdownInstruments;
+    const map = instruments?.['#race-route-map'];
+    const validMap = after.prestartMinimapBox === undefined
+      ? isInViewport(map)
+      : map === null && isInViewport(after.prestartMinimapBox);
+    if (!validMap || !countdownInstruments.every(selector => isInViewport(instruments?.[selector]))) return null;
+  }
   return { ...before, boxes: { ...before.boxes, ...Object.fromEntries(entries) } };
 }
 

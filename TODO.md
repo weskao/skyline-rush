@@ -1,3 +1,22 @@
+# v0.35.0 candidate browser and Pages checks (2026-12-21)
+
+- [x] Reproduced the CI speedometer shift from countdown to GO on touch landscape. Keep the hidden minimap's dock during prestart. Eight Chromium profiles verified the same speedometer bounds at countdown, on the road and in flight, with the map revealing at GO.
+- [x] Chromium passed the six-cycle Free Drive resource check on desktop and phone, the slow-frame finish, and the setting-toast replacement and dismissal. The tests wait for rendered frames, the real race start and the toast timer.
+- [x] Chromium passed all four nearby navigation profiles after GO and the Solar roof, brake and exhaust checks with manual throttle.
+- [ ] Verify corrected browser cases and the audio clock against the next develop commit's full GitHub quality gate.
+- [x] Reproduced blank Track Atlas posters at 1440×900 and 844×390 in the matched visual fixture. The images had loaded but were still decoding. Wait for the visible posters and briefing teaser to decode before taking the screenshot. The fixture passed all 12 viewport and locale combinations and produced 144 captures from the same candidate game source. Both previously affected layouts display the actual posters in the new captures.
+- [x] The Motorsport preservation comparator rejected both 844×390 countdown captures because it expected a visible minimap. The already approved prestart rule hides the map until GO. The comparator now requires its reserved bounds and still requires visible speed and fuel. The focused test failed before the change, 13 Node checks passed after it, and both real Chromium locale captures verified the countdown and racing states.
+- [x] The full browser run reproduced a desktop rival EMP test failure when the hint expired before the HUD bounds read. The fixture now waits for RACING and steps the Playwright clock through the actual hit, slowdown, visible HUD and expiry. All eight item feedback cases passed in real Chrome, including the three desktop and phone layout variants for incoming EMP. Module-size, browser spec loading and timing guards passed 58 checks.
+- [x] Chrome passed 33 cases on `a76d17df` for desktop driving, long press, touch and Tilt fallback, keyboard settings, car trials, and track pack install, versioned cache reuse and retry. Physical device input was waived for this release.
+- [x] A separate 38-case Chromium run on `a76d17df` covered live energy controls, minimap gaps, peripheral reward feedback, track artwork and selection states, real offline retry and pack upgrades.
+- [ ] The [three-round performance run](https://github.com/weskao/skyline-rush/actions/runs/50673971961) completed. All 18 scene pairs and six app replays had different renderer workloads, so the report omits their timing comparisons. Candidate Home draw calls rose 8.9–9.3%, with median browser Home readiness 19.9→29.5 s on Linux SwiftShader. The scene-only probe renders no HUD. The visual preservation output also identified intentional layout changes that require owner review.
+- [x] The folded-layout, keyboard and result regression passed 35 cases with one conditional skip on `a76d17df`. Reviewed screenshots away from both hinge directions. The owner waived physical-device testing for this version.
+- [x] Verified `a76d17dfb5a3e27986dd6a0d7db4266911ac5203`, which has the same tree as remote develop `698d06a9`. Chrome passed 27 settings-icon, Garage zoom and device matrix cases. The matrix covered all six tabs in 19 emulated configurations, including both hinge directions, with reachable 44 CSS px targets.
+- [x] Chrome passed 15 Garage Effects toolbar, trial-terms and rotation cases. Reviewed the actual 844×390 Traditional Chinese disclosure and 390×844 English dock screenshots. The present landscape toolbar preserves access to all five categories and the trial terms.
+- [x] Chrome passed five forced-colors and toolbar cases. All 118 candidate asset hashes and decoded dimensions matched the manifest. Seven icon-provenance and visual comparison tests passed.
+- [x] Verified the production Trial build with the GitHub Pages `/skyline-rush/` base and all 20 HTML asset URLs. The production audit found no development-only unlock or diagnostics.
+- [x] The [Motorsport resource lifecycle run](https://github.com/weskao/skyline-rush/actions/runs/50673971962) passed 20 visits. The matched screenshot and performance comparisons and exact-commit CI remain tracked in the [release recheck](docs/designs/motorsport-ui-overhaul/release-recheck.md).
+
 # Audio test timing on develop
 
 - [x] Reproduce the pre-push one-shot cue failure caused by host time advancing while the recording AudioContext clock is paused. The focused test fails when the fixture leaves the wall clock live.
@@ -104,6 +123,8 @@
 - [x] 整合遠端 `5a4903a9` 公告與 `79f67cb2` loader 計時測試，保留計時修正、雙方 TODO 歷史及 Solar 夜燈測試設定。以 15 則附素材的公告取代早期草案：排除預設隱藏的 Solar，起跑燈與初始車亮相各保留一則。
 - [x] 來源 Solar 分支的 `c9cb0d33`／`3aff8d90` 測試伺服器修正已整合（`2bd718a6`、`e097a23a`）；沒有更動預設隱藏政策。
 - [ ] 正式 v0.35.0 發版：Motorsport gate 尚有 155 個未完成／PROVISIONAL 項目，缺實體裝置、原始設計對照、聽感與長時間效能等驗收。使用者要求先完成可執行工作並列缺項；沒有標籤、main 合併、正式規則部署或站台發佈。
+- 2026-12-21 更新：`develop` `698d06a9` 已合併並推送至 `main` `a76d17df`。候選的型別、6,747 項單元測試（4 跳過）、production lock 與 8 項全螢幕賽道／模式瀏覽器測試通過。使用者核准以四張既有參考圖為基準，並豁免本版實機測試；其餘 Motorsport 驗收與發版仍待完成。
+- [x] Netlify 發布指令：舊的 `pnpm dlx netlify-cli@27.16.2` 因套件有兩個執行檔而無法啟動。指定 `netlify` 後，由 Makefile 確認 CLI 27.16.2 可啟動，且已登入的 CLI 可讀取既有站點。模組大小與 Make 驗證流程 6/6。公開站點仍回傳 `503 usage_exceeded`，本版尚未部署。
 - [x] 並行夜燈分支後續 `f6390045`、`8f0e77fe`、`5eb7e770`、`4a3bfc45`（參考／R2 頭燈／白光近燈／整面發光）已依使用者授權整合為 `bea15fbb`。完整驗證、最終提交 CI 與實體檢查仍分開驗收，沒有將來源查無 CI 視為通過。
 
 # v0.35.0：Solar 車款預設隱藏（2026-12-19）

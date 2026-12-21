@@ -100,6 +100,7 @@ for (const [name, viewport, hasTouch] of [
   ['landscape', { width: 844, height: 390 }, true],
 ]) test.describe(`incoming item feedback on ${name}`, () => {
   test.use({ viewport, hasTouch });
+  test.beforeEach(async ({ page }) => { await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') }); });
 
   test('a rival EMP makes the HUD show the hit while the player is slowed', async ({ gameplayPage: page }, testInfo) => {
     const errors = [];
@@ -109,11 +110,11 @@ for (const [name, viewport, hasTouch] of [
     await page.locator('#race-mode-rules').getByRole('combobox', { name: 'Item rules', exact: true }).click();
     await page.getByRole('listbox', { name: 'Item rules', exact: true }).getByRole('option', { name: /^All ·/ }).click();
     await page.locator('#start-button').click();
-    await page.waitForFunction(() => ['countdown', 'racing'].includes(window.gameplay.race.phase));
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(15_000) });
+    // Step the real race while keeping the short-lived EMP visible across assertions and capture.
+    await page.clock.pauseAt(new Date('2026-01-01T01:00:00Z'));
     await page.evaluate(() => {
       const race = window.gameplay.race, [rival] = race.rivals;
-      // Stage the live encounter independently of asynchronous scenery warmup.
-      race.phase = 'racing';
       race.elapsed = 13;
       race.traffic = [];
       race.pickups = [];
@@ -122,6 +123,7 @@ for (const [name, viewport, hasTouch] of [
       Object.assign(race.player, { distance: 220, x: 2.5, speed: 60 });
       race.rings = [{ distance: 200.5, x: -2.5, altitude: 0, radius: 2, group: 0, type: 'emp' }];
     });
+    await page.clock.runFor(200);
     const status = page.locator('#bonus-status');
     const screen = page.locator('#player-hit-screen');
     await expect(screen).toHaveAttribute('data-hit', 'emp');
@@ -132,12 +134,9 @@ for (const [name, viewport, hasTouch] of [
     await expect(status).toHaveText(/^EMP HIT · [12]s$/);
     const box = await status.boundingBox();
     expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= viewport.width && box.y + box.height <= viewport.height).toBe(true);
+    expect(await page.evaluate(() => window.gameplay.race.player.speed)).toBeLessThan(60);
     await page.screenshot({ path: testInfo.outputPath('rival-emp.png') });
-    // Advance to the end of the hit in game time. Software WebGL can spend many real seconds per simulated second.
-    await page.evaluate(() => {
-      const { race } = window.gameplay;
-      race.elapsed = Math.max(race.elapsed, race.player.empUntil - .01);
-    });
+    await page.clock.runFor(2_100);
     await expect(status).toBeHidden();
     await expect(screen).toBeHidden();
     expect(errors).toEqual([]);
