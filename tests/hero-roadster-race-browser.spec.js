@@ -2,6 +2,7 @@ import { clickLobbyOption } from './helpers/home-lobby.js';
 import { toggleAirflowPreview } from './helpers/settings-browser.js';
 import { test, glbRoots, programs, modelInstances as instances, watchRequests, landed } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
+import { waitForRaceRunning } from './helpers/test.js';
 import { expect } from '@playwright/test';
 
 // The roadster2 GLB dresses the player's car on the Home showcase and in every race
@@ -35,7 +36,7 @@ const attach = async (page, name) => {
 };
 const startRace = async page => {
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(15000) });
+  await waitForRaceRunning(page);
 };
 
 test('Home keeps one GLB through grounded Hero, hovering explicit Drive and grounded Airflow', async ({ gameplayPage: page, gameplayURL }) => {
@@ -145,7 +146,7 @@ test('restart, track switch and End race keep one GLB instance and return GPU me
   const cycle = async () => {
     await startRace(page);
     await page.keyboard.press('Backspace');
-    await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(15000) });
+    await waitForRaceRunning(page);
     await endRace();
     await pick(other);
     await startRace(page);
@@ -164,6 +165,8 @@ test('restart, track switch and End race keep one GLB instance and return GPU me
 });
 
 test('Coming Soon showcase: the one instance moves to the card car and back to the Home car', async ({ gameplayPage: page, gameplayURL }) => {
+  // Returning to Coast can require its asset pack after both preview cars have loaded.
+  test.setTimeout(ciTimeout(150_000));
   const { errors } = await prepare(page, gameplayURL);
   await modelReady(page);
   await clickLobbyOption(page, '[data-upcoming-track="dune-tempest"]');
