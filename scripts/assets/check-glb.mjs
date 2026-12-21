@@ -123,9 +123,10 @@ async function main() {
   const file = rest.find((a, i) => !a.startsWith('--') && rest[i - 1] !== '--lod') ?? optGlbPath(lod ? `${id}-${lod}` : id);
   requireFile(file, `Run: node scripts/assets/optimize-glb.mjs ${id}`);
   const buffer = readFileSync(file);
-  const raw = rawGlbPath(id);
+  const lodRaw = lod && rawGlbPath(`${id}-${lod}`);
+  const raw = lodRaw && existsSync(lodRaw) ? lodRaw : rawGlbPath(id);
   const summary = await summarize(buffer, existsSync(raw) ? readFileSync(raw) : undefined);
-  const violations = checkGlb(summary, entry);
+  const violations = checkGlb(summary, { ...entry, ...entry.lods.find(candidate => candidate.quality === lod) });
   console.log(`sha256: ${createHash('sha256').update(buffer).digest('hex')}\nbytes: ${buffer.length}`);
   console.log(`triangles: ${summary.triangles}\ndraws: ${summary.draws}\ngenerator: ${summary.generator}`);
   if (violations.length) { console.error(violations.map(v => `VIOLATION ${v}`).join('\n')); process.exit(1); }

@@ -40,8 +40,20 @@ export function addSprintStage(series: SprintSeries, race: FinishedSprint | null
   return { count: series.count, results: [...series.results, { time, position, score, ...(order ? { order } : {}) }] };
 }
 
+/** Overall order after the recorded heats, best first: lowest sum of finishing places among heats with the
+ *  same field as the latest one; a tie goes to the better latest-heat finish. Null without a recorded order. */
+export function sprintStandings(series: SprintSeries): string[] | null {
+  const latest = series.results.at(-1)?.order;
+  if (!latest || latest.length < 2) return null;
+  const heats = series.results.flatMap(({ order }) =>
+    order && order.length === latest.length && latest.every(id => order.includes(id)) ? [order] : []);
+  const places = (id: string) => heats.reduce((sum, order) => sum + order.indexOf(id), 0);
+  return [...latest].sort((a, b) => places(a) - places(b) || latest.indexOf(a) - latest.indexOf(b));
+}
+
+/** Heat 2+ reverses the overall standings: the series leader starts at the back, the last-placed driver on pole. */
 export function nextSprintGrid(series: SprintSeries): string[] | null {
-  const previous = series.results.at(-1)?.order;
-  return previous && previous.length >= 2 ? reversedGrid(previous) : null;
+  const standings = sprintStandings(series);
+  return standings ? reversedGrid(standings) : null;
 }
 export const sprintTotal = (series: SprintSeries): number => series.results.reduce((time, run) => time + run.time, 0);

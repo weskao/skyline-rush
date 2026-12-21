@@ -75,11 +75,11 @@ export const gotoHome = async (page, url = '/') => {
 
 // COUNTDOWN includes scenery/GLB warmup. Do not spend the digit budget in
 // that loading hold, and do not short-circuit any part of the actual start.
-export const waitForRaceRunning = async page => {
+export const waitForRaceRunning = async (page, racing = 'RACING', sceneryTimeout = 15_000) => {
   const status = page.locator('#race-status');
-  await expect(status).toHaveText(/^(COUNTDOWN|RACING)$/);
-  await expect(page.locator('#countdown')).not.toHaveAttribute('data-step', 'loading', { timeout: ciTimeout(15_000) });
-  await expect(status).toHaveText('RACING', { timeout: ciTimeout(12_000) });
+  await expect(page.locator('body')).toHaveAttribute('data-phase', /^(countdown|racing)$/);
+  await expect(page.locator('#countdown')).not.toHaveAttribute('data-step', 'loading', { timeout: ciTimeout(sceneryTimeout) });
+  await expect(status).toHaveText(racing, { timeout: ciTimeout(12_000) });
 };
 
 // Overlays enter with a transform (Garage/history `history-in` translateX 22px; pause and results `.overlay-content`

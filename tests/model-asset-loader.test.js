@@ -217,6 +217,21 @@ test('quality "low" fetches the low LOD url; missing LOD falls back to the main 
   assert.deepEqual(calls.map(c => c.url), ['/skyline-rush/models/probe-test/probe-test-low.glb', URL_MAIN]);
 });
 
+test('a LOD with its own contract validates its own nodes and materials', async () => {
+  const low = { quality: 'low', url: 'models/probe-test/probe-test-low.glb',
+    nodes: ['far_body', 'wheel_fl'], materials: ['far_paint'] };
+  const { fetch } = fakeFetch(url => new Response(makeGlb(url.endsWith(low.url) ? low : undefined)));
+  const cache = cacheWith(fetch, { ...validEntry(), lods: [low] });
+  const simplified = await cache.load('probe-test', { quality: 'low' });
+  assert.equal(simplified.kind, 'model');
+  assert.ok(simplified.instance().getObjectByName('far_body'));
+  simplified.release();
+  const full = await cache.load('probe-test', { quality: 'high' });
+  assert.equal(full.kind, 'model');
+  assert.ok(full.instance().getObjectByName('probe_body'));
+  full.release();
+});
+
 test('cancellation: an already-aborted signal rejects without fetching', async () => {
   const { fetch, calls } = fakeFetch();
   const controller = new AbortController();

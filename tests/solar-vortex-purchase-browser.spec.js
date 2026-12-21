@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { test, captureHooks, dressedAs, widenModelDeadline } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
-import { gotoHome, openGarage } from './helpers/test.js';
+import { gotoHome, openGarage, waitForRaceRunning } from './helpers/test.js';
 import { openViewOptions } from './helpers/garage-browser.js';
 import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
 import { encodeWave3DemoCheckpoint, WAVE3_DEMO_STORAGE_PREFIX } from '../src/wave3-demo-storage.ts';
@@ -119,6 +119,8 @@ test('Solar carries its open roof into the race and steps from four to six to ei
   await page.addInitScript(id => {
     localStorage.setItem('skyline-rush-car', JSON.stringify(id));
     localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', enabled: true }));
+    // Keep automatic driving from collecting a boost while the roof is being checked.
+    localStorage.setItem('skyline-rush-auto', 'off');
   }, id);
   await gotoHome(page, gameplayURL);
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
@@ -141,7 +143,7 @@ test('Solar carries its open roof into the race and steps from four to six to ei
   await page.screenshot({ path: info.outputPath('solar-inspect-roof-open.png') });
   await page.locator('#garage-close').click();
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(20000) });
+  await waitForRaceRunning(page);
   const jets = () => page.evaluate(() => {
     const car = window.gameScene.player;
     const ports = car.getObjectByName('Rear ports');

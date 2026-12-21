@@ -49,11 +49,13 @@ for (const [name, width, height, touch, hud, hand, segments] of profiles) {
       await page.locator('#start-button')[touch ? 'tap' : 'click']();
       await expect(page.locator('body')).toHaveAttribute('data-phase', 'countdown');
       await expect(page.locator('#countdown-number')).toHaveText('3');
+      await expect(map).toBeHidden();
 
       const gaugeRect = async () => speed.evaluate(node => node.getBoundingClientRect().toJSON());
       const mapRect = () => map.evaluate(node => node.getBoundingClientRect().toJSON());
       const before = await gaugeRect();
       const startMap = await mapRect();
+      if (process.env.MOTORSPORT_VISUAL) await page.screenshot({ path: info.outputPath('unified-countdown-hud.png'), scale: 'css' });
       expect(before.left).toBeGreaterThanOrEqual(0);
       expect(before.left, `left dock: ${JSON.stringify(before)}`).toBeLessThan(width * .15);
       expect((before.left + before.right) / 2).toBeLessThan(width * .34);
@@ -71,6 +73,7 @@ for (const [name, width, height, touch, hud, hand, segments] of profiles) {
       });
       await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
       await expect(page.locator('#countdown')).toBeHidden();
+      await expect(map).toBeVisible();
       const road = await gaugeRect();
       const roadMap = await mapRect();
       expect(Math.abs(roadMap.right - startMap.right)).toBeLessThanOrEqual(1);

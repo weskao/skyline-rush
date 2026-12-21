@@ -1,3 +1,35 @@
+# v0.35.0 candidate browser and Pages checks (2026-12-21)
+
+- [x] Reproduced the CI speedometer shift from countdown to GO on touch landscape. Keep the hidden minimap's dock during prestart. Eight Chromium profiles verified the same speedometer bounds at countdown, on the road and in flight, with the map revealing at GO.
+- [x] Chromium passed the six-cycle Free Drive resource check on desktop and phone, the slow-frame finish, and the setting-toast replacement and dismissal. The tests wait for rendered frames, the real race start and the toast timer.
+- [x] Chromium passed all four nearby navigation profiles after GO and the Solar roof, brake and exhaust checks with manual throttle.
+- [x] Verified the four specific failures from [main CI run 50673901073](https://github.com/weskao/skyline-rush/actions/runs/50673901073) with Chrome and no retries. On `a76d17df`, both HUD tests reproduced their CI offsets, 13.20 CSS px on phone and 20 CSS px on tablet. The Free Drive and toast timeouts did not recur on that local run. On `7e88d88f`, both HUD checks, six Free Drive sessions and the settings-toast replacement and timeout check passed.
+- [ ] Verify corrected browser cases and the audio clock against the next develop commit's full GitHub quality gate.
+- [x] The [Roadster race test on develop shard 12](https://github.com/weskao/skyline-rush/actions/runs/50712096213/job/156484762568) timed out at COUNTDOWN on both attempts. A test-only hold of the first grid draw reproduced the old timeout in Chrome. The shared check now allows the Roadster scene a separate warmup budget before timing the real countdown. The same hold passed without retries, including the existing car instance, ports, fans, landing and shader assertions. The updated flight capture also passed all 12 viewport and locale cases in Chrome without retries.
+- [x] The High-quality portrait Roadster case reached the countdown before its overall test budget expired locally. It now uses the same overall budget as the desktop High-quality race case and passed in Chrome without retries.
+- [x] The [visual workflow flight capture](https://github.com/weskao/skyline-rush/actions/runs/50712165130/job/156484908055) timed out at 2.27 m in both 1920×1080 locales. Chrome reproduced the same 30-second timeout at 1.34 m with a 4-second frame delay. The fixture now waits up to three simulation seconds under real FLY input. The same slow run passed and captured 3.09 m, and both normal-speed locale runs captured all 12 surfaces without retries. Module size, browser loading and timing checks passed 58 cases. The automated preservation review remains open.
+- [x] In [develop CI shard 4](https://github.com/weskao/skyline-rush/actions/runs/50712096213/job/156484762663), the frame-time check timed out while the HUD still showed COUNTDOWN and passed on retry. The performance tests now wait for the Home frame and for scenery loading before timing the playable countdown. All five performance cases and both held-grid loader cases passed in Chrome without retries.
+- [ ] Verify the complete 1920×1080 capture on hosted SwiftShader. Both locales in [run 50748647417](https://github.com/weskao/skyline-rush/actions/runs/50748647417/job/156600215465) captured flight at 3.32 m and first place, then reached the 12-minute test limit before recording the ordinary finish. The fixture now allows 18 minutes in CI for 1920×1080. Chrome passed 1920×1080 and 844×390 in both locales without retries, capturing all 12 surfaces per case and eighth place in each ordinary finish. The 58 module-size, browser-loading and timing checks passed.
+- [ ] Verify [the visual comparison job](https://github.com/weskao/skyline-rush/actions/runs/50748647417/job/156661211143) after its FFmpeg install failed on a Microsoft package source returning HTTP 403. The comparison job now installs FFmpeg using the runner's signed Ubuntu sources. A simulated 403 failed before the change and the Ubuntu-only update and install both passed after it. CI and visual comparison guards passed 34 checks.
+- [ ] Verify the first Airflow swipe case in hosted Chromium. In [develop shard 13](https://github.com/weskao/skyline-rush/actions/runs/50747819365/job/156597646508) it reached the 135-second timeout, then passed in 128.4 seconds on retry. Its five real touch gestures and reload now have a 180-second CI budget. Chrome passed all four phone scenarios twice without retries, including the hint, reduced motion, reload, and upcoming track preview. The 58 module-size, browser-loading and timing checks passed.
+- [x] Reproduced blank Track Atlas posters at 1440×900 and 844×390 in the matched visual fixture. The images had loaded but were still decoding. Wait for the visible posters and briefing teaser to decode before taking the screenshot. The fixture passed all 12 viewport and locale combinations and produced 144 captures from the same candidate game source. Both previously affected layouts display the actual posters in the new captures.
+- [x] The Motorsport preservation comparator rejected both 844×390 countdown captures because it expected a visible minimap. The already approved prestart rule hides the map until GO. The comparator now requires its reserved bounds and still requires visible speed and fuel. The focused test failed before the change, 13 Node checks passed after it, and both real Chromium locale captures verified the countdown and racing states.
+- [x] The full browser run reproduced a desktop rival EMP test failure when the hint expired before the HUD bounds read. The fixture now waits for RACING and steps the Playwright clock through the actual hit, slowdown, visible HUD and expiry. All eight item feedback cases passed in real Chrome, including the three desktop and phone layout variants for incoming EMP. Module-size, browser spec loading and timing guards passed 58 checks.
+- [x] Chrome passed 33 cases on `a76d17df` for desktop driving, long press, touch and Tilt fallback, keyboard settings, car trials, and track pack install, versioned cache reuse and retry. Physical device input was waived for this release.
+- [x] A separate 38-case Chromium run on `a76d17df` covered live energy controls, minimap gaps, peripheral reward feedback, track artwork and selection states, real offline retry and pack upgrades.
+- [ ] The [three-round performance run](https://github.com/weskao/skyline-rush/actions/runs/50673971961) completed. All 18 scene pairs and six app replays had different renderer workloads, so the report omits their timing comparisons. Candidate Home draw calls rose 8.9–9.3%, with median browser Home readiness 19.9→29.5 s on Linux SwiftShader. The scene-only probe renders no HUD. The visual preservation output also identified intentional layout changes that require owner review.
+- [x] The folded-layout, keyboard and result regression passed 35 cases with one conditional skip on `a76d17df`. Reviewed screenshots away from both hinge directions. The owner waived physical-device testing for this version.
+- [x] Verified `a76d17dfb5a3e27986dd6a0d7db4266911ac5203`, which has the same tree as remote develop `698d06a9`. Chrome passed 27 settings-icon, Garage zoom and device matrix cases. The matrix covered all six tabs in 19 emulated configurations, including both hinge directions, with reachable 44 CSS px targets.
+- [x] Chrome passed 15 Garage Effects toolbar, trial-terms and rotation cases. Reviewed the actual 844×390 Traditional Chinese disclosure and 390×844 English dock screenshots. The present landscape toolbar preserves access to all five categories and the trial terms.
+- [x] Chrome passed five forced-colors and toolbar cases. All 118 candidate asset hashes and decoded dimensions matched the manifest. Seven icon-provenance and visual comparison tests passed.
+- [x] Verified the production Trial build with the GitHub Pages `/skyline-rush/` base and all 20 HTML asset URLs. The production audit found no development-only unlock or diagnostics.
+- [x] The [Motorsport resource lifecycle run](https://github.com/weskao/skyline-rush/actions/runs/50673971962) passed 20 visits. The matched screenshot and performance comparisons and exact-commit CI remain tracked in the [release recheck](docs/designs/motorsport-ui-overhaul/release-recheck.md).
+
+# Audio test timing on develop
+
+- [x] Reproduce the pre-push one-shot cue failure caused by host time advancing while the recording AudioContext clock is paused. The focused test fails when the fixture leaves the wall clock live.
+- [ ] Verify the clock fix with the focused audio suite, the full pre-push unit suite, and the exact-commit GitHub quality gate.
+
 # 全場景車輛接觸陰影（2026-12-21）
 
 - [ ] 盤點所有顯示 3D 車輛的場景，包括首頁、車庫／攝影棚、賽道預覽、練習與比賽、起跑／衝線分鏡及車輛獲得展示。涵蓋玩家車、對手與交通車，記錄各場景已有的陰影和缺漏。
@@ -69,6 +101,7 @@
 - [x] 候選 `5bd298a` 的 Coast High、操作指南、桌面小地圖及兩款車的 Nitro 瀏覽器案例，SwiftShader 本機 5/5。第 3 組的操作指南及桌面小地圖在 GitHub 首次通過。
 - [x] [GitHub CI 50607694143 第 3 組](https://github.com/weskao/skyline-rush/actions/runs/50607694143/job/156157033413) 的暫停練習與桌面完賽在重試才通過。本機 SwiftShader 兩項均重現起跑等待逾時。以共用函式分開等候場景載入和倒數，正常發車。SwiftShader 暫停練習、桌面完賽和手機減少動態完賽 3/3，Chrome 四 worker、零重試 24/24，模組及瀏覽器檢查 58/58。
 - [x] [GitHub CI 50607694143 第 6 組](https://github.com/weskao/skyline-rush/actions/runs/50607694143/job/156157033402) 的飛行 HUD 初次在電量仍為 18% 時等待逾時，失敗快照已下降到 10%，顯示軟體渲染下實際飛行仍在進行。重試則在起跑逾時，本機 SwiftShader 重現。重用起跑等待並逐幀在低電量時送出 Space 放開事件，保留真實起飛、下降、著地、充電與 HUD 斷言。SwiftShader 1/1、Chrome 四 worker、零重試 8/8、輸入與瀏覽器檢查 102/102。
+- [x] [GitHub CI 50631223045 第 7 組](https://github.com/weskao/skyline-rush/actions/runs/50631223045/job/156242089787) 的返回導覽、完賽返回首頁與 World Tour 擷取逾時。返回導覽在首頁就緒後才送出還原事件。沿用 develop 的逐賽道擷取，讓完賽和台北 HUD 共用分段起跑等待並保留語系斷言。Chrome 針對性測試 12/12，台北最終桌面及直向擷取通過，已檢視起跑字樣消失後的實際 WebGL 畫面。另一次本機 SwiftShader 測試在首頁初始化逾時。
 - [ ] 最新候選提交的 GitHub quality-gate 與實體裝置驗收。
 
 # v0.35.0：公告與整合驗證（2026-12-19）
@@ -92,6 +125,8 @@
 - [x] 整合遠端 `5a4903a9` 公告與 `79f67cb2` loader 計時測試，保留計時修正、雙方 TODO 歷史及 Solar 夜燈測試設定。以 15 則附素材的公告取代早期草案：排除預設隱藏的 Solar，起跑燈與初始車亮相各保留一則。
 - [x] 來源 Solar 分支的 `c9cb0d33`／`3aff8d90` 測試伺服器修正已整合（`2bd718a6`、`e097a23a`）；沒有更動預設隱藏政策。
 - [ ] 正式 v0.35.0 發版：Motorsport gate 尚有 155 個未完成／PROVISIONAL 項目，缺實體裝置、原始設計對照、聽感與長時間效能等驗收。使用者要求先完成可執行工作並列缺項；沒有標籤、main 合併、正式規則部署或站台發佈。
+- 2026-12-21 更新：`develop` `698d06a9` 已合併並推送至 `main` `a76d17df`。候選的型別、6,747 項單元測試（4 跳過）、production lock 與 8 項全螢幕賽道／模式瀏覽器測試通過。使用者核准以四張既有參考圖為基準，並豁免本版實機測試；其餘 Motorsport 驗收與發版仍待完成。
+- [x] Netlify 發布指令：舊的 `pnpm dlx netlify-cli@27.16.2` 因套件有兩個執行檔而無法啟動。指定 `netlify` 後，由 Makefile 確認 CLI 27.16.2 可啟動，且已登入的 CLI 可讀取既有站點。模組大小與 Make 驗證流程 6/6。公開站點仍回傳 `503 usage_exceeded`，本版尚未部署。
 - [x] 並行夜燈分支後續 `f6390045`、`8f0e77fe`、`5eb7e770`、`4a3bfc45`（參考／R2 頭燈／白光近燈／整面發光）已依使用者授權整合為 `bea15fbb`。完整驗證、最終提交 CI 與實體檢查仍分開驗收，沒有將來源查無 CI 視為通過。
 
 # v0.35.0：Solar 車款預設隱藏（2026-12-19）
@@ -1032,7 +1067,7 @@
 - [x] 實際行車視角發現匝道中心虛線疊在箭頭上。兩處皆重現失敗，讓中心虛線避開箭頭後，捷徑與道路標線焦點回歸共 24 項通過。
 - [x] Chrome WebGL 夜間，桌面 Medium 及模擬手機橫向 Low 已確認 A／B 右合流箭頭清楚，桌面兩支直行箭頭、A 主線預告與 9.640 km 禁駐牌已核對。標註圖已送出（Telegram 27509）。
 - [ ] 完整本機驗證及整合提交的 GitHub quality-gate。
-- [ ] TOK-BUS-01 細節重製 `e7408f86` 依該案原有驗收條件暫緩整合。既有紀錄顯示 Medium 樣本 144,305／140,000 三角形，視覺差值 229／1，完整測試亦未通過。
+- [ ] TOK-BUS-01 細節重製 `e7408f86` 的整合候選已在 `cf40ca44` 上解決六個衝突。驗收進度與剩餘檢查見下方東京巴士項目。
 
 ## 東京夜行 · 列車速度與六節編組（2026-12-09）
 
@@ -1062,15 +1097,29 @@
 
 ## 東京夜行 · TOK-BUS-01 巴士內部結構及剖面建模（2026-12-08）
 
-以[原始巴士六視角](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)為外觀基準；[內裝圖像索引](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/README.md)。內裝與車身外觀由同一個巴士主檔維護，沿用既有車軸、碰撞和交通設定。
+以[原始巴士六視角](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)為外觀基準。內裝與車身由同一個 Blender 主檔維護，沿用既有車軸、碰撞和交通設定。[Blender 對照、WebGL 實拍及像素差異](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/tok-bus-01-fidelity/README.md) · [A/B 效能與貼圖成本](docs/performance/tokyo-bus-fidelity.md)
 
 - [x] 生成並保存四張內部結構建模參考 PNG：[縱向全車剖面](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/longitudinal-cutaway.png)、[俯視座位配置](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/overhead-floor-plan.png)、[駕駛區與前門特寫](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/driver-and-front-entry.png)、[中門／橫剖／後艙](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/doors-rear-cross-sections.png)。
-- [x] 依縱剖與俯視圖建立深灰走道、前後輪拱、頂棚、兩段後排踏階與高地板。一般與 Low GLB 皆以射線檢查階梯高度及票機位置。
-- [x] 補入右駕方向盤、儀表台、駕駛椅與前門票機，沿用左側前門和中門。
-- [ ] 後續可補無障礙區標示、隔板與獨立 IC 感應器。
-- [ ] 後續可補吊環、停車鈴及車廂空調出風口。
-- [x] 以共享材質呈現深綠椅面、黃色扶手、深灰地板及暖色頂燈。兩種 LOD 使用半透明藍灰窗與環境反射後視鏡。
+- [x] 依縱剖及俯視圖建立走道、前後輪拱、頂棚、後排踏階與高地板。LOD0 射線測試讀到 0.444、0.64、0.84 m 三段踏面，並驗證感應器朝向。
+- [x] 補入右駕方向盤、儀表台、駕駛椅、隔板、前門票機、獨立 IC 感應器及中門無障礙區。Blender 剖面與日夜 WebGL 核對前門與駕駛室。
+- [x] 加入吊環、停車鈴、空調出風口及暖色頂燈。Medium 至 Ultra 在離相機 40 m 內顯示內裝與半透明玻璃。遠距及 Low 使用不透明窗，並省略內裝；日夜 40 m 截圖已記錄可見的窗色變化。
 - [ ] P2：輸出及驗證內裝資產，保留東京專屬車型、既有碰撞外殼、車流與道路淨距；以 `tokyo-bus-model.test.js` 等相關測試保護外觀與 LOD，核對 Blender 多角度、實際 WebGL（日／夜、各畫質）、三角形、draw calls、顯存及手機效能，完成 exact-HEAD CI 驗收後才勾選。
+- [x] 共用參數化建構函式製作一般座、博愛座、輪椅區折疊座、後排平台座和駕駛座。LOD0 測試涵蓋配置與座椅數，LOD1 省略座椅。Blender 並排圖與 WebGL 近拍可見深綠織紋，座位幾何與 draw calls 已列入效能報告。
+- [x] 精細化前後燈、方向燈、透明外罩和前／側／後「渋谷駅」LED 方向幕。日夜 WebGL 近照可辨識三面文字，駅的馬部點陣較粗；Blender 保存參考及前後對照。測試涵蓋兩套 KTX2 貼圖、燈光批次及透明材質。方向幕的貼圖位元組與圖元／draw calls 已列入效能報告。
+- [x] 本機合併後，模組大小及 92 項聚焦 Node 測試、正式建置、18 項東京車流／列車／倒數／shader 瀏覽器案例與 Tokyo Medium 1440 × 900 的 Phase 5 瀏覽器斷言通過。
+- [ ] 驗收 Tokyo Medium 街景效能。最初樣本為 139,979 三角形，完整套件樣本為 155,211，本機 SwiftShader（DPR 0.25）為 144,305，超過既有 140,000 門檻。合入後續路側細節優化 `81a026c5` 時須重測。
+- [ ] 完成 `make verify`。本機型別檢查、單元測試（4,529 通過、4 跳過）及正式建置通過。主瀏覽器套件 1,643 通過、89 跳過、4 失敗：Neon 手機畫質切換未讀到場景，Volcanic Crown 桌面／手機及高速 VFX 逾時。以相同設定單獨重跑，四項仍失敗。另跑 World Tour 套件，97 通過、1 失敗，Frostbite P01 桌面啟動未進入 ready 狀態。東京案例通過。
+  - 在 `797c58ed` 重現 Neon 及高速 VFX 失敗，Volcanic Crown 的桌面及手機案例通過。巴士版再測桌面通過，手機已完賽但關閉獎勵視窗逾時。Frostbite P01 桌面在巴士版重現，`797c58ed` 對照通過。兩組在不同的主機負載下執行，尚無法判定這兩項差異的成因。
+- [ ] 完成視覺相容性門檻。相對 `797c58ed` 的 20 場景比較，巴士整合版東京峰值為 234，合併道路及鐵道後為 229。兩輪候選版重複取樣最大差均為 0。Coast 首頁 5 像素超過 1，基準版本身重測亦重現。依使用者決定保留 ≤1 門檻並暫停推送。
+
+### 2026-12-21 · 重新整合與驗收
+
+- [x] 在最新 `develop`（`cf40ca44`）重解六個衝突。保留既有計程車 Medium 遠距 LOD、車輛資產路徑及新版巴士的兩套 LOD。車流焦點測試實測 High 預載兩套巴士，切到 Medium 只新增計程車 Low 模型。89 項焦點測試（含模組大小）通過。
+- [x] 巴士主檔用 Blender 5.3 轉存，192 個物件的幾何、位置、集合、材質指派及 UV 一致。使用同一個匯出程式比對兩版 LOD0／LOD1 原始 GLB，兩套輸出均逐位元組相同。`make blender-check BLEND_BASE=cf40ca44` 通過。
+- [ ] 在此候選重測街景。Tokyo Medium 1440 × 900 的 Phase 5 本機三次實測為 111,886、108,530、101,056 三角形，上限維持 140,000。另以相同 SwiftShader 設定對照兩版。
+- [x] 依使用者核准的範圍比對 21 個 WebGL 場景。東京巴士及倒影可呈現預期差異，其餘畫面的最大差值為 1。東京兩個首頁在巴士及倒影之外均為 0；東京桌面及手機賽中、相片場景隱藏巴士做對照均為 0。桌面 Coast 首頁兩組同條件跨版本差值為 0，基準及候選各自重拍的差值同為 6。
+- [x] 初版整合候選的型別檢查、正式建置和全套單元測試通過（6,747 通過、4 跳過）。東京相關的瀏覽器測試通過，Roadster Low shader 測試在初次受 Vite 自動重新載入中斷後重跑通過。
+- [ ] 在包含目前 `develop` 發行文案的候選提交上完成 `make verify`、完整瀏覽器及 World Tour CI，確認 `quality-gate` 通過。
 
 ## Tokyo street-life integration audit
 
@@ -1151,9 +1200,9 @@
 ### 東京專屬交通車（Traffic Vehicles）
 
 - [x] 保存更新後的六視角建模參考：[TOK-BUS-01 日式低地板巴士（渋谷駅）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)、[TOK-TAXI-01 黑色日式計程車（不透明車窗）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/taxi-turnaround.png)；[車型建模說明](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/README.md)。
-- [x] 建模 TOK-BUS-01：綠白車身、橘色方向幕「渋谷駅」、左側乘客門、兩軸輪組、車頂空調、頭尾燈；兩種 LOD 皆有淡色半透明車窗、右駕駛座、座椅、扶手、暖色頂燈及環境反射後視鏡。核對 `assets-src/tokyo-bus/build.py` 與 `tokyo-bus-model.test.js`。
-- [x] 巴士外觀回歸：舊模型在透光、鏡片與執行期混合檢查出現 10 個預期失敗。新版檢查車窗射線、後視鏡朝向、Low／Full LOD 與現有 6,000 三角形、120,000 位元組上限。
-- [x] 在 Blender 開啟更新後的巴士場景。Chrome WebGL 擷取桌面 High、模擬手機直向 High 與橫向 Low 的賽中畫面，確認兩種 LOD 的半透明材質與環境貼圖。新版一般／Low GLB 為 5,808／4,546 個三角形、119,756／113,496 B。
+- [x] 初版 TOK-BUS-01 建模及車流整合，含綠白車身、橘色方向幕「渋谷駅」、左側乘客門、兩軸輪組、車頂空調和頭尾燈。最新車窗與內裝 LOD 以本檔的 TOK-BUS-01 精細化項目為準。
+- [x] 初版巴士外觀回歸曾在透光、鏡片與執行期混合檢查出現 10 個預期失敗。最新測試涵蓋車窗射線、後視鏡和各 LOD 的材質與預算；Low 保留 6,000 三角形、120,000 位元組上限。
+- [x] 初版巴士在 Blender 開啟，並用 Chrome WebGL 擷取桌面 High、手機直向 High 與橫向 Low。當時一般／Low GLB 為 5,808／4,546 個三角形、119,756／113,496 B；最新量測見 TOK-BUS-01 效能報告。
 - [ ] 巴士外觀尚待實體手機直橫向及整合提交完整 CI 驗收。
 - [x] 建模 TOK-TAXI-01：黑色箱型四門車身、葉子板後視鏡、暖白車頂燈牌、鍍鉻飾條、方形燈組及不透明深色反光玻璃。核對 `assets-src/tokyo-taxi/build.py`、`tokyo-traffic-fleet.test.js` 與[車頭](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/tokyo-taxi/desktop-front.webp)、[車尾](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/tokyo-taxi/desktop-rear.webp)畫面；[模型說明](assets-src/tokyo-taxi/asset-brief.md)記錄與概念輪廓的尺寸差。
 - [x] 將兩款模型導出優化 GLB，加入 Tokyo 專屬 traffic vehicle 選擇配置，只在 `tokyo` 地圖生成。共用交通行為、碰撞與渲染池；其他地圖保持各自車型，不改玩家車庫。`tokyo-traffic-vehicles.test.js` 通過；公開 GLB 解碼及預算檢查通過，計程車一般／Low 為 158,348／133,076 B。
@@ -5522,6 +5571,8 @@ The 3x HUD artwork belongs to the future `feature/garage-store-readiness`, `feat
 - [ ] First heat of a series uses a clear, deterministic initial grid (specified fixed/seeded seeding, or qualifying **only if actually implemented**). Later heats use item 12.3. Do not claim qualifying laps or hidden AI ranking that the game does not generate.
 
 #### 12.3 Consecutive heats: full reverse grid from actual previous results
+
+- [x] **2026-12-21 balance change:** heat 2+ now reverses the **overall standings** (Cup: points table, with its time and name tie-breaks; multi-heat Sprint: lowest sum of finishing places, ties to the better latest heat), not the previous heat alone, so one bad heat never gives the series leader pole. Heat 2 is unchanged (standings equal heat 1). Coverage: `tests/standings-reverse-grid.test.js`. This supersedes "from the prior heat's official finishing order" below.
 
 - [ ] For each applicable multi-stage race/Cup, derive **next heat's physical start grid** from the prior heat's **official finishing order**, not the displayed leaderboard alone. With 8 total cars: previous **8th → pole (1st)**, 7th → 2nd, 6th → 3rd, 5th → 4th, 4th → 5th, 3rd → 6th, 2nd → 7th, previous **1st → rear (8th)**. Reverse the whole classified field, including the human driver, instead of reversing only top N.
 - [ ] Use stable driver IDs, a deterministic tie-break rule and explicit handling for **DNF/non-finishers, disqualifications, dropped entries and legacy 4-car series**. Proposed policy: fully classified finishers reverse first; unclassified drivers go at the back in deterministic order, to avoid rewarding abandoning races with pole position. Finalize and disclose this exception before implementation.

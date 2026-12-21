@@ -10,6 +10,8 @@ const DT = 1 / 60;
 function setup(t, { sfx = true, music = true } = {}) {
   const rec = installRecordingAudio();
   t.after(() => rec.uninstall());
+  // The recording context advances only when the test moves currentTime.
+  t.mock.method(performance, 'now', () => 0);
   const sound = createSound(); t.after(() => sound.dispose());
   if (sfx) sound.setEnabled(true);
   if (music) sound.setMusic(true);
@@ -47,6 +49,7 @@ test('no AudioParam writes while SFX and music are both off', t => {
 
 test('one-shot cues are immediate and unthrottled', t => {
   const { rec, sound, race, ctx } = setup(t);
+  assert.ok(performance.now.mock, 'the recording fixture pins wall time while the fake audio clock is paused');
   for (let i = 0; i < 5; i++) { ctx.currentTime += DT; sound.update(race); }
   for (const name of ['boost', 'go', 'pickup-cell']) {
     const before = rec.stats.nodes;

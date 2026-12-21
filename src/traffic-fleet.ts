@@ -79,9 +79,9 @@ export function createTrafficFleet(parent: THREE.Object3D, count: number, option
      * Draw the cars world.js left visible this frame; style and paint follow the car's index, as the old pool did.
      * `traffic[i].kind` (tokyo-traffic-vehicles.ts) draws car i as that vehicle instead, at its own size.
      */
-    sync(traffic?: readonly RoadTraffic[], quality?: string, park?: () => void, reduced = false): void {
+    sync(traffic?: readonly RoadTraffic[], quality?: string, park?: () => void, reduced = false, eye?: THREE.Vector3): void {
       pool.begin();
-      vehicles.begin(quality);
+      vehicles.begin(quality, eye);
       for (let i = 0; i < count; i++) {
         const car = cars[i]!, style = trafficBodyIndex(i), paint = paints[style]!, state = traffic?.[i], kind = state?.kind;
         if (!car.visible) continue;

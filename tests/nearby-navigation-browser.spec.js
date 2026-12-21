@@ -1,4 +1,4 @@
-import { test, expect } from './helpers/test.js';
+import { test, expect, gotoHome, waitForRaceRunning } from './helpers/test.js';
 
 for (const [width,height,touch] of [[1440,900,false],[390,844,true],[844,390,true],[320,568,true]]) {
   test.describe(`navigation ${width}x${height}`, () => {
@@ -8,8 +8,9 @@ for (const [width,height,touch] of [[1440,900,false],[390,844,true],[844,390,tru
         localStorage.setItem('skyline-rush-minimap-scope','nearby');
         localStorage.setItem('skyline-rush-music','off');
       });
-      await page.goto('/');
+      await gotoHome(page);
       await page.locator('#start-button').click();
+      await waitForRaceRunning(page);
       const map=page.locator('#race-route-map > svg');
       await expect(map).toHaveAttribute('data-minimap-scope','nearby');
       await expect(map).toHaveAttribute('viewBox','0 0 112 112');

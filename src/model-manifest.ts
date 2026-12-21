@@ -29,7 +29,7 @@ export interface ModelManifestEntry {
   provenance: { blender: string; exporter: string; gltfTransform: string; commands: string[] };
   nodes: string[];
   materials: string[];
-  lods: { quality: ModelQuality; url: string }[];
+  lods: ({ quality: ModelQuality; url: string } & Partial<Pick<ModelManifestEntry, 'nodes' | 'materials' | 'glb' | 'budgets'>>)[];
   fallback: FallbackKey;
   decoders: Decoder[];
   budgets: { triangles: number; bytes: number; textureMaxPx: number };
@@ -328,10 +328,30 @@ const blank = (s: unknown): boolean => typeof s !== 'string' || s.trim() === '';
 const dupes = (list: string[]): boolean => new Set(list).size !== list.length;
 const unsafePath = (u: string): boolean => /^\/|\.\.|\\|^[a-z][a-z0-9+.-]*:/i.test(u);
 
+function validateModelAsset(entry: Pick<ModelManifestEntry, 'glb' | 'budgets' | 'nodes' | 'materials'>,
+  bad: (field: string, reason: string) => void): void {
+  const { glb, budgets } = entry;
+  if (!HEX64.test(glb.sha256)) bad('glb.sha256', 'must be 64 lowercase hex characters');
+  if (!positiveInt(glb.bytes)) bad('glb.bytes', 'must be a positive integer');
+  else if (glb.bytes > budgets.bytes) bad('glb.bytes', `exceeds budget ${budgets.bytes}`);
+
+  if (entry.nodes.length === 0) bad('nodes', 'must not be empty');
+  if (dupes(entry.nodes)) bad('nodes', 'must be unique');
+  for (const name of entry.nodes) if (!NODE_NAME.test(name)) bad('nodes', `"${name}" must match ${NODE_NAME}`);
+
+  if (entry.materials.length === 0) bad('materials', 'must not be empty');
+  if (dupes(entry.materials)) bad('materials', 'must be unique');
+  if (entry.materials.some(blank)) bad('materials', 'names must be non-empty');
+
+  if (!positiveInt(budgets.triangles)) bad('budgets.triangles', 'must be a positive integer');
+  if (!positiveInt(budgets.bytes)) bad('budgets.bytes', 'must be a positive integer');
+  if (!Number.isInteger(budgets.textureMaxPx) || budgets.textureMaxPx < 0) bad('budgets.textureMaxPx', 'must be an integer >= 0');
+}
+
 export function validateManifestEntry(entry: ModelManifestEntry, key: string): string[] {
   const errors: string[] = [];
   const bad = (field: string, reason: string): number => errors.push(`${field}: ${reason}`);
-  const { id, source, glb, license, provenance, budgets } = entry;
+  const { id, source, license, provenance } = entry;
   const assetDir = entry.url.startsWith('models/cars/') ? `cars/${id}` : id;
   const modelDir = `models/${assetDir}`;
   const sourceDir = `assets-src/${assetDir}`;
@@ -345,10 +365,6 @@ export function validateManifestEntry(entry: ModelManifestEntry, key: string): s
   if (!HEX64.test(source.masterSha256)) bad('source.masterSha256', 'must be 64 lowercase hex characters');
   if (!HEX64.test(source.scriptSha256)) bad('source.scriptSha256', 'must be 64 lowercase hex characters');
 
-  if (!HEX64.test(glb.sha256)) bad('glb.sha256', 'must be 64 lowercase hex characters');
-  if (!positiveInt(glb.bytes)) bad('glb.bytes', 'must be a positive integer');
-  else if (glb.bytes > budgets.bytes) bad('glb.bytes', `exceeds budget ${budgets.bytes}`);
-
   if (blank(license.id)) bad('license.id', 'required');
   if (blank(license.creator)) bad('license.creator', 'required');
   if (license.sourceUrl !== undefined && !license.sourceUrl.startsWith('https://')) bad('license.sourceUrl', 'must be https://');
@@ -359,27 +375,20 @@ export function validateManifestEntry(entry: ModelManifestEntry, key: string): s
   if (provenance.commands.length === 0 || provenance.commands.some(blank)) bad('provenance.commands', 'must be a non-empty list of strings');
   if (provenance.commands.some(c => PERSONAL_PATH.test(c))) bad('provenance.commands', 'contains a personal path');
 
-  if (entry.nodes.length === 0) bad('nodes', 'must not be empty');
-  if (dupes(entry.nodes)) bad('nodes', 'must be unique');
-  for (const name of entry.nodes) if (!NODE_NAME.test(name)) bad('nodes', `"${name}" must match ${NODE_NAME}`);
-
-  if (entry.materials.length === 0) bad('materials', 'must not be empty');
-  if (dupes(entry.materials)) bad('materials', 'must be unique');
-  if (entry.materials.some(blank)) bad('materials', 'names must be non-empty');
-
+  validateModelAsset(entry, bad);
   if (dupes(entry.lods.map(l => l.quality))) bad('lods', 'qualities must be unique');
   for (const lod of entry.lods) {
     if (lod.quality !== 'high' && lod.quality !== 'low') bad('lods', `unknown quality "${String(lod.quality)}"`);
     if (unsafePath(lod.url) || !lod.url.startsWith(`${modelDir}/`) || !lod.url.endsWith('.glb')) bad('lods', `url "${lod.url}" must be ${modelDir}/*.glb`);
+    if (lod.nodes || lod.materials || lod.glb || lod.budgets) {
+      validateModelAsset({ ...entry, ...lod }, (field, reason) => bad(`lods.${lod.quality}.${field}`, reason));
+    }
   }
 
   if (!(FALLBACK_KEYS as readonly string[]).includes(entry.fallback)) bad('fallback', 'unknown fallback key');
   if (entry.decoders.some(d => !(DECODERS as readonly string[]).includes(d))) bad('decoders', 'unknown decoder');
   if (dupes(entry.decoders)) bad('decoders', 'must be unique');
 
-  if (!positiveInt(budgets.triangles)) bad('budgets.triangles', 'must be a positive integer');
-  if (!positiveInt(budgets.bytes)) bad('budgets.bytes', 'must be a positive integer');
-  if (!Number.isInteger(budgets.textureMaxPx) || budgets.textureMaxPx < 0) bad('budgets.textureMaxPx', 'must be an integer >= 0');
   return errors;
 }
 
