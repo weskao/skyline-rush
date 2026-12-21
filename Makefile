@@ -177,11 +177,11 @@ publish-vercel: ## Publish remote main (or RELEASE_REF=vX.Y.Z) to Vercel
 publish-github: ## Publish remote main (or RELEASE_REF=vX.Y.Z) to GitHub Pages
 	gh workflow run ci.yml --ref "$(RELEASE_REF)" -f platform=github-pages
 
-# Deploys the current checkout straight from this Mac; needs `pnpm dlx netlify-cli login` once per machine.
+# Deploys the current checkout straight from this Mac; run the pinned Netlify command with login once per machine.
 # GARAGE_VFX_RELEASE_MODE and VITE_WAVE3_FIRESTORE_PREVIEW match the Pages deploy pins in ci.yml. The site has Netlify visitor access protection
 # (anonymous requests get 401), so the live check asks the Netlify API which deploy is published instead of curl.
 # The Telegram line goes through tg-send.sh when it exists (bot type deploy-done; default bot until that exists).
-NETLIFY := pnpm dlx netlify-cli@27.16.2
+NETLIFY := pnpm --package=netlify-cli@27.16.2 dlx netlify
 NETLIFY_SITE := skyline-rush
 NETLIFY_URL := https://$(NETLIFY_SITE).netlify.app
 TG_SEND := $(HOME)/.claude/scripts/tg-send.sh

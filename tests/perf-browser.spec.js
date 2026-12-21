@@ -1,11 +1,11 @@
-import { test, expect } from './helpers/test.js';
+import { test, expect, gotoHome, waitForWorldFrame, waitForRaceRunning } from './helpers/test.js';
 
 const race = async (page, url) => {
-  await page.goto(url);
-  await page.waitForTimeout(700);
+  await gotoHome(page, url);
+  await waitForWorldFrame(page);
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
 };
 
 test('?perf shows racing frame times for device checks', async ({ page }) => {
@@ -50,7 +50,7 @@ test('deep diagnostics separate home, race and pause with explicit GPU availabil
   await expect.poll(async () => (await snapshot()).reports?.['home/coast']?.load?.drawCalls ?? 0).toBeGreaterThan(0);
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await expect.poll(async () => (await snapshot()).reports?.['racing/coast']?.metrics?.frameIntervalMs?.count ?? 0).toBeGreaterThan(1);
   const current = await snapshot(), race = current.reports['racing/coast'];
   expect(race.metrics.cpuSimulationMs.count).toBeGreaterThan(0);

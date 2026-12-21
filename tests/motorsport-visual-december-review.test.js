@@ -63,6 +63,23 @@ test('the two null Countdown wrappers still require successful, in-bounds captur
   assert.equal(withDecemberReview(matchingPhone(before), matchingPhone(reference), matchingPhone(candidate)), null);
 });
 
+test('the approved prestart rule hides only the in-bounds countdown minimap', () => {
+  const before = { ...fixture('countdown', 'countdown'), boxes: { '.telemetry': box() } };
+  const reference = { ...before, boxes: { '.telemetry': null } };
+  const instruments = { '.speedometer': box(), '.fuel-stat': box(), '#race-route-map': null };
+  const candidate = { ...reference, countdownInstruments: instruments, prestartMinimapBox: box() };
+  assert.deepEqual(withDecemberReview(before, reference, candidate)?.boxes, reference.boxes);
+  for (const map of [null, box(.9)]) {
+    assert.equal(withDecemberReview(before, reference, { ...candidate, prestartMinimapBox: map }), null);
+  }
+  assert.equal(withDecemberReview(before, reference, {
+    ...candidate, countdownInstruments: { ...instruments, '#race-route-map': box() },
+  }), null);
+  assert.equal(withDecemberReview(before, reference, {
+    ...candidate, countdownInstruments: { ...instruments, '.speedometer': null },
+  }), null);
+});
+
 test('Pocket HUD approval layers only thirteen boxes in the four explicitly approved scenes', async () => {
   const { loadPocketHudReview, withDecemberReview } = await import('../scripts/motorsport-visual-1140487-review.mjs');
   const preserve = '4e907434cdab9ff80515df560c9756b443c3d544';
