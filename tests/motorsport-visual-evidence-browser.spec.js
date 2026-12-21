@@ -89,7 +89,8 @@ for (const viewport of evidenceViewports) for (const locale of evidenceLocales) 
       }, locale);
     });
     test('capture actual game surfaces and normalized geometry', async ({ gameplayPage: page }, info) => {
-      test.setTimeout(ciTimeout(240_000));
+      // Both 1920×1080 captures reached race results but used the full 12-minute CI budget.
+      test.setTimeout(ciTimeout(viewport.width === 1920 ? 360_000 : 240_000));
       const records = [];
       try {
         await waitForHome(page);

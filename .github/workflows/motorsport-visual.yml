@@ -135,7 +135,10 @@ jobs:
       - name: Install system FFmpeg for comparison sheets
         run: |
           if ! command -v ffmpeg >/dev/null; then
-            sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+            # FFmpeg comes from Ubuntu. The runner's Microsoft source can return HTTP 403.
+            ubuntu_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+            sudo apt-get "${ubuntu_sources[@]}" update -qq
+            sudo apt-get "${ubuntu_sources[@]}" install -y ffmpeg
           fi
       - uses: actions/download-artifact@v4
         with:
