@@ -6,6 +6,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
   test(`steady racing HUD does not query elements or rewrite static labels at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.addInitScript(() => {
+      localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1');
       window.__hudAudit = { queries: 0, textWrites: 0, hiddenWrites: 0, redundantTextWrites: 0 };
       window.__hudAuditActive = false;
       const query = Document.prototype.querySelector;

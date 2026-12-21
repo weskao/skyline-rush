@@ -15,7 +15,10 @@ for (const [name, viewport, hasTouch] of [
     test('one throwing frame after the finish leaves the game running and Race again working', async ({ gameplayPage: page }) => {
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.evaluate(() => localStorage.setItem('skyline-rush-guide-seen', '1'));
+      await page.evaluate(() => {
+        localStorage.setItem('skyline-rush-guide-seen', '1');
+        localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1');
+      });
       await page.reload();
       await page.locator('#start-button').click();
       await waitForRaceRunning(page);

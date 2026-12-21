@@ -744,6 +744,7 @@ gameplayTest('flight HUD explains ascent, descent, touchdown and recharging', as
 });
 
 test('guardrail collision shows impact feedback and recovers without blocking controls', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1'));
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
