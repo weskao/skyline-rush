@@ -1,3 +1,12 @@
+# v0.35.0 candidate release checks (2026-12-21)
+
+- [x] Synced develop and main before integration. The local archive `e7408f86` had no upstream and was already present in develop through `04adee73`. `main` received the latest develop in `826a716f`.
+- [x] Recorded the owner-authorized Stage 18 deferral and kept current Garage, Atlas, modes, Settings and Results acceptance required. Fixed English 430×840 Garage tab clearance with one CSS custom property.
+- [x] Ran the release-gate and Garage label regressions RED then GREEN. Reproduced dropped benchmark metrics at alternating intervals over 1 s and restored valid draw-to-draw interval measurement with paired baseline instrumentation. Validated independent visual geometry, including hidden-control rejection, and preserved the previous tolerances.
+- [x] Captured and reviewed the current 144-image matrix with exact original and Stage 16 comparisons. Completed the 20-visit lifecycle test with stable GPU resource and listener counts, and three same-configuration Garage probes with 250 matched rendered samples. The [release recheck register](docs/designs/motorsport-ui-overhaul/release-recheck.md) records evidence, unmatched workloads and the hardware waiver.
+- [x] Re-ran the previous main run's Free Drive repetition, keyboard toggle toast and HUD geometry failures on the candidate. All 11 targeted checks passed.
+- [ ] Finish exact hosted CI and the remaining automated acceptance. Deploy the authorized Firestore rules and publish the tag to Vercel and GitHub Pages after the release gate passes.
+
 # v0.35.0 candidate browser and Pages checks (2026-12-21)
 
 - [x] Chrome on `91e50adc` passed 122 focused cases with one expected desktop touch skip, plus 23 further workspace, mode, Garage Effects and route-return cases. The runs exercised desktop keyboard and focus, bilingual tablet/fold Settings, full-screen track selection and confirmation, Cup and Daily return navigation, compact Trial Shop ownership and cancellation, and results actions, receipt and mocked cloud states. Outputs are in `.artifacts/v0350-targeted-acceptance-91e50adc` and `.artifacts/v0350-workspace-entry-and-effects-91e50adc`.
