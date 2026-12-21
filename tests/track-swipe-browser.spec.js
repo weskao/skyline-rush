@@ -2,6 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import { clickLobbyOption } from './helpers/home-lobby.js';
 import { toggleAirflowPreview } from './helpers/settings-browser.js';
 import { test, expect, waitForHome, waitForWorldFrame } from './helpers/test.js';
+import { ciTimeout } from './helpers/ci.js';
 
 const selected = page => page.locator('[data-track][aria-pressed="true"]').getAttribute('data-track');
 const trackOrder = async page => {
@@ -64,6 +65,8 @@ test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test('first Airflow shows the animated swipe hint once, and swiping the preview pages through tracks', async ({ page }) => {
+    // Five CDP gestures, two scene changes and a Home reload can fill the default CI budget.
+    test.setTimeout(ciTimeout(60_000));
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('/');
