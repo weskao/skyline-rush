@@ -8,17 +8,24 @@ const RIG_NODES = [
   'lift_fans', 'lift_fan_01', 'lift_fan_02', 'lift_fan_03', 'lift_fan_04',
 ];
 
-// Tokyo Afterdark traffic bus (TOK-BUS-01): material colours only, no textures.
+// Tokyo Afterdark traffic bus (TOK-BUS-01). LOD0 is the translucent cabin and full dot matrix.
+const BUS_SHELL_NODES = [...RIG_NODES, 'livery', 'trim', 'roof_unit', 'bumpers', 'step_edges', 'mirror_l', 'mirror_r',
+  'mirror_lenses', 'headlamp_l', 'headlamp_r',
+  'tail_light_l', 'tail_light_r', 'turn_signals', 'turn_signal_l', 'turn_signal_r', 'stop_lamp_high',
+  'destination_front_frame', 'destination_rear_frame', 'destination_side_frame'];
+const BUS_SHELL_MATERIALS = ['bus_paint', 'bus_livery', 'bus_mirror', 'bus_trim', 'bus_tire', 'bus_rim',
+  'bus_light', 'bus_lamp', 'bus_led', 'bus_nozzle', 'bus_fan', 'bus_pole'];
+
 export const TOKYO_BUS_MODEL: ModelManifestEntry = {
   id: 'tokyo-bus',
   url: 'models/tokyo-bus/tokyo-bus.glb',
   source: {
     master: 'assets-src/tokyo-bus/tokyo-bus.blend',
     script: 'assets-src/tokyo-bus/build.py',
-    masterSha256: '60f2358a22eefb898e4f774da5798e29b3634fa8c9bd340537707a642ad4d055',
-    scriptSha256: '61e31d4384864b01d8fdb4a71f6b6c1e9fbd7a37c91b6260dd3b5af9572656bc',
+    masterSha256: '44cf485ca042564e73d756f10d9f9d5a0d94018c76670179bb761cc5b95d59ba',
+    scriptSha256: 'bb1b5109ed03d497797a4c224d8d6cedfdf2cc88abc2ab268bf12689c073d30d',
   },
-  glb: { sha256: '9bd53c47393b19f16353b2e6313e430cf2a60a5b8afa94bf799866eba68496a8', bytes: 119_756 },
+  glb: { sha256: 'a654125ebc88dd76c370f799c9b0019d933d0234e746a6ee33bfb787f9b7b6ff', bytes: 309_884 },
   license: { id: 'owned', creator: 'Skyline Rush project' },
   provenance: {
     blender: '5.2.3',
@@ -29,14 +36,26 @@ export const TOKYO_BUS_MODEL: ModelManifestEntry = {
       'node scripts/assets/export-glb.mjs tokyo-bus',
       'node scripts/assets/optimize-glb.mjs tokyo-bus',
       'node scripts/assets/check-glb.mjs tokyo-bus --promote',
+      'node scripts/assets/export-glb.mjs tokyo-bus --lod low',
       'node scripts/assets/optimize-glb.mjs tokyo-bus --lod low',
       'node scripts/assets/check-glb.mjs tokyo-bus --lod low --promote',
     ],
   },
-  nodes: [...RIG_NODES, 'livery', 'glass', 'mirror_lenses', 'cabin_seats', 'cabin_floor', 'cabin_rails', 'driver_station', 'cabin_windows', 'trim', 'roof_unit', 'headlamp', 'tail_light', 'turn_signals', 'turn_signal_l', 'turn_signal_r', 'destination_front', 'destination_rear'],
-  materials: ['bus_paint', 'bus_livery', 'bus_glass', 'bus_mirror', 'bus_cabin', 'bus_trim', 'bus_tire', 'bus_rim', 'bus_light', 'bus_lamp', 'bus_led', 'bus_nozzle', 'bus_fan'],
-  lods: [{ quality: 'low', url: 'models/tokyo-bus/tokyo-bus-low.glb' }],
+  nodes: [...BUS_SHELL_NODES, 'glass', 'cabin_seats', 'cabin_wheel_tubs', 'cabin_floor', 'cabin_ceiling',
+    'cabin_walls', 'cabin_poles', 'cabin_straps', 'cabin_lights', 'driver_station', 'driver_platform', 'fare_box',
+    'ic_reader', 'driver_partition', 'rear_platform', 'wheelchair_area', 'stop_buttons',
+    'destination_front', 'destination_rear', 'destination_side', 'roof_slats', 'body_seams'],
+  materials: [...BUS_SHELL_MATERIALS, 'bus_glass', 'bus_lens', 'bus_cabin', 'bus_seat', 'bus_floor', 'bus_display'],
+  lods: [{
+    quality: 'low',
+    url: 'models/tokyo-bus/tokyo-bus-low.glb',
+    nodes: [...BUS_SHELL_NODES, 'glass_far', 'destination_front_far', 'destination_rear_far', 'destination_side_far'],
+    materials: [...BUS_SHELL_MATERIALS, 'bus_glass_dark', 'bus_display_low'],
+    glb: { sha256: '762be22e7d524e0601eca95c0682b5674785f1c2319aa1941fc9749ff0175efb', bytes: 94_912 },
+    budgets: { triangles: 6_000, bytes: 120_000, textureMaxPx: 256 },
+  }],
   fallback: 'procedural-car',
-  decoders: ['meshopt'],
-  budgets: { triangles: 6_000, bytes: 120_000, textureMaxPx: 0 },
+  decoders: ['meshopt', 'ktx2'],
+  // Tight headroom above the packed LOD0 export, which carries the cabin, detail meshes and two KTX2 maps.
+  budgets: { triangles: 19_700, bytes: 325_000, textureMaxPx: 512 },
 };

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
+import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { CAR_REFLECTION, outdoorCarRoughness } from '../src/car-reflections.ts';
 import { createTrafficVehiclePool } from '../src/tokyo-traffic-models.ts';
 import { createTokyoBackgroundTraffic } from '../src/tokyo-background-traffic.ts';
@@ -10,8 +11,13 @@ import { trackFrame } from '../src/track-paths.ts';
 import { TRAFFIC_VEHICLES } from '../src/tokyo-traffic-vehicles.ts';
 import { isLightSource } from '../src/wet-reflection.ts';
 
+// GLTFLoader passes embedded Basis images as blob URLs. Browser specs exercise the real transcoder.
+globalThis.self ??= globalThis;
+const loadKtx2 = async () => ({ load: (_url, resolve) => resolve(new THREE.Texture()) });
+
 const BASE = 'https://game.test/', BUS = TRAFFIC_VEHICLES['tokyo-bus'];
 const bounds = JSON.parse(readFileSync(new URL('../assets-src/tokyo-bus/bounds.json', import.meta.url), 'utf8'));
+const parseBus = file => parseGlb(readFileSync(new URL(`../public/models/tokyo-bus/${file}`, import.meta.url)));
 const triangles = geometry => (geometry.index ?? geometry.attributes.position).count / 3;
 const response = body => ({ ok: true, arrayBuffer: async () => body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) });
 /** Serves public/ from disk and records every URL; `gate[url]` holds a response back until it is called. */
@@ -26,9 +32,10 @@ function disk(missing = () => false) {
   };
   return { fetch, calls, gate };
 }
-const fleetOf = (source = disk(), count = 1) => createTrafficVehiclePool(new THREE.Scene(), count, { baseUrl: BASE, fetch: source.fetch });
+const fleetOf = (source = disk(), count = 1) => createTrafficVehiclePool(new THREE.Scene(), count, { baseUrl: BASE, fetch: source.fetch, loadKtx2 });
+const EYE = new THREE.Vector3(0, 3, 12); // a chase camera close enough that every drawn bus wears LOD0
 function draw(fleet, kinds, quality = 'high', motion) {
-  fleet.begin(quality);
+  fleet.begin(quality, EYE);
   kinds.forEach((kind, i) => fleet.add(kind, new THREE.Matrix4().makeTranslation(0, 0, -i * 20), motion));
   fleet.end();
 }
@@ -43,7 +50,7 @@ const near = (actual, expected, tolerance, label) => assert.ok(Math.abs(actual -
 function parking(source = disk()) {
   const scene = new THREE.Scene(), world = new THREE.Group(), layer = new THREE.Group();
   scene.add(world); world.add(layer);
-  const fleet = createTrafficVehiclePool(scene, 2, { baseUrl: BASE, fetch: source.fetch });
+  const fleet = createTrafficVehiclePool(scene, 2, { baseUrl: BASE, fetch: source.fetch, loadKtx2 });
   const stage = createTokyoBackgroundTraffic(layer, fleet);
   const render = (id, at, endless = false) => {
     stage.update(id, at, endless); fleet.begin('high'); stage.draw(); fleet.end();
@@ -71,17 +78,19 @@ test('the roadside fleet preloads the additional Medium taxi model after switchi
   const source = disk(), { stage, fleet } = parking(source);
   try {
     await stage.prefetch('tokyo', 'high');
+    assert.deepEqual(source.calls.slice().sort(), [
+      'models/tokyo-bus/tokyo-bus-low.glb',
+      'models/tokyo-bus/tokyo-bus.glb',
+      'models/tokyo-taxi/tokyo-taxi.glb',
+    ]);
+    const previousFetches = source.calls.length;
     const pending = stage.prefetch('tokyo', 'medium');
     assert.equal(stage.pending('tokyo', 'medium'), true);
     assert.equal(stage.pending('tokyo', 'high'), false);
     assert.equal(stage.prefetch('tokyo', 'medium'), pending);
     await pending;
     assert.equal(stage.pending('tokyo', 'medium'), false);
-    assert.deepEqual(source.calls.sort(), [
-      'models/tokyo-bus/tokyo-bus.glb',
-      'models/tokyo-taxi/tokyo-taxi-low.glb',
-      'models/tokyo-taxi/tokyo-taxi.glb',
-    ]);
+    assert.deepEqual(source.calls.slice(previousFetches), ['models/tokyo-taxi/tokyo-taxi-low.glb']);
   } finally { fleet.dispose(); }
 });
 
@@ -174,52 +183,60 @@ for (const [quality, file, flight] of [['low', 'tokyo-bus-low.glb', 496], ['medi
     for (const geometry of standIn) geometry.addEventListener('dispose', () => disposed.add(geometry));
     await fleet.settled();
     for (let frame = 0; frame < 3; frame++) draw(fleet, ['tokyo-bus'], quality);
-    assert.deepEqual(source.calls, [`models/tokyo-bus/${file}`], 'one fetch, whatever the frame count');
+    const files = quality === 'low' ? [file] : [file, 'tokyo-bus-low.glb']; // Medium and up also fetch LOD1 for far buses
+    assert.deepEqual(source.calls, files.map(name => `models/tokyo-bus/${name}`), 'one fetch per LOD, whatever the frame count');
     assert.equal(disposed.size, standIn.length, 'the stand-in geometry is released');
     const meshes = drawnOf(fleet, 'tokyo-bus'), box = boxOf(meshes);
-    const { scene } = await (await import('../scripts/assets/check-glb.mjs')).parseGlb(readFileSync(new URL(`../public/models/tokyo-bus/${file}`, import.meta.url)));
+    const { scene } = await parseBus(file);
     let total = 0;
     scene.traverse(object => { if (object.isMesh) total += triangles(object.geometry); });
     assert.equal(meshes.reduce((sum, mesh) => sum + triangles(mesh.geometry), 0), total - flight, 'every triangle but the hidden lift fans and nozzles');
-    assert.ok(meshes.length <= 16, 'one bus draws within its lit and lamp slot budget');
+    assert.ok(meshes.length <= (quality === 'low' ? 16 : 27), 'one bus draws within its per-LOD slot budget');
     near(box.min.y, bounds.tyreBottom, 0.01, 'tyres on the road'); near(box.max.y, bounds.height, 0.02, 'height');
     assert.ok(-box.min.z >= bounds.front - 0.02 && -box.min.z < bounds.front + 0.5 && box.max.z >= bounds.rear - 0.02 && box.max.z < bounds.rear + 0.5, 'nose toward -Z, at the hull');
     const lamps = meshes.filter(isLightSource), lit = meshes.filter(mesh => !isLightSource(mesh));
-    const glass = lit.find(mesh => mesh.material.name === 'bus_glass')?.material;
-    assert.ok(glass?.transparent && glass.opacity < 0.5 && !glass.depthWrite, 'instancing preserves the pane blend');
+    const glass = lit.find(mesh => mesh.material.name === (quality === 'low' ? 'bus_glass_dark' : 'bus_glass'))?.material;
+    assert.ok(glass, 'the authored glazing is present');
+    if (quality === 'low') assert.ok(!glass.transparent && glass.depthWrite, 'opaque Low glass writes depth');
+    else assert.ok(glass.transparent && glass.opacity < 0.5 && !glass.depthWrite, 'instancing preserves the pane blend');
     const mirror = lit.find(mesh => mesh.material.name === 'bus_mirror')?.material;
     assert.ok(mirror?.envMap === envMap && mirror.metalness > 0.8, 'the mirror uses the dressed environment');
 
-    assert.equal(lamps.length, 6, 'headlamps, tail lights, destination board, cabin and two separate indicators');
+    assert.equal(lamps.length, quality === 'low' ? 6 : 7, 'shared lighting, one board group, and near-only cabin lights');
     assert.ok(lamps.every(mesh => mesh.name.includes(':lamp')) && lit.every(mesh => mesh.name.includes(':lit')), 'a slot keeps its material class, so the wet-road tags stay right');
     for (const { material } of lit) {
       assert.equal(material.type, 'MeshStandardMaterial', 'the program the fleet warmed: no clear coat');
-      assert.deepEqual([material.side, material.transparent, material.map, material.vertexColors], [THREE.FrontSide, material === glass, null, false]);
+      assert.equal(material.side, THREE.FrontSide);
+      assert.equal(material.transparent, ['bus_glass', 'bus_lens'].includes(material.name));
+      assert.equal(!!material.map, material.name === 'bus_seat');
+      assert.equal(material.vertexColors, false);
       assert.deepEqual([material.envMap, material.envMapIntensity], [envMap, CAR_REFLECTION.intensity]);
     }
-    near(Math.min(...lit.map(mesh => mesh.material.roughness)), outdoorCarRoughness(0.095), 1e-6, 'the mirror is softened for outdoors once');
+    near(mirror.roughness, outdoorCarRoughness(0.095), 1e-6, 'the mirror is softened for outdoors once');
   });
 
 test('a tier change swaps the LOD, and a load that arrives late never replaces a newer one', async () => {
-  const source = disk(), fleet = fleetOf(source), low = `${BASE}models/tokyo-bus/tokyo-bus-low.glb`;
-  source.gate[low] = null;
+  // LOD0 waits on both files above Low, so the late load held back here is LOD0's own file.
+  const source = disk(), fleet = fleetOf(source), high = `${BASE}models/tokyo-bus/tokyo-bus.glb`;
+  const sum = () => drawnOf(fleet, 'tokyo-bus').reduce((total, mesh) => total + triangles(mesh.geometry), 0);
+  const lod0 = (await lodTriangles('tokyo-bus.glb', new Set())).split.own, lod1 = (await lodTriangles('tokyo-bus-low.glb', new Set())).split.own;
+  source.gate[high] = null;
+  draw(fleet, ['tokyo-bus'], 'high');
   draw(fleet, ['tokyo-bus'], 'low');
-  draw(fleet, ['tokyo-bus'], 'high');
   await fleet.settled();
-  draw(fleet, ['tokyo-bus'], 'high');
-  const high = drawnOf(fleet, 'tokyo-bus').reduce((sum, mesh) => sum + triangles(mesh.geometry), 0);
-  assert.equal(high, 5312);
-  for (let turn = 0; turn < 20 && !source.gate[low]; turn++) await new Promise(setImmediate);
-  source.gate[low]();
+  draw(fleet, ['tokyo-bus'], 'low');
+  assert.equal(sum(), lod1);
+  for (let turn = 0; turn < 20 && !source.gate[high]; turn++) await new Promise(setImmediate);
+  source.gate[high]();
   await new Promise(resolve => setTimeout(resolve, 50));
+  draw(fleet, ['tokyo-bus'], 'low');
+  assert.equal(sum(), lod1, 'the stale LOD0 model is dropped');
+  delete source.gate[high];
   draw(fleet, ['tokyo-bus'], 'high');
-  assert.equal(drawnOf(fleet, 'tokyo-bus').reduce((sum, mesh) => sum + triangles(mesh.geometry), 0), high, 'the stale low model is dropped');
-  delete source.gate[low];
-  draw(fleet, ['tokyo-bus'], 'low');
   await fleet.settled();
-  draw(fleet, ['tokyo-bus'], 'low');
-  assert.equal(drawnOf(fleet, 'tokyo-bus').reduce((sum, mesh) => sum + triangles(mesh.geometry), 0), 4050);
-  assert.deepEqual(source.calls.map(url => url.split('/').pop()), ['tokyo-bus-low.glb', 'tokyo-bus.glb']);
+  draw(fleet, ['tokyo-bus'], 'high');
+  assert.equal(sum(), lod0, 'a near bus wears all of LOD0');
+  assert.deepEqual(source.calls.map(url => url.split('/').pop()), ['tokyo-bus.glb', 'tokyo-bus-low.glb']);
 });
 
 test('a GLB that fails to load keeps the stand-in and is not fetched again every frame', async () => {
@@ -229,7 +246,7 @@ test('a GLB that fails to load keeps the stand-in and is not fetched again every
   await fleet.settled();
   for (let frame = 0; frame < 5; frame++) draw(fleet, ['tokyo-bus', 'tokyo-taxi']);
   assert.deepEqual([...drawnOf(fleet, 'tokyo-bus'), ...drawnOf(fleet, 'tokyo-taxi')].map(mesh => mesh.geometry), before);
-  assert.deepEqual(source.calls, ['models/tokyo-bus/tokyo-bus.glb', 'models/tokyo-taxi/tokyo-taxi.glb'], 'the taxi loads from its contract path');
+  assert.deepEqual(source.calls, ['models/tokyo-bus/tokyo-bus.glb', 'models/tokyo-bus/tokyo-bus-low.glb', 'models/tokyo-taxi/tokyo-taxi.glb'], 'the taxi loads from its contract path');
 });
 
 test('disposal detaches and releases the fleet before a late GLB can dress it', async () => {
@@ -244,15 +261,20 @@ test('disposal detaches and releases the fleet before a late GLB can dress it', 
   assert.equal(disposed.size, before.length);
 });
 
-test(`${BUS.id}: the drawn shell uses the calibrated envelope`, async () => {
+test(`${BUS.id}: the drawn shell preserves the authored envelope including the bumper overhang`, async () => {
   const fleet = fleetOf();
   draw(fleet, ['tokyo-bus']);
   await fleet.settled();
   draw(fleet, ['tokyo-bus']);
   const hull = drawnOf(fleet, 'tokyo-bus').find(mesh => mesh.material.name === 'bus_paint');
   hull.geometry.computeBoundingBox();
-  near(-hull.geometry.boundingBox.min.z, BUS.body.front, 0.02, 'front'); near(hull.geometry.boundingBox.max.z, BUS.body.rear, 0.02, 'rear');
-  near(hull.geometry.boundingBox.max.x, BUS.body.halfWidth, 0.02, 'half width');
+  const { scene } = await parseBus('tokyo-bus.glb');
+  const shell = new THREE.Box3().setFromObject(scene.getObjectByName('body'));
+  shell.expandByObject(scene.getObjectByName('bumpers'));
+  const drawn = hull.geometry.boundingBox;
+  near(drawn.min.z, shell.min.z, 0.002, 'front including bumper');
+  near(drawn.max.z, shell.max.z, 0.002, 'rear including bumper');
+  near(drawn.max.x, shell.max.x, 0.002, 'half width including bumper');
 });
 
 const vehicleMatrix = (fleet, id, material) => {
@@ -307,4 +329,75 @@ test('bus hits the authored axle pivots while suspension and a direction lamp an
   assert.ok(left && board.visible);
   draw(fleet, [bus], 'high', { roll: .35, bounce: .015, pitch: -.003, signal: 'right' });
   assert.ok(!left.visible && board.visible && drawnOf(fleet, bus).some(mesh => mesh !== board && mesh.material.name === 'bus_led'));
+});
+
+/** Triangles each bus instance draws, keyed by its z, and the meshes each one used. */
+function perBus(fleet) {
+  const tris = new Map(), matrix = new THREE.Matrix4();
+  for (const mesh of drawnOf(fleet, 'tokyo-bus')) for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, matrix);
+    const z = Math.round(matrix.elements[14]);
+    tris.set(z, (tris.get(z) ?? 0) + triangles(mesh.geometry));
+  }
+  return tris;
+}
+/** Triangles of the meshes in `scene` (none of the hidden flight parts), split by whether `other` has a node of that name. */
+async function lodTriangles(file, other) {
+  const { scene } = await parseBus(file);
+  const names = new Set(), split = { shared: 0, own: 0 };
+  scene.traverse(object => names.add(object.name));
+  const visit = (object, own) => {
+    if (/^(lift_fan|thruster|nozzle_rear)/.test(object.name)) return;
+    const mine = own || (other && !other.has(object.name));
+    if (object.isMesh) split[mine ? 'own' : 'shared'] += triangles(object.geometry);
+    for (const child of object.children) visit(child, mine);
+  };
+  if (other) visit(scene, false);
+  return { names, split };
+}
+
+test('Medium and up draw the cabin (LOD0) within reach of the camera and LOD1 beyond it; Low never loads LOD0', async () => {
+  const source = disk(), fleet = fleetOf(source, 2), eye = new THREE.Vector3(0, 3, 12);
+  const far = new THREE.Matrix4().makeTranslation(0, 0, -200);
+  const frame = quality => { fleet.begin(quality, eye); fleet.add('tokyo-bus', new THREE.Matrix4()); fleet.add('tokyo-bus', far); fleet.end(); };
+  frame('medium');
+  await fleet.settled();
+  frame('medium');
+  assert.deepEqual(source.calls.map(url => url.split('/').pop()).sort(), ['tokyo-bus-low.glb', 'tokyo-bus.glb']);
+  const lowNames = (await lodTriangles('tokyo-bus-low.glb')).names, highNames = (await lodTriangles('tokyo-bus.glb')).names;
+  const lod0 = (await lodTriangles('tokyo-bus.glb', lowNames)).split, lod1 = (await lodTriangles('tokyo-bus-low.glb', highNames)).split;
+  const drawn = perBus(fleet);
+  const mapped = drawnOf(fleet, 'tokyo-bus').filter(mesh => !!mesh.material.map);
+  assert.deepEqual(mapped.map(mesh => mesh.material.name).sort(), ['bus_display', 'bus_display_low', 'bus_seat']);
+  for (const mesh of mapped) assert.ok(mesh.geometry.hasAttribute('uv'), mesh.material.name);
+  const looks = drawnOf(fleet, 'tokyo-bus');
+  assert.equal(looks.filter(mesh => !isLightSource(mesh)).length, 21, 'shell, axle mounts and LOD-specific materials occupy 21 lit slots');
+  assert.equal(looks.filter(isLightSource).length, 8, 'the two board variants and separate signals occupy eight lamp slots');
+  const byMaterial = name => drawnOf(fleet, 'tokyo-bus').find(mesh => mesh.material.name === name);
+  const position = mesh => {
+    const matrix = new THREE.Matrix4();
+    assert.equal(mesh.count, 1);
+    mesh.getMatrixAt(0, matrix);
+    return matrix.elements[14];
+  };
+  assert.equal(position(byMaterial('bus_glass')), 0);
+  assert.equal(position(byMaterial('bus_seat')), 0);
+  assert.equal(position(byMaterial('bus_display')), 0);
+  assert.equal(position(byMaterial('bus_glass_dark')), -200);
+  assert.equal(position(byMaterial('bus_display_low')), -200);
+  assert.equal(drawn.get(0), lod0.shared + lod0.own, 'the near bus draws all of LOD0: shell and cabin');
+  assert.equal(drawn.get(-200), lod0.shared + lod1.own, 'the far bus draws the LOD0 shell and the LOD1-only parts, never the cabin');
+  fleet.begin('medium');
+  fleet.add('tokyo-bus', new THREE.Matrix4());
+  fleet.end();
+  assert.equal(perBus(fleet).get(0), drawn.get(-200), 'without a camera every bus is far');
+
+  const lowSource = disk(), lowFleet = fleetOf(lowSource, 2);
+  lowFleet.begin('low', eye); lowFleet.add('tokyo-bus', new THREE.Matrix4()); lowFleet.end();
+  await lowFleet.settled();
+  lowFleet.begin('low', eye); lowFleet.add('tokyo-bus', new THREE.Matrix4()); lowFleet.add('tokyo-bus', far); lowFleet.end();
+  assert.deepEqual(lowSource.calls, ['models/tokyo-bus/tokyo-bus-low.glb'], 'Low fetches only LOD1');
+  const low = perBus(lowFleet);
+  assert.equal(low.get(0), low.get(-200), 'Low draws LOD1 at every distance');
+  fleet.dispose(); lowFleet.dispose();
 });

@@ -19,4 +19,4 @@
 
 ## 巴士內部結構補充
 
-- [TOK-BUS-01 內部剖面及細節圖索引](bus-interior/README.md)：縱向剖面、俯視配置、駕駛區與前門、中門／橫剖／後艙，共四張 PNG，遊戲模型已依圖補入深灰走道、後排踏階及前門票機。外觀沿用六視圖，兩種 LOD 均採藍灰半透明玻璃。
+- [TOK-BUS-01 內部剖面及細節圖索引](bus-interior/README.md)收錄四張建模參考。遊戲模型已依圖補入駕駛室、低地板走道、後排踏階、無障礙區及座椅。Medium 至 Ultra 在 40 m 內採半透明玻璃；遠距及 Low 採不透明玻璃。[Blender 與遊戲實拍](tok-bus-01-fidelity/README.md)

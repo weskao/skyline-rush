@@ -1,7 +1,8 @@
 import { seedGtCareer } from './helpers/gt-progress.js';
 import { expect } from '@playwright/test';
-import { test, glbRoots } from './helpers/gameplay-browser.js';
+import { captureHooks, test, glbRoots } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
+import { hold } from './helpers/tokyo-race.js';
 
 // WebKit builds shaders and GPU pipelines at first draw; an effect that first appears mid-race (boost afterimages,
 // shockwave, top-speed LED flow, rare pickup tiers) stalls the frame and flashes black patches on iPhone. Every
@@ -47,3 +48,37 @@ for (const [car, name] of [['roadster', 'Roadster'], ['crimson-gt', 'Crimson GT'
     });
   }
 }
+
+test('Tokyo warms the textured bus LODs before a bus approaches the camera', async ({ page, gameplayURL }) => {
+  test.setTimeout(ciTimeout(90_000));
+  await captureHooks(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'high' }));
+    localStorage.setItem('skyline-rush-tutorial-completed', '1');
+    localStorage.setItem('skyline-rush-unlocked', JSON.stringify(['tokyo']));
+    localStorage.setItem('skyline-rush-music', 'off');
+  });
+  await page.goto(`${gameplayURL}?raced=tokyo&seed=12345`);
+  if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
+  await page.locator('#start-button').click();
+  await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(30_000) });
+  await hold(page, { distance: 5, x: 0, speed: 0, altitude: 0 });
+
+  const moveBus = distance => page.evaluate(distance => {
+    const { race } = window.gameplay;
+    const bus = race.traffic.find(car => car.kind === 'tokyo-bus');
+    race.traffic = [bus];
+    Object.assign(bus, { distance, x: -5, homeX: -5, speed: 0, cruise: 0, altitude: 0 });
+  }, distance);
+  const visibleParts = () => page.evaluate(() => window.gameScene.scene.getObjectByName('TrafficVehicles').children
+    .filter(mesh => mesh.visible).map(mesh => mesh.material.name));
+  await moveBus(80);
+  await expect.poll(visibleParts).toContain('bus_display_low');
+  expect(await visibleParts()).not.toContain('bus_seat');
+  const warmed = await programs(page);
+  await moveBus(27);
+  await expect.poll(visibleParts).toContain('bus_display');
+  expect(await visibleParts()).toContain('bus_seat');
+  expect(await visibleParts()).not.toContain('bus_glass_dark');
+  expect(await programs(page)).toBe(warmed);
+});

@@ -45,7 +45,7 @@ test('Tokyo draws multiple moving and collidable buses and taxis plus fixed road
         phase: race.phase, elapsed: race.elapsed, countdown: race.countdown,
         player: race.player.distance,
         physical: race.traffic.filter(car => car.kind).map(car => [car.kind, car.x, car.distance, !!car.body]),
-        bus: positions('bus_cabin'), taxi: positions('taxi_sign'),
+        bus: positions('bus_livery'), taxi: positions('taxi_sign'),
       };
       observed.last = sample;
       if (race.phase === 'countdown') observed.grid.push(sample);
@@ -75,7 +75,14 @@ test('Tokyo draws multiple moving and collidable buses and taxis plus fixed road
     expect(first[kind].length).toBeGreaterThan(0);
     expect(first[kind][0]).not.toEqual(go[kind][0]);
   }
-  expect([...files].sort()).toEqual(['tokyo-bus.glb', 'tokyo-taxi.glb']);
+  expect([...files].sort()).toEqual(['tokyo-bus-low.glb', 'tokyo-bus.glb', 'tokyo-taxi.glb']);
+  expect(await page.evaluate(() => {
+    const fleet = window.gameScene.scene.getObjectByName('TrafficVehicles');
+    return fleet.children.flatMap(({ material, geometry }) => {
+      const image = material.map?.image;
+      return image && geometry.hasAttribute('uv') ? [[material.name, image.width, image.height]] : [];
+    }).sort();
+  })).toEqual([['bus_display', 512, 128], ['bus_display_low', 256, 64], ['bus_seat', 128, 128]]);
 
   for (const [kind, station, x] of [['bus', 590, -7], ['taxi', 764, 8]]) {
     await page.evaluate(({ station, x }) => {
