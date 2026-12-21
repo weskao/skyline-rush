@@ -189,10 +189,12 @@ export function createRoadSafeFeedback(chip: HTMLElement, warning: HTMLElement, 
       if (routeMap) {
         const body = document.body;
         const colorCockpit = safe.getPropertyValue('--color-landscape-cockpit').trim() === '1';
+        // The countdown hides the map's paint while its dock still anchors the HUD.
+        const mapOccupiesDock = visible(routeMap) || (body.hasAttribute('data-race-prestart') && !routeMap.hidden && routeMap.getClientRects().length > 0);
         const useLandscapeDock = landscapeMap.matches && !colorCockpit && !fold &&
           (body.dataset.phase === 'countdown' || body.dataset.phase === 'racing') &&
           !body.matches('[data-tutorial], [data-hud-map-visible="false"], .layout-editing') &&
-          body.dataset.raceMode === 'classic' && visible(routeMap);
+          body.dataset.raceMode === 'classic' && mapOccupiesDock;
         if (useLandscapeDock) {
           if (routeMap.dataset.referenceDock !== 'right') routeMap.dataset.referenceDock = 'right';
         } else if (routeMap.dataset.referenceDock) delete routeMap.dataset.referenceDock;
