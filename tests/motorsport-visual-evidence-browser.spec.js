@@ -180,7 +180,16 @@ for (const viewport of evidenceViewports) for (const locale of evidenceLocales) 
           await page.evaluate(() => { window.gameplay.race.player.speed = 60; });
           await page.keyboard.down('Space');
           try {
-            await expect.poll(() => page.evaluate(() => window.gameplay.race.player.altitude)).toBeGreaterThan(3);
+            // Software WebGL can spend seconds per frame while physics advances at most 50 ms.
+            const altitude = await page.evaluate(async () => {
+              const { race } = window.gameplay;
+              const deadline = race.elapsed + 3;
+              while (race.phase === 'racing' && race.player.altitude <= 3 && race.elapsed < deadline) {
+                await new Promise(requestAnimationFrame);
+              }
+              return race.player.altitude;
+            });
+            expect(altitude, 'FLY clears 3 m within three simulation seconds').toBeGreaterThan(3);
             await capture(page, info, 'flight', records);
           } finally { await page.keyboard.up('Space'); }
           await page.locator('#pause-button').click();
