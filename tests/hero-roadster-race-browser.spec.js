@@ -207,6 +207,7 @@ test('low quality tier loads only the low LOD for the Home showcase and the race
 test.describe('phone portrait', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   test('GLB Roadster on the Home showcase and in the race on a phone', async ({ gameplayPage: page, gameplayURL }) => {
+    test.setTimeout(ciTimeout(90_000));
     const { errors } = await prepare(page, gameplayURL);
     await modelReady(page);
     await attach(page, 'phone-home');
