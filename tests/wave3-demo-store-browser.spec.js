@@ -497,6 +497,8 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
   });
 
   test('a timed trial in the collection shows when it ends and drops back to locked after expiry', async ({ page }) => {
+    const trialStart = new Date('2026-01-01T12:00:00Z');
+    await page.clock.setFixedTime(trialStart);
     await page.goto(url);
     await page.evaluate(() => window.__wave3DemoFixture.enableTrial());
     await page.locator('[data-wave3-demo-store]').getByRole('button', { name: 'Demo Collection' }).click();
@@ -504,8 +506,7 @@ test.describe('isolated Wave 3 demo store and collection (not mounted in Garage 
     await collection.locator('[data-demo-id="airflow-vortex"]').click();
     const ends = collection.locator('.collection-trial-ends time');
     await expect(ends).toHaveText(/^Trial ends /);
-    const datetime = await ends.getAttribute('datetime');
-    expect(Math.abs(Date.parse(datetime) - Date.now() - 60_000)).toBeLessThan(10_000);
+    await expect(ends).toHaveAttribute('datetime', new Date(trialStart.getTime() + 60_000).toISOString());
     await page.evaluate(() => window.__wave3DemoFixture.expireTrial());
     await expect(collection.locator('.collection-detail [data-garage-state="locked"]')).toBeVisible();
     await expect(ends).toHaveCount(0);
