@@ -1,8 +1,9 @@
 import { APP_ORIGIN } from './app-protocol.mjs';
 
-export function windowOptions() {
+export function windowOptions(fullscreen = false) {
   return {
     width: 1440, height: 900, minWidth: 960, minHeight: 600,
+    fullscreen, fullscreenable: true, // Electron otherwise disables the macOS toggle when fullscreen is false.
     title: 'Skyline Rush',
     backgroundColor: '#101b26', // The page's theme colour, so launch shows no white flash.
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
