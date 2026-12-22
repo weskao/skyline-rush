@@ -2,7 +2,8 @@
 // Routes: main | A | B | flight (hold FLY over the lower rail span, then rejoin the main road).
 // Records finish, wheel-centre probes, body occlusion, WebGL errors and JPEG captures at the acceptance stations.
 // TOKYO_STOP_M makes a diagnostic-only run. The default flight steering (x=0) samples outside the corridor;
-// A full flight acceptance requires a gap-free native physics trace through the gate and a main-route touchdown.
+// A full flight acceptance uses TOKYO_FLIGHT_X=7.5 TOKYO_FLIGHT_FROM=2300 and requires a gap-free native physics trace
+// through the gate and a main-route touchdown.
 // PNGs and their rendered poses are read after the same renderer submit.
 // TOKYO_SHOT_TOLERANCE_M defaults to ±2 m; stations without a qualifying frame are reported as missing.
 // Usage: TOKYO_ROUTE=main TOKYO_VIEW=desktop TOKYO_MOTION=normal TOKYO_QUALITY=high TOKYO_OUT=<dir> \
@@ -14,7 +15,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { clickLobbyOption } from '../tests/helpers/home-lobby.js';
-import { tokyoDriveVerdict, isFlightCorridorSample } from './tokyo-drive-verdict.mjs';
+import { tokyoDriveVerdict, isFlightCorridorSample, holdFly } from './tokyo-drive-verdict.mjs';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE } from '../src/game.js';
 import { stationFrameUpdates } from './tokyo-station-frames.mjs';
 import { carBodyBox } from './atlas-car-body.mjs';
@@ -59,12 +60,13 @@ try {
   const page = await context.newPage();
   await page.addInitScript({ content: `(() => {
     const pick = (${stationFrameUpdates.toString()});
-    window.__tokyoFlightSample = (${isFlightCorridorSample.toString()});
+    window.__tokyoFlightSample = (${isFlightCorridorSample.toString()}); window.__tokyoHoldFly = (${holdFly.toString()});
     window.__carBodyBox = (${carBodyBox.toString()});
     const stations = ${JSON.stringify(stations)}, tolerance = ${JSON.stringify(shotTolerance)};
     const shortcut = ${JSON.stringify(captureShortcut ?? null)};
     const records = Object.create(null);
-    let frame = 0;
+    let frame = 0, painted = 0;
+    const straddles = window.__tokyoStraddles = {}; // painted distances either side of each station: explains a missed one
     window.__tokyoStationFrames = records;
     window.__tokyoAfterDraw = () => {
       const game = window.gameplay, scene = window.gameScene;
@@ -75,6 +77,8 @@ try {
       const wanted = window.__tk?.wanted;
       if (wanted) { window.__tk.witnesses.push({ name: wanted, image: renderer.domElement.toDataURL('image/png') }); window.__tk.wanted = null; }
       const distance = player.userData.roadDistance;
+      for (const station of stations) if (painted < station && station <= distance) straddles[station] = [+painted.toFixed(2), +distance.toFixed(2)];
+      painted = distance;
       const branch = game.race.player.tokyoShortcut ?? null;
       const targets = pick(stations, records, distance, tolerance, shortcut, branch);
       if (!targets.length) return;
@@ -202,8 +206,7 @@ try {
       if (branch && p.tokyoShortcut) { tk.entered ??= +p.distance.toFixed(1); target = 0; }
       if (route === 'flight' && p.distance > flightFrom && p.distance < 3300) {
         target = flightX; tk.flightStart ??= +p.distance.toFixed(1);
-        // Release FLY for the height the climb will still coast to; judging the present height overshoots the corridor.
-        fly = (p.altitude ?? 0) + p.verticalSpeed * Math.abs(p.verticalSpeed) / 14 < flightGate.altitude; if ((p.altitude ?? 0) > 1) tk.flew++;
+        fly = window.__tokyoHoldFly(p, flightGate.altitude); if ((p.altitude ?? 0) > 1) tk.flew++;
       } else if (route === 'flight' && tk.flightStart && !tk.flightEnd && p.distance >= 3300) tk.flightEnd = +p.distance.toFixed(1);
       const err = target - p.x;
       key('ArrowUp', true); key('ArrowRight', err > 0.7); key('ArrowLeft', err < -0.7); key('Space', fly);
@@ -230,6 +233,7 @@ try {
     if (resultsVisible) await page.screenshot({ path: join(out, tag, 'result.jpg'), type: 'jpeg', quality: 80 });
   }
   const records = await page.evaluate(() => window.__tokyoStationFrames);
+  const straddles = await page.evaluate(() => window.__tokyoStraddles);
   const shots = [], missingStations = [];
   for (const station of stations) {
     const record = records[station];
@@ -245,12 +249,12 @@ try {
   const summary = { tag, route, view, motion, quality, viewport: [width, height], dpr, commit: sha, finished: tk.done, phase: tk.phase, distance: tk.distance, elapsed: tk.elapsed, frames: tk.frames,
     wheelNodes: tk.wheelNames, wheelProbes: tk.wheelN, wheelPenetrations: tk.wheelBad, bodySize: tk.bodySize, occlusionSamples: tk.occN, occlusionMaxFraction: tk.occMax, occlusionFramesOver34pct: tk.occBad, occlusionEvents: tk.occ.slice(0, 40),
     resultsVisible, branchTransitions: tk.branchTransitions, flight: tk.flight, branchEntered: tk.entered, flightStart: tk.flightStart, flightEnd: tk.flightEnd, flightFramesAirborne: tk.flew, maxAltitude: +tk.maxAlt.toFixed(2), minX: +tk.minX.toFixed(2), maxX: +tk.maxX.toFixed(2),
-    resets: tk.resets, penetrationSamples: tk.probes, shots, missingStations, shotTolerance, errors, source: 'local-chrome', renderer };
+    resets: tk.resets, penetrationSamples: tk.probes, shots, missingStations, straddles, shotTolerance, errors, source: 'local-chrome', renderer };
   const partial = stopAfterM > 0;
   const routeVerdict = tokyoDriveVerdict({ ...summary, partial });
   writeFileSync(join(out, tag, 'summary.json'), JSON.stringify({ ...summary, routeVerdict }, null, 2));
   if (stopped || !partial && (!routeVerdict.complete || missingStations.length)) {
-    console.error(tag + ': ' + [...routeVerdict.issues, ...(missingStations.length?['missing rendered station frames: '+missingStations.join(', ')]:[])].join('; '));
+    console.error(tag + ': ' + [...routeVerdict.issues, ...(missingStations.length?['missing rendered station frames: '+missingStations.map(m => `${m} (painted ${straddles[m]})`).join(', ')]:[])].join('; '));
     process.exitCode = 1;
   }
   const flight = { ...summary.flight, runs: summary.flight.runs.map(({ trace, ...run }) => ({ ...run, nativeSamples: trace.length })) };
