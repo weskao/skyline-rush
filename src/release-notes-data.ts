@@ -50,7 +50,7 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
   // Continuation: audited 350239b5e6583920cf6f3997b455c10cdec41bf5..92923ac98d81dc537b5a7b94f8e54a3a26cd3158
   // (published develop): rebuilt start call and first-place confetti cannons and laurel; both clips re-recorded.
   {
-    version: UPCOMING, date: '2026-12-19', image: null,
+    version: UPCOMING, date: '2026-12-22', image: null,
     highlights: [
       {
         id: 'riftfin-t2', kind: 'new', image: localizedMedia('riftfin-t2', 'webp'), video: video('riftfin-t2'),

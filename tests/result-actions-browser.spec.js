@@ -327,7 +327,7 @@ for (const [name, viewport, hasTouch] of [
   test('Race again is a full touch target on pause and results', async ({ gameplayPage: page }) => {
     test.skip(!hasTouch, 'mouse layouts keep the compact link');
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     await page.locator('#pause-button').click();
     await settled(page.locator('.overlay-content'));
     await expect(page.locator('#again-button')).toBeVisible();

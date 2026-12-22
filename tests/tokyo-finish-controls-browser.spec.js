@@ -1,3 +1,4 @@
+import { waitForRaceRunning } from './helpers/test.js';
 import { clickLobbyOption } from './helpers/home-lobby.js';
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
@@ -16,7 +17,7 @@ async function collidedTokyoFinish(page) {
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
   await clickLobbyOption(page, '[data-track="tokyo"]');
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   // Exercise actual simulation impacts before the results UI is shown.
   // Repeat only after pulling clear, so each is a new contact.
   for (let i = 0; i < 2; i++) {

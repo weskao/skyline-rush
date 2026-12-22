@@ -2,7 +2,7 @@ import { toggleSettingsSection } from './helpers/settings-browser.js';
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
-import { waitForHome } from './helpers/test.js';
+import { waitForHome, waitForRaceRunning } from './helpers/test.js';
 
 const open = async page => {
   await page.goto('/');
@@ -15,13 +15,16 @@ for (const [name, viewport, hasTouch] of [
   ['touch', { width: 390, height: 844 }, true],
 ]) test.describe(`air tricks ${name}`, () => {
   test.use({ viewport, hasTouch });
-  test.beforeEach(async ({ page }) => { await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') }); });
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+    await page.addInitScript(() => localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1'));
+  });
   test('an airborne flick rolls the car, announces the landing and acknowledges its payout once', async ({ gameplayPage: page }) => {
     await toggleSettingsSection(page, 'display');
     await page.locator('[data-vfx="haptics"]').check();
     await toggleSettingsSection(page, 'display');
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     await expect(page.locator('#countdown')).toBeHidden();
     // Keep the flick and landing on simulation time, independent of software-rendering speed.
     await page.clock.pauseAt(new Date('2026-01-01T01:00:00Z'));
@@ -66,7 +69,7 @@ for (const [name, viewport, hasTouch] of [
 
   test('reduced motion and comfort suppress roll movement while keeping trick feedback readable', async ({ gameplayPage: page }) => {
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     await expect(page.locator('#countdown')).toBeHidden();
     for (const mode of ['reduce', 'comfortable']) {
       await page.emulateMedia({ reducedMotion: mode === 'reduce' ? 'reduce' : 'no-preference' });
@@ -138,7 +141,7 @@ test.describe('touch button feedback', () => {
   test('held flight glows and releasing or pausing clears its pressed state', async ({ page, context }) => {
     await open(page);
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     // AUTO holds throttle logically; only an actual press darkens the button.
     await expect(page.locator('[data-control="throttle"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-control="throttle"]')).toHaveCSS('filter', 'none');
@@ -176,7 +179,7 @@ test.describe('touch button feedback', () => {
     await page.locator('[data-vfx="haptics"]').check();
     await toggleSettingsSection(page, 'display');
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     await expect.poll(async () => Number(await page.locator('#speed').textContent())).toBeGreaterThan(100);
     await page.keyboard.down('d');
     await expect(page.locator('#impact-report')).toBeVisible();
@@ -273,7 +276,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await page.setViewportSize(viewport);
     await open(page);
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     const chip = await page.evaluate(() => {
       const callout = document.querySelector('#event-callout');
       callout.hidden = false;
@@ -304,7 +307,7 @@ for (const [name, viewport] of [
   test.use({ hasTouch: true, viewport });
   test('race feedback fits, reduced motion stays readable, and restart clears queued events', async ({ gameplayPage: page }) => {
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     // A real earned callout, rather than relying on the countdown to emit one.
     await page.evaluate(() => { window.gameplay.race.player.perfectLines++; });
     const callout = page.locator('#event-callout');

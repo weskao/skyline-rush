@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
+import { waitForRaceRunning } from './helpers/test.js';
 
 // One failing frame on the results screen (a GPU hiccup, an audio node refusing a value) once froze the
 // picture for good: the next frame was only requested after the whole frame succeeded, so every button
@@ -14,10 +15,13 @@ for (const [name, viewport, hasTouch] of [
     test('one throwing frame after the finish leaves the game running and Race again working', async ({ gameplayPage: page }) => {
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.evaluate(() => localStorage.setItem('skyline-rush-guide-seen', '1'));
+      await page.evaluate(() => {
+        localStorage.setItem('skyline-rush-guide-seen', '1');
+        localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1');
+      });
       await page.reload();
       await page.locator('#start-button').click();
-      await expect(page.locator('#race-status')).toHaveText('RACING');
+      await waitForRaceRunning(page);
       await page.evaluate(() => {
         const race = window.gameplay.race;
         race.elapsed = 90;

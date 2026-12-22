@@ -1,3 +1,1538 @@
+## [0.35.0] - 2026-12-22
+
+### 🚀 Features
+
+- Cap auto throttle below manual speed
+- **vfx:** Keep void jets under speed rays
+- **vfx:** Give Void Pulse per-port depth, shock diamonds and flicker
+- **tokyo:** Model the Japanese black taxi as a playable-car GLB with a low LOD
+- **tokyo:** Add animated street life
+- **tokyo:** Expand street fallback coverage
+- **tokyo:** Dress representative shopfronts and residential alleys
+- **tokyo:** Dress the first alley curb
+- **tokyo:** Stagger storefront fixture variants
+- **tokyo:** Detail city bus cabin and reflective mirrors
+- **tokyo:** Increase scheduled train frequency
+- **tokyo:** Roofs, canopies and shopfronts on the roadside blocks
+- **tokyo:** Paved, terraced tower plaza
+- **tokyo:** Warm window spill on the pavement
+- **tokyo:** Model bus aisle, rear steps, and fare reader
+- **tokyo:** Animate train impact before safe vehicle reset
+- **tokyo:** Detail city bus cabin and reflective mirrors
+- **tokyo:** Increase scheduled train frequency
+- **tokyo:** Paint continuous road edges
+- **tokyo:** Integrate Japanese road signs and safety fixtures
+- **audio:** Spatial Tokyo train, crash and reset feedback
+- **ui:** Clarify selected HUD settings without changing touch geometry [full-regression]
+- **ui:** Clarify motorsport navigation and stop covered Home animations [full-regression]
+- **release:** Enforce provisional UI rechecks and update verified upcoming fixes [full-regression]
+- **ui:** Unify motorsport materials and run independent lifecycle evidence [full-regression]
+- **motorsport:** Restructure desktop race briefing, track cards, gauges and results [full-regression]
+- **motorsport:** Stage track briefing and showroom; stop idle decoration [full-regression]
+- **motorsport:** Compact race instruments and release completed result counts [full-regression]
+- **motorsport:** Build live segmented cockpit arc and responsive hierarchy [full-regression]
+- **motorsport:** Finish action dock and add matched visual evidence workflow [full-regression]
+- **motorsport:** Checkpoint reference UI overhaul [full-regression]
+- **motorsport:** Refine portrait cockpit instruments
+- **motorsport:** Match portrait clock and driving action rows
+- **motorsport:** Ground the desktop Home showcase and narrow its briefing
+- **motorsport:** Add a live sunset showroom to desktop Home
+- **motorsport:** Align desktop classic standings and Nitro
+- **motorsport:** Frame the live desktop speed dial
+- **motorsport:** Show real progress across wide phone racing
+- **motorsport:** Widen track filters and align the gallery header
+- **ui:** Add shared motorsport menu transitions
+- **ui:** Draw streamlined Skyline Rush wordmarks
+- **ui:** Widen selected track previews in the Atlas
+- **garage:** Redraw and animate the eleven badge gallery icons
+- **ui:** Unify the live speedometer face across racing modes
+- **ui:** Organize in-game settings and keep open controls in reach
+- **tokyo:** Extend rail corridors and tune longer train service [full-regression]
+- **tracks:** Align scene detail and ambient motion with reference atlas [full-regression]
+- **tracks:** Stream forty-eight Blender atlas modules with safe placements [full-regression]
+- **tracks:** Refine atlas scenery, environmental motion and road-height mounts [full-regression]
+- **tracks:** Add no-extra-draw road-detail shading and grounded atlas supports [full-regression]
+- **tracks:** Refine surf, stone and storms and check complete car silhouettes [full-regression]
+- **tracks:** Ground Canyon rail ends and detail the remaining per-track work [full-regression]
+- **tracks:** Bake layered Frostbite icefalls into existing terrain batches [full-regression]
+- **tracks:** Build Stormline yards and protect the moving flight chase frame [full-regression]
+- **tracks:** Add Skyfall cable stays and Cosmic docking sockets [full-regression]
+- **tracks:** Refine Taipei temple and Volcanic vent gallery [full-regression]
+- **tracks:** Animate vent steam and clear Taipei temple frontage [full-regression]
+- **tracks:** Finish visible Canyon curb drains and refine Coastal lighthouse [full-regression]
+- **tracks:** Dress Aurora ice and Monsoon entries within tested landmark bounds [full-regression]
+- **tracks:** Build camera-safe Alpine granite retaining courses [full-regression]
+- **tracks:** Bake Alpine snow pockets into streamed mountain surfaces [full-regression]
+- **tracks:** Anchor and animate segmented Skyfall cascades [full-regression]
+- **tracks:** Dress Cosmic runout and fix Alpine masonry regression [full-regression]
+- **tracks:** Structure Canyon broken bridge and remove floating gap furniture [full-regression]
+- **tracks:** Reveal Canyon bridge piers over carved ravine [full-regression]
+- **tracks:** Add grounded Dune sandstone fins and editable Blender source [full-regression]
+- **tracks:** Sculpt Dune leeward mesas in existing terrain batches [full-regression]
+- **tracks:** Dress Dune paved sectors with worn markings and grit [full-regression]
+- **tracks:** Line the Monsoon ridge with grounded moss masonry [full-regression]
+- **tracks:** Render an opaque rain film on Monsoon roads [full-regression]
+- **tracks:** Build editable basalt banks along Volcanic Crown [full-regression]
+- **tracks:** Paint continuous worn markings on Volcanic Crown [full-regression]
+- **tracks:** Shade the Aurora lakeshore with grounded ice patterns [full-regression]
+- **tracks:** Open the Aurora lake view with reusable snow escarpments [full-regression]
+- **tracks:** Recess the Taipei office arcade and portico [full-regression]
+- **tracks:** Line the Taipei office boulevard with pooled royal palms [full-regression]
+- **tracks:** Warm the Taipei office approach without extra lights [full-regression]
+- **tracks:** Reuse a tiled stone shoulder across Taipei [full-regression]
+- **tracks:** Ground and batch the Frostbite sentinel ridges [full-regression]
+- **tracks:** Add glancing frost sheen to the Frostbite roadway [full-regression]
+- **tracks:** Continue the Frostbite basin after the finish line [full-regression]
+- **tracks:** Sculpt the windward Coastal Horizon headland in place [full-regression]
+- **tracks:** Sculpt the sheltered Coastal Horizon bay and runout [full-regression]
+- **tracks:** Frame the Cosmic Orbit docking approach and runout [full-regression]
+- **tracks:** Build the Cosmic Orbit exterior station shell [full-regression]
+- **tracks:** Carve and reveal the Monsoon guardian sanctuary [full-regression]
+- **alpine:** Extend the rack railway along the mountain shoulder
+- **track-chooser:** Add full-screen track loading screen
+- **hud:** Refine the race energy meters and speedometer [full-regression]
+- **roadster2:** Rebuild the master to match reference photos
+- **garage:** Redraw status artwork and distinguish equipped effects [full-regression]
+- **garage:** Polish badges with rounded enamel and chrome [full-regression]
+- **garage:** Keep hover and press inside the card face, animate tab and details changes [full-regression]
+- **home:** Open every track on the front three-quarter hero [full-regression]
+- **tokyo:** Run six-car trains at 90 km/h [full-regression]
+- **tokyo:** Guide the finish boulevard runout
+- **tokyo:** Add station exit wayfinding
+- **tokyo:** Build the izakaya frontage and interior
+- **tokyo:** Model ramen and oden vendor carts
+- **tokyo:** Guide the finish boulevard runout
+- **tokyo:** Add station exit wayfinding
+- **tokyo:** Refine street-facing storefronts
+- **tokyo:** Align direction arrows across parallel traffic lanes
+- **tokyo:** Refine ramen cart from its reference
+- **tokyo:** Model six detailed shopping street variants in Three.js
+- **tokyo:** Ship six Blender storefronts in Tokyo Afterdark
+- **tokyo:** Refine six shopping street facades
+- **tokyo:** Expand shopping streets
+- **tokyo-shops:** Konbini, pharmacy reference pass
+- **tokyo-shops:** Kissaten, greengrocer reference pass
+- **tokyo-shops:** Bookshop, bakery reference pass
+- **assets:** Build the Riftfin T2 game GLB from the Tripo source
+- **cars:** Register Riftfin T2 with Matte Gray, per-car trials and cloud save
+- **vfx:** Per-car rear-port count and positions from nozzle_rear_NN pivots
+- **garage:** Add Matte Gray paint card and Riftfin T2 picker art
+- **cinematics:** Stage the live opening and countdown camera
+- **cinematics:** Finish camera and paced opening cuts
+- **cinematics:** Pan between interactive menu scenes [full-regression]
+- **cinematics:** Complete garage camera moves and fold-safe race skip [full-regression]
+- **controls:** [**breaking**] Add opt-in rail assist setting
+- **tokyo:** Detail the roadside blocks beyond plain boxes
+- **riftfin-t2:** Real-world matte gray body and glass
+- **garage:** Soften the matte paint preview
+- **skyfall:** Readable deck boundaries, clearance-safe scenery and depth layers [full-regression]
+- **skyfall:** Sculpt layered floating islands, bridge ribs, inset shoulders and cloud ocean [full-regression]
+- **skyfall:** Construct common fork pads and distinct takeoff warnings
+- **skyfall:** Draw a landmark kit in place of the procedural buildings on Medium/High
+- **skyfall:** Blender master and GLB for the landmark kit
+- **skyline:** Add setbacks and trim to roadside buildings
+- **neon:** Detail the roadside buildings in the Neon city kit
+- **riftfin-t2:** Close reference gaps in the rebuilt model
+- **cinematics:** Refine the opening shots and protect the final handoff [full-regression]
+- **cinematics:** Play a skippable grid film before the full countdown [full-regression]
+- **cinematics:** Drive the Home car in before the final settle [full-regression]
+- **cinematics:** Soften live cuts and hold the finish camera [full-regression]
+- **riftfin-t2:** Metal wheel rims, bevelled details
+- **riftfin-t2:** Polish rims to gloss aluminium
+- **riftfin-t2:** Model front-hinged doors with shut lines and pulls
+- **garage:** Give Riftfin T2 working doors through the shared door action
+- **cars:** Add reference-driven Cyan Widebody GT with four exhausts and LODs
+- **neon:** Light the glass towers' sun ledges as warm floor lines
+- **tokyo:** Add scanned roadside houses
+- **tokyo:** Modular Japanese house masters and walled/open parcels
+- **tracks:** Validate Dune and Skyfall flight routes and refine roadside scenery [full-regression]
+- **tracks:** Refine scenery and match swipe handoff framing [full-regression]
+- **atlas:** Add grounded Monsoon ridge drains [full-regression]
+- **atlas:** Refine Monsoon ridge plants and Stormline transformer panels [full-regression]
+- **atlas:** Give Stormline flood-control slopes concrete seams and wet tide marks [full-regression]
+- **atlas:** Detail the live Stormline shortcut soffits [full-regression]
+- **atlas:** Open Alpine descent valley and add native stone parapets [full-regression]
+- **atlas:** Add an editable Aurora lakeshore and frozen ice review [full-regression]
+- **atlas:** Carry Aurora curb reflectors into the finish runout [full-regression]
+- **atlas:** Establish deep late-race snow ridges on Aurora Pass [full-regression]
+- **atlas:** Extend Frostbite shelf caps along the glacial ledges [full-regression]
+- **atlas:** Continue Frostbite cyan reflectors beyond the finish [full-regression]
+- **atlas:** Inset amber markers on Stormline floodwall (Stage 373)
+- **atlas:** Match first Stormline shortcut soffit to reference (Stage 374)
+- **atlas:** Add recessed Stormline rain shelter lighting (Stage 375)
+- **atlas:** Match Stormline post-finish rail materials (Stage 376)
+- **atlas:** Match Monsoon exit stone mortar to reference (Stage 377)
+- **atlas:** Blend damp Monsoon forest floor beside exit wall (Stage 378)
+- **atlas:** Use grounded broadleaves at Monsoon entrance (Stage 379)
+- **atlas:** Add broken Monsoon courtyard stonework (Stage 380)
+- **atlas:** Refine three Monsoon waterfall crest rocks (Stage 381)
+- **atlas:** Model Monsoon entry buttressed fig (Stage 382)
+- **aurora:** Add restrained wheel scratches to the wet black ice
+- **aurora:** Bake warm under-eave light into the avalanche gallery
+- **aurora:** Shape asymmetrical firs and smaller snow crowns
+- **aurora:** Add storm-amber chevrons to the fir-lined bends
+- **alpine:** Build low granite parapets along the uphill bends
+- **alpine:** Add amber crown fittings inside the rack portals
+- **alpine:** Ground chute scree and clear redundant floating props
+- **alpine:** Continue the descent bank into a layered valley floor
+- **taipei:** Add red-and-ivory festival market barricades
+- **taipei:** Paint the historic gate approach shoulder hatchings
+- **taipei:** Restore the tower flag from the office reference
+- **taipei:** Add planted edging to the office approach
+- **taipei:** Add amber roadside parapets along the quay
+- **taipei:** Restore a distant stepped skyline landmark
+- **taipei:** Reveal the temple roof and its paper lanterns
+- **taipei:** Carry the riverside walkway through the finish runout
+- **coastal:** Mark the sheltered bay inland verge
+- **atlas:** Model Volcanic Crown's descent rim and cover its real driving lines [full-regression]
+- **atlas:** Keep visible flowing lava between cooled river banks [full-regression]
+- **atlas:** Reuse the Canyon drift pool for grounded sandstone dust [full-regression]
+- **atlas:** Restore Dune's moving dust front and give sandstone fins depth [full-regression]
+- **atlas:** Bring mineral strata to Dune Tempest’s sheltered basin [full-regression]
+- **atlas:** Place readable basin bend markers in Dune Tempest [full-regression]
+- **atlas:** Weather the Canyon ravine without tinting the bridge [full-regression]
+- **atlas:** Finish the Cosmic road with staggered alloy panels [full-regression]
+- **atlas:** Illuminate the existing Cosmic docking lamps [full-regression]
+- **hud:** Preview drift rewards and simplify reset
+- **cinematics:** Direct menu moves as car-relative shots from the presented camera
+- **garage:** Frame the previewed effect: rear for exhaust, low side for wheels and airflow
+- **acquisition:** One continuous premiere camera: detail, silhouette, destination
+- **menu:** Surfaces enter with the same move family they leave with
+- **cinematics:** Direct the grid and finish films as continuous sequences
+- **cinematics:** Re-direct the opening film into four acts with impact beats [full-regression]
+- **cinematics:** Add camera hits to the grid and finish films as shot data
+- **roadster:** Wip sliding diffuser gate shutters
+- **roadster:** Slide the rear diffuser gate open as two shutter pairs
+- **garage:** Buy and equip shared wheel rims [full-regression]
+- **garage:** Refine five wheel rim finishes and showroom presentation [full-regression]
+- **cinematics:** Take a road pickup before BOOST and raise landing dust in the opening
+- **acquisition:** Premiere a new paint on the equipped car
+- **cinematics:** Depart from the Home camera into shot 16 on a race start
+- **cinematics:** Stage an overtaken rival and run Tokyo trains on the film's clock
+- **tokyo:** Add blender roadside blocks
+- **hud:** Match energy meters to sprint buttons
+- **audio:** Add Tokyo train voice
+- **ui:** Refine bilingual typography
+- **garage:** Resolve layout tiers and unify tab placement from viewport space
+- **garage:** Show the exact demo reward on every mission card
+- **garage:** Widen the Trial Shop catalog on ultrawide screens
+- **garage:** Share one state pill across Trial Shop and Collection
+- **garage:** Link a Trial Collection item back to its Trial Shop card
+- **garage:** Show when a timed trial ends in the Trial Collection
+- **garage:** Give equipped items one filled treatment across every tab
+- **garage:** Put the Trial Shop and Collection on the concept-board surfaces
+- **garage:** Use solid orange primary buttons and brand the Missions board
+- **garage:** Give every selected tab, chip and effect card a cyan glow
+- **garage:** Animate presses, selections and equips, and sound a failed mission claim
+- **garage:** Give every Garage control one cyan hover preview on precise pointers
+- **garage:** Lay out Trial Shop categories as the concept board's divided list
+- **garage:** Follow the portrait-phone concept with a category column and offer rows
+- **garage:** Lay out the Trial Collection as the concept's filter chip row and item rows
+- **garage:** Turn the Effects jump list into the concept's category tiles
+- **garage:** Give the portrait phone dock the showroom's angled tab plates
+- **garage:** List missions one per row with the claim at the row end
+- **garage:** List paints as one column of swatch rows on portrait phones
+- **garage:** Show paints four across as concept swatches on portrait phones
+- **garage:** List cars one per row as the concept's name plates on portrait phones
+- **garage:** List paints as concept rows in the desktop side rail
+- **garage:** Move the desktop name plate to the right of the stage and angle the dock car plates
+- **garage:** Lay out paints as two-column rows and cars as two-column cards on portrait tablets
+- **garage:** Tone glb door shut lines to paint
+- **garage:** Equip rims in unlocked playtests
+- **atlas:** Restore verified map details and Harbor editable source
+- **dune:** Continue sandstone bedding into the right descent shelf
+- **frostbite:** Shade existing basin ice faces and sync native files
+- **harbor:** Shade the existing lighthouse lantern and sync Blender
+- **cars:** Shared door hardware kit and rig, proven on Vantaire GT
+- **doors:** Optional bent front shut line for door apertures
+- **riftfin-t2:** Build door hardware with the shared kit
+- **cars:** FixedAxis door pose turns about one hinge axis
+- **cars:** Door kit builds dihedral door hardware on a tilted pin axis
+- **cars:** Stratosway r2 dihedral door hardware
+- **cars:** Door kit knobs keep hidden hardware inside paint
+- **cars:** Fit cyan gt with connected doors
+- **garage:** Drop duplicate Studio and Trial Shop controls [full-regression]
+- **garage:** Draw the car-switch loading state as a neon green scanning wireframe [full-regression]
+- **garage:** Pin the Effects category bar, densify effect cards and narrow the shop rail [full-regression]
+- **garage:** Fold Inspect's secondary switches into View options and keep the camera in one row [full-regression]
+- **garage:** Name only the current Effects category on narrow panels
+- **garage:** Light the car card face on hover
+- **skyfall:** Extend the descent return-road strata upstream
+- **volcanic:** Extend the left crater wall over the upper descent
+- **cosmic:** Add a notched stepped plinth under the docking runway rails
+- **coastal:** Continue the leeward dune marram back to 6.85 km
+- **stormline:** Add collector-only drain outlets on the remaining entry blocks
+- **monsoon:** Add right-bank gutters on the two entry sub-sections
+- **skyfall:** Add opaque deck lamps along both straight cable bridges
+- **atlas:** Dress Volcanic gallery lava-facing curb
+- **atlas:** Segment Sky Spiral's late daylight edge lights
+- **atlas:** Ground Harbor's second rocky shoreline
+- **atlas:** Ground folded understory along Monsoon's finish verge
+- **atlas:** Paint runoff moss on the Skyfall descent
+- **atlas:** Add a low snow shoulder to the Aurora S-bend
+- **atlas:** Pitch the first Harbor service berth roof
+- **atlas:** Seat sandstone talus at the sheltered basin rock foot
+- **atlas:** Batch Harbor lighthouse gallery with existing crown
+- **garage:** Per-car loading wireframe colours
+- **garage:** Streamline wheel rim selection
+- **garage:** Pop the VFX trial terms out of the info button
+- **atlas:** Deepen Taipei temple approach masonry and record live finishes
+- **atlas:** Layer existing volcanic descent basalt and verify live results
+- **atlas:** Ground the Monsoon courtyard stones with wet contact shading
+- **racing:** Retain recognizable authored openings in Endless Road
+- **ui:** Bring the desktop track poster gallery to touch layouts
+- **garage:** Animate effect tab labels and terms box
+- **garage:** Build a live inspection workshop and responsive camera console
+- Weather the Taipei gate approach wall
+- **garage:** Clarify rim selection and add a live wheel close-up
+- **cinematics:** Preview real wheel swaps with paint beats [full-regression]
+- **audio:** Layer a synthesized crowd cheer on the finish line
+- **results:** Rain confetti from the top after a 1st-place finish
+- **results:** Rain confetti after a first-place finish
+- Improve wheel rim realism
+- **garage:** Model and fit five blender wheel rims
+- **drift:** Deepen all six trail effects and add preview replay [full-regression]
+- **cinematic:** Share Embercut with the opening drift
+- **cars:** Make the Riftfin T2 a starter car and unlock the Cyan Widebody GT at 24 stars
+- **track-chooser:** Add a calm ambient drift behind the track gallery
+- **track-chooser:** Give squarer grid layouts the phone portrait art shade
+- **results:** Stage the first-place driver as a full-size backdrop
+- **garage:** Play starter car premieres on demand [full-regression]
+- **garage:** Add the solar vortex gt for points
+- **garage:** Refine solar gt and retract its roof
+- **garage:** Share solar sprint livery across cars
+- **race:** Add retractable roof control
+- **cars:** Refine solar gt surfaces and livery
+- **vfx:** Keep Solar hardtop airflow clear while the roof moves
+- **race:** Sharpen grid countdown signals and starting lights
+- **lighting:** Turn on front and rear running lamps in dark scenes [full-regression]
+- **solar:** Paint a clean yellow tail and red lip bar
+- **solar:** Build a two-seat race cockpit
+- **lighting:** Light the Stratosway R2 corner headlamps at night
+- **garage:** Render authentic wheel rim cards straight on
+- **cars:** Model r2 corner lamps and painted covers
+- **lights:** Project white low beams from every player car
+- **results:** Show a first place once, as the laurel emblem, on every device
+- **announcements:** Show all five wheel rim designs individually
+- **announcements:** Showcase Riftfin T2 and Cyan Widebody GT in motion
+- **hud:** Sharpen grid signals and launch audio
+- **race:** Rework countdown motion and launch horns
+- **race:** Vary grid cues and refine type spacing
+- **race:** Rebuild the 3-2-1-GO start call as a live motorsport grid
+- **garage:** Unlock Riftfin T2 at 12 Career stars [full-regression]
+- **garage:** Speed up the VFX trial info disclosure by 1.3x
+- **hud:** Hide the track minimap until the race starts
+- **audio:** Replace the finish crowd with a stadium cheer for race wins
+- **results:** Give the 1st-place confetti cannons, streamers and a longer show
+- **rims:** Match crescent arc to its concept
+- **race:** Voice the 3-2-1-GO call with instruments, without car sounds
+- **rims:** Deepen and brighten crescent arc
+- **tokyo:** Draw the bus cabin lod only near the camera
+- **tokyo:** Parametric bus seats and seat layout
+- **tokyo:** Build bus cabin structure at fidelity
+- **tokyo:** Build bus driver area and front entry
+- **tokyo:** Rebuild bus lamps and led boards
+- **tokyo:** Rebuild bus body and exterior details
+- **tokyo:** Ship high-fidelity bus lods
+- **tokyo:** Integrate bus fidelity rebuild
+- **race:** Reverse the overall standings for the next heat's grid
+
+### 🐛 Bug Fixes
+
+- Delay the auto throttle speed cap
+- Count vehicle maneuvers for auto throttle
+- **vfx:** Separate plume shoulders in chase view [full-regression]
+- **pickup:** Shrink road energy pickups
+- **tokyo:** Render traffic beyond the finish
+- **tokyo:** Dress station forecourts and match oden curtain
+- **tokyo:** Spread buses and taxis along the race
+- **tokyo:** Stream distant shortcut trim
+- **tokyo:** Match real traffic vehicle widths
+- **tokyo:** Clear rail structures from the maintenance shortcut
+- **tokyo:** Carry railway decks above the shortcut
+- **tokyo:** Mark the scramble approach [full-regression]
+- **hud:** Stabilize speedometer unit alignment across digit counts [full-regression]
+- **garage:** Scope Studio input listeners to active session and release captures [full-regression]
+- **hud:** Keep flight styles stable and separate paused route overview from navigation [full-regression]
+- **ui:** Release native dialog history listeners on close [full-regression]
+- **tracks:** Release mandatory update dialog handlers and settle native close [full-regression]
+- **ui:** Ignore stale dialog exit animation completion [full-regression]
+- **tracks:** Distinguish checking and unavailable download states [full-regression]
+- **hud:** Refresh solo rank and reset position feedback for new races [full-regression]
+- **garage:** Scope history listener and guard deferred focus [full-regression]
+- **results:** Clarify solo result without competitive denominator [full-regression]
+- **tracks:** Preserve reopened route dialogs and release closed preview state [full-regression]
+- **hud:** Stop live pickup motion when comfort settings change [full-regression]
+- **home:** Release failed swipe snapshot pixel buffers [full-regression]
+- **ci:** Restore protected CSS and stabilize speed/readable landscape results [full-regression]
+- **photo:** Release PNG readback canvas on every terminal path [full-regression]
+- **photo:** Scope capture completion to its open session [full-regression]
+- **results:** Remove empty receipt spacing on short landscapes [full-regression]
+- **tracks:** Release cache notification channel on all terminal paths [full-regression]
+- **history:** Guard deferred focus and release opener on close [full-regression]
+- **hud:** Synchronize charge states and release countdown motion [full-regression]
+- **ui:** Make mode keyboard navigation and track confirmation phase-safe [full-regression]
+- **a11y:** Preserve motorsport selection states in forced colors [full-regression]
+- **ui:** Preserve Garage inspection and skip unchanged track card writes [full-regression]
+- **tracks:** Retry worker initialization and avoid duplicate confirmation writes [full-regression]
+- **ui:** Keep compact track labels clear of independent actions [full-regression]
+- **ui:** Resolve Garage and track chooser acceptance regressions [full-regression]
+- **input:** Release stale touch captures during ownership takeover [full-regression]
+- **hud:** Reset rank cues and reject incomparable thermal evidence [full-regression]
+- Restore Garage nested demo navigation [full-regression]
+- **motorsport:** Preserve reviewed notes and settle overlay tests
+- **motorsport:** Unblock feature regression checks [full-regression]
+- **motorsport:** Preserve native start targets and regressions
+- **ui:** Keep style score visible in compact tutorials
+- **ui:** Remove the outer frame from flight telemetry
+- **ui:** Keep the wordmark out of Cloud Save's hit area
+- **ui:** Settle Atlas selection, focus, and endpoint arrows
+- **ui:** Unify Home controls and clear the mode art overlay
+- **ui:** Size in-game Settings to the usable pane
+- **ui:** Reclaim Settings space in pocket landscape
+- **ui:** Follow track card geometry until expansion settles
+- **ui:** Keep the Settings Language tab readable on narrow phones [full-regression]
+- **ui:** Restore staged track focus on category changes [full-regression]
+- **ui:** Give the auto-accelerate control vertical breathing room [full-regression]
+- **race:** Keep the true finish position on recovery frames [full-regression]
+- **ui:** Close verified compact layout regressions [full-regression]
+- **hud:** Preserve compact gauge contrast and transparent route gaps [full-regression]
+- **results:** Stabilize the mobile reward receipt and verify HUD and Garage flows [full-regression]
+- **ui:** Keep camera options and the Home car unobstructed [full-regression]
+- **ci:** Extract Home camera resize state and verify UI flows [full-regression]
+- **ci:** Repair menu interactions and align reviewed UI contracts [full-regression]
+- **ci:** Verify tilt, gauge art, toast and result reader contracts [full-regression]
+- **ci:** Verify Garage dock and painted selection contract [full-regression]
+- **ci:** Isolate tutorial skip from auto acceleration [full-regression]
+- **ci:** Repair motorsport regression contracts and garage framing [full-regression]
+- **audio:** Keep menu cue tracking in startup
+- **home:** Fit mode labels on tall phones
+- **ui:** Restore motorsport layout checks
+- **home:** Give desktop mode labels room
+- **home:** Fit compact daily route captions
+- **home:** Keep widescreen mode titles in their band
+- **ui:** Clear compact captions and controls
+- **hud:** Clear the landscape slide cue
+- **tokyo:** Hide both longitudinal rail ends from the full flight panorama [full-regression]
+- **tokyo:** Move rail lines behind the 850–1350 m tunnel walls and lift its flight ceiling [full-regression]
+- **tracks:** Keep graph chase in frame and refine Dune and Alpine scenery [full-regression]
+- **tracks:** Keep Skyfall island terraces below overlapping routes [full-regression]
+- **tracks:** Seat Alpine structures against the rendered hillside [full-regression]
+- **tracks:** Isolate classic cliff updates from the world loop [full-regression]
+- **tracks:** Preserve Taipei landmark bounds and register boulevard scenery [full-regression]
+- **tracks:** Ground coastal structures on sloped terrain [full-regression]
+- **canyon:** Preserve chase visibility and verify the full road and shortcut
+- **ui:** Enlarge and center the startup wordmark
+- **track-chooser:** Keep dimmed pack icon while checking
+- **track-chooser:** Open on the settled selected poster
+- **ui:** Center the localized startup tagline under the wordmark
+- **ui:** Keep the Start Race label inside its action plate
+- **track-loading:** Share the Home hand-off across maps [full-regression]
+- **world-tour:** Warm Taipei water and clear the Coastal lighthouse sightline [full-regression]
+- **ui:** Fit longer Start labels and verify pack recovery [full-regression]
+- **hud:** Keep energy meters visible with effects off [full-regression]
+- **track-loading:** Cover home before chooser exits [full-regression]
+- **garage:** Preserve door inspection views
+- **assets:** Fit Roadster game roof rails in Blender
+- **ci:** Restore race rendering and showroom regression coverage
+- **assets:** Refine Roadster lamps, canopy and recessed ports
+- **assets:** Polish Roadster lamps, ports and door cuts
+- **assets:** Light the Roadster door review on open
+- **assets:** Deepen the Roadster wheel dish
+- **assets:** Align the revised nose to its hull
+- **garage:** Fit the paint footer on narrow portrait phones [full-regression]
+- **input:** Register short Nitro taps between frames [full-regression]
+- **ui:** Smooth track selection while keeping preview work off the input path [full-regression]
+- **input:** Register short Nitro taps between frames [full-regression]
+- **input:** Consume the Nitro edge in its owning simulation step
+- **hud:** Clear pocket countdown text from live instruments [full-regression]
+- **startup:** Preserve music through first-frame warm-up [full-regression]
+- **startup:** Adopt typed music arrangement and first-frame guard [full-regression]
+- **track:** Prevent desktop poster glide from overshooting [full-regression]
+- **hud:** Match desktop race HUD spacing and framing to the board [full-regression]
+- **startup:** Preserve music through first-frame warm-up [full-regression]
+- **startup:** Separate music arrangement from audio scheduling [full-regression]
+- **ci:** Provision pinned Traditional Chinese fonts for visual evidence [full-regression]
+- **home:** Fit the player clear of the Home panels on every track [full-regression]
+- **home:** Keep the framed landmark on screen when the Home fit zooms [full-regression]
+- **showcase:** Restore Frostbite aurora and steady calm airflow [full-regression]
+- **assets:** Refine the roadster surface and rims
+- **assets:** Animate the roadster rear diffuser
+- **assets:** Refresh the resaved Roadster 2 master checksum [full-regression]
+- **ci:** Isolate Pages deployment artifacts by workflow attempt
+- **tokyo:** Guide drivers through shortcut b
+- **tokyo:** Guide drivers through shortcut b
+- **tokyo:** Mark the open shortcut merges
+- **tokyo:** Keep lane dashes off ramp arrows
+- **tokyo:** Match real traffic vehicle widths
+- **tokyo:** Render traffic beyond the finish
+- **tokyo:** Spread buses and taxis along the race
+- **tokyo:** Make izakaya lantern lettering legible
+- **tokyo:** Separate overlapping yatai roof and lettering faces
+- **tokyo:** Center direction arrows in traffic lanes and preserve divider paint [full-regression]
+- **tokyo:** Restore full through-lane arrows after separated forks
+- **collision:** Keep pushed cars out of solids
+- **race:** Stop finish coast at solid obstacles
+- **world-tour:** Warm Taipei river and seat beacon
+- **garage:** Fit the three-car picker to its container width
+- **assets:** Point the Riftfin card renderer at the renamed Tripo sheet
+- **showcase:** Keep authored Frostbite review cameras [full-regression]
+- **showcase:** Keep Frostbite aurora visible in ordinary Home [full-regression]
+- **hud:** Keep desktop flight telemetry frameless, reverting the 18-05 glass frame [full-regression]
+- **home:** Let the landmark hold reach its smallest fit scale [full-regression]
+- **cinematics:** Reconcile Studio and Roadster integrity checks [full-regression]
+- **corner-force:** [**breaking**] Released car keeps its nose heading
+- **tokyo-afterdark:** Ship both faces of Piece.strap
+- **tokyo:** Keep rail lines out of hyperdrive bores
+- **ci:** Hydrate the Riftfin manifest master
+- Restore v0.33.0 flat-road handling
+- **test:** Hold the steer key before seeding the endless rail hit
+- **ci:** Arm Endless rail impact after real steering input [full-regression]
+- **ci:** Bound dense Taipei scenery batches and keep rail regression stable [full-regression]
+- **ci:** Arm tutorial tilt sensor before selecting mode [full-regression]
+- **ci:** Hydrate the Riftfin manifest master [full-regression]
+- **ci:** Exercise current Garage and Frostbite browser behavior [full-regression]
+- **ci:** Hydrate the Riftfin manifest master
+- **tokyo:** Stand the shop-house name board on its canopy edge
+- **garage:** Keep car and trial controls visible and prewarm paint variants [full-regression]
+- **ci:** Hydrate the Riftfin manifest master
+- **ci:** Align browser assertions with release and paint contracts [full-regression]
+- **skyfall:** Interpolate continuous canonical road frames [full-regression]
+- **skyfall:** Preserve deterministic physics and expose continuous visual route
+- **skyfall:** Build visual road from continuous shared presentation frame
+- **skyfall:** Capture route-aware fixed-step render snapshots
+- **skyfall:** Interpolate graph car travel across the selected branch
+- **skyfall:** Rebase streamed scenery at interpolated origin
+- **skyfall:** Synchronize car camera shadows and scenery with render interpolation
+- **skyfall:** Align item visuals with continuous presentation frame
+- **skyfall:** Reconcile intersecting fork decks into a shared visual platform [full-regression]
+- **skyfall:** Seat all rendered cars on the shared visible fork surface
+- **skyfall:** Align route rewards with merged platform surface
+- **skyfall:** Use projected origin for all visual consumers
+- **skyfall:** Query actual rendered deck triangles for tyre contact [full-regression]
+- **skyfall:** Measure wheel geometry against the actual deck surface
+- **skyfall:** Keep tyres seated during lean, nitro and sloped deck travel
+- **skyfall:** Triangulated contact, smooth shared pads and solo streaming [full-regression]
+- **ci:** Retain canonical item contract and split Skyfall scene modules [full-regression]
+- **ci:** Align browser assertions with release and paint contracts [full-regression]
+- **garage:** Keep landscape car cards and desktop trial actions visible [full-regression]
+- **riftfin-t2:** Rebuild the model toward its matte-gray references
+- **garage:** Paint every car surface with the whole paint preset
+- **garage:** Prewarm matte and glossy paint shader variants [full-regression]
+- **ci:** Hydrate the Riftfin integrity-test master [full-regression]
+- **garage:** Center the equipped icon and label together [full-regression]
+- **cinematics:** Hold countdown cues until the grid film ends [full-regression]
+- **cinematics:** Keep race instruments off the film and restore the countdown HUD [full-regression]
+- **cinematics:** Keep the whole car in the low starting-grid shot [full-regression]
+- **cinematics:** Show the grid car from its outside lane [full-regression]
+- **cinematics:** Protect the finish-film highlights [full-regression]
+- **cinematics:** Fit finish films to split screens and reuse the brand reveal [full-regression]
+- **cinematics:** Frame Tokyo and the title on compact screens [full-regression]
+- **presentation:** Isolate ignition glow and warm Garage paint variants [full-regression]
+- **cinematics:** Align the reveal direction and contain Coast glare [full-regression]
+- **cinematics:** Use the reward destination camera [full-regression]
+- **cinematics:** Frame real Tokyo, Coast lift and race grid [full-regression]
+- **cinematics:** Keep live scenes independent of UI layout [full-regression]
+- **merge:** Restore develop's world.js hunks dropped by the develop merge
+- **cinematics:** Retain light edits on late frames and support tap to skip [full-regression]
+- **cinematics:** Carry Coast flight into a grounded Home arrival [full-regression]
+- **cinematics:** Smooth remaining shots and preserve replay effects [full-regression]
+- **ci:** Name Riftfin premiere test suite for shard matching
+- **settings:** Reuse shared toggle for skipping race prelude
+- **ci:** Sample Garage bounds only after its rendered frame [full-regression]
+- **ci:** Read Studio roof trim independently of Home bounds [full-regression]
+- **ci:** Keep Alpine Medium scenery within budget [full-regression]
+- **ci:** Arm dual-debuff overlap capture before the real keypress [full-regression]
+- **garage:** Keep scene drawing while changing player car
+- **ci:** Stabilize first-start, race HUD and result scrolling [full-regression]
+- **ci:** Isolate camera tracks and await the real race grid [full-regression]
+- **ci:** Await actual racing before measuring the nitro plume [full-regression]
+- **tokyo:** Place Japanese parcels only where the road can see them
+- **tokyo:** Parcels also need a clear view on approach
+- **tokyo:** Move the walled parcel to 7,640 m so phones see it from the road
+- **tokyo:** Keep parcels off the pavement and turn the walled lot to the approach
+- **garage:** Keep door switches working after changing cars [full-regression]
+- **garage:** Give cyan gt working doors
+- **garage:** Fit desktop car cards and validate four working door rigs [full-regression]
+- Widen garage card layout
+- **aurora:** Keep pickups clear of the chase view and verify both routes
+- **coastal:** Preserve the chase view and validate the full route
+- **tracks:** Clear pickup occlusion and validate Monsoon and Frostbite routes
+- **atlas:** Angle Canyon bridge rebar into the ravine [full-regression]
+- **atlas:** Keep Aurora fir bands stable during scenery recycling [full-regression]
+- **ci:** Extract Monsoon road mesh from scene module
+- **aurora:** Initialize the replacement fir geometry bounds
+- **alpine:** Clear the snow-chute sightline around the hero peak
+- **taipei:** Keep collected nitro out of the chase view
+- **coastal:** Render one continuous ocean in finite races [full-regression]
+- **stormline:** Clear the service-deck shortcut sightline [full-regression]
+- **ci:** Hydrate the Riftfin manifest master
+- **frostbite:** Soften the bright ice-road reflection [full-regression]
+- **atlas:** Lift Canyon daylight away from the chase-camera glare [full-regression]
+- **atlas:** Keep the Canyon shortcut cell out of the chase silhouette [full-regression]
+- **atlas:** Keep Canyon sandstone detail at the touch geometry cap [full-regression]
+- **atlas:** Reseat an Aurora fir and cover the full grove [full-regression]
+- **atlas:** Keep Aurora slate detail at the touch geometry cap [full-regression]
+- **atlas:** Keep the Coastal opening landmark in portrait view [full-regression]
+- **atlas:** Keep four more opening landmarks visible on portrait [full-regression]
+- **cinematics:** Hinged fold panes take the short menu move at any aspect
+- **cinematics:** Dissolve the startup splash straight onto the opening film
+- **tests:** Keep Garage and CI checks aligned after merges
+- **ci:** Wait for the captured car scene after reload
+- **ci:** Hydrate the Riftfin manifest master [full-regression]
+- **garage:** Support split Riftfin wheels and repair browser coverage [full-regression]
+- **garage:** Apply and prewarm the selected wheel rim [full-regression]
+- **garage:** Keep wheel store compact and prewarm paint variants [full-regression]
+- **garage:** Fit desktop trial actions and landscape car cards [full-regression]
+- **store:** Retain readable wheel-rim category icons [full-regression]
+- **garage:** Explain the fixed Riftfin canopy [full-regression]
+- **garage:** Keep locked exhaust stubs compatible with car ports [full-regression]
+- **performance:** Reduce Alpine scenery sphere subdivisions [full-regression]
+- **performance:** Simplify Alpine Medium granite cladding [full-regression]
+- **garage:** Recover from interrupted wheel-rim downloads [full-regression]
+- **ci:** Capture compact Garage without redundant section scrolling [full-regression]
+- **garage:** Clarify that each car can equip purchased rims [full-regression]
+- **garage:** Align cyan gt thumbnail direction
+- **cinematics:** Crane departure up into the aerial
+- **hud:** Skip the bare HUD frame at film handoff
+- **cinematics:** Open the departure on Home's level camera on a graded grid
+- **cinematics:** Frame the Tower and the passing train together in the Tokyo wide
+- **results:** Space the desktop primary Race again action from the trial reward
+- **cinematics:** Reserve the finish-line film for route finishes [full-regression]
+- **cinematics:** Keep the authored road lens independent of Home [full-regression]
+- **cinematics:** Isolate the finish cue from race replays [full-regression]
+- **hud:** Stabilize speedometer caption height
+- **cinematics:** Hold the last drawn finish camera behind Results [full-regression]
+- **hud:** Keep narrow large-map countdown clear of the speed dial [full-regression]
+- **ci:** Align the held ignition test with its watchdog clock [full-regression]
+- **cinematics:** Skip the unseen finish film in first-person [full-regression]
+- **cinematics:** Release the countdown when switching to first-person [full-regression]
+- **ci:** Isolate showcase inspection and verify settled Garage warmup [full-regression]
+- **cinematics:** Preserve first opening and grade the winner's finish [full-regression]
+- **cinematics:** Keep the equipped car on replay roads [full-regression]
+- **cinematics:** Show unread release notes on return from an interrupted opening [full-regression]
+- **cinematics:** Preserve finish camera continuity and opening music
+- **hud:** Brighten boost and nitro meters
+- **cinematics:** Restore lobby focus and live track transitions [full-regression]
+- **cinematics:** Keep scene transitions visible after dropped frames [full-regression]
+- **hud:** Brighten boost and nitro meters
+- **githooks:** Upload LFS objects from the custom pre-push hook
+- **ci:** Observe the live energy refill frame in the HUD test [full-regression]
+- **cinematics:** Keep lobby focus after quickly skipping replay [full-regression]
+- **ui:** Prevent tutorial key text wrapping
+- **cinematics:** Settle the opening wheel close-up sooner [full-regression]
+- **ci:** Keep world lighting within its module budget [full-regression]
+- **ci:** Make the film handoff probe resilient to added draw inputs [full-regression]
+- **ci:** Share the cinematic draw probe with world beat captures [full-regression]
+- **ci:** Align cinematic and HUD regressions with live behavior [full-regression]
+- **home:** Stabilize the cinematic handoff and clear landmark sightlines [full-regression]
+- **ci:** Keep the film handoff probe compatible with extra draw inputs [full-regression]
+- **cinematic:** Preserve Home framing when the film Studio is released [full-regression]
+- **ci:** Isolate direct chase-camera startup from the grid film [full-regression]
+- **cinematic:** Keep centered title optics and verify live finish frames [full-regression]
+- **cinematic:** Keep the flight shot on the centered film lens [full-regression]
+- **cinematic:** Preserve the final Home lens through the handoff [full-regression]
+- **ui:** Preserve the protected stylesheet
+- **garage:** Unify Trial Shop category model and semantic icons
+- **garage:** Give every selected tab one shared cyan selection treatment
+- **garage:** Align Trial Shop, Collection and rim filter chips with the selection tokens
+- **garage:** Keep the angled showroom tabs and shared desktop hover rim on brand
+- **garage:** Select and preview cars with the cyan selection, not the race amber
+- Prevent finish presentation from clipping through vehicles [full-regression]
+- **results:** Space the desktop retry button
+- **ci:** Backport verified Motorsport artwork and browser startup fixes [full-regression]
+- **results:** Align podium stats and badge [full-regression]
+- **ci:** Stabilize podium branch browser regressions [full-regression]
+- **ci:** Stabilize Garage GLB and Home startup tests [full-regression]
+- **loading:** Sequence next-track race handoff
+- **atlas:** Use the lazy Frostbite scene as the single owner
+- **garage:** Keep compact store controls reachable
+- **garage:** Fit Studio and Effects controls on phones
+- **garage:** Animate effect selection on the whole card
+- **garage:** Restore equipped badge feedback
+- **tokyo:** Cars rest on the bus roof
+- **cinematic:** Stage tower rivals off the car path
+- **garage:** Cut directly between vehicles and catalog tabs
+- **garage:** Regenerate matte gray paint card
+- **garage:** Lighten shared matte gray paint
+- **garage:** Attach riftfin doors to their hinges
+- **cinematic:** Keep the Garage wheel reveal pulling back into the orbit
+- **cinematic:** Ignite Cyan Widebody GT front lamps [full-regression]
+- **cinematic:** Reveal the Riftfin nose with the studio key [full-regression]
+- **garage:** Warm and widen the drift preview
+- **startup:** Keep the loading rail from moving backward
+- **startup:** Restore the loading rail glow
+- **loading:** Keep startup progress monotonic [full-regression]
+- **audio:** Keep music playing during render stalls
+- **garage:** Keep sprint preview labels within controls [full-regression]
+- **garage:** Localize studio section labels [full-regression]
+- **garage:** Keep portrait vehicle controls on one row [full-regression]
+- **garage:** Constrain picker art to its frame [full-regression]
+- **atlas:** Keep Cosmic road UV state stable and refine cliff faces
+- **atlas:** Brighten Coast guardrails without heavy bloom spill
+- **coastal:** Embed windward rocks into existing cliff material
+- **volcanic:** Ground gallery supports without changing Low render tier
+- **assets:** Release parsed resources when manifest validation falls back
+- **neon:** Make existing harbor gantry lamps read at chase distance
+- **tokyo:** Reflect existing shortcut B lamps on wet shoulders
+- **coastal:** Clear the non-solid hut from the slipway seawall crest
+- **harbor:** Separate the shoreline land tone from offshore water
+- **atlas:** Restore typecheck for portal and terrain geometry
+- **atlas:** Recess the upstream floodway mouth and record motion checks
+- **canyon:** Break up the landing fracture with localized weathering
+- **crimson-gt:** Keep the door hardware inside the paint through the whole travel
+- **riftfin-t2:** Vertical front shut line and a hinge axis inside the fender
+- **cars:** Stratosway r2 door hardware stays inside the body
+- **cars:** Recess cyan gt door hardware
+- **garage:** Keep vehicle controls on one row in a fold pane and compact the short Trial Shop header
+- **garage:** Give the car name its own row in a wide stage header [full-regression]
+- **garage:** Give the car more of small phone screens and keep Studio controls above the dock [full-regression]
+- **garage:** Preserve the mobile stage and portable loading scan [full-regression]
+- **garage:** Restore square paint tiles on desktop and tablet [full-regression]
+- **garage:** Compact and center Trial Collection cards [full-regression]
+- **garage:** Keep Inspect's narrow camera row as zoom, angle, zoom on one line [full-regression]
+- **garage:** Keep every Effects category reachable on compact panels [full-regression]
+- **garage:** Keep the Inspect angle name on one line on tall phones [full-regression]
+- **garage:** Keep short-landscape camera controls in view [full-regression]
+- **garage:** Keep Studio controls and preview visible on compact screens [full-regression]
+- **garage:** Keep sprint preview labels within controls [full-regression]
+- **garage:** Preserve Studio geometry on the integration branch [full-regression]
+- **garage:** Keep the camera still on effect tabs
+- **atlas:** Resync stale Taipei, Canyon and Volcanic Crown Blender archives
+- **atlas:** Expose the Coastal Horizon sheltered dune profile
+- **atlas:** Clear the collected Coast flight tank from the chase view
+- **atlas:** Bound coastal water reflection at grazing angles
+- **tutorial:** Drop FLY outline and key chip from the landing lesson
+- **tutorial:** Phone-landscape coach card shows its whole text without scrolling
+- **garage:** Hide door controls on phones
+- **audio:** Remove horn-like Tokyo train tones
+- **race:** Show the shared track cover while a slow grid loads
+- **garage:** Restore the equipped badge color in the effects catalog
+- **tracks:** Restore Alpine fascia and verify merged track rendering
+- **garage:** Share Effects action feedback with Wheel Rim Studio
+- **garage:** Keep the door switch visible on mobile Inspect
+- **racing:** Use authored routes for Elimination and retain the selected sprint
+- **racing:** Restore generated Elimination roads and knockout rules
+- **ui:** Keep Circuit result clocks inside responsive cells
+- **garage:** Show store offer art whole at 96 px
+- **ui:** Keep the original track picker in phone portrait
+- **race:** Keep shortcut deck resets on their supported layer
+- **neon:** Recover on the original tunnel roof or lower road
+- **frostbite:** Retain the real Rift landing ramp on reset
+- **atlas:** Retain supported flight pads and restore module size checks
+- **renderer:** Initialize showroom fit after its camera vectors
+- **taipei:** Join market-exit pavement to existing street frontage
+- Keep the track chooser action reachable on book folds
+- Keep garage VFX offer thumbnails square and inset
+- Align track selection mark on short touch screens
+- **garage:** Keep category VFX artwork square and padded
+- Retain responsive garage effect catalog density
+- **garage:** Group four sprint effects into a two-by-two grid
+- **ci:** Repair develop browser regressions
+- **ci:** Stabilize first launch and garage layout
+- **garage:** Inspect the last studio projection
+- **garage:** Fit car cards to the compact Studio rail
+- **camera:** Keep the Harbor beacon in the phone frame
+- **garage:** Preserve phone Studio showroom and wordmark space
+- **ui:** Dismiss shared dropdowns without applying highlighted choices
+- **garage:** Keep short-landscape inspection controls visible
+- **garage:** Keep the full camera dock reachable at 568px
+- **garage:** Give portrait tablets a taller inspection bay [full-regression]
+- **garage:** Preserve artwork size and refresh preview framing [full-regression]
+- **garage:** Restore compact effects grid and isolate skin previews [full-regression]
+- **garage:** Restore landscape showroom space and verify current picker states [full-regression]
+- **ci:** Stabilize Dune settings and garage layout
+- **garage:** Verify framing against visible mesh
+- **garage:** Use the drawn projection for Dune framing
+- **stormline:** Ground east hairpin towers with warm entrances
+- **skyfall:** Seat the descent waterfall on its cliff lip
+- **volcanic:** Soften finish runout rail color
+- **ui:** Stabilize compact Results and the touch track shelf
+- **garage:** Restore the showroom metal selection and focus rails [full-regression]
+- **ui:** Retain compact showroom and track photo geometry
+- **ui:** Resolve garage and track regressions
+- **garage:** Shorten the wheel rim heading
+- **race:** Cover a waiting race grid in the task that hides the view
+- **home:** Keep Harbor landmark framed with reduced motion [full-regression]
+- **atlas:** Give Monsoon guardian backing weathered masonry
+- **atlas:** Give portrait tablets wider angled route posters
+- **garage:** Enlarge the shared Studio masthead
+- **cinematics:** Isolate the grounded Home arrival effects
+- **cinematics:** Sync opening vehicle audio to the presented scene
+- **rewards:** Retain one responsive frame across a reward reveal
+- **results:** Share race launch controls with Home
+- **ci:** Preserve fold controls and verify live preview contracts
+- **results:** One Start-style Retry dock and a borderless timing strip
+- **ci:** Build the app before capturing Results [full-regression]
+- **garage:** Reshape and recolor the five rims from their concept views
+- **acquisition:** Preserve car reveal through long frames [full-regression]
+- **atlas:** Preserve a static Dune ring haze in reduced motion
+- **atlas:** Weather Monsoon entrance retaining walls [full-regression]
+- **atlas:** Keep touch poster pullback and stable tablet briefing [full-regression]
+- **garage:** Keep translated category labels inside responsive tabs [full-regression]
+- **ci:** Keep compact garage effects reachable and scale RWD timeout [full-regression]
+- **garage:** Preserve compact landscape labels and catalog reach [full-regression]
+- **garage:** Keep camera tools visible on short landscape phones [full-regression]
+- **ci:** Stabilize garage labels and browser regression flows [full-regression]
+- **rear-light:** Restore countdown tail-light sweep
+- **home:** Keep the preview car clear of scrolled Rules [full-regression]
+- **results:** Restore winner artwork and reward clearance [full-regression]
+- **ui:** Restore Garage, track picker and results regressions [full-regression]
+- **results:** Fit timing digits within foldable panes [full-regression]
+- **results:** Share the Home glass face with secondary actions [full-regression]
+- **results:** Restore portrait next chevron
+- **hud:** Keep race notices clear of setting toasts
+- **ui:** Restore responsive Garage, Home and Results [full-regression]
+- **garage:** Restore vehicle space in portrait Studio [full-regression]
+- **ui:** Preserve portrait Garage labels and Results Next arrow [full-regression]
+- **garage:** Sculpt metallic highlights on four wheel rims
+- **vfx:** Fit airflow streams to each car's shape instead of its section box
+- **vfx:** Keep flank airflow clear of the shoulder where a cabin ends
+- **home:** Keep the preview car clear of scrolled Rules [full-regression]
+- **garage:** Recess the gold inner ring on fork-6
+- **track-chooser:** Open with the selected track centered and focused
+- **results:** Bring the winner forward on portrait screens
+- **results:** Keep the winner's fist clear of the brand bar on desktop
+- Stabilize startup music and current browser regressions [full-regression]
+- **garage:** Contain pose controls on a book-fold viewport [full-regression]
+- **results:** Keep Next text inside its beveled face
+- **results:** Wrap the whole next-track name onto the next line
+- **hud:** Keep toolbar artwork inside visible button outlines
+- **camera:** Tuck eye under low Tokyo rail deck in flight
+- **tokyo:** Keep the outside-corridor chase eye below the upper rail
+- **cars:** Smooth solar gt glazing and rear deck
+- **cars:** Restore solar gt engine cover profile
+- **cars:** Remove solar gt centre brake strip
+- **cars:** Retain original tripo engine cover
+- **cars:** Hide roof controls without a working roof
+- **ui:** Unify Start race controls across device layouts
+- **medals:** Make the Triple burst badge readable across race and history
+- **results:** Reveal the race scene through a shared contrast-safe veil
+- **track-loading:** Keep cover painted in chooser exit
+- **results:** Reveal the race scene through a shared contrast-safe veil
+- **results:** Clear the logo, see through the timing band and drop the hatched corner
+- **results:** Bring the winner forward on short landscape phones
+- **cars:** Hide solar content by default
+- Keep release notes cards flat during dialog motion [full-regression]
+- Scope release card motion override to its component [full-regression]
+- **tokyo:** Keep the player nose outside streamed rail faces
+- **results:** Keep the wide victory action rail under the result
+- **test:** Warm the gameplay server before the home wait
+- **cars:** Light the full r2 headlamp faces
+- **ui:** Fit whole slanted segments into every track loading rail
+- **ui:** Prevent WebKit from clipping the final loading segment
+- **vfx:** Run every parked airflow showcase at the Garage speed
+- **results:** Give every wide victory action the same inline padding
+- **results:** Show the winner emblem on folded screens too
+- **results:** Fit the first-place result on short desktops
+- **announcements:** Keep public rim stills separate from the locked studio
+- **announcements:** Show localized names above vehicle videos
+- **garage:** Prevent narrow foldable studio overflow [full-regression]
+- **garage:** Fit Studio controls on book-fold and check locked preview
+- Keep mobile race HUD clear and align menu assertions [full-regression]
+- **releases:** Prevent card animation under sticky dialog chrome [full-regression]
+- **medals:** Make the Triple burst achievement artwork legible
+- **garage:** Retain wheel-rim preview across Inspect navigation
+- **controls:** Expose Solar hardtop on Home, Settings and Practice
+- **announcements:** Frame the entire Garage Workshop car
+- **ci:** Restore Airflow rail, paint warmup and podium layout guard [full-regression]
+- **hud:** Keep grid streaks clear of compact instruments
+- **tokyo:** Keep the lower-rail chase clear through release
+- **results:** Shorten the 1st-place confetti streamers
+- **hud:** Restore the protected CSS on develop [full-regression]
+- **race:** End GO with its call instead of a long launch tail
+- **hud:** Keep prestart map styles outside the protected CSS [full-regression]
+- **race:** Celebrate first place at the finish
+- **tokyo:** Clear bus cabin clashes between owners
+- **tokyo:** Give bus lamp lenses and boards a clear cover
+- **assets:** Validate per-lod contracts
+- **release:** Select the pinned Netlify executable
+- **hud:** Reserve the minimap dock before go
+- **release:** Defer unfinished Stage 18 work and clear Garage tab labels
+- **ci:** Verify reviewed layouts and measure stalled frame intervals
+
+### 💼 Other
+
+- Register the tokyo-taxi model manifest entry
+- **tracks:** Export the editable Coastal Horizon race terrain
+- **tracks:** Export the Canyon Skyway bridge and ravine master
+- **tracks:** Export the Alpine Rail Pass retaining walls
+- **tracks:** Export the Stormline yards and Skyfall cascades
+- **tracks:** Detail Stormline substation cable spans
+- **tracks:** Illuminate Stormline facades in the city batch
+- **tracks:** Animate depth-tested wind-driven Stormline rain
+- **tracks:** Build Dune descent shoulder walls and reflectors
+- **tracks:** Sculpt Dune descent canyon banks in the existing terrain
+- **tracks:** Export Skyfall cable bridge as editable parts
+- **tracks:** Ground Skyfall air pads with flight-safe cliff plinths
+- **tracks:** Export the Volcanic Crown steam gallery
+- **tracks:** Frame the molten channel with batched basalt banks
+- **tracks:** Soften volcanic particles and skip them on Low
+- **tracks:** Add reflector kerbs to the volcanic descent
+- **tracks:** Open up the Taipei gate and export both historic landmarks
+- **tracks:** Build the continuous Taipei river quay and water surface
+- **tracks:** Bring twilight onto the Taipei riverside
+- **tracks:** Build the curved Cosmic hyperdrive channel
+- **tracks:** Finish both faces of the Cosmic flight gate
+- **tracks:** Place linked lantern stalls along the Taipei temple market
+- **tracks:** Build the Aurora side avalanche gallery
+- **tracks:** Export Alpine snowbreaks at their race transforms
+- **tracks:** Finish Alpine rack, Dune dustfront and Aurora lake assets
+- **tracks:** Refine Aurora ice and Canyon hairpin and finish
+- **tracks:** Detail Canyon, Monsoon, Frostbite and Stormline scenery
+- **tracks:** Finish Canyon shelf and batch detailed coastal sea walls
+- **garage:** Polish original equipment badge shapes
+- **garage:** Polish original rarity shield shapes
+- **garage:** Retain equipment badge PNG masters
+- **garage:** Retain rarity shield PNG masters
+- **aurora:** Tie avalanche gallery into snow banks and add full-route QA
+- **alpine:** Add inset wall drainage and verify World Tour routes
+- **taipei:** Refine city gate stonework and twilight
+- **tracks:** Finish Cosmic conduits and verify three World Tour routes
+- **aurora:** Weather slate shelves and expose fir bark [full-regression]
+- **aurora:** Root hillside firs and restore both native rail groups [full-regression]
+- **aurora:** Add anchored snow drifts beside the S bends [full-regression]
+- **coastal:** Sway dune grass tips in the shared shore pass [full-regression]
+- **coastal:** Warm the sheltered bay horizon toward the finish [full-regression]
+- **coastal:** Lower the sheltered bay's distant headlands [full-regression]
+- **coastal:** Put a breaker at the seawall entrance [full-regression]
+- **coastal:** Fit an editable slipway to the existing sea bank [full-regression]
+- **coastal:** Bring the existing breaker onto the slipway toe [full-regression]
+- **stormline:** Replace violet road glare with overcast light [full-regression]
+- **stormline:** Confine sign glow to the panel markings [full-regression]
+- **stormline:** Carry turbulent foam down the flood channel [full-regression]
+- **frostbite:** Ice the exposed sides of the glacier shortcut [full-regression]
+- **skyfall:** Reveal strata around the three waterfall lips [full-regression]
+- **cinematics:** Soften the headlight-to-wheel edit
+- **cinematics:** Soften direct sun on the Coast flight [full-regression]
+- **make:** Run the World Tour stage even when the browser suite fails
+- **blender:** Define the Blender release once as BLENDER_VERSION in the Makefile
+- **garage:** Add make garage-perf-compare for A/B result folders
+- **hooks:** Refuse a merge commit whose tree breaks module size
+- **assets:** Export a separate low lod per collection
+- **tokyo:** Sync track reference branch
+
+### 🚜 Refactor
+
+- **tokyo:** Move the roadside block facade into its own module
+- **ui:** Reuse shared close button in route preview [full-regression]
+- **tracks:** Keep Alpine slot recipes in the hillside module
+- **assets:** [**breaking**] Group player car models
+- **vfx:** Move airflow shaders into airflow-shaders.js
+- **model-manifest:** Move the Riftfin T2 entry to its own module
+- **skyfall:** Clarify surface projection expression
+- **controls:** [**breaking**] Remove the dead Rail assist setting
+- **render:** Separate road coordinate and obstacle bound helpers
+- **garage:** Move the acquisition action resolver out of garage-ui
+- **effects:** Keep the chase-clear pickup tracks with the pickup chase visibility
+- **garage:** Move the skin-preview sync out of garage-ui
+- **atlas:** Extract the unchanged classic sky fragment shader
+- **progression:** One shared top-3 unlock chain
+- **garage:** Split panel copy and stage bounds after the UI-overhaul merge
+- **garage:** Remove the unused Solar Sprint paint prewarm
+- **effects:** Keep the chase-clear pickup tracks with the pickup chase visibility
+- **tokyo:** Split bus build into owner modules
+
+### 📚 Documentation
+
+- **todo:** Record void pulse evidence
+- **rules:** Scene animations play from the first frame of the countdown
+- **tokyo:** Specify Japan street-life art and animation kit
+- **tokyo:** Record the owner's decision on the Medium triangle gate
+- **tokyo:** Record the pre-integration baseline for the street models
+- **tokyo:** In-game WebGL captures of the black taxi
+- **tokyo:** Record integrated street-life verification
+- **tokyo:** Record traffic coverage and storefront evidence
+- **tokyo:** Add Japanese road markings and infrastructure references
+- **tokyo:** Record shortcut render evidence
+- **tokyo:** Record vehicle dimension verification
+- **tokyo:** Record passing full CI
+- **tokyo:** Tower plaza before stills
+- **tokyo:** Add bus interior cutaway modeling references and TODO
+- **tokyo:** Record road infrastructure evidence [full-regression]
+- **tokyo:** Record the full drive and atlas rebuild
+- **tokyo:** Add street-life modeling reference sheets and TODO
+- **ui:** Track high-priority motorsport overhaul waves and reference provenance
+- **ui:** Link motorsport checklist and use CI-scaled browser budget [full-regression]
+- **ui:** Track owner-approved provisional acceptance and mandatory release rechecks [full-regression]
+- **ui:** Plan structural motorsport redesign stages 08–16 and visual storyboard
+- **motorsport-ui:** Add stage 08-16 visual targets
+- Draw unified motorsport icon design candidates
+- Embed all colorful artwork and track fullscreen race setup
+- Display artwork directly without image links
+- **ui:** Record hosted motorsport acceptance
+- **ui:** Record current motorsport acceptance evidence [full-regression]
+- **tracks:** Add twelve mileage-indexed scene detail boards
+- **tracks:** Index editable race-geometry Blender sources
+- **roadster2:** Add photo-based body views and matched exterior sections
+- **roadster2:** Register real 2026 prototype photos and draw corrected exterior guides
+- **roadster2:** Detail the photographed rear valance and correct the six-spoke wheels
+- **garage:** Record the 18-02 redesign evidence and discrepancy table
+- **garage:** State both build commands run for 18-02
+- **hud:** Record 18-05 race HUD board parity evidence
+- **assets:** Add Keel R-01 modeling references
+- **assets:** Archive Keel R-01 studio artwork
+- **assets:** Add Riftfin T2 twin-port concept references
+- **assets:** Add matte-gray Riftfin T2 angle gallery
+- **assets:** Add Riftfin T2 source blend master
+- **assets:** Add shared wheel rim concepts and implementation checklist
+- **tokyo:** Add ramen underbody reference and detailed street-life implementation handoff
+- **tokyo:** Record signage renders and bus verification hold [full-regression]
+- **tokyo:** Record complete direction-marking regression results
+- **rules:** Add impact clearance rule for pushed cars
+- **tokyo:** Add diverse shopping street modeling references
+- **tokyo:** Add detailed shopfront model sheets and implementation handoff
+- **tokyo:** Document shop density and pacing
+- **tokyo-shops:** Record reference pass budgets
+- **tokyo:** Add shop reference pass webgl evidence
+- **release:** Stamp v0.34.0 notes and announce the Riftfin T2 as upcoming
+- **todo:** Record Riftfin T2 evidence and the skipped browser checks
+- **garage:** Document the eleven polished original badges [full-regression]
+- **cinematics:** Add twelve opening storyboard frames
+- **cinematics:** Add ten transition storyboard frames
+- Establish maintainability-first hybrid 3D asset policy
+- Track phased hybrid asset migration
+- Record successful v0.33.0 handling full regression
+- **riftfin-t2:** Reference compare harness, rebuilt pipeline notes and evidence
+- **todo:** Record Tokyo roadside detail evidence
+- **todo:** Record Phase A skyline evidence
+- **todo:** Neon roadside detail evidence
+- **todo:** Record Riftfin Matte Gray consistency evidence and hand-off
+- **riftfin-t2:** Second compare pass notes, costs and top view matching reference 04
+- **tokyo:** Add detached house and perimeter wall reference sheets
+- **tokyo:** Add Japanese house reference GLB and Blender master via LFS
+- **garage:** Enforce shared paint-card artwork across all cars
+- **garage:** Track shared violet paint artwork and cross-car acceptance
+- **garage:** Require continuous scene during car changes
+- **riftfin-t2:** Describe wheel detail and new costs
+- **tokyo:** Re-measure the walled parcel approach at 7,640 m
+- **tokyo:** Walled parcel at 4,050 m, turned to the approach, re-measured ABAB
+- **cinematics:** Shots 13-15 and 22, maintenance boundary; add opt-in menu capture spec
+- **cinematics:** Record the re-directed race films in the shot board and TODO
+- **cinematics:** Storyboard notes for the four-act opening and the BOOST beat
+- **cinematics:** Add the paint premiere shots to the storyboards
+- Preserve original Garage brand and gate missing icon production
+- Clarify garage per-tab UX and visual asset acceptance
+- Define garage artwork output paths and review checklist
+- **garage:** Inventory approved icons and stage first independent concept
+- Prioritize single active game sessions
+- **todo:** Add new player car tasks
+- **garage:** Add device effects concepts and brand boards
+- **garage:** Add daily missions, cars, and priced rim concepts
+- **garage:** Deliver all 67 native 3x concepts and horizontal hinge study
+- **garage:** Record independent concept review and implementation gates
+- **garage:** Record runtime progress, verification commands and blockers
+- **garage:** Update runtime progress after mission rewards and full test run
+- **garage:** Record state pills, shop links, ultrawide store and device matrix progress
+- **garage:** Record equipped treatment, trial end time and runtime guards
+- **garage:** Record concept-board match, usability deviations and 55% progress
+- **garage:** Record press, selection and equip feedback and 57% progress
+- **garage:** Record hover, concept phone layouts, deviations and 58% progress
+- **garage:** Record Collection rows, Effects tiles, dock plates, cyan car selection and 61% progress
+- **garage:** Record mission rows, layouts held for browser review and 62% progress
+- **garage:** Record car plates, paint swatches and rows, the waived screenshot QA and 73% progress
+- **garage:** Record tablet and desktop plate layouts, shipped bytes and the remaining 26% at 74%
+- **garage:** Validate baseline art and add exact asset and wallet references
+- **garage:** Correct vehicle and wheel art and add horizontal hinge boards
+- **garage:** Add supported store and equipment interaction references
+- **garage:** Deliver verified baseline artwork corrections
+- **garage:** Record the artwork-correction merge, latest develop and 6171 tests
+- **garage:** Record browser verification evidence
+- **garage:** Record final matrix and trial retest
+- **garage:** Record final browser regressions
+- **garage:** Close out browser and performance verification
+- **garage:** Record the animation start queue, make garage-perf and the latest develop merge
+- **readme:** Add centered header with icon, play link and badges
+- **readme:** Add OG image to the header
+- Use vercel links for game
+- **todo:** Record the make verify triage on develop
+- **startup:** Record the loading rail rewind trap and open checks
+- **garage:** Record the animation start queue, make garage-perf and the latest develop merge
+- **atlas:** Tie Sky Spiral original details to four track windows
+- **atlas:** Pin four Tokyo reference viewpoints and details
+- **atlas:** Reconcile Neon Downtown original art and two missing sectors
+- **atlas:** Track Harbor and Coastal Highway evidence gaps by sector
+- **atlas:** Map four Harbor style studies to the existing circuit
+- **atlas:** Anchor Coastal Highway flight, touchdown and finish references
+- **atlas:** Record ordinary-camera and real flight evidence for three maps
+- Add vehicle door hinge modeling references and Blender handoff
+- **cars:** Door hardware node contract and new-car steps
+- **garage:** Capture vehicle door baseline
+- Supplement Riftfin T2 door hinges and shut-line references
+- **doors:** Tick riftfin t2 hinge item with evidence
+- **cars:** Dihedral door hardware fields and steps
+- **garage:** Record 18-09 Garage interaction before/after measurement
+- **atlas:** Record local Chrome capture evidence for the cloud-built items
+- **atlas:** Record current route and art-owner acceptance evidence
+- **atlas:** Record Harbor's real three-lap results transition
+- **atlas:** Verify Aurora's live timing-line and results cameras
+- **todo:** Track rim studio selection work
+- **release:** Draft the next Skyline Rush announcement
+- **release:** Refresh the upcoming announcement after branch integration
+- **dune-tempest:** Record eight-car release evidence [full-regression]
+- Record four track visual verification findings
+- **atlas:** Record Monsoon guardian and Dune crest captures
+- **dune:** Record exact full CI evidence [full-regression]
+- **garage:** Add wheel rim modeling reference boards
+- **garage:** Specify Blender wheel rim modeling and acceptance
+- **garage:** Record stopped browser verification
+- **claude:** Add shared car airflow rules
+- Review 3d assets against reference images
+- **release:** Continue Upcoming with December gameplay captures [full-regression]
+- **release:** Add wheel rims and pre-race film to the 0.35.0 notes
+- **release:** Add the Tokyo Afterdark rebuild and richer drift trails to the 0.35.0 notes
+- **atlas:** Define Tokyo whole-course visual acceptance criteria
+- **tokyo:** Record 2026-12-19 whole-map drive results
+- **tokyo:** Record low-rail flight camera evidence
+- List new car decisions and acceptance checks
+- **cars:** Cover wheel fit and roof motion
+- **garage:** Use one car for every paint card
+- **solar:** Add cockpit and racing seat references
+- **solar:** Withdraw standalone cockpit concept references
+- **solar:** Render cockpit references in the original car shell
+- **garage:** Add Solar Vortex GT cockpit detail references
+- **cars:** Check model prep costs before car work
+- **todo:** Record solar tail repaint evidence
+- **solar:** Document the cockpit modules and atlas
+- **todo:** Record solar cockpit evidence
+- **todo:** Record solar cockpit verification and perf A/B
+- **release:** Add 0.35.0 highlights to upcoming notes
+- **claude:** Note pre-push suite can time out
+- **release:** Bundle upcoming 0.35.0 media
+- **roadster2:** Add open and closed headlamp references
+- **release:** Record 0.35.0 announcement review
+- **release:** Record integrated verification results
+- **release:** Add the Tokyo Afterdark gameplay collage
+- **controls:** Point Practice help at the top bar in Home
+- **todo:** Record the start-call rebuild and its open acceptance
+- **dune:** Record native browser R2 recheck at c3c9523
+- Add TODO to release Solar Vortex GT and remove its env flag
+- Schedule the Solar Vortex GT release for v0.36.0
+- **rims:** Record crescent arc reference match
+- **release:** Refresh 0.35.0 start-call media
+- **release:** Record 0.35.0 announcement re-review
+- **rims:** Record crescent arc second revision
+- **tokyo:** Add bus fidelity todo items and before renders
+- **tokyo:** Record bus rebuild evidence
+- **tokyo:** Record merged visual results
+- **tokyo:** Record scenery budget retest
+- **tokyo:** Record full local verification
+- Plan car shadows across scenes
+- **release-notes:** Match 0.35.0 countdown copy to the bell-and-brass start call
+- **release:** Record v0.35.0 Motorsport acceptance decisions
+- **release:** Record candidate browser acceptance evidence
+- **release:** Record Motorsport lifecycle and Garage checks
+- **release:** Record track cache acceptance
+- **release:** Record v0.35.0 verification
+- **todo:** Record the standings-based reverse grid rule
+- **release:** Record current Motorsport browser acceptance
+- **release:** Record responsive and renderer verification
+- **release:** Set the v0.35.0 announcement date
+- **release:** Record v0.35.0 verification
+
+### ⚡ Performance
+
+- **tokyo:** Attribute the Medium scenery triangle gate per source
+- **tokyo:** Rebaseline the measured Medium scenery budget
+- **tokyo:** Simplify distant roadside detail on Medium [full-regression]
+- **hud:** Cache published progress geometry to avoid redundant CSS writes [full-regression]
+- **hud:** Skip hidden mode work and same-value state writes [full-regression]
+- **home:** Release discarded swipe snapshot buffers without touching live renderer [full-regression]
+- **hud:** Cache circuit split display and release inactive race state [full-regression]
+- **results:** Avoid redundant result count-up DOM writes [full-regression]
+- **garage:** Cancel inspection RAF and disconnect dock observer on close [full-regression]
+- **input:** Subscribe motion sensor only while Tilt is enabled [full-regression]
+- **hud:** Cancel owned rank animations without repeated style queries [full-regression]
+- **home:** Reuse static route copies and unchanged preview images [full-regression]
+- **hud:** Skip stationary gauge transform writes [full-regression]
+- **hud:** Scope race feedback observers and viewport listeners to active HUD [full-regression]
+- **ui:** Cache CSSOM-normalized transforms and slide-pad styles [full-regression]
+- **input:** Scope custom layout drag listeners to editing sessions [full-regression]
+- **hud:** Manage only owned callout animation and defer blocked acceptance [full-regression]
+- **garage:** Scope trial expiry timer to open sessions [full-regression]
+- **home:** Cancel swipe hint timeout when leaving showcase [full-regression]
+- **hud:** Update only changed speed tick segments [full-regression]
+- **results:** Release completed race and count-up references on exit [full-regression]
+- **hud:** Bound charge animations and stop them in calm phases [full-regression]
+- **results:** Cancel reward frames and release receipt sessions on exit [full-regression]
+- **tracks:** Observe preview cards only while chooser is open [full-regression]
+- **lobby:** Avoid rebuilding an already selected race mode [full-regression]
+- **tracks:** Reuse current-tier asset pack descriptors [full-regression]
+- **minimap:** Reuse readonly course projections across route maps [full-regression]
+- **motorsport:** Scope Home input and preserve final teardown [full-regression]
+- **motorsport:** Reuse chooser cache during visits and compact mobile controls [full-regression]
+- **motorsport:** Eliminate idle redraws and reduce artwork and route costs [full-regression]
+- **tokyo:** Cull distant rail sections independently [full-regression]
+- **tokyo:** Trim distant taxis and shortcut detail [full-regression]
+- **tokyo:** Simplify distant Medium taxi wheels [full-regression]
+- **tracks:** Build nearby atlas kits on demand and sweep route views [full-regression]
+- **tracks:** Model natural crosswind snow without updating hidden particles [full-regression]
+- **tracks:** Shrink five atlas GLBs losslessly and restore source guards [full-regression]
+- **tracks:** Batch both Stormline illuminated kerbs by material [full-regression]
+- **tracks:** Enforce live Monsoon rain and forest quality budgets [full-regression]
+- **skyfall:** Cache immutable streamed deck surface samples
+- **tracks:** Advance Dune dust on the GPU [full-regression]
+- **alpine:** Hide duplicate generic blocks along authored granite walls
+- **cinematics:** Preserve Tokyo road reflections without global lamp variants [full-regression]
+- **skyfall:** Reuse unchanged streamed focus regions
+- **skyfall:** Reuse vehicle focus records in the scene host
+- **stormline:** Batch lane guides and share safe marking materials
+- **garage:** Start animated artwork one card at a time after a short dwell
+- **coast:** Cull offscreen sea arch batches without changing visuals
+- **skyfall:** Skip hidden bridge geometry when the GLB is ready
+- **taipei:** Skip matrix traversal for the hidden shader rack
+- **coast:** Reuse plans across overlapping scenery windows
+- **stormline:** Upload only lane guide indices that changed
+- **atlas:** Reuse Harbor camera-relative position destinations
+- **cars:** Reduce sizing and door preview work
+- **garage:** Prewarm the Solar Sprint paint variant
+- **race:** Batch rival tire draws
+
+### 🎨 Styling
+
+- **results:** Improve metric label legibility with compact tracking [full-regression]
+- **garage:** Clarify active section and honor reduced motion [full-regression]
+- **skyfall:** Contrast slate roads with turquoise islands and bright sky
+- **skyfall:** Unify showroom and racing scene palette and roadway cues
+- **garage:** Present demo wheel rims in cut-corner collection bays [full-regression]
+
+### 🧪 Testing
+
+- **ci:** Isolate race hud viewport runs
+- **neon:** Verify the asset host receives scene timing
+- **tokyo:** Verify traffic across countdown boundaries
+- **tokyo:** Capture the curb fixture in Blender and WebGL
+- **recovery:** Start manual reset on clear road
+- **tokyo:** Capture road scenes in selected weather
+- **tokyo:** Enforce compact Low road downloads
+- **hud:** Verify boost and callout motion lifecycle integration [full-regression]
+- **ui:** Add real-game twenty-visit motorsport lifecycle soak [full-regression]
+- **motorsport:** Collect matched same-runner performance evidence [full-regression]
+- **motorsport:** Verify replay workload and lifecycle resources [full-regression]
+- **motorsport:** Stabilize manual throttle and High Neon CI checks [full-regression]
+- **motorsport:** Verify showroom and Road lenses separately
+- **motorsport:** Verify real controls and intentional UI geometry
+- **motorsport:** Exercise Garage Road and the reachable lobby controls
+- Target tablet race-mode buttons explicitly
+- **garage:** Verify lighting clearance and contrast at layout edges
+- **ui:** Verify animated menu exits and stable wordmark navigation
+- **ui:** Pin owner-reviewed motorsport layout bounds
+- **hud:** Exercise the live readout in the rank lifecycle fixture
+- **ui:** Exercise current settings, Atlas and result layouts [full-regression]
+- **tokyo:** Verify chooser artwork by viewport
+- **hud:** Verify frameless phone telemetry
+- **settings:** Verify labels beside fallback art
+- **release:** Wait for responsive thumbnail
+- **vfx:** Render staged rival cues before sampling
+- **traffic:** Count Coast mirror draws directly
+- **garage:** Wait for lazy drift artwork
+- **hud:** Wait for lazy artwork before decoding
+- **tutorial:** Follow the drift retry cue on touch
+- **audio:** Guard spatial scenery and slow-frame recovery [full-regression]
+- **tokyo:** Cover max-FOV ultrawide rail panorama [full-regression]
+- **tracks:** Verify outer lanes and distance-anchored Coast lamps [full-regression]
+- **tracks:** Measure the depth-tested player silhouette along atlas routes [full-regression]
+- **tracks:** Warm each portrait atlas page before a coverage sweep
+- **tracks:** Distinguish passing traffic from scenery occlusion
+- **tracks:** Verify the approved Taipei market swaps and merged model
+- **tracks:** Preserve the merged Tokyo scenery
+- **ui:** Compare the opened track poster with its settled width
+- **ui:** Verify chooser cover and settled HUD overlay [full-regression]
+- **ci:** Sample exposed copper sheen beyond the Roadster nose
+- **ci:** Count only streamed roadside chunks
+- **track:** Keep footer coverage after idle size scheduling [full-regression]
+- **garage:** Verify equipped status and unboxed badge shelf [full-regression]
+- **track-loading:** Sample the first visible hand-off before timeout [full-regression]
+- **garage:** Verify equipped status and unboxed badge shelf [full-regression]
+- **garage:** Poll the animated GIF size until it has loaded
+- **visual:** Pin only the 13 approved pocket HUD bounds [full-regression]
+- **assets:** Resolve collision models via manifest
+- **tokyo:** Verify street life in the live game
+- **riftfin-t2:** Browser spec for Garage, paints and race
+- **garage:** Wait for the 18-02 details opening before scrolling to lazy badge art
+- **perf:** Keep fixed replay hooks compatible with the pinned baseline [full-regression]
+- **cinematics:** Verify storyboard masters and document shot direction
+- **corner-force:** [**breaking**] Guard the nose model and opt-in rail assist
+- Rebaseline v0.33.0 flat-road replays [full-regression]
+- Stabilize Endless impact and Coast placement checks [full-regression]
+- Fix stale riftfin and crimson browser specs
+- **skyfall:** Cover continuous frames and streamed visual guidance [full-regression]
+- **skyfall:** Verify continuous presentation without changing physics replay
+- **skyfall:** Verify fork projection, actual road triangles and render interpolation
+- **skyfall:** Exercise ground and air routes on landscape phones
+- **skyfall:** Cover measured wheel clearance and preserve airborne behaviour [full-regression]
+- **skyfall:** Real WebGL check of the landmark kit on every tier
+- **skyfall:** Audit rings against the rendered lane frame [full-regression]
+- **settings:** Verify the Visual style popover opens [full-regression]
+- **garage:** Capture Riftfin Matte Gray on every screen that draws it
+- **garage:** Cover camera behavior through shared tab state [full-regression]
+- Dismiss the live opening before legacy race start [full-regression]
+- **garage:** Guard road and studio frame continuity during car swap [full-regression]
+- **garage:** Correct delayed model route pattern [full-regression]
+- **garage:** Capture Riftfin T2 doors closed and open in built Chrome
+- **atlas:** Verify the updated Monsoon Blender review layout [full-regression]
+- **atlas:** Steer and brake through Frostbite's icy curves [full-regression]
+- **atlas:** Follow Skyfall's ground branches on the road replay [full-regression]
+- **atlas:** Verify visible landmark geometry in portrait budget
+- **atlas:** Verify Aurora root depth at each actual probe [full-regression]
+- **cinematics:** Guard the loader-to-film handoff and restart paths in the browser
+- **cinematics:** Guard the Results to Home join across the finish film and the menu move
+- **startup:** Respect unpublished notes on the foldable Home [full-regression]
+- **cinematics:** Expect a Home START to depart from the Home camera into the aerial
+- **cinematics:** Wait for a Home frame before START in the departure specs
+- **cinematics:** Guard the opening's passing train and overtaken rival as drawn
+- **skyfall:** Check collection rings against the rendered lane [full-regression]
+- **cinematics:** Poll camera hotkey observation after input [full-regression]
+- **coastal:** Verify the lowered Low cape keeper foundation [full-regression]
+- **tutorial:** Measure the mounted BOOST keyboard cue [full-regression]
+- **garage:** Verify concept-art bytes and record runtime icons in the inventory
+- **garage:** Guard touch targets, reduced motion and focus rings across Garage tabs
+- **garage:** Add the device and tab browser QA matrix
+- **garage:** Guard against shipping concept boards or a second renderer
+- **garage:** Verify the approved layouts and source artwork
+- **garage:** Apply the Riftfin timeout before fixture setup
+- **garage:** Control the skin trial expiry clock
+- **garage:** Add an opt-in Garage interaction performance sample and make garage-perf
+- **garage:** Cover immediate selection across desktop and touch layouts
+- **garage:** Verify direct camera selection
+- **garage:** Verify the Riftfin door finish
+- Load shared Garage tokens in motorsport surface fixture
+- **garage:** Cover the current showroom layout
+- **garage:** Scale browser assertions for CI [full-regression]
+- **atlas:** Verify the editable Harbor layout against current race geometry
+- **atlas:** Anchor Coastal Highway runout to the finish gantry
+- **atlas:** Run Coastal Highway fixed views with the authored Coast kit
+- **atlas:** Cover lazy Harbor landmarks and the Coast arch cull contract
+- **neon:** Pin the intentional canal-bank skyline asymmetry
+- **atlas:** Update regression contracts for released terrain treatments
+- **garage:** Pass the catalog-inspection clear hook into the section fixtures
+- **doors:** Knuckles must be cylinders on the pin axis
+- **cars:** Door hardware contract follows the fit's real hinge axis
+- **cars:** Dihedral struts may cross the swung shut plane
+- **cars:** Require knuckles around hinge pins
+- **garage:** Cover reopening the Garage after a Settings language switch [full-regression]
+- **garage:** Hold the car download in the review captures to show the loading scan [full-regression]
+- **garage:** Capture the animated loading scan at medium quality [full-regression]
+- **garage:** Open View options before the turntable, stepper and capture door checks [full-regression]
+- **results:** Expect the medal-first phone podium layout [full-regression]
+- **garage:** Follow rim showroom move and ci timeouts
+- **race:** Follow text-free checker finish gantry
+- **atlas:** Distinguish terminal gutter from optional foliage
+- **atlas:** Align flight tank and berth invariants with shipped visuals
+- **ui:** Scale the garage pose assertion timeout on CI
+- **garage:** Guard dedicated effect button hover
+- **racing:** Guard safe endless opening sections
+- **i18n:** Capture the live race countdown
+- **garage:** Observe the live launch flare before artwork decoding [full-regression]
+- **garage:** Verify direct wheel-rim touch equip
+- **ui:** Align opening poster scale with styles
+- **garage:** Summarize the interaction sample per step with total blocking time
+- **garage:** Pin music off and read heap after a forced GC in garage-perf
+- **cinematics:** Capture the revealed Home arrival
+- **results:** Capture the Results dock, timing strip and 1st-place confetti [full-regression]
+- **ci:** Wait for the first frame before checking driving controls [full-regression]
+- **drift:** Establish steering and brake before seeding speed [full-regression]
+- **track chooser:** Align touch landscape photo shade [full-regression]
+- **garage:** Sample the real VFX disclosure transition independent of fps [full-regression]
+- **audio:** Isolate solo ring loudness
+- **tokyo:** Wait for racing before tower checks
+- **browser:** Stabilize develop integration checks
+- **cinematics:** Sample the final home frame
+- **photo studio:** Avoid duplicate WebGL boot on develop [full-regression]
+- **garage:** Await store card keyboard focus
+- **photo studio:** Wait for the mounted lobby
+- **photo studio:** Avoid repeated WebGL startup and serial visibility checks [full-regression]
+- **browser:** Sync develop checks into upcoming
+- **cinematics:** Sync home frame timing
+- **garage:** Await store card keyboard focus
+- **garage:** Sync store focus coverage
+- **results:** Cover the winner hero and capture it on every device class
+- **results:** Isolate native widescreen outcome captures
+- **track:** Expect a fade without moving the centered shelf [full-regression]
+- **garage:** Keep the locked preview check on Cyan Widebody GT [full-regression]
+- **tokyo:** Add whole-map drive and pose repro scripts
+- **tokyo:** Add FLY and SHOT options to pose repro
+- **garage:** Load livery in isolated artwork audit
+- **race:** Align countdown tests with the grid start-light cues
+- **garage:** Open View options before the Solar roof switch
+- **loader:** Mock the GLB timeout deadline
+- **cars:** Align visibility release fixtures
+- **device-quality:** Wait for the first grid load before the countdown check
+- **tokyo:** Require route evidence before accepting an Atlas drive
+- **tokyo:** Capture Atlas station evidence on the submitted frame
+- **tokyo:** Verify the sampled flight corridor from its authored limits
+- **tokyo:** Require continuous native physics evidence through the flight gate
+- **media:** Capture real Riftfin and Cyan acquisition showcases
+- **results:** Match the podium hero height to the logo clearance
+- **cars:** Run the solar roof spec on the gameplay server
+- **prelude:** Follow the per-beat grid cue in the countdown sound probe
+- **ui:** Measure the Airflow chevron after label reflow
+- **announcements:** Scale the showcase heading wait on CI
+- **garage:** Use current locked-car and wheel-finish fixtures [full-regression]
+- **announcements:** Keep zoom GIF fixture image-only [full-regression]
+- **store:** Expect the current Crescent Arc finish [full-regression]
+- **race:** Observe real grid countdown cues after skipping the prelude [full-regression]
+- Isolate tail-light sweep assertions from paint warmup
+- **browser:** Wait for the live grid before camera and nitro input [full-regression]
+- **garage:** Cover Riftfin catalog order and locked rows
+- **world-tour:** Isolate each course capture and wait for the live HUD
+- **race:** Wait separately for grid loading and the live countdown [full-regression]
+- **race:** Wait for the live start in flight HUD and WebGL evidence [full-regression]
+- **ui-contract:** Refresh the CSS baseline for the pre-start minimap rule
+- **ui-contract:** Restore the original protected CSS baseline
+- **guide:** Wait for the live race after onboarding [full-regression]
+- **settings:** Capture transient Sound badges before they expire [full-regression]
+- **showcase:** Keep camera evidence within the browser budget [full-regression]
+- **race:** Stabilize race starts [full-regression]
+- **audio:** Pin the recording fixture clock
+- **release:** Wait for Atlas artwork before capture
+- **release:** Verify the prestart minimap contract
+- **items:** Stabilize the rival emp hud check
+- **browser:** Stabilize race and settings checks
+- **perf:** Wait for the race grid before go
+- **visual:** Wait for flight in simulation time
+- **roadster:** Wait for the rendered starting grid
+- **roadster:** Allow the portrait race to finish
+- **swipe:** Allow phone gestures to finish
+- **race:** Wait for the loaded grid before racing assertions
+- **race:** Isolate gameplay cases from the grid film
+- **perf:** Retain fixed-step CPU samples on slow runners
+- **hud:** Wait for the loaded grid before localized layout checks
+- **visual:** Wait for reward dismissal before results capture
+- **pickup:** Wait for the loaded grid before checking fuel cues
+- **race:** Wait for the loaded grid in trick and sprint checks
+- **touch:** Wait for the loaded grid before slide-pad checks
+- **browser:** Wait for the loaded grid before checking live races
+
+### ⚙️ Miscellaneous Tasks
+
+- Ignore local .artifacts review evidence
+- **tooling:** Add project 3d agent tools
+- **tooling:** Add project 3d agent tools
+- **motorsport:** Provision FFmpeg for visual comparison sheets [full-regression]
+- Ignore local test artifacts
+- **tooling:** Add project 3d agent tools
+- **assets:** Resave roadster2 master after polish
+- **tokyo-shops:** Shared lamp, pipe and flush-cladding builders and GLB probes
+- **riftfin-t2:** Re-render the picker card from the rebuilt master
+- **riftfin-t2:** Re-render the picker card from the rebuilt master
+- **release:** [**breaking**] Default publishing to vercel
+- Restore dispatch input ordering
+- **cinematics:** Capture every opening shot per layout on film time
+- **cinematics:** Capture the opening's effect beats into a named folder
+- **cinematics:** Let the opening capture write to a named folder (--out)
+- **assets:** Add car reference images
+- **assets:** Add optimized car references
+- **3d-assets:** Refresh yellow GT references
+- **assets:** Refresh car reference assets
+- **assets:** Add solar-vortex-gt glb via lfs
+- **merge:** Integrate develop into feature/garage-brand-consistent-overhaul
+- **gitignore:** Ignore .vercel and .env files
+- **garage:** Capture Garage, Studio and Trial Shop review screenshots
+- **garage:** Set review video at file level
+- **garage:** Print review captures into the job log
+- **results:** Capture the Results screen in its own review job [full-regression]
+- Sync develop guidance
+- Sync verified develop fixes [full-regression]
+- **results:** Print winner hero captures to the review log
+- Track the environment example
+- **integration:** Merge six develop updates
+- **integration:** Merge six develop updates
+- **tokyo:** Sync verification with develop
+- **visual:** Complete full hd capture and comparison
+## [tokyo-done-tokyo-shops] - 2026-12-07
+
+### 🚀 Features
+
+- **tokyo:** Build the modular shop-street kit
+
+### 💼 Other
+
+- Keep Tokyo side-street mouths clear during clash resolution
+- Load the shop kit in Tokyo races
+
+### 🧪 Testing
+
+- **tokyo:** Verify the shop kit in WebGL
+## [tokyo-done-tokyo-rail-station] - 2026-12-07
+
+### 🚀 Features
+
+- **tokyo:** Refine rail viaduct and station forecourt trim (High)
+
+### 💼 Other
+
+- Register rail_span_lights and station_bicycle_shed, re-pin Tokyo kit, footprints
+
+### 📚 Documentation
+
+- **tokyo:** Rail and station scene review captures and hand-off
+## [tokyo-done-tokyo-taxi] - 2026-12-07
+
+### 🚀 Features
+
+- **tokyo:** Model the Japanese black taxi as a playable-car GLB with a low LOD
+
+### 🐛 Bug Fixes
+
+- **tokyo-taxi:** Validate the decoded wheel rig hierarchy
+
+### 💼 Other
+
+- Register the tokyo-taxi model manifest entry
+
+### 📚 Documentation
+
+- **tokyo:** In-game WebGL captures of the black taxi
+## [tokyo-done-tokyo-yatai] - 2026-12-07
+
+### 🚀 Features
+
+- **tokyo-yatai:** Shared small species builders (lantern, noren, vending, AC, plant, menu board, sign)
+- **tokyo-yatai:** Ramen and oden stalls with far LODs, optimized GLB and manifest entry
+- **tokyo-yatai:** Placement plan for stalls, vending, plants and wall props
+- **tokyo-yatai:** Instanced runtime layer with stall near/far bands and Medium window
+- **tokyo-yatai:** Build the placement plan on attach, add routing test and asset brief
+- **tokyo-yatai:** Browser guards, WebGL captures and hand-off
+- **tokyo-yatai:** Box vendors for Low and a failed kit load
+
+### 💼 Other
+
+- Register the tokyo-yatai model in MODEL_MANIFEST
+- Export the Tokyo clearance streamedPlan cache for the yatai plan
+- Route the tokyo-yatai props kit into the Tokyo scenery layer
+- Draw the Tokyo box vendors on Low and when the yatai kit fails
+
+### 📚 Documentation
+
+- **tokyo-yatai:** Captures on every tier and updated hand-off
+## [tokyo-done-tokyo-street-infra] - 2026-12-07
+
+### 🚀 Features
+
+- **tokyo:** Model the street infrastructure kit in Blender
+- **tokyo:** Place and draw the street infrastructure
+
+### 💼 Other
+
+- Wire Tokyo street infrastructure into the World Tour scene
+
+### 🧪 Testing
+
+- **tokyo:** Register the street infrastructure GLB; add WebGL captures
+## [tokyo-done-tokyo-homes] - 2026-12-07
+
+### 🚀 Features
+
+- **tokyo-homes:** Residential lanes kit, placement plan and runtime layer
+
+### 💼 Other
+
+- Register the Tokyo homes kit and draw it from coast-assets
+
+### 🧪 Testing
+
+- **tokyo-homes:** Layer and wiring tests, WebGL captures, hand-off report
 ## [0.34.0] - 2026-12-02
 
 ### 🚀 Features

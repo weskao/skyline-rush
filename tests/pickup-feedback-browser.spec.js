@@ -1,14 +1,18 @@
 import { toggleSettingsSection } from './helpers/settings-browser.js';
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
+import { waitForRaceRunning } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 
 // Player pickup feedback outside the 3D effect: a light haptic pulse per tier, and a fuel-bar flash with "+N".
+test.beforeEach(({ page }) => page.addInitScript(() => {
+  localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1');
+}));
+
 async function startRace(page) {
   await page.locator('#start-button').click();
   if (await page.locator('#tutorial-exit').isVisible()) await page.locator('#tutorial-exit').click();
-  await page.evaluate(() => { if (window.gameplay.race.phase === 'countdown') window.gameplay.race.countdown = 0; });
-  await expect(page.locator('#race-status')).toHaveText('RACING', { timeout: ciTimeout(10000) });
+  await waitForRaceRunning(page);
 }
 // A real take: the magnet pulls an item 3 m ahead into the car on the next simulation step.
 const offer = (page, tier, fuel = 50) => page.evaluate(({ tier, fuel }) => {

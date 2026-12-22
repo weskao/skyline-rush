@@ -6,7 +6,7 @@ import { validateThermalRecord } from './thermal-report.mjs';
 
 const METRICS = ['frameIntervalMs', 'cpuSimulationMs', 'cpuRenderSubmissionMs', 'gpuFrameMs'];
 const SETTINGS = ['harness', 'frames', 'width', 'height', 'dpr', 'source'];
-const PATH_FIELDS = ['seed', 'camera', 'requestedFrames', 'drawnCount', 'startDistance', 'endDistance', 'endPhase'];
+const PATH_FIELDS = ['seed', 'camera', 'requestedFrames', 'drawnCount', 'startDistance', 'endDistance', 'endPhase', 'cpuTimingSource', 'frameIntervalSource'];
 const validMetric = m => Number.isInteger(m?.count) && m.count > 0 && Number.isFinite(m.p50) && m.p50 >= 0 && Number.isFinite(m.p95) && m.p95 >= m.p50;
 const sameInput = (a, b) => a && b && ['throttle', 'boost'].every(k => typeof a[k] === 'boolean' && a[k] === b[k]) &&
   Number.isFinite(a.steer) && a.steer === b.steer && JSON.stringify(a) === JSON.stringify(b);

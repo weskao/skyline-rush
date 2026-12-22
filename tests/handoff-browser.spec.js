@@ -11,7 +11,7 @@ const open = async page => {
 };
 const start = async page => {
   await page.getByRole('button', { name: 'Start race', exact: true }).click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
 };
 const bank = page => page.evaluate(() => parseFloat(document.querySelector('.flight-director').style.getPropertyValue('--flight-bank')));
 
@@ -177,7 +177,7 @@ gameplayTest('earned ring rewards fill the nitro HUD, announce PERFECT LINE and 
   await clickLobbyOption(page, 'button[data-race-mode="time"]');
   await expect(page.locator('body')).toHaveAttribute('data-race-mode', 'time');
   await page.getByRole('button', { name: 'Start race', exact: true }).click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   // Cross every gate in the real loop. Seeding the approach removes the software renderer's speed from the test;
   // pickup geometry, half-charge animation, the one-per-row rule and the PERFECT LINE reward still come from the game.
   const perfectLines = await page.evaluate(async ([radius, charge, bonus]) => {

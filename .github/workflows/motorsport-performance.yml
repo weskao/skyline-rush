@@ -6,6 +6,7 @@ on:
     paths:
       - 'src/**'
       - '.github/workflows/motorsport-performance.yml'
+      - 'tests/fixtures/thermal-baseline.html'
       - 'tests/thermal-replay-browser.spec.js'
       - 'tests/motorsport-browser-cost-browser.spec.js'
       - 'scripts/thermal-compare.mjs'
@@ -32,8 +33,9 @@ jobs:
         run: |
           git fetch --depth=1 origin "$BASE_SHA"
           git worktree add --detach "$RUNNER_TEMP/motorsport-baseline" "$BASE_SHA"
-          # Identical test-only replay instrumentation on each revision; no runtime source changes.
+          # Run the same probe and replay instrumentation on each revision.
           cp tests/thermal-replay-browser.spec.js tests/motorsport-browser-cost-browser.spec.js "$RUNNER_TEMP/motorsport-baseline/tests/"
+          cp tests/fixtures/thermal-baseline.html "$RUNNER_TEMP/motorsport-baseline/tests/fixtures/"
           pnpm install --frozen-lockfile
           pnpm run build
           (cd "$RUNNER_TEMP/motorsport-baseline"; pnpm install --frozen-lockfile; pnpm run build)

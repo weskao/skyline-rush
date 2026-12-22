@@ -277,6 +277,7 @@
 @media (360px < width <= 430px) and (orientation: portrait) {
   body:not([data-fold-axis]) #garage-screen.studio-redesign #garage-portrait-nav .garage-section-nav { flex-wrap: wrap; }
   body:not([data-fold-axis]) #garage-screen.studio-redesign #garage-portrait-nav .garage-section-nav button {
+    --garage-tab-label-inset: 8px;
     flex: 1 0 min-content;
     min-inline-size: 44px;
   }

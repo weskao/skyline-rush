@@ -249,7 +249,7 @@ test('a shader-count baseline taken after START waits for the race to run', () =
     return lines.flatMap((line, i) => {
       if (!PROGRAM_BASELINE.test(line)) return [];
       const start = lines.slice(0, i).findLastIndex(previous => /#start-button['"]\)\.click\(\)/.test(previous));
-      return start >= 0 && !lines.slice(start, i).some(between => /racing|RACING/.test(between)) ? [`tests/${file}:${i + 1}: ${line.trim()}`] : [];
+      return start >= 0 && !lines.slice(start, i).some(between => /racing|RACING|waitForRaceRunning\(page\)/.test(between)) ? [`tests/${file}:${i + 1}: ${line.trim()}`] : [];
     });
   });
   assert.deepEqual(offenders, [], 'Wait for data-phase racing (or #race-status RACING) before the baseline (.claude/rules/browser-test-stability.md)');
@@ -531,22 +531,25 @@ test('a spec that holds an asset releases it before it waits for RACING', () => 
 // The same hold sits inside COUNTDOWN: #race-status reads COUNTDOWN while the grid loads, then the 3-2-1 runs. A RACING wait
 // shorter than the 10 s default budget measures the 3 s countdown only after the loading step is gone (countdown-slow-render,
 // main CI 44925164077: the race started just after the 12 s budget, both attempts).
-test('a short RACING wait starts after the grid has left its loading step', () => {
+test('race-start waits separate grid loading from the countdown', () => {
+  const start = /await page\.(?:locator\('#start-button'\)|getByRole\('button',\s*\{\s*name:\s*'Start race'[^}]*\}\))\.(?:click|tap)\(\)/;
+  const racing = /toHaveText\('RACING'\);/;
   const offenders = FILES.flatMap(file => {
     const lines = readFileSync(new URL(file, import.meta.url), 'utf8').split('\n');
     return lines.flatMap((line, i) => {
+      if (racing.test(line) && i > 0 && start.test(lines[i - 1])) return [`tests/${file}:${i + 1}`];
       const budget = /toHaveText\('RACING', \{ timeout: ciTimeout\((\d[\d_]*)\) \}\)/.exec(line)?.[1];
       return budget && Number(budget.replaceAll('_', '')) < 10000 && !lines.slice(Math.max(0, i - 4), i).some(prev => /data-step/.test(prev)) ? [`tests/${file}:${i + 1}`] : [];
     });
   });
-  assert.deepEqual(offenders, [], 'Wait for #countdown to leave data-step="loading" first (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Use waitForRaceRunning for a cold start, or wait for #countdown to leave data-step="loading" before a short RACING wait');
 });
 
 // Shaders for the race compile on its first composed frame and again for each asset that joins before GO (warmupPending,
 // src/world.js), so a program count read while the grid is still READY/COUNTDOWN is not the race's baseline: item-feedback
 // read 4 programs (the world still data-frame-loading) and then 89, "no shader compiled…" (develop CI 45885340403).
 test('a mid-race program-count baseline is read once the race is RACING', () => {
-  const RACING = /'racing'|'RACING'|\bracing\(page\)|\bstartRace\(/;
+  const RACING = /'racing'|'RACING'|\bracing\(page\)|\b(?:startRace|waitForRaceRunning)\(/;
   const BASELINE = /const \w+ = await (?:programs\(page\)|page\.evaluate\(\(\) => window\.gameScene\.renderer\.info\.programs\.length\))/;
   const offenders = FILES.filter(file => file.endsWith('browser.spec.js')).flatMap(file => {
     const lines = readFileSync(new URL(file, import.meta.url), 'utf8').split('\n');
