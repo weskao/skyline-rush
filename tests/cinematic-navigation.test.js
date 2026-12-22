@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createNavigationMotion } from '../src/cinematic-navigation.ts';
+import { CARS } from '../src/car-catalog.ts';
 
 test('only meaningful live menu cuts start a restrained camera move and the newest destination wins', () => {
   const motion = createNavigationMotion();
@@ -27,7 +28,7 @@ test('vehicle changes are immediate even while an earlier camera move is active'
   const garage = { phase: 'ready', garage: true, trackId: 'coast', garagePage: 'home', garageSection: 'cars', vehicle: 'roadster' };
   motion.sample({ ...garage, garagePage: 'studio' }, 0, true);
   assert.equal(motion.sample(garage, 16, true)?.name, 'garage-catalog');
-  for (const [i, vehicle] of ['crimson-gt', 'riftfin-t2', 'cyan-widebody-gt', 'roadster'].entries()) {
+  for (const [i, vehicle] of Object.keys(CARS).reverse().entries()) {
     assert.equal(motion.sample({ ...garage, vehicle }, 32 + i * 16, true), null);
     assert.equal(motion.sample({ ...garage, vehicle }, 33 + i * 16, true), null);
   }
