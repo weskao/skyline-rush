@@ -136,7 +136,7 @@ test('amber coping markers are shader-only on the dry road-facing floodwall and 
     const mask = g.getAttribute('stormlineFloodNearCoping');
     assert.ok(mask?.normalized && mask.array instanceof Uint8Array);
     assert.equal(mask.count, p.count);
-    const stripCount = 2 * (Math.ceil(stormlineRoadLength('flood-street') / 11) + 1);
+    const stripCount = 2 * Math.ceil(stormlineRoadLength('flood-street') / 11); // the bank starts one row past the corner
     for (let i = 0; i < mask.count; i++) {
       assert.equal(mask.getX(i), i < stripCount ? 1 : 0);
       if (i < stripCount) assert.equal(flow.getX(i), 0, 'no markers on water or wet outer slope');

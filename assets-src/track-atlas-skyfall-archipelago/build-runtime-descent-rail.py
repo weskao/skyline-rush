@@ -5,10 +5,14 @@ from runpy import run_path
 import bpy
 
 HERE = Path(__file__).resolve().parent
+LIT = {"a-ground", "midway-one"}
+
 def build_outer_rail(edge):
     rows = run_path(str(HERE / "descent-rail-runtime-data.py"))["read_outer_rail"](edge)
     swatches = {"b0bec2": "Brushed upper rail", "617681": "Lower rail and posts",
                 "777e7d": "Stone mounting lip", "83dce9": "Cyan inset reflectors"}
+    if edge in LIT:
+        swatches["e8c07a"] = "Warm lamp lenses"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.unit_settings.system = "METRIC"
@@ -46,7 +50,7 @@ def build_outer_rail(edge):
             obj.vertex_groups.new(name=label).add(indices,1,"REPLACE")
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE / f"skyfall-runtime-{edge}-rail.blend"),compress=True)
-    print(f"{len(rows)} editable pieces with four material masks.")
+    print(f"{len(rows)} editable pieces with {len(swatches)} material masks.")
 
 
 if __name__ == "__main__":

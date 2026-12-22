@@ -74,4 +74,23 @@ blender -b -t 1 --disable-autoexec --python-exit-code 71 "$stock" \
   -P assets-src/track-atlas-harbor-circuit/add-beacon-gallery.py -- "$snapshot" "$output"
 ```
 
-Current layout SHA-256: `0e17f6c939a525f9c268852d58a8d6a04f5d68774f6c0402389564f382f3033f`.
+Layout SHA-256 before the verge planting: `0e17f6c939a525f9c268852d58a8d6a04f5d68774f6c0402389564f382f3033f`.
+
+## Verge planting
+
+Medium and High continue the `Rocky Waterfront` mesh past the two shores: low coastal scrub and pale boulders on both
+verges, at least 12.5 m from the centreline, behind the guard rails. The harbour side stays open from 0.82 to 1.70 km so
+the surf and the berths keep their view. The planting shares the shore rocks' mesh, material and draw; it has no
+texture, transparency or collider. Low submits the 960 shore triangles alone, exactly as before.
+
+The file was rebuilt with Blender 5.3.1 and reopened: 49 meshes and 33,586 verified triangle windings, maximum
+world-position difference 0.0652 mm, closed workboat path within 0.0215 mm. To rebuild only this mesh, write the JSON
+snapshot as described above, then run:
+
+```sh
+blender -b -t 1 --disable-autoexec --python-exit-code 71 \
+  assets-src/track-atlas-harbor-circuit/harbor-runtime-layout.blend \
+  -P assets-src/track-atlas-harbor-circuit/rebuild-rocky-waterfront.py -- "$snapshot" "$output"
+```
+
+Current layout SHA-256: `943bfe7e66c1576a7a3524955f2f70edde5430e9b4940a6085c7d13f5197c7c8`.
