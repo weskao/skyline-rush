@@ -36,7 +36,7 @@ async function open(page, url, car, quality = 'high') {
   await expect(page.locator('#world')).toHaveAttribute('data-garage-model', car === 'glb' ? 'model' : 'fallback:missing', { timeout: ciTimeout(20000) });
   await expect.poll(() => page.evaluate(() => !!window.gameScene)).toBe(true);
 }
-const flareShown = page => page.evaluate(() => { let on = false; window.gameScene.scene.traverse(o => { if (o.name === 'Launch flare body glow' && o.visible) on = true; }); return on; });
+const flareShown = page => page.evaluate(() => { let on = false; window.gameScene.composer.passes[0].scene.traverse(o => { if (o.name === 'Launch flare body glow' && o.visible) on = true; }); return on; });
 const png = async locator => `data:image/png;base64,${(await locator.screenshot()).toString('base64')}`;
 
 async function setCombo(page, { light, pose }) {
