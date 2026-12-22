@@ -47,7 +47,7 @@ test('the larger office arcade keeps five opaque material draws and does not app
     assert.equal(draws,5);
     assert.ok(triangles<=3000);
     assert.ok(entry.offset-farthest > ROAD_LIMIT+9);
-    assert.equal(roadObstacles('taipei').length,41);
+    assert.equal(roadObstacles('taipei').length,40);
   } finally { tour.dispose(); }
 });
 

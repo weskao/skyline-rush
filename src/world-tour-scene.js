@@ -29,7 +29,7 @@ import { createTokyoRoadMarkingMaterial, tokyoRoadMarkingMesh } from './tokyo-ro
 import { createEndlessObstacleWindow } from './endless-world-tour-window.js'; import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { appendGridRoad, gridApproachFrame, GRID_APPROACH_METRES } from './grid-road-approach.ts';
 import { WORLD_THEMES } from './world-tour-themes.js'; import { tokyoDetailBlocker, tokyoKitBlocks } from './tokyo-clearance.ts'; import { tokyoStreamedProp } from './tokyo-rail-line.js';
-import { blocksLandmark as blocksFrontage, planLandmarkFrontage } from './world-tour-landmark-frontage.js';
+import { blocksLandmark as blocksFrontage, planLandmarkFrontage, sealedInTaipeiWall } from './world-tour-landmark-frontage.js';
 export { WORLD_THEMES };
 const ROWS=138, STEP=12, HALF=12, GRID_ROWS=Math.ceil(GRID_APPROACH_METRES/STEP);
 const cube=new THREE.BoxGeometry(1,1,1);
@@ -56,7 +56,7 @@ export function roadObstacles(id){
   if(!obstacleCache.has(id)){
     const parts=[];
     for(let c=0;c*SCENERY_CHUNK_METRES<=RACE_TRACKS[id].length;c++)
-      for(const item of landmarkSafePlan(id,c))parts.push(...solidParts(id,item));
+      for(const item of landmarkSafePlan(id,c))if(!sealedInTaipeiWall(id,item))parts.push(...solidParts(id,item));
     obstacleCache.set(id,(id==='tokyo'?tokyoSolids(parts):parts).sort((a,b)=>a.from-b.from)); // Tokyo: + the trains on its decks
   }
   return obstacleCache.get(id);

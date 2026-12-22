@@ -44,7 +44,7 @@ test('Taipei’s opaque static traffic signal can share one mesh without changin
     assert.equal(index,data.position.count);
     const before=new Box3().setFromObject(stock,true), after=new Box3().setFromObject(baked,true);
     assert.ok(before.min.distanceTo(after.min)<.00001&&before.max.distanceTo(after.max)<.00001);
-    assert.equal(roadObstacles('taipei').length,41);
+    assert.equal(roadObstacles('taipei').length,40);
     let disposeCount=0;
     merged.geometry.addEventListener('dispose',()=>disposeCount++);
     kit.dispose();disposed=true;

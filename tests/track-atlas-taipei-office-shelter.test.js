@@ -44,7 +44,7 @@ test('Civic shelters reuse a single warm opaque mesh with the exact legacy bound
         assert.ok(rgb.getX(ix)>rgb.getZ(ix),'stone, dark metal and display avoid the bright cyan stock palette');
       }
     }
-    assert.equal(roadObstacles('taipei').length,41);
+    assert.equal(roadObstacles('taipei').length,40);
     let freed=0;g.addEventListener('dispose',()=>freed++);
     kit.dispose(); assert.equal(freed,1);
   }finally{kit.dispose();}
