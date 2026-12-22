@@ -17,6 +17,7 @@ import { clickLobbyOption } from '../tests/helpers/home-lobby.js';
 import { tokyoDriveVerdict, isFlightCorridorSample } from './tokyo-drive-verdict.mjs';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE } from '../src/game.js';
 import { stationFrameUpdates } from './tokyo-station-frames.mjs';
+import { TOKYO_SHORTCUTS } from '../src/tokyo-shortcuts.ts';
 
 const env = (k, d) => process.env[k] ?? d;
 const route = env('TOKYO_ROUTE', 'main'), view = env('TOKYO_VIEW', 'desktop'), motion = env('TOKYO_MOTION', 'normal');
@@ -25,6 +26,7 @@ const flightX = Number(env('TOKYO_FLIGHT_X', '0')), flightFrom = Number(env('TOK
 const stopAfterM = Number(env('TOKYO_STOP_M', '0')); // 0 = run to the result screen
 const dpr = Number(env('TOKYO_DPR', '1'));
 const stations = [...new Set(env('TOKYO_STATIONS', '700,2528,2533,2650,3580,3800,4870,5000,8075,8081,8090').split(',').map(Number))].sort((a,b)=>a-b);
+const captureShortcut = TOKYO_SHORTCUTS.find(shortcut => shortcut.id === route);
 const shotTolerance = Number(env('TOKYO_SHOT_TOLERANCE_M', '2'));
 if (!stations.every(s=>Number.isFinite(s)&&s>0) || !(shotTolerance>0&&Number.isFinite(shotTolerance))) throw Error('bad TOKYO_STATIONS / TOKYO_SHOT_TOLERANCE_M');
 const VIEWS = { desktop: [1280, 720, false], portrait: [390, 844, true], landscape: [844, 390, true] };
@@ -54,6 +56,7 @@ try {
     const pick = (${stationFrameUpdates.toString()});
     window.__tokyoFlightSample = (${isFlightCorridorSample.toString()});
     const stations = ${JSON.stringify(stations)}, tolerance = ${JSON.stringify(shotTolerance)};
+    const shortcut = ${JSON.stringify(captureShortcut ?? null)};
     const records = Object.create(null);
     let frame = 0;
     window.__tokyoStationFrames = records;
@@ -63,13 +66,14 @@ try {
       frame++;
       const { player, renderer, camera } = scene;
       const distance = player.userData.roadDistance;
-      const targets = pick(stations, records, distance, tolerance);
+      const branch = game.race.player.tokyoShortcut ?? null;
+      const targets = pick(stations, records, distance, tolerance, shortcut, branch);
       if (!targets.length) return;
       const image = renderer.domElement.toDataURL('image/png');
       const witness = {
         frame, distance, altitude: player.userData.altitude,
         playerWorld: player.position.toArray(), cameraWorld: camera.position.toArray(),
-        gameDistance: game.race.player.distance, image,
+        gameDistance: game.race.player.distance, branch, image,
       };
       for (const station of targets) records[station] = witness;
     };
