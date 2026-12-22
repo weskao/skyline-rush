@@ -98,6 +98,11 @@ When space is tight, collapse its visible label rather than its 44px hit area
 or accessible name. Guards: `garage-stage-clearance-browser.spec.js` and
 `wheel-rims-browser.spec.js`.
 
+On a phone the catalog pane can be as short as 59 px. Every rim card, its Equip button
+included, must fit whole inside it in both orientations: use the row layout in
+`src/wheel-rim-showroom.css`, not a stacked card, and keep the card's middle a preview tap.
+Guard: *phone rim cards* in `wheel-rims-browser.spec.js`.
+
 Keep one price/ID/asset catalog in `src/wheel-rim-catalog.ts`. Each rim is a Wave 3
 Demo Coin offer, with one unlock shared across cars and a separate equipped choice
 for each car. Stay inside the existing checkpoint, quoted debit and build-time
