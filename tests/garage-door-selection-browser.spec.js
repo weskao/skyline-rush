@@ -1,15 +1,16 @@
 import { expect } from '@playwright/test';
 import { test, captureHooks, widenModelDeadline } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
-import { RACE_TRACKS } from '../src/race-tracks.ts';
+import { seedAllCars } from './helpers/gt-progress.js';
+import { CARS } from '../src/car-catalog.ts';
+import { GARAGE_DOOR_MODELS } from '../src/roadster-doors.ts';
 
 test('every owned car opens on the first Garage door press after a switch', async ({page,gameplayURL}) => {
   test.setTimeout(ciTimeout(95_000));
   await captureHooks(page);
   await widenModelDeadline(page);
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.addInitScript(stars => localStorage.setItem('skyline-rush-stars',JSON.stringify(stars)),
-    Object.fromEntries(Object.keys(RACE_TRACKS).map(id=>[id,3])));
+  await seedAllCars(page);
   await page.goto(gameplayURL);
   await page.locator('#garage-button').click();
   const select = id => page.locator(`#garage-screen [data-car="${id}"]`).click();
@@ -24,12 +25,9 @@ test('every owned car opens on the first Garage door press after a switch', asyn
     await expect(doors).toHaveAttribute('aria-checked','true',{timeout:ciTimeout(2000)});
     await expect.poll(()=>inspect(name),{timeout:ciTimeout(15_000)}).toBe(true);
   }
-  await select('crimson-gt');
-  await openDoorOnce('Vantaire GT right door hinge');
-  await select('cyan-widebody-gt');
-  await openDoorOnce('Cyan GT right door hinge');
-  await select('riftfin-t2');
-  await openDoorOnce('Riftfin T2 right door hinge');
-  await select('roadster');
-  await openDoorOnce('Roadster right dihedral door');
+  // The page opens on the Roadster, so it goes last: every selection is a real switch.
+  for (const [id, { model }] of Object.entries(CARS).reverse()) await test.step(id, async () => {
+    await select(id);
+    await openDoorOnce(GARAGE_DOOR_MODELS.get(model).fit.hinges.find(name => name.includes('right')));
+  });
 });
