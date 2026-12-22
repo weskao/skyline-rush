@@ -141,7 +141,7 @@ test.describe('touch button feedback', () => {
   test('held flight glows and releasing or pausing clears its pressed state', async ({ page, context }) => {
     await open(page);
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     // AUTO holds throttle logically; only an actual press darkens the button.
     await expect(page.locator('[data-control="throttle"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-control="throttle"]')).toHaveCSS('filter', 'none');
@@ -179,7 +179,7 @@ test.describe('touch button feedback', () => {
     await page.locator('[data-vfx="haptics"]').check();
     await toggleSettingsSection(page, 'display');
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     await expect.poll(async () => Number(await page.locator('#speed').textContent())).toBeGreaterThan(100);
     await page.keyboard.down('d');
     await expect(page.locator('#impact-report')).toBeVisible();
@@ -276,7 +276,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await page.setViewportSize(viewport);
     await open(page);
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     const chip = await page.evaluate(() => {
       const callout = document.querySelector('#event-callout');
       callout.hidden = false;
@@ -307,7 +307,7 @@ for (const [name, viewport] of [
   test.use({ hasTouch: true, viewport });
   test('race feedback fits, reduced motion stays readable, and restart clears queued events', async ({ gameplayPage: page }) => {
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     // A real earned callout, rather than relying on the countdown to emit one.
     await page.evaluate(() => { window.gameplay.race.player.perfectLines++; });
     const callout = page.locator('#event-callout');

@@ -1,4 +1,4 @@
-import { test, expect, settled, gotoHome } from './helpers/test.js';
+import { test, expect, settled, gotoHome, waitForRaceRunning } from './helpers/test.js';
 import { test as gameplayTest } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
 import { selectLocale } from './helpers/locale-browser.js';
@@ -466,6 +466,7 @@ test.describe('device safe areas', () => {
 // (WebKit 313800). Keep the match in races, where the HUD still shades the bottom edge.
 for (const [width, height] of [[402, 874], [1440, 900]]) {
   test(`root background continues the scene's bottom edge at ${width}x${height}`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1'));
     await page.setViewportSize({ width, height });
     await page.goto('./');
     await page.locator('#intro').evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
@@ -487,7 +488,7 @@ for (const [width, height] of [[402, 874], [1440, 900]]) {
     const root = (await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).match(/\d+/g).map(Number);
     const mismatch = rgb => Math.max(...rgb.map((value, c) => Math.abs(value - root[c])));
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     expect(mismatch(await edge()), 'racing').toBeLessThanOrEqual(10);
   });
 }

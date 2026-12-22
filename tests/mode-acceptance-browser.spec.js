@@ -105,7 +105,7 @@ for (const [name, viewport, hasTouch] of [
       select.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     expect(await page.evaluate(() => window.gameplay.race.rivals.length)).toBe(0);
     await expect(page.locator('#leaderboard .racer')).toHaveCount(1);
     await teleportToFinish(page);

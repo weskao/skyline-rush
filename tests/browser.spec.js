@@ -136,7 +136,7 @@ test('airflow showcase, presets, views and boost coexist without shader errors',
   await expect(startButton).toBeVisible();
   expect((await startButton.boundingBox()).y).toBeGreaterThan(900 * 0.75);
   await page.getByRole('button', { name: 'Start race', exact: true }).click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await page.keyboard.down('w'); await page.keyboard.down('Shift');
   await expect(page.locator('#boost-status')).toHaveText('BOOST ENGAGED');
   // The first race frames after the showcase compile shaders; on CI each one advances the clamped game step only once.
@@ -173,7 +173,7 @@ test('starting with a VFX control focused hands the keyboard back to driving', a
   await page.locator('#settings-close').click();
   await expect(page.locator('#settings-button')).toBeFocused();
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await expect(page.locator('#settings-display')).toBeHidden();
   await page.keyboard.down('w');
   await expect.poll(async () => Number(await page.locator('#speed').textContent())).toBeGreaterThan(20);
@@ -236,7 +236,7 @@ test('mobile VFX controls fit, persist and respect reduced motion', async ({ pag
   await expect(page.locator('#airflow-hud')).toHaveAttribute('aria-hidden', 'true');
   await toggleSettingsSection(page, 'display');
   await page.getByRole('button', { name: 'Start race', exact: true }).click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
 });
 
 const stored = (page, key) => page.evaluate(key => localStorage.getItem(key), key);
@@ -371,7 +371,7 @@ test('intro music plays after the first interaction and race music replaces it',
   await audioSwitch(page, 'Music').click();
   await page.locator('#settings-close').click();
   await page.getByRole('button', { name: 'Start race', exact: true }).click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await expect.poll(() => page.evaluate(() => window.audioLevel()), { intervals: [50] }).toBeGreaterThan(0.001);
 });
 
@@ -537,7 +537,7 @@ test('audio initialization failure leaves the silent game playable and retryable
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'Start race', exact: true }).click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await page.keyboard.down('w');
   await expect.poll(async () => Number(await page.locator('#speed').textContent())).toBeGreaterThan(30);
   await page.locator('#pause-button').click();
@@ -570,7 +570,7 @@ test('desktop: start, drive, steer, fly, land, pause and restart through real co
   await page.locator('#intro').evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
   await saveArtifact(page, { path: 'artifacts/desktop-ready.jpeg', quality: 70 });
   await page.getByRole('button', { name: 'Start race' }).click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await page.keyboard.down('w');
   await expect.poll(async () => Number(await page.locator('#speed').textContent())).toBeGreaterThan(90);
   await page.getByRole('button', { name: 'Change camera' }).click();
@@ -608,7 +608,7 @@ test.describe('touch landscape', () => {
     await autoOff(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'Start race' }).click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     await expect(page.getByRole('button', { name: 'Accelerate', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Hold to fly', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
@@ -626,7 +626,7 @@ test('mobile: responsive layout and pointer controls support simultaneous drivin
   await saveArtifact(page, { path: 'artifacts/mobile-ready.jpeg', quality: 70 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   await page.getByRole('button', { name: 'Start race' }).click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   const throttle = page.getByRole('button', { name: 'Accelerate', exact: true });
   const fly = page.getByRole('button', { name: 'Hold to fly', exact: true });
   await throttle.dispatchEvent('pointerdown', { pointerId: 1 });
@@ -782,7 +782,7 @@ test.describe('tablet touch screen', () => {
       await useControls(page, { mode, size: 'L' });
       await page.goto('/');
       await page.getByRole('button', { name: 'Start race' }).tap();
-      await expect(page.locator('#race-status')).toHaveText('RACING');
+      await waitForRaceRunning(page);
       const fly = await page.getByRole('button', { name: 'Hold to fly', exact: true }).boundingBox();
       expect(fly.width, mode).toBeGreaterThanOrEqual(64);
       expect(820 - (fly.y + fly.height), mode).toBeGreaterThanOrEqual(48);
@@ -799,7 +799,7 @@ test.describe('narrow touch screen', () => {
     await useControls(page, { mode: 'buttons' });
     await page.goto('/');
     await page.getByRole('button', { name: 'Start race' }).click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     const touchButtons = page.locator('#touch-controls button[data-control]');
     const raceTools = page.locator('.toolbar :is(#camera-button, #pause-button)');
     await expect(touchButtons).toHaveCount(7);
@@ -848,7 +848,7 @@ test.describe('phone game gestures', () => {
     await page.locator('#settings-close').tap();
     await expect(page.locator('#settings-panel')).toBeHidden();
     await page.getByRole('button', { name: 'Start race' }).tap();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     const gas = page.locator('[data-control="throttle"]');
     const left = page.locator('[data-control="left"]');
     const session = await context.newCDPSession(page);
@@ -971,7 +971,7 @@ for (const [width, height] of [[390, 844], [320, 740], [844, 390]]) {
       await page.keyboard.press('Escape');
       await expect(page.locator('#controls-panel')).toBeHidden();
       await page.getByRole('button', { name: 'Start race' }).tap();
-      await expect(page.locator('#race-status')).toHaveText('RACING');
+      await waitForRaceRunning(page);
       await expect(page.locator('.touch-pad')).toBeHidden();
       await expect(page.getByRole('button', { name: 'Steer left' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Steer right' })).toBeVisible();
@@ -988,7 +988,7 @@ for (const [width, height] of [[390, 844], [320, 740], [844, 390]]) {
       await expect(control).toHaveAttribute('data-hand', 'left');
       expect(await control.evaluate(element => element.style.getPropertyValue('--touch-scale'))).toBe('1');
       await page.getByRole('button', { name: 'Start race' }).tap();
-      await expect(page.locator('#race-status')).toHaveText('RACING');
+      await waitForRaceRunning(page);
       expect(errors).toEqual([]);
     });
   });
@@ -1049,7 +1049,7 @@ for (const sizes of [[[390, 844], [320, 740]], [[844, 390]]]) {
       await page.goto('/');
       await expect(page.locator('#assist-button')).toHaveAttribute('aria-pressed', 'true');
       await page.getByRole('button', { name: 'Start race' }).tap();
-      await expect(page.locator('#race-status')).toHaveText('RACING');
+      await waitForRaceRunning(page);
       await eachSize(page, async (width, height, size) => {
         await expect.poll(() => speedOf(page), { message: size }).toBeGreaterThan(40); // no gas touch: AUTO is accelerating
         const fly = page.getByRole('button', { name: 'Hold to fly', exact: true });
@@ -1069,7 +1069,7 @@ for (const sizes of [[[390, 844], [320, 740]], [[844, 390]]]) {
         await chooseInPanel(page, 'fullLock', lock);
         expect(await savedControls(page)).toMatchObject({ fullLock: lock });
         await page.getByRole('button', { name: 'Start race' }).tap();
-        await expect(page.locator('#race-status')).toHaveText('RACING');
+        await waitForRaceRunning(page);
         await eachSize(page, async (width, height, size) => { (measured[size] ??= {})[lock] = await dragBank(page, send, lock); });
       }
       for (const [size, bySize] of Object.entries(measured)) {
@@ -1084,7 +1084,7 @@ for (const sizes of [[[390, 844], [320, 740]], [[844, 390]]]) {
       await chooseInPanel(page, 'flyMode', 'toggle');
       expect(await savedControls(page)).toMatchObject({ flyMode: 'toggle' });
       await page.getByRole('button', { name: 'Start race' }).tap();
-      await expect(page.locator('#race-status')).toHaveText('RACING');
+      await waitForRaceRunning(page);
       await eachSize(page, async (width, height, size) => {
         const fly = page.locator('[data-control="fly"]');
         await expect(fly, size).toHaveAttribute('aria-label', 'Tap to fly');

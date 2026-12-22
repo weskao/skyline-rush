@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { test } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
-import { openGarage } from './helpers/test.js';
+import { openGarage, waitForRaceRunning } from './helpers/test.js';
 import { clickLobbyOption } from './helpers/home-lobby.js';
 import { thermalScenarios } from './fixtures/thermal-scenarios.js';
 import { validateThermalRecord } from '../scripts/thermal-report.mjs';
@@ -64,7 +64,7 @@ test('deep diagnostics observe Garage, Countdown and actual Results transitions'
   await page.locator('#garage-close').click();
   await phase(page, 'home');
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await expect.poll(async () => !!(await snapshot(page)).reports?.['countdown/coast']).toBe(true);
   await phase(page, 'racing');
   // Results state smoke only, not a continuous-driving benchmark.

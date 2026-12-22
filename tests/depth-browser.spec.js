@@ -100,7 +100,7 @@ for (const [name, viewport, hasTouch] of [
       await page.waitForTimeout(180); // compile and draw each real track shader
     }
     await page.getByRole('button', { name: 'Start race', exact: true }).click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     await expect(page.locator('#race-length')).toHaveText('10.00'); // Neon's lap: 4 km until 2026-11-15, 10 km since
     if (hasTouch) {
       const gauge = await page.locator('.fuel-stat').boundingBox();
@@ -187,7 +187,7 @@ test('track changes render four distinct sky palettes in the WebGL framebuffer',
 
 gameplayTest('fuel warns below 20%, refill feedback appears and comfort disables gauge motion', async ({ gameplayPage: page }) => {
   await page.getByRole('button', { name: 'Start race', exact: true }).click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await page.keyboard.down('Shift');
   // Coast's rows and pickups refill a boost drained from full before it reaches 20%, so start the held boost near the
   // threshold; the real drain still has to cross it. Set after Shift is down: ground regen refills an idle car.
@@ -208,7 +208,7 @@ test.describe('slide-pad feedback', () => {
   test('hint fades, active pad follows the thumb, release and pause clear it', async ({ page, context }) => {
     await open(page);
     await page.getByRole('button', { name: 'Start race', exact: true }).click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     const ring = page.locator('.pad-ring');
     await expect(ring).toHaveCSS('opacity', '0.25');
     await expect(ring).toHaveCSS('opacity', '0', { timeout: ciTimeout(10000) });
@@ -235,7 +235,7 @@ for (const [name, viewport, hasTouch] of [
   gameplayTest('the corridor shows its deck and pylons, a SHORTCUT label and callout, and free flight', async ({ gameplayPage: page }) => {
     await expect(page.locator('#track-note')).toContainText('shortcut');
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     await expect(page.locator('#countdown')).toBeHidden();
     // Re-pin the altitude every frame: the test stands in for a player feathering FLY at 6 m.
     await page.evaluate(() => {

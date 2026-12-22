@@ -1,6 +1,6 @@
 import { toggleSettingsSection } from './helpers/settings-browser.js';
 import { openGarageSection } from './helpers/garage-browser.js';
-import { test, expect } from './helpers/test.js';
+import { test, expect, waitForRaceRunning } from './helpers/test.js';
 
 for (const [width, height, hasTouch] of [[1440, 900, false], [390, 844, true], [320, 740, true], [844, 390, true]]) {
   test.describe(`collections ${width}x${height}`, () => {
@@ -44,7 +44,7 @@ for (const [width, height, hasTouch] of [[1440, 900, false], [390, 844, true], [
       await expect(page.locator('#ghost-status')).toContainText('No best-run replay');
       await toggleSettingsSection(page, 'driving');
       await page.locator('#start-button').click();
-      await expect(page.locator('#race-status')).toHaveText('RACING');
+      await waitForRaceRunning(page);
       expect(errors).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     });

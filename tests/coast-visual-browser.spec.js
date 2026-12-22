@@ -1,4 +1,4 @@
-import { test, expect, gotoHome } from './helpers/test.js';
+import { test, expect, gotoHome, waitForRaceRunning } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 
 // Both revisions run the identical production-built WebGL scene and input path.
@@ -67,6 +67,6 @@ if (!baseline) {
     await page.goto('/');
     await expect(page.locator('#world')).toBeVisible();
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
   });
 }

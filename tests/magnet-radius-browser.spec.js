@@ -1,3 +1,4 @@
+import { waitForRaceRunning } from './helpers/test.js';
 import { clickLobbyOption } from './helpers/home-lobby.js';
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
@@ -17,7 +18,7 @@ for (const [name, viewport, hasTouch] of [
     if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
     await clickLobbyOption(page, `[data-track="${trackId}"]`);
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     await page.waitForTimeout(500);
     const programs = await page.evaluate(() => window.gameScene.renderer.info.programs.length);
     await page.evaluate(() => { window.gameplay.race.player.effects.magnet = 4; });

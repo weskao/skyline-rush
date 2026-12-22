@@ -1,6 +1,6 @@
 import { toggleSettingsSection } from './helpers/settings-browser.js';
 import { armTiltReading } from './helpers/tilt-browser.js';
-import { test, expect } from './helpers/test.js';
+import { test, expect, waitForRaceRunning } from './helpers/test.js';
 
 const open = async page => {
   await page.goto('/');
@@ -13,7 +13,7 @@ test.describe('single-thumb actions', () => {
   test('slide across FLY/BOOST activates AIR DASH and cancellation releases both', async ({ page, context }) => {
     await open(page);
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     await expect.poll(async () => Number(await page.locator('#speed').textContent())).toBeGreaterThan(90);
     const fly = await page.locator('[data-control="fly"]').boundingBox();
     const boost = await page.locator('[data-control="boost"]').boundingBox();
@@ -69,7 +69,7 @@ test.describe('tilt', () => {
     expect(await page.evaluate(() => window.tiltWaitingObserved)).toBe(true);
     await toggleSettingsSection(page, 'driving');
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     await page.evaluate(() => {
       window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { gamma: 5, beta: 20 }));
       window.tiltInterval = setInterval(() => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { gamma: 20, beta: 20 })), 50);

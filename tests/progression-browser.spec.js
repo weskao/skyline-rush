@@ -1,7 +1,7 @@
 import { clickLobbyOption } from './helpers/home-lobby.js';
 import { toggleSettingsSection } from './helpers/settings-browser.js';
 import { openGarageSection } from './helpers/garage-browser.js';
-import { test, expect } from './helpers/test.js';
+import { test, expect, waitForRaceRunning } from './helpers/test.js';
 import { dailyChallenge } from '../src/game.js';
 import { recordTrackId, roadRecordLayout } from '../src/record-layout.ts';
 import { selectLocale } from './helpers/locale-browser.js';
@@ -118,7 +118,7 @@ test('a valid saved ghost is offered and its preference persists; a tampered gho
   await toggleSettingsSection(page, 'driving');
   await clickLobbyOption(page, '[data-track="coast"]');
   await page.locator('#start-button').click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   expect(errors).toEqual([]);
 });
 
