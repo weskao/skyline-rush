@@ -49,10 +49,12 @@ test('the same cached batch restores Low at the same station, without touching t
         continue;
       }
       if (at > 4050) {
-        // Only the joined landing wall may place these stones; the shelves add nothing.
+        // Only the joined landing wall may place these stones; the shelves add nothing. Their turn is the Low one.
         const rock = canyonLandingWall(canyonCliffAt(at/75, sign), sign, true), [rx,rz] = road.point(at, rock.lane);
-        const seat = new Vector3(), size = new Vector3();
-        mesh.getMatrixAt(slot, matrix); matrix.decompose(seat, new Quaternion(), size);
+        const seat = new Vector3(), size = new Vector3(), turn = new Quaternion(), lowTurn = new Quaternion();
+        matrix.fromArray(before, slot*16).decompose(new Vector3(), lowTurn, new Vector3());
+        mesh.getMatrixAt(slot, matrix); matrix.decompose(seat, turn, size);
+        assert.ok(turn.angleTo(lowTurn) < 1e-3, `stone of ${at} m keeps its turn`);
         const want = [rx, road.elevation(at)+rock.base, rz, rock.width, rock.height, rock.length];
         [...seat, ...size].forEach((value,i) => assert.ok(Math.abs(value-want[i]) < .01, `stone of ${at} m, component ${i}`));
         continue;
