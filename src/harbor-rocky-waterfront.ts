@@ -119,27 +119,48 @@ function makeRocks(radii:Float32Array):Mesh<BufferGeometry,MeshStandardMaterial>
   return rocks;
 }
 
+// Scalar value noise: breaks the crests into clumps without a texture. Lattice-cell hashing keeps it stable in time.
+const SURF_NOISE=`float harborHash(float x,float z){
+  float a=fract(x*.1031),b=fract(z*.1031),d=a*(b+33.33)+(b+a)*(a+33.33);
+  return fract((a+b+d+d)*(a+d));
+}
+float harborNoise(float x,float z){
+  float i=floor(x),j=floor(z),u=smoothstep(0.,1.,x-i),v=smoothstep(0.,1.,z-j);
+  return mix(mix(harborHash(i,j),harborHash(i+1.,j),u),mix(harborHash(i,j+1.),harborHash(i+1.,j+1.),u),v);
+}
+`;
+
 /** Add broken wave crests to the existing opaque sea. Low keeps its stock shader. */
 function prepareHarborSurf(material:MeshBasicMaterial){
   const clock={value:0};
   let detailed=false, held=false, offset=0;
-  material.customProgramCacheKey=()=>detailed?'harbor-surf-v1':'harbor-sea-low';
+  material.customProgramCacheKey=()=>detailed?'harbor-surf-v2':'harbor-sea-low';
   material.onBeforeCompile=shader=>{
     if(!detailed)return;
     shader.uniforms.harborSurfTime=clock;
     shader.vertexShader='attribute float harborShoreOffset; varying float vHarborShore; varying vec2 vHarborSea;\n'+shader.vertexShader
       .replace('#include <begin_vertex>','#include <begin_vertex>\nvHarborShore=harborShoreOffset;vHarborSea=position.xz;');
-    shader.fragmentShader='uniform float harborSurfTime; varying float vHarborShore; varying vec2 vHarborSea;\n'+shader.fragmentShader
+    shader.fragmentShader='uniform float harborSurfTime; varying float vHarborShore; varying vec2 vHarborSea;\n'+SURF_NOISE+shader.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
-        float edge=max(0.,vHarborShore);
-        float shore=smoothstep(.0,.6,edge)*(1.-smoothstep(5.,13.,edge));
+        float edge=max(0.,vHarborShore), texel=fwidth(vHarborShore);
         float warp=sin(dot(vHarborSea,vec2(.034,.045)));
-        float wave=sin(edge*.65+warp*.9-harborSurfTime*1.14);
-        float streak=.55+.45*sin(dot(vHarborSea,vec2(.11,-.065))+warp*.8);
-        float foam=smoothstep(.57,.93,wave)*streak*shore;
+        float foam=0.;
+        if(edge<48.){
+          float clump=harborNoise(vHarborSea.x*.09,vHarborSea.y*.09);
+          float lace=harborNoise(vHarborSea.x*.43,vHarborSea.y*.43);
+          float reach=smoothstep(1.,5.,edge)*(1.-smoothstep(22.,48.,edge));
+          float wave=sin(edge*.44+clump*6.+harborSurfTime*.76);
+          float crest=smoothstep(.4,.9,wave+.7*(lace-.5))*smoothstep(.3,.58,clump*.6+lace*.4)*reach;
+          float run=1.8+1.1*sin(harborSurfTime*.52+clump*9.);
+          float swash=(1.-smoothstep(run,run+1.6,edge))*smoothstep(.22,.6,lace);
+          // Far water spans metres per pixel: keep a still tone, spread over the pixel, whitest at the waterline.
+          float span=24.+texel, soft=mix(smoothstep(.35,.75,clump),.5,smoothstep(5.,14.,texel));
+          float far=soft*(20./span*(1.-smoothstep(4.,span,edge))+.22*reach);
+          foam=mix(max(crest,swash),far,smoothstep(3.,9.,texel));
+        }
         float openWater=(1.-smoothstep(40.,115.,edge))*smoothstep(4.,20.,edge);
         float swell=.5+.5*sin(dot(vHarborSea,vec2(.07,.16))+warp*.7+harborSurfTime*.74);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.63,.76,.73),.34*foam+.12*openWater*smoothstep(.48,.96,swell));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.84,.8),max(.8*foam,.1*openWater*smoothstep(.48,.96,swell)));
       `);
   };
   return (next:boolean,time:number,reduced:boolean)=>{
