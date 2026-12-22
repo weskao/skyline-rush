@@ -48,8 +48,7 @@ test('shortcut asphalt carries the main road grain and puddles across both joins
         const next = quads[i + 1];
         if (next && [0, 1].some(side => [0, 1].some(axis => phase(quad[2 + side].uv[axis] - next[side].uv[axis]) > .002))) cuts.push(i + 1);
       });
-      // A phase change is only allowed under B's steel expansion joints.
-      assert.deepEqual(cuts, branch.id === 'B' ? [18, 102] : []);
+      assert.deepEqual(cuts, [], `${branch.id} changes grain phase`);
     });
   } finally { road.dispose(); pavement.dispose(); }
 });

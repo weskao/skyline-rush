@@ -1,4 +1,5 @@
 import { CubicBezierCurve3, Vector3 } from 'three';
+import { ROAD_UV_METRES } from './geometry.ts';
 import { profileRoad } from './track-profile-road.ts';
 import type { Vec3 } from './sky-track.ts';
 
@@ -81,6 +82,12 @@ export function blocksTokyoShortcut(x: number, z: number, radius: number): boole
     }
     return points.some(point => (point.x - x) ** 2 + (point.z - z) ** 2 < reachSquared);
   });
+}
+
+/** Metres of road UV along a branch: the shorter arc drops whole texture repeats, so both ends meet the main road in phase. */
+export function tokyoShortcutUvRun({ id, from, to }: Shortcut) {
+  const span = to - from;
+  return span - ROAD_UV_METRES * Math.round((span - tokyoShortcutGap(id, span)) / ROAD_UV_METRES);
 }
 
 export function tokyoShortcutGap(id: string, metres: number) {
