@@ -888,9 +888,10 @@ const centerOf = async (locator, fy = 0.5) => {
 const bank = page => page.evaluate(() => parseFloat(document.querySelector('.flight-director').style.getPropertyValue('--flight-bank')));
 const speedOf = async page => Number(await page.locator('#speed').textContent());
 const startTouchRace = async page => {
-  await page.goto('/');
+  await page.addInitScript(() => localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1'));
+  await gotoHome(page);
   await page.getByRole('button', { name: 'Start race' }).tap();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
 };
 // Touch-down inside the pad, then drag by (dx, dy) in steps; the finger stays down.
 const slideFrom = async (send, start, dx, dy) => {
