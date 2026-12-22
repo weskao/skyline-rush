@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { stormlineKerbStation } from './stormline-kerb.ts';
 import type { RoadSampler } from './stormline-scenery.ts';
 
 const EDGES=new Set(['downcity-s','hairpin-east']);
@@ -47,7 +48,7 @@ export function stormlineDeckParapetGeometry(id:string,from:number,to:number,wid
   for(const side of [1,-1]){
     const start=positions.length/3;
     for(let i=0;i<=segments;i++){
-      const {point,right,up}=sample(id,from+(to-from)*i/segments);
+      const {point,right,up}=sample(id,stormlineKerbStation(id,side,from+(to-from)*i/segments));
       for(const [column,[extra,height]] of section.entries()){
         const x=side*(width/2+extra);
         positions.push(point[0]+right[0]*x+up[0]*height,point[1]+right[1]*x+up[1]*height,

@@ -8,8 +8,8 @@ import bpy
 here = Path(__file__).resolve().parent
 track = sys.argv[sys.argv.index("--") + 1]
 length, parts, meshes, windows = {
-    "monsoon-ruins": (12562, 1121, 321, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
-    "volcanic-crown": (15963, 603, 435, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
+    "monsoon-ruins": (12562, 1130, 330, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
+    "volcanic-crown": (15963, 606, 438, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
     "stormline-megacity": (14458, 1818, 130, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
     "frostbite-canyon": (13799, 1918, 212, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
 }[track]
@@ -127,12 +127,14 @@ if track == "stormline-megacity":
     assert all(obj.hide_render for obj in branches if obj["atlas_kind"] == "air_deck")
 if track == "volcanic-crown":
     gallery = [o for o in assets if o.get("source_file") == "volcanic-crown-runtime-gallery.blend"]
-    assert len(gallery) == len({o.data for o in gallery}) == 48
+    assert len(gallery) == len({o.data for o in gallery}) == 51
     backing = {o["runtime_gallery_key"]: o for o in gallery
                if o["runtime_gallery_key"].split("|")[-1] in {"211a1b", "2d2221", "42302b"}}
     assert set(backing) == {f"{m}|left|{color}" for m in (960, 1200, 1440, 1680)
                             for color in ("211a1b", "2d2221", "42302b")}
     assert sum(len(o.data.polygons) for o in backing.values()) == 360
+    curb = {"423532", "55443c", "342a2b"}
+    assert {o["runtime_gallery_key"] for o in gallery if o["runtime_gallery_key"].split("|")[-1] in curb} == {f"1200|right|{c}" for c in curb}
     markers = [o for o in assets if o.get("source_file") == "volcanic-crown-runtime-markers.blend"]
     assert len(markers) == 46 and len({o.data for o in markers}) == 3
     assert sum(o["runtime_kind"] == "visible-shortcut-pylons" for o in markers) == 43

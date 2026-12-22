@@ -25,5 +25,6 @@ run_path(str(Path(__file__).resolve().parents[1] / "assemble-track-layout.py"), 
         ("08 · Race arches and stone ring", "dune-tempest-runtime-arches.blend"),
         ("10 · Basin direction markers", "dune-tempest-runtime-basin-markers.blend"),
         ("11 · Basin sandstone talus", "dune-tempest-runtime-basin-talus.blend"),
+        ("12 · Verge broken sandstone", "dune-tempest-runtime-verge-rubble.blend"),
     ],
 })

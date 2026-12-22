@@ -1,3 +1,70 @@
+# Steam 上架：Windows 與 macOS（2026-12-22 規劃）
+
+目標：同一份網頁遊戲用 Electron 包成桌面版，先在 Mac 上可玩、可發佈，再加 Windows，最後兩個平台一起上 Steam。
+網頁版照常發佈；桌面版是另外選擇的平台，`/release` 每次都要問。Steam 規定以下列官方頁面為準（2026-12-22 查閱），
+送審前要再核對一次，因為費用、天數與素材尺寸會變。
+
+已定案（2026-12-22）：外殼用 Electron，Mac、Windows、Steam 共用；Mac 第一版的 DMG 只在本機產生，不上傳；
+第一版只存本機，不顯示雲端登入。
+
+## 1. 桌面版外殼與 Mac（分支 `feature/desktop-mac`）
+
+- [ ] Electron 外殼：自訂 `app://` 來源、沙箱、外部連結改用系統瀏覽器開啟、遊戲存檔跨版本保留。
+- [ ] 桌面版網頁建置：不含 Firebase、不顯示雲端登入與賽道下載，並通過正式版的開發碼檢查。
+- [ ] `make` 指令在本機產生 Mac `.app` 與 DMG（Apple silicon），並實際開啟跑一場比賽驗證。
+- [ ] `/release` 每次詢問是否發佈 Mac；沒有回答就停止，`-y` 也不能略過。平台清單只有一份，Windows 之後加一筆即可。
+- [ ] Intel Mac 支援：做 universal 版本，或在商店頁標明只支援 Apple silicon。Steam 文件寫的系統需求仍是 Intel Mac，送審前先向 Valve 確認。
+- [ ] Developer ID 簽署、hardened runtime 與公證（公證會把檔案上傳到 Apple，需先取得同意）。
+      Steam 要求 macOS 版為 64 位元且已公證；macOS 10.15 以上要加
+      `com.apple.security.cs.disable-library-validation` 與 `com.apple.security.cs.allow-dyld-environment-variables`，
+      不可設定 `com.apple.security.app-sandbox`（[平台需求](https://partner.steamgames.com/doc/store/application/platforms)）。
+- [ ] 關閉不需要的 Electron fuses（例如 `RunAsNode`、`NODE_OPTIONS`），並固定 Electron 安全更新的節奏。
+- [ ] 雲端登入改走系統瀏覽器 OAuth（PKCE）再回到 App；內嵌視窗登入會被 Google 擋下。完成前維持隱藏。
+
+## 2. Windows 桌面版
+
+- [ ] 在桌面平台清單加入 `windows`，`/release` 同一題多一個選項，不另寫一套流程。
+- [ ] 產生 x64 版本與 `.ico` 圖示；決定是否需要非 Steam 的安裝檔與程式碼簽署憑證（SmartScreen）。
+- [ ] 在 Windows 實機驗證：獨立顯示卡與內顯、125%／150% 顯示縮放、全螢幕切換、手把、存檔路徑、關閉視窗即結束。
+- [ ] CI 加入 Windows 與 macOS runner 的打包檢查，避免只在一台 Mac 上能建置。
+
+## 3. Steam 功能整合
+
+- [ ] 選定 Steamworks 綁定並做最小驗證：`steamworks.js` 0.4.0（2024-08 後沒有新版）或 `steamworks-ffi-node`。
+      只在主程序載入，網頁程式不直接接觸；沒有開 Steam 時遊戲仍可玩。
+- [ ] Steam overlay：兩個平台都實測。macOS 上的 Electron overlay 有不穩定回報，若無法穩定就不宣傳此功能。
+- [ ] Steam Cloud：先試不需改程式的 Auto-Cloud（Mac 根目錄 `MacAppSupport`、Windows `WinAppDataRoaming`）。
+      `localStorage` 是 LevelDB 資料夾，跨平台同步可能衝突，必要時改存成單一 JSON 檔
+      （[Steam Cloud](https://partner.steamgames.com/doc/features/cloud)）。
+- [ ] 成就：對應遊戲內現有獎章，名稱與說明提供英文與繁體中文。
+- [ ] 手把與 Steam Input：確認選單、比賽、暫停都能只用手把完成；Steam Deck（Proton 執行 Windows 版）另外實測。
+- [ ] 桌面版常用功能：全螢幕設定、離開遊戲按鈕、離線遊玩、失去焦點時自動暫停。
+- [ ] 若未來販售道具，Steam 版真實付款必須走 Steam 錢包（[審查規定](https://partner.steamgames.com/doc/store/review_process)）。
+
+## 4. Steamworks 帳號、權利與商店頁
+
+- [ ] 註冊 Steamworks：公司或個人法定資料、同名銀行帳戶、稅務問卷（驗證最長約 30 天）、簽署 NDA 與發行合約
+      （[入門流程](https://partner.steamgames.com/doc/gettingstarted/onboarding)）。
+- [ ] 支付每款 US$100 上架費，由管理員付款；付款後需等 21 天才能發售（[費用說明](https://partner.steamgames.com/doc/gettingstarted/appfee)）。
+- [ ] 權利盤點：車輛外型與名稱（README 註明受 Tesla Roadster 啟發）、實際地標、音樂、音效、字型、Tripo 與其他 3D 素材的商用授權。
+      有疑慮的先改名、改外型或取得授權，再送審。
+- [ ] 內容問卷：如實申報生成式 AI 的使用（遊戲圖像、3D 模型、文案、音效），並填年齡分級
+      （[內容問卷](https://partner.steamgames.com/doc/gettingstarted/contentsurvey)）。
+- [ ] 商店圖：Header 920×430、Small 462×174、Vertical 748×896、Main 1232×706，以及至少 5 張 1920×1080 以上的實機截圖
+      （[素材規格](https://partner.steamgames.com/doc/store/assets/standard)）。
+- [ ] 預告片、英文與繁體中文商店文案、最低與建議配備（以實機量測填寫）、定價、隱私權政策與客服聯絡方式。
+- [ ] 「即將推出」頁面至少公開兩週；商店頁審查約 3–5 個工作天，至少提前 7 個工作天送出
+      （[即將推出](https://partner.steamgames.com/doc/store/coming_soon)、[發售流程](https://partner.steamgames.com/doc/store/releasing)）。
+
+## 5. 上傳與發售流程
+
+- [ ] 建立 App ID 與 Windows、macOS 各一個 depot；勾選 macOS 64 位元與已公證。depot 放 `.app` 與 Windows 資料夾，不放 DMG 或安裝檔。
+- [ ] SteamPipe 上傳腳本與專用建置帳號（只給 Edit App Metadata、Publish App Changes To Steam），憑證不進 repo
+      （[上傳說明](https://partner.steamgames.com/doc/sdk/uploading)）。
+- [ ] `/release` 加入 Steam 選項，同樣每次詢問：先上傳到 beta 分支，實測後由管理員在後台切到 default。
+- [ ] 送審前檢查：商店標示的每個平台都有能執行的版本，並從 Steam 用戶端乾淨安裝、更新、移除各一次。
+- [ ] 正式發售需手動按「Release App」；另備妥回復到前一版 build 的步驟。
+
 # v0.35.0 candidate release checks (2026-12-21)
 
 - [x] Synced develop and main before integration. The local archive `e7408f86` had no upstream and was already present in develop through `04adee73`. `main` received the latest develop in `826a716f`.

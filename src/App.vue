@@ -43,7 +43,7 @@ import ControlsPanel from './ControlsPanel.vue';
 import CircuitSettings from './CircuitSettings.vue';
 import HistoryPanel from './HistoryPanel.vue';
 import SignInButton from './SignInButton.vue';
-import { cloudView } from './cloud-view-state.ts';
+import HomeCloudButton from './HomeCloudButton.vue';
 import EventLabPanel from './EventLabPanel.vue';
 import { homeStatusView } from './home-status-view-state.ts';
 import CupRecovery from './CupRecovery.vue';
@@ -169,7 +169,7 @@ const BASE_URL = import.meta.env.BASE_URL;
     </details>
     <section data-scroll-cue="overlay" class="intro lobby-compact" id="intro" aria-label="Race setup" data-i18n-aria-label="lobby.title">
       <div class="home-intro-topbar">
-        <div class="route-label"><span class="route-line"></span> <span id="track-length">5 KM SPRINT</span> <span>·</span> <span class="route-drivers"></span><button class="medal-chip cloud-chip" id="cloud-open" data-open-history="cloud" data-i18n="cloud.title">Cloud save</button><button class="medal-chip" id="medal-chip" data-open-history="medals" :aria-label="homeStatusView.medalLabel" :class="{ 'has-medals': homeStatusView.hasMedals }"><MotorsportArtIcon name="medal" :size="13" fallback="★" /><span id="medal-count">{{ homeStatusView.medalCount }}</span></button></div>
+        <div class="route-label"><span class="route-line"></span> <span id="track-length">5 KM SPRINT</span> <span>·</span> <span class="route-drivers"></span><HomeCloudButton /><button class="medal-chip" id="medal-chip" data-open-history="medals" :aria-label="homeStatusView.medalLabel" :class="{ 'has-medals': homeStatusView.hasMedals }"><MotorsportArtIcon name="medal" :size="13" fallback="★" /><span id="medal-count">{{ homeStatusView.medalCount }}</span></button></div>
         <Wave3CurrencyStrip v-if="wave3DemoExperience" compact
           class="home-resource-strip" :experience="wave3DemoExperience" :locale="homeWalletLocale" />
       </div>
