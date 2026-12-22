@@ -8885,3 +8885,11 @@ Owner request: a real GT cockpit inside the original car, item-by-item against `
 - [x] Garage / 檢視共用清單：裂鰭 T2 和夜鋒 GT 互換；其他車款位置不變。桌機繁中檢視與卡片順序已確認。
 - [x] 裂鰭 T2 未滿 12 生涯星只能預覽，達 12 星由共用獲車流程解鎖，不自動換車；不重啟舊試駕。目標測試 RED 3 項，實作後相關單元／規格 63/63。
 - [ ] 驗證正式建置、桌機及手機直向／橫向、完整 CI，再合入 develop。
+
+## 操作壓力測試（`fix/skyline-interaction-audit`，2026-12-23）
+
+- [x] 正式版 RED：重現設定焦點轉移、內層 Esc 與同一選擇器 Enter 的長按問題；
+      參照 [問題與修正](docs/interaction-stress-audit-2026-12-23.md)。
+- [x] Chromium 正式版 GREEN：五個鍵盤重現情境、五種桌面／模擬觸控尺寸與短橫向比賽導航通過。
+- [ ] 完整驗證：全部 Node、全瀏覽器／World Tour 與 Safari／實機尚不列為通過。
+- [ ] 確認 GitHub 上此分支精確 commit 的 `quality-gate`。
