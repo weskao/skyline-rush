@@ -19,7 +19,8 @@ function scan(directory) {
     else if (/\.(?:js|html|css|map)$/.test(entry.name)) files.push(path);
   }
 }
-scan('dist');
+const dist = process.argv[2] ?? 'dist';
+scan(dist);
 // CI's default build remains fail-closed. An approved Pages release explicitly pins trial.
 const mode = process.env.GARAGE_VFX_RELEASE_MODE || 'coming-soon';
 if (!['coming-soon', 'trial', 'released'].includes(mode)) {
@@ -40,12 +41,12 @@ if (!demoEnabled) {
   for (const { id } of WHEEL_RIMS) RELEASE_LEAK_MARKERS[id] = 'unreleased Wheel Rim Studio catalog';
 }
 const rimAssets = demoEnabled
-  ? WHEEL_RIMS.flatMap(({ file }) => [`dist/${RIM_MODEL_DIR}${file}.glb`, `dist/feature-assets/wheel-rims/${file}.webp`])
+  ? WHEEL_RIMS.flatMap(({ file }) => [`${dist}/${RIM_MODEL_DIR}${file}.glb`, `${dist}/feature-assets/wheel-rims/${file}.webp`])
       .filter(path => !existsSync(path)).map(path => `demo wheel rim asset missing: ${path}`)
-  : [`dist/${RIM_MODEL_DIR}`, 'dist/feature-assets/wheel-rims'].filter(existsSync)
+  : [`${dist}/${RIM_MODEL_DIR}`, `${dist}/feature-assets/wheel-rims`].filter(existsSync)
       .map(path => `unreleased demo wheel rim asset directory: ${path}`);
-const assetLeak = locked && existsSync('dist/feature-assets/garage-vfx-skins')
-  ? ['unreleased garage asset directory in dist/feature-assets/garage-vfx-skins'] : [];
+const assetLeak = locked && existsSync(`${dist}/feature-assets/garage-vfx-skins`)
+  ? [`unreleased garage asset directory in ${dist}/feature-assets/garage-vfx-skins`] : [];
 const leaked = assetLeak.concat(rimAssets, Object.entries(RELEASE_LEAK_MARKERS).flatMap(([marker, what]) =>
   files.filter(path => readFileSync(path, 'utf8').includes(marker)).map(path => `${what} in ${path}`)));
 
@@ -60,7 +61,7 @@ const publicArtwork = {
 };
 for (const [directory, ids] of Object.entries(publicArtwork)) {
   for (const id of ids) {
-    const path = `dist/feature-assets/${directory}/${id}@3x.webp`;
+    const path = `${dist}/feature-assets/${directory}/${id}@3x.webp`;
     if (!existsSync(path)) leaked.push(`public Garage artwork missing: ${path}`);
   }
 }
@@ -69,9 +70,9 @@ for (const [directory, ids] of Object.entries(publicArtwork)) {
 // This is an artifact-integrity check; it is not a server-side entitlement system.
 if (mode === 'trial') {
   const mustShip = [
-    'dist/feature-assets/garage-vfx-skins/raster/thruster-ion@3x.webp',
-    'dist/feature-assets/garage-vfx-skins/raster/airflow-vortex@3x.svg',
-    'dist/feature-assets/garage-vfx-skins/raster/badge-trial@3x.webp',
+    `${dist}/feature-assets/garage-vfx-skins/raster/thruster-ion@3x.webp`,
+    `${dist}/feature-assets/garage-vfx-skins/raster/airflow-vortex@3x.svg`,
+    `${dist}/feature-assets/garage-vfx-skins/raster/badge-trial@3x.webp`,
   ];
   for (const path of mustShip) if (!existsSync(path)) leaked.push(`trial artwork missing: ${path}`);
   if (!files.some(path => path.endsWith('.js') && readFileSync(path, 'utf8').includes('thruster-ion'))) {

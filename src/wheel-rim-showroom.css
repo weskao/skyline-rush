@@ -148,6 +148,31 @@
 @container (min-width: 605px) {
   .rim-options { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 }
+/* A phone's catalog pane can be as short as 59px, less than a stacked card. There a rim is one row, state and Equip at
+   its end; a side pane too narrow for that puts them under the name. */
+#garage-screen[data-garage-layout^="mobile"] .wheel-shop[data-rim-panel="garage"] .rim-options { grid-template-columns: minmax(0, 1fr); }
+#garage-screen[data-garage-layout^="mobile"] .wheel-shop[data-rim-panel="garage"] .rim-card {
+  grid-template: 'art name meta' auto / 48px minmax(0, 1fr) 88px;
+  gap: 0 8px; min-block-size: 54px; padding: 3px 8px;
+}
+#garage-screen[data-garage-layout^="mobile"] .wheel-shop[data-rim-panel="garage"] .rim-card-code { display: none; }
+#garage-screen[data-garage-layout^="mobile"] .wheel-shop[data-rim-panel="garage"] .rim-card-art { grid-area: art; inline-size: 48px; }
+#garage-screen[data-garage-layout^="mobile"] .wheel-shop[data-rim-panel="garage"] .rim-card-name { grid-area: name; justify-self: start; text-align: start; }
+#garage-screen[data-garage-layout^="mobile"] .wheel-shop[data-rim-panel="garage"] .rim-card-meta { grid-area: meta; }
+#garage-screen[data-garage-layout^="mobile"] .wheel-shop[data-rim-panel="garage"] .rim-card-equip {
+  inset: 3px 8px 3px auto; inline-size: 88px; display: grid; align-content: center;
+}
+@container (width < 260px) {
+  #garage-screen[data-garage-layout^="mobile"] .wheel-shop[data-rim-panel="garage"] .rim-card {
+    grid-template: 'art name' 1fr 'art meta' auto / 48px minmax(0, 1fr);
+    gap: 2px 6px; padding: 5px 6px 4px;
+  }
+  #garage-screen[data-garage-layout^="mobile"] .wheel-shop[data-rim-panel="garage"] .rim-card-name { justify-self: center; text-align: center; }
+  #garage-screen[data-garage-layout^="mobile"] .wheel-shop[data-rim-panel="garage"] .rim-card-equip {
+    /* The middle of the card stays a preview tap. */
+    inset: auto 6px 4px max(60px, 50% + 4px); inline-size: auto;
+  }
+}
 @media (hover: hover) and (pointer: fine) {
   .rim-card:enabled:hover:not(:active, :focus-visible, [aria-pressed="true"]) {
     --rim-frame: var(--garage-hover-edge);

@@ -358,7 +358,7 @@ test('saved rim warms while the cold Roadster loads and is mounted at GO', async
     await modelGate;
     await route.continue();
   });
-  await page.route(url => url.pathname === '/src/wheel-rim-renderer.ts', async route => {
+  await page.route(/^https?:\/\/[^/]+\/src\/wheel-rim-renderer\.ts(?:\?|$)/, async route => {
     const response = await route.fetch();
     const before = 'then(() => !disposed,';
     const code = await response.text();
@@ -495,6 +495,11 @@ for (const [width, height, locale, fold] of [
           const r = el.getBoundingClientRect();
           const panel = el.closest('[data-rim-panel]').getBoundingClientRect();
           const art = el.querySelector('.rim-card-art').getBoundingClientRect();
+          const name = el.querySelector('.rim-card-name').getBoundingClientRect();
+          // A phone card is a row with its artwork at the start; elsewhere the artwork is centred over the name.
+          const placed = el.closest('[data-garage-layout^="mobile"]')
+            ? Math.abs(art.y + art.height / 2 - (r.y + r.height / 2)) < 1 && art.left >= r.left + 4 && art.right <= name.left
+            : Math.abs(art.x + art.width / 2 - (r.x + r.width / 2)) < 1;
           const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
           const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
           const outOfBounds = [];
@@ -509,7 +514,7 @@ for (const [width, height, locale, fold] of [
           }
           const reachable = r.height >= 44 && r.width >= 44 && r.left >= panel.left &&
             r.right <= panel.right && el.scrollWidth <= el.clientWidth + 1 &&
-            Math.abs(art.x + art.width / 2 - (r.x + r.width / 2)) < 1 && el.contains(hit);
+            placed && el.contains(hit);
           return { reachable, outOfBounds };
         });
         expect(layout).toEqual({ reachable: true, outOfBounds: [] });
@@ -521,12 +526,65 @@ for (const [width, height, locale, fold] of [
       const artBox = await rim.locator('.rim-card-art').boundingBox();
       expect(equipBox.width).toBeGreaterThanOrEqual(44);
       expect(equipBox.height).toBeGreaterThanOrEqual(44);
-      expect(equipBox.y).toBeGreaterThanOrEqual(artBox.y + artBox.height);
+      if (width < 700) expect(equipBox.x).toBeGreaterThanOrEqual(artBox.x + artBox.width);
+      else expect(equipBox.y).toBeGreaterThanOrEqual(artBox.y + artBox.height);
       expect(equipBox.y + equipBox.height).toBeLessThanOrEqual(rimBox.y + rimBox.height);
       await equip.tap();
       await expect(panel.locator('[data-rim-current-state]')).toHaveText(locale === 'zh-TW' ? '已套用' : 'Applied');
       expect((await readSave(page)).equippedWheelRims).toEqual({ roadster: 'rim-arc-3' });
       await panel.screenshot({ path: test.info().outputPath('garage-wheel-studio.png'), scale: 'css' });
+    });
+  });
+}
+
+// Phones leave the catalog a short pane under or beside the car. A whole card, Equip included, has to fit in it.
+for (const [width, height, locale] of [
+  [390, 844, 'en'], [360, 640, 'zh-TW'], [320, 740, 'en'],
+  [844, 390, 'zh-TW'], [667, 375, 'en'], [568, 320, 'en'],
+]) {
+  test.describe(`phone rim cards ${width}×${height} ${locale}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    test('every card and its Equip button fit whole in the visible catalog', async ({ page, gameplayURL }) => {
+      test.setTimeout(ciTimeout(90_000));
+      await page.addInitScript(value => localStorage.setItem('skyline-rush-locale', value), locale);
+      await setup(page, gameplayURL, 'low', WHEEL_RIMS.map(rim => rim.id));
+      await openGarage(page, 'tap');
+      await page.locator('#garage-studio-open').tap();
+      const cards = page.locator('[data-rim-panel="garage"] [data-rim-style]');
+      await expect(cards).toHaveCount(WHEEL_RIMS.length + 1);
+      await expect(page.locator('[data-rim-panel="garage"] [data-rim-apply]')).toHaveCount(WHEEL_RIMS.length);
+      const problems = await cards.evaluateAll(nodes => nodes.flatMap(card => {
+        const pane = card.closest('#garage-catalog-scroll');
+        const equip = card.parentElement.querySelector('[data-rim-apply]');
+        card.scrollIntoView({ block: 'nearest' });
+        const inside = (a, b) => a.top >= b.top - .5 && a.bottom <= b.bottom + .5 && a.left >= b.left - .5 && a.right <= b.right + .5;
+        const apart = (a, b) => a.bottom <= b.top + .5 || b.bottom <= a.top + .5 || a.right <= b.left + .5 || b.right <= a.left + .5;
+        const box = card.getBoundingClientRect(), view = pane.getBoundingClientRect();
+        const art = card.querySelector('.rim-card-art').getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(card.querySelector('.rim-card-name'));
+        const name = range.getBoundingClientRect();
+        const found = [];
+        if (!inside(box, view)) found.push(`card ${Math.round(box.height)}px in a ${Math.round(view.height)}px pane`);
+        if (!inside(art, box) || !inside(name, box) || !apart(art, name)) found.push('artwork or name leaves the card');
+        if (!card.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))) found.push('a tap on the middle does not preview');
+        if (equip) {
+          const button = equip.getBoundingClientRect();
+          if (button.width < 44 || button.height < 44) found.push('Equip under 44px');
+          if (!inside(button, view) || !inside(button, box)) found.push('Equip cut off');
+          if (!apart(button, art) || !apart(button, name)) found.push('Equip covers the artwork or name');
+          if (equip.scrollWidth > equip.clientWidth) found.push('Equip label overflows');
+          for (const y of [button.top + 4, button.bottom - 4]) {
+            if (!equip.contains(document.elementFromPoint(button.x + button.width / 2, y))) found.push('Equip not hittable');
+          }
+        }
+        return found.map(problem => `${card.dataset.rimStyle}: ${problem}`);
+      }));
+      expect(problems).toEqual([]);
+      const last = WHEEL_RIMS.at(-1).id;
+      await page.locator(`[data-rim-panel="garage"] [data-rim-apply="${last}"]`).tap();
+      await expect.poll(async () => (await readSave(page)).equippedWheelRims).toEqual({ roadster: last });
+      await page.screenshot({ path: test.info().outputPath('phone-rim-cards.png'), scale: 'css' });
     });
   });
 }
