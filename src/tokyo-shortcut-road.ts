@@ -1,7 +1,8 @@
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Vector3, type Material } from 'three';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import { profileRoad } from './track-profile-road.ts';
-import { TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS, TOKYO_SHORTCUT_EDGE_LINE, tokyoShortcutFrame } from './tokyo-shortcuts.ts';
+import { ROAD_UV_METRES } from './geometry.ts';
+import { TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS, TOKYO_SHORTCUT_EDGE_LINE, tokyoShortcutFrame, tokyoShortcutGap } from './tokyo-shortcuts.ts';
 
 type Color = readonly [number, number, number];
 const asphalt = [.04, .052, .071] as const;
@@ -183,16 +184,37 @@ export function tokyoShortcutMeshes() {
   });
 }
 
+/**
+ * Asphalt continues the main ribbon's road UV (u across its 24 m width, v along the station), so grain, puddles and
+ * normals run straight through both joins; with world UV they met the main road rotated and out of phase.
+ * The shorter arc drops whole texture repeats. B's middle keeps world UV for its lamp pools
+ * (`tokyo-b-pavement-pool.ts`); both changes of UV sit under a steel expansion joint.
+ */
+function continueRoadUv(uv: number[], asphaltIndices: readonly number[], { id, from, to }: typeof TOKYO_SHORTCUTS[number]) {
+  const span = to - from, spare = span - tokyoShortcutGap(id, span);
+  const run = span - ROAD_UV_METRES * Math.round(spare / ROAD_UV_METRES);
+  for (let i = 0; i < 144; i++) {
+    if (id === 'B' && i >= 18 && i < 102) continue;
+    // Corners per segment: near left, near right, far left, far right.
+    for (let corner = 0; corner < 4; corner++) {
+      const at = 2 * (asphaltIndices[i * 6]! + corner), side = corner % 2 ? 4.32 : -4.32;
+      uv[at] = .5 + (TOKYO_BRANCH_LANE + side) / ROAD_UV_METRES;
+      uv[at + 1] = (from + run * (i + (corner >> 1)) / 144) / ROAD_UV_METRES;
+    }
+  }
+}
+
 // Pavement reuses the main road's cached wet material. All details share the second draw.
 export function createTokyoShortcutRoad(initialPavement: Material) {
   const group = new Group(), material = new MeshStandardMaterial({ vertexColors: true, roughness: .72, side: DoubleSide });
   const position = new Vector3();
-  const shortcuts = tokyoShortcutMeshes().map(({ id, vertices, colors, indices, baseCount }) => {
+  const shortcuts = tokyoShortcutMeshes().map(({ id, vertices, colors, indices, baseCount }, branch) => {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
     const uv: number[] = [];
-    for (let i = 0; i < vertices.length; i += 3) uv.push(vertices[i]! / 24, -vertices[i + 2]! / 24);
+    for (let i = 0; i < vertices.length; i += 3) uv.push(vertices[i]! / ROAD_UV_METRES, -vertices[i + 2]! / ROAD_UV_METRES);
+    continueRoadUv(uv, indices, TOKYO_SHORTCUTS[branch]!);
     geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
     geometry.addGroup(0, baseCount, 0);
     geometry.addGroup(baseCount, indices.length - baseCount, 1);
