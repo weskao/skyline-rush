@@ -115,8 +115,10 @@ if (atlasRoadIceOrigin.y > .5) {
   float station = vAtlasRoadUV.y * ${ROAD_UV_METRES.toFixed(1)} + atlasRoadIceOrigin.x;
   vec2 starts = atlasRoadIceRanges.xz;
   vec2 ends = atlasRoadIceRanges.yw;
-  vec2 glazeSpan = smoothstep(starts,starts+1.5,vec2(station))
-    * (1.-smoothstep(ends-1.5,ends,vec2(station)));
+  // Frost fingers run 4-24 m out of each sector: ragged across the lanes, and complete where the grip changes.
+  float glazeRag = 14. + 5.5*sin(atlasUV.x*17.) + 4.5*sin(atlasUV.x*41.+1.7);
+  vec2 glazeSpan = smoothstep(starts-glazeRag,starts,vec2(station))
+    * (1.-smoothstep(ends,ends+glazeRag,vec2(station)));
   atlasBlackIce = max(glazeSpan.x,glazeSpan.y);
   atlasLakeIceGlare = glazeSpan.x;
   if (atlasBlackIce > 0.) {
