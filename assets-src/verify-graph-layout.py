@@ -7,7 +7,7 @@ import bpy
 track = sys.argv[sys.argv.index("--")+1]
 here = Path(__file__).resolve().parent
 length, roads, alternates, objects, meshes, gaps = {
-    "dune-tempest": (13949, 12, 2, 441, 334, {"canyon-air-crossing": (60, 994.9073)}),
+    "dune-tempest": (13949, 12, 2, 450, 340, {"canyon-air-crossing": (60, 994.9073)}),
     "skyfall-archipelago": (16462, 8, 0, 799, 516, {"a-air": (276.0432, 793.6242),
               "b-air": (156.2394, 555.5177), "c-air": (296.9673, 915.6493)}),
 }[track]
@@ -42,8 +42,8 @@ if track == "dune-tempest":
     assert sum(o["runtime_kind"] == "Dune road" for o in road_assets) == 48
     assert all(o.hide_render and o.display_type == "WIRE" for o in solids)
     talus = [o for o in placements if o.get("source_file") == "dune-tempest-runtime-basin-talus.blend"]
-    assert len(talus) == 52 and len({o.data for o in talus}) == 1
-    assert {o["basin_talus_index"] for o in talus} == set(range(52))
+    assert len(talus) == 55 and len({o.data for o in talus}) == 1
+    assert {o["basin_talus_index"] for o in talus} == set(range(55))
     names = {"dune-tempest-runtime-terrain.blend", "dune-tempest-runtime-dust-front.blend",
              "dune-tempest-runtime-basin-outcrops.blend", "dune-tempest-runtime-descent-scour.blend"}
     ground = [obj for obj in placements if obj.get("source_file") in names]
