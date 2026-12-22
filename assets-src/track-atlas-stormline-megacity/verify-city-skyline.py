@@ -17,7 +17,7 @@ assert Counter(o["source_file"] for o in parts)=={
     "stormline-runtime-substations.blend":1026,
     "stormline-runtime-skyline.blend":339,
     "stormline-runtime-shortcuts.blend":27,
-    "stormline-runtime-canopies.blend":88,
+    "stormline-runtime-canopies.blend":99,
     "stormline-runtime-pavement.blend":236,
     "stormline-runtime-entry-streetside.blend":79,
     "stormline-runtime-deck-parapets.blend":11,
