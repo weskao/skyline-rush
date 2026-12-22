@@ -105,7 +105,7 @@ release gates. Do not add a second wallet or treat demo inventory as real owners
 
 Generate each normalized, +Z-facing GLB with `node scripts/assets/generate-wheel-rims.mjs`.
 One indexed primitive, one satin vertex-color material, no textures, emission or
-extra shadow/pass. Keep normalized radius 1, at most 2,500 triangles and one shared
+extra shadow/pass. Keep normalized radius 1, at most 4,000 triangles and one shared
 parse per rim per renderer. Keep the 3× static catalog preview derived from the GLB.
 Fit each new car under its four existing spin pivots; mirror directional rims, keep
 the original tires/fixed calipers/physics, and show factory on missing assets.

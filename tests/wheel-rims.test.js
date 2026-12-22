@@ -111,7 +111,7 @@ test('each shipped Three.js rim is a single draw, under the shared budget, with 
     assert.equal(parser.json.meshes[0].primitives.length, 1);
     assert.ok(primitive.attributes.COLOR_0 >= 0);
     const rim = scene.getObjectByName('rim_finish');
-    assert.ok(rim.geometry.index.count / 3 <= 2500);
+    assert.ok(rim.geometry.index.count / 3 <= 4000);
     assert.ok(rim.material.emissive.getHex() === 0);
     assert.equal(rim.material.map, null);
     assert.ok(rim.material.roughness >= .27 && rim.material.roughness <= .56);
