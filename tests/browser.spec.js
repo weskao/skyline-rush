@@ -665,8 +665,12 @@ test('a page preserved for back navigation keeps its renderer, animation and inp
 
 gameplayTest('a complete 5 km sprint reaches results, saves a best time and can race again', async ({ gameplayPage: page }) => {
   test.setTimeout(ciTimeout(120000));
+  await waitForHome(page);
+  await toggleSettingsSection(page, 'display');
+  await page.locator('#always-skip-race-prelude').check();
+  await toggleSettingsSection(page, 'display');
   await page.getByRole('button', { name: 'Start race' }).click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await page.keyboard.down('w');
   await expect.poll(async () => Number(await page.locator('#speed').textContent())).toBeGreaterThan(150);
   // Deterministic, dev-only browser fixture: place a stationary vehicle 2.6 m

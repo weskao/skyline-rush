@@ -2,7 +2,7 @@ import { toggleSettingsSection } from './helpers/settings-browser.js';
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
-import { waitForHome } from './helpers/test.js';
+import { waitForHome, waitForRaceRunning } from './helpers/test.js';
 
 const open = async page => {
   await page.goto('/');
@@ -15,13 +15,16 @@ for (const [name, viewport, hasTouch] of [
   ['touch', { width: 390, height: 844 }, true],
 ]) test.describe(`air tricks ${name}`, () => {
   test.use({ viewport, hasTouch });
-  test.beforeEach(async ({ page }) => { await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') }); });
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+    await page.addInitScript(() => localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1'));
+  });
   test('an airborne flick rolls the car, announces the landing and acknowledges its payout once', async ({ gameplayPage: page }) => {
     await toggleSettingsSection(page, 'display');
     await page.locator('[data-vfx="haptics"]').check();
     await toggleSettingsSection(page, 'display');
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     await expect(page.locator('#countdown')).toBeHidden();
     // Keep the flick and landing on simulation time, independent of software-rendering speed.
     await page.clock.pauseAt(new Date('2026-01-01T01:00:00Z'));
@@ -66,7 +69,7 @@ for (const [name, viewport, hasTouch] of [
 
   test('reduced motion and comfort suppress roll movement while keeping trick feedback readable', async ({ gameplayPage: page }) => {
     await page.locator('#start-button').click();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     await expect(page.locator('#countdown')).toBeHidden();
     for (const mode of ['reduce', 'comfortable']) {
       await page.emulateMedia({ reducedMotion: mode === 'reduce' ? 'reduce' : 'no-preference' });
