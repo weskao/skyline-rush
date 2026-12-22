@@ -139,7 +139,7 @@ if track == "volcanic-crown":
     assert len(markers) == 46 and len({o.data for o in markers}) == 3
     assert sum(o["runtime_kind"] == "visible-shortcut-pylons" for o in markers) == 43
     valley = [o for o in assets if o.get("source_file") == "volcanic-crown-runtime-valley.blend"]
-    assert len(valley) == 157 and len({o.data for o in valley}) == 157
+    assert len(valley) == 150 and len({o.data for o in valley}) == 150
     assert sum(o["runtime_valley_side"] == "lava" for o in valley) == 71
     assert len({o.data.materials[0] for o in valley}) == 3
     pavement = [o for o in assets if o.get("source_file") == "volcanic-crown-runtime-pavement.blend"]

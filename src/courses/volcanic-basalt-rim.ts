@@ -5,7 +5,7 @@ const STEP = 10, JOINTS = 6;
 const slopeColor = new THREE.Color('#1b1b20');
 const lithology = ['#242127', '#30272b', '#4b312e', '#24232b', '#302c33'].map(hex => new THREE.Color(hex));
 
-const lavaSideRidge = (edge: string) => edge === 'ground-4' || edge === 'ground-5' || edge === 'ground-6';
+const lavaSideRidge = (edge: string) => edge === 'ground-3' || edge === 'ground-4' || edge === 'ground-5' || edge === 'ground-6';
 export function hasVolcanicBasaltRim(edge: string, side = 0): boolean {
   return edge === 'ground-0' || edge === 'ground-1' || (side < 0 && lavaSideRidge(edge));
 }
