@@ -11,6 +11,7 @@ import { EVENT_LAB } from './locales/event-lab.ts';
 import { CHALLENGE_MEDAL_COPY } from './locales/challenge-medals.ts';
 import { RACE_CLOCK_COPY } from './locales/race-clock.ts';
 import { SUPPORTED_LOCALES, isLocale, type Locale } from './locale-preference.ts';
+import { HOST_COPY } from '#host';
 export { SUPPORTED_LOCALES, saveLocale, loadLocale, detectLocale, savedLocale, resolveInitialLocale, type Locale } from './locale-preference.ts';
 const raceTracks = RACE_TRACKS as Record<string, { name?: string }>;
 // Every Coming Soon card, including ones not yet in the race registry. Copying a subset
@@ -29,7 +30,7 @@ export const trackName = (trackId: string, locale: string = 'en'): string =>
   ?? (isUpcomingTrack(trackId) ? upcomingTrackName(trackId, locale) : undefined)
   ?? TRACK_NAMES.en[trackId] ?? raceTracks[trackId]?.name ?? String(trackId);
 export const CATALOGS = Object.freeze(Object.fromEntries(
-  SUPPORTED_LOCALES.map(l => [l, Object.freeze({ ...UI[l], ...CLOUD_PANEL_COPY[l], ...UI_OVERHAUL_COPY[l], ...DRIVING_CONTROLS_COPY[l], ...GAME[l], ...EVENT_LAB[l], ...ENDLESS_COPY[l], ...CIRCUIT_COPY[l], ...CHALLENGE_MEDAL_COPY[l], ...RACE_CLOCK_COPY[l] })]),
+  SUPPORTED_LOCALES.map(l => [l, Object.freeze({ ...UI[l], ...CLOUD_PANEL_COPY[l], ...UI_OVERHAUL_COPY[l], ...DRIVING_CONTROLS_COPY[l], ...GAME[l], ...EVENT_LAB[l], ...ENDLESS_COPY[l], ...CIRCUIT_COPY[l], ...CHALLENGE_MEDAL_COPY[l], ...RACE_CLOCK_COPY[l], ...HOST_COPY[l] })]),
 )) as unknown as Readonly<Record<Locale, Record<string, string>>>;
 
 let current: Locale = 'en';

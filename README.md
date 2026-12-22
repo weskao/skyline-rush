@@ -96,10 +96,24 @@ Open the URL printed by Vite. The Makefile starts local Auth and Firestore emula
 | `make dev-unlocked` | Playtest race-ready tracks and Garage content locally. |
 | `make phone` | Start a phone-accessible development server. |
 | `make build` | Build the production site locally. |
+| `make desktop-mac` | Build the macOS app and DMG on an Apple silicon Mac, then race in it. |
 | `make verify` | Run the project's verification suite. |
 | `make help` | List available development commands. |
 
 More details: [Game design](docs/design.md) · [Cloud saves](docs/cloud-save.md) · [Verification](docs/verification.md) · [Release process](docs/release-process.md).
+
+## What remains to be done
+
+The game runs in the browser today, and `make desktop-mac` builds a macOS app for local use. These steps remain before the desktop version can ship on Steam:
+
+- **macOS:** sign and notarize the app so it opens on other Macs, and decide whether to support Intel Macs.
+- **Cloud saves on desktop:** sign in through the system browser. Until then the app keeps progress on the computer and offers backup files.
+- **Windows:** build and test an x64 app, and add it to the desktop question that `/release` asks every time.
+- **Steam features:** Steam Cloud, achievements, controller support, the overlay and Steam Deck checks.
+- **Store page:** set up the Steamworks account, review the rights to names, vehicles, music and 3D models, declare AI-generated content, and prepare the store art, trailer and text.
+- **Steam release:** upload both platforms with SteamPipe, test on a beta branch, pass Valve's review, then release.
+
+The full checklist, with Steam's requirements and links, is in [TODO.md](TODO.md).
 
 ---
 
