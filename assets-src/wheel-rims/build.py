@@ -9,7 +9,7 @@ from mathutils import Vector, geometry
 
 # Face, barrel, lip, bevel, metalness, roughness, dish. Colors are sRGB.
 STYLES = {
-    'arc-3': ('1f5fd8', '243647', '10aab0', '10aab0', .78, .38, .048),
+    'arc-3': ('2f6fe6', '243647', '10aab0', '10aab0', .78, .32, .048),
     'fork-6': ('c59b68', '504137', 'e5caa0', 'e5caa0', .78, .33, .056),
     'lattice': ('167677', '303b42', 'c9d4da', 'c9d4da', .76, .31, .052),
     'slot-8': ('55344e', '333440', 'c9d4da', 'a86186', .67, .39, .041),
@@ -92,7 +92,7 @@ def windows(style):
 
 ARC_HEAD = 14  # index of the head apex in the arc-3 outline
 ARC_FOOT = .92  # share of a blade's turn that is scoop; the rest is the wall up to the next edge
-ARC_SHADE = ('184bb2', '11378c', '0a2362')  # cavity shades of the face, one per .006 of scoop depth
+ARC_SHADE = ('2359c4', '18439e', '0f2c74')  # cavity shades of the face, one per .006 of scoop depth
 
 
 def valley(r):
