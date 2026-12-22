@@ -11,6 +11,7 @@ import { createRoadRunout } from '../road-runout.ts';
 import { addSkyfallCableBridge, createSkyfallBridgeMaterial } from './skyfall-bridge-dressing.ts';
 import { constrainSkyfallIslandY } from './skyfall-island-clearance.ts';
 import { createSkyfallFlightCliff, placeSkyfallFlightSilhouettes, skyfallFlightSilhouettes } from './skyfall-flight-silhouettes.ts';
+import { skyfallCrags } from './skyfall-crags.ts';
 import { addSkyfallGapPlinths } from './skyfall-gap-plinths.ts';
 import { addSkyfallOuterRail } from './skyfall-descent-rail.ts';
 import { addSkyfallCurvedCliff } from './skyfall-curved-cliff.ts';
@@ -51,21 +52,6 @@ function createSkyfallIslandAssets(quality: Tier) {
   return { strata, turf, stone, grass, props, flightTurf:layered?createSkyfallFlightTurf(turf):null, flightStrata:layered?createSkyfallFlightCliff():null };
 }
 
-// Local approach stations, left-bank offsets, exposed heights, and footprints.
-const APPROACH_CRAGS = [
-  [160,-66,20,15,21], [195,-72,31,18,26], [232,-79,23,17,23],
-  [656,-66,16,16,21], [698,-79,29,19,28], [740,-71,22,16,25], [719,-80,20,18,27],
-  [1384,-72,18,18,27], [1400,-78,26,20,26], [1440,-72,22,16,28], [1484,-77,16,18,24],
-  // Visible from the 1.476 km approach, beyond the already passed rock ledge.
-  [1502,-68,23,13,20], [1519,-61,31,14,20], [1538,-58,25,15,19],
-] as const;
-
-// Distant silhouettes around the waterfall descent and finish, outside both playable branches.
-const DESCENT_CRAGS = [
-  [812,-94,34,26,31], [829,133,44,36,39],
-  [1525,-111,34,39,37], [1570,145,46,33,43],
-] as const;
-
 function addFloatingIslands(group: THREE.Group, quality: Tier,
   edgeId: string, start: number, end: number, assets: ReturnType<typeof createSkyfallIslandAssets>): void {
   const isGround=SKYFALL_GROUND_PATH.some(id=>id===edgeId);
@@ -84,8 +70,7 @@ function addFloatingIslands(group: THREE.Group, quality: Tier,
   }
   const gridTerrace=edgeId==='approach'&&start===0;
   if (!samples.length && !flight.length && !gridTerrace) return;
-  const authoredCrags=edgeId==='approach'?APPROACH_CRAGS:edgeId==='descent'?DESCENT_CRAGS:[];
-  const crags=quality==='low'?[]:authoredCrags.filter(([s])=>start<=s&&s<end);
+  const crags=skyfallCrags(edgeId,start,end,quality);
   const rock = new THREE.InstancedMesh(flight.length?assets.flightStrata!:assets.strata,assets.stone,samples.length+crags.length+flight.length+Number(gridTerrace));
   const grass = new THREE.InstancedMesh(flight.length?assets.flightTurf!:assets.turf,assets.grass,samples.length+crags.length+flight.length+Number(gridTerrace));
   rock.userData.baseIslandCount=grass.userData.baseIslandCount=samples.length;
@@ -117,13 +102,12 @@ function addFloatingIslands(group: THREE.Group, quality: Tier,
   });
   // Linked, flat-topped crags expose the rock strata above the same island's
   // rim. Both the crags and their turf caps reuse the existing two draw batches.
-  crags.forEach(([station,lateral,top,width,depth],i)=>{
+  crags.forEach(([station,lateral,top,width,depth,turn=.21*Math.sin(station)],i)=>{
     const f=sampleSkyfallRoad(edgeId,station);
-    const heading=Math.atan2(f.forward[0],-f.forward[2])+.21*Math.sin(station);
+    const heading=Math.atan2(f.forward[0],-f.forward[2])+turn;
     const index=samples.length+i;
     const cap=framePoint(f,lateral,top);
-    const lowered=edgeId==='descent'
-      ? constrainSkyfallIslandY(cap.x,cap.y,cap.z,Math.max(width,depth)*1.06)-cap.y : 0;
+    const lowered=constrainSkyfallIslandY(cap.x,cap.y,cap.z,Math.max(width,depth)*1.06)-cap.y;
     m.position.copy(framePoint(f,lateral,(top-38)*.5));
     m.position.y+=lowered;
     m.rotation.set(0,heading,0);
