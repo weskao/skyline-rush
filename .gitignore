@@ -6,6 +6,7 @@ skyline-rush-weskao-*.json
 *service-account*.json
 *-sa.json
 dist/
+dist-desktop/
 test-results/
 playwright-report/
 # Local test and performance evidence.

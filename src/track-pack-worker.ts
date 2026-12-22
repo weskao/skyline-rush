@@ -1,9 +1,11 @@
+import { TRACK_DOWNLOADS } from '#host';
+
 type WorkerState = 'checking' | 'ready' | 'unavailable' | 'error';
 
 /** Control must belong to this game's own worker; an origin-wide SW is not a pack reader. */
 export function createTrackPackWorker(baseUrl: string, onChange: (state: WorkerState) => void) {
   const workers = (() => {
-    try { return globalThis.isSecureContext && globalThis.caches ? navigator.serviceWorker : undefined; }
+    try { return TRACK_DOWNLOADS && globalThis.isSecureContext && globalThis.caches ? navigator.serviceWorker : undefined; }
     catch { return undefined; }
   })();
   const script = new URL('track-asset-sw.js', baseUrl).href;

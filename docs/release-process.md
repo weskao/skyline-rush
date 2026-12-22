@@ -40,6 +40,20 @@ build, and checks the public URL. Netlify uses the existing local production tar
 - Add `RELEASE_REF=vX.Y.Z` to either command to retry a release tag.
 - `make deploy-netlify` publishes the local checkout to Netlify.
 
+### Desktop apps
+
+`/release` asks on every run whether to build the macOS app, and `-y` does not skip the question. The answer goes to
+`scripts/release.sh` as `RELEASE_DESKTOP=mac` or `none`; without one it stops before the release gate. The app is built
+last, after the web release is published, so a failed build never holds the web release back. Retry it with
+`make desktop-mac` on the release commit.
+
+`make desktop-mac` needs an Apple silicon Mac. It leaves the DMG in `dist-desktop/` and then plays the app from that DMG,
+which opens a window for about a minute. Nothing is uploaded. The app has only an ad-hoc signature, so other Macs refuse
+to open it until it is signed with a Developer ID and notarized.
+
+A new platform needs one entry in `scripts/desktop/targets.mjs`, a `desktop-<id>` make target and an option in
+`.claude/commands/release.md`. `tests/desktop-release-flow.test.js` fails while any of these is missing.
+
 For Vercel, configure the Actions secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`,
 and the Actions variable `VERCEL_PRODUCTION_URL` with the public production URL. CI uploads the
 verified static build using Vercel's Build Output API. Bring the workflow to `main` before invoking
