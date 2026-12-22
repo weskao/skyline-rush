@@ -13,6 +13,18 @@ type Shape = { crown: number[]; sides: [left: number, right: number][] };
 export type AirflowProfile = { bounds: THREE.Box3; sections: Section[]; shape?: Shape[] };
 type Point = [x: number, y: number, z: number];
 
+/** Streams take two points per section; REACH is how many of them each way a line is smoothed over. A gentler SLOPE
+ * floats off the body beside a wide fender, a steeper one cuts its corner: tests/airflow-car-fit.test.js holds both. */
+const POINTS = SECTIONS * 2, REACH = 3, SLOPE = 1.4;
+/** The measured grid steps from cell to cell. Triangle-weighted average over ±REACH points: a line, not a staircase. */
+const ease = (values: number[]): number[] => values.map((_, i) => {
+  let sum = 0;
+  for (let j = -REACH; j <= REACH; j++) sum += (REACH + 1 - Math.abs(j)) * values[THREE.MathUtils.clamp(i + j, 0, values.length - 1)]!;
+  return sum / (REACH + 1) ** 2;
+});
+/** A line over measured values, `step` apart: it ramps up to each one no steeper than SLOPE, then eases the corners. */
+const envelope = (values: number[], step: number): number[] => ease(values.map((_, i) => Math.max(...values.map((value, j) => value - SLOPE * step * Math.abs(i - j)))));
+
 type Surface = { points: THREE.Vector3[]; index: THREE.BufferAttribute | null };
 /** A body part that moves for good, like a retractable roof: `pose(travel)` with 0 and 1 its settled ends. */
 export type AirflowMotion = { parts: THREE.Object3D[]; pose(travel: number): void; samples: readonly number[] };
@@ -197,15 +209,15 @@ export function streamGeometry({ bounds: { min, max }, sections, shape }: Airflo
     }
     return Number.isFinite(x) ? x : fallback;
   };
-  const stations = Array.from({ length: SECTIONS + 1 }, (_, i) => ({ t: i / SECTIONS, ...sample(i / SECTIONS) }));
+  const stations = Array.from({ length: POINTS + 1 }, (_, i) => i / POINTS), spans = stations.map(sample);
+  const step = depth / POINTS, left = ease(spans.map(s => s.left)), right = ease(spans.map(s => s.right)), top = ease(spans.map(s => s.top));
   const paths: { points: Point[]; type: number; side: number }[] = [];
   const add = (points: Point[], type: number, side = 0): void => { paths.push({ points, type, side }); };
 
   for (const lane of [-.68, -.34, 0, .34, .68]) {
-    const roof = stations.map(({ t, left, right, top }): Point => {
-      const x = THREE.MathUtils.lerp(left, right, (lane + 1) * .5);
-      return [x, crownAt(t, x, top) + CLEARANCE, z(t)];
-    });
+    const x = stations.map((_, i) => THREE.MathUtils.lerp(left[i]!, right[i]!, (lane + 1) * .5));
+    const y = envelope(stations.map((t, i) => crownAt(t, x[i]!, spans[i]!.top)), step);
+    const roof = stations.map((t, i): Point => [x[i]!, y[i]! + CLEARANCE, z(t)]);
     const [noseX, noseY] = roof[0]!, [tailX, tailY] = roof.at(-1)!;
     add([[noseX, noseY * .65, z(-.36)], ...roof, [tailX, tailY * .94, z(1.18)],
       [center + (tailX - center) * 1.25, tailY * .78, z(1.7)]], 0);
@@ -217,15 +229,11 @@ export function streamGeometry({ bounds: { min, max }, sections, shape }: Airflo
       .map(y => sideAt(t, y, side, edge(sample(t)))).reduce((a, b) => side < 0 ? Math.min(a, b) : Math.max(a, b));
     const flank = (t: number, level: number): number => Math.max(.25, sample(t).top * level);
     for (const level of [.34, .6, .83]) {
-      // Twice as many points as roof lanes: the line's height steps with the roof, and a curve between sparse points
-      // would cut across a wide shoulder where it dips. The tube's segment count does not change.
-      const points = Array.from({ length: SECTIONS * 2 + 1 }, (_, i): Point => {
-        const t = i / (SECTIONS * 2), y = flank(t, level), half = 1 / (SECTIONS * 2);
-        const toward = (at: number): number => (y + flank(THREE.MathUtils.clamp(at, 0, 1), level)) * .5;
-        return [outside(t, toward(t - half), y, toward(t + half)), y, z(t)];
-      });
-      add([[center + side * width * .33, flank(0, level), z(-.32)], ...points,
-        [outside(1, flank(1, level)) + side * width * .23, flank(1, level), z(1.74)]], 0, side);
+      const y = top.map(value => Math.max(.25, value * level));
+      const x = envelope(stations.map((t, i) => side * outside(t, y[i]!)), step);
+      const points = stations.map((t, i): Point => [side * x[i]!, y[i]!, z(t)]);
+      const [tailX, tailY] = points.at(-1)!;
+      add([[center + side * width * .33, y[0]!, z(-.32)], ...points, [tailX + side * width * .23, tailY, z(1.74)]], 0, side);
     }
     for (const t of [.23, .79]) {
       const x = outside(t, flank(t, .38), flank(t, .75));
