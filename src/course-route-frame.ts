@@ -150,12 +150,29 @@ export function sampleRoutePoint(graph: CourseGraph, edgeId: string, distance: n
   return segmentPoint(data, segmentAt(data, localS), localS);
 }
 
+function segmentCurvature(data: Samples, low: number): number {
+  let curvature = data.curvature[low]!;
+  if (Number.isNaN(curvature)) {
+    const high = low + 1;
+    const before = data.points[Math.max(0, low - 1)], after = data.points[Math.min(data.points.length - 1, high + 1)];
+    const prev = unit(sub(data.points[low], before)), next = unit(sub(after, data.points[high]));
+    data.curvature[low] = curvature = Math.hypot(...sub(prev, next)) / Math.max(1, data.distances[high] - data.distances[low]);
+  }
+  return curvature;
+}
+
+/** The fixed-step travel bound only needs this scalar, not a new pose. */
+export function sampleRouteCurvature(graph: CourseGraph, edgeId: string, distance: number): number {
+  const data = samplesFor(findEdge(graph, edgeId));
+  return segmentCurvature(data, segmentAt(data, clampedDistance(data.length, distance)));
+}
+
 /** Arc-length distance in metres, shared by geometry, vehicle pose, camera and AI. */
 function sampleRouteInternal(graph: CourseGraph, edgeId: string, distance: number, visual: boolean): CourseRouteFrame {
   const edge = findEdge(graph, edgeId), data = samplesFor(edge);
   const localS = clampedDistance(data.length, distance);
   const low = segmentAt(data, localS), high = low + 1;
-  const a = data.points[low], b = data.points[high], point = segmentPoint(data, low, localS);
+  const point = segmentPoint(data, low, localS);
   const before = data.points[Math.max(0, low - 1)], after = data.points[Math.min(data.points.length - 1, high + 1)];
   const tangent = visual && graph.id === 'skyfall-archipelago'
     ? skyfallForward(data, low, high, segmentT(data, low, localS)) : unit(sub(after, before));
@@ -164,12 +181,7 @@ function sampleRouteInternal(graph: CourseGraph, edgeId: string, distance: numbe
   const right: CoursePoint3 = horizontal > 1e-7
     ? [-forward[2] / horizontal, 0, forward[0] / horizontal] : [1, 0, 0];
   const up = unit(cross(right, forward));
-  let curvature = data.curvature[low]!; // depends only on the segment, never on t: same value as recomputing it
-  if (Number.isNaN(curvature)) {
-    const prev = unit(sub(a, before)), next = unit(sub(after, b));
-    data.curvature[low] = curvature = Math.hypot(...sub(prev, next)) / Math.max(1, data.distances[high] - data.distances[low]);
-  }
-  return { edgeId, localS, point, forward, right, up, width: edge.width, curvature };
+  return { edgeId, localS, point, forward, right, up, width: edge.width, curvature: segmentCurvature(data, low) };
 }
 
 /** Authoritative fixed-step collision and signed-gate sampler. Replay data stays byte-identical. */
