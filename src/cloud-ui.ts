@@ -17,6 +17,8 @@ export interface CloudUser {
 /** Firebase Auth/Firestore calls, injected so this controller never initializes Firebase itself. */
 export interface CloudServices {
   watchCloudUser(onUser: (user: CloudUser | null) => void, onError?: (error: Error) => void): unknown;
+  /** Loads what the sign-in popup needs, so a later click can open it at once. */
+  prepareCloudSignIn(): Promise<unknown>;
   signInToCloud(): Promise<unknown>;
   signOutOfCloud(): Promise<unknown>;
   syncCloudProgress(localProgress: () => object): Promise<MergedProgress | null>;
@@ -44,6 +46,7 @@ const CLOUD_STATE: Readonly<Record<string, string>> = Object.freeze({
   'cloud.pendingAt': 'offline',
   'cloud.quota': 'error',
   'cloud.failed': 'error',
+  'cloud.popupBlocked': 'error',
   'cloud.localFailed': 'local-error',
   'cloud.otherAccount': 'other-account',
   'cloud.deletePending': 'deleting',
@@ -201,11 +204,14 @@ export function setupCloudUI({ services, getProgress, applyProgress, getLocalCha
   }, () => announceCloud('cloud.failed'));
   window.addEventListener('online', () => { if (cloudPending) saveCloudProgress(); });
   $('#cloud-sync-now').addEventListener('click', () => { if (cloudUser && cloudOwner === cloudUser.uid) saveCloudProgress(); });
+  // A failed preload is silent: the click loads it again and reports the outcome.
+  for (const button of ['#cloud-login', '#result-cloud-login']) for (const event of ['focus', 'pointerenter'])
+    $(button).addEventListener(event, () => { services.prepareCloudSignIn().catch(() => {}); });
   $('#cloud-login').addEventListener('click', async () => {
     updateCloudView({ loginDisabled: true });
     announceCloud('cloud.panelSigningInMessage');
     const outcome = await signIn();
-    if (!cloudUser && outcome !== 'done') announceCloud(outcome === 'cancelled' ? 'cloud.local' : 'cloud.failed');
+    if (!cloudUser && outcome !== 'done') announceCloud(outcome === 'cancelled' ? 'cloud.local' : outcome === 'blocked' ? 'cloud.popupBlocked' : 'cloud.failed');
     updateCloudView({ loginDisabled: false });
   });
   $('#result-cloud-login').addEventListener('click', async () => {

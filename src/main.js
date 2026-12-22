@@ -45,7 +45,7 @@ import { customSelect, refreshCustomSelects } from './custom-select.ts';
 import { setupTrackSwipeUI } from './track-swipe-ui.ts';
 import { refreshIfStale } from './update-check.ts';
 import { setupReleaseNotesUI } from './release-notes-ui.ts';
-import { watchCloudUser, signInToCloud, signOutOfCloud, syncCloudProgress, deleteCloudProgress, syncGoogleAccountDetails } from './cloud-save.ts';
+import { watchCloudUser, prepareCloudSignIn, signInToCloud, signOutOfCloud, syncCloudProgress, deleteCloudProgress, syncGoogleAccountDetails } from './cloud-save.ts';
 import { loadSessionProgress, adoptProgress, progressSnapshot } from './session-progress.ts';
 import { settleRaceAndDemo, captureWave3RaceTelemetry } from './race-results.ts';
 import { deferWave3RaceStart, forgetWave3DemoAccount } from '#wave3-demo-race';
@@ -226,7 +226,7 @@ refreshCustomSelects(); // showTracks just localized the History options the dra
 const currentProgress = () => progressSnapshot(progress);
 // Cloud Save lives in cloud-ui.ts; this boundary owns the session copies it merges into.
 const cloud = setupCloudUI({
-  services: { watchCloudUser, signInToCloud, signOutOfCloud, syncCloudProgress, syncGoogleAccountDetails,
+  services: { watchCloudUser, prepareCloudSignIn, signInToCloud, signOutOfCloud, syncCloudProgress, syncGoogleAccountDetails,
     // Invalidate trial settlements first, so one in flight cannot recreate the deleted save.
     deleteCloudProgress: uid => { forgetWave3DemoAccount(uid); return deleteCloudProgress(uid); } },
   getProgress: currentProgress, getLocalChallengeMedals: () => progress.challengeMedals,

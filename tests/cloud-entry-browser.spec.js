@@ -33,3 +33,16 @@ test('short landscape cloud shortcut opens the Cloud tab and Back restores its t
   await expect(dialog).toBeHidden();
   await expect(entry).toBeFocused();
 });
+
+// signInWithPopup loads this script before window.open; loading it after the click let Chrome's popup blocker refuse
+// a slow sign-in (auth/popup-blocked). Also guards the Firebase internal that prepareCloudSignIn relies on.
+test('opening Cloud save loads the Google sign-in script before any click', async ({ page }) => {
+  let requests = 0;
+  await page.route('https://apis.google.com/**', route => { requests++; return route.abort(); });
+  await page.goto('/');
+  await expect(page.locator('#cloud-open')).toBeVisible();
+  expect(requests, 'Home itself does not pay for sign-in').toBe(0);
+  await page.locator('#cloud-open').click();
+  await expect(page.locator('#cloud-login')).toBeFocused();
+  await expect.poll(() => requests).toBeGreaterThan(0);
+});

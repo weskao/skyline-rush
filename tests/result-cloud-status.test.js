@@ -42,10 +42,11 @@ test('sign-in from the results: pending, cancelled (neutral), failed, then signe
   assert.equal(status(true, 'cloud.pending', 'done').key, 'cloud.result.signedInPending');
 });
 
-test('closing the provider popup is a cancel; anything else is a failure', () => {
+test('closing the provider popup is a cancel, a refused popup is blocked; anything else is a failure', () => {
   for (const code of ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'])
     assert.equal(signInOutcome({ code }), 'cancelled');
-  for (const error of [{ code: 'auth/popup-blocked' }, { code: 'auth/network-request-failed' }, new Error('x'), null])
+  assert.equal(signInOutcome({ code: 'auth/popup-blocked' }), 'blocked');
+  for (const error of [{ code: 'auth/network-request-failed' }, new Error('x'), null])
     assert.equal(signInOutcome(error), 'failed');
 });
 
@@ -130,6 +131,44 @@ test('results sign-in cancelled by closing the popup stays neutral and keeps the
     assert.equal(cloudView.resultState, 'signed-out');
     assert.equal(cloudView.resultSignInHidden, false);
     assert.equal(cloudView.resultSignInDisabled, false);
+  });
+});
+
+test('a popup the browser refused tells the player to allow pop-ups, in the results and in the Cloud save panel', async () => {
+  for (const locale of ['en', 'zh-TW']) assert.ok(UI[locale]['cloud.popupBlocked']?.length <= 64, `${locale} stays short`);
+  await withController(async handlers => {
+    let onUser;
+    const services = {
+      watchCloudUser(callback) { onUser = callback; },
+      signInToCloud: async () => { throw Object.assign(new Error('blocked'), { code: 'auth/popup-blocked' }); },
+    };
+    const cloud = setupCloudUI({ services, getProgress: progress, applyProgress() {} });
+    onUser(null);
+    cloud.saveRaceProgress(true);
+    const originalError = console.error;
+    console.error = () => {};
+    try {
+      await handlers.get('#result-cloud-login:click')();
+      await handlers.get('#cloud-login:click')();
+    } finally { console.error = originalError; }
+    assert.equal(cloudView.resultText, UI.en['cloud.popupBlocked']);
+    assert.equal(cloudView.resultState, 'failed');
+    assert.equal(cloudView.resultSignInHidden, false);
+    assert.equal(cloudView.resultSignInDisabled, false);
+    assert.equal(cloudView.statusText, UI.en['cloud.popupBlocked']);
+    assert.equal(cloudView.loginDisabled, false);
+  });
+});
+
+test('reaching either sign-in button prepares the popup before the click, and a failed preload stays silent', async () => {
+  await withController(async handlers => {
+    let prepared = 0;
+    const services = { watchCloudUser() {}, prepareCloudSignIn: async () => { prepared++; throw new Error('offline'); } };
+    setupCloudUI({ services, getProgress: progress, applyProgress() {} });
+    for (const button of ['#cloud-login', '#result-cloud-login']) for (const event of ['focus', 'pointerenter'])
+      handlers.get(`${button}:${event}`)();
+    await flush();
+    assert.equal(prepared, 4);
   });
 });
 
