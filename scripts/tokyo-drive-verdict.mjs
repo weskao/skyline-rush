@@ -35,6 +35,12 @@ export function isFlightCorridorSample(car, gate, halfWidth, altitudeTolerance) 
     Math.abs(car.x - gate.x) < halfWidth && Math.abs(car.altitude - gate.altitude) < altitudeTolerance;
 }
 
+// FLY key law: release for the height the climb will still coast to (native glide is 7 m/s²). Judging the present
+// height instead coasted 3.5 m past the release, out of the corridor's top at 2.581 km.
+export function holdFly(car, altitude) {
+  return (car.altitude ?? 0) + car.verticalSpeed * Math.abs(car.verticalSpeed) / 14 < altitude;
+}
+
 // Between two fixed simulation steps, longitudinal advance cannot exceed speed × step time.
 // The epsilon only absorbs floating point drift; it is not an allowance for a missed step.
 function checkCorridorTrace({ trace = [], beforeEntry, enter, last, exit }, gate, stepSeconds) {
