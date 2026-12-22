@@ -15,6 +15,8 @@
       證據：`tests/desktop-web-build.test.js`；`scripts/desktop/build.mjs` 內的 `assert-production-locked.mjs`。
 - [x] `make desktop-mac` 在本機產生 Mac `.app` 與 DMG（Apple silicon），並實際開啟跑一場比賽驗證。
       證據：2026-12-22 DMG 604 MB，`tests/desktop-app-smoke.spec.js` 連跑三次通過（Apple GPU、峽谷賽道）。
+- [x] `make desktop` 在 macOS 開啟遊戲視窗，`make desktop fullscreen=1` 直接全螢幕啟動。遊戲中透過「View」選單或 Control＋Command＋F 切換。Windows 會提示桌面版仍在規劃中。
+      測試：`node --test tests/make-desktop.test.js tests/desktop-shell.test.js`。六項新增檢查先失敗再通過。Apple M4 Pro 實測兩種啟動模式均能進入 Coast 賽事，並在比賽中按 Control＋Command＋F 來回切換。
 - [x] `/release` 每次詢問是否發佈 Mac；沒有回答就停止，`-y` 也不能略過。平台清單只有一份（`scripts/desktop/targets.mjs`）。
       證據：`tests/desktop-release-flow.test.js`。尚未用真正的 release 跑過。
 - [ ] App 關閉後，行程約 10 秒才結束。空白的 Electron 45.8.2 App 在同一台 Mac（macOS 27.3、高負載）也一樣，

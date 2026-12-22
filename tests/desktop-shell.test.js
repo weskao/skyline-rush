@@ -79,6 +79,15 @@ test('the game page runs sandboxed, without Node or a preload bridge', () => {
   assert.equal(webPreferences.preload, undefined);
 });
 
+test('the window starts in the requested display mode', () => {
+  assert.equal(windowOptions().fullscreen, false);
+  assert.equal(windowOptions(true).fullscreen, true);
+});
+
+test('starting windowed still allows the native fullscreen toggle', () => {
+  assert.equal(windowOptions().fullscreenable, true);
+});
+
 test('the window stays on the game: it opens no other page, no second window and grants no permission', () => {
   const handlers = {};
   let openWindow, request, check;
