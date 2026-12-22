@@ -72,10 +72,47 @@ v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vort
 - [x] 移除環境變數：`.env.example` 的 `VITE_SOLAR_VORTEX_GT` 與說明；`vite.config.js` 的 `loadEnv` 前綴項目及 `define.__SOLAR_VORTEX_GT_ENABLED__`。各開發機自行刪除 `.env.local` 內的同一行（未追蹤）。
 - [x] 改寫隱藏測試：`tests/car-release-availability.test.js` 由「隱藏」改為驗證 Solar 與 Solar Sprint 可選、可預覽、可購買，舊存檔的 Solar 選擇與塗裝直接恢復，並刪除 Vite 開關測試；`tests/car-release-availability-browser.spec.js` 改為確認車庫出現 Solar 卡與塗裝且舊存檔不變。
 - [x] 清理測試覆寫：刪除 `tests/helpers/enable-solar.js` 及 `garage-car-actions.test.js`、`solar-vortex-purchase.test.js`、`acquisition-reveal.test.js` 的 import；移除 `wheel-rims-browser.spec.js`、`garage-car-arrival-browser.spec.js`、`solar-vortex-purchase-browser.spec.js`、`garage-doors-wheel-rims-browser.spec.js`、`automatic-night-car-lights-browser.spec.js`、`garage-public-artwork-browser.spec.js` 的 `__SOLAR_VORTEX_GT_ENABLED__` define；`tests/garage-release-build.test.js` 的 fixture 不再複製 `car-release-availability.ts`。
-- [ ] 建置與解鎖：`scripts/assert-production-locked.mjs` 已要求 Solar 車款卡素材，確認 production lock 仍通過；`make dev-unlocked` 依 `.claude/rules/unlock-separation.md` 與其他車款一樣直接可用。
+- [x] 建置與解鎖：`scripts/assert-production-locked.mjs` 已要求 Solar 車款卡素材，確認 production lock 仍通過；`make dev-unlocked` 依 `.claude/rules/unlock-separation.md` 與其他車款一樣直接可用。2026-12-23 本機：`pnpm run build` 結束碼 0（`Production coming-soon bundle checked`），`garage-unlocked-browser.spec.js` 5 項通過。
 - [ ] 公告：`src/release-notes-data.ts` 0.35.0 刻意排除 Solar。開放版本依 `.claude/rules/release-notes.md` 新增日渦 GT／Solar Sprint 公告與實機素材（含上方發版前置缺的日渦 GT 截圖／影片），並執行 `/review-release-notes`。
 - [x] 部署環境：2026-12-20 查 Vercel `skyline-rush`、`skyline-rush-prod` 均無此變數；CI workflow 也未引用。2026-12-22 查 GitHub Actions variables 亦無；Netlify 由本機建置後以 `--no-build` 上傳，不讀遠端變數。程式已不讀取此變數。
 - [ ] 驗證：RED→GREEN 後跑模組大小、型別、`pnpm test`、`pnpm run build`、`pnpm run test:browser`（桌面、手機直／橫向），及該提交的 GitHub quality-gate。
+
+# 日渦 GT 車款需求對照（2026-12-22，`feature/solar-gt-car-parity`）
+
+對照 `CLAUDE.md` 所有「all cars」段落與 `new-player-car.md`、`garage-equipment.md`、`vehicle-lighting.md`、`acquisition-reveal.md`、`unlock-separation.md`。
+數字與結果皆為本機（LOCAL-NODE 單元測試、LOCAL-CHROME 軟體 WebGL 瀏覽器測試）。狀態：✅ 有證據、🔧 本次修正、⏳ 尚未驗證。
+
+| 需求 | 狀態 | 證據或修正 |
+| --- | --- | --- |
+| 模型準備成本、來源、授權、High／Low LOD | ✅ | `src/model-manifest-solar-gt.ts` 固定來源雜湊、授權、建置步驟與 Low LOD；`tests/garage-model.test.js`、`tests/solar-vortex-gt.test.js` |
+| 展示比例與輪胎接地 | 🔧 | `tests/car-display-size.test.js`、`tests/garage-model-rig.test.js` 改為走訪 `CARS`，日渦 GT 通過 |
+| 碰撞外框 | 🔧 | `tests/vehicle-contact-size.test.js` 改為走訪 `CARS`。五款車共用一個外框且都在框內；日渦 GT 車頭前方多 0.36 m（裂鰭 0.39 m、青藍寬體 0.56 m），物理未改 |
+| 車款目錄、中英文名稱、原廠塗裝、3× 選車圖 | ✅ | `tests/car-catalog.test.js`、`tests/garage-car-picker-copy.test.js`；`eclipse-yellow@3x.webp` 為 960×510 |
+| 載入線條顏色 | ✅ | `GARAGE_LOADING_COLORS` 的 `#ffe42b`；`tests/garage-car-shimmer.test.js` |
+| 選車卡燈光色 | 🔧 | 手機版缺色、其他版面誤用琥珀色，改為招牌黃 `#ffe42b`。RED：`missing: solar-vortex-gt`；GREEN：`tests/garage-car-picker-copy.test.js` |
+| 全部塗裝，於車庫、Studio、首頁、比賽 | ✅ | `tests/car-paint-every-surface.test.js`、`tests/car-appearance-parity.test.js`（High 與 Low） |
+| 輪圈：預覽、裝備、替換、還原 | ✅ | `tests/wheel-rims.test.js` 走訪 `CARS`；`garage-doors-wheel-rims-browser.spec.js` 每款車開門換輪圈後還原原廠；`garage-unlocked-browser.spec.js` 每款輪圈直接套用 |
+| 推進器、氣流、起跑火焰、甩尾痕、NITRO 尾焰 | 🔧 | `garage-equipment-audit-browser.spec.js`（`HERO_CAR=solar-vortex-gt`）桌面與手機直向擷取、各畫質成本共 3 項通過，並目視對照圖。測試原本在未顯示的道路場景找起跑火焰，改讀實際繪製的場景 |
+| 氣流貼合車身 | ✅ | `tests/airflow-car-fit.test.js`，兩個 LOD 通過 |
+| 車門：把手、門縫、鉸鏈、車室 | 🔧 | `tests/garage-door-contract.test.js`、`tests/door-hardware-contract.test.js`（High 與 Low）通過；`tests/garage-door-control.test.js`、`garage-door-selection-browser.spec.js` 改為走訪 `CARS`，`garage-roadster-doors-browser.spec.js` 新增日渦 GT，1440×900、390×844、844×390 通過並目視開關門截圖 |
+| 門縫色調 | 🔧 | 日渦 GT 依設計保留自帶的半透明門縫，不套用共用調色；`tests/door-shutline-tone.test.js` 新增每種塗裝、兩個 LOD 的檢查 |
+| 硬頂、車尾蓋與車門、座艙互不穿插 | ✅ | `tests/solar-vortex-gt.test.js`、`tests/solar-cockpit.test.js` |
+| 固定尾翼不顯示尾翼開關 | 🔧 | `garage-roadster-doors-browser.spec.js`：手機版日渦 GT 顯示車頂鍵，其他車顯示尾翼鍵 |
+| 夜間自動行車燈、尾燈倒數擴散 | ✅ | `tests/automatic-night-car-lights.test.js`、`tests/tail-light-sweep.test.js` |
+| 開場影片點火鏡頭 | 🔧 | 燈畫在車身貼圖上，點火鏡頭找不到燈片，第一鏡不亮；改用裂鰭 T2 的主光掃過車身。RED：`lens false, contour false`；GREEN：`tests/cinematic-lighting.test.js` 走訪 `CARS`。`cinematic-opening-model-browser.spec.js` 新增日渦 GT，確認點火鏡頭主光高於其他車庫鏡頭，並目視畫面 |
+| 車款切換不中斷畫面 | 🔧 | `tests/cinematic-navigation.test.js` 與 `cinematic-navigation-browser.spec.js` 改為走訪 `CARS`，三種尺寸通過；`garage-car-arrival-browser.spec.js` 日渦 GT 首次載入與快取返回通過（桌面、觸控） |
+| 資格：選擇、重新載入、雲端還原、起跑 | ✅ | `tests/solar-vortex-purchase.test.js`、`tests/car-release-availability.test.js`、`tests/cloud-progress.test.js`（含 `firestore.rules` 車款 id 比對）。需要 Firestore 模擬器的 4 項規則測試本機略過，由 CI cloud-save 執行 |
+| 購買：報價、餘額、不足、單次扣點、換帳號 | ✅ | `tests/solar-vortex-purchase.test.js`；`solar-vortex-purchase-browser.spec.js` 7 項通過（報價確認、點數不足、單次獲得展示、車頂、排氣口、Home） |
+| 獲得展示 | 🔧 | `tests/acquisition-reveal.test.js`；`acquisition-car-browser.spec.js` 改為走訪目錄車款（8 項通過，含日渦 GT）；`acquisition-reveal-browser.spec.js` 通過 |
+| 鎖定、試玩、全解鎖建置 | ✅ | `pnpm run build` 通過 production lock，且 `dist/` 含日渦 GT 模型、選車圖與塗裝圖；試玩建置通過；`tests/access-build.test.js`、`garage-unlocked-browser.spec.js`（5 項，使用 `make dev-unlocked` 的設定）通過 |
+| 選車面板在桌面與橫向手機的版面 | 🔧 | `motorsport-garage-desktop-dock-browser.spec.js` 改為走訪 `CARS`；`motorsport-garage-showroom-browser.spec.js` 加入未擁有的日渦 GT 卡（844×390、800×383、667×375） |
+
+依設計不同，不是缺口：以點數購買而非星數、沒有試駕、固定尾翼、可收折硬頂。
+維持原樣的測試：`garage-live-switch-browser.spec.js`（切換機制與車款無關，日渦 GT 的載入由 `garage-car-arrival-browser.spec.js` 涵蓋），以及星數解鎖、試駕和單一車款專用的測試。
+
+- [ ] `wheel-rims-browser.spec.js` 的日渦 GT 五款輪圈比賽畫面：2026-12-23 首次執行因主機負載在啟動階段逾時（5 項皆未進入輪圈檢查），待重跑結果。
+- [ ] 實機手機與平板檢查（需要實體裝置）。
+- [ ] 擁有者對日渦 GT 外觀的最終確認。
 
 # 起跑倒數音效改版（2026-12-20，`feature/race-start-countdown-audio`）
 
