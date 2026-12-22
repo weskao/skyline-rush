@@ -242,7 +242,7 @@ for obj in gate_plants:
     assert all(tuple(f.vertices)==tuple(record["i"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
 assert not bpy.data.libraries
 ground_export = run_path(str(here/"build-runtime-daylight-ground.py"))["extract"]
-for label, expected in [("daylight",2400),("market",3132),("gate",2544),("return",984),("gap",4536)]:
+for label, expected in [("daylight",2400),("market",3132),("gate",2544),("return",984),("gap",8856)]:
     paving, = (obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}-ground.blend")
     ground = ground_export(label=="market", gate=label=="gate", return_land=label=="return", gap=label=="gap")
     ink = paving.data.color_attributes["AtlasColor"].data

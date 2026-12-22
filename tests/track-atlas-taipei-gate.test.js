@@ -31,7 +31,7 @@ test('Taipei gate has a real recessed stone arch, swept roof and low apron off t
     let meshes=0;
     mounted.traverse(node=>{ if(node.isMesh){meshCount(node);meshes++;} });
     assert.equal(meshes,6);
-    assert.equal(roadObstacles('taipei').length,41);
+    assert.equal(roadObstacles('taipei').length,40);
   }finally{tour.dispose();}
 });
 const meshCount=node=>assert.ok(node.material.depthWrite && !node.material.transparent);

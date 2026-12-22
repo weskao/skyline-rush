@@ -37,17 +37,15 @@ const returnLand=[
   [49,-.27,'#5d6554'], [60,-.67,'#576358'],
 ] as const;
 
-/** Open spans the parcels above leave bare; the river quay owns the right side after the last underpass. */
-const GAPS:readonly (readonly [from:number,to:number,sides:readonly number[]])[]=[
-  [-GRID_APPROACH_METRES,1910,[-1,1]], [3040,3870,[-1,1]], [4425,4955,[-1,1]], [6780,6960,[-1,1]], [7270,8995,[-1]],
-];
-// Lower than every parcel, so an overlap at a tapered end has one clear winner.
+/** The parcels' tapered ends and the underpasses leave the horizon plane bare, so one land runs under the whole lap. */
+const RIVER_FROM=7040; // the river quay owns the right side from here (taipei-riverbank.ts)
+// Lower than every parcel, so an overlap has one clear winner.
 const gapStrips=[
   [INNER,-.28,'#838782'], [47,-.38,'#6b7063'], [80,-.70,'#636e6b'], [118,-1.12,'#536374'],
 ] as const;
 
 function createTaipeiGroundRibbon(from:number,to:number,step:number,rowsOfColor:
-  readonly (readonly [number,number,string])[], taper:number,sides:readonly number[]=[-1,1],maxWidthAt:(s:number)=>number=()=>Infinity){
+  readonly (readonly [number,number,string])[], taper:number,sides:readonly number[]=[-1,1],maxWidthAt:(s:number)=>number=()=>Infinity,fadeTo=to){
   const points:number[]=[], colors:number[]=[], indices:number[]=[];
   const swatches=rowsOfColor.map(([, ,color])=>new Color(color));
   const rows=Math.ceil((to-from)/step);
@@ -55,7 +53,7 @@ function createTaipeiGroundRibbon(from:number,to:number,step:number,rowsOfColor:
     for(let row=0;row<=rows;row++){
       const station=Math.min(to,from+row*step),start=trackFrame('taipei',station,true);
       const f=station<0?gridApproachFrame(start,station):start;
-      const spread=.04+.96*MathUtils.smoothstep(Math.min(station-from,to-station),0,taper);
+      const spread=.04+.96*MathUtils.smoothstep(Math.min(station-from,fadeTo-station),0,taper);
       const maxWidth=maxWidthAt(station);
       for(const [column,[width,y]] of rowsOfColor.entries()){
         const x=side*(INNER+(Math.min(width,maxWidth)-INNER)*spread);
@@ -106,14 +104,14 @@ export function createTaipeiReturnLandGeometry(){
 }
 
 export function createTaipeiGapGeometry(){
-  const spans=GAPS.map(([from,to,sides])=>createTaipeiGroundRibbon(from,to,36,gapStrips,110,sides));
-  const land=mergeGeometries(spans)!;
-  for(const span of spans)span.dispose();
+  const sides=[createTaipeiGroundRibbon(-GRID_APPROACH_METRES,TAIPEI_RETURN_TO,36,gapStrips,110,[-1]),
+    createTaipeiGroundRibbon(-GRID_APPROACH_METRES,RIVER_FROM,36,gapStrips,110,[1],undefined,Infinity)];
+  const land=mergeGeometries(sides)!;
+  for(const side of sides)side.dispose();
   return land;
 }
 
-function createGround(parent:Group, name:string, from:number,to:number,make:()=>BufferGeometry,releaseHidden=false,
-  inRange=(station:number)=>station>from-40&&station<to+120){
+function createGround(parent:Group, name:string, from:number,to:number,make:()=>BufferGeometry,releaseHidden=false){
   let mesh:Mesh<BufferGeometry,MeshStandardMaterial>|undefined;
   const dispose=()=>{
     if(!mesh)return;
@@ -122,7 +120,7 @@ function createGround(parent:Group, name:string, from:number,to:number,make:()=>
   return {
     update(track:string,station:number,quality:string,endless:boolean){
       if(track!=='taipei'||endless){dispose();return;}
-      const visible=quality!=='low'&&inRange(station);
+      const visible=quality!=='low'&&station>from-40&&station<to+120;
       if(!visible&&releaseHidden){dispose();return;}
       if(!mesh&&visible){
         mesh=new Mesh(make(),new MeshStandardMaterial({vertexColors:true,roughness:.95}));
@@ -138,5 +136,4 @@ function createGround(parent:Group, name:string, from:number,to:number,make:()=>
 export const createTaipeiDaylightGround=(parent:Group)=>createGround(parent,'Taipei daylight block ground',FROM,TO,createTaipeiDaylightGeometry);
 export const createTaipeiGateGround=(parent:Group)=>createGround(parent,'Taipei gate plaza ground',GATE_FROM,GATE_TO,createTaipeiGateGeometry,true);
 export const createTaipeiMarketGround=(parent:Group)=>createGround(parent,'Taipei temple market ground',MARKET_FROM,MARKET_TO,createTaipeiMarketGeometry,true);
-export const createTaipeiGapGround=(parent:Group)=>createGround(parent,'Taipei land between blocks',0,0,createTaipeiGapGeometry,false,
-  station=>GAPS.some(([from,to])=>station>from-500&&station<to+120));
+export const createTaipeiGapGround=(parent:Group)=>createGround(parent,'Taipei land between blocks',-GRID_APPROACH_METRES,TAIPEI_RETURN_TO,createTaipeiGapGeometry);

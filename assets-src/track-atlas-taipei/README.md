@@ -94,9 +94,10 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-taipei/verify-tai
 ### Land between blocks
 
 `taipei-runtime-gap-ground.blend` mirrors the low vertex-coloured land that
-joins the parcels at the start, 1.6–1.9, 3.1–3.8, 4.4–4.9, 6.8–6.9 and
-7.3–9.0 km (left only, opposite the quay). It lies below every parcel and
-18.66 m or more from the racing line, in one draw at finite Medium/High.
+runs under the whole lap beside the road, underpasses included: on the left to
+the end of the run-out, on the right until the quay takes over at 7.04 km. It
+lies below the parcels, except past 53 m on the riverside return, and 18.66 m
+or more from the racing line, in one draw at finite Medium/High.
 Use the same commands above with `-- --gap` appended to the first line.
 
 ### Cheng’en Gate plaza backing

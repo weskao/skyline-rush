@@ -4,6 +4,8 @@ import { Box3 } from 'three';
 import { trackFrame, trackPoint } from './track-paths.ts';
 import { createSceneryKit, clearOfRoad, isSolidProp, propParts, sceneryPlan, tokyoPropsApart } from './world-tour-scenery.js';
 import { RACE_TRACKS } from './race-tracks.ts';
+import { solidParts } from './world-tour-solid-parts.js';
+import { CAR_HEIGHT, TUNNEL_CEILING } from './game.js';
 import { WORLD_THEMES } from './world-tour-themes.js';
 
 // An authored plaza keeps the approach sightline to a hero landmark open: a
@@ -118,13 +120,22 @@ export function useCoastalVerge(plan,solid){
 
 // The sunken road's stone walls stand 13.8 to 16.2 m out in whole 24 m pieces (world-tour-tunnels.js).
 const TAIPEI_WALLS=RACE_TRACKS.taipei.sections.filter(s=>s.type==='tunnel'||s.type==='boost-tunnel')
-  .map(s=>[s.from,s.from+24*Math.ceil((s.to-s.from-12)/24)]);
-const cutsTaipeiWall=({kind,side,offset,size,distance})=>TAIPEI_WALLS.some(([from,to])=>distance>from-20&&distance<to+20&&
+  .map(s=>({...s,exit:s.to,to:s.from+24*Math.ceil((s.to-s.from-12)/24)}));
+const cutTaipeiWall=({kind,side,offset,size,distance})=>TAIPEI_WALLS.find(({from,to})=>distance>from-20&&distance<to+20&&
   propParts(kind).some(b=>offset+Math.min(side*b.min.x,side*b.max.x)*size<16.2&&
     distance-b.max.z*size<to&&distance-b.min.z*size>from));
 
+/** Under a tunnel's flight ceiling a car's 1.8 m contact box stays below this crown, so no player can meet it (20 m: one step). */
+export function sealedInTaipeiWall(id,item){
+  const wall=id==='taipei'&&cutTaipeiWall(item);
+  return !!wall&&wall.type==='tunnel'&&solidParts(id,item).every(p=>p.bottom>=(wall.ceiling??TUNNEL_CEILING)-CAR_HEIGHT+1.8&&
+    p.from>wall.from+20&&p.to<wall.exit-20);
+}
+
 export function useTaipeiFrontages(plan,solid,fullDetail){
   // A street tree or shelter behind the wall is hidden by it; one that reaches the stone grew through it.
-  const trimmed=useTaipeiTempleLowFrontages(plan,solid).filter(item=>solid(item)||!cutsTaipeiWall(item));
+  // One a car can still hit stays drawn where it is solid: no invisible walls.
+  const trimmed=useTaipeiTempleLowFrontages(plan,solid)
+    .filter(item=>solid(item)?!sealedInTaipeiWall('taipei',item):!cutTaipeiWall(item));
   return fullDetail?useTaipeiHeritageArcades(useTaipeiMarketApproach(trimmed,solid),solid):trimmed;
 }

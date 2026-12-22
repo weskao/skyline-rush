@@ -32,5 +32,5 @@ test('Taipei opens the temple approach by relocating one non-solid shelter, not 
     const shelterBox=bounds(shelter);
     assert.ok(props.every(p=>p===shelter||!shelterBox.intersectsBox(bounds(p))));
   } finally { kit.dispose(); }
-  assert.equal(roadObstacles('taipei').length,41);
+  assert.equal(roadObstacles('taipei').length,40);
 });
