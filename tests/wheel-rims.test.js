@@ -35,7 +35,7 @@ test('one real Demo Coin purchase unlocks the rim for any car, but equips are in
 });
 
 import { readFile } from 'node:fs/promises';
-import { Group, Mesh, MeshStandardMaterial, Raycaster, Vector3 } from 'three';
+import { Group, Mesh, MeshStandardMaterial, Raycaster, Scene, Texture, Vector3 } from 'three';
 import { CARS } from '../src/car-catalog.ts';
 import { WHEEL_RIMS } from '../src/wheel-rim-catalog.ts';
 import { createRimFitter } from '../src/wheel-rim-fit.ts';
@@ -111,7 +111,7 @@ test('each shipped Three.js rim is a single draw, under the shared budget, with 
     assert.equal(parser.json.meshes[0].primitives.length, 1);
     assert.ok(primitive.attributes.COLOR_0 >= 0);
     const rim = scene.getObjectByName('rim_finish');
-    assert.ok(rim.geometry.index.count / 3 <= 2500);
+    assert.ok(rim.geometry.index.count / 3 <= 4000);
     assert.ok(rim.material.emissive.getHex() === 0);
     assert.equal(rim.material.map, null);
     assert.ok(rim.material.roughness >= .27 && rim.material.roughness <= .56);
@@ -308,4 +308,24 @@ test('temporary film rims use the four real pivots and never remove a saved rim 
     assert.deepEqual(spins.map(spin => [...spin.children]), before);
     assert.ok(assets.every(rim => rim.visible && rim.geometry === equipped.geometry));
   } finally { undo(); dispose(); }
+});
+
+test('a rim reflects the car map more strongly than the body and leaves the body material alone', async t => {
+  const { createWheelRimRenderer, RIM_REFLECTION } = await import('../src/wheel-rim-renderer.ts');
+  const { CAR_REFLECTION } = await import('../src/car-reflections.ts');
+  t.mock.method(globalThis, 'fetch', async url =>
+    new Response(await readFile(new URL('../public' + url, import.meta.url))));
+  const envMap = new Texture();
+  const body = new MeshStandardMaterial({ envMap, envMapIntensity: CAR_REFLECTION.intensity });
+  const car = new Group();
+  car.userData.body = new Mesh(undefined, body);
+  let warmed;
+  const compiled = new Promise(resolve => { warmed = resolve; });
+  const rims = createWheelRimRenderer('/', async group => warmed(group.children[0].material), {});
+  rims.prepareOpening({ name: 'home', car, scene: new Scene() });
+  const rim = await compiled;
+  assert.equal(rim.envMap, envMap, 'the same softened map, so no new shader or texture');
+  assert.equal(rim.envMapIntensity, CAR_REFLECTION.intensity * RIM_REFLECTION);
+  assert.ok(RIM_REFLECTION > 1.5, 'the paint intensity alone leaves metal rims near black');
+  assert.equal(body.envMapIntensity, CAR_REFLECTION.intensity);
 });

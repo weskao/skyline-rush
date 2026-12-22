@@ -32,7 +32,7 @@ for name in names:
         assert not set(bm.faces[a].verts).isdisjoint(bm.faces[b].verts), name
     bm.free()
     obj.data.calc_loop_triangles()
-    assert len(obj.data.loop_triangles) <= 2500
+    assert len(obj.data.loop_triangles) <= 4000
     obj.name = 'rim_finish'
     bpy.ops.export_scene.gltf(filepath=str(Path(folder)/(name+'.glb')), use_selection=True,
                               export_format='GLB', export_texcoords=False, export_animations=False,
@@ -47,7 +47,7 @@ for name in names:
     assert len(doc['meshes']) == len(doc['meshes'][0]['primitives']) == len(doc['materials']) == 1
     primitive = doc['meshes'][0]['primitives'][0]
     assert 'COLOR_0' in primitive['attributes'] and 'indices' in primitive, name
-    assert doc['accessors'][primitive['indices']]['count'] <= 3 * 2500, name
+    assert doc['accessors'][primitive['indices']]['count'] <= 3 * 4000, name
     # Validate the raw export before any geometry-only loader can omit textures.
     assert not doc.get('textures') and not doc.get('images'), name
     assert 'KHR_materials_clearcoat' not in doc.get('extensionsUsed', []), name

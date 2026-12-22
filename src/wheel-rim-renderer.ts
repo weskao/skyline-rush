@@ -8,6 +8,8 @@ import { createRimFitter, RIM_CARS_BY_MODEL } from './wheel-rim-fit.ts';
 type RimMesh = Mesh<BufferGeometry, MeshStandardMaterial>;
 type Work = { instance: Object3D; pick: WheelRimId | undefined; clear?: () => void; applied?: WheelRimId };
 type Finish = { material: MeshStandardMaterial; ready: Promise<boolean> };
+/** Bare metal shows little but its reflection, so a rim takes more of the car's softened map than the paint does. */
+export const RIM_REFLECTION = 2.5;
 const OPENING_RIMS = ['rim-fork-6', 'rim-arc-3'] as const satisfies readonly WheelRimId[];
 type OpeningHost = {
   assets: Map<WheelRimId, { original: RimMesh; satin: Finish }>;
@@ -88,7 +90,7 @@ export function createWheelRimRenderer(baseUrl: string, compile: (object: Object
       material.opacity = body.opacity;
       material.depthWrite = body.depthWrite;
       material.envMap = body.envMap;
-      material.envMapIntensity = body.envMapIntensity;
+      material.envMapIntensity = body.envMapIntensity * RIM_REFLECTION;
     }
     const warm = new Group().add(new Mesh(original.geometry, material));
     const ready = Promise.resolve().then(() => !disposed && compile(warm, host.scene))
