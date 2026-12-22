@@ -33,7 +33,8 @@ for (const [label, viewport] of [
     await expect(garage.locator('[data-car]')).toHaveCount(Object.keys(CARS).length);
     await expect(card).toHaveAttribute('data-car-access', owned ? 'owned' : 'locked');
     await expect(card).toHaveAttribute('data-car-equipped', String(owned));
-    await expect(card.locator('img')).toHaveJSProperty('naturalWidth', 432);
+    await card.scrollIntoViewIfNeeded(); // the last card starts offscreen on phones, and its picture loads lazily
+    await expect(card.locator('.artwork-img')).toHaveJSProperty('naturalWidth', 432);
     if (!owned) {
       await card.click();
       await expect(card).toHaveAttribute('data-car-preview', 'true');
