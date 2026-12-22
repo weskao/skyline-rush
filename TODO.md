@@ -168,6 +168,12 @@
 - [x] 彩帶秀延長為 2.5 倍（12.5 秒＋3 秒淡出），加入左右下角彩帶砲三波、長短不一的捲曲彩帶、圓點／方片／細條紙片、遠近層次與金屬亮片；減少動態與 Low 畫質規則不變。
 - [ ] 實體 iPhone／Android 喇叭與耳機聆聽歡呼聲音量與真實感；手機實機確認彩帶效能。
 
+# Skyline Rush 效能稽核（2026-12-23）
+
+- [x] 首次 Coast High 賽道包以正式瀏覽器做三組交錯量測，從第一筆請求到驗證就緒的中位數 3,616 → 2,364 ms。檔案與畫質不變。
+- [x] 增加跨賽道下載去重、10 個檔案作業上限、取消與校驗失敗測試；完成第二輪獨立審查。
+- [x] 直接讀取曲率快取；Dune、Skyfall 各 7,200 步與基準逐步完全對齊。看[量測、重現與限制](docs/performance/skyline-audit-2026-12-23.md)。
+
 # Neon Downtown High race draw calls (2026-12-20)
 
 - [x] RED on `7a6e10d3` in the unchanged `tests/neon-look-browser.spec.js` real-race test. Local Chrome measured 381–382 calls at the grid against the existing 380-call limit. The instrumented baseline also measured 386 at the boulevard with rivals still in view. At that run's grid, the main scene submitted 336 calls, wet mirror 34, bloom 12, and lens 1. The seven rivals submitted 28 identical tire draws within the main scene.

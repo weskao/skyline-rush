@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { createTrackPackStore, assetCacheKey, ASSET_CACHE, PACK_CACHE } from '../src/track-pack-store.ts';
+import { createTrackPackStore, assetCacheKey, ASSET_CACHE, INDEX_CACHE, PACK_CACHE } from '../src/track-pack-store.ts';
 
 class MemoryCache {
   values = new Map();
@@ -184,4 +184,213 @@ test('superseded size estimates stop cache reads without downloading anything', 
   await assert.rejects(store.remainingSize(bundle, {}, controller.signal), { name: 'AbortError' });
   assert.equal(reads, 1);
   assert.equal(requests.length, 0);
+});
+
+const transportPack = {
+  ...pack(), signature: 'transport-test',
+  assets: ['first', 'second', 'third', 'fourth'].map(name => ({ url: name + '.bin', sha256: sha(name), bytes: name.length })),
+};
+const turn = () => new Promise(resolve => setImmediate(resolve));
+const until = async (predicate) => {
+  for (let i = 0; i < 100; i++) {
+    if (predicate()) return;
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  assert.ok(predicate(), 'expected the next download or progress update');
+};
+
+test('a standalone track overlaps only two verified transfers and does not publish an incomplete pack', async () => {
+  const storage = new MemoryStorage(), queue = [], progress = [], control = new AbortController();
+  let peak = 0;
+  const pending = new Map();
+  const store = createTrackPackStore({ storage, baseUrl: 'https://game.example/', fetchAsset: (request, { signal }) => {
+    const name = new URL(request).pathname.split('/').pop().split('.')[0];
+    queue.push(name);
+    return new Promise((resolve, reject) => {
+      const stop = () => { pending.delete(name); reject(signal.reason); };
+      signal.addEventListener('abort', stop, { once: true });
+      pending.set(name, () => { pending.delete(name); signal.removeEventListener('abort', stop); resolve(new Response(name)); });
+      peak = Math.max(peak, pending.size);
+    });
+  } });
+  const task = store.download(transportPack, state => progress.push(state.done), control.signal);
+  try {
+    await turn();
+    assert.deepEqual(queue, ['first', 'second'], 'the second request need not wait for the first response');
+    assert.equal(await store.status(transportPack), 'missing');
+    assert.deepEqual(await (await storage.open(INDEX_CACHE)).keys(), []);
+    pending.get('second')();
+    await until(() => pending.has('third'));
+    assert.deepEqual(progress, [1]);
+    pending.get('third')();
+    await until(() => pending.has('fourth'));
+    pending.get('fourth')();
+    await until(() => progress.length === 3);
+    assert.equal(await store.status(transportPack), 'missing');
+    assert.deepEqual(await (await storage.open(INDEX_CACHE)).keys(), []);
+    pending.get('first')();
+    assert.deepEqual(await task, { done: 4, total: 4, downloaded: 4, reused: 0 });
+    assert.deepEqual(progress, [1, 2, 3, 4]);
+    assert.equal(peak, 2);
+    assert.equal(await store.status(transportPack), 'ready');
+  } finally {
+    control.abort();
+    await task.catch(() => {});
+  }
+});
+
+test('a bad checksum aborts a sibling transfer and never publishes a partial receipt', async () => {
+  const storage = new MemoryStorage();
+  const started = [];
+  let aborted = false, retry = false;
+  const store = createTrackPackStore({ storage, baseUrl: 'https://game.example/', fetchAsset: (request, { signal }) => {
+    const name = new URL(request).pathname.split('/').pop().split('.')[0];
+    started.push(name);
+    if (retry) return Promise.resolve(new Response(name));
+    if (name === 'first') return Promise.resolve(new Response('incorrect'));
+    return new Promise((_, reject) => signal.addEventListener('abort', () => {
+      aborted = true; reject(signal.reason);
+    }, { once: true }));
+  } });
+  await assert.rejects(store.download(transportPack), /checksum/i);
+  assert.deepEqual(started, ['first', 'second']);
+  assert.equal(aborted, true);
+  assert.equal(await store.status(transportPack), 'missing');
+  assert.deepEqual(await (await storage.open(INDEX_CACHE)).keys(), []);
+  retry = true;
+  await store.download(transportPack);
+  assert.equal(await store.status(transportPack), 'ready');
+});
+
+test('cancellation during an asset body does not commit a selected pack', async () => {
+  const storage = new MemoryStorage(), control = new AbortController();
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  const started = [];
+  const store = createTrackPackStore({ storage, baseUrl: 'https://game.example/', fetchAsset: async request => {
+    const name = new URL(request).pathname.split('/').pop().split('.')[0];
+    started.push(name);
+    const response = new Response(name);
+    const read = response.arrayBuffer.bind(response);
+    response.arrayBuffer = async () => { await held; return read(); };
+    return response;
+  } });
+  const task = store.download(transportPack, undefined, control.signal);
+  try { await until(() => started.length === 2); }
+  finally { control.abort(); release(); await assert.rejects(task, { name: 'AbortError' }); }
+  assert.deepEqual(started, ['first', 'second']);
+  assert.equal(await store.status(transportPack), 'missing');
+  assert.deepEqual(await (await storage.open(INDEX_CACHE)).keys(), []);
+});
+
+test('individual installs share one ten-file budget and a queued cancellation never starts a request', async () => {
+  const storage = new MemoryStorage();
+  const started = [];
+  const controls = Array.from({ length: 6 }, () => new AbortController());
+  const store = createTrackPackStore({ storage, baseUrl: 'https://game.example/', fetchAsset: (request, { signal }) => {
+    started.push(new URL(request).pathname);
+    return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+  } });
+  const jobs = controls.map((control, index) => store.download({
+    ...transportPack, trackId: 'track-' + index, signature: 'asset-window-' + index,
+    assets: transportPack.assets.map(asset => ({ ...asset, url: index + '/' + asset.url })),
+  }, undefined, control.signal));
+  const settled = Promise.allSettled(jobs);
+  try {
+    await until(() => started.length >= 10);
+    assert.equal(started.length, 10);
+    assert.equal(started.some(url => url.startsWith('/5/')), false);
+    controls.at(-1).abort();
+    await assert.rejects(jobs.at(-1), { name: 'AbortError' });
+    assert.equal(started.length, 10);
+  } finally {
+    controls.forEach(control => control.abort());
+    await settled;
+  }
+});
+
+test('simultaneous independent packs reuse a verified in-flight asset body', async () => {
+  const storage = new MemoryStorage(), requests = [];
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  const coast = pack(), other = { ...coast, trackId: 'spiral', signature: 'shared-in-flight' };
+  const store = createTrackPackStore({ storage, baseUrl: 'https://game.example/', fetchAsset: async url => {
+    requests.push(url); await held; return new Response('track-data');
+  } });
+  const tasks = [store.download(coast), store.download(other)];
+  const result = Promise.all(tasks);
+  try {
+    await turn();
+    assert.equal(requests.length, 1, 'the other pack must join the existing download');
+    assert.equal(await store.status(other), 'missing', 'an in-flight download is not an installed pack');
+  } finally { release(); await result; }
+  assert.deepEqual((await result).map(progress => [progress.downloaded, progress.reused]), [[1, 0], [0, 1]]);
+  assert.equal(await store.status(coast), 'ready');
+  assert.equal(await store.status(other), 'ready');
+});
+
+test('a live follower retries only after the shared producer is cancelled', async () => {
+  const storage = new MemoryStorage(), author = new AbortController(), requests = [];
+  const coast = pack(), other = { ...coast, trackId: 'spiral', signature: 'shared-abort-retry' };
+  const store = createTrackPackStore({ storage, baseUrl: 'https://game.example/', fetchAsset: async (url, { signal }) => {
+    requests.push(url);
+    if (requests.length > 1) return new Response('track-data');
+    return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+  } });
+  const owner = store.download(coast, undefined, author.signal);
+  const result = assert.rejects(owner, { name: 'AbortError' });
+  await until(() => requests.length === 1);
+  const follower = store.download(other);
+  try {
+    await turn();
+    assert.equal(requests.length, 1, 'a live follower must wait until cancellation rather than duplicating eagerly');
+  } finally { author.abort(); await result; await follower; }
+  assert.equal(requests.length, 2, 'the later request replaced the cancelled producer');
+  assert.equal(await store.status(coast), 'missing');
+  assert.equal(await store.status(other), 'ready');
+});
+
+test('cancelling a shared-file follower does not cancel the producer or mark the follower ready', async () => {
+  const storage = new MemoryStorage(), reader = new AbortController();
+  const coast = pack(), other = { ...coast, trackId: 'spiral', signature: 'cancel-only-follower' };
+  let finish;
+  const held = new Promise(resolve => { finish = resolve; });
+  const signals = [];
+  const store = createTrackPackStore({ storage, baseUrl: 'https://game.example/', fetchAsset: async (_url, { signal }) => {
+    signals.push(signal);
+    await held;
+    signal.throwIfAborted();
+    return new Response('track-data');
+  } });
+  const owner = store.download(coast);
+  await until(() => signals.length === 1);
+  const follower = store.download(other, undefined, reader.signal);
+  const result = assert.rejects(follower, { name: 'AbortError' });
+  try {
+    await turn();
+    assert.equal(signals.length, 1);
+    reader.abort();
+    await result;
+    assert.equal(signals[0].aborted, false);
+    assert.equal(await store.status(other), 'missing');
+  } finally { reader.abort(); finish(); await owner; await result; }
+  assert.equal(await store.status(coast), 'ready');
+});
+
+test('a shared checksum failure reaches both packs without accepting or re-fetching corrupt bytes', async () => {
+  const storage = new MemoryStorage();
+  let finish, requests = 0;
+  const held = new Promise(resolve => { finish = resolve; });
+  const coast = pack(), other = { ...coast, trackId: 'spiral', signature: 'shared-broken-asset' };
+  const store = createTrackPackStore({ storage, baseUrl: 'https://game.example/', fetchAsset: async () => {
+    requests++; await held; return new Response('corrupt-data');
+  } });
+  const tasks = [store.download(coast), store.download(other)];
+  const settled = Promise.all(tasks.map(task => assert.rejects(task, /checksum/i)));
+  await turn();
+  finish();
+  await settled;
+  assert.equal(requests, 1);
+  assert.equal(await store.status(coast), 'missing');
+  assert.equal(await store.status(other), 'missing');
 });

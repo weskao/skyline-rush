@@ -105,9 +105,12 @@ test('a remembered Coming Soon track restores its live 3D preview after a slow s
   await page.addInitScript(() => {
     localStorage.setItem('skyline-rush-last-track', 'dune-tempest');
     const original = window.fetch.bind(window);
+    let open;
+    const held = new Promise(resolve => { open = resolve; });
     window.fetch = async (input, init) => {
-      if (String(input).includes('__srpack_download') && !window.previewTransferReleased) {
-        await new Promise(resolve => { window.releasePreviewTransfer = () => { window.previewTransferReleased = true; resolve(); }; });
+      if (String(input).includes('__srpack_download')) {
+        window.releasePreviewTransfer = open;
+        await held;
       }
       return original(input, init);
     };
