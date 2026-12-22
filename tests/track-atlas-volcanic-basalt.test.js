@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { sampleVolcanicRoute, volcanicEdgeLength } from '../src/courses/volcanic-crown.ts';
+import { sampleVolcanicRoute, VOLCANIC_CROWN_EDGES, volcanicEdgeLength } from '../src/courses/volcanic-crown.ts';
 import { createVolcanicCrownChunk } from '../src/courses/volcanic-crown-scene.ts';
 
 test('the first two volcanic sectors reuse the opaque shoulder batches for grounded basalt joints', () => {
@@ -105,4 +105,27 @@ test('middle basalt crowns lean away from the road and taper into fractured cres
     assert.ok(lean.length >= 3 && lean.every(value => value > 1.7), 'ridge must incline out from traffic');
     assert.ok(Math.max(...lean) - Math.min(...lean) >= 1.0, 'not a row of identical fence posts');
   } finally { slice.dispose(); }
+});
+
+test('the basalt ridge carries on from the steam gallery exit to the lava shelf, clear of every route', () => {
+  const edge = 'ground-3', length = volcanicEdgeLength(edge);
+  const routes = VOLCANIC_CROWN_EDGES.flatMap(({ id, width }) => {
+    const end = volcanicEdgeLength(id), steps = Math.ceil(end / 10);
+    return Array.from({ length: steps + 1 }, (_, i) => ({ half: width / 2, point: sampleVolcanicRoute(id, end * i / steps).point }));
+  });
+  for (let chunk = 0; (chunk + 1) * 240 < length; chunk++) {
+    const slice = createVolcanicCrownChunk(edge, chunk, 'low');
+    try {
+      const wall = slice.group.getObjectByName('left-terrain'), p = wall.geometry.attributes.position;
+      assert.equal(wall.material.transparent, false);
+      const { point } = sampleVolcanicRoute(edge, chunk * 240 + 120);
+      let crowns = 0;
+      for (let i = 122; i < p.count; i += 18) {
+        if (Math.max(...[12, 13, 14, 15, 16, 17].map(k => p.getY(i + k))) > point[1] + 4) crowns++;
+        for (let k = 0; k < 18; k++) for (const r of routes)
+          assert.ok(Math.hypot(p.getX(i + k) - r.point[0], p.getZ(i + k) - r.point[2]) > r.half + 12);
+      }
+      assert.ok(crowns >= 3, `${edge} chunk ${chunk}: ${crowns} crowns break the horizon`);
+    } finally { slice.dispose(); }
+  }
 });
