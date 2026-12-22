@@ -1,13 +1,14 @@
 import {
-  BufferAttribute, BufferGeometry, CircleGeometry, Color, IcosahedronGeometry, MathUtils,
-  Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  BufferAttribute, BufferGeometry, CircleGeometry, Color, Float32BufferAttribute, IcosahedronGeometry, MathUtils,
+  Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3,
 } from 'three';
-import { CIRCUIT_RADIUS, CIRCUIT_TRACK, circuitDistance, circuitFrame } from './circuit-track.ts';
+import { CIRCUIT_LENGTH, CIRCUIT_RADIUS, CIRCUIT_TRACK, circuitDistance, circuitFrame } from './circuit-track.ts';
 import { seededRng } from './rng.ts';
 
 const FULL_TURN = Math.PI * 2;
 const ARCS = [[900, 1190], [1380, 1670]] as const;
 const TRANSITION = 50, ROCKS_PER_ARC = 24, SEA_LEVEL = -.17;
+const VERGE_STEP = 13, VERGE_OPEN = [820, 1700] as const;
 const SEA_RADII = [-.7, 4, 28, 85, 210, 450, 990, 1650, 3135] as const;
 
 function prepareCoast(land: CircleGeometry): Float32Array {
@@ -80,43 +81,80 @@ function shoreChordRadius(distance:number,radii:Float32Array):number{
   return r0*r1*Math.sin(step)/(r0*Math.sin(angle)+r1*Math.sin(step-angle));
 }
 
-function makeRocks(radii:Float32Array):Mesh<BufferGeometry,MeshStandardMaterial>{
-  const source=new IcosahedronGeometry(1,0);
-  const unit=source.getAttribute('position');
-  const vertices=new Float32Array(ROCKS_PER_ARC*ARCS.length*unit.count*3);
-  const colors=new Float32Array(vertices.length);
-  const random=seededRng(CIRCUIT_TRACK.seed,'harbor-rocky-shore-stage');
-  const granite=new Color('#615d55'), ochre=new Color('#83725c'), wet=new Color('#364746'), shade=new Color();
-  let j=0;
-  for(const [from,to] of ARCS)for(let i=0;i<ROCKS_PER_ARC;i++){
-    const d=from+55+(i+.5)*(to-from-110)/ROCKS_PER_ARC+(random()-.5)*3.7;
-    const {point,right,forward}=circuitFrame(d);
-    // Each lump straddles the polygon shore, not a guessed camera-relative point.
-    const outward=shoreChordRadius(d,radii)-CIRCUIT_RADIUS+(random()-.5)*2;
-    const width=2.3+random()*3, depth=1.5+random()*2.3, height=.7+random()*1.33;
-    const a=(random()-.5)*1.1,c=Math.cos(a),s=Math.sin(a),baseMix=random();
-    for(let k=0;k<unit.count;k++){
-      const x=unit.getX(k),y=unit.getY(k),z=unit.getZ(k);
+const LUMP=new IcosahedronGeometry(1,0).getAttribute('position');
+type Paint=(shade:Color,height:number,up:number)=>void;
+
+function makeRocks(radii:Float32Array){
+  const vertices:number[]=[], colors:number[]=[], shade=new Color();
+  function lump(d:number,outward:number,[width,depth,height]:readonly number[],a:number,baseMix:number,rise:number,paint:Paint,buried=-2){
+    const {point,right,forward}=circuitFrame(d), c=Math.cos(a), s=Math.sin(a);
+    for(let k=0;k<LUMP.count;k++){
+      // Faces wholly under the turf are never submitted.
+      const face=k-k%3;
+      if(Math.max(LUMP.getY(face),LUMP.getY(face+1),LUMP.getY(face+2))<=buried)continue;
+      const x=LUMP.getX(k),y=LUMP.getY(k),z=LUMP.getZ(k);
       const irregular=1+.13*Math.sin(7*x+3*y-5*z+3*baseMix);
-      const along=(x*c-z*s)*width*irregular, across=-(x*s+z*c)*depth*irregular;
-      const yr=.19+height*y*irregular;
-      vertices[j]=point.x+forward[0]*along-right[0]*(outward+across);
-      vertices[j+1]=yr;
-      vertices[j+2]=point.z+forward[2]*along-right[2]*(outward+across);
-      shade.copy(granite).lerp(ochre, .8*baseMix).lerp(wet, .78*(1-MathUtils.smoothstep(yr,-.1,.42)));
-      shade.multiplyScalar(.95+.1*MathUtils.smoothstep(y,-.4,.75)).toArray(colors,j);
-      j+=3;
+      const along=(x*c-z*s)*width!*irregular, across=-(x*s+z*c)*depth!*irregular;
+      const yr=rise+height!*y*irregular;
+      vertices.push(point.x+forward[0]*along-right[0]*(outward+across),yr,point.z+forward[2]*along-right[2]*(outward+across));
+      paint(shade,yr,y);
+      colors.push(shade.r,shade.g,shade.b);
     }
   }
-  source.dispose();
+  let random=seededRng(CIRCUIT_TRACK.seed,'harbor-rocky-shore-stage');
+  const granite=new Color('#615d55'), ochre=new Color('#83725c'), wet=new Color('#364746');
+  for(const [from,to] of ARCS)for(let i=0;i<ROCKS_PER_ARC;i++){
+    const d=from+55+(i+.5)*(to-from-110)/ROCKS_PER_ARC+(random()-.5)*3.7;
+    // Each lump straddles the polygon shore, not a guessed camera-relative point.
+    const outward=shoreChordRadius(d,radii)-CIRCUIT_RADIUS+(random()-.5)*2;
+    const size=[2.3+random()*3,1.5+random()*2.3,.7+random()*1.33], a=(random()-.5)*1.1, baseMix=random();
+    lump(d,outward,size,a,baseMix,.19,(tone,height,up)=>tone.copy(granite).lerp(ochre,.8*baseMix)
+      .lerp(wet,.78*(1-MathUtils.smoothstep(height,-.1,.42))).multiplyScalar(.95+.1*MathUtils.smoothstep(up,-.4,.75)));
+  }
   const geometry=new BufferGeometry();
-  geometry.setAttribute('position',new BufferAttribute(vertices,3));
-  geometry.setAttribute('color',new BufferAttribute(colors,3));
-  geometry.computeVertexNormals();
+  geometry.setAttribute('position',new Float32BufferAttribute(vertices,3));
   geometry.computeBoundingSphere();
+  const shore={count:vertices.length/3,sphere:geometry.boundingSphere!.clone()};
+  // Medium/High: low coastal scrub and pale boulders past both rails, in this same draw.
+  random=seededRng(CIRCUIT_TRACK.seed,'harbor-verge-stage');
+  const scrub=['#6f6d3c','#a3823d','#7f5a36','#858050'].map(tone=>new Color(tone)), stone=new Color('#938c7f');
+  const soft:number[]=[];
+  for(const outer of [false,true])for(let at=0;at<CIRCUIT_LENGTH;at+=VERGE_STEP){
+    const d=at+random()*VERGE_STEP, line=15.8+14*random()**2, bushes=2+Math.floor(random()*2.5), boulder=random()<.4;
+    // The harbour side stays open wherever the driver looks across it to the surf and berths.
+    if(outer&&d>VERGE_OPEN[0]&&d<VERGE_OPEN[1])continue;
+    const tint=scrub[Math.floor(random()*scrub.length)]!;
+    for(let i=0;i<bushes+Number(boulder);i++){
+      const rock=i===bushes, grow=.6+.7*random(), mix=random();
+      const size=rock?[1.6*grow,1.1*grow,grow]:[1.15*grow,grow,1.1*grow], first=vertices.length;
+      const along=d+(random()-.5)*6, side=line+(random()-.5)*2.6+(rock?1:0);
+      lump(along,outer?side:-side,size,random()*3,mix,-.09,(color,_,up)=>rock
+        ? color.copy(stone).multiplyScalar(.85+.1*mix)
+        : color.copy(tint).lerp(scrub[0]!,.5*mix).multiplyScalar(.42+.62*MathUtils.smoothstep(up,-.1,.85)),0);
+      if(rock)continue;
+      // Rounded normals keep a bush from shading like one more stone.
+      const {point,right}=circuitFrame(along), out=outer?side:-side;
+      for(let k=first;k<vertices.length;k+=3)soft.push(k,vertices[k]!-point.x+right[0]*out,vertices[k+1]!+.5,vertices[k+2]!-point.z+right[2]*out);
+    }
+  }
+  geometry.setAttribute('position',new Float32BufferAttribute(vertices,3));
+  geometry.setAttribute('color',new Float32BufferAttribute(colors,3));
+  geometry.computeVertexNormals();
+  const normal=geometry.getAttribute('normal'), dir=new Vector3();
+  for(let k=0;k<soft.length;k+=4){
+    dir.set(soft[k+1]!,soft[k+2]!,soft[k+3]!).normalize();
+    normal.setXYZ(soft[k]!/3,dir.x,dir.y,dir.z);
+  }
+  geometry.computeBoundingSphere();
+  const whole=geometry.boundingSphere!;
   const rocks=new Mesh(geometry,new MeshStandardMaterial({vertexColors:true,roughness:.96}));
   rocks.name='Harbor rocky waterfront rocks';
-  return rocks;
+  function setVerge(shown:boolean){
+    geometry.setDrawRange(0,shown?Infinity:shore.count);
+    geometry.boundingSphere=shown?whole:shore.sphere;
+  }
+  setVerge(false);
+  return {rocks,shoreCount:shore.count,setVerge};
 }
 
 // Scalar value noise: breaks the crests into clumps without a texture. Lattice-cell hashing keeps it stable in time.
@@ -177,7 +215,7 @@ function prepareHarborSurf(material:MeshBasicMaterial){
 
 /** Once per selected scene. The caller's land material, scene transform and road remain unchanged. */
 export function prepareHarborRockyWaterfront(land:CircleGeometry){
-  const radii=prepareCoast(land), rocks=makeRocks(radii);
+  const radii=prepareCoast(land), {rocks,shoreCount,setVerge}=makeRocks(radii);
   const positions=rocks.geometry.getAttribute('position');
   const color=rocks.geometry.getAttribute('color') as BufferAttribute;
   let stock: Float32Array | undefined, shaded: Float32Array | undefined;
@@ -188,7 +226,7 @@ export function prepareHarborRockyWaterfront(land:CircleGeometry){
       stock=(color.array as Float32Array).slice();
       shaded=stock.slice();
       const slate=new Color('#27393f');
-      for(let i=0;i<positions.count;i++){
+      for(let i=0;i<shoreCount;i++){
         const height=positions.getY(i);
         const blend=.65*(1-MathUtils.smoothstep(height,-.12,.42));
         if(!blend)continue;
@@ -203,6 +241,7 @@ export function prepareHarborRockyWaterfront(land:CircleGeometry){
     color.clearUpdateRanges();
     color.addUpdateRange(0,positions.count*3);
     color.needsUpdate=true;
+    setVerge(next);
     detailed=next;
   }
   const sea=makeSea(radii),updateSurf=prepareHarborSurf(sea.material);
