@@ -2,7 +2,8 @@ import { useTaipeiHeritageArcades } from './taipei-heritage-arcade.ts';
 import { useTaipeiMarketApproach, useTaipeiTempleLowFrontages } from './taipei-market-stall.ts';
 import { Box3 } from 'three';
 import { trackFrame, trackPoint } from './track-paths.ts';
-import { createSceneryKit, clearOfRoad, isSolidProp, sceneryPlan, tokyoPropsApart } from './world-tour-scenery.js';
+import { createSceneryKit, clearOfRoad, isSolidProp, propParts, sceneryPlan, tokyoPropsApart } from './world-tour-scenery.js';
+import { RACE_TRACKS } from './race-tracks.ts';
 import { WORLD_THEMES } from './world-tour-themes.js';
 
 // An authored plaza keeps the approach sightline to a hero landmark open: a
@@ -115,7 +116,15 @@ export function useCoastalVerge(plan,solid){
   return verge;
 }
 
+// The sunken road's stone walls stand 13.8 to 16.2 m out in whole 24 m pieces (world-tour-tunnels.js).
+const TAIPEI_WALLS=RACE_TRACKS.taipei.sections.filter(s=>s.type==='tunnel'||s.type==='boost-tunnel')
+  .map(s=>[s.from,s.from+24*Math.ceil((s.to-s.from-12)/24)]);
+const cutsTaipeiWall=({kind,side,offset,size,distance})=>TAIPEI_WALLS.some(([from,to])=>distance>from-20&&distance<to+20&&
+  propParts(kind).some(b=>offset+Math.min(side*b.min.x,side*b.max.x)*size<16.2&&
+    distance-b.max.z*size<to&&distance-b.min.z*size>from));
+
 export function useTaipeiFrontages(plan,solid,fullDetail){
-  const trimmed=useTaipeiTempleLowFrontages(plan,solid);
+  // A street tree or shelter behind the wall is hidden by it; one that reaches the stone grew through it.
+  const trimmed=useTaipeiTempleLowFrontages(plan,solid).filter(item=>solid(item)||!cutsTaipeiWall(item));
   return fullDetail?useTaipeiHeritageArcades(useTaipeiMarketApproach(trimmed,solid),solid):trimmed;
 }
