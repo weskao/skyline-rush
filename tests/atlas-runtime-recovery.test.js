@@ -17,7 +17,7 @@ test('Harbor builds its two shore layers only on entry and reuses the complete l
   const sea = root.getObjectByName('Harbor rocky waterfront sea');
   const rocks = root.getObjectByName('Harbor rocky waterfront rocks');
   assert.equal(sea?.geometry.index.count / 3, 1536);
-  assert.equal((rocks?.geometry.index?.count ?? rocks?.geometry.attributes.position.count) / 3, 960);
+  assert.equal(rocks?.geometry.drawRange.count / 3, 960);
   assert.equal(sea.material.map, null);
   assert.equal(rocks.material.map, null);
   const position = root.position.toArray();

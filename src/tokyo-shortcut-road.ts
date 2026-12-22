@@ -1,7 +1,9 @@
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Vector3, type Material } from 'three';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import { profileRoad } from './track-profile-road.ts';
-import { TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS, TOKYO_SHORTCUT_EDGE_LINE, tokyoShortcutFrame } from './tokyo-shortcuts.ts';
+import { ROAD_UV_METRES } from './geometry.ts';
+import { TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS, TOKYO_SHORTCUT_EDGE_LINE, tokyoShortcutFrame, tokyoShortcutUvRun } from './tokyo-shortcuts.ts';
+import { TOKYO_B_UV_LABEL } from './tokyo-b-pavement-pool.ts';
 
 type Color = readonly [number, number, number];
 const asphalt = [.04, .052, .071] as const;
@@ -17,6 +19,8 @@ const bay = [.165, .19, .2] as const;
 const soffit = [.115, .13, .135] as const;
 const grate = [.03, .036, .04] as const;
 const lamp = [1, .67, .32] as const;
+/** Drawn lamps outshine the night light on the parapet: they read as lit and the bloom gives the concrete a warm halo. */
+const LAMP_GLOW = [10, 6, 2.8] as const;
 type Frame = ReturnType<typeof tokyoShortcutFrame>;
 type Builder = ReturnType<typeof builder>;
 
@@ -183,16 +187,36 @@ export function tokyoShortcutMeshes() {
   });
 }
 
+/**
+ * Asphalt continues the main ribbon's road UV (u across its 24 m width, v along the station), so grain, puddles and
+ * normals run straight through both joins; with world UV they met the main road rotated and out of phase.
+ */
+function continueRoadUv(uv: number[], asphaltIndices: readonly number[], branch: typeof TOKYO_SHORTCUTS[number]) {
+  const run = tokyoShortcutUvRun(branch), label = branch.id === 'B' ? TOKYO_B_UV_LABEL : 0;
+  for (let i = 0; i < 144; i++) {
+    // Corners per segment: near left, near right, far left, far right.
+    for (let corner = 0; corner < 4; corner++) {
+      const at = 2 * (asphaltIndices[i * 6]! + corner), side = corner % 2 ? 4.32 : -4.32;
+      uv[at] = label + .5 + (TOKYO_BRANCH_LANE + side) / ROAD_UV_METRES;
+      uv[at + 1] = (branch.from + run * (i + (corner >> 1)) / 144) / ROAD_UV_METRES;
+    }
+  }
+}
+
 // Pavement reuses the main road's cached wet material. All details share the second draw.
 export function createTokyoShortcutRoad(initialPavement: Material) {
   const group = new Group(), material = new MeshStandardMaterial({ vertexColors: true, roughness: .72, side: DoubleSide });
   const position = new Vector3();
-  const shortcuts = tokyoShortcutMeshes().map(({ id, vertices, colors, indices, baseCount }) => {
+  const shortcuts = tokyoShortcutMeshes().map(({ id, vertices, colors, indices, baseCount }, branch) => {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+    for (let i = 0; i < colors.length; i += 3) {
+      if (lamp.every((channel, k) => colors[i + k] === channel)) LAMP_GLOW.forEach((glow, k) => { colors[i + k]! *= glow; });
+    }
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
     const uv: number[] = [];
-    for (let i = 0; i < vertices.length; i += 3) uv.push(vertices[i]! / 24, -vertices[i + 2]! / 24);
+    for (let i = 0; i < vertices.length; i += 3) uv.push(vertices[i]! / ROAD_UV_METRES, -vertices[i + 2]! / ROAD_UV_METRES);
+    continueRoadUv(uv, indices, TOKYO_SHORTCUTS[branch]!);
     geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
     geometry.addGroup(0, baseCount, 0);
     geometry.addGroup(baseCount, indices.length - baseCount, 1);
