@@ -205,6 +205,9 @@ for (const viewport of evidenceViewports) for (const locale of evidenceLocales) 
           Object.assign(race.player, { distance: race.length - 10, speed: 60 });
         });
         await expect(page.locator('body')).toHaveAttribute('data-phase', 'finished', { timeout: ciTimeout(60_000) });
+        // Give the real Continue handler and native history pop a separate wait at full resolution.
+        const reveal = page.locator('#acquisition-reveal');
+        await expect(reveal).toBeHidden({ timeout: ciTimeout(30_000) });
         await settled(page.locator('.overlay-content'));
         expect(await page.evaluate(() => window.gameplay.race.result.position)).toBe(1);
         await capture(page, info, 'results', records);
@@ -220,6 +223,7 @@ for (const viewport of evidenceViewports) for (const locale of evidenceLocales) 
           Object.assign(race.player, { distance: race.length - 10, speed: 60 });
         });
         await expect(page.locator('body')).toHaveAttribute('data-phase', 'finished', { timeout: ciTimeout(60_000) });
+        await expect(reveal).toBeHidden({ timeout: ciTimeout(30_000) });
         await settled(page.locator('.overlay-content'));
         expect(await page.evaluate(() => window.gameplay.race.result.position)).toBeGreaterThan(1);
         await capture(page, info, 'results-ordinary', records);
