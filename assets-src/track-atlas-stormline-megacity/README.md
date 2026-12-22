@@ -61,7 +61,7 @@ blender -b assets-src/track-atlas-stormline-megacity/stormline-megacity-route-la
 
 The grounded shelter columns, roofs, gutters and amber markers share the
 same existing opaque city instance draw. The native archive contains
-all 88 parts on one linked box mesh with exact linear tint and transforms.
+all 99 parts on one linked box mesh with exact linear tint and transforms.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-runtime-canopies.py
@@ -113,7 +113,7 @@ intact. The game restores the original upstream rear positions in Low.
 The editable preview does not model renderer-driven water motion.
 
 ```sh
-blender -b assets-src/track-atlas-stormline-megacity/stormline-runtime-floodway.blend \
+blender -b assets-src/track-atlas-stormline-megacity/stormline-megacity-route-layout.blend \
   -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/verify-runtime-floodway.py
 blender -b assets-src/track-atlas-stormline-megacity/stormline-runtime-skyline.blend \
   -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/verify-runtime-city-skyline.py

@@ -25,11 +25,11 @@ world.group.traverse(batch => {
   const edge = batch.name.slice('stormline:buildings:'.length);
   for(let i=0;i<batch.count;i++) {
     const columns = facet.getX(i);
-    if (columns<1) continue; // the yard already has its own model, with no window lattice
+    if (!columns) continue; // the yard already has its own model, with no window lattice
     batch.getMatrixAt(i,matrix);
     batch.getColorAt(i,paint);
     placements.push({edge,matrix:matrix.toArray(),base:paint.multiply(batch.material.color).toArray(),
-      cols:columns,floors:facet.getY(i),seed:facet.getZ(i)});
+      cols:Math.abs(columns),floors:facet.getY(i),seed:facet.getZ(i)});
   }
 });
 world.dispose();
