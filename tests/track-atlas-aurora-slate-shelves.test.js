@@ -7,7 +7,7 @@ test('Aurora shelves expose dark irregular slate while snow still covers the roa
   try{
     const c=g.attributes.color, p=g.attributes.position;
     assert.equal(p.count,60);
-    assert.equal(g.index.count/3,90);
+    assert.equal(g.index.count/3,106); // 90 surface + 8 on each closed end
     assert.equal(c.count,p.count);
     const luma=i=>.2126*c.getX(i)+.7152*c.getY(i)+.0722*c.getZ(i);
     const sample=range=>Array.from({length:6},(_,r)=>range.map(j=>luma(r*10+j))).flat();
