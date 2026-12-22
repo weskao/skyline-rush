@@ -2992,3 +2992,15 @@ body.low-charge:not([data-phase="racing"]) .fuel-track > i { animation: none; }
 body[data-race-prestart] #race-route-map { visibility: hidden; opacity: 0; transition: none; }
 #race-route-map { transition: opacity .24s ease-out; }
 @media (prefers-reduced-motion: reduce) { #race-route-map { transition: none; } }
+
+/* Signed in: the Home cloud chip becomes the account's round avatar in the same slot. The end margin keeps its
+   44px hit area clear of the medal chip's. */
+.intro .home-intro-topbar .cloud-chip-account { flex: none; justify-content: center; width: 28px; margin: 0 8px 0 0; padding: 0; letter-spacing: 0; }
+.cloud-chip-account::before { inset: -9px; } /* measured from inside the 1px border */
+/* The landscape panel clips at its start edge, so the hit area grows toward the medal chip instead. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .intro .home-intro-topbar .cloud-chip-account { margin-right: 16px; }
+  .cloud-chip-account::before { right: -17px; }
+}
+.cloud-chip-account :is(.cloud-avatar, .cloud-avatar-fallback) { width: 100%; height: 100%; flex: none; font-size: 13px; }
+.cloud-chip-account .cloud-avatar-fallback { border: 0; }
