@@ -8,7 +8,7 @@ BLENDER_VERSION ?= 5.3
 BLEND_BASE ?= origin/develop
 .DEFAULT_GOAL := dev
 
-.PHONY: build help setup dev dev-diag dev-unlocked dev-feature test-unlocked phone phone-diag phone-unlocked perf perf-modes perf-phone run verify deploy publish-github publish-vercel deploy-netlify stop-old-dev reclaim-dev-port garage-art garage-qa garage-perf garage-perf-compare blender-version blender-check
+.PHONY: build desktop-mac help setup dev dev-diag dev-unlocked dev-feature test-unlocked phone phone-diag phone-unlocked perf perf-modes perf-phone run verify deploy publish-github publish-vercel deploy-netlify stop-old-dev reclaim-dev-port garage-art garage-qa garage-perf garage-perf-compare blender-version blender-check
 
 # Dev servers run inside local Auth/Firestore emulators: Google sign-in uses fake accounts and never
 # touches production saves. VITE_FIREBASE_EMULATOR points the page at them; Ctrl+C stops both.
@@ -118,6 +118,12 @@ endif
 # Production-style artifact without deployment.
 build: node_modules ## `make build`: compile the site locally without publishing
 	$(PNPM) run build
+
+# One target per entry of DESKTOP_TARGETS (scripts/desktop/targets.mjs). The second line plays the app from the
+# finished DMG in a window on this Mac, with a temporary profile.
+desktop-mac: node_modules ## `make desktop-mac`: build the macOS app (Apple silicon) and DMG into dist-desktop/, then race in it; uploads nothing
+	node scripts/desktop/build.mjs mac
+	$(PNPM) exec playwright test -c playwright.desktop.config.js
 
 # test:browser builds dist/ first via pretest:browser, so build is not run separately.
 run: node_modules ## `make run`: unit tests, production build and Chrome browser tests
