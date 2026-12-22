@@ -97,6 +97,20 @@ the GitHub Release. For Vercel and GitHub Pages, watch the dispatched CI run for
 until the production URL smoke check completes. Netlify verifies the published deployment ID
 through its existing Make target. Include the selected platform and observed result in the report.
 
+## Phase M — Desktop apps (ask on every release, before Phase B)
+
+Call `AskUserQuestion` on every run, whatever the last release chose. `-y` / `--yes` never skips this
+question and never picks an answer: `scripts/release.sh` stops before the gate when `RELEASE_DESKTOP` is unset.
+
+1. **建置 macOS 版 (Recommended)** — set `RELEASE_DESKTOP=mac`.
+2. **這次不建置桌面版** — set `RELEASE_DESKTOP=none`.
+
+Targets live in `scripts/desktop/targets.mjs`; a new platform adds its option here. Pass `RELEASE_DESKTOP` to
+`scripts/release.sh` in Phase B. After the web release is out, the script runs `make desktop-mac`, which builds
+the DMG on this computer and starts the game from it. The DMG stays in `dist-desktop/`: do not attach it to
+the GitHub Release, upload it or notarize it. Put its path, size, SHA-256 and the check's result in the
+final report and the Telegram notice, or say that the desktop app was not built this time.
+
 ## Phase W — Wave 3 preview data (1.0.0 only, before Phase B)
 
 From 0.33.0 the Vercel, Pages and Netlify deploys build with `GARAGE_VFX_RELEASE_MODE=trial` and
@@ -108,7 +122,7 @@ result in the final report and the Telegram notice.
 
 ## Phases T, A and B
 
-Follow Phases T and A, then Phases F, D and W above, then Phase B and the final report of
+Follow Phases T and A, then Phases F, D, M and W above, then Phase B and the final report of
 `$HOME/.claude/commands/release.md` unchanged.
 `RELEASE_SCRIPT` resolves to this project's `scripts/release.sh`, whose `scripts/release-gate.sh`
 re-runs the notes check first, then requires `main` = `origin/main`, a green CI run and

@@ -1,4 +1,4 @@
-<!-- source-sha256: fa712f632f533b69aef96b3ae0990cdbff364aa9b1f2fca5e33bc85f5006d6fd generated from README.md by scripts/readme-zh.mjs; edit README.md, then run the script -->
+<!-- source-sha256: d9614d92f87c88c7e4a8d2dabb2e9301840cd6d251ddb0d59a0b9bc913c5ac1c generated from README.md by scripts/readme-zh.mjs; edit README.md, then run the script -->
 <p align="center">
   <img src="public/icons/icon-512.png" alt="Skyline Rush 應用程式圖示" width="200" height="200" />
 </p>
@@ -97,10 +97,24 @@ make dev
 | `make dev-unlocked` | 在本機測試已具備競速功能的賽道及車庫內容。 |
 | `make phone` | 啟動可供手機連線的開發伺服器。 |
 | `make build` | 在本機建置正式版本。 |
+| `make desktop-mac` | 在 Apple 晶片的 Mac 上建置 macOS App 與 DMG，並實際開啟跑一場比賽。 |
 | `make verify` | 執行專案驗證流程。 |
 | `make help` | 列出可用的開發指令。 |
 
 更多資訊：[遊戲設計](docs/design.md) · [雲端存檔](docs/cloud-save.md) · [驗證方式](docs/verification.md) · [發布流程](docs/release-process.md)。
+
+## 待辦事項
+
+遊戲目前可在瀏覽器遊玩，`make desktop-mac` 可建置供本機使用的 macOS App。桌面版上架 Steam 前，還要完成以下工作：
+
+- **macOS：** 完成簽署與公證，讓其他 Mac 也能開啟，並決定是否支援 Intel Mac。
+- **桌面版雲端存檔：** 改用系統瀏覽器登入。完成前，進度只存在這台電腦，並提供備份檔。
+- **Windows：** 建置並測試 x64 版本，再加入 `/release` 每次都會詢問的桌面版選項。
+- **Steam 功能：** Steam 雲端、成就、手把支援、Steam 內嵌介面，以及 Steam Deck 實測。
+- **商店頁：** 註冊 Steamworks 帳號，盤點名稱、車輛、音樂與 3D 模型的權利，申報 AI 生成內容，並準備商店圖、預告片與文案。
+- **Steam 發售：** 用 SteamPipe 上傳兩個平台的版本，在 beta 分支實測，通過 Valve 審查後發售。
+
+完整清單、Steam 的要求與連結請見 [TODO.md](TODO.md)。
 
 ---
 
