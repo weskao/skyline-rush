@@ -26,6 +26,7 @@ window.cloudFixture = {
   fail() { const finish = finishSave; finishSave = undefined; finish(false); }
 };
 export function watchCloudUser(onUser) { observer = onUser; queueMicrotask(() => onUser(null)); }
+export const prepareCloudSignIn = async () => {};
 export async function signInToCloud() {
   observer({uid:'status-test-user',email:'status-test@example.test',displayName:'Test Driver'});
 }

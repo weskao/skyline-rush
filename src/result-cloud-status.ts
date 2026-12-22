@@ -6,7 +6,7 @@
 // its user through the same observer counts as connected here with no change to the results UI.
 
 /** The results panel's own sign-in attempt; 'idle' until the player presses its button. */
-export type SignInOutcome = 'idle' | 'pending' | 'done' | 'cancelled' | 'failed';
+export type SignInOutcome = 'idle' | 'pending' | 'done' | 'cancelled' | 'blocked' | 'failed';
 export interface ResultCloudInput {
   connected: boolean;
   /** Current Cloud Save status message key and its visual state (cloudStatusState). */
@@ -31,6 +31,7 @@ export function resultCloudStatus({ connected, statusKey, statusState, signIn }:
     if (signIn === 'pending') return view('cloud.result.signingIn', 'syncing', true);
     if (signIn === 'done') return view('cloud.result.syncing', 'syncing'); // waiting for the auth observer
     if (signIn === 'cancelled') return view('cloud.result.cancelled', 'signed-out', true);
+    if (signIn === 'blocked') return view('cloud.popupBlocked', 'failed', true);
     if (signIn === 'failed') return view('cloud.result.signInFailed', 'failed', true);
     return view('cloud.result.signedOut', 'signed-out', true);
   }
@@ -45,6 +46,8 @@ export function resultCloudStatus({ connected, statusKey, statusState, signIn }:
 }
 
 const CANCEL_CODES = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled']);
-/** A closed provider popup is the player's choice, not an error. */
-export const signInOutcome = (error: unknown): 'cancelled' | 'failed' =>
-  CANCEL_CODES.has((error as { code?: unknown } | null)?.code as string) ? 'cancelled' : 'failed';
+/** A closed provider popup is the player's choice, not an error; a refused one needs the browser's permission. */
+export function signInOutcome(error: unknown): 'cancelled' | 'blocked' | 'failed' {
+  const code = (error as { code?: unknown } | null)?.code as string;
+  return CANCEL_CODES.has(code) ? 'cancelled' : code === 'auth/popup-blocked' ? 'blocked' : 'failed';
+}
