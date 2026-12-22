@@ -72,7 +72,7 @@ v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vort
 - [x] 移除環境變數：`.env.example` 的 `VITE_SOLAR_VORTEX_GT` 與說明；`vite.config.js` 的 `loadEnv` 前綴項目及 `define.__SOLAR_VORTEX_GT_ENABLED__`。各開發機自行刪除 `.env.local` 內的同一行（未追蹤）。
 - [x] 改寫隱藏測試：`tests/car-release-availability.test.js` 由「隱藏」改為驗證 Solar 與 Solar Sprint 可選、可預覽、可購買，舊存檔的 Solar 選擇與塗裝直接恢復，並刪除 Vite 開關測試；`tests/car-release-availability-browser.spec.js` 改為確認車庫出現 Solar 卡與塗裝且舊存檔不變。
 - [x] 清理測試覆寫：刪除 `tests/helpers/enable-solar.js` 及 `garage-car-actions.test.js`、`solar-vortex-purchase.test.js`、`acquisition-reveal.test.js` 的 import；移除 `wheel-rims-browser.spec.js`、`garage-car-arrival-browser.spec.js`、`solar-vortex-purchase-browser.spec.js`、`garage-doors-wheel-rims-browser.spec.js`、`automatic-night-car-lights-browser.spec.js`、`garage-public-artwork-browser.spec.js` 的 `__SOLAR_VORTEX_GT_ENABLED__` define；`tests/garage-release-build.test.js` 的 fixture 不再複製 `car-release-availability.ts`。
-- [x] 建置與解鎖：`scripts/assert-production-locked.mjs` 已要求 Solar 車款卡素材，確認 production lock 仍通過；`make dev-unlocked` 依 `.claude/rules/unlock-separation.md` 與其他車款一樣直接可用。2026-12-23 本機：`pnpm run build` 結束碼 0（`Production coming-soon bundle checked`），`garage-unlocked-browser.spec.js` 5 項通過。
+- [x] 建置與解鎖：`scripts/assert-production-locked.mjs` 已要求 Solar 車款卡素材，確認 production lock 仍通過；`make dev-unlocked` 依 `.claude/rules/unlock-separation.md` 與其他車款一樣直接可用。2026-12-23 本機：`pnpm run build` 結束碼 0（`Production coming-soon bundle checked`），`garage-unlocked-browser.spec.js` 5 項通過。鎖定建置的 `garage-public-artwork-browser.spec.js`（`GARAGE_VFX_RELEASE_MODE=coming-soon`）11 項通過。
 - [ ] 公告：`src/release-notes-data.ts` 0.35.0 刻意排除 Solar。開放版本依 `.claude/rules/release-notes.md` 新增日渦 GT／Solar Sprint 公告與實機素材（含上方發版前置缺的日渦 GT 截圖／影片），並執行 `/review-release-notes`。
 - [x] 部署環境：2026-12-20 查 Vercel `skyline-rush`、`skyline-rush-prod` 均無此變數；CI workflow 也未引用。2026-12-22 查 GitHub Actions variables 亦無；Netlify 由本機建置後以 `--no-build` 上傳，不讀遠端變數。程式已不讀取此變數。
 - [ ] 驗證：RED→GREEN 後跑模組大小、型別、`pnpm test`、`pnpm run build`、`pnpm run test:browser`（桌面、手機直／橫向），及該提交的 GitHub quality-gate。
@@ -110,7 +110,7 @@ v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vort
 依設計不同，不是缺口：以點數購買而非星數、沒有試駕、固定尾翼、可收折硬頂。
 維持原樣的測試：`garage-live-switch-browser.spec.js`（切換機制與車款無關，日渦 GT 的載入由 `garage-car-arrival-browser.spec.js` 涵蓋），以及星數解鎖、試駕和單一車款專用的測試。
 
-- [ ] `wheel-rims-browser.spec.js` 的日渦 GT 五款輪圈比賽畫面：2026-12-23 首次執行因主機負載在啟動階段逾時（5 項皆未進入輪圈檢查），待重跑結果。
+- [x] `wheel-rims-browser.spec.js` 的日渦 GT 五款輪圈（車庫、檢視、實際比賽）：2026-12-23 LOCAL-CHROME 以 `CI=1` 的逾時設定 5 項全數通過；先前未加長逾時的執行，失敗項目都停在頁面或測試伺服器啟動階段。五款輪圈的車庫特寫已逐張目視確認。
 - [ ] 實機手機與平板檢查（需要實體裝置）。
 - [ ] 擁有者對日渦 GT 外觀的最終確認。
 
