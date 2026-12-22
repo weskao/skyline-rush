@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { BoxGeometry, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Object3D } from 'three';
+import { parseGlb } from '../scripts/assets/check-glb.mjs';
+import { CAR_STYLES, makeCar } from '../src/car-model.js';
+import { CARS } from '../src/car-catalog.ts';
 import { createIgnitionPractical } from '../src/cinematic-lighting.ts';
+import { bindGarageRig } from '../src/garage-model-rig.ts';
+import { MODEL_MANIFEST } from '../src/model-manifest.ts';
 
 test('the ignition uses only the existing headlamp material and restores it after rendering', () => {
   const hero = new Object3D(), geometry = new BoxGeometry();
@@ -153,7 +159,7 @@ test('the opening ramps up the Cyan Widebody front lamps without affecting its r
 });
 
 test('the Riftfin shot temporarily sweeps the existing key light without assigning emissive trim', async () => {
-  const { createRiftfinContour } = await import('../src/cinematic-lighting.ts');
+  const { createIgnitionContour } = await import('../src/cinematic-lighting.ts');
   const { DirectionalLight } = await import('three');
   const car = new Object3D(), model = new Object3D();
   model.userData.garageModel = 'riftfin-t2';
@@ -161,7 +167,7 @@ test('the Riftfin shot temporarily sweeps the existing key light without assigni
   const light = new DirectionalLight('#b9eaff', 2.4);
   light.position.set(-6, 12, -5);
   const before = light.position.clone();
-  const accent = createRiftfinContour(car, light);
+  const accent = createIgnitionContour(car, light);
   for (const end of [0, 1]) assert.equal(accent(end), undefined);
   const restore = accent(.55);
   assert.ok(restore);
@@ -174,3 +180,26 @@ test('the Riftfin shot temporarily sweeps the existing key light without assigni
   assert.equal(accent(.55), undefined);
   assert.ok(light.position.equals(before));
 });
+
+for (const { model } of Object.values(CARS)) {
+  test(`the opening ignition lights ${model} by its own lens or by the contour sweep`, async () => {
+    const { createIgnitionContour } = await import('../src/cinematic-lighting.ts');
+    const { DirectionalLight } = await import('three');
+    const { scene: instance } = await parseGlb(readFileSync(new URL(`../public/${MODEL_MANIFEST[model].url}`, import.meta.url)));
+    const car = makeCar(CAR_STYLES.roadster);
+    instance.userData.garageModel = model;
+    car.add(instance);
+    bindGarageRig(car, instance);
+    const glow = () => {
+      let power = 0;
+      instance.traverseVisible(node => {
+        for (const { emissive, emissiveIntensity } of node.isMesh ? [node.material].flat() : [])
+          power += emissive ? emissiveIntensity * (emissive.r + emissive.g + emissive.b) : 0;
+      });
+      return power;
+    };
+    const lens = createIgnitionPractical(car).draw('01-awakening', 1, glow) > glow();
+    const contour = !!createIgnitionContour(car, new DirectionalLight('#b9eaff', 2.4))(.55);
+    assert.ok(lens !== contour, `${model}: lens ${lens}, contour ${contour}; the shot needs exactly one`);
+  });
+}

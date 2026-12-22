@@ -1,4 +1,5 @@
 import { Color, type Mesh, type MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D, type DirectionalLight } from 'three';
+import { hasFittedFrontLens } from './car-running-lights.ts';
 
 const ignitionTint = new Color('#a6ebff');
 // The Cyan Widebody GLBs batch their front lenses into a single named mesh.
@@ -61,10 +62,11 @@ export function createIgnitionPractical(hero: Object3D) {
 }
 
 /**
- * Riftfin's recessed slits share the body trim, not an emissive lens. Reveal
- * the real contour instead, using the same studio key and shader light count.
+ * A car without an authored front lamp (Riftfin's slits share the body trim, Solar's
+ * lamps are painted in its atlas) has no lens to ignite. Reveal the real contour
+ * instead, using the same studio key and shader light count.
  */
-export function createRiftfinContour(actor: Object3D, key: DirectionalLight) {
+export function createIgnitionContour(actor: Object3D, key: DirectionalLight) {
   const position = key.position.clone();
   let intensity = key.intensity;
   const restore = () => {
@@ -73,7 +75,7 @@ export function createRiftfinContour(actor: Object3D, key: DirectionalLight) {
   };
   return (progress: number): (() => void) | undefined => {
     if (!(progress > 0 && progress < 1) ||
-      !actor.children.some(model => model.visible && model.userData.garageModel === 'riftfin-t2')) return;
+      !actor.children.some(model => model.visible && hasFittedFrontLens(model.userData.garageModel))) return;
     // Zero-slope in/out keeps the unchanged key at both shot seams.
     const pulse = Math.sin(Math.PI * progress) ** 2;
     position.copy(key.position);
