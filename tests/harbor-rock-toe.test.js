@@ -11,7 +11,7 @@ test('Harbor wet rock feet on both shores in higher tiers and reuses the same co
     const rock=scene.getObjectByName('Harbor rocky waterfront rocks');
     const g=rock.geometry,p=g.attributes.position,c=g.attributes.color;
     const stock=c.array.slice(), xyz=p.array.slice(), lowVersion=c.version;
-    const firstArc=p.count/2;
+    const firstArc=g.drawRange.count/2; // Low submits the two shores alone; the verges follow them in the buffer.
     assert.equal(g.index,null);
     assert.equal(firstArc,1440);
     circuit.update(963,'high');

@@ -37,6 +37,9 @@ mkdirSync(join(out, tag), { recursive: true });
 
 const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, watch: null, hmr: false } });
 await server.listen();
+// Transform the module graph before the browser opens, so a cold cache is not spent out of the lobby's own timeout.
+await server.warmupRequest('/src/main.js');
+await server.waitForRequestsIdle();
 const base = server.resolvedUrls.local[0];
 const browser = await chromium.launch({ channel: 'chrome', args: [] });
 const errors = [];

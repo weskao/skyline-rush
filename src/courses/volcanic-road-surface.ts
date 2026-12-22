@@ -44,3 +44,27 @@ export function addVolcanicRoadSurface(material: THREE.MeshStandardMaterial) {
   };
   return (on: boolean) => { gleam.value = +on; };
 }
+
+/** A route join turns the cross-section inside its 4 m rows, and two triangles per row then bend the painted
+ * u=.5 line up to .4 m sideways. Rows that turn get a centre vertex; edge vertices and their order stay. */
+export function seatVolcanicCentreLine(geometry: THREE.BufferGeometry, rows: number, turns: (row: number) => boolean) {
+  const { position, uv } = geometry.attributes, centre = new Map<number, number>();
+  const points = Array.from(position.array), uvs = Array.from(uv.array), indices: number[] = [];
+  for (let i = 0; i <= rows; i++) if (turns(i)) {
+    centre.set(i, position.count + centre.size);
+    for (let k = 0; k < 3; k++) points.push((position.getComponent(2 * i, k) + position.getComponent(2 * i + 1, k)) / 2);
+    uvs.push(.5, uv.getY(2 * i));
+  }
+  if (!centre.size) return;
+  for (let i = 0; i < rows; i++) {
+    const v = 2 * i, near = centre.get(i), far = centre.get(i + 1);
+    // Fans around a centre vertex leave no T-junction where the split rows meet the plain ones.
+    const fan = near !== undefined ? [near, v + 1, v + 3, ...(far === undefined ? [] : [far]), v + 2, v]
+      : far !== undefined ? [far, v + 2, v, v + 1, v + 3] : [v + 1, v + 3, v + 2, v];
+    for (let k = 2; k < fan.length; k++) indices.push(fan[0], fan[k - 1], fan[k]);
+  }
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+}

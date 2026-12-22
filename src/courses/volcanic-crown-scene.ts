@@ -6,7 +6,7 @@ import {
 } from './volcanic-crown.ts';
 import { VOLCANIC_OBSTACLES, volcanicObstaclePoseAtBase } from './volcanic-crown-obstacles.ts';
 import { createVolcanicCraterWall } from './volcanic-crater-look.ts';
-import { addVolcanicRoadSurface } from './volcanic-road-surface.ts';
+import { addVolcanicRoadSurface, seatVolcanicCentreLine } from './volcanic-road-surface.ts';
 import { dressVolcanicBasaltRim, hasVolcanicBasaltRim } from './volcanic-basalt-rim.ts';
 import { createVolcanicHeatMaterial,styleVolcanicParticle } from './volcanic-atmosphere-look.ts';
 import { dressVolcanicDescentWall } from './volcanic-descent-wall.ts';
@@ -215,6 +215,8 @@ export function createVolcanicCrownChunk(
     };
     setRoadGleam=addVolcanicRoadSurface(roadMat);
     const road=new THREE.Mesh(ribbon(edgeId,from,to,edge.width/2,rows,0,0,widthAt,roadUvOffset.get(edgeId)??0),roadMat);
+    const joins=index<0?[]:[index>0?0:-Infinity,index<route.length-1?length:Infinity];
+    seatVolcanicCentreLine(road.geometry,rows,row=>joins.some(at=>Math.abs(from+(to-from)*row/rows-at)<VOLCANIC_CROWN_COURSE_GRAPH.groundJoinBlend));
     road.name='physical-road';group.add(road);
     const bed=new THREE.Mesh(ribbon(edgeId,from,to,edge.width/2+9,rows,0,1.7),rock);
     bed.name='basalt-road-foundation';group.add(bed);
