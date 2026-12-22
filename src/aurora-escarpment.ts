@@ -34,6 +34,9 @@ export function createAuroraShelfGeometry() {
       }
     }
   }
+  // Close both ends: from the road an open one shows the hollow shell as a hanging snow flap.
+  const back = PROFILE.length-1, last = xyz.length/3-PROFILE.length;
+  for (let i = 0; i < back-1; i++) ix.push(back,i+1,i, last+back,last+i,last+i+1);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(xyz,3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(rgb,3));

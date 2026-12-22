@@ -16,7 +16,7 @@ def verify_outer_rail(edge):
     total=0
     for row in rows:
         obj=native[row["id"]]
-        assert len(obj.vertex_groups)==4
+        assert len(obj.vertex_groups)==4+(edge in {"a-ground","midway-one"})
         p,c,f=(row[k] for k in ("p","c","f"))
         mesh=obj.data
         assert len(mesh.vertices)*3==len(p) and len(mesh.polygons)*3==len(f)

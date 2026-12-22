@@ -21,7 +21,7 @@ test('Taipei boulevard substitutes planted sidewalk slots without increasing pro
   }
   assert.ok(palms.length>=10);
   assert.ok(palms.every((p,i)=>i===0||p.distance-palms[i-1].distance>=SCENERY_CHUNK_METRES*.65));
-  assert.equal(roadObstacles('taipei').length,41);
+  assert.equal(roadObstacles('taipei').length,40);
 });
 
 test('the entire painted palm shares a single mesh that pools across sidewalk instances', () => {

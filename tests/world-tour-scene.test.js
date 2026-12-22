@@ -189,7 +189,9 @@ test('roadside props may reach into the road as solid obstacles, never nearer th
       const high=landmarkSafePlan(id,chunk),low=detailPlan(id,chunk,true);
       for(const item of high)assert.ok(!reaches(item,ROAD_CLEARANCE-1e-9),id+' '+item.kind+' @'+Math.round(item.distance)+' covers the centre lanes');
       // Low detail keeps every prop the simulation treats as solid: no invisible walls.
-      const obstacles=high.filter(item=>reaches(item,11.05)); // ROAD_LIMIT + car half width
+      // One named crown is not solid any more, it was sealed in the underpass wall (track-atlas-taipei-wall-clearance.test.js).
+      const sealed=item=>id==='taipei'&&item.kind==='banyan'&&Math.round(item.distance)===2864;
+      const obstacles=high.filter(item=>reaches(item,11.05)&&!sealed(item)); // ROAD_LIMIT + car half width
       solidCount+=obstacles.length;
       for(const item of obstacles)assert.ok(low.some(l=>l.distance===item.distance&&l.side===item.side&&l.kind===item.kind),id+' low detail hides a solid '+item.kind);
     }

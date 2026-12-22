@@ -71,7 +71,7 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/buil
 ## Editable route layout
 
 `dune-tempest-route-layout.blend` combines the 13.949 km mainline, the course's
-measured branch geometry, and 441 scenery placements using 334 editable
+measured branch geometry, and 450 scenery placements using 340 editable
 meshes. The open flight gap has no deck; it is marked by an editor-only curve. The file does not
 replace runtime terrain, effects, rendering or gameplay collision.
 
@@ -144,7 +144,7 @@ python3 assets-src/verify-track-atlas-layouts.py --runtime dune-tempest
 
 ### Sheltered basin sandstone scree
 
-`dune-tempest-runtime-basin-talus.blend` contains 52 individually placed
+`dune-tempest-runtime-basin-talus.blend` contains 55 individually placed
 sandstone pieces with one shared flat-shaded mesh and per-object mineral
 colors. The same positions and palette are also part of the route layout.
 The game makes this a single opaque instanced batch, only in Medium/High
@@ -152,6 +152,20 @@ within the basin; it does not import the archive or add collisions.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-runtime-basin-talus.py
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-route-layout.py
+python3 assets-src/verify-track-atlas-layouts.py --runtime dune-tempest
+```
+
+### Verge broken sandstone
+
+`dune-tempest-runtime-verge-rubble.blend` holds six editable objects, one per
+edge that carries broken sandstone or shale on its outer sand verge. The game
+appends the same faces to the existing opaque shoulder mesh in Medium/High, so
+they add no draw; Low keeps the bare shoulder. The archive is not imported at
+runtime and adds no collision.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-runtime-verge-rubble.py
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-dune-tempest/build-route-layout.py
 python3 assets-src/verify-track-atlas-layouts.py --runtime dune-tempest
 ```
