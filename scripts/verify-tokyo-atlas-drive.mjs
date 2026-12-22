@@ -17,6 +17,8 @@ import { clickLobbyOption } from '../tests/helpers/home-lobby.js';
 import { tokyoDriveVerdict, isFlightCorridorSample } from './tokyo-drive-verdict.mjs';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE } from '../src/game.js';
 import { stationFrameUpdates } from './tokyo-station-frames.mjs';
+import { carBodyBox } from './atlas-car-body.mjs';
+import { watchDrive } from './atlas-drive-watch.mjs';
 import { TOKYO_SHORTCUTS } from '../src/tokyo-shortcuts.ts';
 
 const env = (k, d) => process.env[k] ?? d;
@@ -58,6 +60,7 @@ try {
   await page.addInitScript({ content: `(() => {
     const pick = (${stationFrameUpdates.toString()});
     window.__tokyoFlightSample = (${isFlightCorridorSample.toString()});
+    window.__carBodyBox = (${carBodyBox.toString()});
     const stations = ${JSON.stringify(stations)}, tolerance = ${JSON.stringify(shotTolerance)};
     const shortcut = ${JSON.stringify(captureShortcut ?? null)};
     const records = Object.create(null);
@@ -68,6 +71,9 @@ try {
       if (!scene || game?.race.phase !== 'racing') return;
       frame++;
       const { player, renderer, camera } = scene;
+      // A flagged probe asks for the next submitted frame, so a reading can be looked at instead of guessed.
+      const wanted = window.__tk?.wanted;
+      if (wanted) { window.__tk.witnesses.push({ name: wanted, image: renderer.domElement.toDataURL('image/png') }); window.__tk.wanted = null; }
       const distance = player.userData.roadDistance;
       const branch = game.race.player.tokyoShortcut ?? null;
       const targets = pick(stations, records, distance, tolerance, shortcut, branch);
@@ -117,7 +123,7 @@ try {
     const { race } = window.gameplay, { scene, player, camera } = window.gameScene, T = window.__THREE;
     const held = new Set();
     const key = (code, down) => { if (down === held.has(code)) return; down ? held.add(code) : held.delete(code); window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true, cancelable: true })); };
-    const tk = window.__tk = { frames: 0, log: [], probes: [], maxAlt: 0, flew: 0, entered: null, done: false, wheelBad: 0, wheelN: 0, occ: [], occN: 0, occMax: 0, occBad: 0, flightStart: null, flightEnd: null, minX: 0, maxX: 0, resets: 0, lastDist: 0, branchTransitions: [], flight: { runs: [] } };
+    const tk = window.__tk = { frames: 0, log: [], probes: [], maxAlt: 0, flew: 0, entered: null, done: false, wheelBad: 0, wheelN: 0, occ: [], occN: 0, occMax: 0, occBad: 0, flightStart: null, flightEnd: null, minX: 0, maxX: 0, resets: 0, lastDist: 0, branchTransitions: [], flight: { runs: [] }, wanted: null, witnesses: [] };
     let previousBranch = null, previousFlightSample = null, flightTick = 0;
     const lane = -7, branch = { A: [1950, 2830], B: [7210, 8080] }[route];
     const flightGate = race.sections.find(section => section.type === 'shortcut');
@@ -129,11 +135,13 @@ try {
     player.traverse(o => { if (/wheel/i.test(o.name) && !/well/i.test(o.name) && !(o.parent && o.parent !== player && /wheel/i.test(o.parent.name))) wheelNodes.push(o); });
     window.__tk.wheelNames = wheelNodes.map(w => w.name);
     const solids = () => { const list = []; scene.traverse(o => { if (!o.isMesh || !o.visible) return; for (let p = o; p; p = p.parent) if (!p.visible || p === player) return; const m = Array.isArray(o.material) ? o.material : [o.material]; if (m.some(x => !x || x.transparent || x.depthWrite === false || x.visible === false)) return; list.push(o); }); return list; };
+    const part = new T.Box3();
+    const witness = kind => { if (tk.witnesses.length < 16) tk.wanted ??= `event-${Math.round(race.player.distance)}m-${kind}`; };
     function probe() {
       if (!ray) return;
       const meshes = solids(); camera.updateMatrixWorld(true);
       // Body occlusion: nine points on the player's box, camera ray stops short of each point.
-      box.setFromObject(player);
+      window.__carBodyBox(player, box, part); tk.bodySize ??= box.getSize(new T.Vector3()).toArray().map(v => +v.toFixed(2));
       const pts = []; for (const fx of [.15, .5, .85]) for (const fy of [.25, .6, .9]) pts.push(new T.Vector3(box.min.x + (box.max.x - box.min.x) * fx, box.min.y + (box.max.y - box.min.y) * fy, box.min.z + (box.max.z - box.min.z) * (fx < .5 ? .3 : .7)));
       let blocked = 0, by = null; const cam = camera.getWorldPosition(new T.Vector3());
       for (const p of pts) {
@@ -142,12 +150,13 @@ try {
         if (hit) { blocked++; by ??= { name: hit.object.name || hit.object.parent?.name || hit.object.geometry?.type || '?', at: +hit.distance.toFixed(2), of: +d.toFixed(2) }; }
       }
       const frac = blocked / pts.length; tk.occN++; tk.occMax = Math.max(tk.occMax, frac);
-      if (frac > 0.34) { tk.occBad++; tk.occ.push({ d: +race.player.distance.toFixed(1), frac: +frac.toFixed(2), by }); }
+      if (frac > 0.34) { tk.occBad++; tk.occ.push({ d: +race.player.distance.toFixed(1), frac: +frac.toFixed(2), by }); witness('hidden'); }
       // Wheel-centre probes: the centre must sit above the first opaque surface below it.
+      // Cast from 1 m up: higher is a pickup or a flying rival passing over, not a surface the wheel sank into.
       for (const w of wheelNodes) {
-        w.getWorldPosition(tmp); ray.set(new T.Vector3(tmp.x, tmp.y + 2.5, tmp.z), new T.Vector3(0, -1, 0)); ray.far = 12;
+        w.getWorldPosition(tmp); ray.set(new T.Vector3(tmp.x, tmp.y + 1, tmp.z), new T.Vector3(0, -1, 0)); ray.far = 12;
         const hit = ray.intersectObjects(meshes, false)[0]; tk.wheelN++;
-        if (hit && hit.point.y > tmp.y + 0.02) { tk.wheelBad++; tk.probes.push({ d: +race.player.distance.toFixed(1), pen: +(hit.point.y - tmp.y).toFixed(3), what: hit.object.name || hit.object.parent?.name || '?' }); }
+        if (hit && hit.point.y > tmp.y + 0.02) { tk.wheelBad++; tk.probes.push({ d: +race.player.distance.toFixed(1), pen: +(hit.point.y - tmp.y).toFixed(3), what: hit.object.name || hit.object.parent?.name || '?', wheel: w.name, x: +race.player.x.toFixed(2), speed: +race.player.speed.toFixed(1), contacts: race.player.collisions ?? 0 }); witness('wheel'); }
       }
     }
     window.__tokyoAfterStep = (steppedRace, stepSeconds) => {
@@ -193,7 +202,8 @@ try {
       if (branch && p.tokyoShortcut) { tk.entered ??= +p.distance.toFixed(1); target = 0; }
       if (route === 'flight' && p.distance > flightFrom && p.distance < 3300) {
         target = flightX; tk.flightStart ??= +p.distance.toFixed(1);
-        fly = (p.altitude ?? 0) < 6.5; if ((p.altitude ?? 0) > 1) tk.flew++;
+        // Release FLY for the height the climb will still coast to; judging the present height overshoots the corridor.
+        fly = (p.altitude ?? 0) + p.verticalSpeed * Math.abs(p.verticalSpeed) / 14 < flightGate.altitude; if ((p.altitude ?? 0) > 1) tk.flew++;
       } else if (route === 'flight' && tk.flightStart && !tk.flightEnd && p.distance >= 3300) tk.flightEnd = +p.distance.toFixed(1);
       const err = target - p.x;
       key('ArrowUp', true); key('ArrowRight', err > 0.7); key('ArrowLeft', err < -0.7); key('Space', fly);
@@ -205,13 +215,13 @@ try {
   }, { route, flightX, flightFrom, halfWidth: SHORTCUT_HALF_WIDTH, altitudeTolerance: SHORTCUT_TOLERANCE });
 
   // Node side: poll progress. Only the after-draw hook captures station frames.
-  const t0 = Date.now(); let lastLog = 0, snap;
-  while (true) {
-    snap = await page.evaluate(() => { const t = window.__tk; return { d: t.distance, x: t.x, a: t.altitude, s: t.speed, b: t.branch, ph: t.phase, done: t.done, f: t.frames }; });
-    if (Date.now() - lastLog > 30_000) { lastLog = Date.now(); console.log(`[${tag}] ${snap.ph} ${snap.d?.toFixed(0)} m x=${snap.x?.toFixed(1)} alt=${snap.a?.toFixed(1)} v=${snap.s?.toFixed(0)} br=${snap.b} frames=${snap.f} t=${((Date.now() - t0) / 1000).toFixed(0)}s`); }
-    if (snap.done || (stopAfterM && snap.d >= stopAfterM) || Date.now() - t0 > 3_000_000) break;
-    await page.waitForTimeout(120);
-  }
+  let logged = -30_000;
+  const { snap, stopped } = await watchDrive({
+    errors, finished: s => s.done || (stopAfterM && s.d >= stopAfterM),
+    read: () => page.evaluate(() => { const t = window.__tk; return { d: t.distance, x: t.x, a: t.altitude, s: t.speed, b: t.branch, ph: t.phase, done: t.done, frames: t.frames }; }),
+    report(s, ms) { if (ms - logged >= 30_000) { logged = ms; console.log(`[${tag}] ${s.ph} ${s.d?.toFixed(0)} m x=${s.x?.toFixed(1)} alt=${s.a?.toFixed(1)} v=${s.s?.toFixed(0)} br=${s.b} frames=${s.frames} t=${(ms / 1000).toFixed(0)}s`); } },
+  });
+  if (stopped && !errors.includes(stopped)) errors.push(stopped);
   let resultsVisible = false;
   if (snap.done) {
     const results = page.locator('#race-overlay');
@@ -228,20 +238,25 @@ try {
     writeFileSync(join(out, tag, file), Buffer.from(image.split(',')[1], 'base64'));
     shots.push({ station, ...pose, deltaMetres: pose.distance-station, file });
   }
-  const tk = await page.evaluate(() => { const t = window.__tk; return { ...t, probes: t.probes.slice(0, 40), occ: t.occ.slice(0, 80) }; });
+  const tk = await page.evaluate(() => { const t = window.__tk; return { ...t, wanted: null, probes: t.probes.slice(0, 40), occ: t.occ.slice(0, 80) }; });
+  for (const { name, image } of tk.witnesses) writeFileSync(join(out, tag, name + '.png'), Buffer.from(image.split(',')[1], 'base64'));
   const renderer = await page.evaluate(() => { const gl = window.gameScene.renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'unknown'; });
   const sha = execFileSync('git', ['rev-parse', '--short', 'HEAD']).toString().trim();
   const summary = { tag, route, view, motion, quality, viewport: [width, height], dpr, commit: sha, finished: tk.done, phase: tk.phase, distance: tk.distance, elapsed: tk.elapsed, frames: tk.frames,
-    wheelNodes: tk.wheelNames, wheelProbes: tk.wheelN, wheelPenetrations: tk.wheelBad, occlusionSamples: tk.occN, occlusionMaxFraction: tk.occMax, occlusionFramesOver34pct: tk.occBad, occlusionEvents: tk.occ.slice(0, 40),
+    wheelNodes: tk.wheelNames, wheelProbes: tk.wheelN, wheelPenetrations: tk.wheelBad, bodySize: tk.bodySize, occlusionSamples: tk.occN, occlusionMaxFraction: tk.occMax, occlusionFramesOver34pct: tk.occBad, occlusionEvents: tk.occ.slice(0, 40),
     resultsVisible, branchTransitions: tk.branchTransitions, flight: tk.flight, branchEntered: tk.entered, flightStart: tk.flightStart, flightEnd: tk.flightEnd, flightFramesAirborne: tk.flew, maxAltitude: +tk.maxAlt.toFixed(2), minX: +tk.minX.toFixed(2), maxX: +tk.maxX.toFixed(2),
     resets: tk.resets, penetrationSamples: tk.probes, shots, missingStations, shotTolerance, errors, source: 'local-chrome', renderer };
   const partial = stopAfterM > 0;
   const routeVerdict = tokyoDriveVerdict({ ...summary, partial });
   writeFileSync(join(out, tag, 'summary.json'), JSON.stringify({ ...summary, routeVerdict }, null, 2));
-  if (!partial && (!routeVerdict.complete || missingStations.length)) {
+  if (stopped || !partial && (!routeVerdict.complete || missingStations.length)) {
     console.error(tag + ': ' + [...routeVerdict.issues, ...(missingStations.length?['missing rendered station frames: '+missingStations.join(', ')]:[])].join('; '));
     process.exitCode = 1;
   }
   const flight = { ...summary.flight, runs: summary.flight.runs.map(({ trace, ...run }) => ({ ...run, nativeSamples: trace.length })) };
   console.log(JSON.stringify({ ...summary, flight, routeVerdict, penetrationSamples: summary.penetrationSamples.length, shots: shots.length }));
+} catch (error) {
+  writeFileSync(join(out, tag, 'summary.json'), JSON.stringify({ tag, finished: false, errors: [...errors, String(error)] }, null, 2));
+  console.error(error);
+  process.exitCode = 1;
 } finally { await browser.close(); await server.close(); }
