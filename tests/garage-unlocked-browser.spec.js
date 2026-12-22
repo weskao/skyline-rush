@@ -1,8 +1,8 @@
 import { expect } from '@playwright/test';
 import { test, captureHooks, dressedAs } from './helpers/gameplay-browser.js';
 import { openGarageSection } from './helpers/garage-browser.js';
-import { AVAILABLE_CARS as CARS } from '../src/car-catalog.ts';
-import { AVAILABLE_PAINTS as PAINTS } from '../src/appearance.ts';
+import { CARS } from '../src/car-catalog.ts';
+import { PAINTS } from '../src/appearance.ts';
 import { GARAGE_SKINS, SKIN_CATEGORIES } from '../src/garage-skin-catalog.ts';
 import { WHEEL_RIMS } from '../src/wheel-rim-catalog.ts';
 import { ciTimeout } from './helpers/ci.js';
@@ -31,7 +31,6 @@ test('unlocked phone garage equips all cars at zero stars and starts a race in t
   await enterGarage(page, gameplayURL, { width: 390, height: 844 });
   const before = await garagePreferences(page);
   await openGarageSection(page, 'cars');
-  await expect(page.locator('[data-car="solar-vortex-gt"], [data-paint="eclipse-yellow"]')).toHaveCount(0);
   for (const id of Object.keys(CARS)) {
     const car = page.locator(`[data-car="${id}"]`);
     await car.click();

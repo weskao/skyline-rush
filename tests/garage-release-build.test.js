@@ -217,7 +217,6 @@ test('production audit rejects missing public Garage artwork in locked and Pages
   const script = join(root, 'scripts', 'assert-production-locked.mjs');
   copyFileSync(new URL('../scripts/assert-production-locked.mjs', import.meta.url), script);
   copyFileSync(new URL('../src/wheel-rim-catalog.ts', import.meta.url), join(root, 'src', 'wheel-rim-catalog.ts'));
-  copyFileSync(new URL('../src/car-release-availability.ts', import.meta.url), join(root, 'src', 'car-release-availability.ts'));
   // Resolve Three.js from the real module while the fixture edits its own paint catalog.
   symlinkSync(new URL('../src/solar-livery.ts', import.meta.url), join(root, 'src', 'solar-livery.ts'));
   const catalog = readFileSync(new URL('../src/appearance.ts', import.meta.url), 'utf8');

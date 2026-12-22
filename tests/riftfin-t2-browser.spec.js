@@ -5,8 +5,8 @@ import { ciTimeout } from './helpers/ci.js';
 import { expect } from '@playwright/test';
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { AVAILABLE_PAINTS as PAINTS } from '../src/appearance.ts';
-import { AVAILABLE_CARS as CARS } from '../src/car-catalog.ts';
+import { PAINTS } from '../src/appearance.ts';
+import { CARS } from '../src/car-catalog.ts';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 
 // Riftfin T2 is available after 12 Career stars. Its GLB dresses the Garage, Home and the

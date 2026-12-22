@@ -19,7 +19,7 @@ function trackPackStaticBytes() {
 }
 
 export function createViteConfig(mode, garageRelease) {
-  const env = loadEnv(mode, process.cwd(), ['GARAGE_VFX_', 'VITE_WAVE3_FIRESTORE_PREVIEW', 'VITE_SOLAR_VORTEX_GT']);
+  const env = loadEnv(mode, process.cwd(), ['GARAGE_VFX_', 'VITE_WAVE3_FIRESTORE_PREVIEW']);
   const release = garageRelease ?? selectGarageReleaseBuild(mode, env.GARAGE_VFX_RELEASE_MODE, env.VITE_WAVE3_FIRESTORE_PREVIEW);
   let outputDir = '';
   return {
@@ -50,7 +50,6 @@ export function createViteConfig(mode, garageRelease) {
       ...(process.env.VITE_DIAG ? [diagRelayPlugin()] : []),
     ],
     define: {
-      __SOLAR_VORTEX_GT_ENABLED__: JSON.stringify(env.VITE_SOLAR_VORTEX_GT === 'true'),
       __TRACK_PACK_FILE_BYTES__: JSON.stringify(trackPackStaticBytes()),
       __GARAGE_SKIN_TRIAL__: JSON.stringify(release.mode === 'trial'),
       __WAVE3_FIRESTORE_PREVIEW__: JSON.stringify(release.wave3FirestoreEnabled),
