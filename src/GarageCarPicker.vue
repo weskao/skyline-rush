@@ -77,7 +77,7 @@ const artworkBase = import.meta.env.BASE_URL;
 }
 #garage-screen .garage-car-options button[data-car="crimson-gt"] { --car-light: #ed606655; }
 #garage-screen .garage-car-options button[data-car="riftfin-t2"] { --car-light: #9fb4c855; }
-#garage-screen .garage-car-options button[data-car="solar-vortex-gt"] { --car-light: #ffc34966; }
+#garage-screen .garage-car-options button[data-car="solar-vortex-gt"] { --car-light: #ffe42b66; }
 #garage-screen .garage-car-options button:active { box-shadow: inset 0 2px 6px #030c16b8, inset 0 -1px 0 #cceaf55c; }
 #garage-screen .garage-car-options > button[data-car]:focus-visible { outline: 2px solid #dbffff; outline-offset: -3px; }
 /* The car not in use steps back, so the lit one reads as the choice at a glance. */
