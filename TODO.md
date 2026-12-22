@@ -64,17 +64,17 @@
 
 # 正式開放 Solar Vortex GT，移除 `VITE_SOLAR_VORTEX_GT` 開關（預定 v0.36.0；2026-12-20 待辦）
 
-排程：下下個版本才開放。v0.35.0 維持預設隱藏，開關與相關程式在 v0.35.0 發版前不要動；v0.36.0 開發時再執行下列項目。
+v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vortex-gt`（自 develop `c480efcc`）開放。
 
-目前日渦 GT（`solar-vortex-gt`）與專屬塗裝 Solar Sprint（`eclipse-yellow`）只在建置環境 `VITE_SOLAR_VORTEX_GT=true` 時出現（見下方「v0.35.0：Solar 車款預設隱藏」）。開放後所有建置一律可用，不再保留開關。
+日渦 GT（`solar-vortex-gt`，1,400 點購買）與塗裝 Solar Sprint（`eclipse-yellow`，免費）在所有建置一律可用，不再有開關。
 
-- [ ] 移除可用性開關：刪除 `src/car-release-availability.ts`（`__SOLAR_VORTEX_GT_ENABLED__` 宣告與 `isCarContentAvailable`），改寫呼叫端 `src/car-catalog.ts`（`isCarAvailable`、`AVAILABLE_CARS`、持有清單過濾）、`src/appearance.ts`（`AVAILABLE_PAINTS`）、`src/acquisition-reveal.ts`（獲得展示過濾）。`AVAILABLE_*` 與完整目錄相同時直接改用 `CARS`／`PAINTS`，不留永遠為真的空殼判斷。
-- [ ] 移除環境變數：`.env.example` 的 `VITE_SOLAR_VORTEX_GT` 與說明；`vite.config.js` 的 `loadEnv` 前綴項目及 `define.__SOLAR_VORTEX_GT_ENABLED__`。各開發機自行刪除 `.env.local` 內的同一行（未追蹤）。
-- [ ] 改寫隱藏測試：`tests/car-release-availability.test.js` 由「隱藏」改為驗證 Solar 與 Solar Sprint 可選、可預覽、可購買，舊存檔的 Solar 選擇與塗裝直接恢復，並刪除 Vite 開關測試；`tests/car-release-availability-browser.spec.js` 改為確認車庫出現 Solar 卡與塗裝且舊存檔不變。
-- [ ] 清理測試覆寫：刪除 `tests/helpers/enable-solar.js` 及 `garage-car-actions.test.js`、`solar-vortex-purchase.test.js`、`acquisition-reveal.test.js` 的 import；移除 `wheel-rims-browser.spec.js`、`garage-car-arrival-browser.spec.js`、`solar-vortex-purchase-browser.spec.js`、`garage-doors-wheel-rims-browser.spec.js`、`automatic-night-car-lights-browser.spec.js`、`garage-public-artwork-browser.spec.js` 的 `__SOLAR_VORTEX_GT_ENABLED__` define；`tests/garage-release-build.test.js` 的 fixture 不再複製 `car-release-availability.ts`。
+- [x] 移除可用性開關：刪除 `src/car-release-availability.ts`（`__SOLAR_VORTEX_GT_ENABLED__` 宣告與 `isCarContentAvailable`），改寫呼叫端 `src/car-catalog.ts`（`isCarAvailable`、`AVAILABLE_CARS`、持有清單過濾）、`src/appearance.ts`（`AVAILABLE_PAINTS`）、`src/acquisition-reveal.ts`（獲得展示過濾）。`AVAILABLE_*` 與完整目錄相同時直接改用 `CARS`／`PAINTS`，不留永遠為真的空殼判斷。
+- [x] 移除環境變數：`.env.example` 的 `VITE_SOLAR_VORTEX_GT` 與說明；`vite.config.js` 的 `loadEnv` 前綴項目及 `define.__SOLAR_VORTEX_GT_ENABLED__`。各開發機自行刪除 `.env.local` 內的同一行（未追蹤）。
+- [x] 改寫隱藏測試：`tests/car-release-availability.test.js` 由「隱藏」改為驗證 Solar 與 Solar Sprint 可選、可預覽、可購買，舊存檔的 Solar 選擇與塗裝直接恢復，並刪除 Vite 開關測試；`tests/car-release-availability-browser.spec.js` 改為確認車庫出現 Solar 卡與塗裝且舊存檔不變。
+- [x] 清理測試覆寫：刪除 `tests/helpers/enable-solar.js` 及 `garage-car-actions.test.js`、`solar-vortex-purchase.test.js`、`acquisition-reveal.test.js` 的 import；移除 `wheel-rims-browser.spec.js`、`garage-car-arrival-browser.spec.js`、`solar-vortex-purchase-browser.spec.js`、`garage-doors-wheel-rims-browser.spec.js`、`automatic-night-car-lights-browser.spec.js`、`garage-public-artwork-browser.spec.js` 的 `__SOLAR_VORTEX_GT_ENABLED__` define；`tests/garage-release-build.test.js` 的 fixture 不再複製 `car-release-availability.ts`。
 - [ ] 建置與解鎖：`scripts/assert-production-locked.mjs` 已要求 Solar 車款卡素材，確認 production lock 仍通過；`make dev-unlocked` 依 `.claude/rules/unlock-separation.md` 與其他車款一樣直接可用。
 - [ ] 公告：`src/release-notes-data.ts` 0.35.0 刻意排除 Solar。開放版本依 `.claude/rules/release-notes.md` 新增日渦 GT／Solar Sprint 公告與實機素材（含上方發版前置缺的日渦 GT 截圖／影片），並執行 `/review-release-notes`。
-- [ ] 部署環境：2026-12-20 查 Vercel `skyline-rush`、`skyline-rush-prod` 均無此變數；CI workflow 也未引用。Netlify 或 GitHub Actions variables 若曾設定，需手動刪除。
+- [x] 部署環境：2026-12-20 查 Vercel `skyline-rush`、`skyline-rush-prod` 均無此變數；CI workflow 也未引用。2026-12-22 查 GitHub Actions variables 亦無；Netlify 由本機建置後以 `--no-build` 上傳，不讀遠端變數。程式已不讀取此變數。
 - [ ] 驗證：RED→GREEN 後跑模組大小、型別、`pnpm test`、`pnpm run build`、`pnpm run test:browser`（桌面、手機直／橫向），及該提交的 GitHub quality-gate。
 
 # 起跑倒數音效改版（2026-12-20，`feature/race-start-countdown-audio`）
