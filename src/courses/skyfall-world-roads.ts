@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { isLitSpan, skyfallOuterRailGeometry } from './skyfall-descent-rail.ts';
+import { skyfallObstacleGeometry } from './skyfall-obstacle-rock.ts';
 import {
   SKYFALL_COURSE, SKYFALL_OBSTACLES,
   getSkyfallEdgeLength, hasSkyfallRoadContact,
@@ -243,21 +244,13 @@ export function addTakeoffGuides(group: THREE.Group, edgeId: string, start: numb
 }
 
 export function addRealObstacles(group: THREE.Group, edgeId: string,
-  start: number, end: number): void {
-  const obstacles = SKYFALL_OBSTACLES.filter(o =>
-    o.edgeId === edgeId && o.distance >= start && o.distance < end);
-  if (!obstacles.length) return;
-  const stone=new THREE.MeshStandardMaterial({color:0x596f83,roughness:.93,flatShading:true});
-  const warning=new THREE.MeshStandardMaterial({color:0xe4b46a,roughness:.7});
-  for(const o of obstacles) {
-    const f=sampleSkyfallRoad(o.edgeId,o.distance);
-    const geo=o.kind==='column'?new THREE.CylinderGeometry(o.radius*.7,o.radius,12,7):
-      new THREE.DodecahedronGeometry(o.radius,0);
-    const obstacle=new THREE.Mesh(geo,o.kind==='crumbling-platform'?warning:stone);
+  start: number, end: number, rock: THREE.Material): void {
+  for(const o of SKYFALL_OBSTACLES) {
+    if(o.edgeId!==edgeId||o.distance<start||o.distance>=end)continue;
+    const obstacle=new THREE.Mesh(skyfallObstacleGeometry(o),rock);
     obstacle.name=`Skyfall solid obstacle ${o.id}`;
-    obstacle.position.copy(framePoint(f,o.lateral,o.kind==='column'?6:2));
+    obstacle.position.copy(framePoint(sampleSkyfallRoad(o.edgeId,o.distance),o.lateral,o.kind==='column'?6:2));
     obstacle.userData.skyfallObstacleId=o.id;
     group.add(obstacle);
   }
 }
-
