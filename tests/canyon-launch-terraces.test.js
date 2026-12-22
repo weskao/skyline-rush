@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Matrix4, Scene, Vector3 } from 'three';
+import { Matrix4, Quaternion, Scene, Vector3 } from 'three';
 import { canyonCliffAt, createCanyonEscarpment } from '../src/canyon-escarpment.ts';
 import { classicRoadRoute } from '../src/classic-road-routes.ts';
-import { canyonLaunchTerrace } from '../src/canyon-launch-terraces.ts';
+import { canyonLandingWall, canyonLaunchTerrace } from '../src/canyon-launch-terraces.ts';
 
 test('the broken-bridge shelves widen existing stone in place, tapering at both ends', () => {
   for (const side of [-1, 1]) {
@@ -44,8 +44,17 @@ test('the same cached batch restores Low at the same station, without touching t
     const firstBay = Math.floor(distance/75)-2;
     for (let slot = 0; slot < mesh.count; slot++) {
       const at = (firstBay + Math.floor(slot/2)) * 75, sign = slot%2 ? 1 : -1;
-      if (at < 3525 || at > 4050) {
+      if (at < 3525) {
         assert.deepEqual(Array.from(updated.slice(slot*16, (slot+1)*16)), before.slice(slot*16, (slot+1)*16));
+        continue;
+      }
+      if (at > 4050) {
+        // Only the joined landing wall may place these stones; the shelves add nothing.
+        const rock = canyonLandingWall(canyonCliffAt(at/75, sign), sign, true), [rx,rz] = road.point(at, rock.lane);
+        const seat = new Vector3(), size = new Vector3();
+        mesh.getMatrixAt(slot, matrix); matrix.decompose(seat, new Quaternion(), size);
+        const want = [rx, road.elevation(at)+rock.base, rz, rock.width, rock.height, rock.length];
+        [...seat, ...size].forEach((value,i) => assert.ok(Math.abs(value-want[i]) < .01, `stone of ${at} m, component ${i}`));
         continue;
       }
       const [x,z] = road.point(at), [dx,dz] = road.point(at,sign);
