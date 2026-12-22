@@ -6,6 +6,9 @@ import { advanceMeasuredCourseTravel } from './course-measured-motion.ts';
 import type { GateHeightBand } from './course-signed-gates.ts';
 import { rankCourseFleet, type CourseStanding } from './course-ai-standings.ts';
 
+// A car at or above this altitude clears a CourseGraph hazard.
+export const COURSE_HAZARD_CLEARANCE_M = 2.4;
+
 export interface CourseHazard { readonly id: string; readonly edgeId: string; readonly localS: number;
   readonly lateral: number; readonly radius: number; readonly safePassSide: 'left' | 'right'; readonly aiPreview: number }
 export interface CourseRaceSpec {
