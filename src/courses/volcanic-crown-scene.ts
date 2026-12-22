@@ -7,7 +7,7 @@ import {
 import { VOLCANIC_OBSTACLES, volcanicObstaclePoseAtBase } from './volcanic-crown-obstacles.ts';
 import { createVolcanicCraterWall } from './volcanic-crater-look.ts';
 import { addVolcanicRoadSurface, seatVolcanicCentreLine } from './volcanic-road-surface.ts';
-import { dressVolcanicBasaltRim, hasVolcanicBasaltRim } from './volcanic-basalt-rim.ts';
+import { addVolcanicApproachStones, dressVolcanicBasaltRim, hasVolcanicBasaltRim } from './volcanic-basalt-rim.ts';
 import { createVolcanicHeatMaterial,styleVolcanicParticle } from './volcanic-atmosphere-look.ts';
 import { dressVolcanicDescentWall } from './volcanic-descent-wall.ts';
 import { volcanicDescentStone } from './volcanic-descent-stone.ts';
@@ -219,6 +219,7 @@ export function createVolcanicCrownChunk(
     seatVolcanicCentreLine(road.geometry,rows,row=>joins.some(at=>Math.abs(from+(to-from)*row/rows-at)<VOLCANIC_CROWN_COURSE_GRAPH.groundJoinBlend));
     road.name='physical-road';group.add(road);
     const bed=new THREE.Mesh(ribbon(edgeId,from,to,edge.width/2+9,rows,0,1.7),rock);
+    addVolcanicApproachStones(bed.geometry,edgeId,from,to,edge.width/2);
     bed.name='basalt-road-foundation';group.add(bed);
     const lavaBanks = hasVolcanicLavaBanks(edgeId);
     const descentKerbs = hasVolcanicDescentKerbs(edgeId);

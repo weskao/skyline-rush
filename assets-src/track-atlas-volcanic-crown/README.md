@@ -65,6 +65,8 @@ actual scene. The two rails share a mesh; all 125 dash markings share
 another. One flyover slab retains its approximate 38% material opacity;
 the other two navigation corridors are wire guides only. Asphalt wear,
 real-time lava lighting and active warning pylons remain in the game.
+The low broken basalt beside the climb to the steam gallery (left bank from
+2.973 km, right bank from 3.339 km, both to 3.86 km) is part of its foundation pieces.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/build-runtime-pavement.py
