@@ -236,6 +236,10 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   locators to Home (`#intro-title`): the startup h1 stays in the DOM. Enforced by the same test file
   (*gesture or absence branch after a page load*). `page.reload()` resolves before `main.js` runs too: take a
   storage or state baseline only after `waitForHome(page)`.
+- **Seed the What's New record as a bare version.** The fixture already stores `999.0.0`; a spec that writes the key
+  itself never uses `JSON.stringify`. The quoted version is unreadable to `src/release-notes.ts`, so the notes open over
+  Home. It stays hidden while the newest notes are UPCOMING (never unread) and fails on the release commit: 6 shards in
+  develop run `51072961908` after 0.35.0. Enforced by `tests/spec-selectors.test.js`.
 - **A START click is not a saved setup.** `start()` (`src/main.js`) awaits the stale-pack check and the first-start guide
   gate before `saveRecentCustom` writes, so `click()` then `page.reload()` loses the recent Custom setup. Trap (2026-11-23):
   `race-modes-browser` "completed Custom setup appears as a recent preset" passed once alone and failed 4 of 5 repeats on a
