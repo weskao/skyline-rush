@@ -361,13 +361,18 @@ v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vort
 
 - [x] **RED/GREEN：** 新增實際車模生命週期回歸測試；原版 `81b301f` 車模已載入時首頁仍無車篷控制（20/21）。修正後 21/21，包含實際車篷位移、模型缺件、固定車頂、Garage/展示/開場、倒數／行駛／暫停等狀態。
 - [x] 共用車篷按鈕、狀態和圖示，加入「設定 → 駕駛操控」，練習說明涵蓋鍵盤／觸控兩頁。不新增快捷鍵。新增 [控制配置規範](.claude/rules/control-placement.md)。
-- [ ] 跑完整遊戲測試：一般首頁鍵盤，直向／橫向觸控，正式練習及暫停設定，確認未遮住鄰近按鈕。檢查最終提交的 `quality-gate` CI。
+- [x] 實際遊戲截圖逐張檢查（`LOCAL-CHROME`，High，`c1484d8b`），1440×900、390×844（英文與繁中）、844×390：首頁用 Tab、Enter、Space，或觸控切換；設定、正式練習、練習暫停設定也都能切換。按鈕至少 44×44 CSS px，未遮住鄰近按鈕；暫停時工具列的車篷按鈕隱藏，繼續後恢復。
+- [x] 截圖找到的缺陷：320 px 寬英文首頁的車篷按鈕大半在畫面外、點不到；390 px 以下的直向手機也會超出右側留白。RED：`tests/motorsport-portrait-masthead-browser.spec.js` 新增的兩項（英文、繁中）在舊樣式失敗。GREEN（`9e54b1eb`）：有車篷按鈕且直向寬度小於 390 px 時，氣流按鈕只顯示 44 px 圖示，文字保留為無障礙名稱；該檔 5/5，首頁、設定與大廳相關瀏覽器測試 59/59，並重拍 320×740（英文與繁中）與 360×800 確認。
+- [ ] 實體手機／平板觸控。`c1484d8b` 的分支 `quality-gate` 已通過（run 51206232491），但功能分支會略過瀏覽器測試；合併後的提交仍要確認完整 `quality-gate`。
 
 # Solar Vortex GT hardtop airflow (2026-12-18)
 
 - [x] RED on `8b0f0e97`: a new test dresses Solar Vortex GT through the Garage path, opens and closes the hardtop in 0.1 s steps and raycasts every stream against the posed body. Mid-travel the rear deck lifted through the closed-roof streams (gap -0.055 m at 0.2 s, -0.79 m at its peak).
 - [x] GREEN: the fit now builds three stream sets once per model: closed, open, and one that clears every pose of the travel. The static body is measured once and only the roof and deck are posed and added, about 45 ms more than a plain fit at load and nothing per frame. The hardtop shows the travel set while it moves and the matching set when it settles, in Garage Studio, Home and race. The closed set matches the earlier fit exactly on all five cars. All 11 car-fit checks, the adaptive-fit, aero, Solar and Garage model tests, type checks and module-size passed.
-- [ ] Not run here: real WebGL captures of the roof opening and closing in Garage Studio and race, desktop and both phone orientations. Confirm the pushed commit's GitHub `quality-gate`.
+- [x] Real WebGL captures inspected (`LOCAL-CHROME`, High, `c1484d8b`) of the roof opening and closing with streams visible, at 25, 50, 75 % and settled, in Garage Studio and a Coast race at 1440x900, 390x844 and 844x390: the streams clear the lifted cover and deck and settle onto the closed roof.
+- [x] Defect found by these captures: the streams stepped along the measuring grid and showed kinks on every car. RED: 11 smoothness checks in `tests/airflow-car-fit.test.js` failed on the old code. GREEN in `c1484d8b`, in the shared `src/airflow-geometry.ts` with no per-car numbers. Solar's worst bend at one ring fell from 59 to 17 degrees on the roof lanes and from 116 to 23 on the flank lines (`LOCAL-NODE`, highest-detail GLB); the triangle count is unchanged.
+- [x] Standard, Slipstream, Vortex and Prism inspected on this car (`LOCAL-CHROME`, High, `c1484d8b`) in Garage Studio (rear and side) and a Coast race (cruise and BOOST) at 1440x900, 390x844 and 844x390: the lines follow the nose, roof, flanks and wing and stay outside the body. Drawing the same frozen BOOST frame with and without each part, from the race camera and from the side, shows the dash ribbon starting at the tail between the exhausts, the gas wake on the road behind the car and the underbody zone under the floor, where the race camera cannot see it.
+- [ ] Physical phones and tablets. The branch `quality-gate` for `c1484d8b` passed (run 51206232491), but feature branches skip the browser suite there: confirm the full gate on the merged commit.
 
 # Garage loading and return visits (2026-12-19)
 
@@ -8921,7 +8926,8 @@ Owner request: the upper tail was dirty (scan-baked wing shadow) and lacked the 
 - [x] `assets-src/cars/solar-vortex-gt/tail.py`: 2.2x texel density on the tail, clean yellow deck with a centre pinstripe, red lip bar (pointed ends, smoked housing), saturated side lamps. The shader mask (`SOLAR_BADGE_TOP`) lets the bar glow and keeps the badge dark.
 - [x] GREEN: solar, tail-light-sweep and model-manifest tests (32 passed), `tsc --noEmit`, `node scripts/build-garage-browser.mjs`, full `pnpm test` (0 failed, 4 skipped; pre-merge tree). GLB 1,174,764 B / 59,878 tris, low 876,544 B / 32,648 tris, both within budget.
 - [x] Real WebGL capture, Garage Studio rear, desktop 1440x900 @2x (`LOCAL-CHROME`, High): clean yellow deck, red lip bar and saturated side lamps visible.
-- [ ] Phone portrait and landscape captures, race brake/boost glow, KTX2 look of the thin bar.
+- [x] Real WebGL captures inspected (`LOCAL-CHROME`, High, `c1484d8b`) at 1440x900, 390x844 and 844x390: Garage Studio rear at default and maximum zoom, and a Coast race cruising, braking, in BOOST and in NITRO. The bar and side lamps are dark red cruising and brighten together under braking, BOOST and NITRO; the badge stays dark. No defect found.
+- [x] Thin bar after KTX2 (transcoded to ETC2, 1024x1024): one continuous line at every size above. At maximum Studio zoom on desktop its edges and the yellow-to-black diffuser edge look slightly blocky; at race size on a phone it is thin and slightly soft but readable.
 - [x] Full GitHub `quality-gate` for the tail repaint: `git merge-base --is-ancestor` confirms `a0682ccf` is contained in `a81b5f3b`. CI run [50789184343](https://github.com/weskao/skyline-rush/actions/runs/50789184343)（develop `a81b5f3b`，GitHub ubuntu 軟體 WebGL） passed: type checks, units (6,752 pass, 0 fail, 4 skipped), build, 16 browser shards (2,635 passed, 154 skipped, 0 failed), World Tour (99 passed), cloud-save (18 passed) and `quality-gate`. It does not cover the release commit `ffef52c7`.
 - [ ] Art sign-off against the references (they disagree on the lower panel colour and the pinstripe through the bar; chosen: continuous bar, yellow lower panel, pinstripe on the deck only).
 
@@ -8957,6 +8963,18 @@ Owner request: replace the V-shaped nose and tail emblems from the scan with an 
 - [x] Before and after WebGL captures at both LODs (nose, tail, harness, door) and the picker card compared (`LOCAL-CHROME`).
 - [x] Browser specs on the trial build, `LOCAL-CHROME`: purchase, both door specs, equipment audit, public artwork, masthead, wheel rims, release availability and opening model, 74 passed, 0 failed, 3 skipped (the opt-in audit captures).
 - [x] Real WebGL captures of the new tail and the open roof (`LOCAL-CHROME`, High): Studio on desktop 1440×900, portrait 390×844 and landscape 844×390; a Coast race on desktop while cruising, braking, on BOOST and on NITRO. No page errors; the badge stays dark under braking.
+- [ ] Full CI on the pushed commit, physical phones and owner art sign-off.
+
+## Solar Vortex GT sun vortex emblem (2026-12-23)
+
+Owner request: a dazzling mark for the nose and tail. Owner picked design A: nine flames turning round a burning core, black disc, gold rim. It replaces the eclipse sun above; the smooth panels, straps, UV seam and door-skin fix stay.
+
+- [x] RED: `tests/solar-badge.test.js` failed 2 of 7 on the old GLBs (no emblem mesh). A first build also failed on Low: the simplifier flattened the relief and the panel showed through by up to 5.7 mm. GREEN 7 of 7: the emblem is faceted, so Low keeps all 420 triangles, at least 2.0 mm (nose) and 3.5 mm (tail) proud of the panel on both LODs.
+- [x] `emblem.py` seats one `solar_emblem` mesh for both ends (not mirrored, no paint recolours it). High 59,694 tris, 1,287,084 B, 62 draws (was 59,274 / 1,265,176 / 61); Low 33,522 tris, 951,740 B, 62 draws (was 33,102 / 930,008 / 61). Manifest, shimmer proxies and picker card regenerated.
+- [x] `tests/fixtures/solar-hull.json` regenerated on purpose: the discs stand up to 20 mm out at the nose and 13 mm at the tail in side view. On Low a few roof and deck rows moved up to 14 mm; mean distance to High is 4.20 mm, was 4.31 mm.
+- [x] WebGL captures, `LOCAL-CHROME`, no page errors: Studio nose and tail and a Coast race on desktop 1440×900, portrait 390×844 and landscape 844×390; Low LOD; Matte Gray, Pearl and Cobalt previews.
+- [x] Full `pnpm test`: 6,826 pass, 0 fail, 4 skipped. Typecheck, production build, trial build, module size and `make blender-check` pass.
+- [x] Browser specs on the trial build, `LOCAL-CHROME` (11 Garage and car specs, 97 tests): 87 passed, 3 skipped, 7 timed out at a host load average above 850 (six before the game had started, one at its 45 s limit). All seven passed on reruns at a load of about 300, with no code change. Announcements, keyboard settings and Garage showroom: 11 of 11.
 - [ ] Full CI on the pushed commit, physical phones and owner art sign-off.
 
 ## 裂鰭 T2：車庫順序與 12 星解鎖

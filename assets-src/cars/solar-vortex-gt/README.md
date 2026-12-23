@@ -37,13 +37,18 @@ and fits the cockpit, rolling gear and hardware. The five recessed Y spokes are
 part of the replaceable face. The rotating tyres keep their paired tread maps
 during rim swaps. Four circumferential channels and staggered shoulder slots use
 tangent-space normals and diffuse shading. They do not change handling.
-`badge.py` removes the emblems that came with the scan and lays an original
-eclipse sun on smooth panels at the nose and tail. Its ring and crescent follow
-the equipped paint. The mirrored body keeps its UV seam on the centreline
+`badge.py` removes the emblems that came with the scan and leaves smooth panels at
+the nose and tail. `emblem.py` seats the car's own emblem there: nine flames
+turning round a burning core, on a black disc with a gold rim. Both discs are one
+`solar_emblem` mesh with its own material and 256 × 256 texture, so the flames turn
+the same way at both ends of the mirrored body and keep their colours under every
+paint. After changing the artwork in `emblem_art.py`, run
+`python3 assets-src/cars/solar-vortex-gt/emblem_art.py` before the Blender step.
+The mirrored body keeps its UV seam on the centreline
 (`mirror.offset_u` in `build.py`), otherwise the low LOD smears paint across the
 fold. `hardware.py` tucks the inner door skin in at the sill because the low LOD
 draws that edge up to 5 mm farther inboard. `tests/solar-badge.test.js` checks
-the panels, the seam and the strap colours on both LODs. After an intended
+the panels, the emblem, the seam and the strap colours on both LODs. After an intended
 change to the outline, regenerate `tests/fixtures/solar-hull.json` with the
 command in `tests/helpers/solar-cockpit.js`.
 The intermediate bake lives in `.artifacts/solar/`. For assembly-only changes, append
