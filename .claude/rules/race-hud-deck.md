@@ -39,6 +39,9 @@ desktop. It replaces the frameless flight telemetry kept on 2026-12-11.
   (three rows and the edge = the 50 px cap); landscape phones up to 340 px tall and the shallow book fold use tight
   padding. Trap: desktop padding put the charge rail over the map at 874 × 339, and over the rank and the standings
   on an 844 × 390 book. Guards: `tests/race-map-corner-browser.spec.js`, `tests/race-hud-overlap-browser.spec.js`.
+- **A plate's padding also moves what sits above it.** The charge is anchored from the bottom, so its padding and edge
+  raise its top. Trap (2026-12-23): at 320 × 568 the plate slid under the English start caption. Guard:
+  `tests/pocket-countdown-browser.spec.js` measures the plate, not only its labels.
 - **Measure a plate at its widest, in English and in Chinese.** The rank grows about 23 px for 1.2 s when the place
   changes, and English charge labels are wider. Trap: the book fold was clear in zh-TW and overlapped in English.
 - **A saved touch layout needs a free lane beside the dial**, which sidesteps a button dropped on it. Trap: the padded
