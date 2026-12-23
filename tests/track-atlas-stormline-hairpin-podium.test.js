@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { ShaderLib } from 'three';
 import { createStormlineChunk } from '../src/courses/stormline-scenery.ts';
 import { sampleStormlineRoad } from '../src/courses/stormline-course-graph.ts';
 
@@ -30,13 +31,31 @@ test('entrance sign is exposed on +X only, with original absolute column grid an
   const chunk=get('hairpin-east',600,900,'medium');
   try{
     const m=chunk.group.getObjectByName('stormline:buildings:hairpin-east').material;
-    assert.equal(m.customProgramCacheKey(),'stormline-tower-facade-v1-canopy');
+    assert.equal(m.customProgramCacheKey(),'stormline-tower-facade-v2-canopy');
     const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',
-      fragmentShader:'#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>'};
+      fragmentShader:'#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>\n#include <lights_fragment_end>'};
     m.onBeforeCompile(shader,undefined);
     assert.match(shader.vertexShader,/normal\.x > 0\.5 \? atlasStormFacade\.x : abs\(atlasStormFacade\.x\)/);
     assert.match(shader.fragmentShader,/facadeSize = vec2\(abs\(atlasFacadeCoords\.z\), atlasFacadeCoords\.w\)/);
     assert.match(shader.fragmentShader,/if \(atlasFacadeCoords\.z < -0\.5\)/);
     assert.match(shader.fragmentShader,/serviceLamp/);
   }finally{chunk.dispose();}
+});
+test('a street lamp or the key light never burns a white patch over the tower windows: its direct highlight peaks at 0.09',()=>{
+  const chunk=get('north-arterial',0,300,'high');
+  try{
+    const m=chunk.group.getObjectByName('stormline:buildings:north-arterial').material;
+    assert.match(m.customProgramCacheKey(),/^stormline-tower-facade-v2/);
+    const shader={uniforms:{},vertexShader:ShaderLib.standard.vertexShader,fragmentShader:ShaderLib.standard.fragmentShader};
+    m.onBeforeCompile(shader,undefined);
+    const [,after]=shader.fragmentShader.split('#include <lights_fragment_end>');
+    assert.match(after,/^\s*if \(atlasStormFacadeEnabled > 0\.5 && abs\(atlasFacadeCoords\.z\) > 0\.5\) \{/,
+      'only the tower sides, after every light is summed');
+    assert.match(after,/reflectedLight\.directSpecular \*= min\(1\.0, 0\.09 \/ max\(facadeGlare, 0\.0001\)\)/);
+  }finally{chunk.dispose();}
+  const low=get('north-arterial',0,300,'low');
+  try{
+    const m=low.group.getObjectByName('stormline:buildings:north-arterial').material;
+    assert.doesNotMatch(m.customProgramCacheKey(),/facade/,'Low keeps its plain towers');
+  }finally{low.dispose();}
 });

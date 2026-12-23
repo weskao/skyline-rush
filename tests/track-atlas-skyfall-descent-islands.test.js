@@ -27,9 +27,10 @@ test('the final descent shows four off-course rock silhouettes in existing skyli
         }
         assert.equal(rock.length,1);
         assert.equal(turf.length,1);
-        assert.equal(rock[0].count,rock[0].userData.baseIslandCount+2);
+        const {baseIslandCount,isletCount}=rock[0].userData;
+        assert.equal(rock[0].count,baseIslandCount+2+isletCount);
         assert.equal(turf[0].count,rock[0].count);
-        for(let i=rock[0].userData.baseIslandCount;i<rock[0].count;i++){
+        for(let i=baseIslandCount;i<rock[0].count;i++){
           turf[0].getMatrixAt(i,matrices);
           center.setFromMatrixPosition(matrices);
           let radius=0;
@@ -43,7 +44,7 @@ test('the final descent shows four off-course rock silhouettes in existing skyli
           }
           assert.ok(routes.every(f=>Math.hypot(f.point.x-center.x,f.point.z-center.z)>radius+f.width/2+10),
             'rock and vines have clearance from every playable edge');
-          result.push(center.toArray());
+          if(i<baseIslandCount+2)result.push(center.toArray());
         }
       }
       if(quality==='medium')localized=result;

@@ -1,14 +1,15 @@
-import { hasStormlineDeckParapet, stormlineDeckParapetGeometry } from './stormline-deck-parapet.ts';
+import { stormlineDeckParapetGeometry } from './stormline-deck-parapet.ts';
 import * as THREE from 'three';
 import { stormlineFloodFarBank } from './stormline-floodway.ts';
 import { addStormlineFloodSlabs } from './stormline-flood-slabs.ts';
+import { addStormlineServiceDecks } from './stormline-service-decks.ts';
 import { STORMLINE_MEGACITY, type Point3 } from './stormline-megacity.ts';
 import { stormlineCanopyParts } from './stormline-canopies.ts';
 import { stormlineEntryDrains, stormlineEntryStreetside, stormlineEntryWetLamps } from './stormline-entry-streetside.ts';
 import { stormlineSubstationAnchors, stormlineSubstationParts, stormlineYardReplacesTower } from './stormline-substation.ts';
 import { stormlineRoadLength } from './stormline-course-graph.ts';
 import { addStormlineFacade } from './stormline-facade.ts';
-import { stormlineKerbLine } from './stormline-kerb.ts';
+import { hasStormlineDeckParapet, stormlineKerbLine, stormlineStreetEdge } from './stormline-kerb.ts';
 import { stormlineTowerShift } from './stormline-tower-shift.ts';
 import { createStormlineMarkMaterial, type StormlineCachedMarkKind, type StormlineSceneLattice } from './stormline-scene-lattice.ts';
 import { createStormlineSignMaterial } from './stormline-sign-face.ts';
@@ -28,8 +29,8 @@ const curveStripeSpans: Partial<Record<string, [number, number]>> = {
   'hairpin-west': [50, 2150],
   'north-arterial': [24, 935],
 };
-// Absolute metres on hairpin-west, limited to the first road catchment downstream.
-const floodExitGrates: [number, number] = [96, 600];
+// Kerb grates every 72 m below the flood outlet; the street corners at both ends stay plain.
+const floodExitGrates: typeof curveStripeSpans = { 'hairpin-west': [96, 2170], 'north-arterial': [36, 945] };
 /** One streamable segment; add its group to the EXISTING world.js scene and dispose on eviction. */
 type CityGeometry = {
   users: number; billboard: THREE.BoxGeometry; pier: THREE.CylinderGeometry; guide: THREE.BoxGeometry;
@@ -69,10 +70,9 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   const wetDetail = quality !== 'low' && edge.mode === 'drive';
   const streetDrain = edgeId === 'night-start' || edgeId === 's-boulevard'
     ? { width: edge.width, enabled: facadeEnabled, lamps: wetDetail ? stormlineEntryWetLamps(edgeId,from,to) : [] } : undefined;
-  const span = curveStripeSpans[edgeId];
+  const span = curveStripeSpans[edgeId], grates = floodExitGrates[edgeId];
   const curve = wetDetail && span ? { width: edge.width, enabled: facadeEnabled, span,
-    floodExitGrates: edgeId === 'hairpin-west' && to > floodExitGrates[0] && from < floodExitGrates[1]
-      ? floodExitGrates : undefined } : undefined;
+    floodExitGrates: grates && to > grates[0] && from < grates[1] ? grates : undefined } : undefined;
   if (wetDetail) addWetReflections(roadMat, stormFlash, streetDrain, curve, facadeEnabled);
   // Keep each opaque rail in its original material-ID order at coplanar seams.
   const railMat = createStormlineMarkMaterial('rails');
@@ -94,12 +94,11 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     const positions: number[] = [], indices: number[] = [], wetUV: number[] = [];
     const curveStations = curve || streetDrain?.lamps.length ? new Float32Array((steps + 1) * 2) : undefined;
     for (let i = 0; i <= steps; i++) {
-      const { point, right } = frame(i);
-      if (curveStations) curveStations[i*2] = curveStations[i*2+1] = from + (to-from)*i/steps;
+      const { point } = frame(i);
       for (let side = 0; side < 2; side++) {
         const sign = side === 0 ? 1 : -1;
-        const offset = sign * edge.width / 2;
-        const p = v3(point).addScaledVector(v3(right), offset);
+        const { point: p, station } = stormlineStreetEdge(edgeId, sign, from + (to-from)*i/steps, edge.width, sample);
+        if (curveStations) curveStations[i*2+side] = station;
         positions.push(p.x, p.y, p.z);
         if (wetDetail) wetUV.push(side, point[0] * .683 - point[2] * .731); // phase stays fixed across chunk and edge joins
       }
@@ -124,8 +123,9 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     if(quality!=='low'&&hasStormlineDeckParapet(edgeId)){
       const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.76,metalness:.18,side:THREE.DoubleSide});
       ownedMaterials.push(material);
-      deckRails=new THREE.Mesh(addStormlineFloodSlabs(
-        stormlineDeckParapetGeometry(edgeId,from,to,edge.width,sample),edgeId,from,to,edge.width,sample),material);
+      const wall=stormlineDeckParapetGeometry(edgeId,from,to,edge.width,sample);
+      for(const add of [addStormlineFloodSlabs,addStormlineServiceDecks])add(wall,edgeId,from,to,edge.width,sample);
+      deckRails=new THREE.Mesh(wall,material);
       deckRails.name=`stormline:deck-parapet:${edgeId}`;
       group.add(deckRails);
       oldRails!.visible=false;
