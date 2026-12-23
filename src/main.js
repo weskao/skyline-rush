@@ -285,12 +285,12 @@ const { resetVehicle } = setupRaceNavigation({ phase: () => race.phase, start, r
 const { showAudio, toggleSound } = setupAudioUI({ audio, volume, sound });
 
 async function start() {
-  if (raceSelect.isUpcomingSelected() || isUpcomingBlocked(race.trackId)) return; // preview selection cannot START, including Daily/unlocked
-  if (tutorial) return;
-  if (raceSelect.selectedMode() === 'cup' && unlockedTracks.size < cupCount()) return;
-  if (!world || race.phase !== 'ready' || (!daily && !raceSelect.canRace(race.trackId)) || document.querySelector('dialog[open], #lobby-mode-options:not([hidden])')) return;
+  const candidate = race, canContinue = () => race === candidate && candidate.phase === 'ready' &&
+    !document.querySelector('dialog[open], #lobby-mode-options:not([hidden])');
+  if (raceSelect.isUpcomingSelected() || isUpcomingBlocked(candidate.trackId) || tutorial) return;
+  if ((raceSelect.selectedMode() === 'cup' && unlockedTracks.size < cupCount()) || !world || !canContinue() || (!daily && !raceSelect.canRace(candidate.trackId))) return;
   if (contextLost) { location.reload(); return; } // a fresh page is the only way back to a live renderer
-  if (!await raceSelect.requireUpdated(race.trackId) || deferWave3RaceStart(start)) return; // refuse a stale installed track
+  if (!await raceSelect.requireUpdated(candidate.trackId, canContinue) || !canContinue() || contextLost || deferWave3RaceStart(() => canContinue() && start())) return;
   if (offerFirstStart()) return;
   if (touchUI.isEditing()) touchUI.editLayout(false);
   controls.clear();
