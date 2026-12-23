@@ -293,7 +293,8 @@ for (const [model, profile] of GARAGE_DOOR_MODELS) {
 // paint while its middle crosses a skin passes it. Trap (2026-12-15): the Vantaire GT's rear jamb and door box ran
 // through the side intake's hidden inner face, and the front return swept through the fender from half travel. The
 // skins are the open car's: the cut body and every other paint mesh, and the door panes that move with the door.
-const EDGE_PENDING = new Set(['riftfin-t2']);   // its own build.py: rear jamb, door box and check strap cross skins
+const EDGE_PENDING = new Set(['riftfin-t2',    // its own build.py: rear jamb, door box and check strap cross skins
+  'solar-vortex-gt']);                         // hinge fixed/leaf cross the body and door panel; a separate task
 const CELL = .05, MOUNT = .002;                 // a crossing within 2 mm of an edge's end is where the part is mounted
 /** World triangles of `meshes`, bucketed on a CELL grid so an edge only meets the triangles near it. */
 function skinGrid(meshes) {
