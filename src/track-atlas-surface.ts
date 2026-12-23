@@ -1,8 +1,7 @@
 import { Color, Vector2, Vector4, type MeshStandardMaterial } from 'three';
 import type { VfxQuality } from './vfx-settings.ts';
 import { ROAD_UV_METRES, ROAD_UV_PERIOD } from './geometry.ts';
-import { CLASSIC_BEACON_SPACING_M } from './classic-gap-furniture.ts';
-import { AURORA_GALLERY_BAYS } from './aurora-gallery.ts';
+import { AURORA_ICE_GLARE, AURORA_ROAD_COLOR, AURORA_ROAD_ROUGHNESS } from './aurora-road-surface.ts';
 import { AURORA_ROAD_MIRROR_EMISSION, AURORA_ROAD_MIRROR_GLSL } from './aurora-road-mirror.ts';
 import { RACE_TRACKS } from './race-tracks.ts';
 import { COSMIC_DOCK_APRON_SHEEN } from './cosmic-dock-apron-sheen.ts';
@@ -102,80 +101,7 @@ if (atlasCoastalWetOrigin.y > .5) {
   diffuseColor.rgb=mix(diffuseColor.rgb,coastalKerbTint*coastalKerbGrain,
     coastalKerbSpan*coastalKerbAcross*(1.-smoothstep(.015,.041,fwidth(atlasUV.x))));
 }
-float atlasBlackIce = 0.;
-float atlasLakeIceGlare = 0.;
-float atlasIceScratch = 0.;
-float atlasRoadAmber = 0.;
-float auroraBendWet = 0.;
-float auroraGallerySpill = 0.;
-if (atlasRoadIceOrigin.y > .5) {
-  // This branch is uniform across the road; take derivatives before the sector mask.
-  float iceScratchCell = atlasUV.x*76.;
-  float iceScratchAA = fwidth(iceScratchCell);
-  float station = vAtlasRoadUV.y * ${ROAD_UV_METRES.toFixed(1)} + atlasRoadIceOrigin.x;
-  vec2 starts = atlasRoadIceRanges.xz;
-  vec2 ends = atlasRoadIceRanges.yw;
-  // Frost fingers run 4-24 m out of each sector: ragged across the lanes, and complete where the grip changes.
-  float glazeRag = 14. + 5.5*sin(atlasUV.x*17.) + 4.5*sin(atlasUV.x*41.+1.7);
-  vec2 glazeSpan = smoothstep(starts-glazeRag,starts,vec2(station))
-    * (1.-smoothstep(ends,ends+glazeRag,vec2(station)));
-  atlasBlackIce = max(glazeSpan.x,glazeSpan.y);
-  atlasLakeIceGlare = glazeSpan.x;
-  if (atlasBlackIce > 0.) {
-    float glazeGrain = sin(station*.043 + atlasUV.x*13.)*.12 + atlasCoarse*.1;
-    float frostRim = smoothstep(.74,.99,abs(atlasUV.x*2.-1.)+glazeGrain);
-    // Thin, interrupted traces follow the ribbon rather than repeating every UV tile.
-    float iceScratchSeed = atlasGrain(vec2(floor(iceScratchCell),3.));
-    float iceScratchLength = sin(station*.37+iceScratchSeed*6.283)
-      + .47*sin(station*.11+iceScratchSeed*23.);
-    float iceScratchDrift = .07*sin(station*.16+iceScratchSeed*8.);
-    float iceScratchCross = abs(fract(iceScratchCell)-(.27+.46*iceScratchSeed+iceScratchDrift));
-    atlasIceScratch = atlasBlackIce * (1.-frostRim)
-      * (1.-smoothstep(.018,.095+iceScratchAA,iceScratchCross))
-      * (1.-smoothstep(.15,.55,iceScratchAA))
-      * smoothstep(-.15,.87,iceScratchLength) * smoothstep(.13,.78,iceScratchSeed);
-    diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.014,.025,.036),atlasBlackIce*(.64+glazeGrain));
-    diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.17,.255,.32),atlasIceScratch*.28);
-    diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.43,.62,.71),atlasBlackIce*frostRim*.36);
-  }
-  // Existing reflector posts alternate sides every bay. Keep short ice glints off the center lanes.
-  float atlasReflectorBay = floor(station / ${CLASSIC_BEACON_SPACING_M.toFixed(1)} + .5);
-  float reflectorSide = 2.*mod(atlasReflectorBay, 2.)-1.;
-  float reflectorAlong = station-atlasReflectorBay*${CLASSIC_BEACON_SPACING_M.toFixed(1)};
-  float reflectorRim = smoothstep(.79,.986,.5+reflectorSide*(atlasUV.x-.5));
-  float reflectorBlur = min(fwidth(station),2.4);
-  float reflectorStreak = (1.-smoothstep(1.0,6.2+reflectorBlur,abs(reflectorAlong+1.35)))
-    * (1.-smoothstep(.55,1.8,reflectorBlur));
-  atlasRoadAmber = reflectorStreak*reflectorRim*(.09+.43*atlasBlackIce)*(.88+.24*atlasFine);
-  // Ordinary wet tarmac through the fir bend. The current ice sectors and
-  // driving surface stay unchanged; the dull road remains legible far ahead.
-  float auroraBendSpan=smoothstep(2980.,3120.,station)*(1.-smoothstep(3610.,3840.,station));
-  float auroraBendWick = atlasUV.x*76. + 1.3*sin(station*.057+atlasUV.x*11.);
-  float auroraBendFade = 1.-smoothstep(.45,1.7,fwidth(auroraBendWick));
-  if (auroraBendSpan > 0.) {
-    float auroraBendStreak=.5+.5*sin(auroraBendWick);
-    float auroraBendDrainage = .52+.24*sin(station*.051+atlasUV.x*18.)
-      +.20*sin(station*.019-atlasUV.x*31.);
-    float auroraBendCrown = 1.-.40*smoothstep(.77,.991,abs(atlasUV.x*2.-1.));
-    auroraBendWet=auroraBendSpan*(1.-atlasBlackIce)*auroraBendCrown
-      *(.38+.30*auroraBendDrainage+.30*auroraBendStreak*auroraBendFade);
-    diffuseColor.rgb *= mix(vec3(1.),vec3(.60,.69,.76),auroraBendWet);
-  }
-  const float auroraGalleryFrom=${AURORA_GALLERY_BAYS.from.toFixed(1)};
-  const float auroraGalleryTo=${AURORA_GALLERY_BAYS.to.toFixed(1)};
-  const float auroraGallerySpacing=${AURORA_GALLERY_BAYS.spacing.toFixed(1)};
-  float auroraGalleryAA=clamp(fwidth(station),.05,2.);
-  float auroraGalleryMask=smoothstep(0.,7.,min(station-auroraGalleryFrom,auroraGalleryTo-station));
-  if(auroraGalleryMask > 0.) {
-    float auroraBayStart=auroraGalleryFrom+auroraGallerySpacing*floor((station-auroraGalleryFrom)/auroraGallerySpacing);
-    float auroraBayEnd=min(auroraBayStart + auroraGallerySpacing, auroraGalleryTo);
-    float auroraLampDistance=abs(station-(auroraBayStart+auroraBayEnd)*.5);
-    float auroraLampPool=(1.-smoothstep(1.5,8.+auroraGalleryAA,auroraLampDistance)) *
-      (1.-smoothstep(.9,2.,auroraGalleryAA));
-    auroraGallerySpill=auroraGalleryMask*auroraLampPool*smoothstep(.72,.97,atlasUV.x)*(.86+.24*atlasFine);
-    diffuseColor.rgb+=vec3(.052,.024,.008)*auroraGallerySpill;
-  }
-}
+${AURORA_ROAD_COLOR}
 float orbitalPlateGloss = 0.;
 float orbitalPlateLight = 0.;
 float orbitalDockGlint = 0.;
@@ -372,25 +298,11 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
     shader.vertexShader = 'varying vec2 vAtlasRoadUV;\n' + shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvAtlasRoadUV = uv;');
     shader.fragmentShader = roadNoise + shader.fragmentShader.replace('#include <color_fragment>',roadColor)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(.24,.102,.024)*atlasRoadAmber; totalEmissiveRadiance += vec3(.065,.030,.009)*auroraGallerySpill; totalEmissiveRadiance += vec3(.032,.010,.062)*orbitalPlateLight; totalEmissiveRadiance += vec3(.061,.024,.008)*orbitalDockGlint; totalEmissiveRadiance += vec3(.083,.038,.14)*hyperdriveGlint; totalEmissiveRadiance += vec3(.105,.051,.172)*orbitalReflection;' + AURORA_ROAD_MIRROR_EMISSION)
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        if (atlasLakeIceGlare > 0.0) {
-          // Preserve the lake's weak highlights and lamp cues. Only compressed
-          // direct sheen in the first ice sector caused the white roadside patch.
-          float lakeIcePeak=max(reflectedLight.directSpecular.r,
-            max(reflectedLight.directSpecular.g,reflectedLight.directSpecular.b));
-          const float lakeIceKnee=.095;
-          const float lakeIceShoulder=.115;
-          float lakeIceExcess=max(0.0,lakeIcePeak-lakeIceKnee);
-          float lakeIceSoft=min(lakeIcePeak,lakeIceKnee+
-            lakeIceShoulder*lakeIceExcess/(lakeIceShoulder+lakeIceExcess));
-          reflectedLight.directSpecular *= mix(1.0,lakeIceSoft/max(lakeIcePeak,.0001),atlasLakeIceGlare);
-        }`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + AURORA_ICE_GLARE)
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
         roughnessFactor=clamp(roughnessFactor-atlasRoadStyle.w*atlasEdge,0.0,1.0);
         roughnessFactor = mix(roughnessFactor,.68,coastalDampFilm*.94);
-        roughnessFactor = mix(roughnessFactor,.20,atlasBlackIce*.91);
-        roughnessFactor = mix(roughnessFactor,.43,atlasIceScratch*.64);
-        roughnessFactor = mix(roughnessFactor,.61,auroraBendWet*.7);
+        ${AURORA_ROAD_ROUGHNESS}
         roughnessFactor = clamp(roughnessFactor-orbitalPlateGloss,0.0,1.0);
       `);
   };
