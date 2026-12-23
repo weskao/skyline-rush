@@ -23,6 +23,8 @@ presets = {
                      "canyon-runtime-entry-cut.blend",.94),
     "canyon-cliffs": ("canyon",0,10150,[0],"Layered sandstone escarpment","Canyon weathered sandstone","Cliff",
                       "canyon-runtime-escarpment.blend",.97),
+    "canyon-scree": ("canyon",4142,5100,[0],"Fallen rock at the landing walls","Canyon fallen block","Block",
+                     "canyon-runtime-scree.blend",.97),
 }
 route_id, start, end, layers, group_name, model, label, filename, roughness = presets[track_id]
 source = """
@@ -33,23 +35,29 @@ import { CANYON_LENGTH, CANYON_GAP } from './src/track-profile-road.ts';
 import { raceTrack } from './src/race-tracks.ts';
 import { createClassicTrackScenery } from './src/classic-track-scenery.ts';
 import { createCanyonEscarpment } from './src/canyon-escarpment.ts';
+import { canyonScree } from './src/canyon-scree.ts';
 import { createCanyonRunoff, CANYON_RUNOFF_STEP } from './src/canyon-runoff.ts';
 const [id,start,end,layerList,preset]=process.argv.slice(1);
-const route=classicRoadRoute(id), scene=new Scene(), isCliff=preset==='canyon-cliffs', isRunoff=preset==='canyon-runoff';
+const route=classicRoadRoute(id), scene=new Scene(), isScree=preset==='canyon-scree', isCliff=preset==='canyon-cliffs'||isScree, isRunoff=preset==='canyon-runoff';
 const scenery=isCliff ? createCanyonEscarpment(scene) : isRunoff ? createCanyonRunoff(scene) : createClassicTrackScenery(scene);
 const rooted=preset==='canyon-entry'||preset==='canyon-apron'||preset==='canyon-mesa';
 if(rooted) scenery.update(id,route,+start,'medium');
 // The authored Canyon archive matches the finite playable High form, including finish shelf contact.
-if(isCliff) scenery.update(route,0,'high','high',true);
+if(isCliff) scenery.update(route,isScree ? +start : 0,'high','high',true);
 if(isRunoff) scenery.update(route,+start,new Vector3());
-const temp=new Matrix4(), children=isCliff||isRunoff ? scene.children : scenery.groups[id].children;
+const temp=new Matrix4(), children=isScree ? scene.children[0].children : isCliff||isRunoff ? scene.children : scenery.groups[id].children;
 const curbRows=preset==='canyon' ? classicRoadBoundaries(raceTrack('canyon')?.sections ?? []) : null;
 const pieces=JSON.parse(layerList).map(index=>{
   const mesh=children[index], g=mesh.geometry, tint=mesh.material.color.toArray();
   return {index,positions:[...g.attributes.position.array],triangles:[...g.index.array],
     colors:[...g.attributes.color.array].map((x,i)=>x*tint[i%3]),transforms:[]};
 });
-for(let distance=+start;distance<+end;distance+=isCliff ? 75 : isRunoff ? CANYON_RUNOFF_STEP : 60){
+// The fallen blocks stand still in one batch, so each keeps its own index.
+if(isScree) for(const [i,{metres,lane}] of canyonScree().entries()){
+  children[0].getMatrixAt(i,temp);
+  pieces[0].transforms.push({distance:Math.round(metres),side:` · ${i} ${lane<0 ? 'west' : 'east'}`,matrix:[...temp.elements]});
+}
+else for(let distance=+start;distance<+end;distance+=isCliff ? 75 : isRunoff ? CANYON_RUNOFF_STEP : 60){
   if(curbRows){
     const a=curbRows.get(distance)??distance;
     const b=curbRows.get(distance+CLASSIC_ROAD_STEP)??distance+CLASSIC_ROAD_STEP;
@@ -85,7 +93,7 @@ data = json.loads(run(["node", "--input-type=module", "-e", source, route_id, st
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.unit_settings.system = "METRIC"
-scene["runtime_source"] = "src/canyon-escarpment.ts" if track_id == "canyon-cliffs" else "src/canyon-runoff.ts" if track_id == "canyon-runoff" else "src/classic-track-scenery.ts"
+scene["runtime_source"] = "src/canyon-escarpment.ts" if track_id == "canyon-cliffs" else "src/canyon-scree.ts" if track_id == "canyon-scree" else "src/canyon-runoff.ts" if track_id == "canyon-runoff" else "src/classic-track-scenery.ts"
 collection = bpy.data.collections.new(group_name)
 scene.collection.children.link(collection)
 curb_sections = {}

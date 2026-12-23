@@ -95,7 +95,7 @@ def verify():
         obj=bpy.data.objects[f"{side} stone arcade · {row['s']:.3f} m"]
         expect=matrix_for(row["m"])
         assert max(abs(obj.matrix_world[i][j]-expect[i][j]) for i in range(4) for j in range(4))<.0003
-        assert len(obj.data.polygons)==672
+        assert len(obj.data.polygons)==1032
         rgb=data["warmColors"] if row["warm"] else data["c"]
         for c, values in zip(obj.data.color_attributes["AtlasColor"].data,zip(*[iter(rgb)]*3),strict=True):
             assert max(abs(c.color[k]-values[k]) for k in range(3))<1e-7

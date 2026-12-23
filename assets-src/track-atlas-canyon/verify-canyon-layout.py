@@ -44,7 +44,9 @@ assert (deck["from_m"], deck["to_m"]) == (5300, 5800)
 assert abs((deck.data.vertices[1].co - deck.data.vertices[0].co).length - 6) < .001
 assert sorted(obj["race_station_m"] for obj in scene.objects if obj.get("atlas_kind") == "station") == [0, 3400, 5200, 7550]
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 808 and len({obj.data for obj in parts}) == 15
+assert len(parts) == 928 and len({obj.data for obj in parts}) == 16
+scree = [obj for obj in parts if obj.get("source_file") == "canyon-runtime-scree.blend"]
+assert len(scree) == 120 and all(4142 <= obj["race_station_m"] < 5110 and len(obj.data.polygons) == 44 for obj in scree)
 curbs = [obj for obj in parts if obj.get("source_file") == "canyon-runtime-hairpin-shoulder.blend"]
 assert len(curbs) == 165 and len({obj.data for obj in curbs}) == 1
 assert {obj["race_station_m"] for obj in curbs} == set(range(0,10000,60)) - {3720,3780}

@@ -4,7 +4,7 @@ import { createVolcanicCrownChunk, VOLCANIC_CHUNK_METERS } from '../../src/cours
 import { hasVolcanicBasaltRim } from '../../src/courses/volcanic-basalt-rim.ts';
 
 const terrain = [];
-for (const edge of ['ground-0', 'ground-1','ground-4','ground-5','ground-6']) {
+for (const edge of ['ground-0', 'ground-1','ground-3','ground-4','ground-5','ground-6']) {
   for (let index = 0; index * VOLCANIC_CHUNK_METERS < volcanicEdgeLength(edge); index++) {
     const chunk = createVolcanicCrownChunk(edge, index, 'low');
     try {

@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {Texture} from 'three';
+import {MeshStandardMaterial,Texture} from 'three';
 import test from 'node:test';
 import {createCoastRoadMaterial} from '../src/coast-road-material.ts';
-import {tokyoBPoolPairs,tokyoBPoolAtUV,usesTokyoBPool} from '../src/tokyo-b-pavement-pool.ts';
-import {tokyoShortcutMeshes} from '../src/tokyo-shortcut-road.ts';
+import {TOKYO_B_LAMPS,tokyoBPoolAtUV,usesTokyoBPool} from '../src/tokyo-b-pavement-pool.ts';
+import {createTokyoShortcutRoad,tokyoShortcutMeshes} from '../src/tokyo-shortcut-road.ts';
 import {TOKYO_SHORTCUTS, tokyoShortcutFrame} from '../src/tokyo-shortcuts.ts';
-import {profileRoad} from '../src/track-profile-road.ts';
 test('only the dry-safe Tokyo B wet material opts into shared pavement reflection', () => {
   const start='neon-asphalt', expected=[false,false,false,true], keys=['neon-asphalt:high','neon-asphalt:high:ground','neon-asphalt:medium:helix','neon-asphalt:high:tour'];
   assert.deepEqual(keys.map(key=>usesTokyoBPool(start,key)),expected);
@@ -40,42 +39,63 @@ test('only the dry-safe Tokyo B wet material opts into shared pavement reflectio
   stock.dispose();next.dispose();explicitStock.dispose();oldUltra.dispose();unaffectedUltra.dispose();
 });
 
-test('finite warm pools sit under existing B lamps, never on dry pavement, A or the main line', () => {
-  const [a,b]=tokyoShortcutMeshes();
-  const bx=tokyoBPoolPairs().map(p=>p.x), bz=tokyoBPoolPairs().map(p=>p.z);
-  for(let i=0;i<a.indices.length;i+=3){
-   const v=a.indices.slice(i,i+3),x=v.map(j=>a.vertices[j*3]),z=v.map(j=>a.vertices[j*3+2]);
-   assert.ok(Math.max(...x)<Math.min(...bx)-6||Math.min(...x)>Math.max(...bx)+6||
-     Math.max(...z)<Math.min(...bz)-6||Math.min(...z)>Math.max(...bz)+6,'entire A triangle disjoint from B finite shader gate');
+/** The drawn deck as the wet shader reads it: road UV at a station and a side offset, from the asphalt quad under it. */
+function deck(mesh) {
+  const {index,groups,attributes:{uv}}=mesh.geometry;
+  assert.equal(groups[0].count,144*6);
+  return (segment,offset)=>{
+    const i=Math.min(143,Math.floor(segment)),first=index.getX(i*6),x=(offset+4.32)/8.64,y=segment-i;
+    const mix=get=>(get(first)*(1-x)+get(first+1)*x)*(1-y)+(get(first+2)*(1-x)+get(first+3)*x)*y;
+    return [mix(j=>uv.getX(j)),mix(j=>uv.getY(j))];
+  };
+}
+/** Every drawn lamp of B: its segment and side. */
+function lamps() {
+  const {vertices,colors}=tokyoShortcutMeshes()[1],branch=TOKYO_SHORTCUTS[1],found=[];
+  const frames=Array.from({length:1441},(_,i)=>({segment:i/10,...tokyoShortcutFrame(branch,branch.from+(branch.to-branch.from)*i/1440)}));
+  for(let i=0;i<vertices.length;i+=12){
+    if(colors[i]!==1||colors[i+1]!==.67||colors[i+2]!==.32)continue;
+    const x=(vertices[i]+vertices[i+9])/2,z=(vertices[i+2]+vertices[i+11])/2;
+    const near=frames.reduce((best,f)=>Math.hypot(f.point.x-x,f.point.z-z)<Math.hypot(best.point.x-x,best.point.z-z)?f:best);
+    found.push({segment:near.segment,side:Math.sign((x-near.point.x)*near.right[0]+(z-near.point.z)*near.right[2])});
   }
-  assert.equal(tokyoBPoolPairs(),tokyoBPoolPairs(),'immutable one-time lamp cache');
-  const branch=TOKYO_SHORTCUTS[1], main=profileRoad('tokyo');
-  const uv=(x,z)=>[x/24,-z/24];
-  let constructive=0;
-  for(const p of tokyoBPoolPairs()){
-   const fr=tokyoShortcutFrame(branch,p.s);
-   const out=[fr.point.x + fr.right[0]*5.17,fr.point.z+fr.right[2]*5.17];
-   // Witness one exact authored fixture near each mask; same lamp color and physical side.
-   let nearest=Infinity;
-   for(let i=0;i<b.vertices.length/3;i++){
-    if(b.colors[i*3]===1&&b.colors[i*3+1]===.67&&b.colors[i*3+2]===.32)
-      nearest=Math.min(nearest,Math.hypot(b.vertices[i*3]-out[0],b.vertices[i*3+2]-out[1]));
-   }
-   assert.ok(nearest<.30,'pool ungrounded from actual B fixture');
-   assert.ok(main.offset(fr.point.x,fr.point.z,31)>20);
-   for(const side of [-1,1]){
-    const q=uv(fr.point.x+fr.right[0]*3.6*side,fr.point.z+fr.right[2]*3.6*side);
-    assert.ok(tokyoBPoolAtUV(...q,.8)>.65);
-    for(const wetness of [0,.025,.05])assert.equal(tokyoBPoolAtUV(...q,wetness),0);
-    constructive++;
-   }
-   assert.equal(tokyoBPoolAtUV(...uv(fr.point.x,fr.point.z),.8),0,'never tint racing center lane');
-  }
-  for(let i=0;i<a.vertices.length;i+=3)assert.equal(tokyoBPoolAtUV(...uv(a.vertices[i],a.vertices[i+2]),.8),0,'A absolute-UV footprint');
-  for(let side=0;side<=1;side+=.05)for(let y=-200;y<=130;y+=.5)assert.equal(tokyoBPoolAtUV(side,y,.8),0,'mainline normalized UV');
-  for(let s=7210;s<=8080;s+=2){
-   if(s>=7744&&s<=7822)continue;
-   const q=tokyoShortcutFrame(branch,s);
-   for(const side of [-1,1])assert.equal(tokyoBPoolAtUV(...uv(q.point.x+q.right[0]*3.6*side,q.point.z+q.right[2]*3.6*side),.8),0,'beyond exact B scope '+s);
-  }
+  return found;
+}
+
+test('every lamp on B lights the wet deck beside it; the racing lane, the gaps between lamps, A and the main road stay unlit', () => {
+  const pavement=new MeshStandardMaterial(),road=createTokyoShortcutRoad(pavement);
+  try {
+    const [a,b]=road.group.children,uv=deck(b),found=lamps();
+    const {first,last,every}=TOKYO_B_LAMPS;
+    assert.equal(found.length,2*((last-first)/every+1),'the shader covers the lamps the viaduct draws');
+    const dark=found.filter(({segment,side})=>!(tokyoBPoolAtUV(...uv(segment,3.2*side),.8)>.65));
+    assert.equal(dark.length,0,`${dark.length} of ${found.length} parapet lamps throw no light on the wet deck`);
+    for(const {segment,side} of found){
+      for(const wetness of [0,.025,.05])assert.equal(tokyoBPoolAtUV(...uv(segment,3.2*side),wetness),0,'dry deck');
+      assert.equal(tokyoBPoolAtUV(...uv(segment,0),.8),0,'never tint the racing centre');
+    }
+    for(let segment=0;segment<144;segment+=.1){
+      if(found.some(lamp=>Math.abs(lamp.segment-segment)<1.35))continue;
+      for(const side of [-1,1])assert.equal(tokyoBPoolAtUV(...uv(segment,3.2*side),.8),0,`light without a lamp at segment ${segment.toFixed(1)}`);
+    }
+    const {index,groups,attributes}=a.geometry;
+    for(let i=0;i<groups[0].count;i++)assert.equal(tokyoBPoolAtUV(attributes.uv.getX(index.getX(i)),attributes.uv.getY(index.getX(i)),.8),0,'A deck');
+    for(let side=0;side<=1;side+=.05)for(let y=-200;y<=500;y+=.5)assert.equal(tokyoBPoolAtUV(side,y,.8),0,'main road');
+  } finally { road.dispose(); pavement.dispose(); }
+});
+
+test('B parapet lamps are drawn brighter than any lit surface around them', () => {
+  const pavement=new MeshStandardMaterial(),road=createTokyoShortcutRoad(pavement);
+  try {
+    const authored=tokyoShortcutMeshes()[1].colors,drawn=road.group.children[1].geometry.attributes.color.array;
+    let lit=0;
+    for(let i=0;i<authored.length;i+=3){
+      const isLamp=authored[i]===1&&authored[i+1]===.67&&authored[i+2]===.32;
+      if(!isLamp){assert.deepEqual([...drawn.slice(i,i+3)],[...Float32Array.from(authored.slice(i,i+3))]);continue;}
+      lit++;
+      assert.ok(drawn[i]>=2,`lamp red ${drawn[i]} is no brighter than white paint`);
+      assert.ok(drawn[i]>drawn[i+1]&&drawn[i+1]>drawn[i+2],'the lamp stays warm');
+    }
+    assert.ok(lit>200);
+  } finally { road.dispose(); pavement.dispose(); }
 });

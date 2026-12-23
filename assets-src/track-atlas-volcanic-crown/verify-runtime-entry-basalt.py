@@ -13,7 +13,7 @@ records = json.loads(run(
 ).stdout)
 banks = {o.name: o for o in bpy.context.scene.objects
          if o.get('source_file') == 'volcanic-crown-runtime-basalt.blend'}
-assert len(banks) == len(records) == 48
+assert len(banks) == len(records) == 55
 for row in records:
     name = f"{row['edge']} · {row['index']:02d} · {row['side']} basalt bank"
     bank = banks.pop(name)
@@ -26,4 +26,4 @@ for row in records:
         assert max(abs(a - b) for a, b in zip(sample.color[:3], rgb, strict=True)) < 1e-6
     assert [tuple(face.vertices) for face in geometry.polygons] == list(zip(f[::3], f[1::3], f[2::3], strict=True))
 assert not banks
-print('Verified 48 actual basalt-bank buffers and vertex color sets against the assembled Blender file.')
+print('Verified 55 actual basalt-bank buffers and vertex color sets against the assembled Blender file.')

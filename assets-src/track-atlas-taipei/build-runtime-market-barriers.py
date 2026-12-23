@@ -9,10 +9,12 @@ import bpy
 here = Path(__file__).resolve().parent
 code = """
 import {createTaipeiMarketBarrierGeometry} from './src/taipei-market-barriers.ts';
-import {createTaipeiGatePlantingGeometry, createTaipeiOfficePlantingGeometry} from './src/taipei-office-planting.ts';
+import {createTaipeiMarketFlowerGeometry} from './src/taipei-market-flowers.ts';
+import {createTaipeiGatePlantingGeometry, createTaipeiOfficePlantingGeometry, createTaipeiRiverPlantingGeometry} from './src/taipei-office-planting.ts';
 import {TAIPEI_OFFICE_PARK_FROM} from './src/taipei-daylight-ground.ts';
 const gate=process.argv[1]==='gate';
-const model=gate?createTaipeiGatePlantingGeometry():process.argv[1]==='plants'?createTaipeiOfficePlantingGeometry():createTaipeiMarketBarrierGeometry();
+const model=({gate:createTaipeiGatePlantingGeometry,plants:createTaipeiOfficePlantingGeometry,river:createTaipeiRiverPlantingGeometry,
+  flowers:createTaipeiMarketFlowerGeometry,barriers:createTaipeiMarketBarrierGeometry})[process.argv[1]]();
 const {geometry:g}=model, segments=model.segments??model.sections;
 const {position,color}=g.attributes, f=g.index.array;
 const parts=segments.map(({from,to,side,start,end})=>({
@@ -21,15 +23,26 @@ const parts=segments.map(({from,to,side,start,end})=>({
 }));
 g.dispose();console.log(JSON.stringify(parts));
 """
-def source(planting=False, gate=False):
-    model = "gate" if gate else "plants" if planting else "barriers"
+# kind: (object name, Blender file, race source)
+KINDS = {
+    "gate": ("Gate plaza planter", "taipei-runtime-gate-planting.blend", "src/taipei-office-planting.ts"),
+    "plants": ("Office hedge", "taipei-runtime-office-planting.blend", "src/taipei-office-planting.ts"),
+    "river": ("River street hedge", "taipei-runtime-river-planting.blend", "src/taipei-office-planting.ts"),
+    "flowers": ("Market flower pots", "taipei-runtime-market-flowers.blend", "src/taipei-market-flowers.ts"),
+    "barriers": ("Festival barricade", "taipei-runtime-market-barriers.blend", "src/taipei-market-barriers.ts"),
+}
+FLAGS = {"--gate-planting": "gate", "--office-planting": "plants", "--river-planting": "river", "--market-flowers": "flowers"}
+
+def source(planting=False, gate=False, model=None):
+    model = model or ("gate" if gate else "plants" if planting else "barriers")
     return json.loads(run(["node", "--input-type=module", "-e", code, model], cwd=here.parent.parent,
                           capture_output=True, text=True, check=True).stdout)
 
 def main():
-    gate = "--gate-planting" in sys.argv
-    planting = gate or "--office-planting" in sys.argv
-    parts = source(planting,gate)
+    kind = next((k for flag, k in FLAGS.items() if flag in sys.argv), "barriers")
+    title, filename, race_source = KINDS[kind]
+    planting = kind != "barriers"
+    parts = source(model=kind)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.unit_settings.system = "METRIC"
@@ -46,7 +59,7 @@ def main():
         points = list(zip(p[::3],[-z for z in p[2::3]],p[1::3]))
         anchor = points[0]
         label = "L" if part["side"]<0 else "R"
-        prefix = "Office park parcel" if part["park"] else "Gate plaza planter" if gate else "Office hedge" if planting else "Festival barricade"
+        prefix = "Office park parcel" if part["park"] else title
         name = f"{prefix} {label} · {part['from']:04d} m"
         mesh = bpy.data.meshes.new(name)
         mesh.from_pydata([tuple(v-j for v,j in zip(point,anchor)) for point in points],[],
@@ -60,9 +73,8 @@ def main():
         obj.location=anchor
         obj["race_station_m"]=part["from"]
         scene.collection.objects.link(obj)
-    scene["runtime_source"]="src/taipei-office-planting.ts" if planting else "src/taipei-market-barriers.ts"
+    scene["runtime_source"]=race_source
     bpy.context.preferences.filepaths.save_version=0
-    filename = "taipei-runtime-gate-planting.blend" if gate else "taipei-runtime-office-planting.blend" if planting else "taipei-runtime-market-barriers.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(here/filename),compress=True)
 
 if __name__ == "__main__":

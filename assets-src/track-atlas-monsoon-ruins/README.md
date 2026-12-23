@@ -147,7 +147,7 @@ python3 assets-src/verify-track-atlas-layouts.py --runtime monsoon-ruins
 
 ### Ground-verge ferns
 
-`monsoon-runtime-ridge-ferns.blend` holds the 708 linked ground-verge
+`monsoon-runtime-ridge-ferns.blend` holds the 844 linked ground-verge
 plants for all 59 chunks, including the run-out. All poses share a
 ten-triangle mesh, with individual transforms and tints. The editable
 pose is the game's reduced-motion rest pose; wind animation is live

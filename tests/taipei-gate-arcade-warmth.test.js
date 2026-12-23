@@ -32,6 +32,6 @@ test('only the established west Cheng-en Gate arcade borrows a cached back-panel
  }
  assert.equal(changed.length,108);
  assert.ok(Math.max(...changed.filter(([y])=>y>5).map(([,r])=>r))>Math.max(...changed.filter(([y])=>y<1).map(([,r])=>r))*2);
- assert.equal(b.array.byteLength,24192);
+ assert.equal(b.array.byteLength,37152); // 1,080 vertices more since the arcade has dressed side walls
  material.dispose();
 });

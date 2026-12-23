@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MeshStandardMaterial } from 'three';
 import { setAtlasRoadSurface } from '../src/track-atlas-surface.ts';
+import { ROAD_UV_METRES, ROAD_UV_PERIOD } from '../src/geometry.ts';
 
 function compile(material) {
   const shader = {uniforms: {}, vertexShader: '#include <uv_vertex>',
@@ -40,4 +41,34 @@ test('Canyon uses static filtered aggregate and shoulder deposits in the existin
   } finally {
     mat.dispose();
   }
+});
+
+test('the Canyon road cracks in patches that survive the streaming rebase and fade before a pixel', () => {
+  const mat = new MeshStandardMaterial();
+  setAtlasRoadSurface(mat, 'canyon', 'high', 4);
+  const text = compile(mat).fragmentShader;
+  const cells = Number(text.match(/canyonCrackCell = vAtlasRoadUV\*(\d+)\./)?.[1]);
+  assert.ok(cells > 0, 'the road has cracks');
+  const samples = [...text.matchAll(/canyonNoise\(canyonCrackCell(?:\*([\d.]+))?,(\d+)\.\)/g)];
+  assert.ok(samples.length >= 3);
+  for (const [, scale = '1', period] of samples)
+    assert.equal(Math.round(cells * Number(scale) * ROAD_UV_PERIOD / ROAD_UV_METRES), Number(period));
+  assert.match(text, /canyonCrackPatch = [^;]*canyonCrackPixel/);
+  mat.dispose();
+});
+
+// Contour lines of smooth noise widen wherever the noise is flat, so the first cracks read as marble veins.
+test('the Canyon cracks are thin borders between broken plates, not contours of a noise field', () => {
+  const mat = new MeshStandardMaterial();
+  setAtlasRoadSurface(mat, 'canyon', 'high', 4);
+  const text = compile(mat).fragmentShader;
+  const block = text.split('canyonCrackCell = ')[1].split('diffuseColor.rgb *=')[0];
+  const [, period] = block.match(/canyonPlateBorder\([^;]*,(\d+)\.\)/) ?? [];
+  const cells = Number(text.match(/canyonCrackCell = vAtlasRoadUV\*(\d+)\./)[1]);
+  assert.equal(Number(period), cells * ROAD_UV_PERIOD / ROAD_UV_METRES, 'the plates repeat on the rebase');
+  assert.doesNotMatch(block, /abs\(canyonCrackField/);
+  const plate = ROAD_UV_METRES / cells, width = Number(block.match(/canyonCrackWidth = ([\d.]+)/)?.[1]) * plate;
+  assert.ok(plate <= .8, `plates are ${plate} m across`);
+  assert.ok(width <= .02, `a crack is ${width} m to each side of its line`);
+  mat.dispose();
 });

@@ -24,7 +24,7 @@ export function auroraForestBand(distance: number, finite = true) {
 
 // Positions checked against five downward samples of the existing opaque snow shelf.
 const GROVE_FOOTINGS = [
-  [2064,36,4.145,14], [2202,-33,.947,17], [2364,-33,1.987,18], [2484,39,1.985,13],
+  [2064,36,4.145,14], [2202,-33,.947,17], [2364,-33,1.958,18], [2484,39,1.985,13],
   [2544,33,.621,16], [2730,-39,.741,20], [2844,42,3.138,16], [2970,-36,1.071,19],
   // Higher crowns tie the dark faces to the surrounding grove without obscuring the outer signs.
   [2293,38,4.079,16], [2356,46,12.055,14], [2536,42,7.505,17], [2608,-34,.526,14],
@@ -80,7 +80,22 @@ const LATE_SADDLE_FOOTINGS = [
   [7913,-39,4.155,17],
   [8043,76,24.603,20],
 ] as const;
-export const AURORA_FIR_COMPANIONS = [...GROVE_FOOTINGS,...LAKESHORE_FOOTINGS,...FINISH_FOOTINGS,...NEAR_BEND_FOOTINGS,...LATE_SADDLE_FOOTINGS].map(([station,lane,foot,height]) => ({
+// Depth behind the fast bends at 1.990-3.000 km, on the backs of the same shelves. Appended last, so
+// every earlier fir keeps its Medium turn.
+const BEND_ROW_FOOTINGS = [
+  [2003,-40,9.888,16], [2004,40,4.789,16], [2015,-37,2.058,13], [2020,39,13.303,14], [2042,40,11.617,19],
+  [2053,45,8.633,17], [2105,42,14.274,19], [2115,38,7.687,13], [2133,-41,17.963,14], [2146,-45,15.734,16],
+  [2179,-43,19.294,19], [2193,-41,20.153,15], [2221,-42,20.374,15], [2236,-45,22.005,17], [2245,47,4.075,17],
+  [2258,36,-0.849,14], [2281,49,7.378,16], [2294,50,7.335,17], [2345,46,12.504,15], [2366,41,5.493,14],
+  [2376,-40,17.664,19], [2388,-40,15.238,16], [2415,-37,16.596,20], [2431,-41,20.884,17], [2461,-38,18.519,16],
+  [2476,-40,20.743,14], [2499,39,9.304,17], [2511,41,9.119,15], [2523,41,8.021,18], [2551,43,12.034,16],
+  [2589,52,3.316,18], [2594,36,5.528,15], [2611,-45,17.51,16], [2623,-48,12.283,16], [2647,-41,14.037,17],
+  [2659,-44,14.888,17], [2703,-45,16.652,15], [2717,-45,18.083,15], [2735,45,24.578,15], [2742,36,-0.211,16],
+  [2764,45,18.939,16], [2779,40,9.983,14], [2826,52,2.89,14], [2846,-45,2.241,16], [2853,51,-1.33,19],
+  [2858,-36,7.936,18], [2900,-40,12.309,13], [2915,-40,16.857,17], [2944,-41,15.086,16], [2957,-39,15.42,18],
+  [2960,44,7.156,15], [2975,42,21.869,16],
+] as const;
+export const AURORA_FIR_COMPANIONS = [...GROVE_FOOTINGS,...LAKESHORE_FOOTINGS,...FINISH_FOOTINGS,...NEAR_BEND_FOOTINGS,...LATE_SADDLE_FOOTINGS,...BEND_ROW_FOOTINGS].map(([station,lane,foot,height]) => ({
   station,lane,seat:foot+.96,height,radius:height*.21,trunkHeight:Math.max(4.4,height*.26),trunkWidth:.95+height*.047,
 }));
 export type AuroraFirCompanion = typeof AURORA_FIR_COMPANIONS[number];

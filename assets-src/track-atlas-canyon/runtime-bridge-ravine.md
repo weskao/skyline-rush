@@ -25,3 +25,7 @@ vertex group; the four original concrete-pier groups are still separate.
 
 The layered ravine ribs preserve the upper two rings and the same 468 indexed
 ravine triangles; their bumpy profile is copied from the game mesh.
+
+Each torn deck end is closed by a ten-column strip (asphalt edge, ragged concrete
+core, shade down to the masonry) with 17 bent reinforcement rods. The master and
+the game match on 3,280 faces.

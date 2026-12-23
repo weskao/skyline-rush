@@ -15,6 +15,10 @@ rock swatches, while the road, ducts and steam-carrier UVs are unchanged.
 The right shoulder rotates the existing cap in two out of three bays to form
 sloping eaves without adding triangles or closing the opening toward lava.
 The insert tips stop outside the playable and flying-lane columns.
+Stepped basalt slabs close the gallery from km 3.869 to 4.669, at least
+31 m above the road and so clear of the 12 m flight maximum. They run down
+behind the cold bank, rest on raised rib pillars on the right and leave the
+side to the lava open. They belong to the right shoulder's own draw.
 Each bay uses one continuous duct and an open sleeve around it, preserving
 the original shoulder triangle count with the added stone lips. In the final
 partial chunk the lip stops before the exit and the outside ribs and shelf

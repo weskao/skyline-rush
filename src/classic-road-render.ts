@@ -21,6 +21,8 @@ const STEP = CLASSIC_ROAD_STEP, ROAD_HALF = CLASSIC_ROAD_HALF;
 const WHITE_PAINT = new Color(0xffffff), CANYON_CENTRE_PAINT = new Color('#eab24b');
 const AURORA_FROST_EDGE = new Color('#b6c5cc'), AURORA_CENTRE_PAINT = new Color('#d4a854');
 const CANYON_CENTRE_OFFSETS = [-.24, .24] as const;
+/** Rows start 60 m behind the car: 3 m paint from 24 m behind to 120 m ahead, then 6 m while instances last. */
+const canyonCentrePieces = (row: number) => row < 3 ? 1 : row < 15 ? 4 : 2;
 
 /** Snap authored section boundaries once per build; roadside dressing shares the curb's exact rows. */
 export function classicRoadBoundaries(sections: readonly Section[]): ReadonlyMap<number,number> {
@@ -40,7 +42,7 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
     ? installCanyonFlightGuide(guideMaterial) : undefined;
   const batch = Object.values(meshes), geometry = road.geometry, baseIndices = geometry.index!.array.slice();
   let activeRoute: ClassicRoad | undefined, activeTrack: string, activeSections: readonly Section[], activeTile: number, activeSparse: boolean;
-  let activeIce = false;
+  let activeIce = false, activeFineCentre = false;
   const edgePaint = edgeLines.material instanceof MeshBasicMaterial ? edgeLines.material.color : undefined;
   const legacyEdgePaint = edgePaint?.clone();
   const roofCue = Array.isArray(tunnelRoofs.material) ? undefined : tunnelRoofs.material;
@@ -52,7 +54,8 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
     if (lanePaint === next) return false;
     lanePaint = next;
     laneLines.count = segments * (next === 'canyon' ? 2 : 3);
-    for (let i = 0; i < laneLines.count; i++)
+    // Canyon can use the whole pool for its split centre paint.
+    for (let i = 0; i < segments * 3; i++)
       laneLines.setColorAt(i, next === 'canyon' ? CANYON_CENTRE_PAINT : next === 'aurora' && i % 3 === 1 ? AURORA_CENTRE_PAINT : WHITE_PAINT);
     laneLines.instanceColor!.needsUpdate = true;
     return true;
@@ -60,12 +63,39 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
 
   function strip(mesh: InstancedMesh, index: number, route: ClassicRoad, origin: RoadOrigin,
     start: number, end: number, lane: number, y: number, width: number, height: number, overlap = .15) {
-    const a = route.point(start, lane), b = route.point(end, lane);
-    const dx = b[0] - a[0], dz = b[1] - a[1];
-    const startY = route.elevation?.(start) ?? 0, endY = route.elevation?.(end) ?? 0;
-    const dy = endY - startY;
-    put(mesh, index, (a[0] + b[0]) / 2 - origin[0], y + (startY + endY) / 2 - origin[2], (a[1] + b[1]) / 2 - origin[1],
+    span(mesh, index, origin, route.point(start, lane), route.point(end, lane),
+      route.elevation?.(start) ?? 0, route.elevation?.(end) ?? 0, y, width, height, overlap);
+  }
+
+  function span(mesh: InstancedMesh, index: number, origin: RoadOrigin, a: readonly number[], b: readonly number[],
+    startY: number, endY: number, y: number, width: number, height: number, overlap: number) {
+    const dx = b[0]! - a[0]!, dz = b[1]! - a[1]!, dy = endY - startY;
+    put(mesh, index, (a[0]! + b[0]!) / 2 - origin[0], y + (startY + endY) / 2 - origin[2], (a[1]! + b[1]!) / 2 - origin[1],
       width, height, Math.hypot(dx, dy, dz) + overlap, -Math.atan2(dx, -dz), Math.atan2(dy, Math.hypot(dx, dz)));
+  }
+
+  /** Canyon's double line. Fine paint bends every 3 m near the car, on the flat face of each 12 m road row. */
+  function paintCanyonCentre(route: ClassicRoad, tile: number, sections: readonly Section[], fine: boolean) {
+    const origin: RoadOrigin = [...route.point(tile), route.elevation?.(tile) ?? 0], first = tile - 5 * STEP;
+    const boundaries = classicRoadBoundaries(sections);
+    let used = 0, spare = fine ? segments : 0;
+    for (let i = 0; i < segments; i++) {
+      const at = first + i * STEP, from = boundaries.get(at) ?? at, to = boundaries.get(at + STEP) ?? at + STEP, mid = (from + to) / 2;
+      const y = sections.find(s => mid >= s.from && mid < s.to)?.type === 'gap' ? -1000 : .018;
+      const startY = route.elevation?.(from) ?? 0, rise = (route.elevation?.(to) ?? 0) - startY;
+      const wanted = canyonCentrePieces(i), pieces = 2 * (wanted - 1) <= spare ? wanted : 1;
+      spare -= 2 * (pieces - 1);
+      for (const lane of CANYON_CENTRE_OFFSETS) {
+        let a = route.point(from, lane);
+        for (let k = 1; k <= pieces; k++) {
+          const b = route.point(from + (to - from) * k / pieces, lane);
+          span(laneLines, used++, origin, a, b, startY + rise * (k - 1) / pieces, startY + rise * k / pieces, y, .19, .02, .08);
+          a = b;
+        }
+      }
+    }
+    laneLines.count = used;
+    laneLines.instanceMatrix.needsUpdate = true;
   }
 
   function rebuild(route: ClassicRoad, tile: number, sections: readonly Section[], sparse: boolean, curved: boolean, opaqueIce: boolean) {
@@ -98,10 +128,7 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
         strip(surfaceMarks, i, route, origin, d, uphill ? d + 3 : next, 0,
           marked ? .035 : -1000, uphill ? 1.2 : 23, .025);
       }
-      if (lanePaint === 'canyon') {
-        for (let lane = 0; lane < 2; lane++) strip(laneLines, i * 2 + lane, route, origin, d, next,
-          CANYON_CENTRE_OFFSETS[lane]!, gap ? -1000 : .018, .19, .02, .08);
-      } else {
+      if (lanePaint !== 'canyon') {
         for (let lane = 0; lane < 3; lane++) strip(laneLines, i * 3 + lane, route, origin, d, Math.min(d + 4.7, next),
           (lane - 1) * 5, gap ? -1000 : .018, .11, .02, 0);
       }
@@ -114,13 +141,12 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
     }
     geometry.attributes.position!.needsUpdate = geometry.attributes.normal!.needsUpdate = geometry.attributes.uv!.needsUpdate = index.needsUpdate = true;
     for (const mesh of [laneLines, curbs, edgeLines, railLights, shortcutDeck, surfaceMarks, tunnelRoofs, tunnelWalls]) {
-      if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.visible && (mesh !== laneLines || lanePaint !== 'canyon')) mesh.instanceMatrix.needsUpdate = true;
     }
   }
 
   return {
     update(track: string, route: ClassicRoad, distance: number, sections: readonly Section[], sparse: boolean, curved: boolean, atlasPaint = true, opaqueIce = false, visualAltitude = 0, curbArt = false) {
-      paintCanyonCurbs?.(track === 'canyon' && atlasPaint && curbArt);
       paintFlightGuide?.(track === 'canyon' && atlasPaint && curbArt);
       const paintChanged = setLanePaint(atlasPaint && track === 'canyon' ? 'canyon' : opaqueIce ? 'aurora' : 'white');
       // The authored snow route has painted shoulders and isolated reflectors, not a continuous luminous rail.
@@ -132,7 +158,12 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
         ? MathUtils.lerp(.12, legacyRoofOpacity, MathUtils.smoothstep(visualAltitude || 0, .55, 2.65))
         : legacyRoofOpacity;
       const tile = Math.floor(distance / STEP) * STEP;
-      if (paintChanged || tile !== activeTile || track !== activeTrack || route !== activeRoute || sections !== activeSections || sparse !== activeSparse || opaqueIce !== activeIce) {
+      paintCanyonCurbs?.(track === 'canyon' && atlasPaint && curbArt, tile / STEP - 5);
+      const fineCentre = lanePaint === 'canyon' && curbArt;
+      const rebuildRoad = paintChanged || tile !== activeTile || track !== activeTrack || route !== activeRoute || sections !== activeSections || sparse !== activeSparse || opaqueIce !== activeIce;
+      if (lanePaint === 'canyon' && (rebuildRoad || fineCentre !== activeFineCentre)) paintCanyonCentre(route, tile, sections, fineCentre);
+      activeFineCentre = fineCentre;
+      if (rebuildRoad) {
         rebuild(route, tile, sections, sparse, curved, opaqueIce);
         activeTile = tile; activeTrack = track; activeRoute = route; activeSections = sections; activeSparse = sparse;
         activeIce = opaqueIce;

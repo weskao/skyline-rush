@@ -7,6 +7,7 @@ import { CAR_HEIGHT, RUBBER_BAND_FREE, RUBBER_BAND_MAX, RUBBER_BAND_RANGE } from
 import { rivalItemHit, ITEM_HIT_SPEED } from './item-attacks.ts';
 import { driveRival } from './rival-driver.ts';
 import { RIVAL_HOP_PERIOD, rivalCollects, rivalSeek } from './rival-items.ts';
+import { rivalHopCeiling } from './neon-roof.ts';
 import { stepRivalDeck } from './road-falls.ts';
 import { stepCarries } from './prop-carry.ts';
 import { keepImpactClear } from './impact-clearance.ts';
@@ -32,8 +33,10 @@ export function stepRaceRivals(race, dt) {
     rival.pace = rival.speed * slow;
     if (race.trackId === 'tokyo' && !race.endless) advanceTokyoCar(rival, rival.pace * dt);
     else rival.distance += rival.pace * dt;
+    if (rival.altitude) rival.altitude = Math.min(rival.altitude, rivalHopCeiling(race, rival.distance, rival.tokyoShortcut));
     if (rival.tokyoShortcut) return;
     rivalSeek(race, rival); avoidObstacles(race, rival, rival.pace, dt); stepRivalDeck(rival, race.sections, hopFrom, CAR_HEIGHT); stepRivalRoof(race, rival, hopFrom, dt);
+    if (rival.altitude > rivalHopCeiling(race, rival.distance)) rival.distance = before; // on a bus too tall for the tunnel: it waits at the mouth
     aiImpacts(race, rival, before, rival.pace); rivalCollects(race, rival, before);
     if (!race.endless && !race.circuit && !race.course && rival.distance >= race.length && rival.finishTime === null) {
       rival.finishTime = race.elapsed - dt + Math.max(0, race.length - before) / rival.pace;

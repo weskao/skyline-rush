@@ -1,6 +1,7 @@
 import { createAuroraChevrons } from './aurora-chevrons.ts';
 import * as THREE from 'three';
 import { createAuroraGallery } from './aurora-gallery.ts';
+import { createAuroraSnowFence } from './aurora-snow-fence.ts';
 import { putInstance } from './geometry.ts';
 import type { ClassicRoad } from './classic-road-routes.ts';
 import { profileLength } from './track-profile-road.ts';
@@ -34,6 +35,9 @@ export function createAuroraShelfGeometry() {
       }
     }
   }
+  // Close both ends: from the road an open one shows the hollow shell as a hanging snow flap.
+  const back = PROFILE.length-1, last = xyz.length/3-PROFILE.length;
+  for (let i = 0; i < back-1; i++) ix.push(back,i+1,i, last+back,last+i,last+i+1);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(xyz,3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(rgb,3));
@@ -87,6 +91,7 @@ function createShelfMaterial(weathering: { value: number }) {
 export function createAuroraEscarpment(scene: THREE.Scene) {
   const gallery=createAuroraGallery(scene);
   const chevrons=createAuroraChevrons(scene);
+  const fences=createAuroraSnowFence(scene);
   const weathering = { value: 0 };
   let mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
   let lastRoute: ClassicRoad | undefined, lastBay = NaN, lastCount = 0, hadShoulder = false;
@@ -94,6 +99,7 @@ export function createAuroraEscarpment(scene: THREE.Scene) {
     update(route: ClassicRoad, distance: number, quality: VfxQuality, surfaceQuality = quality): void {
       gallery.update(route,distance,surfaceQuality);
       chevrons.update(route,distance,surfaceQuality !== 'low');
+      fences.update(route,distance,surfaceQuality !== 'low');
       if (!route.elevation) return;
       weathering.value = surfaceQuality === 'low' ? 0 : 1;
       if (!mesh) {
@@ -134,9 +140,9 @@ export function createAuroraEscarpment(scene: THREE.Scene) {
       }
       mesh.instanceMatrix.needsUpdate = true;
     },
-    hide(): void { gallery.hide(); chevrons.hide(); if (mesh) mesh.visible = false; },
+    hide(): void { gallery.hide(); chevrons.hide(); fences.hide(); if (mesh) mesh.visible = false; },
     dispose(): void {
-      gallery.dispose(); chevrons.dispose();
+      gallery.dispose(); chevrons.dispose(); fences.dispose();
       if (!mesh) return;
       mesh.removeFromParent();
       mesh.geometry.dispose();

@@ -7,7 +7,12 @@ type Ramp = {readonly rise:number;readonly fall:number;readonly shoulder:number}
 type Strip = readonly [number,number,number,number,Ramp?];
 const STRIPS: Readonly<Record<string, readonly Strip[]>> = {
   // Begin beyond the waterfall, then bridge the spaces between the left-bank crags.
-  approach: [[274,407,33,17],[1379,1544,17,21]],
+  approach: [[274,407,33,17],[440,625,27,19],[1379,1544,17,21]],
+  // Left banks that ran bare between the islands. Left is the outside of the bend, or the road stays in
+  // sight past the face; every range keeps one strip a chunk and 8 m under or 10 m beside each lane.
+  'b-ground': [[900,1380,30,18]],
+  'midway-two': [[860,1230,26,20]],
+  'c-ground': [[860,1240,32,18],[1500,2070,28,19]],
   // The return-road beds continue upstream from 1,260 m, past the left crag at
   // 812 m. The original 1,260–1,505 m tail keeps its ramp, shoulder and stations.
   descent: [[882,1505,39,22,{rise:35,fall:245/6,shoulder:1327}]],
@@ -19,7 +24,7 @@ const PROFILE = [
   [37,-.72,0x566560], [41,.26,0x687464],
 ] as const;
 
-// Exposed mineral beds below the return road: warm outcrop, pale fractured
+// Exposed mineral beds below every road past the approach: warm outcrop, pale fractured
 // silt, blue-slate recession and a damp lower ledge. Preserve crown and turf.
 const RETURN_BEDS = [0x958a78,0x807a6e,0x64717d,0x465660,0x647073].map(hex=>new Color(hex));
 
@@ -63,7 +68,7 @@ export function addSkyfallCurvedCliff(group:Group, edgeId:string, start:number, 
       const y=-13+(level*height*shape+13)*taper+notch*.35*taper;
       skyfallFramePoint(f,l,y).toArray(positions,positions.length);
       ink.setHex(tint);
-      const bed=edgeId==='descent' ? RETURN_BEDS[j-4] : undefined;
+      const bed=edgeId!=='approach' ? RETURN_BEDS[j-4] : undefined;
       if(bed){
         // Break the courses along real station lines, continuous at strip/chunk joins.
         const fracture=Math.sin(s*.103+j*.16)+.28*Math.sin(s*.239-j*.4);

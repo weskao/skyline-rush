@@ -2,6 +2,7 @@ import type { MeshStandardMaterial } from 'three';
 import type { VfxQuality } from './vfx-settings.ts';
 import { classicRoadRoute } from './classic-road-routes.ts';
 import { CANYON_INLAND_ROCK_CUTS } from './canyon-mesa-scenery.ts';
+import { CANYON_NOISE_GLSL } from './canyon-road-wear.ts';
 
 const canyonRoute = classicRoadRoute('canyon')!;
 const cutMasks = CANYON_INLAND_ROCK_CUTS.map(([from,to])=>{
@@ -32,11 +33,12 @@ export function setCanyonRoadsidePatina(layers: readonly {material:MeshStandardM
 }
 
 function applyRockPatina(material: MeshStandardMaterial, strength: {value:number}, mask: boolean, lithic: boolean, entryCuts=false) {
-  material.customProgramCacheKey = () => entryCuts ? 'canyon-entry-cut-weathering-v1' : lithic ? 'canyon-escarpment-lithic-v2'
-    : mask ? 'canyon-sandstone-patina-v7-landing' : 'canyon-sandstone-patina-v4';
+  material.customProgramCacheKey = () => entryCuts ? 'canyon-entry-cut-weathering-v3' : lithic ? 'canyon-escarpment-lithic-v4'
+    : mask ? 'canyon-sandstone-patina-v9-landing' : 'canyon-sandstone-patina-v4';
   const varying = 'varying vec3 vCanyonStone;' + (mask ? ' varying float vCanyonPatinaMask; varying float vCanyonFractureFace;' : '');
   const detail = mask ? 'atlasSandstoneDetail * vCanyonPatinaMask' : 'atlasSandstoneDetail';
-  const worldFace = mask || lithic ? '' : `
+  const near = mask || lithic;
+  const worldFace = near ? '' : `
           // Broad stains run obliquely across the repeated baked courses.
           float canyonLithicFace = .52 + .22*sin(dot(p,vec3(.072,.028,-.049))
             + .95*sin(p.y*.078+p.z*.038)) + .19*sin(p.x*.106-p.y*.12+p.z*.071);
@@ -55,7 +57,7 @@ function applyRockPatina(material: MeshStandardMaterial, strength: {value:number
           vCanyonStone = position;
         #endif`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + varying + ' uniform float atlasSandstoneDetail;')
+      .replace('#include <common>', '#include <common>\n' + varying + ' uniform float atlasSandstoneDetail;' + (near ? CANYON_NOISE_GLSL : ''))
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${mask ? `
         float canyonFractureStrength = atlasSandstoneDetail * vCanyonFractureFace;
@@ -97,8 +99,7 @@ function applyRockPatina(material: MeshStandardMaterial, strength: {value:number
             .65*canyonCourseBend + .35*sin(p.y*.227+p.z*.079+p.x*.064));
           ` : ''}
           ${lithic ? `
-          // Fold the near cliff courses in world space so adjacent reusable
-          // blocks do not carry the same straight scored surface.
+          // Oxide staining drifts in world space, so adjacent reusable blocks differ.
           float lithicWarp = 1.6*sin(p.y*.174-p.x*.112+p.z*.092)
             + .98*sin(dot(p,vec3(.087,.31,-.063)));
           float canyonOxidePatch = sin(dot(p,vec3(.18,.33,-.115)) + lithicWarp)
@@ -107,8 +108,11 @@ function applyRockPatina(material: MeshStandardMaterial, strength: {value:number
           vec3 matrixStone = mix(vec3(.147,.069,.045),vec3(.362,.185,.116),canyonLithicMottle);
           diffuseColor.rgb = mix(diffuseColor.rgb, matrixStone, canyonPatinaStrength*.63);
           ` : ''}
-          float phase = p.y*1.89 + p.z*.036 + 1.14*sin(p.x*.21+p.z*.15)${mask ? ' + 2.1*canyonCourseBend' : lithic ? ' + 2.3*lithicWarp' : ''};
-          float vertical = p.x*.24 + p.z*.19 + .27*sin(p.y*.27+p.x*.075-p.z*.031)${lithic ? ' + .41*lithicWarp + .071*p.y' : ''};
+          ${near ? `// Sediment settles close to level: a slow dip, and beds of uneven thickness.
+          float bedY = p.y + .9*sin(p.x*.031+p.z*.023) + .3*sin(p.x*.093-p.z*.071);
+          float phase = bedY*1.55 + 1.5*sin(bedY*.47) + .62*sin(bedY*1.13+1.7);`
+            : 'float phase = p.y*1.89 + p.z*.036 + 1.14*sin(p.x*.21+p.z*.15);'}
+          float vertical = p.x*.24 + p.z*.19 + .27*sin(p.y*.27+p.x*.075-p.z*.031);
           float layers = sin(phase);
           float thin = smoothstep(.62,.94,-layers);
           float verticalAA = fwidth(vertical);
@@ -118,9 +122,13 @@ function applyRockPatina(material: MeshStandardMaterial, strength: {value:number
             + p.z*.047 + canyonJointSeed*6.283));
           float canyonVerticalJoint = (1.-smoothstep(.018,seamWidth+min(.076,verticalAA),
             abs(fract(vertical+.5)-.5))) * exposure * canyonJointSeed;
-          float specklePhase = dot(p,vec3(2.86,.93,-2.11));
+          ${near ? `// Two flat noise planes: crossed sines drew fingerprint curves along the walls.
+          float canyonStoneGrit = 1.7*(canyonNoise(vec2(1.15*p.x,1.15*p.y),1e5)
+            + canyonNoise(vec2(1.15*p.z+17.,1.15*p.y),1e5) - 1.);
+          float gritFade = 1.-smoothstep(.1,.55,1.15*max(fwidth(p.y),max(fwidth(p.x),fwidth(p.z))));`
+            : `float specklePhase = dot(p,vec3(2.86,.93,-2.11));
           float canyonStoneGrit = sin(specklePhase)*sin(dot(p,vec3(.88,2.35,1.51)));
-          float gritFade = 1.-smoothstep(.29,1.8,fwidth(specklePhase));
+          float gritFade = 1.-smoothstep(.29,1.8,fwidth(specklePhase));`}
           // Fade the smallest detail ahead of the broader mineral seams.
           float canyonPhaseAA = fwidth(phase);
           float readability = 1.-smoothstep(.45,2.7,max(canyonPhaseAA,verticalAA));
