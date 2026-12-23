@@ -21,6 +21,20 @@ const clip = (slug: string, variant: 'desktop' | 'mobile'): ReleaseClip => ({
 const video = (slug: string) => ({ desktop: clip(slug, 'desktop'), mobile: clip(slug, 'mobile') });
 
 export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
+  // Upcoming announcement baseline (2026-12-22; draft, not a release date):
+  // Previous release: v0.35.0 (d19afa170ec86016be3d9416d01445d79f4c6a8f).
+  // Source range: v0.35.0..889cd28; one player-facing change, Solar Vortex GT and Solar Sprint.
+  // Media is still to be recorded from the release code (TODO.md).
+  {
+    version: UPCOMING, date: '2026-12-22', image: null,
+    highlights: [
+      {
+        id: 'solar-vortex-gt', kind: 'new', image: null,
+        title: { en: 'New car: Solar Vortex GT', 'zh-TW': '新車登場：日渦 GT' },
+        description: { en: 'Buy it in the Garage for 1,400 points: a two-seater with scissor doors and a hardtop that opens and closes. Its Solar Sprint paint is free.', 'zh-TW': '到車庫用 1,400 點購買雙座的日渦 GT，配備剪刀門與可開合硬頂；塗裝「曜黑競速黃」免費使用。' }
+      },
+    ],
+  },
   // Upcoming announcement baseline (2026-12-16; draft, not a release date):
   // Previous release: v0.34.0 (5385120068c7a39c562e0c4d459067ca061aee2d).
   // Source range: v0.34.0..9e1245b2ec86d275127a3387adf6174c2e9c3245 (develop, 2189 commits).
@@ -49,8 +63,9 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
   // media was captured at the preceding runtime cutoff, using the unchanged shared acquisition camera.
   // Continuation: audited 350239b5e6583920cf6f3997b455c10cdec41bf5..92923ac98d81dc537b5a7b94f8e54a3a26cd3158
   // (published develop): rebuilt start call and first-place confetti cannons and laurel; both clips re-recorded.
+  // Released as v0.35.0 (tag date 2026-12-22); stamped when the next notes began.
   {
-    version: UPCOMING, date: '2026-12-22', image: null,
+    version: '0.35.0', date: '2026-12-22', image: null,
     highlights: [
       {
         id: 'riftfin-t2', kind: 'new', image: localizedMedia('riftfin-t2', 'webp'), video: video('riftfin-t2'),
