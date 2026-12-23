@@ -104,7 +104,7 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
 <style src="./settings-panel.css"></style>
 <style scoped>
 #install-settings-button { min-height: 44px; display: flex; align-items: center; gap: 10px; text-align: start; white-space: normal; }
-:global(body:not([data-phase="ready"])) #install-settings-button { display: none; }
+:global(body:not([data-phase="ready"]) #install-settings-button) { display: none; }
 #opening-replay-status { display: block; color: var(--dialog-copy, #c3d1df); }
 #opening-replay-status:not(:empty) { padding: 0.25rem 0.5rem; }
 </style>
