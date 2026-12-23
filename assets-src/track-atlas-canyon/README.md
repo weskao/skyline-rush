@@ -47,6 +47,9 @@ The 35 eastern entry placements at 0.450–3.000 km now taper down and outward
 to preserve the gorge view. The inland, broken-bridge and final-mesa
 placements, shared mesh, and placement counts are unchanged. Both the
 individual archive and the complete layout use the same revised transforms.
+From 4.125 to 5.250 km, 30 of the same stones are stretched along the road
+(Medium and High): 16 join into one inland wall and 14 into a low valley-side
+terrace that rises into the hairpin bank. Low keeps the stock stones.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-escarpment.py
