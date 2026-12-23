@@ -354,3 +354,6 @@ and verify long text, touch, forced colors, reduced motion and hinged panes.
 Commit and push to the current branch. `feature/**`, `fix/**`, `refactor/**` branch from and
 merge back into `develop` (`--no-ff`); only `develop` and `hotfix/*` merge into `main`;
 `/release` back-merges `main` into `develop`. Full flow: `.claude/rules/branch-release.md`.
+
+Before release review, run Phase Q in [the project release command](.claude/commands/release.md).
+It loads the [shared Skyline Rush release preflight skill](.claude/skills/skyline-release-preflight/SKILL.md).
