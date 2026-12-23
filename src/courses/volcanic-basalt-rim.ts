@@ -5,7 +5,7 @@ const STEP = 10, JOINTS = 6;
 const slopeColor = new THREE.Color('#1b1b20');
 const lithology = ['#242127', '#30272b', '#4b312e', '#24232b', '#302c33'].map(hex => new THREE.Color(hex));
 
-const lavaSideRidge = (edge: string) => edge === 'ground-4' || edge === 'ground-5' || edge === 'ground-6';
+const lavaSideRidge = (edge: string) => edge === 'ground-3' || edge === 'ground-4' || edge === 'ground-5' || edge === 'ground-6';
 export function hasVolcanicBasaltRim(edge: string, side = 0): boolean {
   return edge === 'ground-0' || edge === 'ground-1' || (side < 0 && lavaSideRidge(edge));
 }
@@ -74,4 +74,45 @@ export function dressVolcanicBasaltRim(
   slope.deleteAttribute('normal');
   slope.computeVertexNormals();
   return slope;
+}
+
+/** Bare road edges as [side, first, last] in edge metres. Left out: every stretch that looks down on lava,
+ * the branch mouths and landings, the gallery and the finish. */
+const STONES: Readonly<Record<string, readonly (readonly [number, number, number])[]>> = {
+  'ground-2': [[-1, 64, 945], [1, 430, 945]], 'ground-3': [[1, 40, 1400]], 'ground-4': [[1, 1380, 1580]],
+  'ground-5': [[1, 20, 1330]], 'ground-7': [[1, 200, 820]], 'ground-8': [[1, 60, 620], [1, 1000, 1330]],
+  'ground-9': [[1, 880, 1230]],
+};
+/** Low broken basalt beside those edges, packed into the opaque foundation draw. Every stone stays 3 m outside
+ * the road and under 2.5 m. */
+export function addVolcanicApproachStones(bed: THREE.BufferGeometry, edge: string, from: number, to: number, half: number): void {
+  const banks = STONES[edge], shift = Number(edge.slice(-1)) - 2;
+  if (!banks) return;
+  const positions = Array.from(bed.getAttribute('position').array), uvs = Array.from(bed.getAttribute('uv').array);
+  const indices = Array.from(bed.index!.array);
+  for (const [side, first, last] of banks) for (let s = first, group = shift; s < last; group++) {
+    for (let n = 0; n < 2 + (group * 5 + (side > 0 ? 1 : 0)) % 3; n++) {
+      const seed = group * 23 + n * 7 + (side > 0 ? 11 : 0), length = 3.4 + seed % 5 * .8, centre = s + length / 2;
+      s += length + .25;
+      if (centre < from || centre >= to) continue;
+      const f = sampleVolcanicRoute(edge, centre), start = positions.length / 3;
+      const lateral = half + 5.9 + (seed % 7 - 3) * .17, width = 1.2 + seed % 4 * .13;
+      const height = .75 + seed % 6 * .27, turn = (seed % 9 - 4) * .015;
+      for (const crown of [0, 1]) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const across = side * (lateral + b * width * (crown ? .66 : 1)) + a * length * turn;
+        const along = a * length * (crown ? .43 : .5), up = crown ? height + a * (seed % 5 - 2) * .1 - b * .12 : -2.6;
+        positions.push(...f.point.map((v, k) => v + f.forward[k] * along + f.right[k] * across + f.up[k] * up));
+        uvs.push(0, 0);
+      }
+      for (const [i, j, k, l] of [[4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]) {
+        const quad = side > 0 ? [i, k, j, i, l, k] : [i, j, k, i, k, l];
+        for (const corner of quad) indices.push(start + corner);
+      }
+    }
+    s += 9 + group % 4 * 3;
+  }
+  bed.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  bed.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  bed.setIndex(indices);
+  bed.computeVertexNormals();
 }

@@ -7,16 +7,16 @@ from mathutils import Vector
 here = Path(__file__).resolve().parent
 scene = bpy.context.scene
 parts = [o for o in scene.objects if "entry_streetside_piece" in o]
-assert len(parts) == 79, f"Expected six signal pods (nine pieces) and five outlets (five pieces), found {len(parts)}"
 tools = run_path(str(here / "build-runtime-entry-streetside.py"))
+assert len(parts) == tools["COUNT"], f"Expected {tools['COUNT']} streetside pieces, found {len(parts)}"
 data = tools["extract"]()
 assert scene.unit_settings.system == "METRIC"
 assert not bpy.data.libraries, "review scene must be portable"
 assert len({o.data for o in parts}) == 1
 native = {(o["race_edge_id"], o["edge_station_m"], o["entry_streetside_piece"]):o for o in parts}
-assert len(native) == len(data["poses"]) == 79
-assert len({key[:2] for key in native}) == 11
-assert sum(bool(o["entry_block_outlet"]) for o in parts) == 25
+assert len(native) == len(data["poses"]) == tools["COUNT"]
+assert len({key[:2] for key in native}) == 22
+assert sum(bool(o["entry_block_outlet"]) for o in parts) == 113
 for row in data["poses"]:
     obj = native[row["edge"], row["station"], row["part"]]
     target = tools["matrix_for"](row["matrix"])
@@ -30,4 +30,4 @@ for i,v in enumerate(mesh.vertices):
     x,y,z = p[i*3:i*3+3]
     assert (v.co-Vector((x,-z,y))).length < .000001
 assert all(tuple(face.vertices)==tuple(f[i*3:i*3+3]) for i,face in enumerate(mesh.polygons))
-print("Verified 79 exact editable Stormline streetside pieces in six pods and five outlets, one linked mesh.")
+print(f"Verified {len(parts)} exact editable Stormline streetside pieces: 6 pods, 8 signals, 16 outlets, one linked mesh.")

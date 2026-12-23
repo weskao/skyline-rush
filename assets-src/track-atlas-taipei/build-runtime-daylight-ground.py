@@ -1,4 +1,4 @@
-"""Mirror Taipei daylight, gate or market paving geometry without adding a collider."""
+"""Mirror Taipei daylight, gate, market or between-block paving geometry without adding a collider."""
 from pathlib import Path
 from subprocess import run
 import json
@@ -15,19 +15,19 @@ g.dispose();
 """
 
 
-def extract(market=False, *, gate=False, return_land=False):
-    kind = "ReturnLand" if return_land else "Gate" if gate else "Market" if market else "Daylight"
+def extract(market=False, *, gate=False, return_land=False, gap=False):
+    kind = "Gap" if gap else "ReturnLand" if return_land else "Gate" if gate else "Market" if market else "Daylight"
     source = SOURCE.replace("createTaipeiDaylightGeometry", f"createTaipei{kind}Geometry")
     return json.loads(run(["node", "--input-type=module", "-e", source], cwd=HERE.parent.parent,
                           check=True, capture_output=True, text=True).stdout)
 
 
-def build(market=False, *, gate=False, return_land=False):
-    model = extract(market, gate=gate, return_land=return_land)
-    area = "Return" if return_land else "Gate" if gate else "Market" if market else "Daylight"
+def build(market=False, *, gate=False, return_land=False, gap=False):
+    model = extract(market, gate=gate, return_land=return_land, gap=gap)
+    area = "Gap" if gap else "Return" if return_land else "Gate" if gate else "Market" if market else "Daylight"
     xyz, rgb, index = (model[key] for key in ("position", "color", "index"))
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    label = {"Return": "Taipei riverside land frontage", "Gate": "Taipei gate plaza ground",
+    label = {"Gap": "Taipei land between blocks", "Return": "Taipei riverside land frontage", "Gate": "Taipei gate plaza ground",
              "Market": "Taipei temple market ground", "Daylight": "Taipei daylight block ground"}[area]
     mesh = bpy.data.meshes.new(label)
     mesh.from_pydata(list(zip(xyz[::3],[-z for z in xyz[2::3]],xyz[1::3])),[],
@@ -54,4 +54,5 @@ def build(market=False, *, gate=False, return_land=False):
 
 
 if __name__ == "__main__":
-    build("--market" in sys.argv, gate="--gate" in sys.argv, return_land="--return-land" in sys.argv)
+    build("--market" in sys.argv, gate="--gate" in sys.argv, return_land="--return-land" in sys.argv,
+          gap="--gap" in sys.argv)

@@ -28,7 +28,7 @@ import { createClassicRoadRender } from './classic-road-render.ts'; import { set
 import { createEffects } from './effects.js';
 import { createAeroVFX } from './aero-vfx.js';
 import { vfxSettings, createSprintVfx, sprintBloomBoost, sprintFovOffset } from './vfx-settings.ts';
-import { raceCameraView, rigBack, rigLook, rigHeight, rigFov, rigShake, rigKick, rigRumble, rigJolt, rumbleFloor, stepCameraSwing, frameChaseSightline, frameGraphChaseVisibility, preserveGraphChaseRadius, inPortraitShortcutLanding, orientTokyoRailChase, frameFlatRaceCamera, tokyoFlightRailFollow } from './race-camera.ts';
+import { raceCameraView, rigBack, rigLook, rigHeight, rigFov, rigShake, rigKick, rigRumble, rigJolt, rumbleFloor, stepCameraSwing, frameChaseSightline, frameGraphChaseVisibility, preserveGraphChaseRadius, inPortraitShortcutLanding, orientTokyoChase, frameFlatRaceCamera, tokyoFlightRailFollow } from './race-camera.ts';
 import { observeRenderSize, renderPixelRatioForQuality, renderSamples } from './render-resolution.ts';
 import { createOpeningTokyoRoadLights } from './opening-tokyo-road-lights.ts';
 import { warmupShaders } from './shader-warmup.ts'; import { createGaragePaintWarmup } from './garage-paint-warmup.ts';
@@ -487,8 +487,10 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic, !endlessActive, opaqueIce, visualCar.altitude, visual.quality !== 'low');
       atlasScene.update(trackId,distance,visual.quality,origin,!endlessActive&&!garageHomePreview,!!graphCentre);
       paintShortcutPylons(trackId, endlessActive, visual.quality);
-      updateFallbackShortcutPylons(shortcutPylonMeshes, trackId, endlessActive, race.sections, distance,
-        trackId === 'spiral' ? skyPosition : classicPosition, { quality: visual.quality, altitude: visualCar.altitude, preview });
+      const at = (d, x, y) => trackId === 'spiral' ? skyPosition(d, x, y, distance) // one road frame for every authored object
+        : framedRoad(trackId, endlessActive) ? trackLocalPosition(trackId, d, x, y, distance) : classicPosition(d, x, y, distance);
+      updateFallbackShortcutPylons(shortcutPylonMeshes, trackId, endlessActive, race.sections, distance, at,
+        { quality: visual.quality, altitude: visualCar.altitude, preview });
       sectionSigns.forEach(({ group, panel }, i) => {
         const section = race.sections[i];
         const relative = section ? section.from - 65 - distance : 0;
@@ -515,8 +517,6 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       updateClassicRoadFurniture(pillars, poles, lamps, trackId, race.sections, distance, classicPosition, curvedClassic ? roadHeading : undefined, put, showClassicLamps, trackId==='aurora' && !showClassicTowers);
       if (city.visible) updateSkyline(city, buildings, windows, buildingData, put, distance, center, race.endless ? race.seed : undefined, authoredClassic, buildings, 160);
 
-      const at = (d, x, y) => trackId === 'spiral' ? skyPosition(d, x, y, distance) // one road frame for every authored object
-        : framedRoad(trackId, endlessActive) ? trackLocalPosition(trackId, d, x, y, distance) : classicPosition(d, x, y, distance);
       hazardMeshes.update(race, trackId, distance, center, preview);
 
       let visibleGateParts = 0;
@@ -658,8 +658,8 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
           const f=race.course?graphLookAhead(race.course,visualCar.x,view.ahead,graphPlayer):roadLookAhead(trackId, distance, view.ahead, endlessActive, car.span, car.tokyoShortcut),p=f.point,o=race.course?courseOriginPoint:trackPoint(trackId,distance);
           lookTarget.set((race.course?p[0]-o[0]:p.x-o.x)+f.right[0]*visualCar.x,(race.course?p[1]-o[1]:p.y-o.y)+visualCar.altitude+look,(race.course?p[2]-o[2]:p.z-o.z)+f.right[2]*visualCar.x);
           if ((trackId === 'volcanic-crown' || trackId === 'skyfall-archipelago') && portrait && !first) frameChaseSightline(desiredCamera, lookTarget, player.position, camera.aspect, view.fov);
-          if (trackId==='tokyo'&&!endlessActive&&!first&&(car.inShortcut||input.fly)&&race.phase==='racing')
-            tokyoRailBlend=orientTokyoRailChase(desiredCamera,lookTarget,player.position,frame.right,race.sections,distance,visualCar.altitude,camera.aspect,frame.forward,!!car.inShortcut,!!input.fly,visualCar.x,!reducedMotion);
+          if (trackId==='tokyo'&&!endlessActive&&!first&&race.phase==='racing')
+            tokyoRailBlend=orientTokyoChase(desiredCamera,lookTarget,player.position,frame,race,distance,visualCar.altitude,camera.aspect,visualCar.x,car,!!input.fly);
         } else frameFlatRaceCamera(desiredCamera,lookTarget,visualCar.x,visualCar.altitude,
           roadCenter(distance+(first?view.ahead:30)),center,view,back,height,look,cameraSwing,first);
       }

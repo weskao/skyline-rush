@@ -55,7 +55,7 @@ test('Taipei stock shops and arcades share each intact storefront as two opaque 
       geometry.addEventListener('dispose',()=>releases.count++);
       lit.geometry.addEventListener('dispose',()=>releases.count++);
     }
-    assert.equal(roadObstacles('taipei').length,41);
+    assert.equal(roadObstacles('taipei').length,40);
   }finally{kit.dispose();}
   assert.deepEqual(disposals.map(x=>x.count),[2,2]);
 });

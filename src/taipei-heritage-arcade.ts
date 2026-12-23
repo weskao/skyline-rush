@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { gableRelief } from './taipei-gable-relief.ts';
 
 type Slot = {side:number;distance:number;kind:string;offset?:number;size?:number};
 
@@ -63,6 +64,9 @@ function heritageGeometry(){
       box(x,y-1.53,3.9,3.1,.36,.64,ridge);
     }
   }
+  const gable=gableRelief({half:9.4,from:-7.85,to:3.25,rows:[4.6,12.4,17.3],bands:[8.1,15]});
+  for(const slab of gable.trim)box(...slab,stone);
+  gable.panes.forEach((pane,i)=>box(...pane,i%3?'#68523f':'#c9935a'));
   shared=mergeGeometries(parts).rotateY(Math.PI/2);
   shared.userData.backPanels=backPanels;
   parts.forEach(g=>g.dispose());

@@ -65,10 +65,12 @@ const crownCount=crown.geometry.attributes.position.count;
 layer.update(0,'high',32,false);
 assert.equal(crown.geometry,detailed);
 const gallery=surface(crown,crownCount,detailed.attributes.position.count-crownCount);
-gallery.normals=Array.from({length:gallery.positions.length},(_,i)=>{
- vector.fromBufferAttribute(detailed.attributes.normal,i+crownCount).transformDirection(crown.matrixWorld);
+const normals=(mesh,geometry,first,count)=>Array.from({length:count},(_,i)=>{
+ vector.fromBufferAttribute(geometry.attributes.normal,i+first).transformDirection(mesh.matrixWorld);
  return [vector.x,-vector.z,vector.y];
 });
+gallery.normals=normals(crown,detailed,crownCount,gallery.positions.length);
+parts['Rocky Waterfront'].normals=normals(rocks,rocks.geometry,0,rocks.geometry.attributes.position.count);
 parts['Lighthouse Maintenance Gallery']=gallery;
 for(const [i,{name,anchor,first,count}] of berths.userData.wharfParts.entries()){
  const part='Berth '+(anchor<1300?'A':'B')+' | '+name+' | '+String(i+1).padStart(2,'0');

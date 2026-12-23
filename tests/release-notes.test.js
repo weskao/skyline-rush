@@ -394,3 +394,14 @@ test('Freeze and EMP announcement bundles a real-game clip for every device shap
     }
   }
 });
+
+// JSON-quoted, the watermark is unreadable: the notes stay unread and cover Home as soon as a release turns the
+// upcoming entry into a numbered one, so the spec passes until release day (v0.35.0).
+test('no browser spec seeds the seen version as a JSON string', () => {
+  assert.equal(shouldAnnounce({ version: '0.35.0' }, { getItem: () => '"999.0.0"', setItem() {} }), true);
+  assert.equal(shouldAnnounce({ version: '0.35.0' }, { getItem: () => '999.0.0', setItem() {} }), false);
+  const dir = new URL('./', import.meta.url);
+  const quoted = fs.readdirSync(dir).filter(name => name.endsWith('.spec.js'))
+    .filter(name => /whats-new-seen-v1'[^;]*JSON\.stringify/.test(fs.readFileSync(new URL(name, dir), 'utf8')));
+  assert.deepEqual(quoted, []);
+});

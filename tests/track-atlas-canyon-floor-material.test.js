@@ -10,6 +10,7 @@ test('the finite Canyon floor adds world-anchored sandstone grain without changi
   try {
     const originalCount=scene.children.length, geometry=sea.geometry, material=sea.material;
     updateSky('canyon','track',false,'high',0,5345,origin);
+    const cutFloor=sea.geometry;
     const floor=material.uniforms.canyonFloorOrigin?.value;
     assert.ok(floor,'the existing ground plane needs stable canyon material coordinates');
     assert.deepEqual(floor.toArray(),[-115,-570,1]);
@@ -22,7 +23,9 @@ test('the finite Canyon floor adds world-anchored sandstone grain without changi
     assert.deepEqual(floor.toArray(),[-135,-590,.65]);
     assert.deepEqual(cut.toArray(),[1,2,.6,.8]);
     assert.equal(scene.children.length,originalCount);
-    assert.equal(sea.geometry,geometry);
+    // 5345-5380 m lie in the descent cut: the same one floor mesh, one cut geometry kept between updates.
+    assert.notEqual(cutFloor,geometry);
+    assert.equal(sea.geometry,cutFloor);
     assert.equal(sea.material,material);
     for (const [id,preset,endless,quality] of [
       ['canyon','track',false,'low'],['canyon','sunny',false,'high'],
@@ -30,6 +33,7 @@ test('the finite Canyon floor adds world-anchored sandstone grain without changi
     ]) {
       updateSky(id,preset,endless,quality,12,5380,origin);
       assert.deepEqual(floor.toArray(),[0,0,0]);
+      assert.equal(sea.geometry,geometry);
     }
   } finally {
     backdrop.disposeInactiveMountainGeometry();

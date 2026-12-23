@@ -22,7 +22,7 @@ function chase(distance, x, altitude, aspect, normalMotion, speed, { fly = true,
   const nominal = car.clone().addScaledVector(forward, -rigBack(rig, fov));
   nominal.y += rigHeight(rig, altitude);
   const eye = nominal.clone(), look = car.clone().addScaledVector(forward, rig.ahead);
-  const weight = orientTokyoRailChase(eye, look, car, frame.right, sections, distance, altitude, aspect, frame.forward, corridor, fly, x, normalMotion);
+  const weight = orientTokyoRailChase(eye, look, car, frame.right, sections, distance, altitude, aspect, frame.forward, corridor, fly, x);
   return { eye, nominal, weight, car, right, forward, up, look };
 }
 function blockedSamples(meshes, { eye, car, right, forward, up }) {

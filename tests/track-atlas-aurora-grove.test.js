@@ -145,7 +145,7 @@ test('late switchback firs occupy the existing snowy ridges and never widen the 
     kit.update('aurora',route,7380,'high',true);
     const layers=kit.groups.aurora.children,[leaves,trunks,snow]=layers;
     assert.deepEqual(layers.map(l=>l.count),[40,40,40,24]);
-    assert.equal(leaves.instanceMatrix.count,69,'new snow shelf firs fit the existing matrix allocation');
+    assert.equal(leaves.instanceMatrix.count,103,'one allocation holds the densest window (the 1.980 km bends)');
     for(const [i,t] of firstWindow.entries()){
       terrain.update(route,t.station,'high');scene.updateMatrixWorld(true);
       const rock=scene.getObjectByName('Aurora snow-layered escarpment'),[ox,oz]=route.point(t.station);

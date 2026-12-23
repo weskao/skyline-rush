@@ -44,12 +44,16 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/
 Twenty new glacier ledges extend the inland wall from 12.965 km through the
 finish approach and to the existing runout. They use the same opaque tile
 draws and leave the outer sightline, base terrain and collision untouched.
+Another 65 ledges between 4.65 and 9.79 km keep ice in the chase view
+between the anchored hairpins.
 The left approach to the 5.1 km hairpin adds a separate stepped ice shelf,
 with two breaks in the snow cut and an editable shear mask. Its 64 vertices
 and 98 triangles append to an existing opaque terrain tile for Medium/High;
 Low keeps the original terrain draw range and culling bounds. The archive
-contains 14 original terrace objects plus the left hairpin shelf and the
-opposite slate bank at 3.474–3.930 km (966 vertices total). The slate bank
+contains 20 terrace tiles plus the left hairpin shelf, the
+opposite slate bank at 3.474–3.930 km and the 15 tiles of the stepped ice
+band that joins the separate ledges between 4.09 and 9.84 km (7,664 of the
+9,755 vertices; Medium/High only). The slate bank
 uses 77 vertices and 120 triangles from an existing terrain tile, with the
 editable V mask reserved for the rock joints and bedding.
 Reopen the archive or layout and use the exporter in verification mode to
@@ -71,7 +75,7 @@ blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-frostbite-canyon/
 ```
 
 `frostbite-canyon-route-layout.blend` collects the 13.799 km measured race alignment,
-three exact shortcut structures, and 1,910 editable placements (204 mesh
+three exact shortcut structures, and 1,923 editable placements (217 mesh
 datablocks), including 87 base terrain tiles with the race vertex colours.
 The 26 road and 26 paint tiles preserve the original meshes through the 1.5 km
 finish runout; the measured ribbon and shortcut outlines stay selectable as

@@ -11,7 +11,7 @@ scene = bpy.context.scene
 road, = (obj for obj in scene.objects if obj.get("atlas_kind") == "road")
 assert scene["race_length_m"] == 10000 and (road["from_m"], road["to_m"]) == (0, 10220)
 parts = [obj for obj in scene.objects if obj.get("atlas_kind") == "source_mesh"]
-assert len(parts) == 816 and len({obj.data for obj in parts}) == 201
+assert len(parts) == 863 and len({obj.data for obj in parts}) == 252
 rows = road.data.attributes["RaceStationM"].data
 for label, station, scale, side in [("office", 1600, 1.7, -128), ("gate", 2070, 1.12, 71), ("temple", 5150, 1.25, -75)]:
     members = [obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}.blend"]
@@ -240,11 +240,25 @@ for obj in gate_plants:
         assert max(abs(a-b) for a,b in zip(point,(x,-z,y))) < .001
         assert max(abs(a-b) for a,b in zip(ink[j].color[:3],record["c"][3*j:3*j+3])) < .000001
     assert all(tuple(f.vertices)==tuple(record["i"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
+planting_source = run_path(str(here/"build-runtime-market-barriers.py"))["source"]
+for kind, filename, count in [("river","taipei-runtime-river-planting.blend",45),("flowers","taipei-runtime-market-flowers.blend",5)]:
+    placed = [obj for obj in parts if obj.get("source_file") == filename]
+    plan = {piece["from"]:piece for piece in planting_source(model=kind)}
+    assert len(placed) == len(plan) == count
+    for obj in placed:
+        record = plan[obj["race_station_m"]]
+        ink = obj.data.color_attributes["AtlasColor"].data
+        assert len(ink) == len(obj.data.vertices) == len(record["p"])//3
+        for j,v in enumerate(obj.data.vertices):
+            x,y,z=record["p"][3*j:3*j+3]
+            assert (obj.matrix_world @ v.co - Vector((x,-z,y))).length < .001
+            assert max(abs(a-b) for a,b in zip(ink[j].color[:3],record["c"][3*j:3*j+3])) < .000001
+        assert all(tuple(f.vertices)==tuple(record["i"][3*i:3*i+3]) for i,f in enumerate(obj.data.polygons))
 assert not bpy.data.libraries
 ground_export = run_path(str(here/"build-runtime-daylight-ground.py"))["extract"]
-for label, expected in [("daylight",2400),("market",3132),("gate",2544),("return",984)]:
+for label, expected in [("daylight",2400),("market",3132),("gate",2544),("return",984),("gap",8856)]:
     paving, = (obj for obj in parts if obj.get("source_file") == f"taipei-runtime-{label}-ground.blend")
-    ground = ground_export(label=="market", gate=label=="gate", return_land=label=="return")
+    ground = ground_export(label=="market", gate=label=="gate", return_land=label=="return", gap=label=="gap")
     ink = paving.data.color_attributes["AtlasColor"].data
     assert len(paving.data.vertices) == len(ink) == len(ground["position"])//3
     assert len(paving.data.polygons)*3 == len(ground["index"]) == expected
@@ -257,7 +271,7 @@ shelters = [obj for obj in parts if obj.get("source_file") == "taipei-runtime-of
 tool = run_path(str(here / "build-runtime-office-shelters.py"))
 shelter_data = tool["extract"]()
 shelter_rows = {row["s"]: row for row in shelter_data["rows"]}
-assert len(shelters) == len(shelter_rows) == 12
+assert len(shelters) == len(shelter_rows) == 9
 mesh, = {obj.data for obj in shelters}
 for obj in shelters:
     row = shelter_rows[obj["race_station_m"]]

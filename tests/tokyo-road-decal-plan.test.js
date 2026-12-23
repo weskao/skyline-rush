@@ -4,10 +4,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
+import { WebGLRenderList } from 'three/src/renderers/webgl/WebGLRenderLists.js';
 import '../src/world-tour-scene.js'; // first: tokyo-streets > tokyo-roadside > tokyo-clearance cycles back to the scene, which must lead
 import { RACE_TRACKS } from '../src/game.js';
 import { SCENERY_CHUNK_METRES } from '../src/world-tour-scenery.js';
 import { DECAL_CELLS, tokyoRoadDecalMesh, tokyoRoadDecalPlan } from '../src/tokyo-road-decals.ts';
+import { createTokyoShortcutRoad } from '../src/tokyo-shortcut-road.ts';
+import { tokyoRoadMarkingMesh } from '../src/tokyo-road-markings.ts';
+import { TOKYO_BRANCH_GUIDE, TOKYO_SHORTCUTS, tokyoShortcutFrame } from '../src/tokyo-shortcuts.ts';
+import { trackFrame } from '../src/track-paths.ts';
 import { detailedTrackLook, trackLook } from '../src/track-look.ts';
 import { buildShaderRack } from '../src/world-tour-shader-rack.ts';
 import { createSceneryKit } from '../src/world-tour-scenery.js';
@@ -56,6 +61,21 @@ test('no decal is placed where a section removes the road', () => {
   assert.ok(RACE_TRACKS.tokyo.sections.every(s => s.type !== 'gap'), 'Tokyo has no gap to skip');
 });
 
+// At 8,087.6 m a joint crossed the wet road just after shortcut B rejoins, where the owner reported a broken seam.
+test('no expansion joint crosses the road where a shortcut leaves or rejoins it; every other joint stays', () => {
+  const joints = tokyoRoadDecalPlan(0, LENGTH).filter(d => d.cell === 'joint');
+  for (const branch of TOKYO_SHORTCUTS) {
+    const { from, to } = branch, deck = Array.from({ length: 2 * (to - from) + 1 }, (_, i) => tokyoShortcutFrame(branch, from + i / 2).point);
+    for (const joint of joints) {
+      const { point, right } = trackFrame('tokyo', joint.at, true), x = point.x + right[0] * joint.lateral, z = point.z + right[2] * joint.lateral;
+      assert.ok(joint.at < from - TOKYO_BRANCH_GUIDE.before || joint.at > to + TOKYO_BRANCH_GUIDE.after || (joint.at > from && joint.at < to), `${key(joint)} is on the guide lines of ${branch.id}`);
+      // 4.32 m of deck asphalt either side, and half a joint cell.
+      assert.ok(deck.every(p => Math.hypot(p.x - x, p.z - z) > 4.32 + DECAL_CELLS.joint.metres[0] / 2), `${key(joint)} is under the deck of ${branch.id}`);
+    }
+  }
+  assert.equal(new Set(joints.map(d => d.at)).size, 77, '83 slots, six of them at a branch');
+});
+
 test('a chunk mesh is one draw: finite, upward-facing, lifted a hair, UVs inside their cells', () => {
   const mat = material();
   const mesh = tokyoRoadDecalMesh(mat, 1200, 1320);
@@ -75,6 +95,26 @@ test('a chunk mesh is one draw: finite, upward-facing, lifted a hair, UVs inside
   }
   for (let i = 0; i < normal.count; i++) assert.ok(normal.getY(i) > .5, 'normals point up');
   assert.equal(tokyoRoadDecalMesh(mat, LENGTH + 400, LENGTH + 520), null, 'nothing past the track');
+});
+
+// The decals write no depth, so asphalt drawn after them erases them. Each material is made when its own downloads
+// finish, and three draws opaque meshes of one render order by material id: most page loads showed no joints.
+test('asphalt, decals, shortcut decks, arrows: drawn in that order whichever download finishes first', () => {
+  const sets = ['asphalt', 'decals', 'arrows'];
+  for (const order of sets.flatMap(a => sets.filter(b => b !== a).map(b => [a, b, sets.find(c => c !== a && c !== b)]))) {
+    const made = {};
+    for (const set of order) made[set] = material();
+    const decks = createTokyoShortcutRoad(made.asphalt), list = new WebGLRenderList(), camera = new THREE.PerspectiveCamera();
+    const meshes = { asphalt: new THREE.Mesh(new THREE.PlaneGeometry(), made.asphalt), decals: tokyoRoadDecalMesh(made.decals, 7200, 7320),
+      deck: decks.group.children[1], arrows: tokyoRoadMarkingMesh(made.arrows, 7200, 7440) };
+    for (const mesh of Object.values(meshes)) {
+      for (const [i, item] of [mesh.material].flat().entries()) list.push(mesh, mesh.geometry, item, 0, 1, mesh.geometry.groups[i] ?? null, camera);
+    }
+    list.sort();
+    const drawn = list.opaque.map(({ object }) => Object.keys(meshes).find(name => meshes[name] === object));
+    assert.deepEqual(drawn, ['asphalt', 'decals', 'deck', 'deck', 'arrows'], `loaded ${order.join(', ')}`);
+    decks.dispose();
+  }
 });
 
 test('Tokyo names the set on Medium and above only; the shader rack warms the decal material', () => {

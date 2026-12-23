@@ -3,8 +3,11 @@ import { dressMonsoonGorge, includesMonsoonGorgeBacking, monsoonFallsYaw } from 
 import { appendMonsoonCourtyardApproach } from './monsoon-courtyard-approach.ts';
 import { appendMonsoonCourtyardAshlar, hasMonsoonCourtyardAshlar } from './monsoon-courtyard-ashlar.ts';
 import { appendMonsoonCourtyardStair, hasMonsoonCourtyardStair } from './monsoon-courtyard-stair.ts';
-import { appendMonsoonEntryFigRoots } from './monsoon-entry-fig.ts';
+import { appendMonsoonEntryFigRoots, appendMonsoonEntryFigRunners } from './monsoon-entry-fig.ts';
+import { appendMonsoonBankSkirt } from './monsoon-bank-skirt.ts';
+import { appendMonsoonEntrySlabs } from './monsoon-entry-slabs.ts';
 import { dressMonsoonEntry } from './monsoon-entry-dressing.ts';
+import { appendMonsoonEntryRelief } from './monsoon-entry-relief.ts';
 import { appendMonsoonEntryUnderstory, appendMonsoonTerminalUnderstory } from './monsoon-entry-understory.ts';
 import { appendMonsoonEntryRetainingWall, hasMonsoonEntryRetainingWall, monsoonEntryWallWeathering } from './monsoon-entry-retaining-wall.ts';
 import { appendMonsoonEntryPortals } from './monsoon-entry-portals.ts';
@@ -99,6 +102,8 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
     appendMonsoonVergeDrain(from, to, side, positions, colors, indices);
     const stair=appendMonsoonCourtyardStair(from,to,side,positions,colors,indices,earthy);
     if(stair)geometry.userData.courtyardStairs=[stair];
+    const skirt=appendMonsoonBankSkirt(from,to,side,positions,colors,indices,earthy);
+    if(skirt)geometry.userData.bankSkirt=skirt;
     const accentFirst=indices.length;
     const entryWall=appendMonsoonEntryRetainingWall(from,to,side,positions,colors,indices,earthy,weatheredWall);
     if(entryWall.length)geometry.userData.entryRetainingWall=entryWall;
@@ -108,6 +113,12 @@ export function monsoonTerrainMesh(from: number, to: number, side: -1 | 1,
     if(approach.length)geometry.userData.courtyardApproach=approach;
     const terminalLeaf=appendMonsoonTerminalUnderstory(from,to,side,positions,colors,indices,earthy);
     if(terminalLeaf.length)geometry.userData.terminalFoldedLeaf=terminalLeaf;
+    const relief=appendMonsoonEntryRelief(from,to,side,positions,colors,indices);
+    if(relief.length)geometry.userData.entryRelief=relief;
+    const slabs=appendMonsoonEntrySlabs(from,to,side,positions,colors,indices,earthy);
+    if(slabs.length)geometry.userData.entrySlabs=slabs;
+    const runners=appendMonsoonEntryFigRunners(from,to,side,positions,colors,indices,earthy);
+    if(runners)geometry.userData.entryFigRunners=runners;
     if (indices.length > accentFirst) geometry.userData.accentFirstIndex = accentFirst;
     if (indices.length > first) geometry.userData.drainFirstIndex = first;
   }

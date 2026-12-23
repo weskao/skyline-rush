@@ -7,8 +7,8 @@ import bpy
 track = sys.argv[sys.argv.index("--")+1]
 here = Path(__file__).resolve().parent
 length, roads, alternates, objects, meshes, gaps = {
-    "dune-tempest": (13949, 12, 2, 441, 334, {"canyon-air-crossing": (60, 994.9073)}),
-    "skyfall-archipelago": (16462, 8, 0, 799, 516, {"a-air": (276.0432, 793.6242),
+    "dune-tempest": (13949, 12, 2, 456, 346, {"canyon-air-crossing": (60, 994.9073)}),
+    "skyfall-archipelago": (16462, 8, 0, 1002, 533, {"a-air": (276.0432, 793.6242),
               "b-air": (156.2394, 555.5177), "c-air": (296.9673, 915.6493)}),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
@@ -42,8 +42,8 @@ if track == "dune-tempest":
     assert sum(o["runtime_kind"] == "Dune road" for o in road_assets) == 48
     assert all(o.hide_render and o.display_type == "WIRE" for o in solids)
     talus = [o for o in placements if o.get("source_file") == "dune-tempest-runtime-basin-talus.blend"]
-    assert len(talus) == 52 and len({o.data for o in talus}) == 1
-    assert {o["basin_talus_index"] for o in talus} == set(range(52))
+    assert len(talus) == 55 and len({o.data for o in talus}) == 1
+    assert {o["basin_talus_index"] for o in talus} == set(range(55))
     names = {"dune-tempest-runtime-terrain.blend", "dune-tempest-runtime-dust-front.blend",
              "dune-tempest-runtime-basin-outcrops.blend", "dune-tempest-runtime-descent-scour.blend"}
     ground = [obj for obj in placements if obj.get("source_file") in names]
@@ -62,9 +62,10 @@ if track == "skyfall-archipelago":
     assert sum(o["runtime_kind"] == "road" for o in surface) == 50
     assert all(o.hide_render and o.display_type == "WIRE" for o in solids)
     cliffs = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-curved-cliffs.blend"]
-    assert len(cliffs) == len({obj.data for obj in cliffs}) == 4
+    assert len(cliffs) == len({obj.data for obj in cliffs}) == 11
     assert {(obj["source_edge"],obj["source_chunk"]) for obj in cliffs} == {
-        ("approach",0),("approach",3),("descent",2),("descent",3)}
+        ("approach",0),("approach",1),("approach",3),("b-ground",2),("b-ground",3),("midway-two",2),
+        ("c-ground",2),("c-ground",3),("c-ground",4),("descent",2),("descent",3)}
     assert all(obj.data.color_attributes.get("AtlasColor") for obj in cliffs)
     clouds = [obj for obj in placements if obj.get("source_file") == "skyfall-runtime-cloud-ocean.blend"]
     assert len(clouds) == 96 and len({obj.data for obj in clouds}) == 1
@@ -83,22 +84,22 @@ if track == "skyfall-archipelago":
     flight = [obj for obj in islands if "flight_bank_key" in obj]
     ground = [obj for obj in islands if "flight_bank_key" not in obj]
     shared = {obj.data for obj in islands}
-    assert len(islands) == 116 and len(shared) == 4
-    assert sorted(sum(obj.data == geo for obj in islands) for geo in shared) == [6, 6, 52, 52]
-    assert len(ground) == 104 and len({tuple(obj.matrix_world.translation) for obj in ground}) == 104
+    assert len(islands) == 302 and len(shared) == 4
+    assert sorted(sum(obj.data == geo for obj in islands) for geo in shared) == [6, 6, 145, 145]
+    assert len(ground) == 290 and len({tuple(obj.matrix_world.translation) for obj in ground}) == 290
     assert len(flight) == 12 and len({obj["flight_bank_key"] for obj in flight}) == 12
     for edge in ("a-air", "b-air", "c-air"):
         members = [obj for obj in flight if f" {edge}:" in obj["flight_bank_key"]]
         assert sorted(len(obj.data.polygons) for obj in members) == [140, 140, 504, 504]
-    crags = [obj for obj in ground if obj.name.startswith("Approach crag · ")]
-    caps = [obj for obj in ground if obj.name.startswith("Approach turf cap · ")]
-    assert len(crags) == len(caps) == 14
+    crags = [obj for obj in ground if obj.name.startswith("Course crag · ")]
+    caps = [obj for obj in ground if obj.name.startswith("Course turf cap · ")]
+    assert len(crags) == len(caps) == 91
     assert len({obj.data for obj in crags}) == len({obj.data for obj in caps}) == 1
     assert crags[0].data is not caps[0].data
     descent = [obj for obj in ground if "descent_outcrop_key" in obj]
-    assert len(descent) == 8 and len({obj["descent_outcrop_key"] for obj in descent}) == 8
-    assert sum(obj.data == crags[0].data for obj in descent) == 4
-    assert sum(obj.data == caps[0].data for obj in descent) == 4
+    assert len(descent) == 40 and len({obj["descent_outcrop_key"] for obj in descent}) == 40
+    assert sum(obj.data == crags[0].data for obj in descent) == 20
+    assert sum(obj.data == caps[0].data for obj in descent) == 20
     tint = caps[0].data.color_attributes["AtlasColor"]
     assert len(tint.data) == len(caps[0].data.vertices)
     assert len({tuple(c.color[:3]) for c in tint.data}) >= 3

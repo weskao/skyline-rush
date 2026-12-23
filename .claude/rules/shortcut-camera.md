@@ -40,6 +40,15 @@ on its own. This holds on every map, existing and new.
   re-zero) adds its path to `roadLookAhead` through the same odometer function the simulation drives
   (`advanceTokyoCar`), its offset to `roadLift`, and its cases to `tests/shortcut-camera.test.js`. A corridor
   that keeps the main road's coordinates (classic `type: 'shortcut'` sections) needs neither.
+- **A blend of two clear eyes is not a clear eye** (Tokyo's lower rail bridge at 2.595 km, until 2026-12-23): between
+  the inland and the outboard pose the eye went through the bridge's side wall and hid the whole car for one frame at
+  5.04 m; captures every 80 m, or at one height, missed it. A pose that dodges a structure is checked at every height,
+  lane, screen shape and motion setting that reaches it, against the shipped GLB, every metre
+  (`tests/tokyo-lower-rail-portable.test.js`).
+- **The chase eye goes under every bridge the car flies under** (`orientTokyoChase`, `src/race-camera.ts`), not only the
+  flight corridor's: the usual eye, 4 m over the car, was up to 0.74 m inside the first bridge's slab (2.331 km) and hid
+  the whole car for 7 frames at 5.2 m. The hold reads `race.roofs`, so a new bridge is covered by its row. Guard:
+  `tests/tokyo-bridge-eye.test.js`.
 - Guard: `tests/shortcut-camera.test.js` (look-at within 0.6 m of the car's own future position through
   both Tokyo branches and 80 m past the rejoin, no jump between steps, main road unchanged; the old
   expression is shown 6 m or more off; carried by `roadLift` a branch car stays in its lane for the rig).

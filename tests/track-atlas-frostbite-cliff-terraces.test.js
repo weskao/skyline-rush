@@ -26,7 +26,7 @@ test('ice-cliff terraces are seated against the real canyon wall and outside dri
       }
     }
     assert.ok(seats>30,'supports are planted into the existing ice');
-    assert.equal(total,1380+115,'budget is the 60 existing terraces plus five 23-triangle outer shelves');
+    assert.equal(total,1380+115+1495,'budget: 60 original terraces, five outer shelves and 65 ledges between the anchored hairpins, 23 triangles each');
   }finally{for(const g of tiles.values())g.dispose();}
 });
 
@@ -150,4 +150,25 @@ test('the right hairpin slope near 6.110 km has low grounded glacier shelves bef
     }
     assert.equal(seen.size,5,'fill the empty right slope, while leaving the air shortcut beyond the crest unchanged');
   }finally{for(const g of tiles.values())g.dispose();}
+});
+
+test('the canyon ahead of the chase view never falls back to bare snow slopes from 6.95 to 9.60 km', () => {
+  const tiles = buildFrostbiteCliffTerraces(480, createCorridorHeight()), feet = [], bare = [];
+  try {
+    for (const { attributes: { position: p } } of tiles.values()) for (let i = 0; i < p.count; i += 15) {
+      let x = 0, z = 0;
+      for (let k = 0; k < 5; k++) { x += p.getX(i + k) / 5; z += p.getZ(i + k) / 5; }
+      feet.push([x, z]);
+    }
+    // The crown shortcut deck fills the outside of the bend between 8.60 and 8.70 km.
+    for (const [from, to] of [[4400, 4800], [6950, 8600], [8700, 9600]]) for (let s = from; s <= to; s += 25) {
+      const { point, forward } = frostbiteFrame(s);
+      const seen = feet.filter(([x, z]) => {
+        const dx = x - point.x, dz = z - point.z, d = Math.hypot(dx, dz);
+        return d > 40 && d < 320 && (dx * forward[0] + dz * forward[2]) / d > Math.cos(35 * Math.PI / 180);
+      }).length;
+      if (seen < 3) bare.push(s);
+    }
+    assert.deepEqual(bare, [], 'metres without three ice ledges inside the next 320 m');
+  } finally { for (const g of tiles.values()) g.dispose(); }
 });

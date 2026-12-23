@@ -1,4 +1,4 @@
-import { Color, Float32BufferAttribute, MathUtils, type BufferGeometry } from 'three';
+import { Color, Float32BufferAttribute, MathUtils, type BufferGeometry, type MeshStandardMaterial } from 'three';
 
 const crown = new Color('#83a65a'), edge = new Color('#5d894d'), moss = new Color('#344f39');
 
@@ -91,4 +91,43 @@ export function createSkyfallFlightTurf(turf:BufferGeometry):BufferGeometry {
   g.computeVertexNormals();
   g.computeBoundingSphere();
   return g;
+}
+
+// Value noise: a bent sine keeps its wave fronts parallel and draws evenly spaced stripes over the grass.
+const TURF_NOISE = `
+float turfCell(float i, float j) {
+  float a = fract(i * .1031), b = fract(j * .1031), k = a * (b + 33.33) + b * (a + 33.33) + a * (a + 33.33);
+  return fract((a + b + 2.0 * k) * (a + k));
+}
+float turfNoise(float x, float y) {
+  float i = floor(x), j = floor(y), u = x - i, v = y - j;
+  u = u * u * (3.0 - 2.0 * u);
+  v = v * v * (3.0 - 2.0 * v);
+  return 3.0 * mix(mix(turfCell(i, j), turfCell(i + 1.0, j), u), mix(turfCell(i, j + 1.0), turfCell(i + 1.0, j + 1.0), u), v) - 1.5;
+}
+`;
+
+/** Damp hollows, dry crowns and grass tufts on the island tops: fixed in the course, faded before they can shimmer.
+ * Vines, rims and treetops of the same mesh keep their own vertex colours. */
+export function shadeSkyfallTurf(material: MeshStandardMaterial): void {
+  material.customProgramCacheKey = () => 'skyfall-turf-tone-v2';
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 vSkyfallTurf;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      vSkyfallTurf = vec3((instanceMatrix * vec4(position, 1.0)).xz, 1.0 - smoothstep(.002, .012, abs(position.y - .0325)));
+    `);
+    shader.fragmentShader = 'varying vec3 vSkyfallTurf;\n' + TURF_NOISE + shader.fragmentShader.replace('#include <color_fragment>', `
+      #include <color_fragment>
+      vec2 turf = vSkyfallTurf.xy, grain = fwidth(vSkyfallTurf.xy);
+      float footprint = max(grain.x, grain.y);
+      float meadow = turfNoise(dot(turf, vec2(.026, .015)), dot(turf, vec2(-.015, .026)));
+      float clump = turfNoise(dot(turf, vec2(.081, -.103)), dot(turf, vec2(.103, .081))) * (1.0 - smoothstep(4.0, 14.0, footprint));
+      float tuft = turfNoise(dot(turf, vec2(.93, .41)), dot(turf, vec2(-.41, .93))) * (1.0 - smoothstep(.8, 2.8, footprint));
+      float dry = smoothstep(.15, .95, .62 * meadow + .38 * clump);
+      float damp = smoothstep(.1, .9, -.5 * meadow + .5 * clump);
+      vec3 sward = diffuseColor.rgb * mix(vec3(1.0), vec3(1.34, 1.12, .82), dry);
+      sward *= mix(vec3(1.0), vec3(.52, .68, .50), damp) * (1.0 + .16 * tuft);
+      diffuseColor.rgb = mix(diffuseColor.rgb, sward, vSkyfallTurf.z);
+    `);
+  };
 }
