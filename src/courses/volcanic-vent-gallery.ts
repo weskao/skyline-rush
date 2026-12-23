@@ -218,15 +218,16 @@ export function dressVolcanicGallery(
   return geometry;
 }
 
-/** Replace the gallery chunk's heat card with two vent-anchored quads in a single pass. */
-export function createVolcanicGallerySteam(edgeId: string, from: number, half: number) {
+/** Replace a chunk's heat card with two vent-anchored quads in a single pass: on the gallery's ducts unless told otherwise. */
+export function createVolcanicGallerySteam(edgeId: string, from: number, half: number,
+  vents: readonly number[] = outlets(from), offset = OUTLET_OFFSET, top = OUTLET_TOP) {
   const xyz: number[] = [], uv: number[] = [], index: number[] = [];
-  for (const s of outlets(from)) {
+  for (const s of vents) {
     const { right, forward } = sampleVolcanicRoute(edgeId, s);
     const axis = new THREE.Vector3(...right).multiplyScalar(.86)
       .addScaledVector(new THREE.Vector3(...forward), .5).normalize();
-    const foot = galleryPoint(edgeId, s, -half - OUTLET_OFFSET, OUTLET_TOP);
-    const crest = galleryPoint(edgeId, s + 3, -half - OUTLET_OFFSET - 4, OUTLET_TOP + 15);
+    const foot = galleryPoint(edgeId, s, -half - offset, top);
+    const crest = galleryPoint(edgeId, s + 3, -half - offset - 4, top + 15);
     const base = xyz.length / 3;
     for (const [center, width] of [[foot, .66], [crest, 4.2]] as const) {
       xyz.push(...center.clone().addScaledVector(axis, -width).toArray(),
