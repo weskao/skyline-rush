@@ -76,13 +76,21 @@ export function dressVolcanicBasaltRim(
   return slope;
 }
 
-/** Low broken basalt beside the bare climb to the vent gallery, packed into the opaque foundation draw. Every stone
- * stays 3 m outside the road and under 2.5 m; the right bank starts after the bend that looks down on the lava. */
+/** Bare road edges as [side, first, last] in edge metres. Left out: every stretch that looks down on lava,
+ * the branch mouths and landings, the gallery and the finish. */
+const STONES: Readonly<Record<string, readonly (readonly [number, number, number])[]>> = {
+  'ground-2': [[-1, 64, 945], [1, 430, 945]], 'ground-3': [[1, 40, 1400]], 'ground-4': [[1, 1380, 1580]],
+  'ground-5': [[1, 20, 1330]], 'ground-7': [[1, 200, 820]], 'ground-8': [[1, 60, 620], [1, 1000, 1330]],
+  'ground-9': [[1, 880, 1230]],
+};
+/** Low broken basalt beside those edges, packed into the opaque foundation draw. Every stone stays 3 m outside
+ * the road and under 2.5 m. */
 export function addVolcanicApproachStones(bed: THREE.BufferGeometry, edge: string, from: number, to: number, half: number): void {
-  if (edge !== 'ground-2') return;
+  const banks = STONES[edge], shift = Number(edge.slice(-1)) - 2;
+  if (!banks) return;
   const positions = Array.from(bed.getAttribute('position').array), uvs = Array.from(bed.getAttribute('uv').array);
   const indices = Array.from(bed.index!.array);
-  for (const [side, first] of [[-1, 64], [1, 430]]) for (let s = first, group = 0; s < 945; group++) {
+  for (const [side, first, last] of banks) for (let s = first, group = shift; s < last; group++) {
     for (let n = 0; n < 2 + (group * 5 + (side > 0 ? 1 : 0)) % 3; n++) {
       const seed = group * 23 + n * 7 + (side > 0 ? 11 : 0), length = 3.4 + seed % 5 * .8, centre = s + length / 2;
       s += length + .25;

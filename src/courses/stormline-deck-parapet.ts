@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { stormlineKerbStation } from './stormline-kerb.ts';
 import type { RoadSampler } from './stormline-scenery.ts';
 
-const EDGES=new Set(['downcity-s','hairpin-east']);
+const EDGES=new Set(['downcity-s','hairpin-east','hairpin-west','north-arterial']);
 export const hasStormlineDeckParapet=(edgeId:string)=>EDGES.has(edgeId);
 const section=[
   [.075,-.12,0x263542],
