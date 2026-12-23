@@ -7,7 +7,7 @@ import { RACE_TRACKS } from './game.js';
 import { trackFrame } from './track-paths.ts';
 import { COASTAL_SLIPWAY_STATION } from './coastal-slipway.ts';
 
-export function placeWorldTourLaneMarks(mesh, instance, id, character, row, station, origin, rows, step, frame = trackFrame(id, station + 2, true), appendAt = null) {
+export function placeWorldTourLaneMarks(mesh, instance, id, character, row, station, origin, rows, step, frame = trackFrame(id, station + 2, true), appendAt = null, middle = null, ends = null) {
   const offsets = character === 'urban' ? [-6, 0, 6]
     : character === 'expressway' ? [-5.4, 0, 5.4]
     : character === 'orbital' ? [-10.6, 0, 10.6] : [-10.5, 0, 10.5];
@@ -18,21 +18,31 @@ export function placeWorldTourLaneMarks(mesh, instance, id, character, row, stat
     const edge = Math.abs(lateral) > 9;
     const width = edge ? .19 : character === 'orbital' ? .24 : character === 'mountain' ? .16 : .12;
     const length = edge ? step : character === 'orbital' ? 5.6 : character === 'urban' ? 3.8 : 5;
-    instance(mesh, at + line, id, station + 2, lateral, .07, [width, .035, length], origin, frame);
+    // An edge line spans its whole row, so it reaches from one row end to the other like the kerb beside it.
+    if (edge && middle) instance(mesh, at + line, id, station + step / 2, lateral, .07,
+      [width, .035, rowSpan(ends, lateral + Math.sign(lateral) * width / 2, step)], origin, middle);
+    else instance(mesh, at + line, id, station + 2, lateral, .07, [width, .035, length], origin, frame);
   }
 }
 
-export function placeWorldTourRoadEdges(edges,shoulders,instance,id,character,row,station,origin,step,frame,finiteDetails) {
+// Straight metres between a row's two end frames, `x` to the side: longer than the row on the outside of a bend.
+const rowSpan=(ends,x,step)=>{
+  if(!ends)return step;
+  const [{point:p,right:r},{point:q,right:t}]=ends;
+  return Math.max(step,Math.hypot(q.x-p.x+(t[0]-r[0])*x,q.y-p.y+(t[1]-r[1])*x,q.z-p.z+(t[2]-r[2])*x));
+};
+
+export function placeWorldTourRoadEdges(edges,shoulders,instance,id,character,row,station,origin,step,frame,finiteDetails,ends) {
   if(row===0)setCosmicCurbLamps(shoulders.material,id==='cosmic'&&finiteDetails,id==='cosmic');
   const curbRise=id==='cosmic'&&finiteDetails?cosmicOpenCurbRise(station):0;
   const offset=id==='taipei'?15.3:13.5;
-  const width=id==='taipei'?6.8:character==='orbital'?2.5:3.2;
+  const width=id==='taipei'?6.8:character==='orbital'?2.5:3.2, kerb=character==='mountain'?.25:.16;
   for(const side of [-1,1]){
     const index=row*2+(side===1?1:0);
     if(edges.visible)instance(edges,index,id,station,side*11.8,.24,
-      [character==='mountain'?.25:.16,.14,step],origin,frame);
+      [kerb,.14,rowSpan(ends,side*(11.8+kerb/2),step)],origin,frame);
     instance(shoulders,index,id,station,side*offset,-.22+curbRise/2,
-      [width,.42+curbRise,step],origin,frame);
+      [width,.42+curbRise,rowSpan(ends,side*(offset+width/2),step)],origin,frame);
   }
 }
 
