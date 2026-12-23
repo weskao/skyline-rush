@@ -1,5 +1,5 @@
 import { toggleSettingsSection } from './helpers/settings-browser.js';
-import { test, expect } from './helpers/test.js';
+import { test, expect, waitForRaceRunning } from './helpers/test.js';
 import { CATALOGS } from '../src/i18n.ts';
 
 test.use({ guideSeen: false, hasTouch: true, isMobile: true });
@@ -20,7 +20,7 @@ test.describe('390x844 first tap', () => {
     expect(bounds.width).toBeGreaterThanOrEqual(44);
     expect(bounds.height).toBeGreaterThanOrEqual(44);
     await skip.tap();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
   });
 });
 

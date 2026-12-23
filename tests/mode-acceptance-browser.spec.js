@@ -127,7 +127,7 @@ for (const [name, viewport, hasTouch] of [
     // With storage blocked the first start still offers a direct route to the race.
     await page.locator('#guide-start-race').click();
     await expect(page.locator('body')).toHaveAttribute('data-race-mode', 'time');
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     for (const selector of ['#race-info', '.position-stat', '#distance']) await inViewport(page, selector);
     await page.screenshot({ path: `test-results/mode-acceptance-time-hud-${name}.png` });
     await teleportToFinish(page);

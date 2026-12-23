@@ -455,7 +455,7 @@ test.describe('first visit without storage', () => {
     await expect(start.locator(':scope > .race-launch-chevron')).toBeVisible();
     await start.click();
     await expect(coach(page)).toBeHidden();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
   });
 });
 

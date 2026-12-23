@@ -469,7 +469,7 @@ test('countdown lights, automatic accelerator and brake work without holding the
   await page.getByRole('button', { name: 'Start race', exact: true }).click();
   await expect(page.locator('.start-lights')).toBeVisible();
   await saveArtifact(page, { path: 'artifacts/countdown-polish.jpeg', quality: 70 });
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   const countdownSpeeds = await page.evaluate(() => window.__countdownSpeeds);
   expect(countdownSpeeds.length, 'countdown frames were sampled').toBeGreaterThan(0);
   expect(new Set(countdownSpeeds), 'the car holds still on the grid through the countdown').toEqual(new Set(['0']));
@@ -501,7 +501,7 @@ test('real audio output includes UI and countdown cues, then mutes and pauses cl
   await page.evaluate(() => window.armAudioCueMeter());
   await page.getByRole('button', { name: 'Start race', exact: true }).click();
   await expect.poll(() => page.evaluate(() => window.audioCueLevel())).toBeGreaterThan(0.001);
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await page.keyboard.down('w');
   await expect.poll(async () => Number(await page.locator('#speed').textContent())).toBeGreaterThan(90);
   await page.keyboard.press('m');

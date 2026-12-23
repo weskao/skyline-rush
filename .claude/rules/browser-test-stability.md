@@ -261,8 +261,10 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   and pickups (`#countdown[data-step="loading"]`), and the 3-2-1 only starts after it. A RACING wait under the 10 s
   default budget therefore waits for `#countdown` to leave `data-step="loading"` first. Trap (2026-11-21, main CI
   44925164077): `countdown-slow-render` gave RACING `ciTimeout(4000)` straight after COUNTDOWN and failed both attempts;
-  its screenshot shows the race starting just after the budget. Enforced by `tests/browser-timeouts.test.js`
-  (*a short RACING wait starts after the grid has left its loading step*).
+  its screenshot shows the race starting just after the budget. After a cold Start click use `waitForRaceRunning(page)`,
+  which budgets both parts; a bare RACING wait shares 30 s between them wherever it sits in the test (2026-12-23, CI
+  51240971698: the world-tour minimap missed GO by under a second twice). Enforced by `tests/browser-timeouts.test.js`
+  (*race-start waits separate grid loading from the countdown*).
 - **A shader-count baseline starts at RACING.** The loaded car, scenery and pickups compile on the grid, before GO, so
   `renderer.info.programs` grows through the whole loading hold. Trap (2026-11-27, CI 45871870230): `item-feedback`
   read its baseline when the HUD showed `EMPTY`, still on the grid on a slow runner, and the shield flash then "compiled"
