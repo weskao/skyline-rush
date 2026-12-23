@@ -43,7 +43,7 @@ export function holdFly(car, altitude) {
 
 // The corridor's height, lowered to pass under the lowest rail bridge across it: a car above `under` stops at its face.
 export function flightHeight(gate, roofs) {
-  return Math.min(gate.altitude, ...roofs.filter(roof => roof.to > gate.from && roof.from < gate.to).map(roof => roof.under - .5));
+  return Math.min(gate.altitude, ...roofs.filter(roof => !roof.branch && roof.to > gate.from && roof.from < gate.to).map(roof => roof.under - .5));
 }
 
 // Between two fixed simulation steps, longitudinal advance cannot exceed speed × step time.

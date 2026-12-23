@@ -5,6 +5,8 @@ import { RACE_TRACKS } from './race-tracks.ts';
 import { seededRng } from './rng.ts';
 import { TOKYO_TRAIN, tokyoTrainParts, TOKYO_SERVICE_SPEED, TOKYO_TRAIN_GAP_MIN, TOKYO_TRAIN_GAP_RANGE } from './tokyo-layout.ts';
 import { tokyoRunOn } from './tokyo-clearance.ts';
+import { TOKYO_BRANCH_LIMIT, TOKYO_SHORTCUTS, tokyoShortcutFrame } from './tokyo-shortcuts.ts';
+import { trackFrame } from './track-paths.ts';
 import type { Roof } from './neon-roof.ts';
 // Called at runtime only (world-tour-scene.js reaches this module through its own imports).
 import { landmarkSafePlan } from './world-tour-scene.js';
@@ -127,7 +129,32 @@ export function moveTokyoLineTrains(parts: readonly Part[], seed: number, time: 
 
 let roofs: Roof[] | undefined;
 /** One roof row per drivable deck (`race.roofs`): its approach face is a wall from the underside to the parapet top. */
-export const tokyoBridgeRoofs = (): readonly Roof[] => roofs ??= tokyoRailBridges().filter(row => row.solid).map(row => ({
-  from: row.from, to: row.to, height: row.height, deck: row.height, railingTop: row.height + BRIDGE_RAIL * row.size,
-  innerFrom: row.from, innerTo: row.to, faces: [row.from], under: row.under - CAR_HEIGHT,
-}));
+export const tokyoBridgeRoofs = (): readonly Roof[] => roofs ??= tokyoRailBridges().filter(row => row.solid)
+  .flatMap(row => [deckRoof(row, row.from, row.to, row.height, row.under), ...branchRoofs(row)]).sort((a, b) => a.from - b.from);
+const deckRoof = (row: TokyoRailBridge, from: number, to: number, height: number, under: number, branch?: string): Roof => ({
+  from, to, height, deck: height, railingTop: height + BRIDGE_RAIL * row.size,
+  innerFrom: from, innerTo: to, faces: [from], under: under - CAR_HEIGHT, branch,
+});
+/**
+ * The same deck where it is drawn over a shortcut: a branch car keeps the main road's odometer but drives beside it, so
+ * the crossing has its own stations, and its heights are measured from the branch's road.
+ */
+function branchRoofs(row: TokyoRailBridge): Roof[] {
+  const found: Roof[] = [], { point: o, forward: f, right: r } = trackFrame('tokyo', row.at), level = Math.hypot(f[0], f[2]);
+  for (const branch of TOKYO_SHORTCUTS) {
+    if (row.at < branch.from - 200 || row.at > branch.to + 200) continue; // nowhere near this branch
+    let from = NaN, to = NaN, height = 0, under = Infinity;
+    for (let at = branch.from; at < branch.to; at += .5) {
+      const { point: p, right } = tokyoShortcutFrame(branch, at);
+      for (const x of [-TOKYO_BRANCH_LIMIT, 0, TOKYO_BRANCH_LIMIT]) {
+        const dx = p.x + right[0] * x - o.x, dz = p.z + right[2] * x - o.z;
+        const along = (dx * f[0] + dz * f[2]) / level, lateral = dx * r[0] + dz * r[2];
+        if (along < row.from - row.at || along > row.to - row.at || lateral < row.lo || lateral > row.hi) continue;
+        if (!(from <= at)) from = at;
+        to = at + .5; height = Math.max(height, o.y + row.height - p.y); under = Math.min(under, o.y + row.under - p.y);
+      }
+    }
+    if (from <= to) found.push(deckRoof(row, from, to, height, under, branch.id));
+  }
+  return found;
+}

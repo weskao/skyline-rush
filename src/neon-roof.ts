@@ -5,6 +5,7 @@
 import { TOKYO_RAIL, TOKYO_RUN_ON, TOKYO_RUN_ON_SOLID, TOKYO_TRAIN, tokyoRunOnCentre } from './tokyo-layout.ts';
 import { CAR_HALF_WIDTH, solidSlab, type DeckResetAnchor } from './road-falls.ts';
 import { PLAYER_CONTACT_SIZE } from './vehicle-contact-size.js';
+import type { TrackSection } from './game-types.ts';
 
 export const NEON_ROOF_HEIGHT = 7.2;
 const FROM = 690, TO = 910, MAX_FLIGHT = 12;
@@ -24,6 +25,7 @@ type Band = { from: number; to: number; centre: (distance: number) => number; ha
 export type Roof = {
   from: number; to: number; height: number; deck: number; railingTop: number;
   innerFrom: number; innerTo: number; faces: readonly number[]; finiteOnly?: true; under?: number; band?: Band;
+  /** The Tokyo shortcut this row lies over; without it, the main road. */ branch?: string;
 };
 const ROOFS: Record<string, Roof> = {
   neon: { from: FROM, to: TO, height: NEON_ROOF_HEIGHT, deck: 9.24, railingTop: 10.6, innerFrom: 705.8, innerTo: 894.2, faces: [FROM, 705.8, 894.2, TO] },
@@ -34,15 +36,15 @@ const ROOFS: Record<string, Roof> = {
   },
 };
 type RoofRace = { trackId: string; endless?: unknown; roofs?: readonly Roof[] };
-type RoofCar = { distance: number; x: number; altitude: number; verticalSpeed: number };
+type RoofCar = { distance: number; x: number; altitude: number; verticalSpeed: number; tokyoShortcut?: string };
 const roofOf = (race: RoofRace) => { const roof = ROOFS[race.trackId]; return roof && !(roof.finiteOnly && race.endless) ? roof : undefined; };
 // The main span whatever x is; the band only for a car (x given) inside it.
-function roofAt(race: RoofRace, distance: number, x?: number): Roof | undefined {
+function roofAt(race: RoofRace, distance: number, x?: number, branch?: string): Roof | undefined {
   const roof = roofOf(race);
   if (roof && distance >= roof.from && distance < roof.to) return roof;
   const band = roof?.band;
   if (band && x !== undefined && distance >= band.from && distance < band.to && Math.abs(x - band.centre(distance)) < band.halfWidth) return roof;
-  if (race.roofs) for (const row of race.roofs) { if (row.from > distance) break; if (distance < row.to) return row; }
+  if (race.roofs) for (const row of race.roofs) { if (row.from > distance) break; if (distance < row.to && row.branch === branch) return row; }
   return undefined;
 }
 /** Authored roof identity for the Tokyo reset solver; no changes to road/roof physics. */
@@ -73,15 +75,15 @@ export function overNeonRoof(race: RoofRace, car: Pick<RoofCar, 'distance' | 'al
   return !!roof && Math.max(previousAltitude, car.altitude) >= roof.height;
 }
 
-export function onNeonRoof(race: RoofRace, car: Pick<RoofCar, 'distance' | 'x' | 'altitude'>): boolean {
-  const roof = roofAt(race, car.distance, car.x);
+export function onNeonRoof(race: RoofRace, car: Pick<RoofCar, 'distance' | 'x' | 'altitude' | 'tokyoShortcut'>): boolean {
+  const roof = roofAt(race, car.distance, car.x, car.tokyoShortcut);
   return !!roof && car.altitude === surface(roof, car.distance);
 }
 
 // Leave descent speed intact until the normal touchdown event consumes it. On the band, a car that is not landing
 // never sits inside the slab: from below it stops at the underside, from a side it goes over or under (solidSlab).
 export function supportNeonRoof(race: RoofRace, car: RoofCar, previousAltitude: number): boolean {
-  const roof = roofAt(race, car.distance, car.x);
+  const roof = roofAt(race, car.distance, car.x, car.tokyoShortcut);
   if (!roof) return false;
   const top = surface(roof, car.distance);
   if (roof.under !== undefined && previousAltitude <= roof.under && car.altitude > roof.under) { // rising under a bridge
@@ -91,6 +93,20 @@ export function supportNeonRoof(race: RoofRace, car: RoofCar, previousAltitude: 
   if (previousAltitude >= top && car.altitude <= top && car.verticalSpeed <= 0) { car.altitude = top; return true; }
   if (roof.band && (car.distance < roof.from || car.distance >= roof.to)) solidSlab(car, top, top - roof.band.depth, previousAltitude, CAR_HEIGHT);
   return false;
+}
+
+// A rival's hop is a scripted height (race-rivals.js). It eases under a tunnel ceiling or a bridge before the face and
+// back up behind it, so a rival is never inside the roof and never drops in one step.
+const HOP_EASE = .12, HOP_CLEAR = 3; // metres of height per metre of road; road kept clear either side of the roof
+const easedUnder = (distance: number, from: number, to: number, top: number) =>
+  top + HOP_EASE * Math.max(0, from - HOP_CLEAR - distance, distance - to - HOP_CLEAR);
+/** The highest a rival may hop at this distance. */
+export function rivalHopCeiling(race: RoofRace & { sections: readonly TrackSection[] }, distance: number, branch?: string): number {
+  let ceiling = MAX_FLIGHT;
+  if (!branch) for (const s of race.sections) if (s.type === 'tunnel')
+    ceiling = Math.min(ceiling, easedUnder(distance, s.from, s.to, s.ceiling === undefined ? INSIDE_TOP : s.ceiling - CAR_HEIGHT));
+  if (race.roofs) for (const r of race.roofs) if (r.under !== undefined && r.branch === branch) ceiling = Math.min(ceiling, easedUnder(distance, r.from, r.to, r.under));
+  return ceiling;
 }
 
 // A bridge face between the tunnel ceiling and the railing top stops the car at the face. True only on
@@ -105,7 +121,7 @@ function faceRest(roof: Roof | undefined, car: Pick<RoofCar, 'distance' | 'altit
   }
   return undefined;
 }
-export function blockNeonPortal(race: RoofRace, car: Pick<RoofCar, 'distance' | 'altitude'> & { speed: number }, previousDistance: number): boolean {
+export function blockNeonPortal(race: RoofRace, car: Pick<RoofCar, 'distance' | 'altitude' | 'tokyoShortcut'> & { speed: number }, previousDistance: number): boolean {
   let stop = faceRest(roofOf(race), car, previousDistance);
   // Tokyo's streamed faces clamp the measured nose, not the car pivot.
   // Legacy tunnel portals keep their existing contact positions.
@@ -113,7 +129,7 @@ export function blockNeonPortal(race: RoofRace, car: Pick<RoofCar, 'distance' | 
   const reach = front > 0 ? front + REST : 0;
   if (stop === undefined && race.roofs) for (const roof of race.roofs) {
     if (roof.from > car.distance + reach || stop !== undefined) break;
-    stop = faceRest(roof, car, previousDistance, front);
+    if (roof.branch === car.tokyoShortcut) stop = faceRest(roof, car, previousDistance, front);
   }
   if (stop === undefined) return false;
   car.distance = stop;
