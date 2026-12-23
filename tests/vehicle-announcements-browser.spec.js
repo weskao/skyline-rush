@@ -7,10 +7,10 @@ const vehicles = [
   ['cyan-widebody-gt', 'New car: Cyan Widebody GT', '新車登場：蒼鋒 GT'],
 ];
 const announcing = id => recentReleases().find(release => release.highlights.some(item => item.id === id));
-async function openNotes(page, id) {
+async function openNotes(page, release) {
   await page.locator('#whats-new-open').click();
   const notes = page.locator('#whats-new-screen');
-  await notes.locator(`[role="tab"][data-version="${announcing(id).version}"]`).click();
+  await notes.locator(`[role="tab"][data-version="${release.version}"]`).click();
   return notes;
 }
 
@@ -22,11 +22,12 @@ for (const [width, height, touch, variant, locale] of [
 
   // Its picture and clip are recorded right before the release; then it joins `vehicles` above.
   test('Solar Vortex GT is announced in the player\'s language', async ({ page }) => {
-    test.skip(!announcing('solar-vortex-gt'), 'No longer in the visible release history.');
+    const release = announcing('solar-vortex-gt');
+    test.skip(!release, 'No longer in the visible release history.');
     await page.addInitScript(lang => localStorage.setItem('skyline-rush-locale', lang), locale);
     await gotoHome(page);
-    const notes = await openNotes(page, 'solar-vortex-gt');
-    const item = announcing('solar-vortex-gt').highlights.find(entry => entry.id === 'solar-vortex-gt');
+    const notes = await openNotes(page, release);
+    const item = release.highlights.find(entry => entry.id === 'solar-vortex-gt');
     for (const field of ['title', 'description']) {
       const text = notes.getByText(releaseText(item[field], locale), { exact: true });
       await text.scrollIntoViewIfNeeded();
@@ -35,10 +36,12 @@ for (const [width, height, touch, variant, locale] of [
   });
 
   test('both cars play their own responsive showcase and return focus', async ({ page }) => {
+    // Newer notes move these cars to an older tab, so find the release by its content.
+    const release = recentReleases().find(note => vehicles.every(([id]) => note.highlights.some(item => item.id === id)));
+    test.skip(!release, 'The vehicle launch is no longer available in the visible release history.');
     await page.addInitScript(lang => localStorage.setItem('skyline-rush-locale', lang), locale);
     await gotoHome(page);
-    test.skip(!announcing('riftfin-t2'), 'No longer in the visible release history.');
-    const notes = await openNotes(page, 'riftfin-t2');
+    const notes = await openNotes(page, release);
     const viewer = page.locator('#release-media-viewer');
     for (const [slug, en, zh] of vehicles) {
       const card = notes.locator('.release-entry').filter({

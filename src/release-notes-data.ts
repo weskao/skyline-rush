@@ -35,6 +35,18 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
       },
     ],
   },
+  // Keep the reviewed main-only hotfix separate from the develop draft.
+  // Source range: v0.35.0..222d8d9c.
+  {
+    version: '0.35.1', date: '2026-12-22', image: null,
+    highlights: [
+      {
+        id: 'google-sign-in', kind: 'fix', image: null,
+        title: { en: 'More reliable Google sign-in', 'zh-TW': 'Google 登入更順利' },
+        description: { en: 'On a computer with a slow connection, the Google sign-in window is less likely to be blocked. If it still is, the game asks you to allow pop-ups.', 'zh-TW': '電腦網路較慢時，Google 登入視窗較不容易被瀏覽器封鎖。若仍被封鎖，遊戲會提醒你允許彈出式視窗。' }
+      },
+    ],
+  },
   // Upcoming announcement baseline (2026-12-16; draft, not a release date):
   // Previous release: v0.34.0 (5385120068c7a39c562e0c4d459067ca061aee2d).
   // Source range: v0.34.0..9e1245b2ec86d275127a3387adf6174c2e9c3245 (develop, 2189 commits).
