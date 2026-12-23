@@ -83,6 +83,7 @@
   - 2026-12-23 4.40–4.80 與 6.95–9.60 km 補 13 處、65 塊冰棚（`d6e4c626`，共 1,495 個三角面；沿用原地形不透明批次，網格 171、材質 19 不變；`tests/track-atlas-frostbite-cliff-terraces.test.js`），讓錨件和髮夾彎之間不再是整片空雪坡。同鏡位前後對照：[High 桌面](evidence/ice-ledges-high-desktop.jpg)／[遠景 High 桌面](evidence/ice-ledges-far-high-desktop.jpg)／[Low 直式](evidence/ice-ledges-low-portrait.jpg)。
   - 2026-12-23 本機實拍（`91af719c`，已併入 `03c3ad7d`；`local-chromium`，ANGLE Metal／Apple M4）：固定追車鏡位 4.475／5.100／5.371／5.550／6.000／6.400／6.860／6.990／7.270／7.820／8.100／8.950／9.320／9.600 km，High 正常動態 640×360 與 844×390、Medium 減少動態 390×844 共 42 鏡位。168 次輪位檢查零穿入，車身遮擋 0.0%，零 WebGL 錯誤。靠邊車道（9 m，High 正常動態 640×360）左側 5.371／6.990／9.320 km、右側 6.990／9.320 km 看得到 6.990 km 兩側固定座。截圖未提交。
   - 未達：[冰原髮夾彎原圖](04-glacial-hairpin.webp) 的冰壁連成一整面，遊戲仍是一座座分開的冰棚；實機未驗，故不勾。
+  - 2026-12-23 4.09–9.84 km 補連續階狀冰壁（`ceda3dd1`；併入原地形不透明批次，15 個地形區塊共 6,706 個三角面；`tests/track-atlas-frostbite-ice-band.test.js`），把分開的冰棚接成一整面；4.38–6.05 km 右側朝下方裂谷仍敞開。同鏡位前後對照：[High 桌面](evidence/ice-band-high-desktop.jpg)。`local-chromium`（Apple M4）固定追車鏡位 4.475–9.780 km 共 22 處，High 桌面正常動態與 Medium 直向減少動態各 88 次輪位檢查零穿入，車身遮擋取樣最高值 0.0%（各 22 個樣本，約隔 250 m），零 WebGL 錯誤，繪製次數不變；Low 直向 4 處逐像素相同。未達：此提交尚未全程駕駛，實機未驗，故不勾。
 - [x] 4｜終點後 +24–216 m：沿真實收尾直線加九對藍色反光標，路緣雙側各保留原安全間距。沿用原不透明實例批次，新增 216 個三角面，不改碰撞、貼圖或繪製次數；[Blender 原檔](../../../../../assets-src/track-atlas-frostbite-canyon/frostbite-runtime-runout-markers.blend)保留 18 個連結擺位。
 - [x] 4｜在計時線與終點後 50／125／180／230 m 逐點檢查新增冰階。追車側視的實際車模與指定位置誤差為 0，未見輪心穿入或 WebGL 錯誤；繪製、車身深度與原版相同。四個低畫質對照同樣保留繪製及車身深度，5.371 km 完全不變。
 - [ ] 4｜9.837–13.799 km 的冰脊與終點緩衝：上述軟體位置已驗證，仍需實機衝線、回看及其他鏡位。
