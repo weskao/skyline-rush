@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MeshStandardMaterial } from 'three';
 import { setAtlasRoadSurface } from '../src/track-atlas-surface.ts';
+import { ROAD_UV_METRES, ROAD_UV_PERIOD } from '../src/geometry.ts';
 
 function compile(material) {
   const shader = {uniforms: {}, vertexShader: '#include <uv_vertex>',
@@ -40,4 +41,18 @@ test('Canyon uses static filtered aggregate and shoulder deposits in the existin
   } finally {
     mat.dispose();
   }
+});
+
+test('the Canyon road cracks in patches that survive the streaming rebase and fade before a pixel', () => {
+  const mat = new MeshStandardMaterial();
+  setAtlasRoadSurface(mat, 'canyon', 'high', 4);
+  const text = compile(mat).fragmentShader;
+  const cells = Number(text.match(/canyonCrackCell = vAtlasRoadUV\*(\d+)\./)?.[1]);
+  assert.ok(cells > 0, 'the road has cracks');
+  const samples = [...text.matchAll(/canyonNoise\(canyonCrackCell(?:\*([\d.]+))?,(\d+)\.\)/g)];
+  assert.ok(samples.length >= 3);
+  for (const [, scale = '1', period] of samples)
+    assert.equal(Math.round(cells * Number(scale) * ROAD_UV_PERIOD / ROAD_UV_METRES), Number(period));
+  assert.match(text, /canyonCrackPatch = [^;]*canyonCrackPixel/);
+  mat.dispose();
 });

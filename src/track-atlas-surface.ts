@@ -3,6 +3,7 @@ import type { VfxQuality } from './vfx-settings.ts';
 import { ROAD_UV_METRES, ROAD_UV_PERIOD } from './geometry.ts';
 import { AURORA_ICE_GLARE, AURORA_ROAD_COLOR, AURORA_ROAD_ROUGHNESS } from './aurora-road-surface.ts';
 import { AURORA_ROAD_MIRROR_EMISSION, AURORA_ROAD_MIRROR_GLSL } from './aurora-road-mirror.ts';
+import { CANYON_NOISE_GLSL, CANYON_ROAD_WEAR_GLSL } from './canyon-road-wear.ts';
 import { RACE_TRACKS } from './race-tracks.ts';
 import { COSMIC_DOCK_APRON_SHEEN } from './cosmic-dock-apron-sheen.ts';
 import { releaseAtlasRoadSurface } from './atlas-road-surface-ownership.ts';
@@ -39,7 +40,7 @@ const auroraIceRanges = new Vector4(firstIce?.from ?? 0, firstIce?.to ?? 0,
 
 const hyperdrive = RACE_TRACKS.cosmic.sections.find(section => section.type === 'boost-tunnel');
 
-const roadNoise = AURORA_ROAD_MIRROR_GLSL + `
+const roadNoise = AURORA_ROAD_MIRROR_GLSL + CANYON_NOISE_GLSL + `
 varying vec2 vAtlasRoadUV;
 uniform vec3 atlasGroundTint;
 uniform vec4 atlasRoadStyle;
@@ -184,34 +185,7 @@ if (atlasOrbitalSheen > 0.) {
     ${COSMIC_DOCK_APRON_SHEEN}
   }
 }
-if (atlasRoadTireWear > 0.) {
-  // A whole number of phases at the 64-repeat rebase keeps the worn tire paths fixed.
-  float atlasWearPhase = vAtlasRoadUV.y * .125;
-  float turn = sin(6.283185*atlasWearPhase);
-  float lateral = abs(atlasUV.x-.5 + .010*turn);
-  float wheelTrack = abs(abs(lateral-.104)-.033);
-  float aa = clamp(fwidth(vAtlasRoadUV.x),.003,.042);
-  float rubber = (1.-smoothstep(.008,.020+aa,wheelTrack))*(1.-smoothstep(.018,.042,aa));
-  float wearDensity = .58 + .19*turn + .13*sin(6.283185*atlasWearPhase*4.+1.7) + .11*atlasCoarse;
-  // Canyon's existing wash of rubber sits on weathered charcoal aggregate.
-  // The 64-tile period matches the streaming rebase, including at tile seams.
-  vec2 canyonAggregateCell = vec2(vAtlasRoadUV.x*204.+6.*sin(6.283185*(vAtlasRoadUV.y*.5+atlasUV.x*3.)),
-    vAtlasRoadUV.y*224.+11.*sin(atlasUV.x*29.)+3.*sin(6.283185*vAtlasRoadUV.y*.125));
-  vec2 canyonAggregateAA = fwidth(canyonAggregateCell);
-  float canyonAggregateFade = 1.-smoothstep(.31,.87,max(canyonAggregateAA.x,canyonAggregateAA.y));
-  vec2 canyonAggregateSeed = floor(vec2(canyonAggregateCell.x,mod(canyonAggregateCell.y,14336.)));
-  float canyonAggregate = (atlasGrain(vec2(dot(canyonAggregateSeed,vec2(11.13,-3.01)),
-    dot(canyonAggregateSeed,vec2(3.69,17.27))))-.5)*canyonAggregateFade;
-  float canyonGranular = .53+.25*sin(6.283185*(vAtlasRoadUV.y*.125+atlasUV.x*.83))
-    +.18*sin(6.283185*(vAtlasRoadUV.y*.4375-atlasUV.x*1.83));
-  float canyonShoulder = smoothstep(.55,.99,abs(2.*atlasUV.x-1.)+.07*canyonGranular);
-  diffuseColor.rgb = mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.78,.83,.89),
-    .64-.39*canyonShoulder);
-  diffuseColor.rgb *= 1.+.17*canyonAggregate+.085*(canyonGranular-.5);
-  diffuseColor.rgb = mix(diffuseColor.rgb,atlasGroundTint,
-    canyonShoulder*(.14+.12*canyonGranular));
-  diffuseColor.rgb *= 1.-atlasRoadTireWear*rubber*wearDensity;
-}
+${CANYON_ROAD_WEAR_GLSL}
 if (atlasRoadDustClock>=0. && atlasEdge>.005) {
   // Sand ripples slide along the edge in the existing opaque material.
   // Integer periods keep the wrap smooth as the road is rebased.
@@ -282,7 +256,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v21';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v22';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;

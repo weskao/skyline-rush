@@ -43,3 +43,8 @@ test('the kerb face has whole painted blocks, worn paint, broken edges and blown
   const { shader } = rig();
   for (const term of ['wornPaint', 'brokenEdge', 'blownSand']) assert.match(shader.fragmentShader, new RegExp(`float ${term}`));
 });
+
+test('the kerb concrete is sandy enough to stay warm under the blue skylight', () => {
+  const [, r, , b] = rig().shader.fragmentShader.match(/vec3 stone = vec3\(([\d.]+),([\d.]+),([\d.]+)\)/).map(Number);
+  assert.ok(r / b > 1.8, `red to blue ${(r / b).toFixed(2)}`);
+});
