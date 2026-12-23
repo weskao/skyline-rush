@@ -13,6 +13,18 @@ const drainStations: Readonly<Record<string, readonly number[]>> = {
   's-boulevard': [582, 800],
 };
 
+// Blocks without a pod still get a signal: one facing each collector, and one in every gap longer than two blocks.
+const signalStations: Readonly<Record<string, readonly number[]>> = {
+  'night-start': [...drainStations['night-start']!, 1040],
+  's-boulevard': [...drainStations['s-boulevard']!, 60, 304],
+};
+
+// The remaining blocks: an outlet with a headwall, on the kerb that has neither a signal nor a collector there.
+const outletStations: Readonly<Record<string, readonly number[]>> = {
+  'night-start': [168, 336, 508, 684, 861, 1040],
+  's-boulevard': [60, 304, 514, 650, 742],
+};
+
 /** Road UV x is 0 at the right kerb and 1 at the left. Pool only inside
  * the road next to each actual pod, including a tail across either seam. */
 export function stormlineEntryWetLamps(edge:string,from:number,to:number) {
@@ -33,6 +45,14 @@ function placer(edge: string, station: number, side: number, width: number, samp
     const center = origin.clone().addScaledVector(right, side * x).addScaledVector(up, y).addScaledVector(back, -z);
     parts.push({ matrix: new Matrix4().compose(center, yaw, new Vector3(w, h, d)), color });
   };
+}
+
+/** Opaque lens inset in a boxed housing, never an overlay or a new light source. */
+function signal(box: ReturnType<typeof placer>) {
+  box(.60, .14, 0, .90, .28, .85, 0x5a656e);
+  box(.60, 2.13, 0, .28, 4, .29, 0x647784);
+  box(.28, 4.06, 0, 1.15, .77, .60, 0x303d48);
+  box(.28, 4.10, -.315, .74, .25, .056, 0xd6a360);
 }
 
 /** Three dark slots read as a curbside iron collector, outside the lane and rail. */
@@ -59,12 +79,31 @@ export function stormlineEntryStreetside(edge: string, from: number, to: number,
     if (station < from || station >= to) continue;
     stations.push(station);
     const box = placer(edge, station, i % 2 ? -1 : 1, width, sample, parts);
-    // Opaque lens inset in a boxed housing, never an overlay or a new light source.
-    box(.60, .14, 0, .90, .28, .85, 0x5a656e);
-    box(.60, 2.13, 0, .28, 4, .29, 0x647784);
-    box(.28, 4.06, 0, 1.15, .77, .60, 0x303d48);
-    box(.28, 4.10, -.315, .74, .25, .056, 0xd6a360);
+    signal(box);
     collector(box);
   }
   return { stations, parts };
+}
+
+const SIGNAL = ['foot', 'mast', 'casing', 'lens'], OUTLET = ['bed', 'frame', 'slot', 'slot', 'slot', 'headwall', 'mouth', 'band'];
+
+/** The blocks between: a signal where only a collector stands, and an outlet with a dark mouth in a headwall. */
+export function stormlineEntryBlocks(edge: string, from: number, to: number, width: number, sample: RoadSampler) {
+  const parts: Part[] = [], names: { station: number; piece: string }[] = [];
+  const add = (stations: readonly number[] | undefined, first: number, pieces: string[],
+    build: (box: ReturnType<typeof placer>) => void) => {
+    for (const [i, station] of (stations ?? []).entries()) {
+      if (station < from || station >= to) continue;
+      build(placer(edge, station, i % 2 ? -first : first, width, sample, parts));
+      names.push(...pieces.map(piece => ({ station, piece })));
+    }
+  };
+  add(signalStations[edge], -1, SIGNAL, signal);
+  add(outletStations[edge], 1, OUTLET, box => {
+    collector(box);
+    box(.28, .5, -2.25, .36, 1, 3.4, 0x6c7983);
+    box(.08, .42, -2.25, .06, .5, 2.2, 0x0d1218);
+    box(.08, .84, -2.25, .06, .13, 2.2, 0xd6a360);
+  });
+  return { parts, names };
 }

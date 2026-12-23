@@ -67,3 +67,35 @@ test('Stormline entry blocks between signal pods carry collector-only outlets ou
     } finally { chunks.forEach(c=>c.dispose()); }
   }
 });
+
+test('every entry block has a signal and a drain outlet, on one side or the other, outside the road', () => {
+  for (const [edge, length] of [['night-start', 1133], ['s-boulevard', 863]]) {
+    const high = createStormlineChunk(edge,0,length,sampleStormlineRoad,'high'), low = createStormlineChunk(edge,0,length,sampleStormlineRoad,'low');
+    const batch = c => c.group.getObjectByName('stormline:buildings:' + edge);
+    try {
+      const mesh = batch(high), { entryBlockFirstInstance: first, entryBlockParts: parts, entryStreetsideStations: pods,
+        entryDrainStations: drains, entryStreetsideFirstInstance: end } = mesh.userData;
+      assert.equal(first + parts.length, end);
+      const near = (rows, s, reach) => rows.some(at => Math.abs(at - s) <= reach);
+      const signals = [...pods, ...parts.filter(p => p.piece === 'lens').map(p => p.station)];
+      const outlets = [...pods, ...drains, ...parts.filter(p => p.piece === 'mouth').map(p => p.station)];
+      for (let s = 60; s < length - 60; s += 10) {
+        assert.ok(near(signals, s, 100), `${edge} ${s}: no signal within 100 m`);
+        assert.ok(near(outlets, s, 70), `${edge} ${s}: no outlet within 70 m`);
+      }
+      const matrix = new Matrix4(), corner = new Vector3();
+      for (const [i, { station, piece }] of parts.entries()) {
+        const { point, right } = sampleStormlineRoad(edge, station);
+        mesh.getMatrixAt(first + i, matrix);
+        for (const x of [-.5,.5]) for (const y of [-.5,.5]) for (const z of [-.5,.5]) {
+          corner.set(x,y,z).applyMatrix4(matrix).sub(new Vector3(...point));
+          assert.ok(Math.abs(corner.dot(new Vector3(...right))) > 14, `${edge} ${station}: ${piece} reaches the road or its rail`);
+          assert.ok(corner.y < 4.6);
+        }
+      }
+      assert.equal(batch(low).userData.entryBlockParts, undefined);
+      high.setSubstationLow(true);
+      assert.ok(mesh.count <= first, 'low tier drops them with the other details');
+    } finally { high.dispose(); low.dispose(); }
+  }
+});

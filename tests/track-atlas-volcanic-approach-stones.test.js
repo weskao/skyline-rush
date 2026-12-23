@@ -14,17 +14,17 @@ const lattice = (id, step) => {
 };
 const routes = VOLCANIC_CROWN_EDGES.flatMap(e => lattice(e.id, 2));
 
-/** The stones appended after the two edge vertices of every foundation row, in road coordinates. */
+/** The stones appended after the two edge vertices of every foundation row and before the ground skirt. */
 function stones(edge, chunk) {
   const slice = createVolcanicCrownChunk(edge, chunk, 'low');
   try {
-    const bed = slice.group.getObjectByName('basalt-road-foundation'), p = bed.geometry.attributes.position;
+    const bed = slice.group.getObjectByName('basalt-road-foundation'), p = bed.geometry.attributes.position, { skirt } = bed.geometry.userData;
     assert.equal(bed.material.transparent, false);
     assert.equal(bed.material.vertexColors, false);
     assert.equal(bed.geometry.attributes.uv.count, p.count);
     const rows = Math.ceil((Math.min(volcanicEdgeLength(edge), (chunk + 1) * 240) - chunk * 240) / 4), out = [];
-    for (let i = (rows + 1) * 2; i < p.count; i += 8) out.push(Array.from({ length: 8 }, (_, k) => [p.getX(i + k), p.getY(i + k), p.getZ(i + k)]));
-    return { out, meshes: slice.group.children.filter(o => o.isMesh).map(o => o.name), triangles: bed.geometry.index.count / 3 - rows * 2 };
+    for (let i = (rows + 1) * 2; i < skirt.vertex; i += 8) out.push(Array.from({ length: 8 }, (_, k) => [p.getX(i + k), p.getY(i + k), p.getZ(i + k)]));
+    return { out, meshes: slice.group.children.filter(o => o.isMesh).map(o => o.name), triangles: skirt.index / 3 - rows * 2 };
   } finally { slice.dispose(); }
 }
 const flat2 = (f, [x, , z]) => (x - f.point[0]) ** 2 + (z - f.point[2]) ** 2;

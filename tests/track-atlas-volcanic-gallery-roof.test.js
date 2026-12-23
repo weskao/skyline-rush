@@ -47,3 +47,19 @@ test('the steam gallery is closed by one rock roof high above the flight limit, 
     assert.ok(ray.intersectObjects(walls([low])).length, 'the solid silhouette is the same on every tier');
   } finally { [...chunks, low].forEach(c => c.dispose()); }
 });
+
+test('no triangle of the gallery shoulders has zero area', () => {
+  const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
+  for (const i of [4, 5, 6, 7]) {
+    const chunk = createVolcanicCrownChunk(EDGE, i, 'high');
+    try {
+      for (const { name, geometry } of walls([chunk])) {
+        const points = geometry.getAttribute('position');
+        for (let n = 0; n < points.count; n += 3) {
+          [a, b, c].forEach((v, j) => v.fromBufferAttribute(points, n + j));
+          assert.ok(!a.equals(b) && !b.equals(c) && !a.equals(c), `${name} of chunk ${i}, triangle ${n / 3}`);
+        }
+      }
+    } finally { chunk.dispose(); }
+  }
+});

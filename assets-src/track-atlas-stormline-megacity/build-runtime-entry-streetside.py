@@ -1,4 +1,4 @@
-"""Extract the exact live Stormline entry signal pods and block outlets to editable Blender objects."""
+"""Extract the exact live Stormline entry signals, signal pods and block outlets to editable Blender objects."""
 import json
 from pathlib import Path
 from subprocess import run
@@ -15,8 +15,9 @@ let prototype;
 try {
   race.group.traverse(obj => {
     const { entryStreetsideStations: pods = [], entryStreetsideFirstInstance: podStart,
-      entryDrainStations: drains = [], entryDrainFirstInstance: drainStart } = obj.userData;
-    if (!pods.length && !drains.length) return;
+      entryDrainStations: drains = [], entryDrainFirstInstance: drainStart,
+      entryBlockParts: blocks = [], entryBlockFirstInstance: blockStart } = obj.userData;
+    if (!pods.length && !drains.length && !blocks.length) return;
     const g = obj.geometry, end = drains.length ? drainStart : obj.count;
     if (pods.length && end - podStart !== pods.length * 9) throw Error('Incomplete Stormline streetside instance batch');
     if (drains.length && obj.count - drainStart !== drains.length * 5) throw Error('Incomplete Stormline outlet batch');
@@ -30,6 +31,14 @@ try {
     for (let i = 0; i < pods.length * 9; i++) push(podStart + i, pods[Math.floor(i / 9)], i % 9, false);
     // Collector-only outlets reuse the pod's last five pieces (foundation, frame and three slots).
     for (let i = 0; i < drains.length * 5; i++) push(drainStart + i, drains[Math.floor(i / 5)], 4 + i % 5, true);
+    // The blocks between: a signal is a pod's first four pieces, an outlet its last five plus a headwall.
+    const pieces = ['foot', 'mast', 'casing', 'lens', 'bed', 'frame', 'slot', 'slot', 'slot', 'headwall', 'mouth', 'band'];
+    for (let i = 0; i < blocks.length; i++) {
+      const { station, piece } = blocks[i];
+      let part = pieces.indexOf(piece);
+      if (piece === 'slot') while (i > part - 6 && blocks[i - (part - 5)].piece === 'slot') part++;
+      push(blockStart + i, station, part, part > 3);
+    }
   });
   console.log(JSON.stringify({ prototype, poses }));
 } finally { race.dispose(); }
@@ -37,7 +46,9 @@ try {
 BASIS = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
 INVERSE = BASIS.inverted()
 PARTS = ("Concrete foot", "Signal mast", "Signal casing", "Amber lens", "Collector foundation",
-         "Grate frame", "Grate slot A", "Grate slot B", "Grate slot C")
+         "Grate frame", "Grate slot A", "Grate slot B", "Grate slot C",
+         "Outlet headwall", "Outlet mouth", "Outlet marker")
+COUNT = 199
 
 
 def extract():
@@ -51,7 +62,7 @@ def matrix_for(values):
 
 def build():
     data = extract()
-    assert len(data["poses"]) == 79, "Missing runtime streetside batch"
+    assert len(data["poses"]) == COUNT, "Missing runtime streetside batch"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.name = "Stormline · editable streetside signals and collectors"

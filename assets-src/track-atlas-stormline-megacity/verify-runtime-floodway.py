@@ -31,8 +31,12 @@ uv=mesh.uv_layers["FlowUV"]
 for loop in mesh.loops:
     i=loop.vertex_index*3
     assert (uv.data[loop.index].uv-Vector((flow[i+1]/data["length"],flow[i+2]))).length<.00001
-for rib in data["ribs"]:
-    group=obj.vertex_groups[f"Far-bank buttress · {rib['station']:04d} m"]
+right=data["right"]
+parts=[(f"Far-bank buttress · {rib['station']:04d} m",rib["from"],rib["to"]) for rib in data["ribs"]]
+parts+=[("Right bank under the bridge",right["from"],right["outletFrom"]),
+        ("Flood outlet headwall",right["outletFrom"],right["to"])]
+for name,start,stop in parts:
+    group=obj.vertex_groups[name]
     members={v.index for v in mesh.vertices if any(g.group==group.index for g in v.groups)}
-    assert members==set(range(rib["from"],rib["to"]))
-print(f"Verified the exact native flood bank and water, including {len(data['ribs'])} far-bank buttresses.")
+    assert members==set(range(start,stop))
+print(f"Verified the exact native flood bank and water, including {len(data['ribs'])} far-bank buttresses, the right bank and the outlet.")

@@ -15,7 +15,9 @@ const grain = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; ret
  * Every slab hangs at its own height, so its near edge reads as a broken ledge from the road. */
 export function addVolcanicGalleryRoof(from: number, to: number, at: At, tri: Tri, stone: readonly [Color, Color, Color]): void {
   const end = Math.min(to, GALLERY_ROOF_END);
-  const quad = (a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) => { tri(a, b, c, color); tri(b, d, c, color); };
+  // Two slabs that meet at one height leave no ledge there, only a side without length.
+  const solid = (a: Vector3, b: Vector3, c: Vector3, color: Color) => { if (!a.equals(b) && !b.equals(c) && !a.equals(c)) tri(a, b, c, color); };
+  const quad = (a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) => { solid(a, b, c, color); solid(b, d, c, color); };
   const slab = (row: number, k: number, far: number) =>
     LOWEST + ACROSS[k]![1] + grain(row * 7) * 2.4 + grain(row * 13 + k * 5) * 1.5 + far * (1.1 + grain(row * 3 + k));
   for (let s = from; s < end; s += ROW) {

@@ -25,6 +25,12 @@ vertices are marked with `WaterMask` and carry `FlowUV`. Both ends join a concre
 the game shader; this Blender file is a stationary, editable runtime source. Nine cast-iron catch basins sit on the dry coping.
 Each has a named vertex group and shares the opaque bank draw. Low omits the
 grate faces; High adds 126 triangles with no change to draw, texture or geometry counts.
+The right bank under the bridge (2.212–3.223 km) and the flood outlet at the street's end, a
+headwall with piers, an iron rack and amber lamps, are two more vertex groups; Low omits both.
+
+`stormline-runtime-entry-streetside.blend` holds the signals, collectors and drain outlets of
+0–1.996 km as 199 placements of one linked box: six signal pods, eight single signals, five
+grate-only outlets and eleven outlets with a headwall. Low omits them.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-runtime-floodway.py
