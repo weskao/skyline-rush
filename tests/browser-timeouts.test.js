@@ -249,10 +249,10 @@ test('a shader-count baseline taken after START waits for the race to run', () =
     return lines.flatMap((line, i) => {
       if (!PROGRAM_BASELINE.test(line)) return [];
       const start = lines.slice(0, i).findLastIndex(previous => /#start-button['"]\)\.click\(\)/.test(previous));
-      return start >= 0 && !lines.slice(start, i).some(between => /racing|RACING|waitForRaceRunning\(page\)/.test(between)) ? [`tests/${file}:${i + 1}: ${line.trim()}`] : [];
+      return start >= 0 && !lines.slice(start, i).some(between => /racing|RACING|\bawait waitForRaceRunning\(page\b/.test(between)) ? [`tests/${file}:${i + 1}: ${line.trim()}`] : [];
     });
   });
-  assert.deepEqual(offenders, [], 'Wait for data-phase racing (or #race-status RACING) before the baseline (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Use waitForRaceRunning or wait for data-phase racing before the baseline (.claude/rules/browser-test-stability.md)');
 });
 
 // One test per map: a sweep of every track inside one test grows with each new course and hit the 180 s CI timeout
@@ -537,7 +537,12 @@ test('race-start waits separate grid loading from the countdown', () => {
   const offenders = FILES.flatMap(file => {
     const lines = readFileSync(new URL(file, import.meta.url), 'utf8').split('\n');
     return lines.flatMap((line, i) => {
-      if (racing.test(line) && i > 0 && start.test(lines[i - 1])) return [`tests/${file}:${i + 1}`];
+      // Any line of the same test counts: world-tour checked its map markers between the click and the wait, and GO came
+      // just after the shared 30 s (CI 51240971698, both attempts).
+      if (racing.test(line)) {
+        const from = lines.findLastIndex((prev, j) => j < i && (start.test(prev) || /^\s*(?:for \(.*\)\s*)?test\(/.test(prev) || /waitForRaceRunning\(|toHaveText\('RACING'/.test(prev)));
+        if (from >= 0 && start.test(lines[from])) return [`tests/${file}:${i + 1}`];
+      }
       const budget = /toHaveText\('RACING', \{ timeout: ciTimeout\((\d[\d_]*)\) \}\)/.exec(line)?.[1];
       return budget && Number(budget.replaceAll('_', '')) < 10000 && !lines.slice(Math.max(0, i - 4), i).some(prev => /data-step/.test(prev)) ? [`tests/${file}:${i + 1}`] : [];
     });

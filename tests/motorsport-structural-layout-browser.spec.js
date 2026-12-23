@@ -121,7 +121,8 @@ test('desktop race uses the original live gauge and outcome with a distinct resu
   ]);
   expect(dial.width).toBeGreaterThanOrEqual(236);
   expect(dial.x).toBeGreaterThanOrEqual(0);
-  expect(dial.x).toBeCloseTo(rank.x, -1);
+  // The rank reads inside its plate: the dial shares the plate's edge, not the digits'.
+  expect(dial.x).toBeCloseTo((await page.locator('.position-stat').boundingBox()).x, 0);
   expect(dial.x + dial.width).toBeLessThan(screenWidth * .33);
   expect(dial.y).toBeGreaterThan(clock.y + clock.height + 40);
   expect(map.y + map.height + 5).toBeLessThanOrEqual(energy.y);

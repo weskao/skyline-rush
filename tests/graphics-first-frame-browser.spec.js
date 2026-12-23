@@ -1,7 +1,7 @@
 import { clickLobbyOption } from './helpers/home-lobby.js';
 import { ciTimeout } from './helpers/ci.js';
 import { openSettingsSection } from './helpers/settings-browser.js';
-import { expect, test, waitForHome } from './helpers/test.js';
+import { expect, test, waitForHome, waitForRaceRunning } from './helpers/test.js';
 
 test.use({ startupSeen: false });
 
@@ -96,7 +96,7 @@ test('Sky Spiral waits for its High road and skips scene draws during the wait',
   await expect(canvas).toBeVisible();
   await expect(still).toBeHidden();
   await expect(canvas).toHaveAttribute('data-spiral-road', 'high');
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
 });
 
 test('Home switches to the chosen track still immediately while High scenery loads', async ({ page }) => {

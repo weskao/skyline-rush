@@ -2,7 +2,7 @@ import { clickLobbyOption } from './helpers/home-lobby.js';
 import { toggleAirflowPreview } from './helpers/settings-browser.js';
 import { test, glbRoots, programs, modelInstances as instances, watchRequests, landed } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
-import { expect, waitForRaceRunning, waitForWorldFrame } from './helpers/test.js';
+import { expect, tapBrand, waitForRaceRunning, waitForWorldFrame } from './helpers/test.js';
 
 // The roadster2 GLB dresses the player's car on the Home showcase and in every race
 // (src/garage-model.ts). The procedural car still owns the pose, collisions, road contact, camera and VFX ports.
@@ -136,7 +136,7 @@ test('restart, track switch and End race keep one GLB instance and return GPU me
   };
   const [original, other] = ['coast', 'neon'];
   const endRace = async () => {
-    await page.locator('.brand').click();
+    await tapBrand(page);
     await page.locator('#leave-end').click();
     await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
   };
@@ -166,6 +166,8 @@ test('restart, track switch and End race keep one GLB instance and return GPU me
 });
 
 test('Coming Soon showcase: the one instance moves to the card car and back to the Home car', async ({ gameplayPage: page, gameplayURL }) => {
+  // Returning to Coast can require its asset pack after both preview cars have loaded.
+  test.setTimeout(ciTimeout(150_000));
   const { errors } = await prepare(page, gameplayURL);
   await modelReady(page);
   await clickLobbyOption(page, '[data-upcoming-track="dune-tempest"]');

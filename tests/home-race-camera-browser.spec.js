@@ -1,5 +1,5 @@
 import { test } from './helpers/gameplay-browser.js';
-import { expect } from './helpers/test.js';
+import { expect, tapBrand } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 
 test.beforeEach(async ({ page }) => {
@@ -68,7 +68,7 @@ test('a fresh race resets its camera and Home restores its selection after leavi
   await expect(page.locator('body')).toHaveAttribute('data-phase', /countdown|racing/);
   await raceCamera.click();
   await expect(raceCamera).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('.brand').click();
+  await tapBrand(page);
   await page.locator('#leave-end').click();
   await expect(dock).toBeVisible();
   await expect(dock).toHaveAttribute('data-view', 'orbit');

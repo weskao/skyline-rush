@@ -103,6 +103,17 @@
 - [ ] 送審前檢查：商店標示的每個平台都有能執行的版本，並從 Steam 用戶端乾淨安裝、更新、移除各一次。
 - [ ] 正式發售需手動按「Release App」；另備妥回復到前一版 build 的步驟。
 
+# Race HUD deck redesign (2026-12-23)
+
+- [x] One chamfered instrument plate for rank, clock, standings, minimap and flight charge on every device class (`src/race-hud-deck.css`, rule in `.claude/rules/race-hud-deck.md`). The dial gains a redline and a brighter needle; the minimap gains range rings, a road casing and a larger readable area. Audio and quality tiers are unaffected: this is DOM UI.
+- [x] RED then GREEN in `tests/race-hud-deck-browser.spec.js`: 19 cases over phones, tablets, both folds, laptop and desktop, the competitive HUD, saved controls and a shallow right-handed phone.
+- [x] Found and fixed on the way: right-handed landscape controls put NITRO under the dial, the book fold rank met the charge rail, and the tablet mode row ran over the standings.
+- [x] Chrome, no retries: 436 affected HUD, minimap, cockpit, tutorial and responsive cases. One i18n reload timed out while the host was at load 600 and passed on the rerun; one structural check now compares the dial with the plate's edge instead of the digits'. Layout gate 61 of 61. Unit suite 6,760 passed, 4 skipped.
+- [x] Overlap sweep of nine phone sizes × button size × steering mode × hand: no overlap in en and zh-TW, competitive and hybrid.
+- [x] HUD frame cost is unchanged within noise (`LOCAL-CHROME`, `docs/performance/hud-compositing.md`).
+- [ ] Physical iPhone, Android, tablet and foldable check, including heat.
+- [ ] Integrate the latest develop (account avatar) and pass the exact-commit GitHub quality gate.
+
 # v0.35.0 candidate release checks (2026-12-21)
 
 - [x] Synced develop and main before integration. The local archive `e7408f86` had no upstream and was already present in develop through `04adee73`. `main` received the latest develop in `826a716f`.
@@ -239,6 +250,12 @@ v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vort
 - [x] 彩帶秀延長為 2.5 倍（12.5 秒＋3 秒淡出），加入左右下角彩帶砲三波、長短不一的捲曲彩帶、圓點／方片／細條紙片、遠近層次與金屬亮片；減少動態與 Low 畫質規則不變。
 - [ ] 實體 iPhone／Android 喇叭與耳機聆聽歡呼聲音量與真實感；手機實機確認彩帶效能。
 
+# Skyline Rush 效能稽核（2026-12-23）
+
+- [x] 首次 Coast High 賽道包以正式瀏覽器做三組交錯量測，從第一筆請求到驗證就緒的中位數 3,616 → 2,364 ms。檔案與畫質不變。
+- [x] 增加跨賽道下載去重、10 個檔案作業上限、取消與校驗失敗測試；完成第二輪獨立審查。
+- [x] 直接讀取曲率快取；Dune、Skyfall 各 7,200 步與基準逐步完全對齊。看[量測、重現與限制](docs/performance/skyline-audit-2026-12-23.md)。
+
 # Neon Downtown High race draw calls (2026-12-20)
 
 - [x] RED on `7a6e10d3` in the unchanged `tests/neon-look-browser.spec.js` real-race test. Local Chrome measured 381–382 calls at the grid against the existing 380-call limit. The instrumented baseline also measured 386 at the boulevard with rivals still in view. At that run's grid, the main scene submitted 336 calls, wet mirror 34, bloom 12, and lens 1. The seven rivals submitted 28 identical tire draws within the main scene.
@@ -272,7 +289,14 @@ v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vort
 - [x] [GitHub CI 50607694143 第 3 組](https://github.com/weskao/skyline-rush/actions/runs/50607694143/job/156157033413) 的暫停練習與桌面完賽在重試才通過。本機 SwiftShader 兩項均重現起跑等待逾時。以共用函式分開等候場景載入和倒數，正常發車。SwiftShader 暫停練習、桌面完賽和手機減少動態完賽 3/3，Chrome 四 worker、零重試 24/24，模組及瀏覽器檢查 58/58。
 - [x] [GitHub CI 50607694143 第 6 組](https://github.com/weskao/skyline-rush/actions/runs/50607694143/job/156157033402) 的飛行 HUD 初次在電量仍為 18% 時等待逾時，失敗快照已下降到 10%，顯示軟體渲染下實際飛行仍在進行。重試則在起跑逾時，本機 SwiftShader 重現。重用起跑等待並逐幀在低電量時送出 Space 放開事件，保留真實起飛、下降、著地、充電與 HUD 斷言。SwiftShader 1/1、Chrome 四 worker、零重試 8/8、輸入與瀏覽器檢查 102/102。
 - [x] [GitHub CI 50631223045 第 7 組](https://github.com/weskao/skyline-rush/actions/runs/50631223045/job/156242089787) 的返回導覽、完賽返回首頁與 World Tour 擷取逾時。返回導覽在首頁就緒後才送出還原事件。沿用 develop 的逐賽道擷取，讓完賽和台北 HUD 共用分段起跑等待並保留語系斷言。Chrome 針對性測試 12/12，台北最終桌面及直向擷取通過，已檢視起跑字樣消失後的實際 WebGL 畫面。另一次本機 SwiftShader 測試在首頁初始化逾時。
+- [x] [GitHub CI 50631223045 第 10 組](https://github.com/weskao/skyline-rush/actions/runs/50631223045/job/156242089746) 六輪自由駕駛測試在起跑及返回首頁逾時。保留六輪及 GPU 資源等量斷言，逐輪等待分段起跑及真正完成繪圖的影格，並依六輪所需時間調整測試總限時。Chrome 桌面與手機各重複兩次均通過，瀏覽器穩定性與模組大小檢查 57/57。
+- [x] 推送前的音效測試重現即時拾取提示音遺失。首次合成 GO 音效時，牆上時鐘持續前進，測試用音訊時鐘只在測試步驟前進，觸發了音訊健康檢查。沿用音效測試的固定時鐘，保留首次合成與同一呼叫內建立聲部的斷言。音效、瀏覽器限時與模組大小測試 183/183 通過。
 - [ ] 最新候選提交的 GitHub quality-gate 與實體裝置驗收。
+- [x] [develop CI 50672705056](https://github.com/weskao/skyline-rush/actions/runs/50672705056) 在橫向平板及手機發車時，倒數隱藏小地圖使 HUD 暫時失去定位基準。本機重現平板車速表左緣 40 → 20 px。倒數保留右側定位與地圖隱藏，GO 才顯示地圖。Chrome 八種視窗皆通過，已檢視平板倒數及飛行實際 WebGL 擷取。相關單元測試 78/78，正式版建置通過。
+- [x] [候選 CI 50673335666](https://github.com/weskao/skyline-rush/actions/runs/50673335666) 與 develop 的車架恢復、效能資訊、附近導航、慢影格完賽及空中翻滾案例共用分段起跑等待。鍵盤提示先開始取樣再送鍵。Solar 測試關閉自動油門，使車尾燈量測不受沿途增壓拾取影響。本機 Chrome 兩批共 18/18，零重試。
+- [x] 候選第 8 組在第一個音效快捷鍵的提示消失後才讀取。沿用頁面內的變更觀察器，送出真實快捷鍵後讀取提示快照，並保留提示自行消失的斷言。模組大小與瀏覽器穩定性 57/57，Chrome 提示與 HUD 25/25，兩項快捷鍵測試另各跑兩次，皆零重試。
+- [x] [develop CI 50712096213](https://github.com/weskao/skyline-rush/actions/runs/50712096213) 的 Roadster 在兩次嘗試皆於倒數逾時，效能案例在重試通過。沿用分段起跑等待，包含重開賽事，並保留車型、噴口、著地及 GPU 資源斷言。Coming Soon 返回 Coast 時保留實際素材下載，讓測試總限時涵蓋下載。Chrome 以 CI 時限、單一 worker、零重試驗證四項皆通過；模組與瀏覽器穩定性檢查 57/57。已檢視桌面飛行與手機發車畫面。並行本機測試仍有載入及 fixture 逾時。
+- [x] [候選 CI 50712227296](https://github.com/weskao/skyline-rush/actions/runs/50712227296) 通過 quality-gate，Tokyo 手機重賽與試玩期限各重試一次。Tokyo 等實際轉向後才定位至護欄，清除護盾並確認兩次均為硬碰撞。試玩期限以瀏覽器的固定日期精確驗證顯示時間與到期上鎖。Chrome CI 設定零重試，7 項通過，桌面觸控案例依原條件跳過。模組與瀏覽器穩定性檢查 57/57。
 
 # v0.35.0：公告與整合驗證（2026-12-19）
 
@@ -9009,3 +9033,24 @@ Owner request: a dazzling mark for the nose and tail. Owner picked design A: nin
 - [x] The announcement dialog was inspected on desktop 1440×900, portrait 390×844 and landscape 844×390 (`LOCAL-CHROME`).
 - [ ] Open for the owner or a device: `/review-release-notes 0.36.0`, art sign-off, physical phones, tablets and heat.
 - [ ] GPU time re-measure (cockpit section): needs an idle host; the load average stayed above 30 in this session.
+
+# 發版前真人操作回歸
+
+| 順序 | 重現問題 | 修正 |
+| --- | --- | --- |
+| 1 | 素材快取檢查中，快速連點兩次 Start 會執行兩次開賽。 | 檢查結束後重新確認賽事與待命狀態，只讓有效操作進入競賽。 |
+| 2 | 按 Start 後立即開啟設定，競賽仍會在視窗後啟動。 | 回到開賽流程時重新檢查阻擋視窗。關閉設定後可重新按 Start。 |
+| 3 | 複查發現，已安裝的資源包過期時，較早的 Start 會把更新視窗開到設定上方。 | 更新前先確認開賽仍有效。關閉設定後重新按 Start，仍可看到正常更新提醒並取消。 |
+
+- [x] 三種情境都在桌面 1440×900、手機直向 390×844 與橫向 844×390 先重現失敗，再以瀏覽器原生點擊、觸控和 Escape 連跑三輪，共 27 項通過。兩項既有必要更新測試也通過。
+- [x] 操作巡檢涵蓋首頁、車庫、設定、返回、實際開賽與暫停、結果頁、下一場、重試、觸控滑動／取消及傾斜控制。複查前的巡檢共 77 項通過、1 項依視窗略過。
+- [x] 推送前複查保留 Coming Soon 與 Daily 的開賽防護順序，並在賽道選單內確認 Coast 的資源包狀態。相關單元與模組大小檢查共 16 項通過。
+- [ ] 手機實機與整合後發版候選提交的完整 `quality-gate`。
+
+## 操作壓力測試（`fix/skyline-interaction-audit`，2026-12-23）
+
+- [x] 正式版 RED：重現設定焦點轉移、內層 Esc 與同一選擇器 Enter 的長按問題；
+      參照 [問題與修正](docs/interaction-stress-audit-2026-12-23.md)。
+- [x] Chromium 正式版 GREEN：五個鍵盤重現情境、五種桌面／模擬觸控尺寸與短橫向比賽導航通過。
+- [ ] 完整驗證：全部 Node、全瀏覽器／World Tour 與 Safari／實機尚不列為通過。
+- [ ] 確認 GitHub 上此分支精確 commit 的 `quality-gate`。

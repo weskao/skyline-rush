@@ -133,23 +133,39 @@ for (const [name, width, height, touch] of [['desktop', 1440, 900, false], ['pho
   });
 }
 
+// Capture each pill in the page before it can unmount while Playwright is waiting to read it.
+const watchShortcutToasts = page => page.evaluate(() => {
+  const region = document.querySelector('#game-toast');
+  const samples = window.shortcutToastSamples = [];
+  const observer = new MutationObserver(() => {
+    const pills = region.querySelectorAll('.game-toast-pill');
+    const pill = pills[pills.length - 1], badge = pill?.querySelector('.game-toast-state');
+    if (!badge) return;
+    const style = getComputedStyle(badge);
+    samples.push({ label: pill.querySelector('.game-toast-label').textContent.trim(), state: pill.dataset.state,
+      text: badge.textContent.trim(), count: pills.length, color: style.color, bg: style.backgroundColor,
+      pillBg: getComputedStyle(pill).backgroundColor, font: Number.parseFloat(style.fontSize) });
+  });
+  observer.observe(region, { childList: true });
+});
+const readShortcutToast = async (page, label, state) => (await page.waitForFunction(want =>
+  window.shortcutToastSamples.find(sample => sample.label === want.label && sample.state === want.state && sample.text === want.text),
+{ label, state, text: STATE_WORDS.en[state] }, { timeout: ciTimeout(10000) })).jsonValue();
+
 test('M, V and F2 each show one toast that replaces the last and hides itself', async ({ page }) => {
-  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
   await home(page);
-  // Keep the real dismissal timer from expiring between the keypress and the read.
-  await page.clock.pauseAt(new Date('2026-01-01T01:00:00Z'));
-  await page.keyboard.press('m');
-  await expectToast(page, 'Sound', 'off');
+  await watchShortcutToasts(page);
+  const pressAndReadToast = async (key, label, state) => {
+    await page.keyboard.press(key);
+    return readShortcutToast(page, label, state);
+  };
+  await pressAndReadToast('m', 'Sound', 'off');
   await expect(page.locator('#game-toast')).toHaveAttribute('role', 'status');
-  await page.keyboard.press('m');
-  await expectToast(page, 'Sound', 'on');
-  await page.keyboard.press('v');
-  expect((await expectToast(page, 'Airflow', 'on')).count).toBe(1);
-  await page.keyboard.press('F2');
-  await expectToast(page, 'Auto accelerate', 'off');
+  await pressAndReadToast('m', 'Sound', 'on');
+  expect((await pressAndReadToast('v', 'Airflow', 'on')).count).toBe(1);
+  await pressAndReadToast('F2', 'Auto accelerate', 'off');
   expect(await page.locator('#game-toast').evaluate(el => getComputedStyle(el).pointerEvents)).toBe('none');
-  await page.clock.runFor(1_800);
-  await expect(toast(page)).toHaveCount(0);
+  await expect(toast(page)).toHaveCount(0, { timeout: ciTimeout(3000) });
   // The button path, inside the open Settings dialog: the toast still shows above it.
   await page.locator('#settings-button').click();
   await page.locator('#mute-all').click();
@@ -171,27 +187,10 @@ const contrast = (a, b) => {
 
 test('the ON and OFF badges differ in colour and fill, and both stay readable', async ({ page }) => {
   await home(page);
-  // Arm the observer before the real keypress; the pill can unmount before a separate Playwright call arrives.
-  await page.evaluate(() => {
-    const region = document.querySelector('#game-toast');
-    const samples = window.soundBadgeSamples = {};
-    const observer = new MutationObserver(() => {
-      for (const pill of region.querySelectorAll('.game-toast-pill')) {
-        const state = pill.dataset.state, badge = pill.querySelector('.game-toast-state');
-        const word = state === 'off' ? 'OFF' : state === 'on' ? 'ON' : null;
-        if (!word || samples[state] || pill.querySelector('.game-toast-label')?.textContent.trim() !== 'Sound'
-          || badge?.textContent.trim() !== word) continue;
-        const style = getComputedStyle(badge);
-        samples[state] = { color: style.color, bg: style.backgroundColor,
-          pillBg: getComputedStyle(pill).backgroundColor, font: Number.parseFloat(style.fontSize) };
-      }
-      if (samples.off && samples.on) observer.disconnect();
-    });
-    observer.observe(region, { childList: true, subtree: true });
-  });
+  await watchShortcutToasts(page);
   const readSoundBadge = async state => {
     await page.keyboard.press('m');
-    return (await page.waitForFunction(key => window.soundBadgeSamples[key], state)).jsonValue();
+    return readShortcutToast(page, 'Sound', state);
   };
   const off = await readSoundBadge('off');
   const on = await readSoundBadge('on');

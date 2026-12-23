@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createDuneTempestVisualChunk } from '../src/courses/dune-tempest-chunk.ts';
+import { DUNE_TEMPEST_RACE } from '../src/courses/dune-tempest-race.ts';
+import { routeLength,sampleRoute } from '../src/course-route-frame.ts';
 
 const sample = (edgeId, s) => ({
   edgeId, localS:s, point:[s*.5, 10 + s*.05, -s],
@@ -55,4 +57,23 @@ test('stone arch geometry is 3D and sandstorm particle budgets respect motion pr
   visual.update(5,'high',true);
   assert.equal(dust.geometry.drawRange.count,0);
   visual.dispose();
+});
+
+test('fall-a clears the existing 2.4m flyover plane without shrinking the ground footprint',()=>{
+ const g=DUNE_TEMPEST_RACE.graph,id='rock-gate-descent',root=new THREE.Group();
+ const stock=new THREE.DodecahedronGeometry(5.5,0);stock.computeBoundingBox();
+ try {
+  for(const q of ['low','medium','high']){
+   const chunk=createDuneTempestVisualChunk(root,id,400,800,k=>routeLength(g,k),(k,s)=>sampleRoute(g,k,s),q);
+   try{
+    const geo=chunk.group.getObjectByName('Dune hazard fall-a').geometry;
+    geo.computeBoundingBox();
+    for(const axis of ['x','z']){
+     assert.equal(geo.boundingBox.min[axis],stock.boundingBox.min[axis],q+' minimum ground extent');
+     assert.equal(geo.boundingBox.max[axis],stock.boundingBox.max[axis],q+' maximum ground extent');
+    }
+    assert.ok(geo.boundingBox.max.y<=2.4+1e-6,q+' rendered apex rises '+geo.boundingBox.max.y.toFixed(3)+'m above the obstacle center');
+   }finally{chunk.dispose();}
+  }
+ }finally{stock.dispose();}
 });

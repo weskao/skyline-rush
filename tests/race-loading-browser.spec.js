@@ -1,6 +1,6 @@
 import { ciTimeout } from './helpers/ci.js';
 import { test } from './helpers/gameplay-browser.js';
-import { expect, waitForHome, waitForWorldFrame } from './helpers/test.js';
+import { expect, waitForHome, waitForWorldFrame, waitForRaceRunning } from './helpers/test.js';
 
 for (const reducedMotion of ['no-preference', 'reduce']) {
   test(`race loader follows the first rendered grid frame with motion ${reducedMotion}`, async ({ page, gameplayURL }) => {
@@ -75,6 +75,6 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
     await expect(cover).toBeHidden();
     await expect(still).toBeHidden();
     await expect(rail).toBeHidden();
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
   });
 }

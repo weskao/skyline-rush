@@ -87,7 +87,7 @@
 }
 #touch-controls .touch-nitro[data-nitro-state="charging"]::after {
   --level: calc(var(--charge, 0) * 100%);
-  background: linear-gradient(to top, color-mix(in srgb, var(--nitro) 40%, transparent) var(--level), var(--nitro) var(--level), var(--nitro) calc(var(--level) + 1.5px), transparent 0),
+  background: linear-gradient(to top, color-mix(in srgb, var(--nitro) 40%, transparent) var(--level), transparent 0),
     linear-gradient(180deg, var(--face-top), var(--face-bottom) 85%);
 }
 #touch-controls .touch-nitro[data-nitro-state="charging"] > :is(svg, .motorsport-art-icon) { filter: grayscale(.7); opacity: .7; }

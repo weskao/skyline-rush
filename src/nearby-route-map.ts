@@ -103,8 +103,9 @@ export function createNearbyRouteMap(id:string,streaming:boolean,highway?:Classi
     class:`route-navigation-${kind}`+(kind==='shortcut'?' route-shortcut':''),fill:'none','vector-effect':'non-scaling-stroke',
     ...(kind==='shortcut'?{'stroke-dasharray':SHORTCUT_DASH}:{}),
   }));
+  const casing=make('path',{class:'route-navigation-casing',fill:'none','vector-effect':'non-scaling-stroke'});
   const travelled=make('path',{class:'route-navigation-travelled',fill:'none','vector-effect':'non-scaling-stroke',d:''});
-  world.append(paths[0]!,travelled,...paths.slice(1).filter(node=>node!==null));
+  world.append(casing,paths[0]!,travelled,...paths.slice(1).filter(node=>node!==null));
   if(id==='tokyo'&&!streaming) world.append(tokyoMapFeatures(true,make));
   const trail=createTravelledPath();
   element.append(guide,world);
@@ -161,6 +162,7 @@ export function createNearbyRouteMap(id:string,streaming:boolean,highway?:Classi
           },Math.max(0,nextSector*SECTOR-450),nextSector*SECTOR+950);
         } else geometry=finiteGeometry(id);
         kinds.forEach((kind,i)=>{const path=paths[i];if(path)write(path,'d',geometry![kind]);});
+        write(casing,'d',geometry.road);
       }
       const travel=course?.cars.get('YOU')?.travel;
       const at=graph ? travel ? {edgeId:travel.currentEdgeId,localS:travel.localS} : groundAt(graph,you.distance) : null;

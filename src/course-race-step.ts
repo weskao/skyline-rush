@@ -4,10 +4,10 @@ import { tokyoShortcutGap } from './tokyo-shortcuts.ts';
 import { physicalGap } from './circuit-track.ts';
 import { chooseCourseNextEdge } from './course-ai-standings.ts';
 import { roadAdvance } from './nose-steer.ts';
-import { routeLength, sampleRoute } from './course-route-frame.ts';
+import { routeLength, sampleRouteCurvature } from './course-route-frame.ts';
 import { COURSE_RUNTIMES, isCourseRuntime } from './course-runtimes.ts';
 import { chooseBranchByLateral, carOf, courseCarsGap, courseNoRoadAt, courseRemaining, createCourseRuntime, placeCourseCar,
-  moveFinishedCourseCar, rankCourseRuntime, recoverCourseCar, solidFlightPadAt, setCourseContact, stepCourseCar, type CourseHazard, type CourseRuntime, type CourseStepEvent } from './course-race.ts';
+  moveFinishedCourseCar, rankCourseRuntime, recoverCourseCar, solidFlightPadAt, setCourseContact, stepCourseCar, COURSE_HAZARD_CLEARANCE_M, type CourseHazard, type CourseRuntime, type CourseStepEvent } from './course-race.ts';
 import { RESET_BACKTRACK, startRoadRecovery, type FallingCar, type RecoverySeat } from './road-falls.ts';
 import { knock } from './car-collisions.js';
 import { isParkedRival, parkFinishedRival } from './finished-rival.js';
@@ -66,7 +66,7 @@ export function attachCourse(race: CourseHost): void {
 function stepCar(rt: CourseRuntime, id: string, car: RaceCar, travelled: number, chooseEdge: (node: string) => string | null): CourseStepEvent {
   const course = rt.cars.get(id)!, { travel, last } = course;
   if (travel.finished) return 'finished';
-  const curvature = sampleRoute(rt.spec.graph, travel.currentEdgeId, travel.localS).curvature;
+  const curvature = sampleRouteCurvature(rt.spec.graph, travel.currentEdgeId, travel.localS);
   // Spec §5.3: speed·dt·(1 + |x|·curvature) + |Δx| + |Δaltitude| + 0.01. stepCourseCar adds the sampled frame's
   // discrete turn under the lever.
   const maxStep = travelled * (1 + Math.abs(car.x) * curvature) +
@@ -74,11 +74,10 @@ function stepCar(rt: CourseRuntime, id: string, car: RaceCar, travelled: number,
   return stepCourseCar(rt, id, car, maxStep, chooseEdge);
 }
 
-const HAZARD_HEIGHT = 2.4; // m: a car at or above it clears a hazard (hazard-race.ts barrier height)
 /** The first hazard swept from (prevEdge, prevS) to the car's travel at lane `x`, across at most one node. */
 function hazardCrossed(rt: CourseRuntime, id: string, prevEdge: string, prevS: number, x: number, altitude: number): CourseHazard | null {
   const { travel } = rt.cars.get(id)!;
-  if (altitude >= HAZARD_HEIGHT) return null;
+  if (altitude >= COURSE_HAZARD_CLEARANCE_M) return null;
   for (const h of rt.spec.hazards) {
     const from = h.edgeId === prevEdge ? prevS : h.edgeId === travel.currentEdgeId ? -1 : NaN; // NaN: another edge
     const to = h.edgeId === travel.currentEdgeId ? travel.localS : Infinity;

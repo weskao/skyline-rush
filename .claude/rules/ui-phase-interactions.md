@@ -74,6 +74,11 @@ event propagation without proving the cause.
   the Space keydown first, then the settings close handler cleared the held FLY and focused the gear (Space then
   pressed it). A close handler that clears input or restores focus first checks the race has not resumed
   (`src/controls-panels-ui.ts`). Guards: `tests/controls-panels-ui.test.js`, `tests/hud-focus-browser.spec.js`.
+- One held Escape dismisses at most one layer. Native Enter may activate the original focused
+  control, but a repeat cannot activate a different control that gained focus during the same hold.
+  Fresh presses and continuous driving/tab/arrow input remain available. Test both directions of
+  focus handoff and nested Escape dismissal through trusted input in
+  `tests/ui-input-handoff-browser.spec.js`.
 - At 360 × 740 the result overlay must show rank, time, record, both demo credits and
   a tappable Next Track before scrolling. Compact the decorative badge and style summary
   before reducing space for controls. The portrait reward layout browser test also opens

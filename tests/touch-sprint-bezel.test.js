@@ -88,3 +88,11 @@ test('NITRO and BOOST burn one shared idle flame while not pressed, sized per bu
   assert.equal(rules.filter(rule => /animation:\s*sprint-flame/.test(rule.body)).length, 0);
   for (const rule of [idle[0], rules.find(r => r.selector === literal[0])]) assert.equal(value(rule.body, '--flame-burn'), 'sprint-flame');
 });
+
+// The charge fill used to end in a bright 1.5px edge. At low charge that edge ran through the NITRO label like a strikethrough.
+test('the charging fill rises behind the NITRO label without a bright edge', () => {
+  const plain = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const fill = plain.match(/\.touch-nitro\[data-nitro-state="charging"\]::after\s*\{([^{}]*)\}/)?.[1] ?? '';
+  assert.match(fill, /--level:\s*calc\(var\(--charge, 0\) \* 100%\)/);
+  assert.doesNotMatch(fill, /var\(--nitro\) (?:calc\()?var\(--level\)/, 'no solid NITRO stop at the fill level');
+});

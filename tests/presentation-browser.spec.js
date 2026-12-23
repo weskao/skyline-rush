@@ -97,7 +97,7 @@ for (const [name, viewport, hasTouch] of [
       await expect(page.locator(selector), `${name} after countdown: ${selector} stays visible`).toBeVisible();
     }
     expect(countdownHud.overlaps, 'Countdown must remain clear of visible instruments').toEqual([]);
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     await expect(page.locator('#countdown')).toBeHidden();
     const hudOverlap = await page.evaluate(() => {
       const a = document.querySelector('#leaderboard').getBoundingClientRect();

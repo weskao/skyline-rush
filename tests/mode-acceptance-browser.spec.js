@@ -2,7 +2,7 @@ import { clickLobbyOption } from './helpers/home-lobby.js';
 import { expect } from '@playwright/test';
 import { ciTimeout } from './helpers/ci.js';
 import { test } from './helpers/gameplay-browser.js';
-import { reloadWithBlockedStorage, waitForRaceRunning } from './helpers/test.js';
+import { reloadWithBlockedStorage, tapBrand, waitForRaceRunning } from './helpers/test.js';
 
 // Roadmap 9B / 9C / 9D acceptance through real controls, desktop and phone.
 const CLASSIC_KEYS = ['skyline-rush-best-tracks', 'skyline-rush-best', 'skyline-rush-daily', 'skyline-rush-ghosts', 'skyline-rush-history',
@@ -47,7 +47,7 @@ for (const [name, viewport, hasTouch] of [
     // Free Drive is already racing before restart; wait for the asynchronous pack gate to replace the actual race.
     await expect.poll(() => page.evaluate(() => window.gameplay.race !== window.firstRace && window.gameplay.race.mode === 'free' &&
       window.gameplay.race.player.distance < 900)).toBe(true);
-    await page.locator('.brand').click();
+    await tapBrand(page);
     await page.locator('#leave-end').click();
     await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
     await expect(page.locator('#intro')).toBeVisible();
@@ -84,7 +84,7 @@ for (const [name, viewport, hasTouch] of [
         await new Promise(requestAnimationFrame);
         await new Promise(requestAnimationFrame);
       });
-      await page.locator('.brand').click();
+      await tapBrand(page);
       await page.locator('#leave-end').click();
       await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');
       return page.evaluate(() => ({ ...window.gameScene.renderer.info.memory }));
@@ -127,7 +127,7 @@ for (const [name, viewport, hasTouch] of [
     // With storage blocked the first start still offers a direct route to the race.
     await page.locator('#guide-start-race').click();
     await expect(page.locator('body')).toHaveAttribute('data-race-mode', 'time');
-    await expect(page.locator('#race-status')).toHaveText('RACING');
+    await waitForRaceRunning(page);
     for (const selector of ['#race-info', '.position-stat', '#distance']) await inViewport(page, selector);
     await page.screenshot({ path: `test-results/mode-acceptance-time-hud-${name}.png` });
     await teleportToFinish(page);

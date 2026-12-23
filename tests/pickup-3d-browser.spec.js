@@ -1,4 +1,5 @@
 import { toggleSettingsSection } from './helpers/settings-browser.js';
+import { waitForRaceRunning } from './helpers/test.js';
 import { test } from './helpers/gameplay-browser.js';
 import { expect } from '@playwright/test';
 import { ciTimeout } from './helpers/ci.js';
@@ -48,7 +49,7 @@ test('the guide previews the same four authored models that the race draws, with
   await page.locator('#start-button').click();
   const tutorial = page.locator('#tutorial-exit');
   if (await tutorial.isVisible()) await tutorial.click();
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   const models = await sceneModels();
   const detail = models.filter(model => model.textured);
   expect(detail.map(model => model.tier)).toEqual(TIERS);

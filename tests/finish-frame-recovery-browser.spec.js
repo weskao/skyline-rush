@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
-import { waitForRaceRunning } from './helpers/test.js';
+import { waitForHome, waitForRaceRunning } from './helpers/test.js';
 
 // One failing frame on the results screen (a GPU hiccup, an audio node refusing a value) once froze the
 // picture for good: the next frame was only requested after the whole frame succeeded, so every button
@@ -20,6 +20,7 @@ for (const [name, viewport, hasTouch] of [
         localStorage.setItem('skyline-rush-skip-race-prelude-v1', '1');
       });
       await page.reload();
+      await waitForHome(page);
       await page.locator('#start-button').click();
       await waitForRaceRunning(page);
       await page.evaluate(() => {

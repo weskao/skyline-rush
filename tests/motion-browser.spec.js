@@ -213,7 +213,7 @@ test('speed dial eases as speed rises and a lost place flips with a readable dow
   await page.locator('#start-button').click();
   await expect(page.locator('#speed-needle')).toBeVisible();
   const initial = await page.locator('#speed-needle').evaluate(element => getComputedStyle(element).transform);
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   // The eight-car grid can start the player in last place; waiting for a natural loss is not deterministic.
   // Drive real HUD/ranking updates from a controlled first-to-second-place transition instead.
   await page.evaluate(() => {
