@@ -9,6 +9,8 @@ export const TOKYO_SHORTCUTS = [
 ] as const;
 type Shortcut = typeof TOKYO_SHORTCUTS[number];
 type Driver = { distance: number; altitude: number; x: number; tokyoShortcut?: Shortcut['id'] };
+/** Amber guide lines lead into a branch this far before the split and run on this far after it rejoins. */
+export const TOKYO_BRANCH_GUIDE = { before: 68, after: 57 } as const;
 export const TOKYO_BRANCH_LANE = -7;
 const lane = TOKYO_BRANCH_LANE;
 export const TOKYO_BRANCH_LIMIT = 3.2;

@@ -8,6 +8,7 @@ import {
 } from 'three';
 import { trackFrame } from './track-paths.ts';
 import { RACE_TRACKS } from './game.js';
+import { blocksTokyoShortcut, TOKYO_BRANCH_GUIDE, TOKYO_SHORTCUTS } from './tokyo-shortcuts.ts';
 
 /** Equals assets-src/tokyo-road-decals/atlas.json `cells` (a test pins it): uv [u0, v0, u1, v1], metres [u, v]. */
 export const DECAL_CELLS = {
@@ -50,6 +51,15 @@ function stationOf(slot: number, every: number, jitter: number, salt: number): n
   return (slot + .5 - jitter / 2 + jitter * unit(slot, salt)) * every;
 }
 
+const jointLateral = (cell: number) => (cell - (JOINT_CELLS - 1) / 2) * DECAL_CELLS.joint.metres[0];
+
+/** Where a branch leaves or rejoins, a joint across the road reads as a broken seam: along its guide lines, or under its deck. */
+function atBranchJoin(at: number): boolean {
+  if (TOKYO_SHORTCUTS.some(({ from, to }) => (at >= from - TOKYO_BRANCH_GUIDE.before && at <= from) || (at >= to && at <= to + TOKYO_BRANCH_GUIDE.after))) return true;
+  const { point, right } = trackFrame(TRACK, at, true);
+  return Array.from({ length: JOINT_CELLS }, (_, i) => jointLateral(i)).some(x => blocksTokyoShortcut(point.x + right[0]! * x, point.z + right[2]! * x, 0));
+}
+
 /** Every decal whose station is in [start, end), in slot order. Never past the track; never where the road is removed. */
 export function tokyoRoadDecalPlan(start: number, end: number): DecalPlacement[] {
   const track = RACE_TRACKS[TRACK]!, plan: DecalPlacement[] = [];
@@ -63,11 +73,11 @@ export function tokyoRoadDecalPlan(start: number, end: number): DecalPlacement[]
       plan.push({ cell, at, lateral: lateral(r, slot), yaw: yaw(unit(slot, salt + 2)) });
     }
   }
-  const { every, jitter, salt } = JOINT, width = DECAL_CELLS.joint.metres[0];
+  const { every, jitter, salt } = JOINT;
   for (let slot = Math.floor(start / every) - 1; slot <= Math.floor(end / every) + 1; slot++) {
     const at = stationOf(slot, every, jitter, salt);
-    if (!keep(at)) continue;
-    for (let i = 0; i < JOINT_CELLS; i++) plan.push({ cell: 'joint', at, lateral: (i - (JOINT_CELLS - 1) / 2) * width, yaw: 0 });
+    if (!keep(at) || atBranchJoin(at)) continue;
+    for (let i = 0; i < JOINT_CELLS; i++) plan.push({ cell: 'joint', at, lateral: jointLateral(i), yaw: 0 });
   }
   return plan;
 }
@@ -103,6 +113,7 @@ export function tokyoRoadDecalMesh(material: MeshStandardMaterial, start: number
   geometry.computeBoundingSphere();
   const mesh = new Mesh(geometry, material);
   mesh.name = 'Tokyo road decals';
+  mesh.renderOrder = 1; // no depth written, so never by material id: road, decals, shortcut decks (2), arrows (3)
   mesh.userData.ownGeometry = true;
   return mesh;
 }
