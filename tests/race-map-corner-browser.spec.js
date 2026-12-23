@@ -7,7 +7,7 @@ import { clickLobbyOption } from './helpers/home-lobby.js';
 // separate progress strip sits on the road view. The map stays in the upper-right in landscape, portrait, and desktop.
 const LANDSCAPE = [
   { width: 844, height: 390 }, { width: 740, height: 360 }, { width: 640, height: 360 },
-  { width: 874, height: 339 },
+  { width: 874, height: 339 }, { width: 812, height: 325 },
 ]; // Chromium cannot emulate env(safe-area-inset-*): the notch insets (map and toolbar both use max(12px, inset)) need a device.
 const CLEAR = ['.brand', '.toolbar', '.aero-tools', '.flight-telemetry', '.mode-indicator', '.position-stat', '.leaderboard'];
 
@@ -252,7 +252,7 @@ for (const locale of ['en', 'zh-TW']) for (const { width, height, touch } of [{ 
       const clean = await getDock();
       expect(clean['#race-route-map'].top).toBeGreaterThan(clean['.toolbar'].bottom);
       expect(clean['#race-clock'].right).toBeLessThan(clean['#race-route-map'].left);
-      await expect(radar).toHaveCSS('border-top-left-radius', touch ? '9px' : '10px');
+      await expect(radar).toHaveCSS('border-top-left-radius', '3px');
       await page.screenshot({ path: info.outputPath('live-route-map.png'), scale: 'css' });
       await page.emulateMedia({ forcedColors: 'active' });
       const fallback = await getDock();

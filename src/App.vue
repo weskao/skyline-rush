@@ -69,6 +69,7 @@ import './garage-studio-store.css';
 import './reference-speed-face.css';
 import './color-cockpit.css';
 import './race-energy-finish.css';
+import './race-hud-deck.css';
 import './tablet-home.css';
 import './desktop-victory-emblem.css';
 import './dialog-surface.css';

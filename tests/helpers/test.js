@@ -101,6 +101,13 @@ export const reloadWithBlockedStorage = async page => {
   if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
 };
 
+// A phone gives the brand's corner to the rank while driving: Pause brings the brand, the way home, back.
+export const tapBrand = async page => {
+  const brand = page.locator('.brand');
+  if (!await brand.isVisible()) await page.locator('#pause-button').click();
+  await brand.click();
+};
+
 export const settled = async locator => {
   await expect(locator).toBeVisible();
   await locator.evaluate(el => Promise.all(document.getAnimations().filter(animation => {

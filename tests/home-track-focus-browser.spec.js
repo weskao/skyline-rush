@@ -1,5 +1,5 @@
 import { clickLobbyOption, openLobbyTracks } from './helpers/home-lobby.js';
-import { test, expect, waitForRaceRunning } from './helpers/test.js';
+import { test, expect, tapBrand, waitForRaceRunning } from './helpers/test.js';
 import { RACE_TRACKS } from '../src/game.js';
 
 const tracks = Object.keys(RACE_TRACKS);
@@ -8,7 +8,7 @@ const raceThenLeave = async (page, id, exit) => {
   await clickLobbyOption(page, `[data-track="${id}"]`);
   await page.locator('#start-button').click();
   await waitForRaceRunning(page);
-  await page.locator('.brand').click();
+  await tapBrand(page);
   const origin = await page.evaluate(() => performance.timeOrigin);
   await page.locator(exit === 'home' ? '#leave-home' : '#leave-end').click();
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready');

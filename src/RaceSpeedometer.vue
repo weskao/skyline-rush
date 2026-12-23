@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { playerHitView } from './item-ui.ts';
-import { speedDialAngle, speedDialArc, speedDialIndexMarks, SPEED_DIAL_SEGMENTS } from './speed-dial-geometry.ts';
+import { speedDialAngle, speedDialArc, speedDialIndexMarks, speedDialNeedle, SPEED_DIAL_REDLINE, SPEED_DIAL_SEGMENTS } from './speed-dial-geometry.ts';
 
 const hit = computed(() => playerHitView.emp > 0 ? 'emp' : playerHitView.freeze > 0 ? 'freeze' : undefined);
 // The HUD still changes only the original 24-segment active prefix.
@@ -10,6 +10,7 @@ const tickStyles = Array.from({ length: SPEED_DIAL_SEGMENTS }, (_, index) =>
 const outerArc = speedDialArc(91);
 const baseArc = speedDialArc(84);
 const innerArc = speedDialArc(75);
+const redlineArc = speedDialArc(75, SPEED_DIAL_REDLINE);
 </script>
 
 <template>
@@ -44,11 +45,12 @@ const innerArc = speedDialArc(75);
           <path class="speed-bezel-detail" d="M10 103h27l7-4h112l7 4h27"/>
           <path class="speed-reference-rim" :d="outerArc"/>
           <path class="speed-reference-inner" :d="innerArc"/>
+          <path class="speed-redline" :d="redlineArc"/>
           <path class="speed-sprint-rim" :d="innerArc" pathLength="100"/>
           <path class="speed-index-marks" :d="speedDialIndexMarks"/>
           <circle class="speed-hot-point" cx="160" cy="35" r="13"/>
           <path class="speed-hit-arc" :d="baseArc" pathLength="100"/>
-          <path id="speed-needle" d="M100 23V18"/>
+          <path id="speed-needle" :d="speedDialNeedle"/>
         </svg>
         <i v-for="(style, index) in tickStyles" :key="index" :style="style"></i>
       </div>
