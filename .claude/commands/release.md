@@ -1,5 +1,5 @@
 ---
-description: Release Skyline Rush — check and review the What's New notes first, then changelog, commit, tag, push and GitHub Release
+description: Release Skyline Rush with performance and interaction preflight, What's New review, then tagging and publication
 argument-hint: "[version] [-y|--yes]   e.g. /release 0.22.0"
 ---
 
@@ -10,12 +10,20 @@ pushed for the release until the version's in-game What's New notes pass every c
 
 ## Phase 0 — Survey
 
-Run Phase 0 of `$HOME/.claude/commands/release.md` (`release-prep.sh`, branch gate) with
-`$ARGUMENTS` unchanged. Resolve the version now, because the notes check needs it: the version
+Run the read-only `release-prep.sh` survey from Phase 0 of
+`$HOME/.claude/commands/release.md` with `$ARGUMENTS` unchanged. Identify the intended
+candidate and resolve the version before checking notes: the version
 token in `$ARGUMENTS`, else ask with `AskUserQuestion`, first option `<SUGGESTED> (Recommended)`
 from the survey. Later phases reuse this answer and do not ask again.
 
-## Phase N — What's New notes (before tests, intro or any release write)
+## Phase Q — Performance and interaction preflight
+
+For `$release` or `/release`, run the [Skyline Rush release preflight](../skills/skyline-release-preflight/SKILL.md)
+on the intended candidate after the read-only survey. Finish the shared branch gate with
+the user's authorized integration once the review and retest pass. Recheck changes on the
+integrated candidate and use its commit for CI and release verification before Phase N.
+
+## Phase N — What's New notes (before release intro and version writes)
 
 版本確定後，在對話中列出預計發佈版本、上一版、公告日期，以及該版本在
 `src/release-notes-data.ts` 的完整公告：每項標題與內容都包含 English + 繁體中文。

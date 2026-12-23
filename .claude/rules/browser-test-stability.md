@@ -26,6 +26,10 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
   `race.player.distance` just before the target, *then* assert. Never assume the car is still
   where it was a few awaits ago (bonus-gates: the car passed every pad before the locale
   switch, 2026-11-04).
+- **Seed the speed an effect needs; never wait for the car to reach it.** BOOST and NITRO flames light above
+  12 m/s (`createSprintVfx`, `src/vfx-settings.ts`). A CPU renderer plays about 0.05 s of game per 1 s frame, so a
+  car accelerating from standstill can miss a 30 s poll. Trap (2026-12-23, `solar-vortex-purchase-browser`): the
+  exhaust count stayed 0 after a braking check. Set `player.speed` and `fuel` before pressing the key.
 - **Pause before stepping to the Circuit finish seam.** A live race seeded 60 m before the finish
   can finish between the HUD poll and the Escape key. In `tests/circuit-browser.spec.js`, pause
   with Escape before stepping the fixture to the seam in one browser task. Then resume with Escape
@@ -259,6 +263,10 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   44925164077): `countdown-slow-render` gave RACING `ciTimeout(4000)` straight after COUNTDOWN and failed both attempts;
   its screenshot shows the race starting just after the budget. Enforced by `tests/browser-timeouts.test.js`
   (*a short RACING wait starts after the grid has left its loading step*).
+- **The daily challenge's course follows the date.** A spec that races it pins the day with `page.clock` and waits with
+  `waitForRaceRunning`. Trap (2026-12-23, main CI 51223650152): `last-home-track` passed on Coastal and failed both
+  attempts the next day on Cosmic, still on the grid after the 30 s budget. Enforced by `tests/browser-timeouts.test.js`
+  (*pins the date that chooses its course*).
 - **A shader-count baseline starts at RACING.** The loaded car, scenery and pickups compile on the grid, before GO, so
   `renderer.info.programs` grows through the whole loading hold. Trap (2026-11-27, CI 45871870230): `item-feedback`
   read its baseline when the HUD showed `EMPTY`, still on the grid on a slow runner, and the shield flash then "compiled"
