@@ -133,7 +133,7 @@ function buildBridge(route: ClassicRoad, elevation:(s:number)=>number, ravine: R
         if(s===last)break;
       }
     }
-    for(const [offset,height] of [[25,76],[70,89]] as const){
+    for(const [offset,height] of [[25,91],[70,89]] as const){
       const s=end+direction*offset;
       box(s,0,-3.25,20.4,2.2,7.7,CAP);
       box(s,0,-4.8-height/2,8.8,height,6.3,DEEP,true);
