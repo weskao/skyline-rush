@@ -8941,7 +8941,9 @@ Owner request: replace the V-shaped nose and tail emblems from the scan with an 
 - [x] The re-simplified low shell sits up to 5 mm farther inboard at the sill, which put a hinge leaf 2.5 mm outside the paint. The inner door skin is tucked in there; `tests/door-hardware-contract.test.js` 21 of 21.
 - [x] 195 related unit tests, typecheck, module size and `make blender-check` pass.
 - [x] Before and after WebGL captures at both LODs (nose, tail, harness, door) and the picker card compared (`LOCAL-CHROME`).
-- [ ] Browser specs, full CI on the pushed commit, physical phones and owner art sign-off.
+- [x] Browser specs on the trial build, `LOCAL-CHROME`: purchase, both door specs, equipment audit, public artwork, masthead, wheel rims, release availability and opening model, 74 passed, 0 failed, 3 skipped (the opt-in audit captures).
+- [x] Real WebGL captures of the new tail and the open roof (`LOCAL-CHROME`, High): Studio on desktop 1440×900, portrait 390×844 and landscape 844×390; a Coast race on desktop while cruising, braking, on BOOST and on NITRO. No page errors; the badge stays dark under braking.
+- [ ] Full CI on the pushed commit, physical phones and owner art sign-off.
 
 ## 裂鰭 T2：車庫順序與 12 星解鎖
 
