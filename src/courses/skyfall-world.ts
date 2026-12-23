@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { updateScenicFlow } from '../scenic-flame.ts';
 import type { VfxQuality as Tier } from '../vfx-settings.ts';
 import { addSkyfallCloudOcean } from './skyfall-cloud-ocean.ts';
-import { addSkyfallTurfVines, createSkyfallFlightTurf, tintSkyfallTurf } from './skyfall-island-turf.ts';
+import { addSkyfallTurfVines, createSkyfallFlightTurf, shadeSkyfallTurf, tintSkyfallTurf } from './skyfall-island-turf.ts';
 import { shadeSkyfallIslandStone } from './skyfall-island-lithology.ts';
 import { addSkyfallCascades } from './skyfall-cascades.ts';
 import { addSkyfallStaticLandmarks } from './skyfall-static-landmarks.ts';
@@ -11,7 +11,8 @@ import { createRoadRunout } from '../road-runout.ts';
 import { addSkyfallCableBridge, createSkyfallBridgeMaterial } from './skyfall-bridge-dressing.ts';
 import { constrainSkyfallIslandY } from './skyfall-island-clearance.ts';
 import { createSkyfallFlightCliff, placeSkyfallFlightSilhouettes, skyfallFlightSilhouettes } from './skyfall-flight-silhouettes.ts';
-import { skyfallCrags } from './skyfall-crags.ts';
+import { skyfallCrags, skyfallIslets } from './skyfall-crags.ts';
+import { CRAG_TREES, LEAF_MASSES, plantSkyfallCrag, tintSkyfallLeaves } from './skyfall-crag-groves.ts';
 import { addSkyfallGapPlinths } from './skyfall-gap-plinths.ts';
 import { addSkyfallOuterRail } from './skyfall-descent-rail.ts';
 import { addSkyfallCurvedCliff } from './skyfall-curved-cliff.ts';
@@ -42,10 +43,10 @@ function createSkyfallIslandAssets(quality: Tier) {
   if(layered){tintSkyfallTurf(turf);addSkyfallTurfVines(turf);}
   const stone = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,flatShading:true});
   const grass = new THREE.MeshStandardMaterial({color:layered?0xffffff:0x70a797,vertexColors:layered,roughness:.98,flatShading:true});
-  if(layered)shadeSkyfallIslandStone(stone);
+  if(layered){shadeSkyfallIslandStone(stone);shadeSkyfallTurf(grass);}
   // Chunk-local instances keep their matrices and culling; immutable prop data belongs to this world.
   const props = {
-    trees: { geometry: new THREE.IcosahedronGeometry(1, 0), material: new THREE.MeshStandardMaterial({color: COLORS.foliage, roughness: 1, flatShading: true}) },
+    trees: { geometry: new THREE.IcosahedronGeometry(1, 0), material: new THREE.MeshStandardMaterial({color: layered?0xffffff:COLORS.foliage, roughness: 1, flatShading: true}) },
     trunks: { geometry: new THREE.CylinderGeometry(.35,.65,1,5), material: new THREE.MeshStandardMaterial({color:0x826b53,roughness:1}) },
     relics: { geometry: new THREE.CylinderGeometry(.7,1,1,6), material: new THREE.MeshStandardMaterial({color: COLORS.relic, roughness:.9,flatShading:true}) },
   };
@@ -70,13 +71,17 @@ function addFloatingIslands(group: THREE.Group, quality: Tier,
   }
   const gridTerrace=edgeId==='approach'&&start===0;
   if (!samples.length && !flight.length && !gridTerrace) return;
-  const crags=skyfallCrags(edgeId,start,end,quality);
+  const islets=skyfallIslets(edgeId,start/CHUNK_METERS,quality);
+  const crags=[...skyfallCrags(edgeId,start,end,quality),...islets];
   const rock = new THREE.InstancedMesh(flight.length?assets.flightStrata!:assets.strata,assets.stone,samples.length+crags.length+flight.length+Number(gridTerrace));
   const grass = new THREE.InstancedMesh(flight.length?assets.flightTurf!:assets.turf,assets.grass,samples.length+crags.length+flight.length+Number(gridTerrace));
   rock.userData.baseIslandCount=grass.userData.baseIslandCount=samples.length;
+  rock.userData.isletCount=grass.userData.isletCount=islets.length;
   const treesPerIsland = quality === 'low' ? 3 : quality === 'medium' ? 6 : 10;
-  const trees = new THREE.InstancedMesh(assets.props.trees.geometry, assets.props.trees.material, samples.length * treesPerIsland);
-  const trunks = new THREE.InstancedMesh(assets.props.trunks.geometry, assets.props.trunks.material, samples.length * treesPerIsland);
+  const planted=samples.length*treesPerIsland, perCrag=CRAG_TREES[quality];
+  const trees = new THREE.InstancedMesh(assets.props.trees.geometry, assets.props.trees.material, planted+crags.length*perCrag*LEAF_MASSES);
+  const trunks = new THREE.InstancedMesh(assets.props.trunks.geometry, assets.props.trunks.material, planted+crags.length*perCrag);
+  if(quality!=='low')tintSkyfallLeaves(trees,trees.count);
   const relics = new THREE.InstancedMesh(assets.props.relics.geometry, assets.props.relics.material, samples.length * 3);
   const m=new THREE.Object3D();
   samples.forEach(({point,index},i)=>{
@@ -102,24 +107,25 @@ function addFloatingIslands(group: THREE.Group, quality: Tier,
   });
   // Linked, flat-topped crags expose the rock strata above the same island's
   // rim. Both the crags and their turf caps reuse the existing two draw batches.
-  crags.forEach(([station,lateral,top,width,depth,turn=.21*Math.sin(station)],i)=>{
-    const f=sampleSkyfallRoad(edgeId,station);
+  crags.forEach(([station,lateral,top,width,depth,turn=.21*Math.sin(station),hang=38],i)=>{
+    const f=sampleSkyfallRoad(edgeId,Math.min(station,len)), beyond=Math.max(0,station-len);
     const heading=Math.atan2(f.forward[0],-f.forward[2])+turn;
     const index=samples.length+i;
-    const cap=framePoint(f,lateral,top);
+    const cap=framePoint(f,lateral,top).addScaledVector(new THREE.Vector3(...f.forward),beyond);
     const lowered=constrainSkyfallIslandY(cap.x,cap.y,cap.z,Math.max(width,depth)*1.06)-cap.y;
-    m.position.copy(framePoint(f,lateral,(top-38)*.5));
+    m.position.copy(cap).addScaledVector(new THREE.Vector3(...f.up),-(top+hang)*.5);
     m.position.y+=lowered;
     m.rotation.set(0,heading,0);
     m.rotateX(Math.PI);
-    m.scale.set(width,(top+38)/1.7,depth);
+    m.scale.set(width,(top+hang)/1.7,depth);
     m.updateMatrix();
     rock.setMatrixAt(index,m.matrix);
-    m.position.copy(cap); m.position.y+=lowered;
+    cap.y+=lowered; m.position.copy(cap);
     m.rotation.set(0,heading,0);
     m.scale.set(width*.94,1,depth*.94);
     m.updateMatrix();
     grass.setMatrixAt(index,m.matrix);
+    plantSkyfallCrag(trees,trunks,planted+i*perCrag*LEAF_MASSES,planted+i*perCrag,perCrag,cap,width,depth,heading,`${edgeId}:${station}:${lateral}`);
   });
   placeSkyfallFlightSilhouettes(rock,grass,samples.length+crags.length,edgeId,flight,framePoint,m);
   if(gridTerrace){
