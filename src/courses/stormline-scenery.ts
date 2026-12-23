@@ -1,4 +1,4 @@
-import { hasStormlineDeckParapet, stormlineDeckParapetGeometry } from './stormline-deck-parapet.ts';
+import { stormlineDeckParapetGeometry } from './stormline-deck-parapet.ts';
 import * as THREE from 'three';
 import { stormlineFloodFarBank } from './stormline-floodway.ts';
 import { addStormlineFloodSlabs } from './stormline-flood-slabs.ts';
@@ -8,7 +8,7 @@ import { stormlineEntryDrains, stormlineEntryStreetside, stormlineEntryWetLamps 
 import { stormlineSubstationAnchors, stormlineSubstationParts, stormlineYardReplacesTower } from './stormline-substation.ts';
 import { stormlineRoadLength } from './stormline-course-graph.ts';
 import { addStormlineFacade } from './stormline-facade.ts';
-import { stormlineKerbLine } from './stormline-kerb.ts';
+import { hasStormlineDeckParapet, stormlineKerbLine, stormlineStreetEdge } from './stormline-kerb.ts';
 import { stormlineTowerShift } from './stormline-tower-shift.ts';
 import { createStormlineMarkMaterial, type StormlineCachedMarkKind, type StormlineSceneLattice } from './stormline-scene-lattice.ts';
 import { createStormlineSignMaterial } from './stormline-sign-face.ts';
@@ -93,12 +93,11 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     const positions: number[] = [], indices: number[] = [], wetUV: number[] = [];
     const curveStations = curve || streetDrain?.lamps.length ? new Float32Array((steps + 1) * 2) : undefined;
     for (let i = 0; i <= steps; i++) {
-      const { point, right } = frame(i);
-      if (curveStations) curveStations[i*2] = curveStations[i*2+1] = from + (to-from)*i/steps;
+      const { point } = frame(i);
       for (let side = 0; side < 2; side++) {
         const sign = side === 0 ? 1 : -1;
-        const offset = sign * edge.width / 2;
-        const p = v3(point).addScaledVector(v3(right), offset);
+        const { point: p, station } = stormlineStreetEdge(edgeId, sign, from + (to-from)*i/steps, edge.width, sample);
+        if (curveStations) curveStations[i*2+side] = station;
         positions.push(p.x, p.y, p.z);
         if (wetDetail) wetUV.push(side, point[0] * .683 - point[2] * .731); // phase stays fixed across chunk and edge joins
       }

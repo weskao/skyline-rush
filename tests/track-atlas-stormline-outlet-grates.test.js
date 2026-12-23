@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createStormlineChunk } from '../src/courses/stormline-scenery.ts';
 import { STORMLINE_COURSE_GRAPH, sampleStormlineRoad, stormlineRoadLength } from '../src/courses/stormline-course-graph.ts';
-import { stormlineKerbStation } from '../src/courses/stormline-kerb.ts';
+import { stormlineStreetEdge } from '../src/courses/stormline-kerb.ts';
 
 const SPACING = 72, HALF = 2.8, CHUNK = 300; // metres: grate rhythm, half a frame, the race's chunk
 const STREETS = [['hairpin-west', 3223], ['north-arterial', 5399]]; // both start at this route metre
@@ -48,9 +48,8 @@ test('every grate sits on an uncut kerb, clear of the street corners and both sh
     const { width, mode } = STORMLINE_COURSE_GRAPH.edges.find(e => e.id === edge);
     assert.equal(mode, 'ground'); // no jump gap
     for (const side of [1, -1]) for (const at of [s - HALF, s + HALF]) {
-      assert.equal(stormlineKerbStation(edge, side, at), at, `the kerb is cut for a corner at ${km} km`);
-      const { point: middle, right } = sampleStormlineRoad(edge, at);
-      const point = { x: middle[0] + right[0] * side * width / 2, z: middle[2] + right[2] * side * width / 2 };
+      const { point, station } = stormlineStreetEdge(edge, side, at, width, sampleStormlineRoad);
+      assert.ok(Math.abs(station - at) < 1e-9, `the kerb slides to a corner at ${km} km`);
       for (const other of STORMLINE_COURSE_GRAPH.edges) if (other.id !== edge) {
         for (let t = 0; t <= stormlineRoadLength(other.id); t += 2) {
           const p = sampleStormlineRoad(other.id, t).point;
