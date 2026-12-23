@@ -218,6 +218,17 @@ v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vort
 - [x] 模型提交 `3be88c9a` 的 GitHub `quality-gate` 通過（run `51408005344`；此分支的 `browser-tests` 依設定略過，不算通過）。
 - [ ] GPU 時間、手機實機與完整瀏覽器測試。
 
+## 車頭與車尾徽章改為火焰漩渦（2026-12-24）
+
+- [x] 九片葉片改為三道旋入白熱核心的火焰（白 → 黃 → 橙 → 深紅），沿漩渦流線取樣的火焰紋理加同尺寸法線貼圖；黑底金邊不變，任何塗裝都不改色。
+- [x] 成本（前 → 後）：徽章 420 → 308 三角形；High 1,144,644 → 1,202,964 bytes、59,729 → 59,617 三角形；Low 869,168 → 927,464 bytes、33,543 → 33,431 三角形；兩者維持 64 draws。多一張 256 × 256 法線貼圖。
+- [x] 圓章曾試平滑著色：Low 簡化後邊緣塌到離車身 0.1 mm，車側輪廓也偏 3–8 mm，被 `tests/solar-badge.test.js` 與 `tests/solar-cockpit.test.js` 擋下；改回平面著色後兩個 LOD 通過。
+- [x] 實機畫面（`LOCAL-CHROME`，全解鎖開發伺服器，無主控台錯誤）：檢視模式車頭與車尾、比賽追車視角；桌面 High、手機直向 Medium、手機橫向 Low。選車卡差異 52 像素（0.06%），不重做。
+- [x] What's New 媒體已用新模型重錄：四張劇照、四支影片（各 183 影格，最大 4,126,299 bytes，低於 4 MiB 上限）與四張封面。
+- [x] 重點測試：日渦 GT、資源清單、模組大小、車庫掃描線、氣流、車門縫與共用模型共 119 項通過；型別檢查通過。
+- [ ] 新徽章的 GPU 時間、手機實機與相關 Playwright 測試尚未執行。
+- [ ] `tests/solar-badge.test.js` 尚未檢查新圖案本身（三道火焰、由內而外變紅、法線貼圖）；現有檢查只涵蓋位置、方向、凸起與不隨塗裝改色。
+
 # 日渦 GT 車款需求對照（2026-12-22，`feature/solar-gt-car-parity`）
 
 對照 `CLAUDE.md` 所有「all cars」段落與 `new-player-car.md`、`garage-equipment.md`、`vehicle-lighting.md`、`acquisition-reveal.md`、`unlock-separation.md`。
