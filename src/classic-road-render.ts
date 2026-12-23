@@ -120,7 +120,6 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
 
   return {
     update(track: string, route: ClassicRoad, distance: number, sections: readonly Section[], sparse: boolean, curved: boolean, atlasPaint = true, opaqueIce = false, visualAltitude = 0, curbArt = false) {
-      paintCanyonCurbs?.(track === 'canyon' && atlasPaint && curbArt);
       paintFlightGuide?.(track === 'canyon' && atlasPaint && curbArt);
       const paintChanged = setLanePaint(atlasPaint && track === 'canyon' ? 'canyon' : opaqueIce ? 'aurora' : 'white');
       // The authored snow route has painted shoulders and isolated reflectors, not a continuous luminous rail.
@@ -132,6 +131,7 @@ export function createClassicRoadRender(meshes: RoadMeshes, segments: number, pu
         ? MathUtils.lerp(.12, legacyRoofOpacity, MathUtils.smoothstep(visualAltitude || 0, .55, 2.65))
         : legacyRoofOpacity;
       const tile = Math.floor(distance / STEP) * STEP;
+      paintCanyonCurbs?.(track === 'canyon' && atlasPaint && curbArt, tile / STEP - 5);
       if (paintChanged || tile !== activeTile || track !== activeTrack || route !== activeRoute || sections !== activeSections || sparse !== activeSparse || opaqueIce !== activeIce) {
         rebuild(route, tile, sections, sparse, curved, opaqueIce);
         activeTile = tile; activeTrack = track; activeRoute = route; activeSections = sections; activeSparse = sparse;
