@@ -63,6 +63,27 @@ Screenshot regression: no pixel baselines were added. The suite has none, a live
 software-GL pixels differ per platform. Visual equivalence is protected by the geometry/overlap specs above and by
 leaving every visible style untouched; this is a limit, not a proof.
 
+## Race HUD deck (2026-12-23)
+
+The shared readout plate (`src/race-hud-deck.css`) is painted gradients on the existing elements: no new blur, filter or
+clip layer. `LOCAL-CHROME`; before = `c480efcc`, after = the deck change on top of it.
+Median of 3 alternating runs per side, 4 s window, 257-300 frames, on a busy host.
+
+| Metric | Desktop before | Desktop after | iPhone profile before | iPhone profile after |
+| --- | --- | --- | --- | --- |
+| DOM mutation records | 980 | 1057 | 939 | 975 |
+| Redundant (same-value) records | 2 | 2 | 19 | 22 |
+| LayoutCount | 252 | 253 | 248 | 247 |
+| RecalcStyleCount | 310 | 311 | 305 | 306 |
+| Style recalc time (ms) | 174 | 183 | 274 | 284 |
+| Script time (s) | 0.8 | 0.8 | 0.7 | 0.7 |
+| Paint events / ms | 659 / 29.1 | 620 / 31.4 | 1135 / 47.8 | 1168 / 48.9 |
+| Layerize / Commit (ms) | 15.8 / 24.9 | 16.7 / 25.6 | 21.0 / 25.0 | 22.2 / 24.9 |
+
+No measurable cost: every timing difference is smaller than the spread inside one side (style recalc before ranged
+168-221 ms on desktop and 259-354 ms on the iPhone profile). DOM records follow the frame count and what the race did in
+the window; the deck adds no write. Physical devices, GPU time, power and temperature: UNVERIFIED.
+
 ## Not measured / SOP
 
 - Safari Web Inspector and any iPhone/Mac layout, paint and thermal numbers: UNVERIFIED. SOP: run the same spec

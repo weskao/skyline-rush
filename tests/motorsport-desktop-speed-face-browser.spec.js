@@ -19,10 +19,11 @@ test('wide Classic gives the real desktop speed dial a round face without replac
   const box = await dial.boundingBox();
   const map = await page.locator('#race-route-map').boundingBox();
   const clock = await page.locator('#race-clock').boundingBox();
+  const rank = await page.locator('.position-stat').boundingBox();
   const energy = await page.locator('.flight-telemetry').boundingBox();
   const { width, height } = page.viewportSize();
   expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x).toBeCloseTo(clock.x, -1);
+  expect(box.x).toBeCloseTo(rank.x, -1);
   expect(box.x + box.width).toBeLessThan(width * .35);
   expect(box.y + box.height).toBeLessThanOrEqual(height);
   expect(map.x).toBeGreaterThan(width * .72);

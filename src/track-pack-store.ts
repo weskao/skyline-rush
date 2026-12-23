@@ -2,6 +2,7 @@
 export const ASSET_CACHE = 'skyline-rush:track-assets:v1';
 export const INDEX_CACHE = 'skyline-rush:track-asset-index:v1';
 export const PACK_CACHE = 'skyline-rush:track-pack-receipts:v1';
+const STATUS_BATCH_SIZE = 4;
 
 export interface TrackPackAsset { url: string; sha256: string; bytes: number; revision?: string }
 export interface TrackAssetPack {
@@ -10,6 +11,8 @@ export interface TrackAssetPack {
 }
 export type PackStatus = 'missing' | 'update' | 'ready' | 'unavailable';
 export interface PackProgress { done: number; total: number; downloaded: number; reused: number }
+type AssetResult = 'downloaded' | 'reused';
+type SharedTransfer = Promise<AssetResult | 'cancelled-producer'>;
 
 /** The runtime requests a canonical path; the service worker resolves it through INDEX_CACHE. */
 export function assetCacheKey(baseUrl: string, asset: TrackPackAsset, version: string): string {
@@ -23,6 +26,12 @@ export function createTrackPackStore({
   fetchAsset = globalThis.fetch,
 }: { storage?: Pick<CacheStorage, 'open'>; baseUrl?: string; fetchAsset?: typeof fetch } = {}) {
   const working = new Map<string, Promise<PackProgress>>();
+  const activeTransfers = new Map<string, SharedTransfer>();
+  // Keep the existing Download All file budget even if several individual maps
+  // are requested at once. A permit covers cache lookup, body, verify and write.
+  const maxAssetOperations = 10;
+  const transferQueue: Array<() => void> = [];
+  let activeAssets = 0;
   let cleanup = Promise.resolve();
   const receiptKey = (pack: TrackAssetPack): string => new URL(
     `.skyline-packs/${encodeURIComponent(pack.trackId)}/${pack.tier}/${encodeURIComponent(pack.preset)}`, baseUrl,
@@ -38,12 +47,17 @@ export function createTrackPackStore({
       if (!stored) return 'missing';
       const receipt = await stored.json() as { signature?: string };
       if (receipt.signature !== pack.signature) return 'update';
-      const assets = await storage.open(ASSET_CACHE), index = await storage.open(INDEX_CACHE);
-      for (const asset of pack.assets) {
-        const assetKey = key(pack, asset);
-        if (!await assets.match(assetKey)) return 'missing';
-        const mapped = await index.match(sourceKey(asset));
-        if (!mapped || await mapped.text() !== assetKey) return 'update';
+      const [assets, index] = await Promise.all([storage.open(ASSET_CACHE), storage.open(INDEX_CACHE)]);
+      // Bound the outstanding Cache Storage work while preserving manifest order on failure.
+      for (let offset = 0; offset < pack.assets.length; offset += STATUS_BATCH_SIZE) {
+        const results = await Promise.allSettled(pack.assets.slice(offset, offset + STATUS_BATCH_SIZE).map(async (asset): Promise<PackStatus> => {
+          const assetKey = key(pack, asset);
+          if (!await assets.match(assetKey)) return 'missing';
+          const mapped = await index.match(sourceKey(asset));
+          return mapped && await mapped.text() === assetKey ? 'ready' : 'update';
+        }));
+        const failure = results.find(result => result.status === 'rejected' || result.value !== 'ready');
+        if (failure) return failure.status === 'rejected' ? 'unavailable' : failure.value;
       }
       return 'ready';
     } catch { return 'unavailable'; }
@@ -65,33 +79,120 @@ export function createTrackPackStore({
     return false;
   }
 
-  async function install(pack: TrackAssetPack, onProgress?: (state: PackProgress) => void, signal?: AbortSignal): Promise<PackProgress> {
+  async function withAssetPermit<T>(signal: AbortSignal, load: () => Promise<T>): Promise<T> {
+    signal.throwIfAborted();
+    if (activeAssets < maxAssetOperations) activeAssets++;
+    else await new Promise<void>((resolve, reject) => {
+      const ready = () => { signal.removeEventListener('abort', abort); resolve(); };
+      const abort = () => {
+        const at = transferQueue.indexOf(ready);
+        if (at !== -1) transferQueue.splice(at, 1);
+        reject(signal.reason);
+      };
+      transferQueue.push(ready);
+      signal.addEventListener('abort', abort, { once: true });
+    });
+    try { signal.throwIfAborted(); return await load(); }
+    finally {
+      const next = transferQueue.shift();
+      if (next) next(); // Hand off the same permit, without exposing a free slot.
+      else activeAssets--;
+    }
+  }
+
+  async function fetchVerifiedAsset(asset: TrackPackAsset, version: string, signal: AbortSignal): Promise<Response> {
+    const url = new URL(asset.url, baseUrl);
+    url.searchParams.set('__srpack_download', asset.sha256 || asset.revision || version);
+    const response = await fetchAsset(url.href, { cache: 'reload', signal });
+    if (response.status !== 200 || response.type === 'opaque') throw new Error(`Track asset download failed: ${asset.url} (${response.status})`);
+    const bytes = await response.arrayBuffer();
+    signal.throwIfAborted();
+    if (asset.sha256) {
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      const actual = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('');
+      if (actual !== asset.sha256) throw new Error(`Track asset checksum mismatch: ${asset.url}`);
+    }
+    signal.throwIfAborted();
+    return new Response(bytes, { status: 200,
+      headers: { 'content-type': response.headers.get('content-type') ?? 'application/octet-stream' } });
+  }
+
+  function awaitSharedTransfer(task: SharedTransfer, signal: AbortSignal): SharedTransfer {
+    signal.throwIfAborted();
+    return new Promise((resolve, reject) => {
+      const abort = () => reject(signal.reason);
+      signal.addEventListener('abort', abort, { once: true });
+      void task.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+    });
+  }
+
+  async function ensureAsset(asset: TrackPackAsset, assetKey: string, version: string,
+    assets: Cache, signal: AbortSignal): Promise<AssetResult> {
+    while (true) {
+      signal.throwIfAborted();
+      const existing = activeTransfers.get(assetKey);
+      if (existing) {
+        // Never occupy a permit while waiting on a different pack's request.
+        const result = await awaitSharedTransfer(existing, signal);
+        if (result !== 'cancelled-producer' &&
+          await withAssetPermit(signal, async () => !!await assets.match(assetKey))) return 'reused';
+        continue; // Cancelled producer or evicted body: a live pack may try now.
+      }
+      const transfer: SharedTransfer = withAssetPermit(signal, async (): Promise<AssetResult> => {
+        const cached = await assets.match(assetKey);
+        signal.throwIfAborted();
+        if (cached) return 'reused';
+        const verified = await fetchVerifiedAsset(asset, version, signal);
+        signal.throwIfAborted();
+        await assets.put(assetKey, verified);
+        return 'downloaded';
+      }).catch((error: unknown) => {
+        if (signal.aborted) return 'cancelled-producer' as const;
+        throw error;
+      }).finally(() => activeTransfers.delete(assetKey));
+      activeTransfers.set(assetKey, transfer);
+      const result = await transfer;
+      signal.throwIfAborted();
+      if (result !== 'cancelled-producer') return result;
+    }
+  }
+
+  async function transferAssets(pack: TrackAssetPack, assets: Cache, filesAtOnce: 1 | 2,
+    onProgress?: (state: PackProgress) => void, signal?: AbortSignal): Promise<PackProgress> {
+    const controller = new AbortController();
+    const abort = () => controller.abort(signal?.reason);
+    signal?.throwIfAborted();
+    signal?.addEventListener('abort', abort, { once: true });
+    const progress: PackProgress = { done: 0, total: pack.assets.length, downloaded: 0, reused: 0 };
+    let cursor = 0;
+    const work = async () => {
+      try {
+        while (cursor < pack.assets.length) {
+          controller.signal.throwIfAborted();
+          const asset = pack.assets[cursor++]!;
+          const assetKey = key(pack, asset);
+          const result = await ensureAsset(asset, assetKey, pack.version, assets, controller.signal);
+          controller.signal.throwIfAborted();
+          progress[result]++;
+          progress.done++;
+          onProgress?.({ ...progress });
+        }
+      } catch (error) { controller.abort(error); }
+    };
+    try {
+      // Drain cancelled sibling writes before cleanup or publishing the receipt.
+      await Promise.all(Array.from({ length: Math.min(filesAtOnce, pack.assets.length) }, work));
+      controller.signal.throwIfAborted();
+      return progress;
+    } finally { signal?.removeEventListener('abort', abort); }
+  }
+
+  async function install(pack: TrackAssetPack, filesAtOnce: 1 | 2,
+    onProgress?: (state: PackProgress) => void, signal?: AbortSignal): Promise<PackProgress> {
     if (!storage) throw new Error('Track asset storage is unavailable');
     const assets = await storage.open(ASSET_CACHE), index = await storage.open(INDEX_CACHE);
-    const progress: PackProgress = { done: 0, total: pack.assets.length, downloaded: 0, reused: 0 };
-    for (const asset of pack.assets) {
-      signal?.throwIfAborted();
-      const assetKey = key(pack, asset);
-      if (await assets.match(assetKey)) {
-        progress.reused++;
-      } else {
-        const url = new URL(asset.url, baseUrl);
-        url.searchParams.set('__srpack_download', asset.sha256 || asset.revision || pack.version);
-        const response = await fetchAsset(url.href, { cache: 'reload', signal });
-        if (response.status !== 200 || response.type === 'opaque') throw new Error(`Track asset download failed: ${asset.url} (${response.status})`);
-        const bytes = await response.arrayBuffer();
-        if (asset.sha256) {
-          const digest = await crypto.subtle.digest('SHA-256', bytes);
-          const actual = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('');
-          if (actual !== asset.sha256) throw new Error(`Track asset checksum mismatch: ${asset.url}`);
-        }
-        await assets.put(assetKey, new Response(bytes, { status: 200,
-          headers: { 'content-type': response.headers.get('content-type') ?? 'application/octet-stream' } }));
-        progress.downloaded++;
-      }
-      progress.done++;
-      onProgress?.({ ...progress });
-    }
+    const progress = await transferAssets(pack, assets, filesAtOnce, onProgress, signal);
+    signal?.throwIfAborted();
     // Publish each canonical path only after its verified body exists; commit the receipt last.
     for (const asset of pack.assets) await index.put(sourceKey(asset), new Response(key(pack, asset)));
     const receipts = await storage.open(PACK_CACHE);
@@ -142,11 +243,13 @@ export function createTrackPackStore({
 
   return {
     status, updateRequired, remainingSize,
-    download(pack: TrackAssetPack, onProgress?: (state: PackProgress) => void, signal?: AbortSignal): Promise<PackProgress> {
+    // A single selected pack overlaps two files. Download All already runs multiple maps.
+    download(pack: TrackAssetPack, onProgress?: (state: PackProgress) => void,
+      signal?: AbortSignal, filesAtOnce: 1 | 2 = 2): Promise<PackProgress> {
       const existing = working.get(pack.signature);
       if (existing) return existing;
       // New installs must not publish bytes while cleanup uses an older receipt snapshot.
-      const task = cleanup.then(() => install(pack, onProgress, signal)).finally(async () => {
+      const task = cleanup.then(() => install(pack, filesAtOnce, onProgress, signal)).finally(async () => {
         if (working.get(pack.signature) === task) working.delete(pack.signature);
         if (!working.size) {
           cleanup = pruneUnused().catch(error => console.warn('Track cache cleanup skipped:', error));

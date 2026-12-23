@@ -4,7 +4,7 @@ import { tokyoShortcutGap } from './tokyo-shortcuts.ts';
 import { physicalGap } from './circuit-track.ts';
 import { chooseCourseNextEdge } from './course-ai-standings.ts';
 import { roadAdvance } from './nose-steer.ts';
-import { routeLength, sampleRoute } from './course-route-frame.ts';
+import { routeLength, sampleRouteCurvature } from './course-route-frame.ts';
 import { COURSE_RUNTIMES, isCourseRuntime } from './course-runtimes.ts';
 import { chooseBranchByLateral, carOf, courseCarsGap, courseNoRoadAt, courseRemaining, createCourseRuntime, placeCourseCar,
   moveFinishedCourseCar, rankCourseRuntime, recoverCourseCar, solidFlightPadAt, setCourseContact, stepCourseCar, COURSE_HAZARD_CLEARANCE_M, type CourseHazard, type CourseRuntime, type CourseStepEvent } from './course-race.ts';
@@ -66,7 +66,7 @@ export function attachCourse(race: CourseHost): void {
 function stepCar(rt: CourseRuntime, id: string, car: RaceCar, travelled: number, chooseEdge: (node: string) => string | null): CourseStepEvent {
   const course = rt.cars.get(id)!, { travel, last } = course;
   if (travel.finished) return 'finished';
-  const curvature = sampleRoute(rt.spec.graph, travel.currentEdgeId, travel.localS).curvature;
+  const curvature = sampleRouteCurvature(rt.spec.graph, travel.currentEdgeId, travel.localS);
   // Spec §5.3: speed·dt·(1 + |x|·curvature) + |Δx| + |Δaltitude| + 0.01. stepCourseCar adds the sampled frame's
   // discrete turn under the lever.
   const maxStep = travelled * (1 + Math.abs(car.x) * curvature) +

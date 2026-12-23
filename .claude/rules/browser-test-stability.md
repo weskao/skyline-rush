@@ -26,6 +26,10 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
   `race.player.distance` just before the target, *then* assert. Never assume the car is still
   where it was a few awaits ago (bonus-gates: the car passed every pad before the locale
   switch, 2026-11-04).
+- **Seed the speed an effect needs; never wait for the car to reach it.** BOOST and NITRO flames light above
+  12 m/s (`createSprintVfx`, `src/vfx-settings.ts`). A CPU renderer plays about 0.05 s of game per 1 s frame, so a
+  car accelerating from standstill can miss a 30 s poll. Trap (2026-12-23, `solar-vortex-purchase-browser`): the
+  exhaust count stayed 0 after a braking check. Set `player.speed` and `fuel` before pressing the key.
 - **Pause before stepping to the Circuit finish seam.** A live race seeded 60 m before the finish
   can finish between the HUD poll and the Escape key. In `tests/circuit-browser.spec.js`, pause
   with Escape before stepping the fixture to the seam in one browser task. Then resume with Escape
@@ -56,6 +60,9 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
 - **Enforced by** `tests/browser-timeouts.test.js` (*poll page state after a UI action*). A
   one-shot read on the line right after an action fails the test. If the action itself settles
   the read, say why on that line with `// settled: <reason>`; an absence check is one example.
+- **A closing dialog still covers the page.** Its exit slide and `history.back()` finish after the click. Before
+  `elementFromPoint` or a hit-area measurement under it, `await expect(dialog).toBeHidden()`. The Home avatar test measured
+  a 0px target this way at all three sizes (develop CI `51167621226`).
 - **Media playback is asynchronous.** Judge playing by `currentTime` advancing, polled; do not
   judge it by `paused` read once or by the `play()` promise. A hero clip resuming after a viewer
   closes failed 1 in 2 CI runs this way (`release-media-zoom-browser.spec.js`, not yet
@@ -175,7 +182,7 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   (*gameScene.rivals, not scene order*).
 - A merge that changes a shared HUD, road or asset rule runs the browser specs that assert it before it lands
   (`git grep` the selector or asset name in `tests/*browser.spec.js`); do not rely on develop's CI to finish.
-- Classic phone flight telemetry uses a radial backing and an inner divider without an outer shadow.
+- Classic phone flight telemetry uses a radial highlight on the shared deck plate (`race-hud-deck.md`) and an inner divider, without an outer shadow.
   Guard all three in `tests/motorsport-phone-hud-hierarchy-browser.spec.js` through countdown, racing and flight.
 - At 743 × 340, the Settings rail shows labels and fallback glyphs together. Only containers at least
   400 px wide and under 250 px tall clip inactive labels. Guard the visible labels and glyphs in
@@ -232,6 +239,10 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   locators to Home (`#intro-title`): the startup h1 stays in the DOM. Enforced by the same test file
   (*gesture or absence branch after a page load*). `page.reload()` resolves before `main.js` runs too: take a
   storage or state baseline only after `waitForHome(page)`.
+- **Seed the What's New record as a bare version.** The fixture already stores `999.0.0`; a spec that writes the key
+  itself never uses `JSON.stringify`. The quoted version is unreadable to `src/release-notes.ts`, so the notes open over
+  Home. It stays hidden while the newest notes are UPCOMING (never unread) and fails on the release commit: 6 shards in
+  develop run `51072961908` after 0.35.0. Enforced by `tests/spec-selectors.test.js`.
 - **A START click is not a saved setup.** `start()` (`src/main.js`) awaits the stale-pack check and the first-start guide
   gate before `saveRecentCustom` writes, so `click()` then `page.reload()` loses the recent Custom setup. Trap (2026-11-23):
   `race-modes-browser` "completed Custom setup appears as a recent preset" passed once alone and failed 4 of 5 repeats on a
@@ -257,8 +268,14 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   and pickups (`#countdown[data-step="loading"]`), and the 3-2-1 only starts after it. A RACING wait under the 10 s
   default budget therefore waits for `#countdown` to leave `data-step="loading"` first. Trap (2026-11-21, main CI
   44925164077): `countdown-slow-render` gave RACING `ciTimeout(4000)` straight after COUNTDOWN and failed both attempts;
-  its screenshot shows the race starting just after the budget. Enforced by `tests/browser-timeouts.test.js`
-  (*a short RACING wait starts after the grid has left its loading step*).
+  its screenshot shows the race starting just after the budget. After a cold Start click use `waitForRaceRunning(page)`,
+  which budgets both parts; a bare RACING wait shares 30 s between them wherever it sits in the test (2026-12-23, CI
+  51240971698: the world-tour minimap missed GO by under a second twice). Enforced by `tests/browser-timeouts.test.js`
+  (*race-start waits separate grid loading from the countdown*).
+- **The daily challenge's course follows the date.** A spec that races it pins the day with `page.clock` and waits with
+  `waitForRaceRunning`. Trap (2026-12-23, main CI 51223650152): `last-home-track` passed on Coastal and failed both
+  attempts the next day on Cosmic, still on the grid after the 30 s budget. Enforced by `tests/browser-timeouts.test.js`
+  (*pins the date that chooses its course*).
 - **A shader-count baseline starts at RACING.** The loaded car, scenery and pickups compile on the grid, before GO, so
   `renderer.info.programs` grows through the whole loading hold. Trap (2026-11-27, CI 45871870230): `item-feedback`
   read its baseline when the HUD showed `EMPTY`, still on the grid on a slow runner, and the shield flash then "compiled"

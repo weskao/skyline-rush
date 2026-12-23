@@ -25,7 +25,7 @@ for (const { width, height, locale, mapSize } of [
       await expect(page.locator('#countdown')).toBeHidden();
       const inspect = () => page.evaluate(() => {
         const read = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
-        return { rank: read('.position-stat > .race-place'), board: read('#leaderboard'), timer: read('#race-clock'),
+        return { deck: read('.position-stat'), rank: read('.position-stat > .race-place'), board: read('#leaderboard'), timer: read('#race-clock'),
           bar: read('.topbar .toolbar'), radar: read('#race-route-map'), energy: read('.flight-telemetry'),
           speed: read('.speedometer'), nitro: read('.nitro-hud') };
       });
@@ -41,7 +41,7 @@ for (const { width, height, locale, mapSize } of [
       expect(g.nitro.bottom).toBeLessThanOrEqual(g.energy.bottom + 1);
       expect(g.speed.top).toBeGreaterThan(height * .55);
       expect(g.speed.top - g.energy.bottom).toBeGreaterThan(55);
-      expect(g.speed.left).toBeCloseTo(g.rank.left, -1);
+      expect(g.speed.left).toBeCloseTo(g.deck.left, -1); // the dial shares the rank plate's edge, not its inset figures
       expect(g.speed.right).toBeLessThan(width * .33);
 
       await expect(page.locator('#race-route-map svg')).toHaveAttribute('data-minimap-scope', 'full');

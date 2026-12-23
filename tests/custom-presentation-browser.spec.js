@@ -2,7 +2,7 @@ import { clickLobbyOption } from './helpers/home-lobby.js';
 import { toggleSettingsSection } from './helpers/settings-browser.js';
 import { test } from './helpers/gameplay-browser.js';
 import { expect } from '@playwright/test';
-import { waitForWorldFrame } from './helpers/test.js';
+import { tapBrand, waitForWorldFrame } from './helpers/test.js';
 import { selectLocale } from './helpers/locale-browser.js';
 import { recordTrackId } from '../src/record-layout.ts';
 
@@ -75,7 +75,7 @@ for (const [name, viewport, hasTouch] of [
     await page.keyboard.press('Backspace');
     await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
     expect(await page.evaluate(() => window.gameplay.race.session.presentation.visualPreset)).toBe('night');
-    await page.locator('.brand').click();
+    await tapBrand(page);
     await page.locator('#leave-end').click();
     await clickLobbyOption(page, '[data-track="neon"]');
     await expect(page.locator('#race-visual-preset')).toHaveValue('track');

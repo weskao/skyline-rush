@@ -31,6 +31,8 @@ export const readMapLayout = page => page.evaluate(selectors => {
     others: selectors.flatMap(selector => [...document.querySelectorAll(selector)].filter(el => el.checkVisibility({ visibilityProperty: true })).map(el => [selector, box(el)])) };
 }, OTHERS);
 
+const touching = (a, b) => a.x + a.width > b.x + 0.5 && b.x + b.width > a.x + 0.5 && a.y + a.height > b.y + 0.5 && b.y + b.height > a.y + 0.5;
+
 export function mapHits(result, combo, width, height) {
   const tag = `${combo.size}/${combo.mode}/${combo.hand} ${width}x${height}`;
   const hits = [];
@@ -45,8 +47,13 @@ export function mapHits(result, combo, width, height) {
   const m = result.map;
   if (m.x < 0 || m.y < 0 || m.x + m.width > width + 0.5 || m.y + m.height > height + 0.5) hits.push(`${tag}: map off screen`);
   for (const [name, b] of result.others) {
-    const apart = m.x + m.width <= b.x + 0.5 || b.x + b.width <= m.x + 0.5 || m.y + m.height <= b.y + 0.5 || b.y + b.height <= m.y + 0.5;
-    if (!apart) hits.push(`${tag}: map × ${name} ${Math.round(Math.min(m.x + m.width - b.x, b.x + b.width - m.x))}px`);
+    if (touching(m, b)) hits.push(`${tag}: map × ${name} ${Math.round(Math.min(m.x + m.width - b.x, b.x + b.width - m.x))}px`);
+  }
+  // The dial and the charge share the map's lanes: moving one out of the map must not put it on the rank or under a thumb.
+  for (const [name, gauge] of result.others.filter(([selector]) => selector === '.speedometer' || selector === '.flight-telemetry')) {
+    for (const [other, b] of result.others) {
+      if (other !== name && (other === '.position-stat' || other.startsWith('[data-control')) && touching(gauge, b)) hits.push(`${tag}: ${name} × ${other}`);
+    }
   }
   return hits;
 }

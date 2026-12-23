@@ -117,6 +117,11 @@ export function customSelect(select: HTMLSelectElement): () => void {
   });
   button.addEventListener('blur', () => toggle(false));
   button.addEventListener('keydown', event => {
+    // Focus stays on the trigger in both states; one held Enter cannot open and then commit.
+    if (event.key === 'Enter' && event.repeat && !event.isComposing) {
+      event.preventDefault();
+      return;
+    }
     const destinations: Record<string, number> = { ArrowDown: active + 1, ArrowUp: active - 1, Home: 0, End: options.length - 1 };
     const move = destinations[event.key];
     if (move !== undefined) { if (list.hidden) toggle(true); else highlight(move); }

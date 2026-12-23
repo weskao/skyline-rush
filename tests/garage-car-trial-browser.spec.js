@@ -14,7 +14,7 @@ const COPY = {
 
 async function openCars(page, url, locale, storage = {}) {
   await page.addInitScript(([lang, extra]) => {
-    for (const [key, value] of [['guide-seen', '1'], ['tutorial-completed', '1'], ['music', 'off'], ['sound', 'off']]) localStorage.setItem(`skyline-rush-${key}`, JSON.stringify(value));
+    for (const [key, value] of [['guide-seen', '1'], ['whats-new-seen-v1', '999.0.0'], ['tutorial-completed', '1'], ['music', 'off'], ['sound', 'off']]) localStorage.setItem(`skyline-rush-${key}`, value);
     localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', enabled: true, comfortable: false }));
     localStorage.setItem('skyline-rush-locale', lang);
     for (const [key, value] of Object.entries(extra)) localStorage.setItem(key, JSON.stringify(value));
