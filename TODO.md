@@ -226,8 +226,10 @@ v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vort
 - [x] 實機畫面（`LOCAL-CHROME`，全解鎖開發伺服器，無主控台錯誤）：檢視模式車頭與車尾、比賽追車視角；桌面 High、手機直向 Medium、手機橫向 Low。選車卡差異 52 像素（0.06%），不重做。
 - [x] What's New 媒體已用新模型重錄：四張劇照、四支影片（各 183 影格，最大 4,126,299 bytes，低於 4 MiB 上限）與四張封面。
 - [x] 重點測試：日渦 GT、資源清單、模組大小、車庫掃描線、氣流、車門縫與共用模型共 119 項通過；型別檢查通過。
-- [ ] 新徽章的 GPU 時間、手機實機與相關 Playwright 測試尚未執行。
-- [ ] `tests/solar-badge.test.js` 尚未檢查新圖案本身（三道火焰、由內而外變紅、法線貼圖）；現有檢查只涵蓋位置、方向、凸起與不隨塗裝改色。
+- [x] 瀏覽器測試（`LOCAL-CHROME`，試玩建置，`ebfd057b`）17 項通過：`solar-vortex-purchase` 7、`garage-car-arrival` 5、`vehicle-announcements` 4、`garage-doors-wheel-rims` 1。
+- [x] CI run 51423725673（`ebfd057b`）：`unit-tests` 與 `quality-gate` 通過；`browser-tests`、`world-tour-mid-race` 被略過。
+- [x] `tests/solar-badge.test.js` 新增圖案檢查：法線貼圖、三道火焰、由白熱往外變紅、順時針旋入；現有檢查全數保留。RED：舊模型與舊圖案 3 項失敗（缺法線貼圖、非火焰色 2,508 點）；GREEN：8 項通過。
+- [ ] 新徽章的 GPU 時間與手機實機。
 
 # 日渦 GT 車款需求對照（2026-12-22，`feature/solar-gt-car-parity`）
 
