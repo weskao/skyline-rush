@@ -19,7 +19,11 @@ const VERGES: Readonly<Record<string, Verge>> = {
 // One broken slab, two or three blocks at its foot, then gravel strewn toward the shoulder.
 const FALL = [[13.6, 2.1], [11.4, 1.15], [15.7, 1.3], [9.2, .55], [10.1, .42], [8.1, .33], [12.3, .48]] as const;
 const SAND = new Color(0xb77b49), SHOULDER = 6.4;
-const rand = (i: number) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+export const duneRand = (i: number) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+
+const rand = duneRand;
+/** The plain shoulder colour for the `count` ribbon vertices that come before any added stone. */
+export const duneShoulderSand = (count: number) => Array.from({ length: count }, () => [SAND.r, SAND.g, SAND.b]).flat();
 
 /** Faceted shell without the faces that always sit under the sand. */
 const SHELL = (() => {
@@ -46,8 +50,10 @@ const allRoads = () => roads ??= graph.edges.flatMap(edge => {
     return { x, y, z, half: edge.width / 2, air: !!solid && !solid.some(([from, to]) => s >= from && s <= to) };
   });
 });
-const within = (road: Road, x: number, z: number, reach: number) =>
+export const withinDuneRoad = (road: Road, x: number, z: number, reach: number) =>
   (x - road.x) ** 2 + (z - road.z) ** 2 < (road.half + reach) ** 2;
+const within = withinDuneRoad;
+export const duneRoadsAround = ([x, , z]: Vec3, reach: number) => allRoads().filter(road => within(road, x, z, reach));
 function sandHeight(near: readonly Road[], x: number, z: number): number {
   const gx = Math.floor(x / CELL), gz = Math.floor(z / CELL), u = x / CELL - gx, v = z / CELL - gz;
   const corner = (i: number, k: number) => near.reduce((low, road) =>
@@ -61,8 +67,7 @@ export function duneVergeRubble(edge: string, from: number, to: number, length: 
   const verge = VERGES[edge];
   if (!verge) return;
   const base = positions.length / 3, colors: number[] = [], tint = new Color();
-  const { point: [mx, , mz] } = sample(edge, (from + to) / 2);
-  const near = allRoads().filter(road => within(road, mx, mz, (to - from) / 2 + 80));
+  const near = duneRoadsAround(sample(edge, (from + to) / 2).point, (to - from) / 2 + 80);
   for (let slot = Math.ceil(from / verge.every); slot * verge.every < to; slot++) {
     const at = slot * verge.every;
     // Wind keeps some of the verge swept clean, so the falls never read as an even row.
@@ -93,7 +98,5 @@ export function duneVergeRubble(edge: string, from: number, to: number, length: 
     }
   }
   if (!colors.length) return;
-  const sand: number[] = [];
-  for (let i = 0; i < base; i++) sand.push(SAND.r, SAND.g, SAND.b);
-  return sand.concat(colors);
+  return duneShoulderSand(base).concat(colors);
 }

@@ -7,7 +7,7 @@ import bpy
 track = sys.argv[sys.argv.index("--")+1]
 here = Path(__file__).resolve().parent
 length, roads, alternates, objects, meshes, gaps = {
-    "dune-tempest": (13949, 12, 2, 450, 340, {"canyon-air-crossing": (60, 994.9073)}),
+    "dune-tempest": (13949, 12, 2, 456, 346, {"canyon-air-crossing": (60, 994.9073)}),
     "skyfall-archipelago": (16462, 8, 0, 995, 526, {"a-air": (276.0432, 793.6242),
               "b-air": (156.2394, 555.5177), "c-air": (296.9673, 915.6493)}),
 }[track]

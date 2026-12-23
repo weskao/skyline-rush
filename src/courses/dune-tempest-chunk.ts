@@ -7,7 +7,8 @@ import { DUNE_TAKEOFF_PAD_METRES } from './dune-tempest-runtime-adapter.ts';
 import { addDuneSandstoneFins } from './dune-sandstone-fins.ts';
 import { duneCutBarriers,isDuneCutBarrier } from './dune-cut-barriers.ts';
 import { duneBasinMarkers } from './dune-basin-markers.ts';
-import { duneVergeRubble } from './dune-verge-rubble.ts';
+import { duneShoulderSand, duneVergeRubble } from './dune-verge-rubble.ts';
+import { duneRoadsideStacks } from './dune-roadside-stacks.ts';
 import { dunePavementFlare,dunePavementUV,isDuneWeatheredPavement } from './dune-weathered-road.ts';
 import { setAtlasRoadSurface } from '../track-atlas-surface.ts';
 import { buildDuneRoadChunk, positionDuneHazards,
@@ -115,9 +116,13 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
       shoulder.material.vertexColors=true;
     } else {
       const bare = ribbon.shoulderIndices.length, vertexBase = ribbon.positions.length/3;
-      const colors = duneBasinMarkers(edgeId,from,to,edge.width,sample,ribbon.positions,ribbon.shoulderIndices)
+      let colors = duneBasinMarkers(edgeId,from,to,edge.width,sample,ribbon.positions,ribbon.shoulderIndices)
         ?? duneVergeRubble(edgeId,from,to,length,edge.width,sample,ribbon.positions,ribbon.shoulderIndices);
+      const rubbleEnd = ribbon.shoulderIndices.length;
+      const formations = duneRoadsideStacks(edgeId,from,to,length,edge.width,sample,ribbon.positions,ribbon.shoulderIndices);
+      if (formations) colors = (colors ?? duneShoulderSand(vertexBase)).concat(formations.colors);
       const shoulder = addMesh('Dune shoulder',ribbon.positions,ribbon.shoulderIndices,colors ? 0xffffff : 0xb77b49);
+      Object.assign(shoulder.geometry.userData,{rubbleEnd,stacks:formations?.stacks});
       if(grid)extendGridStrip(shoulder.geometry,4,12,36,grid.forward);
       if (colors) {
         shoulder.geometry.userData.barrierVertexBase = vertexBase;
