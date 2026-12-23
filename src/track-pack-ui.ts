@@ -240,7 +240,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
         if (card) paintCard(card);
         if (selectedId === pack.trackId) paintSelection();
         if (!batch) paintSummary();
-      }, signal);
+      }, signal, batch ? 1 : 2);
       await publishCached(pack);
       const status = await store.status(pack);
       if (status !== 'ready') throw Error('Track pack incomplete: ' + pack.trackId);
