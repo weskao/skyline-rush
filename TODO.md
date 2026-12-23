@@ -229,6 +229,7 @@ v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vort
 - [x] 瀏覽器測試（`LOCAL-CHROME`，試玩建置，`ebfd057b`）17 項通過：`solar-vortex-purchase` 7、`garage-car-arrival` 5、`vehicle-announcements` 4、`garage-doors-wheel-rims` 1。
 - [x] CI run 51423725673（`ebfd057b`）：`unit-tests` 與 `quality-gate` 通過；`browser-tests`、`world-tour-mid-race` 被略過。
 - [x] `tests/solar-badge.test.js` 新增圖案檢查：法線貼圖、三道火焰、由白熱往外變紅、順時針旋入；現有檢查全數保留。RED：舊模型與舊圖案 3 項失敗（缺法線貼圖、非火焰色 2,508 點）；GREEN：8 項通過。
+- [x] 徽章的兩張圖已列入 `scripts/ci-changes.mjs`，只改圖的提交也會跑 CI。RED：`tests/ci-changes.test.js` 指出測試讀取的 `emblem.png` 未列入；GREEN：通過。
 - [ ] 新徽章的 GPU 時間與手機實機。
 
 # 日渦 GT 車款需求對照（2026-12-22，`feature/solar-gt-car-parity`）
