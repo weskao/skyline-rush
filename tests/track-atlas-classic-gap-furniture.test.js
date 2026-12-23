@@ -93,3 +93,19 @@ test('finite Aurora’s reference shoulder uses short snow delineators rather th
     assert.deepEqual(sample('canyon',true),generic);
   } finally {pillars.dispose();poles.dispose();lamps.dispose();geo.dispose();material.dispose();}
 });
+
+test('the piers under the finite Canyon road are dusty concrete, not the city’s blue steel',()=>{
+  const geo=new BoxGeometry(), city=new MeshBasicMaterial({color:'#657481'}), other=new MeshBasicMaterial();
+  const pillars=new InstancedMesh(geo,city,40), poles=new InstancedMesh(geo,other,48), lamps=new InstancedMesh(geo,other,24);
+  const render=(id,showLights)=>{
+    updateClassicRoadFurniture(pillars,poles,lamps,id,[],4500,(s,x,y)=>[x,y,-s],undefined,()=>{},showLights);
+    return city.color.getHexString();
+  };
+  try{
+    render('canyon',false);
+    assert.ok(city.color.r>city.color.b*1.3,'warm beside the sandstone');
+    assert.equal(render('canyon',true),'657481','the endless city look keeps its piers');
+    render('canyon',false);
+    assert.equal(render('neon',true),'657481','the next track gets its own piers back');
+  }finally{pillars.dispose();poles.dispose();lamps.dispose();geo.dispose();city.dispose();other.dispose();}
+});
