@@ -1,0 +1,7 @@
+{
+  "name": "skyline-rush-desktop",
+  "productName": "Skyline Rush",
+  "private": true,
+  "type": "module",
+  "main": "main.mjs"
+}

@@ -101,6 +101,9 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
       road.geometry.setAttribute('uv',dunePavementUV(edgeId,from,to,ribbon.positions.length/12));
       road.material.roughness=.92;
       pavement.push(road.material);
+    } else {
+      // A branch leaves and rejoins in the main road's own plane: let the pavement win there.
+      Object.assign(road.material,{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
     }
     const grid=edgeId==='sunset-start'&&from===0 ? sample(edgeId,0) : undefined;
     if(grid)extendGridStrip(road.geometry,4,6,36,grid.forward,1/32);

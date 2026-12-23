@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tokyoDriveVerdict, isFlightCorridorSample } from '../scripts/tokyo-drive-verdict.mjs';
+import { tokyoDriveVerdict, isFlightCorridorSample, holdFly } from '../scripts/tokyo-drive-verdict.mjs';
+import { createRace, stepRace } from '../src/game.js';
 
 const base = { route: 'main', finished: true, resultsVisible: true, errors: [], branchTransitions: [], flight: {}, resets: 0 };
 const A = { id: 'A', enter: 1953, exit: 2833 };
@@ -36,6 +37,19 @@ test('FLY held outside the official corridor does not count; actual rejoin and t
     { ...flight, touchdown: 2800 },
   ]) assert.equal(tokyoDriveVerdict({ ...base, route: 'flight', flight: observed }).complete, false);
   assert.equal(tokyoDriveVerdict({ ...base, flight }).complete, false);
+});
+
+test('the drive holds one height through the whole flight corridor on the native physics', () => {
+  const race = createRace('tokyo'), p = race.player, gate = race.sections.find(section => section.type === 'shortcut');
+  race.phase = 'racing'; p.distance = 2300; p.speed = 88; p.x = gate.x;
+  const outside = [];
+  for (let i = 0, fly = false; i < 600 && p.distance < gate.to; i++) {
+    if (i % 3 === 0) fly = holdFly(p, gate.altitude); // the page reads the car once per drawn frame, not per step
+    stepRace(race, { throttle: true, fly }, 1 / 60);
+    if (p.distance >= gate.from && p.distance < gate.to && !isFlightCorridorSample(p, gate, 3, 2.5)) outside.push(`${p.distance.toFixed(0)} m at ${p.altitude.toFixed(1)} m`);
+  }
+  assert.ok(p.distance >= gate.to, `stopped at ${p.distance}`);
+  assert.deepEqual(outside, [], 'the car left the corridor');
 });
 
 test('corridor evidence resolves sampled position against the authored gate, not a stale tick flag', () => {

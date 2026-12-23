@@ -8,7 +8,7 @@ import bpy
 here = Path(__file__).resolve().parent
 track = sys.argv[sys.argv.index("--") + 1]
 length, parts, meshes, windows = {
-    "monsoon-ruins": (12562, 1130, 330, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
+    "monsoon-ruins": (12562, 1178, 330, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
     "volcanic-crown": (15963, 606, 438, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
     "stormline-megacity": (14458, 1830, 142, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
     "frostbite-canyon": (13799, 1923, 217, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
@@ -84,13 +84,14 @@ if track == "monsoon-ruins":
     ferns = [obj for obj in assets if obj.get("source_file") == "monsoon-runtime-ridge-ferns.blend"]
     assert len(drains) == 28 and len({obj.data for obj in drains}) == 28
     assert all("AtlasColor" in obj.data.color_attributes for obj in drains)
-    assert len(ferns) == 796 and len({obj.data for obj in ferns}) == 1
+    assert len(ferns) == 844 and len({obj.data for obj in ferns}) == 1
     assert len(ferns[0].data.polygons) == 10
     outcrops = [obj for obj in assets if obj.get("source_file") == "monsoon-runtime-skybridge-outcrops.blend"]
     assert len(outcrops) == 5 and all(len(obj.data.polygons) == 28 for obj in outcrops)
     assert all("AtlasColor" in obj.data.color_attributes for obj in outcrops)
     # All finite tiles now reuse the same grounded broadleaf model, including the runout.
-    detailed = {240, 480, 720, 960, 1200, 1440, 10800, 11040, 11280, 11520, 11760}
+    detailed = {240, 480, 720, 960, 1200, 1440, 9360, 9600, 9840, 10320, 10560,
+                10800, 11040, 11280, 11520, 11760, 12000}
     assert Counter(obj["chunk_start_m"] for obj in ferns) == Counter(
         {station: 20 if station in detailed else 12 for station in range(0, 14000, 240)})
 

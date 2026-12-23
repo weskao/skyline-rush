@@ -9,10 +9,18 @@
 
 ## 1. 桌面版外殼與 Mac（分支 `feature/desktop-mac`）
 
-- [ ] Electron 外殼：自訂 `app://` 來源、沙箱、外部連結改用系統瀏覽器開啟、遊戲存檔跨版本保留。
-- [ ] 桌面版網頁建置：不含 Firebase、不顯示雲端登入與賽道下載，並通過正式版的開發碼檢查。
-- [ ] `make` 指令在本機產生 Mac `.app` 與 DMG（Apple silicon），並實際開啟跑一場比賽驗證。
-- [ ] `/release` 每次詢問是否發佈 Mac；沒有回答就停止，`-y` 也不能略過。平台清單只有一份，Windows 之後加一筆即可。
+- [x] Electron 外殼：自訂 `app://` 來源、沙箱、不開啟任何外部頁面（遊戲內沒有外部連結）、遊戲存檔在重開後保留。
+      證據：`tests/desktop-shell.test.js`；`tests/desktop-app-smoke.spec.js` 關閉再開啟後，解鎖與所選賽道仍在。
+- [x] 桌面版網頁建置：不含 Firebase、不顯示雲端登入與賽道下載，並通過正式版的開發碼檢查。
+      證據：`tests/desktop-web-build.test.js`；`scripts/desktop/build.mjs` 內的 `assert-production-locked.mjs`。
+- [x] `make desktop-mac` 在本機產生 Mac `.app` 與 DMG（Apple silicon），並實際開啟跑一場比賽驗證。
+      證據：2026-12-22 DMG 604 MB，`tests/desktop-app-smoke.spec.js` 連跑三次通過（Apple GPU、峽谷賽道）。
+- [x] `make desktop` 在 macOS 開啟遊戲視窗，`make desktop fullscreen=1` 直接全螢幕啟動。遊戲中透過「View」選單或 Control＋Command＋F 切換。Windows 會提示桌面版仍在規劃中。
+      測試：`node --test tests/make-desktop.test.js tests/desktop-shell.test.js`。六項新增檢查先失敗再通過。Apple M4 Pro 實測兩種啟動模式均能進入 Coast 賽事，並在比賽中按 Control＋Command＋F 來回切換。
+- [x] `/release` 每次詢問是否發佈 Mac；沒有回答就停止，`-y` 也不能略過。平台清單只有一份（`scripts/desktop/targets.mjs`）。
+      證據：`tests/desktop-release-flow.test.js`。尚未用真正的 release 跑過。
+- [ ] App 關閉後，行程約 10 秒才結束。空白的 Electron 45.8.2 App 在同一台 Mac（macOS 27.3、高負載）也一樣，
+      所以不是遊戲造成的；在閒置的 Mac 上重測，仍然發生就回報 Electron。
 - [ ] Intel Mac 支援：做 universal 版本，或在商店頁標明只支援 Apple silicon。Steam 文件寫的系統需求仍是 Intel Mac，送審前先向 Valve 確認。
 - [ ] Developer ID 簽署、hardened runtime 與公證（公證會把檔案上傳到 Apple，需先取得同意）。
       Steam 要求 macOS 版為 64 位元且已公證；macOS 10.15 以上要加

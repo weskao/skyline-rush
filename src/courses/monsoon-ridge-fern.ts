@@ -35,11 +35,14 @@ export function acquireMonsoonRidgeFern() {
   }};
 }
 
+// The gaps at the canopy fork and merge keep the plants off its deck.
+const VERGE_WINDOWS=[[360,1560],[9480,10120],[10300,12240]] as const;
+
 /** Broader leaves on the sheltered approach, reusing the original twelve slots. */
 export function createMonsoonVergeFerns(from:number,to:number,material:Material,
   seed:(s:number)=>number,location:(s:number,side:number)=>Vector3) {
   const originalCount=12;
-  const nearWindow=([[360,1560],[10800,11970]] as const).find(
+  const nearWindow=VERGE_WINDOWS.find(
     ([a,b])=>Math.min(to,b)-Math.max(from,a)>=60);
   const extra=nearWindow?8:0;
   const shared=acquireMonsoonRidgeFern();
@@ -57,7 +60,7 @@ export function createMonsoonVergeFerns(from:number,to:number,material:Material,
       return p;
     };
     const ordinary=plant(side);
-    const verge=(station>=360&&station<1560)||(station>=10800&&station<11970);
+    const verge=VERGE_WINDOWS.some(([a,b])=>station>=a&&station<b);
     // Fill the exposed banks using the same warm batch without a uniform hedge.
     const clump=side<0 && station>=6080 && station<6500 ? {
       position:plant(-20.4-1.6*seed(station+3)),

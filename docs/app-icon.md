@@ -31,9 +31,10 @@ native app-store packages.
 - `public/icons/apple-touch-icon.png`: 180 × 180 opaque Apple touch icon.
 - `public/icons/icon-192.png` and `icon-512.png`: rounded regular app icons.
 - `public/icons/icon-maskable-512.png`: opaque Android adaptive icon.
+- `desktop/icon.icns`: macOS app icon, the rounded icon inside Apple's margin.
 - `public/manifest.webmanifest`: app name, relative scope/start URL and icon declarations.
 
-With dependencies and Chrome installed, regenerate the PNGs using the project's
+With dependencies and Chrome installed, regenerate the PNGs and the macOS icon using the project's
 existing Playwright dependency; no additional image package is required:
 
 ```sh

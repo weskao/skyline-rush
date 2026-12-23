@@ -297,7 +297,7 @@ export function createSkyfallWorld(scene: THREE.Scene, quality: Tier = 'medium',
         addSkyfallCurvedCliff(chunk,edgeId,start,end,islands.stone);
       }
       addFloatingIslands(chunk, quality, edgeId, start, end, islands);
-      addRealObstacles(chunk, edgeId, start, end);
+      addRealObstacles(chunk, edgeId, start, end, islands.stone);
       addLandingGuides(chunk, edgeId, start, end);
       addTakeoffGuides(chunk, edgeId, start, end);
       addSkyfallGapPlinths(chunk, edgeId, start, end);
