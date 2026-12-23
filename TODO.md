@@ -8993,3 +8993,11 @@ Owner request: replace the V-shaped nose and tail emblems from the scan with an 
 - [x] 操作巡檢涵蓋首頁、車庫、設定、返回、實際開賽與暫停、結果頁、下一場、重試、觸控滑動／取消及傾斜控制。複查前的巡檢共 77 項通過、1 項依視窗略過。
 - [x] 推送前複查保留 Coming Soon 與 Daily 的開賽防護順序，並在賽道選單內確認 Coast 的資源包狀態。相關單元與模組大小檢查共 16 項通過。
 - [ ] 手機實機與整合後發版候選提交的完整 `quality-gate`。
+
+## 操作壓力測試（`fix/skyline-interaction-audit`，2026-12-23）
+
+- [x] 正式版 RED：重現設定焦點轉移、內層 Esc 與同一選擇器 Enter 的長按問題；
+      參照 [問題與修正](docs/interaction-stress-audit-2026-12-23.md)。
+- [x] Chromium 正式版 GREEN：五個鍵盤重現情境、五種桌面／模擬觸控尺寸與短橫向比賽導航通過。
+- [ ] 完整驗證：全部 Node、全瀏覽器／World Tour 與 Safari／實機尚不列為通過。
+- [ ] 確認 GitHub 上此分支精確 commit 的 `quality-gate`。

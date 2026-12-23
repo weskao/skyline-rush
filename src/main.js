@@ -13,6 +13,7 @@ import { icon } from './icons.ts';
 import { startRace as startSimulation, stepRace, dailyChallenge, gapChargeWarning, requestRaceReset } from './game.js';
 import { createRace } from './race-factory.ts';
 import { createControls } from './input.ts';
+import { installUIKeydown } from './ui-keydown.ts';
 import { createSprintSeries, nextSprintGrid } from './sprint-series.ts';
 import { saveRecentCustom } from './recent-custom.ts';
 import { nextCupGrid, cupComplete, cupRivalVisualSeed } from './championship-cup.ts';
@@ -366,13 +367,7 @@ function changeCamera() {
 
 const itemUI = setupItemUI({ getRace: () => race, cue: name => sound.cue(name), calm: calmMotion });
 autoAssist.show();
-// Capture phase so Escape only closes the panel and never reaches input.js as a pause/resume.
-document.addEventListener('keydown', event => {
-  if (touchUI.isEditing() && event.code === 'Escape') {
-    event.preventDefault(); event.stopImmediatePropagation(); touchUI.editLayout(false); return;
-  }
-  if (keymap.handleRebindKey(event)) return;
-}, { capture: true });
+installUIKeydown({ isEditingLayout: touchUI.isEditing, exitLayout: () => touchUI.editLayout(false), handleRebind: keymap.handleRebindKey });
 document.querySelectorAll('[data-control]').forEach(button => controls.bindButton(button, button.dataset.control));
 ui['again-button'].addEventListener('click', () => {
   if (sprintSeries) sprintSeries = createSprintSeries(sprintSeries.count);
