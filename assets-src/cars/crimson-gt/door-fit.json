@@ -24,7 +24,8 @@
     "latchY": 0.56,
     "seal": 0.006,
     "pillarGap": 0.012,
-    "pillarDepth": 0.14
+    "pillarDepth": 0.14,
+    "inset": 0.015
   },
   "links": [
     { "node": "door_check_strap", "body": [0.98, 0.475, -0.782], "door": [1.0745, 0.475, -0.7588] }

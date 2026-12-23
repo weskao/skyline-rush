@@ -288,3 +288,90 @@ for (const [model, profile] of GARAGE_DOOR_MODELS) {
       });
   }
 }
+
+// The same owner rule along every edge. The probe above samples vertices, so a part whose ends both stand under some
+// paint while its middle crosses a skin passes it. Trap (2026-12-15): the Vantaire GT's rear jamb and door box ran
+// through the side intake's hidden inner face, and the front return swept through the fender from half travel. The
+// skins are the open car's: the cut body and every other paint mesh, and the door panes that move with the door.
+const EDGE_PENDING = new Set(['riftfin-t2']);   // its own build.py: rear jamb, door box and check strap cross skins
+const CELL = .05, MOUNT = .002;                 // a crossing within 2 mm of an edge's end is where the part is mounted
+/** World triangles of `meshes`, bucketed on a CELL grid so an edge only meets the triangles near it. */
+function skinGrid(meshes) {
+  const grid = new Map(), box = new T.Box3();
+  for (const mesh of meshes) {
+    const pts = worldPoints(mesh), index = mesh.geometry.index, n = index ? index.count : pts.length;
+    for (let t = 0; t < n; t += 3) {
+      const tri = [0, 1, 2].map(c => pts[index ? index.getX(t + c) : t + c]);
+      tri.mesh = mesh.name;
+      const [lo, hi] = [box.setFromPoints(tri).min, box.max].map(v => v.clone().divideScalar(CELL).floor());
+      for (let i = lo.x; i <= hi.x; i++) for (let j = lo.y; j <= hi.y; j++) for (let k = lo.z; k <= hi.z; k++) {
+        const key = `${i},${j},${k}`;
+        if (!grid.has(key)) grid.set(key, []);
+        grid.get(key).push(tri);
+      }
+    }
+  }
+  return grid;
+}
+/** Edges of `mesh` that cross a skin in `grid` away from both ends: [crossing point, skin mesh name]. */
+function crossings(mesh, grid) {
+  const pts = worldPoints(mesh), index = mesh.geometry.index, n = index ? index.count : pts.length, out = [];
+  const ray = new T.Ray(), hit = new T.Vector3(), seen = new Set();
+  for (let t = 0; t < n; t += 3) for (let c = 0; c < 3; c++) {
+    const a = index ? index.getX(t + c) : t + c, b = index ? index.getX(t + (c + 1) % 3) : t + (c + 1) % 3;
+    const id = Math.min(a, b) * pts.length + Math.max(a, b);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const dir = pts[b].clone().sub(pts[a]), len = dir.length();
+    if (len <= 2 * MOUNT) continue;
+    ray.set(pts[a], dir.divideScalar(len));
+    const lo = pts[a].clone().min(pts[b]).divideScalar(CELL).floor(), hi = pts[a].clone().max(pts[b]).divideScalar(CELL).floor();
+    const tested = new Set();
+    search: for (let i = lo.x; i <= hi.x; i++) for (let j = lo.y; j <= hi.y; j++) for (let k = lo.z; k <= hi.z; k++) {
+      for (const tri of grid.get(`${i},${j},${k}`) ?? []) {
+        if (tested.has(tri)) continue;
+        tested.add(tri);
+        if (!ray.intersectTriangle(tri[0], tri[1], tri[2], false, hit)) continue;
+        const d = hit.distanceTo(pts[a]);
+        if (d > MOUNT && d < len - MOUNT) { out.push([hit.clone(), tri.mesh]); break search; }
+      }
+    }
+  }
+  return out;
+}
+for (const [model, profile] of GARAGE_DOOR_MODELS) {
+  const manifest = MODEL_MANIFEST[model], { fit } = profile;
+  for (const url of [manifest.url, ...manifest.lods.map(lod => lod.url)]) {
+    test(`${url}: no door hardware edge passes through a skin, at any travel`,
+      { todo: EDGE_PENDING.has(model) && `${model} still has door hardware edges through a skin` }, async () => {
+        const { scene } = await parseGlb(await readFile(new URL('../public/' + url, import.meta.url)));
+        const body = scene.getObjectByName('body'), root = body.parent;
+        addPlayerCarTrim(scene, model);
+        root.updateMatrixWorld(true);
+        const sources = profile.meshes.map(name => root.getObjectByName(name)).filter(o => o?.isMesh);
+        const failures = [];
+        const preview = profile.create();
+        try {
+          for (const amount of [.1, .25, .5, .75, 1]) {
+            preview.update(root, sources, amount);
+            root.updateMatrixWorld(true);
+            const panes = fit.hinges.flatMap(name => meshesOf(root.getObjectByName(name))
+              .filter(o => !isDoorHardware(o.name) && !/^door_handle/.test(o.name)));
+            const grid = skinGrid([...sources, ...panes]), hardware = [];
+            root.traverse(o => { if (o.isMesh && isDoorHardware(o.name)) hardware.push(o); });
+            assert.ok(hardware.length >= 4, `${url} ships its door hardware`);
+            for (const mesh of hardware) {
+              const hits = crossings(mesh, grid);
+              if (hits.length) failures.push(`${mesh.name} at travel ${amount}: ${hits.length} edges through `
+                + `${[...new Set(hits.map(h => h[1]))].join(', ')}, first at ${hits[0][0].toArray().map(v => v.toFixed(3)).join(', ')}`);
+            }
+          }
+        } finally { preview.update(root, sources, 0); preview.dispose(); }
+        assert.deepEqual(failures, [], `${url}: door hardware edges pass through a skin`);
+      });
+  }
+}
+
+test('the edge pending list only names door cars', () => {
+  for (const model of EDGE_PENDING) assert.ok(GARAGE_DOOR_MODELS.has(model), `${model} is a door car`);
+});
