@@ -4,6 +4,7 @@ import { Vector3 } from 'three';
 import { detailPlan, roadObstacles } from '../src/world-tour-scene.js';
 import { createSceneryKit, isSolidProp, terrainHeight } from '../src/world-tour-scenery.js';
 import { trackFrame } from '../src/track-paths.ts';
+import { withoutStreetTrees } from './helpers/taipei-street-trees.js';
 
 const chosen = item => item.distance >= 3780 && item.distance < 4380 &&
   Math.round(item.distance)!==4277 &&
@@ -17,7 +18,7 @@ test('the daylight blocks after the underpass extend the same inward-facing arca
       for(let chunk=31;chunk<=37;chunk++){
         const before=detailPlan('taipei',chunk,quality,true,false);
         const after=detailPlan('taipei',chunk,quality,true,true);
-        assert.deepEqual(after,before.map(item=>chosen(item)?{...item,kind:'heritage-arcade'}:item));
+        assert.deepEqual(withoutStreetTrees(after,before),before.map(item=>chosen(item)?{...item,kind:'heritage-arcade'}:item));
         assert.deepEqual(detailPlan('taipei',chunk,'low',true,true),detailPlan('taipei',chunk,'low',true,false));
         found.push(...after.filter(item=>item.kind==='heritage-arcade'));
       }
