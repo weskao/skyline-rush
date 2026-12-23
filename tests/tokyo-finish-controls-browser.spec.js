@@ -3,7 +3,6 @@ import { clickLobbyOption } from './helpers/home-lobby.js';
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
 import { selectLocale } from './helpers/locale-browser.js';
-import { waitForRaceRunning } from './helpers/test.js';
 import { RACE_TRACKS, ROAD_LIMIT } from '../src/game.js';
 
 const trackIds = Object.keys(RACE_TRACKS);
