@@ -2,6 +2,7 @@ import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMateri
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { gridApproachFrame, GRID_APPROACH_METRES } from './grid-road-approach.ts';
 import { trackFrame } from './track-paths.ts';
+import { createTaipeiMarketFlowerGeometry } from './taipei-market-flowers.ts';
 
 const FROM=3745, TO=4535, STEP=20, INNER=18.66;
 const strips=[
@@ -103,12 +104,15 @@ export function createTaipeiReturnLandGeometry(){
   return createTaipeiGroundRibbon(TAIPEI_RETURN_FROM,TAIPEI_RETURN_TO,TAIPEI_RETURN_STEP,returnLand,110,[-1]);
 }
 
+function merged(parts:BufferGeometry[]){
+  const whole=mergeGeometries(parts)!;
+  for(const part of parts)part.dispose();
+  return whole;
+}
+
 export function createTaipeiGapGeometry(){
-  const sides=[createTaipeiGroundRibbon(-GRID_APPROACH_METRES,TAIPEI_RETURN_TO,36,gapStrips,110,[-1]),
-    createTaipeiGroundRibbon(-GRID_APPROACH_METRES,RIVER_FROM,36,gapStrips,110,[1],undefined,Infinity)];
-  const land=mergeGeometries(sides)!;
-  for(const side of sides)side.dispose();
-  return land;
+  return merged([createTaipeiGroundRibbon(-GRID_APPROACH_METRES,TAIPEI_RETURN_TO,36,gapStrips,110,[-1]),
+    createTaipeiGroundRibbon(-GRID_APPROACH_METRES,RIVER_FROM,36,gapStrips,110,[1],undefined,Infinity)]);
 }
 
 function createGround(parent:Group, name:string, from:number,to:number,make:()=>BufferGeometry,releaseHidden=false){
@@ -135,5 +139,6 @@ function createGround(parent:Group, name:string, from:number,to:number,make:()=>
 
 export const createTaipeiDaylightGround=(parent:Group)=>createGround(parent,'Taipei daylight block ground',FROM,TO,createTaipeiDaylightGeometry);
 export const createTaipeiGateGround=(parent:Group)=>createGround(parent,'Taipei gate plaza ground',GATE_FROM,GATE_TO,createTaipeiGateGeometry,true);
-export const createTaipeiMarketGround=(parent:Group)=>createGround(parent,'Taipei temple market ground',MARKET_FROM,MARKET_TO,createTaipeiMarketGeometry,true);
+export const createTaipeiMarketGround=(parent:Group)=>createGround(parent,'Taipei temple market ground',MARKET_FROM,MARKET_TO,
+  ()=>merged([createTaipeiMarketGeometry(),createTaipeiMarketFlowerGeometry().geometry]),true);
 export const createTaipeiGapGround=(parent:Group)=>createGround(parent,'Taipei land between blocks',-GRID_APPROACH_METRES,TAIPEI_RETURN_TO,createTaipeiGapGeometry);

@@ -51,3 +51,16 @@ test('One shared barricade draw is reused across the chase window, never Endless
   assert.equal(scene.getObjectByName('Taipei festival barriers'),undefined);
  }finally{d.dispose();}
 });
+
+test('a run of barriers has panels of one length, with no cut-off stub at its free end',()=>{
+ const {geometry,segments}=createTaipeiMarketBarrierGeometry();
+ try{
+  const a=new Vector3(),b=new Vector3(),pos=geometry.attributes.position;
+  for(const {from,to,start,end} of segments){
+   const lengths=[];
+   for(let i=start;i<end;i+=12)lengths.push(a.fromBufferAttribute(pos,i).distanceTo(b.fromBufferAttribute(pos,i+6)));
+   assert.ok(Math.min(...lengths)>.85*Math.max(...lengths),`${from}-${to}: ${lengths.map(v=>v.toFixed(1))}`);
+   assert.ok(Math.min(...lengths)>6.5&&Math.max(...lengths)<9.5,'still panels of about 8 m');
+  }
+ }finally{geometry.dispose();}
+});

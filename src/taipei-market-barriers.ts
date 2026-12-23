@@ -5,7 +5,7 @@ export const TAIPEI_MARKET_BARRIER_WINDOWS=[
   [4990,5120,-1],[5058,5135,1],[5184,5270,1],[5340,5464,-1],[5520,5634,1],
 ] as const;
 const PROFILE=[[13.88,-.07],[14.05,.62],[14.19,1.14],[14.62,1.14],[14.77,.62],[14.92,-.07]] as const;
-const STEP=8.0;
+const PANEL=8;
 const PAINT=[new THREE.Color('#b45147'),new THREE.Color('#d6cdc0')];
 
 export function createTaipeiMarketBarrierGeometry(){
@@ -13,9 +13,11 @@ export function createTaipeiMarketBarrierGeometry(){
   const segments:{from:number;to:number;side:number;start:number;end:number}[]=[];
   for(const [from,to,side] of TAIPEI_MARKET_BARRIER_WINDOWS){
     const start=xyz.length/3;
-    for(let at=from,k=0;at<to-1;at+=STEP,k++){
-      const begin=xyz.length/3,tint=PAINT[k%2]!;
-      for(const s of [at+.09,Math.min(at+STEP-.09,to-.09)]){
+    // Whole panels only: a fixed step left a 2 m stub at the free end of a run.
+    const panels=Math.round((to-from)/PANEL), step=(to-from)/panels;
+    for(let k=0;k<panels;k++){
+      const at=from+k*step, begin=xyz.length/3, tint=PAINT[k%2]!;
+      for(const s of [at+.09,at+step-.09]){
         const f=trackFrame('taipei',s,true);
         for(const [i,[x,y]] of PROFILE.entries()){
           const lateral=x*side;

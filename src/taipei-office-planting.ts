@@ -12,6 +12,14 @@ export const TAIPEI_GATE_PLANTERS = [
   [1910,1925],[1942,1957],[1962,1978],[1993,2010],[2023,2041],
   [2049,2068],[2094,2110],[2122,2131],[2142,2154],
 ] as const;
+// The hedge row on the land side of the river street; the river's own rail stands on the other side.
+export const TAIPEI_RIVER_PLANTERS = [
+  [7330,7346],[7374,7386],[7430,7446],[7491,7507],[7545,7561],[7589,7605],[7633,7649],[7677,7693],[7735,7751],
+  [7782,7798],[7826,7842],[7881,7897],[7925,7941],[7973,7989],[8021,8037],[8087,8103],[8143,8159],[8187,8203],
+  [8234,8250],[8278,8290],[8318,8334],[8381,8397],[8425,8441],[8482,8498],[8526,8542],[8598,8614],[8642,8658],
+  [8686,8702],[8742,8758],[8787,8803],[8835,8851],[8879,8895],[8931,8947],[8975,8991],[9019,9035],[9063,9079],
+  [9107,9123],[9151,9163],[9191,9207],[9235,9251],[9288,9299],[9345,9361],[9389,9405],[9433,9449],[9477,9493],
+] as const;
 const STONE=new Color('#9b8f78'), GATE_STONE=new Color('#969078'), GREEN=new Color('#39543a'), FRESH=new Color('#587445');
 const GUARD_YELLOW=new Color('#dba42f'), GUARD_BLACK=new Color('#24241f'), GUARD_STRIPED_TO=2000;
 type Corner=readonly [s:number,x:number,y:number];
@@ -103,6 +111,7 @@ export function createTaipeiOfficePlantingGeometry(){
   return {geometry,sections:[...hedges.sections,{from:TAIPEI_OFFICE_PARK_FROM,to:TAIPEI_OFFICE_PARK_TO,start,end}]};
 }
 export const createTaipeiGatePlantingGeometry=()=>plantingGeometry(TAIPEI_GATE_PLANTERS,1,GATE_STONE,true);
+export const createTaipeiRiverPlantingGeometry=()=>plantingGeometry(TAIPEI_RIVER_PLANTERS,-1,GATE_STONE);
 
 function roadsidePlanting(parent:Group,floatingOrigin:Group|undefined,near:number,far:number,
   name:string,create:()=>ReturnType<typeof plantingGeometry>){
@@ -133,3 +142,5 @@ export const createTaipeiOfficePlanting=(parent:Group,floatingOrigin?:Group)=>
   roadsidePlanting(parent,floatingOrigin,915,1740,'Taipei office sidewalk planting',createTaipeiOfficePlantingGeometry);
 export const createTaipeiGatePlanting=(parent:Group,floatingOrigin?:Group)=>
   roadsidePlanting(parent,floatingOrigin,1750,2215,'Taipei gate east plaza planting',createTaipeiGatePlantingGeometry);
+export const createTaipeiRiverPlanting=(parent:Group,floatingOrigin?:Group)=>
+  roadsidePlanting(parent,floatingOrigin,6930,9620,'Taipei river street planting',createTaipeiRiverPlantingGeometry);
