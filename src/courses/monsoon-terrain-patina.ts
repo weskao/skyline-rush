@@ -53,7 +53,10 @@ export function setupMonsoonGroundPatina(material: MeshStandardMaterial, ridgeMo
       (ridgeMortar ? 'varying vec2 vMonsoonRidgeMortar;\n' : '') +
       (markedStone ? 'varying float vMonsoonCourtyardWeathering;\n' : '') +
       (strata ? 'varying float vMonsoonGorgeRock;\n' : '') +
-      shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        // The road runs back beside itself: the higher leg's thin bank is also seen from below. Light it as ground.
+        if (vMonsoonGroundUp > .6 && dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz) < 0.) normal=-normal;
+      `).replace('#include <color_fragment>', `#include <color_fragment>
         if (monsoonGroundMix > 0.0) {
           vec2 q=mat2(.8,-.6,.6,.8)*vMonsoonGround.xz;
           vec2 monsoonCells=q*vec2(2.35,2.95);
