@@ -49,7 +49,7 @@ test('native event waits for lobby and calls the browser once on explicit instal
   await checkLayout(page);
   expect(await page.evaluate(() => window.__installCalls)).toBe(0);
   await page.locator('#pwa-install-dialog .install-primary').click();
-  expect(await page.evaluate(() => window.__installCalls)).toBe(1);
+  await expect.poll(() => page.evaluate(() => window.__installCalls)).toBe(1);
   await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
   await expect(page.locator('#install-settings-button')).toHaveCount(0);
 });

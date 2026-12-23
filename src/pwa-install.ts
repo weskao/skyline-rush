@@ -6,7 +6,7 @@ const DISMISS_KEY = 'skyline-rush-install-dismissed-until';
 interface BrowserInfo { ua: string; platform: string; touchPoints: number }
 interface InstallEvent {
   preventDefault(): void;
-  prompt(): Promise<unknown>;
+  prompt: () => Promise<unknown>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
