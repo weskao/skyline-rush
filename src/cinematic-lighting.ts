@@ -62,9 +62,8 @@ export function createIgnitionPractical(hero: Object3D) {
 }
 
 /**
- * A car without an authored front lamp (Riftfin's slits share the body trim, Solar's
- * lamps are painted in its atlas) has no lens to ignite. Reveal the real contour
- * instead, using the same studio key and shader light count.
+ * A car without an authored front lamp (Riftfin's slits share the body trim) has no lens
+ * to ignite. Reveal the real contour instead, using the same studio key and shader light count.
  */
 export function createIgnitionContour(actor: Object3D, key: DirectionalLight) {
   const position = key.position.clone();

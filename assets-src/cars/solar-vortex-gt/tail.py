@@ -1,40 +1,11 @@
-"""Spend the atlas on the tail and repaint its paint and lamps from measured body positions."""
-import math
-
-import bmesh
+"""Repaint the tail's paint and lamps from measured body positions."""
 import bpy
 import numpy as np
 
 import badge
 
-TAIL_DENSITY = 2.2  # linear texel gain over the rest of the shell
-HIDDEN_DENSITY = .35  # floor pan and scanned wheels: flat black, or cut away with the wells
-WHEELS = ((.079, .267), (.0814, -.305))  # scan frame: radius (also the hub height) and station
 BAR_HEIGHT, BAR_HALF = 1.0195, .285  # metres: the lip lamp's centreline and half length
 RED, SMOKE = (.9, .04, .03), (.03, .03, .035)
-
-
-def spend_atlas(mesh):
-    """Edit mode, after the projection. Scan frame: -5x is the game's lateral axis, -5y forward, 5z up."""
-    edit = bmesh.from_edit_mesh(mesh)
-    uv = edit.loops.layers.uv.active
-    for face in edit.faces:
-        if not face.select:
-            continue
-        x, y, z = face.calc_center_median()
-        wheel = abs(x) > .146 and any(math.hypot(y - station, z - r) < r + .004 for r, station in WHEELS)
-        if wheel or (z < .024 and face.normal.z < -.5):
-            scale = HIDDEN_DENSITY
-        elif y > .39 and z > .11:
-            scale = TAIL_DENSITY
-        else:
-            continue
-        for loop in face.loops:
-            loop[uv].uv *= scale  # Scaled faces leave their island; packing places every island afresh.
-    badge.chart(edit, uv)
-    bmesh.update_edit_mesh(mesh)
-    bpy.ops.uv.select_all(action='SELECT')
-    bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=.002, shape_method='CONCAVE')
 
 
 def pixels(image):
@@ -115,8 +86,3 @@ def repaint(rgb, position, normal):
     badge.paint(colour, position, normal)
     return rgb
 
-
-def paint(material, image):
-    rgb = pixels(image)
-    position, normal = maps(material, image.size[0])
-    image.pixels.foreach_set(repaint(rgb, position, normal).ravel())

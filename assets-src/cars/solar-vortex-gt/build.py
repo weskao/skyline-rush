@@ -14,8 +14,9 @@ sys.path[:0] = [str(HERE), str(HERE.parent / 'roadster2/build')]
 from roadster_geom import cylinder, loft, merge, node, part
 from roadster_materials import make_materials
 from roadster_parts import LIFT_PORTS, WING_POS
+import atlas
 import badge
-import tail
+import livery
 
 WORK = Path('.artifacts/solar').resolve()
 WORK.mkdir(exist_ok=True, parents=True)
@@ -55,8 +56,7 @@ def reduce_scan(scan):
         if any(v.co.x <= 0 for v in face.verts):
             face.select_set(True)
     bmesh.update_edit_mesh(reduced)
-    bpy.ops.uv.smart_project(angle_limit=math.radians(63), island_margin=.002, margin_method='FRACTION')
-    tail.spend_atlas(reduced)
+    atlas.unwrap(reduced, badge.SCAN)
     bpy.ops.object.mode_set(mode='OBJECT')
     return body
 
@@ -81,13 +81,12 @@ def bake(scan, body):
     bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=.002,
                         max_ray_distance=.006, margin=4, margin_type='EXTEND')
     bpy.data.objects.remove(scan, do_unlink=True)
-    tail.paint(paint, tex.image)
-    tex.image.scale(1024, 1024)  # Supersample narrow stripes without increasing the game texture budget.
-    tex.image.pack()
+    livery.measure(paint, tex.image, WORK)
     target.links.new(tex.outputs[0], next(n for n in target.nodes if n.type == 'BSDF_PRINCIPLED').inputs[0])
     body.data.transform(Matrix.Diagonal((-5, -5, 5, 1)))
     body.data.polygons.foreach_set('use_smooth', [True] * len(body.data.polygons))
     body.data.set_sharp_from_angle(angle=math.radians(42))
+    tex.image.pack()
     bpy.data.libraries.write(str(WORK / 'shell.blend'), {scene})
 
 
@@ -146,15 +145,19 @@ def exhaust(collection, mats):
 
 
 def assemble():
-    import emblem, glazing, hardware, hardtop, surface
+    import bonnet, emblem, front, glazing, hardware, hardtop, lamps, panels, surface
     bpy.ops.wm.open_mainfile(filepath=str(WORK / 'shell.blend'))
     scene = bpy.context.scene
     body = scene.objects['body']
     collection = scene.collection
+    swatch = atlas.take_card(body)
+    livery.paint(body.active_material, WORK)
     mats = make_materials({
         'solar_trim': ((.008, .009, .012), .12, .54, {}),
         'solar_nozzle': ((.26, .24, .22), .89, .27, {}),
         'solar_fan': ((.18, .24, .28), .7, .46, {}),
+        'solar_lamp': ((.7, .75, .8), 0, .3, {'emit': (.86, .94, 1), 'emit_strength': 2.2}),
+        'solar_lens': ((.02, .022, .026), 0, .05, {'coat': 1, 'coat_rough': .03, 'alpha': .1}),
     })
     # Remove the scanned aerial and blend its foot into the sloping rear deck.
     for vertex in body.data.vertices:
@@ -177,10 +180,15 @@ def assemble():
     bpy.context.view_layer.objects.active = body
     bpy.ops.object.modifier_apply(modifier=mirror.name)
     surface.fair_shell(body)
+    skin, socket = front.cut(body, swatch)
     body = cut_wells(body, collection, mats['solar_trim'])
     glazing.build(body, collection)
+    front.build(body, swatch, skin)
+    lamps.build(body, collection, swatch, socket, mats)
+    bonnet.build(body, scene.objects['glass_canopy'], swatch)
     hardware.build(collection, body, HUBS)
     hardtop.build(body, collection, mats)
+    panels.prune(body, [scene.objects['well_liners']], lambda p: p.z < .6 and (p.y > 1.7 or p.y < -1.2))
     glazing.vents(collection)
     exhaust(collection, mats)
     emblem.build(collection, body)
@@ -190,6 +198,13 @@ def assemble():
     for side in ('l', 'r'):
         node('wing_tip_' + side, collection, parent=blade)
     node('wing_rams', collection, parent=wing)
+    # A packed image keeps the absolute path it was loaded from. Blank the whole buffer, or the old tail stays behind.
+    for image in bpy.data.images:
+        if image.filepath:
+            relative = '//' + Path(image.filepath).name
+            for slot in (image, *image.packed_files):
+                slot.filepath = ' ' * 1000
+                slot.filepath = relative
     # Save only the scene so Blender's UI state cannot leak the local home directory.
     bpy.data.libraries.write(str(HERE / 'solar-vortex-gt.blend'), {scene}, compress=False)
 

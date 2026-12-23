@@ -56,7 +56,10 @@ for (const [launch, car] of [['coast', 'riftfin-t2'], [dune, 'riftfin-t2'], ['co
     composer.render = function (...args) {
       const scene = composer.passes[0].scene, models = [];
       let key = 0;
-      scene.traverseVisible(o => { if (o.isDirectionalLight) key = Math.max(key, o.intensity); });
+      // The Solar ignites its own headlamp. Riftfin has none, so the studio key sweeps its contour instead.
+      scene.traverseVisible(o => {
+        if (car === 'solar-vortex-gt' ? o.material?.name === 'solar_lamp' : o.isDirectionalLight) key = Math.max(key, o.material?.emissiveIntensity ?? o.intensity);
+      });
       const output = render(...args);
       if (!document.querySelector('#cinematic-opening[open]')) return output;
       scene.traverseVisible(o => { if (o.userData.garageModel) models.push(o.userData.garageModel); });
@@ -89,7 +92,7 @@ for (const [launch, car] of [['coast', 'riftfin-t2'], [dune, 'riftfin-t2'], ['co
   expect(settledStudio.length).toBeGreaterThan(1);
   expect(settledStudio.every(f => f.models.includes(car))).toBe(true);
   expect(frames.filter(f => f.venue === 'home').every(f => f.models.includes(car))).toBe(true);
-  // Neither car has a front lens to ignite, so the key light sweeps its contour during the first shot only.
+  // The lamp or the sweep brightens during the first shot only.
   const studioKey = shown => Math.max(...frames.filter(f => f.venue === 'garage' && (f.shot === '01-awakening') === shown).map(f => f.key));
   // How bright the sweep gets is pinned in cinematic-lighting.test.js: a slow runner draws only a few frames of this shot.
   expect(studioKey(true)).toBeGreaterThan(studioKey(false));
