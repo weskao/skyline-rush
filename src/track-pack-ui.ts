@@ -187,9 +187,9 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     const pack = packFor(id);
     if (!pack || worker.state === 'unavailable') return 'unavailable';
     if (!worker.controller()) throw Error('Track asset worker is not controlling this page');
-    let installed = false;
+    let installed = false; // install() verifies the pack after publishing its index.
     const result = await ensureStartupTrackPack({
-      status: () => store.status(pack),
+      status: () => installed ? Promise.resolve('ready') : store.status(pack),
       updateRequired: () => store.updateRequired(pack),
       install: async progress => { await install(pack, progress); installed = true; },
     }, report);

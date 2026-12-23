@@ -2,6 +2,7 @@
 export const ASSET_CACHE = 'skyline-rush:track-assets:v1';
 export const INDEX_CACHE = 'skyline-rush:track-asset-index:v1';
 export const PACK_CACHE = 'skyline-rush:track-pack-receipts:v1';
+const STATUS_BATCH_SIZE = 4;
 
 export interface TrackPackAsset { url: string; sha256: string; bytes: number; revision?: string }
 export interface TrackAssetPack {
@@ -38,12 +39,17 @@ export function createTrackPackStore({
       if (!stored) return 'missing';
       const receipt = await stored.json() as { signature?: string };
       if (receipt.signature !== pack.signature) return 'update';
-      const assets = await storage.open(ASSET_CACHE), index = await storage.open(INDEX_CACHE);
-      for (const asset of pack.assets) {
-        const assetKey = key(pack, asset);
-        if (!await assets.match(assetKey)) return 'missing';
-        const mapped = await index.match(sourceKey(asset));
-        if (!mapped || await mapped.text() !== assetKey) return 'update';
+      const [assets, index] = await Promise.all([storage.open(ASSET_CACHE), storage.open(INDEX_CACHE)]);
+      // Bound the outstanding Cache Storage work while preserving manifest order on failure.
+      for (let offset = 0; offset < pack.assets.length; offset += STATUS_BATCH_SIZE) {
+        const results = await Promise.allSettled(pack.assets.slice(offset, offset + STATUS_BATCH_SIZE).map(async (asset): Promise<PackStatus> => {
+          const assetKey = key(pack, asset);
+          if (!await assets.match(assetKey)) return 'missing';
+          const mapped = await index.match(sourceKey(asset));
+          return mapped && await mapped.text() === assetKey ? 'ready' : 'update';
+        }));
+        const failure = results.find(result => result.status === 'rejected' || result.value !== 'ready');
+        if (failure) return failure.status === 'rejected' ? 'unavailable' : failure.value;
       }
       return 'ready';
     } catch { return 'unavailable'; }

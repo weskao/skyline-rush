@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { createTrackPackStore, assetCacheKey, ASSET_CACHE, PACK_CACHE } from '../src/track-pack-store.ts';
+import { createTrackPackStore, assetCacheKey, ASSET_CACHE, INDEX_CACHE, PACK_CACHE } from '../src/track-pack-store.ts';
 
 class MemoryCache {
   values = new Map();
@@ -42,6 +42,43 @@ test('download once, verify real Cache Storage bytes and reuse after reload', as
   const cache = await storage.open(ASSET_CACHE);
   await cache.delete(assetCacheKey('https://game.example/skyline-rush/', bundle.assets[0], bundle.version));
   assert.equal(await store.status(bundle), 'missing', 'evicted files are not reported as downloaded');
+});
+
+test('installed pack verification overlaps cache reads without opening a request for every asset at once', async () => {
+  const storage = new MemoryStorage(), store = create(storage, []);
+  const bundle = pack();
+  bundle.assets = Array.from({ length: 24 }, (_, i) => ({ ...bundle.assets[0], url: `models/part-${i}.glb` }));
+  await store.download(bundle);
+  let inFlight = 0, peak = 0;
+  for (const name of [ASSET_CACHE, INDEX_CACHE]) {
+    const cache = await storage.open(name);
+    const match = cache.match.bind(cache);
+    cache.match = async key => {
+      peak = Math.max(peak, ++inFlight);
+      try {
+        await new Promise(resolve => setImmediate(resolve));
+        return await match(key);
+      } finally { inFlight--; }
+    };
+  }
+  assert.equal(await store.status(bundle), 'ready');
+  assert.ok(peak > 1 && peak <= 4, `peak concurrent Cache reads: ${peak}`);
+});
+
+test('the first invalid asset still determines status when a later read fails', async () => {
+  const storage = new MemoryStorage(), store = create(storage, []);
+  const bundle = pack(), first = bundle.assets[0], second = { ...first, url: 'models/later.glb' };
+  bundle.assets = [first, second];
+  await store.download(bundle);
+  const assets = await storage.open(ASSET_CACHE);
+  const base = 'https://game.example/skyline-rush/';
+  await assets.delete(assetCacheKey(base, first, bundle.version));
+  const match = assets.match.bind(assets);
+  assets.match = async key => {
+    if (key === assetCacheKey(base, second, bundle.version)) throw Error('temporary read failure');
+    return match(key);
+  };
+  assert.equal(await store.status(bundle), 'missing');
 });
 
 test('changing only map version reuses checksummed assets without network', async () => {
