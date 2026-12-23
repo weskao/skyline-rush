@@ -249,7 +249,7 @@ test('a shader-count baseline taken after START waits for the race to run', () =
     return lines.flatMap((line, i) => {
       if (!PROGRAM_BASELINE.test(line)) return [];
       const start = lines.slice(0, i).findLastIndex(previous => /#start-button['"]\)\.click\(\)/.test(previous));
-      return start >= 0 && !lines.slice(start, i).some(between => /racing|RACING|\bawait waitForRaceRunning\(page/.test(between)) ? [`tests/${file}:${i + 1}: ${line.trim()}`] : [];
+      return start >= 0 && !lines.slice(start, i).some(between => /racing|RACING|\bawait waitForRaceRunning\(page\b/.test(between)) ? [`tests/${file}:${i + 1}: ${line.trim()}`] : [];
     });
   });
   assert.deepEqual(offenders, [], 'Use waitForRaceRunning or wait for data-phase racing before the baseline (.claude/rules/browser-test-stability.md)');

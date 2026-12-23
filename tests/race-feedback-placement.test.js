@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { gaugeLaneOffset, pickPeripheralSlot } from '../src/race-feedback-placement.ts';
+import { createRoadSafeFeedback, gaugeLaneOffset, pickPeripheralSlot } from '../src/race-feedback-placement.ts';
+import { refreshFoldableViewport } from '../src/foldable-viewport.ts';
 
 const rect = (left, top, right, bottom) => ({ left, top, right, bottom });
 const intersects = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -108,4 +109,66 @@ test('an aligned column beats the screen edge and a wider gap keeps its air', ()
   const aligned = pickPeripheralSlot(viewport, size, [rank, board, right], { ...road, align: 40, gap: 8 });
   assert.equal(aligned.left, 40);
   assert.ok(aligned.top - rank.bottom >= 8 && aligned.top - board.bottom >= 8);
+});
+
+test('the classic landscape map keeps its layout dock while pre-start CSS hides its paint', t => {
+  const body = {
+    dataset: { phase: 'countdown', raceMode: 'classic', hudMode: 'competitive' }, prestart: true, excluded: false,
+    matches: () => body.excluded, hasAttribute: name => name === 'data-race-prestart' && body.prestart,
+    append() {}, style: { setProperty() {}, removeProperty() {} },
+  };
+  const map = {
+    id: 'race-route-map', dataset: {}, style: { visibility: 'hidden', display: 'block' }, hidden: false,
+    matches: () => false, closest: () => null,
+    getClientRects: () => map.style.display === 'none' ? [] : [map.getBoundingClientRect()],
+    getBoundingClientRect: () => rect(660, 20, 840, 100),
+  };
+  const window = { innerWidth: 844, innerHeight: 390, addEventListener() {}, removeEventListener() {} };
+  const globals = {
+    window, innerWidth: 844, innerHeight: 390,
+    matchMedia: query => ({ matches: query.includes('pointer: coarse') }),
+    getComputedStyle: el => ({ ...el.style, getPropertyValue: () => body.dataset.hudMode === 'hybrid' ? '1' : '' }),
+    MutationObserver: class { observe() {} disconnect() {} },
+    document: { body, querySelectorAll: () => [map], querySelector: () => null, getElementById: () => null,
+      createElement: () => ({ style: {} }) },
+  };
+  const saved = Object.entries(globals).map(([key, value]) => {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+    return [key, descriptor];
+  });
+  t.after(() => {
+    delete window.viewport;
+    refreshFoldableViewport();
+    for (const [key, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  });
+  const chip = () => ({ dataset: {}, hidden: true });
+  const { refresh } = createRoadSafeFeedback(chip(), chip());
+  assert.equal(map.dataset.referenceDock, 'right', 'retain layout for a paint-hidden countdown map');
+
+  map.hidden = true; refresh();
+  assert.equal(map.dataset.referenceDock, undefined, 'HTML-hidden map has no dock');
+  map.hidden = false; map.style.display = 'none'; refresh();
+  assert.equal(map.dataset.referenceDock, undefined, 'display:none map has no dock');
+  map.style.display = 'block'; body.excluded = true; refresh();
+  assert.equal(map.dataset.referenceDock, undefined, 'a map hidden by HUD settings has no dock');
+  body.excluded = false; body.dataset.hudMode = 'hybrid'; refresh();
+  assert.equal(map.dataset.referenceDock, undefined, 'color cockpit owns its independent layout');
+  body.dataset.hudMode = 'competitive';
+  window.viewport = { segments: [
+    { left: 0, top: 0, width: 410, height: 390 }, { left: 434, top: 0, width: 410, height: 390 },
+  ] };
+  refreshFoldableViewport(); refresh();
+  assert.equal(map.dataset.referenceDock, undefined, 'the fold layout keeps its own dock');
+  delete window.viewport; refreshFoldableViewport();
+
+  body.prestart = false; body.dataset.phase = 'racing'; map.style.visibility = 'visible'; refresh();
+  assert.equal(map.dataset.referenceDock, 'right', 'retain the same dock at GO');
+  map.style.visibility = 'hidden'; refresh();
+  assert.equal(map.dataset.referenceDock, undefined, 'arbitrary race-time paint hiding is not pre-start');
+  body.prestart = true; body.dataset.phase = 'paused'; refresh();
+  assert.equal(map.dataset.referenceDock, undefined, 'pause retains its separate dock policy');
 });
