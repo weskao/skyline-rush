@@ -73,7 +73,7 @@ v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vort
 - [x] 改寫隱藏測試：`tests/car-release-availability.test.js` 由「隱藏」改為驗證 Solar 與 Solar Sprint 可選、可預覽、可購買，舊存檔的 Solar 選擇與塗裝直接恢復，並刪除 Vite 開關測試；`tests/car-release-availability-browser.spec.js` 改為確認車庫出現 Solar 卡與塗裝且舊存檔不變。
 - [x] 清理測試覆寫：刪除 `tests/helpers/enable-solar.js` 及 `garage-car-actions.test.js`、`solar-vortex-purchase.test.js`、`acquisition-reveal.test.js` 的 import；移除 `wheel-rims-browser.spec.js`、`garage-car-arrival-browser.spec.js`、`solar-vortex-purchase-browser.spec.js`、`garage-doors-wheel-rims-browser.spec.js`、`automatic-night-car-lights-browser.spec.js`、`garage-public-artwork-browser.spec.js` 的 `__SOLAR_VORTEX_GT_ENABLED__` define；`tests/garage-release-build.test.js` 的 fixture 不再複製 `car-release-availability.ts`。
 - [ ] 建置與解鎖：`scripts/assert-production-locked.mjs` 已要求 Solar 車款卡素材，確認 production lock 仍通過；`make dev-unlocked` 依 `.claude/rules/unlock-separation.md` 與其他車款一樣直接可用。
-- [ ] 公告：`src/release-notes-data.ts` 0.35.0 刻意排除 Solar。開放版本依 `.claude/rules/release-notes.md` 新增日渦 GT／Solar Sprint 公告與實機素材（含上方發版前置缺的日渦 GT 截圖／影片），並執行 `/review-release-notes`。
+- [ ] 公告：`src/release-notes-data.ts` 0.35.0 刻意排除 Solar。v0.36.0（`UPCOMING`）日渦 GT／Solar Sprint 雙語文案已草擬（`check-release-notes.mjs 0.36.0` 僅剩「未審核」），兩支錄製腳本已支援 `solar-vortex-gt`。仍缺：發版前自發版程式碼錄製的實機素材（含上方發版前置缺的日渦 GT 截圖／影片），以及 `/review-release-notes 0.36.0`。
 - [x] 部署環境：2026-12-20 查 Vercel `skyline-rush`、`skyline-rush-prod` 均無此變數；CI workflow 也未引用。2026-12-22 查 GitHub Actions variables 亦無；Netlify 由本機建置後以 `--no-build` 上傳，不讀遠端變數。程式已不讀取此變數。
 - [ ] 驗證：RED→GREEN 後跑模組大小、型別、`pnpm test`、`pnpm run build`、`pnpm run test:browser`（桌面、手機直／橫向），及該提交的 GitHub quality-gate。
 
@@ -174,7 +174,7 @@ v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vort
 
 - [x] 公告 UPCOMING 稽核 `b7b3a56d..a94942da`（76 個提交，58 個非合併）：新增「日渦 GT」、「入夜自動亮燈」、「起跑紅燈倒數」三項，裂鰭 T2 補上車庫亮相；`check-release-notes.mjs 0.35.0` 只剩「未審核」，公告與 module-size 測試 34/34。選車頁置中、結果頁與 HUD 小修、東京低軌鏡頭等修正未列入公告。
 - [x] `make verify` 單元階段在主機 load 約 137 時失敗 1 項：`model-asset-loader` 的逾時測試用真實 50 ms 計時，重試尚未放行就逾時。以 setTimeout 延遲 60 ms 的前置腳本穩定重現（RED），改用 mock timers 後 GREEN，單獨重跑 10/10，重跑單元 6690/6690。
-- [ ] 日渦 GT、入夜亮燈、起跑紅燈、輪框、開場短片仍缺實機截圖或影片；發版審核前補拍。
+- [ ] 日渦 GT、入夜亮燈、起跑紅燈、輪框、開場短片仍缺實機截圖或影片；發版審核前補拍。日渦 GT 待拍：亮相影片與封面（桌面／手機）及靜態圖（橫／直版面），均含英／繁中。
 - [ ] `/review-release-notes 0.35.0`（新鮮視角審核與擁有者核准）尚未執行。
 - [ ] 發版閘門 `check-motorsport-release.mjs` 未通過：Motorsport 重新驗收清單有 155 項未勾（TODO 95、release-recheck 60），多為實體裝置與擁有者視覺驗收。
 - [ ] `firestore.rules` 自 v0.34.0 起有變更（新增 tokyo@6／@7、新車與 riftfinTrialStartedAt，只放寬不收緊）：發版時須先跑 `pnpm run test:cloud` 並部署規則（/release Phase F）。
