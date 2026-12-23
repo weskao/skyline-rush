@@ -22,9 +22,17 @@ Every release ships its What's New notes. The workflow — `version: UPCOMING` e
 
 ## Release
 
-`/release` (project command `.claude/commands/release.md`) first checks the version's What's New notes
-and, when they are new or changed, runs `/review-release-notes` and commits the approved review — before
-any test run, intro or release write. It then runs `scripts/release.sh`: `scripts/release-gate.sh`
+`$release` and `/release` use the project command's Phase Q after the read-only survey.
+The [release preflight](../.agents/skills/skyline-release-preflight/SKILL.md) profiles the candidate,
+reproduces and fixes problems with regression tests, and reviews the result before notes approval.
+Interaction fixes live on a separate branch until authorized integration. Repeat the affected
+checks on the integrated candidate and match the full GitHub `quality-gate` to its commit.
+Codex discovers the skill in `.agents/skills`. Claude Code uses the same file through the
+project link in `.claude/skills`.
+
+After Phase Q, the project command checks the version's What's New notes and, when they are new
+or changed, runs `/review-release-notes` and commits the approved review before drafting the
+release intro. It then runs `scripts/release.sh`: `scripts/release-gate.sh`
 re-checks the notes, then refuses to tag unless `main` equals
 `origin/main`, that exact commit has a successful CI run on `main` (a running one is waited for) and
 `pnpm test` + `pnpm run build` pass; only then does the shared release script commit, tag and publish.

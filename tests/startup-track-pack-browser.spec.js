@@ -7,6 +7,13 @@ test.beforeEach(async ({ page }) => {
     localStorage.setItem('skyline-rush-music', 'off');
     localStorage.setItem('skyline-rush-vfx', JSON.stringify({ quality: 'low', comfortable: true }));
     window.packTransfers = [];
+    window.packAssetReads = [];
+    const match = Cache.prototype.match;
+    Cache.prototype.match = function (key, options) {
+      const url = new URL(key instanceof Request ? key.url : key, location.href);
+      if (url.searchParams.has('__srpack')) window.packAssetReads.push(url.pathname);
+      return match.call(this, key, options);
+    };
     const fetchOriginal = window.fetch.bind(window);
     window.fetch = async (input, init) => {
       const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url, location.href);
@@ -29,6 +36,8 @@ for (const id of [null, 'neon']) test(`startup prepares ${id ?? 'first coast'} b
   await expect(page.locator('#startup')).toHaveAttribute('data-track-pack-state', 'ready');
   await expect(card).toHaveAttribute('data-pack-state', 'ready');
   expect(await page.evaluate(() => window.packTransfers)).toEqual([expect.stringContaining(track + '.jpg')]);
+  const reads = await page.evaluate(track => window.packAssetReads.filter(path => path.endsWith(`/${track}.jpg`)), track);
+  expect(reads, 'one reuse lookup and one post-install verification before Enter').toHaveLength(2);
   await launch.click();
   await page.locator('#lobby-tracks-toggle').click();
   await expect(card).toHaveAttribute('aria-pressed', 'true');
