@@ -11,8 +11,15 @@
   at 5.038, 5.098 and 5.168 km, with 640 vertices and 320 triangles.
   They seat into the existing bank before the guardian terrace; the guardian
   itself and the separate courtyard ashlar and opposite stair are unchanged.
+- `monsoon-runtime-entry-fig.blend`: the fig buttresses and their thick
+  ground runners at 0.552 km.
+- `monsoon-runtime-entry-slabs.blend`: nine groups of fallen slabs from 0.088
+  to 2.412 km.
+- `monsoon-runtime-bank-skirt.blend`: six chunks of rock face under the outer
+  edge of the right bank at 4.65–6.0 km, kept for distant chunks.
+  `build-runtime-entry-fig.py` writes these three files.
 
-All three exports are part of the existing opaque terrain draw in the game, not new
+All of these exports are part of the existing opaque terrain draw in the game, not new
 colliders or asset downloads. Their detailed index ranges are excluded in Low.
 The original ground, fog, water, driving routes, camera and racing pickups
 remain the same. Leaf and stone colors are authored as editable vertex color.

@@ -9,6 +9,7 @@ import { duneCutBarriers,isDuneCutBarrier } from './dune-cut-barriers.ts';
 import { duneBasinMarkers } from './dune-basin-markers.ts';
 import { duneShoulderSand, duneVergeRubble } from './dune-verge-rubble.ts';
 import { duneRoadsideStacks } from './dune-roadside-stacks.ts';
+import { applyDuneShoulderGravel, duneGravelLook, setDuneGravelMask } from './dune-shoulder-gravel.ts';
 import { dunePavementFlare,dunePavementUV,isDuneWeatheredPavement } from './dune-weathered-road.ts';
 import { setAtlasRoadSurface } from '../track-atlas-surface.ts';
 import { buildDuneRoadChunk, positionDuneHazards,
@@ -94,6 +95,7 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
     ? duneSurfaceIntervals(startS, endS, length, DUNE_TAKEOFF_PAD_METRES, authoredEdge.landing!.clearLengthMeters)
     : [[startS, endS]];
   const paved=isDuneWeatheredPavement(edgeId), pavement: THREE.MeshStandardMaterial[] = [];
+  const gravel = { value: 0 };
   const basinShoulders: { geometry: THREE.BufferGeometry; bare: number; themed: number }[] = [];
   for (const [from, to] of parts) {
     const ribbon = buildDuneRoadChunk(sample, edgeId, from, to, edge.width, 1.5, s => dunePavementFlare(edgeId, s));
@@ -114,6 +116,8 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
       shoulder.geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
       shoulder.geometry.userData.barrierVertexBase=barrierVertexBase;
       shoulder.material.vertexColors=true;
+      setDuneGravelMask(shoulder.geometry,barrierVertexBase);
+      applyDuneShoulderGravel(shoulder.material,gravel);
     } else {
       const bare = ribbon.shoulderIndices.length, vertexBase = ribbon.positions.length/3;
       let colors = duneBasinMarkers(edgeId,from,to,edge.width,sample,ribbon.positions,ribbon.shoulderIndices)
@@ -122,7 +126,10 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
       const formations = duneRoadsideStacks(edgeId,from,to,length,edge.width,sample,ribbon.positions,ribbon.shoulderIndices);
       if (formations) colors = (colors ?? duneShoulderSand(vertexBase)).concat(formations.colors);
       const shoulder = addMesh('Dune shoulder',ribbon.positions,ribbon.shoulderIndices,colors ? 0xffffff : 0xb77b49);
-      Object.assign(shoulder.geometry.userData,{rubbleEnd,stacks:formations?.stacks});
+      Object.assign(shoulder.geometry.userData,{rubbleEnd,stacks:formations?.stacks,
+        ribbonVertices:vertexBase,formationEnd:ribbon.positions.length/3});
+      setDuneGravelMask(shoulder.geometry,vertexBase);
+      applyDuneShoulderGravel(shoulder.material,gravel);
       if(grid)extendGridStrip(shoulder.geometry,4,12,36,grid.forward);
       if (colors) {
         shoulder.geometry.userData.barrierVertexBase = vertexBase;
@@ -229,6 +236,7 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
     if (previousRoadQuality!==quality) {
       for (const mat of pavement) setAtlasRoadSurface(mat,'dune-weathered-pavement',quality);
       setFinQuality?.(quality);
+      gravel.value=duneGravelLook(quality);
       for(const {geometry,bare,themed} of basinShoulders) geometry.setDrawRange(0,quality==='low' ? bare : themed);
       previousRoadQuality=quality;
     }
