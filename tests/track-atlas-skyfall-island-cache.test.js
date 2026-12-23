@@ -111,16 +111,20 @@ test('Skyfall approach crags reuse the existing island batches and stay beside e
             const lateral=Math.hypot(Math.max(box.min.x-point.x,0,point.x-box.max.x),Math.max(box.min.z-point.z,0,point.z-box.max.z));
             assert.ok(lateral>width/2+5,'crag clears the nearest lane including alternative paths');
           }
-          assert.ok(box.max.y-box.min.y>45 && box.max.y-box.min.y<80);
-          center.setFromMatrixPosition(tx);
-          ray.ray.origin.set(center.x,box.max.y+3,center.z);
-          const contact=ray.intersectObjects(terraces,false).find(hit=>hit.instanceId<hit.object.userData.baseIslandCount)?.point.y;
-          assert.ok(contact>box.min.y+1&&contact<box.max.y-1,'crag base is actually buried in its floating island');
+          // Hanging islets float free by design; their own test covers them. Every crag stays rooted in an island.
+          const islet=i>=mesh.count-mesh.userData.isletCount;
+          if(!islet){
+            assert.ok(box.max.y-box.min.y>45 && box.max.y-box.min.y<80);
+            center.setFromMatrixPosition(tx);
+            ray.ray.origin.set(center.x,box.max.y+3,center.z);
+            const contact=ray.intersectObjects(terraces,false).find(hit=>hit.instanceId<hit.object.userData.baseIslandCount)?.point.y;
+            assert.ok(contact>box.min.y+1&&contact<box.max.y-1,'crag base is actually buried in its floating island');
+          }
           const cap=new THREE.Matrix4();
           turf[0].getMatrixAt(i,cap);
           assert.ok(Math.abs(cap.elements[13]-box.max.y)<.05,'turf cap lines up with the flat top');
 
-          seen.push(tx.toArray());
+          if(!islet)seen.push(tx.toArray());
         }
       }
       assert.equal(seen.length,quality==='low'?0:19,'both banks extend the same formations while retaining two existing draws per chunk');

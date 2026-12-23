@@ -97,7 +97,7 @@ for name, item in data["placements"]:
     values = item["transform"]
     matrix = Matrix(tuple(tuple(values[col*4+row] for col in range(4)) for row in range(4)))
     obj.matrix_world = basis @ matrix @ inverse
-assert len(scene.objects)==190 and len(crags.objects)==98 and len(descent.objects)==12 and len(flight.objects)==12 and len(bpy.data.meshes)==4
+assert len(scene.objects)==302 and len(crags.objects)==182 and len(descent.objects)==40 and len(flight.objects)==12 and len(bpy.data.meshes)==4
 scene.unit_settings.system = "METRIC"
 scene["runtime_source"] = "src/courses/skyfall-world.ts"
 scene["runtime_instances"] = len(scene.objects)

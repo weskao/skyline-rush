@@ -8,7 +8,7 @@ track = sys.argv[sys.argv.index("--")+1]
 here = Path(__file__).resolve().parent
 length, roads, alternates, objects, meshes, gaps = {
     "dune-tempest": (13949, 12, 2, 450, 340, {"canyon-air-crossing": (60, 994.9073)}),
-    "skyfall-archipelago": (16462, 8, 0, 883, 526, {"a-air": (276.0432, 793.6242),
+    "skyfall-archipelago": (16462, 8, 0, 995, 526, {"a-air": (276.0432, 793.6242),
               "b-air": (156.2394, 555.5177), "c-air": (296.9673, 915.6493)}),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
@@ -83,22 +83,22 @@ if track == "skyfall-archipelago":
     flight = [obj for obj in islands if "flight_bank_key" in obj]
     ground = [obj for obj in islands if "flight_bank_key" not in obj]
     shared = {obj.data for obj in islands}
-    assert len(islands) == 190 and len(shared) == 4
-    assert sorted(sum(obj.data == geo for obj in islands) for geo in shared) == [6, 6, 89, 89]
-    assert len(ground) == 178 and len({tuple(obj.matrix_world.translation) for obj in ground}) == 178
+    assert len(islands) == 302 and len(shared) == 4
+    assert sorted(sum(obj.data == geo for obj in islands) for geo in shared) == [6, 6, 145, 145]
+    assert len(ground) == 290 and len({tuple(obj.matrix_world.translation) for obj in ground}) == 290
     assert len(flight) == 12 and len({obj["flight_bank_key"] for obj in flight}) == 12
     for edge in ("a-air", "b-air", "c-air"):
         members = [obj for obj in flight if f" {edge}:" in obj["flight_bank_key"]]
         assert sorted(len(obj.data.polygons) for obj in members) == [140, 140, 504, 504]
     crags = [obj for obj in ground if obj.name.startswith("Course crag · ")]
     caps = [obj for obj in ground if obj.name.startswith("Course turf cap · ")]
-    assert len(crags) == len(caps) == 49
+    assert len(crags) == len(caps) == 91
     assert len({obj.data for obj in crags}) == len({obj.data for obj in caps}) == 1
     assert crags[0].data is not caps[0].data
     descent = [obj for obj in ground if "descent_outcrop_key" in obj]
-    assert len(descent) == 12 and len({obj["descent_outcrop_key"] for obj in descent}) == 12
-    assert sum(obj.data == crags[0].data for obj in descent) == 6
-    assert sum(obj.data == caps[0].data for obj in descent) == 6
+    assert len(descent) == 40 and len({obj["descent_outcrop_key"] for obj in descent}) == 40
+    assert sum(obj.data == crags[0].data for obj in descent) == 20
+    assert sum(obj.data == caps[0].data for obj in descent) == 20
     tint = caps[0].data.color_attributes["AtlasColor"]
     assert len(tint.data) == len(caps[0].data.vertices)
     assert len({tuple(c.color[:3]) for c in tint.data}) >= 3

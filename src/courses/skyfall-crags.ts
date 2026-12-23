@@ -1,6 +1,6 @@
 import type { VfxQuality } from '../vfx-settings.ts';
 
-type Crag = readonly [station: number, lateral: number, top: number, width: number, depth: number, turn?: number];
+type Crag = readonly [station: number, lateral: number, top: number, width: number, depth: number, turn?: number, hang?: number];
 
 // Every site lies in a chunk that already owns an island batch in both Medium and High, so none adds a draw.
 const CRAGS: Readonly<Record<string, readonly Crag[]>> = {
@@ -38,7 +38,50 @@ const CRAGS: Readonly<Record<string, readonly Crag[]>> = {
   ],
 };
 
+// Free-hanging islets beside the long views that had nothing near the road, keyed by the streamed chunk whose island
+// batch draws them. That chunk is resident for the whole pass, so a site may stand in a neighbouring chunk or past the finish.
+// Each line is one islet: a broad grass shelf just below the deck, then the steep crags that rise out of it.
+const ISLETS: Readonly<Record<string, readonly Crag[]>> = {
+  'approach:3': [
+    [1010,-79,-3,27,35,.4,30], [1018,-80,15,15,20,1.9,58], [1000,-86,24,12,16,.8,64],
+    [1085,72,-4,25,33,1.2,28], [1078,78,17,15,19,.3,60],
+    [1200,-76,-2,26,34,2.4,30], [1210,-82,20,16,21,1.4,62],
+    [1262,74,-3,24,32,2.9,28], [1254,80,13,14,18,.7,56],
+    [1818,76,-3,26,34,1.8,30], [1826,82,22,16,21,.5,62],
+    [1880,-74,-4,25,33,2.3,28], [1888,-80,14,15,19,.9,58],
+    [1985,-76,-2,28,36,.7,32], [1976,-82,23,16,21,2.6,64], [2000,-84,13,13,17,.2,52],
+    [2052,72,-4,22,30,2.6,28], [2060,77,16,14,18,.2,58],
+  ],
+  'a-ground:0': [[20,-68,-3,20,27,.9,28], [26,-74,18,13,17,2.2,58], [36,66,-4,20,26,1.7,28], [30,71,14,12,16,.4,54]],
+  'midway-two:0': [
+    [40,-76,-3,27,35,1.3,30], [50,-82,19,16,21,2.6,62],
+    [92,72,-4,25,33,2,28], [84,78,15,15,19,.9,58], [104,83,25,12,16,1.6,66],
+    [196,-76,-2,26,34,1.6,30], [188,-82,14,14,18,.2,56],
+    [282,74,-3,24,32,1.1,28], [290,80,21,15,20,2.4,62],
+  ],
+  'midway-two:3': [
+    [1470,-74,-3,25,33,.8,30], [1480,-80,20,15,20,2.1,62],
+    [1540,74,-4,26,34,2.7,28], [1532,80,15,15,19,.4,58], [1553,85,25,12,16,1.5,66],
+    [1676,-76,-2,27,35,1.9,30], [1668,-82,14,15,19,.6,56],
+    [1730,72,-3,23,31,.6,28], [1738,78,22,15,20,2.3,62],
+    [1830,-74,-4,25,33,2.9,28], [1822,-80,18,14,18,.1,60],
+  ],
+  'descent:3': [
+    [1612,-78,-3,27,35,.6,30], [1622,-84,17,16,21,1.9,60],
+    [1680,74,-4,25,33,1.1,28], [1672,80,21,15,20,2.4,62],
+    [1784,-78,-2,26,34,1.5,30], [1776,-84,23,15,20,.4,64],
+    [1862,76,-3,24,32,.9,28], [1870,82,14,14,18,2.2,56],
+    [1975,-80,-4,27,35,2.6,30], [1985,-86,20,16,21,1.4,62],
+    [2130,-82,-3,27,35,.7,30], [2138,-88,17,15,19,2.2,58],
+    [2185,78,-3,25,33,1.3,28], [2177,84,22,15,20,.5,62],
+  ],
+};
+
 /** Off-road rock outcrops and hanging islets, drawn by the chunk's existing rock and turf instances. */
 export function skyfallCrags(edgeId: string, start: number, end: number, quality: VfxQuality): readonly Crag[] {
   return quality === 'low' ? [] : (CRAGS[edgeId] ?? []).filter(([s]) => start <= s && s < end);
+}
+
+export function skyfallIslets(edgeId: string, chunk: number, quality: VfxQuality): readonly Crag[] {
+  return quality === 'low' ? [] : ISLETS[`${edgeId}:${chunk}`] ?? [];
 }
