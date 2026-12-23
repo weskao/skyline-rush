@@ -15,7 +15,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { clickLobbyOption } from '../tests/helpers/home-lobby.js';
-import { tokyoDriveVerdict, isFlightCorridorSample, holdFly } from './tokyo-drive-verdict.mjs';
+import { tokyoDriveVerdict, isFlightCorridorSample, holdFly, flightHeight } from './tokyo-drive-verdict.mjs';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE } from '../src/game.js';
 import { stationFrameUpdates } from './tokyo-station-frames.mjs';
 import { carBodyBox } from './atlas-car-body.mjs';
@@ -60,7 +60,7 @@ try {
   const page = await context.newPage();
   await page.addInitScript({ content: `(() => {
     const pick = (${stationFrameUpdates.toString()});
-    window.__tokyoFlightSample = (${isFlightCorridorSample.toString()}); window.__tokyoHoldFly = (${holdFly.toString()});
+    window.__tokyoFlightSample = (${isFlightCorridorSample.toString()}); window.__tokyoHoldFly = (${holdFly.toString()}); window.__tokyoFlightHeight = (${flightHeight.toString()});
     window.__carBodyBox = (${carBodyBox.toString()});
     const stations = ${JSON.stringify(stations)}, tolerance = ${JSON.stringify(shotTolerance)};
     const shortcut = ${JSON.stringify(captureShortcut ?? null)};
@@ -206,7 +206,7 @@ try {
       if (branch && p.tokyoShortcut) { tk.entered ??= +p.distance.toFixed(1); target = 0; }
       if (route === 'flight' && p.distance > flightFrom && p.distance < 3300) {
         target = flightX; tk.flightStart ??= +p.distance.toFixed(1);
-        fly = window.__tokyoHoldFly(p, flightGate.altitude); if ((p.altitude ?? 0) > 1) tk.flew++;
+        fly = window.__tokyoHoldFly(p, window.__tokyoFlightHeight(flightGate, race.roofs)); if ((p.altitude ?? 0) > 1) tk.flew++;
       } else if (route === 'flight' && tk.flightStart && !tk.flightEnd && p.distance >= 3300) tk.flightEnd = +p.distance.toFixed(1);
       const err = target - p.x;
       key('ArrowUp', true); key('ArrowRight', err > 0.7); key('ArrowLeft', err < -0.7); key('Space', fly);
@@ -221,7 +221,7 @@ try {
   let logged = -30_000;
   const { snap, stopped } = await watchDrive({
     errors, finished: s => s.done || (stopAfterM && s.d >= stopAfterM),
-    read: () => page.evaluate(() => { const t = window.__tk; return { d: t.distance, x: t.x, a: t.altitude, s: t.speed, b: t.branch, ph: t.phase, done: t.done, frames: t.frames }; }),
+    read: () => page.evaluate(() => { const t = window.__tk; return { d: t.distance, distance: t.distance, x: t.x, a: t.altitude, s: t.speed, b: t.branch, ph: t.phase, done: t.done, frames: t.frames }; }),
     report(s, ms) { if (ms - logged >= 30_000) { logged = ms; console.log(`[${tag}] ${s.ph} ${s.d?.toFixed(0)} m x=${s.x?.toFixed(1)} alt=${s.a?.toFixed(1)} v=${s.s?.toFixed(0)} br=${s.b} frames=${s.frames} t=${(ms / 1000).toFixed(0)}s`); } },
   });
   if (stopped && !errors.includes(stopped)) errors.push(stopped);
