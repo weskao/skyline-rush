@@ -5,6 +5,7 @@ import {makeLandmark} from '../src/world-tour-landmarks.js';
 import {createWorldTourScene,WORLD_THEMES,roadObstacles,detailPlan} from '../src/world-tour-scene.js';
 import {RACE_TRACKS,ROAD_LIMIT} from '../src/game.js';
 import {isSolidProp,sceneryPlan} from '../src/world-tour-scenery.js';
+import { withoutStreetTrees } from './helpers/taipei-street-trees.js';
 
 test('Taipei gate has a real recessed stone arch, swept roof and low apron off the road',()=>{
   const gate=makeLandmark('gate');
@@ -31,13 +32,13 @@ test('Taipei gate has a real recessed stone arch, swept roof and low apron off t
     let meshes=0;
     mounted.traverse(node=>{ if(node.isMesh){meshCount(node);meshes++;} });
     assert.equal(meshes,6);
-    assert.equal(roadObstacles('taipei').length,41);
+    assert.equal(roadObstacles('taipei').length,40);
   }finally{tour.dispose();}
 });
 const meshCount=node=>assert.ok(node.material.depthWrite && !node.material.transparent);
 
 test('city gate approach moves only two non-solid shelters, preserving original setbacks and prop counts',()=>{
-  const start=sceneryPlan('taipei',16), after=detailPlan('taipei',16,'high');
+  const start=sceneryPlan('taipei',16), after=withoutStreetTrees(detailPlan('taipei',16,'high'),start);
   assert.equal(after.length,start.length);
   const changed=[];
   for(const [i,was] of start.entries()){

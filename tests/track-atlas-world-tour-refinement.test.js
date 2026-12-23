@@ -60,7 +60,7 @@ test('the four corridors preserve road-contact data, distant scenery, terrain an
         kit.place(model,id,x.distance,x.side*x.offset,ground);
         assert.ok(model.position.toArray().every(Number.isFinite));
       }
-      assert.equal(roadObstacles(id).length,id==='taipei'?41:0,id + ': no new road obstacles');
+      assert.equal(roadObstacles(id).length,id==='taipei'?40:0,id + ': no new road obstacles');
     }
     assert.equal(digest(Array.from({length:84},(_,i)=>sceneryPlan('tokyo',i))),outsideBefore.tokyo,'Tokyo unchanged');
   } finally { kit.dispose(); }

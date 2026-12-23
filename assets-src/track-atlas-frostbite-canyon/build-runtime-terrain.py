@@ -9,7 +9,7 @@ EXTRACT = """
 import {Scene} from 'three';
 import {createFrostbiteRaceScene} from './src/frostbite-race-scene.ts';
 const race=createFrostbiteRaceScene(new Scene());
-const layers=['waterfallFirstVertex','basinIceFirstVertex','cliffTerraceStart','shoulderAnchorStart','basinHorizonVertex'];
+const layers=['waterfallFirstVertex','basinIceFirstVertex','cliffTerraceStart','shoulderAnchorStart','iceBandVertex','basinHorizonVertex'];
 const tiles=[];
 try {
   race.group.traverse(mesh=>{

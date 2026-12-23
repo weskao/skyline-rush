@@ -11,6 +11,7 @@ import type { VfxQuality } from '../vfx-settings.ts';
 import { createDuneTerrainStations } from './dune-terrain-stations.ts';
 import { duneFinishClearance } from './dune-finish-clearance.ts';
 import {applyDuneWindSand,duneWindSandLook,duneWindSandMask} from './dune-crest-wind-sand.ts';
+import {applyDuneSandRipples,duneSandRippleLook} from './dune-sand-ripples.ts';
 
 const TILE = 192, CELL = 8, REACH = 145, VISIBLE_RANGE = 1200;
 type RoadSample = { x: number; y: number; z: number; halfWidth: number; floor?: number; leeBank: number; basin: number; descent: number; crest?: readonly [weight:number,rightX:number,rightZ:number]; front?: readonly [weight:number,rightX:number,rightZ:number] };
@@ -259,9 +260,10 @@ export function createDuneTerrain() {
   const group = new THREE.Group();
   group.name = 'Dune terrain';
   const material = new THREE.MeshStandardMaterial({ color: 0xd99445, roughness: 1, vertexColors: true });
-  const basinRock={value:0}, crestLook={value:0}, descentLook={value:0}, windSandLook={value:0};
+  const basinRock={value:0}, crestLook={value:0}, descentLook={value:0}, windSandLook={value:0}, rippleLook={value:0};
   applyDuneBasinPatina(material,basinRock,crestLook,descentLook);
   applyDuneWindSand(material,windSandLook);
+  applyDuneSandRipples(material,rippleLook);
   const segments = TILE / CELL;
   // Every tile deforms the same lattice. Share static indices/UVs for this
   // terrain's lifetime; positions/normals remain specific to each tile.
@@ -368,6 +370,7 @@ export function createDuneTerrain() {
       basinRock.value = duneBasinRockLook(station, quality);
       crestLook.value = duneCrestQuality(quality);
       windSandLook.value = duneWindSandLook(station,quality);
+      rippleLook.value = duneSandRippleLook(station,quality);
       const showTalus=quality!=='low'&&station>=9820&&station<13550;
       if(showTalus&&!talus)talus=createDuneBasinTalus(group,heightAt,talusClearance);
       if(talus)talus.mesh.visible=showTalus;

@@ -1,4 +1,4 @@
-import type { InstancedMesh } from 'three';
+import type { InstancedMesh, MeshStandardMaterial } from 'three';
 import { CANYON_GAP } from './track-profile-road.ts';
 import { CANYON_BRIDGE_SPAN_METRES } from './canyon-bridge-scenery.ts';
 
@@ -6,6 +6,8 @@ type GapRange = { readonly type: string; readonly from: number; readonly to: num
 type Point = (station:number,lateral:number,height:number,origin:number) => [number,number,number];
 type Put = (mesh: InstancedMesh,index:number,x:number,y:number,z:number,width:number,height:number,depth:number,yaw:number)=>void;
 export const CLASSIC_BEACON_SPACING_M = 60;
+// The Canyon descent cut leaves these piers in the open, beside sandstone.
+const CITY_PIER='#657481', CANYON_PIER='#8f7460';
 const CULLED: [number,number,number]=[0,-1000,0];
 const overlapsGap=(sections: readonly GapRange[],s:number,reach:number)=>{
   for(const section of sections){
@@ -23,6 +25,7 @@ export function updateClassicRoadFurniture(pillars:InstancedMesh,poles:Instanced
     put(pillars,i,...(hidden?CULLED:point(d,0,-3.4,distance)),16,6.5,2,-(heading?.(d)??0));
   }
   pillars.instanceMatrix.needsUpdate=true;
+  (pillars.material as MeshStandardMaterial).color.set(id==='canyon' && !showLamps ? CANYON_PIER : CITY_PIER);
   if(!showLamps)return;
   const snowDelineators=id==='aurora' && referenceDelineators;
   for(let i=0;i<24;i++){

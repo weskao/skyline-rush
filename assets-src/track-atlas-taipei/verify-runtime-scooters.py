@@ -11,7 +11,7 @@ poses={(r["s"],r["side"]):r for r in data["rows"]}
 objects=[obj for obj in bpy.context.scene.objects if obj.get("source_file")=="taipei-runtime-scooters.blend"]
 if not objects and bpy.context.scene.get("runtime_source")=="src/taipei-scooter.ts":
     objects=[obj for obj in bpy.context.scene.objects if "race_station_m" in obj and "road_side" in obj]
-assert len(objects)==len(poses)==95
+assert len(objects)==len(poses)==94
 mesh,={obj.data for obj in objects}
 for obj in objects:
     at=poses[obj["race_station_m"],obj["road_side"]]
@@ -26,4 +26,4 @@ for i,vert in enumerate(mesh.vertices):
     assert (vert.co-Vector((x,-z,y))).length < .00001
     assert max(abs(a-b) for a,b in zip(ink[i].color[:3],colors[3*i:3*i+3])) < .000001
 assert all(tuple(face.vertices)==tuple(indices[3*i:3*i+3]) for i,face in enumerate(mesh.polygons))
-print("Verified 95 exact parked scooter matrices, one 236-triangle mesh, indices and colors.")
+print("Verified 94 exact parked scooter matrices, one 236-triangle mesh, indices and colors.")

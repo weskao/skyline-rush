@@ -1,4 +1,5 @@
 import { CubicBezierCurve3, Vector3 } from 'three';
+import { ROAD_UV_METRES } from './geometry.ts';
 import { profileRoad } from './track-profile-road.ts';
 import type { Vec3 } from './sky-track.ts';
 
@@ -8,6 +9,8 @@ export const TOKYO_SHORTCUTS = [
 ] as const;
 type Shortcut = typeof TOKYO_SHORTCUTS[number];
 type Driver = { distance: number; altitude: number; x: number; tokyoShortcut?: Shortcut['id'] };
+/** Amber guide lines lead into a branch this far before the split and run on this far after it rejoins. */
+export const TOKYO_BRANCH_GUIDE = { before: 68, after: 57 } as const;
 export const TOKYO_BRANCH_LANE = -7;
 const lane = TOKYO_BRANCH_LANE;
 export const TOKYO_BRANCH_LIMIT = 3.2;
@@ -81,6 +84,12 @@ export function blocksTokyoShortcut(x: number, z: number, radius: number): boole
     }
     return points.some(point => (point.x - x) ** 2 + (point.z - z) ** 2 < reachSquared);
   });
+}
+
+/** Metres of road UV along a branch: the shorter arc drops whole texture repeats, so both ends meet the main road in phase. */
+export function tokyoShortcutUvRun({ id, from, to }: Shortcut) {
+  const span = to - from;
+  return span - ROAD_UV_METRES * Math.round((span - tokyoShortcutGap(id, span)) / ROAD_UV_METRES);
 }
 
 export function tokyoShortcutGap(id: string, metres: number) {

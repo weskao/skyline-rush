@@ -1,7 +1,9 @@
 import { BufferGeometry, Float32BufferAttribute, MathUtils, ShapeUtils, Vector2 } from 'three';
 import { classicRoadRoute } from './classic-road-routes.ts';
 
-type FloorProfile = {from:number;to:number;step:number;settle:number;leave:number; bands:readonly number[];heights:readonly number[]};
+type FloorProfile = {from:number;to:number;step:number;settle:number;leave:number; bands:readonly number[];heights:readonly number[];
+  /** Metres at height 1, for a cut that follows the road instead of one fixed depth. */
+  level?:(s:number)=>number};
 const profile=[
   {from:490,to:900,step:10,settle:620,leave:780,
     bands:[13.2,16,23,36,47,56,65], heights:[0,0,-8,-20,-18,-9,0]},
@@ -26,6 +28,21 @@ export function createCanyonSecondLedge(){
   return canyonFloor(ledge,CANYON_LEDGE_ANCHOR,4220,true);
 }
 
+// The flat floor rides 6 m under the car, so on the way down it covered the road 110 m ahead.
+const DESCENT_FROM=3900;
+const [dx,dz]=route.point(DESCENT_FROM);
+export const CANYON_DESCENT_ANCHOR={x:dx,y:route.elevation!(DESCENT_FROM),z:dz};
+const descent:readonly FloorProfile[]=[{from:DESCENT_FROM,to:6960,step:30,settle:DESCENT_FROM+30,leave:6900,
+  bands:[-92,-84,-72,-64,64,72,84,92],heights:[0,.46,.54,1,1,.54,.46,0],
+  level:s=>route.elevation!(s)-CANYON_DESCENT_ANCHOR.y}];
+/** A stepped cut that keeps the sand 6 m under the road from the landing to the hairpin's low point. */
+export function createCanyonDescentCut(){
+  return canyonFloor(descent,CANYON_DESCENT_ANCHOR,3800,false);
+}
+/** How far the descent cut is open at this station; the floor beside the gap stays the flat one. */
+export const canyonDescentWeight=(s:number)=>
+  MathUtils.smoothstep(s,3670,3790)*(1-MathUtils.smoothstep(s,6950,7050));
+
 function canyonFloor(sections:readonly FloorProfile[],anchor:{x:number;z:number},half:number,oblique:boolean){
   const pts=[new Vector2(-half,-half),new Vector2(half,-half),
     new Vector2(half,half),new Vector2(-half,half)];
@@ -34,7 +51,7 @@ function canyonFloor(sections:readonly FloorProfile[],anchor:{x:number;z:number}
     const p=pts[a]!,q=pts[b]!,r=pts[c]!;
     if((q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x)>0)ix.push(a,b,c);else ix.push(a,c,b);
   };
-  for(const {from,to,step,settle,leave,bands,heights} of sections){
+  for(const {from,to,step,settle,leave,bands,heights,level} of sections){
     const width=bands.length, rows=(to-from)/step+1, offset=pts.length;
     const at=(r:number,k:number)=>offset+r*width+k;
     for(let i=0;i<rows;i++){
@@ -44,7 +61,7 @@ function canyonFloor(sections:readonly FloorProfile[],anchor:{x:number;z:number}
       const shift=oblique?141+8*Math.cos(5*t)+29*t:0;
       // One notch separates the two unequal shoulders of the second, oblique ledge.
       const layered=oblique?(1+.065*Math.sin(t*8.3))*(1-.35*Math.exp(-(((t-.56)/.116)**2))):
-        from===825?1+.07*Math.cos(s*.029)+.045*Math.sin(s*.057):1;
+        from===825?1+.07*Math.cos(s*.029)+.045*Math.sin(s*.057):level?.(s)??1;
       for(let k=0;k<width;k++){
         const [u,v]=route.point(s,bands[k]!+shift);
         pts.push(new Vector2(u-anchor.x,anchor.z-v));h.push(heights[k]!*blend*layered);

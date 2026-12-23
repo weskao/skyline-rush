@@ -1,6 +1,7 @@
 import { createWorldTourBoostTunnel } from './world-tour-boost-tunnel.js';
 import { fitCoastalWindwardFlakes } from './coastal-windward-flakes.ts';
 import { createTaipeiMarketRearFrontage } from './taipei-market-stall.ts'; import { applyTaipeiGateArcadeWarmth } from './taipei-heritage-arcade.ts';
+import { createTaipeiGables } from './taipei-gable-relief.ts';
 import { appendCoastalScrubToBank } from './coastal-verge-props.js';
 import { useEndlessOpeningScenery } from './endless-opening.ts';
 import { makeWorldTourHero, placeWorldTourLandmarks, syncWorldTourHeroLook } from './world-tour-landmark-placement.js';
@@ -29,7 +30,7 @@ import { createTokyoRoadMarkingMaterial, tokyoRoadMarkingMesh } from './tokyo-ro
 import { createEndlessObstacleWindow } from './endless-world-tour-window.js'; import { skipHiddenMatrixWork } from './scene-matrix-culling.ts';
 import { appendGridRoad, gridApproachFrame, GRID_APPROACH_METRES } from './grid-road-approach.ts';
 import { WORLD_THEMES } from './world-tour-themes.js'; import { tokyoDetailBlocker, tokyoKitBlocks } from './tokyo-clearance.ts'; import { tokyoStreamedProp } from './tokyo-rail-line.js';
-import { blocksLandmark as blocksFrontage, planLandmarkFrontage } from './world-tour-landmark-frontage.js';
+import { blocksLandmark as blocksFrontage, planLandmarkFrontage, sealedInTaipeiWall } from './world-tour-landmark-frontage.js';
 export { WORLD_THEMES };
 const ROWS=138, STEP=12, HALF=12, GRID_ROWS=Math.ceil(GRID_APPROACH_METRES/STEP);
 const cube=new THREE.BoxGeometry(1,1,1);
@@ -56,7 +57,7 @@ export function roadObstacles(id){
   if(!obstacleCache.has(id)){
     const parts=[];
     for(let c=0;c*SCENERY_CHUNK_METRES<=RACE_TRACKS[id].length;c++)
-      for(const item of landmarkSafePlan(id,c))parts.push(...solidParts(id,item));
+      for(const item of landmarkSafePlan(id,c))if(!sealedInTaipeiWall(id,item))parts.push(...solidParts(id,item));
     obstacleCache.set(id,(id==='tokyo'?tokyoSolids(parts):parts).sort((a,b)=>a.from-b.from)); // Tokyo: + the trains on its decks
   }
   return obstacleCache.get(id);
@@ -110,7 +111,7 @@ export function createWorldTourScene(scene,vehicles){
     tokyo = null;
   }
   const kit=createSceneryKit(),tunnelKit=createTunnelKit(kit),chunks=new Map(),motion=createWorldTourMotion(kit,group,sceneryLayer,vehicles);
-  const marketRearFrontage=createTaipeiMarketRearFrontage();
+  const marketRearFrontage=createTaipeiMarketRearFrontage(), taipeiGables=createTaipeiGables();
   let sceneryTrack=null,sceneryDetail=null,sceneryAuthored=false,rack=null,pooled=null,detailBlocks=null; // detailBlocks: one per chunk set, it keeps the neighbourhood plans
   function clearChunks(){releaseStaticPool(pooled);pooled=detailBlocks=null;for(const node of chunks.values())releaseChunk(node);chunks.clear();}
   function clearShaderRack(){if(rack){releaseChunk(rack);rack=null;}}
@@ -148,7 +149,7 @@ export function createWorldTourScene(scene,vehicles){
           : tokyoStreamedProp(kit, tokyo?.active ? tokyo : undefined, id, item, level, authoredTerrain);
         kit.place(prop,id,item.distance,item.side*item.offset,
           terrainHeight(id,item.distance,item.side,item.offset,level==='low'&&authoredTerrain),authoredTerrain);
-        if(id==='taipei'&&level!=='low'&&authoredTerrain){marketRearFrontage.apply(prop,id,level,true,item);applyTaipeiGateArcadeWarmth(prop,item);}
+        if(id==='taipei'&&level!=='low'&&authoredTerrain){marketRearFrontage.apply(prop,id,level,true,item);applyTaipeiGateArcadeWarmth(prop,item);taipeiGables.apply(prop,item);}
         if(id==='coastal')fitCoastalWindwardFlakes(prop,id,item,level,authoredTerrain,terrainHeight);
         if(item.kind==='coastal-scrub')rooted.push(prop);else chunk.add(prop);
       }
@@ -314,8 +315,8 @@ export function createWorldTourScene(scene,vehicles){
       const rebuild=cachedOrigin!==origin||cachedQuality!==quality||cachedTunnel!==tunnel?.from||cachedCosmicPreview!==cosmicPreview;
       if(rebuild){
         cachedOrigin=origin;cachedQuality=quality;cachedTunnel=tunnel?.from;cachedCosmicPreview=cosmicPreview;
-        for(let i=0;i<=ROWS;i++){
-        const s=start+i*STEP,f=drawnFrame(id,s);
+        for(let i=0,next=drawnFrame(id,start);i<=ROWS;i++){
+        const s=start+i*STEP,f=next;
         for(let side=0;side<2;side++){
           const index=(i*2+side)*3;
           positions.set(local(id,s,side?HALF:-HALF,0,origin,f),index);
@@ -327,8 +328,9 @@ export function createWorldTourScene(scene,vehicles){
         const hole=sections.some(entry=>entry.type==='gap'&&s+STEP/2>=entry.from&&s+STEP/2<entry.to);
         indices.set(hole?[a,a,a,a,a,a]:[a,a+1,a+2,a+1,a+3,a+2],k);
         const character=ROAD_CHARACTER[id].markings, edgeFrame=drawnFrame(id,s+STEP*.5);
-        placeWorldTourRoadEdges(roadEdges,shoulders,instance,id,character,i,s+STEP*.5,origin,STEP,edgeFrame,!low&&!endless);
-        if(laneMarks.visible)placeWorldTourLaneMarks(laneMarks,instance,id,character,i,s,origin,ROWS,STEP);
+        next=drawnFrame(id,s+STEP); const ends=[f,next];
+        placeWorldTourRoadEdges(roadEdges,shoulders,instance,id,character,i,s+STEP*.5,origin,STEP,edgeFrame,!low&&!endless,ends);
+        if(laneMarks.visible)placeWorldTourLaneMarks(laneMarks,instance,id,character,i,s,origin,ROWS,STEP,undefined,null,edgeFrame,ends);
       }
       appendWorldTourDetailMarks(laneMarks,instance,id,start,start+ROWS*STEP,origin,quality,endless);
       const gridRows=!endless && start===0 ? GRID_ROWS : 0;
@@ -338,10 +340,10 @@ export function createWorldTourScene(scene,vehicles){
         // The apron borrows the tile's current materials and draws, including road paint and edge curbs.
         for(let i=0;i<gridRows;i++){
           const station=(i-gridRows)*STEP, middle=station+STEP*.5;
-          placeWorldTourRoadEdges(roadEdges,shoulders,instance,id,character,ROWS+i,middle,origin,STEP,
-            gridApproachFrame(grid,middle),!low);
+          const frame=gridApproachFrame(grid,middle);
+          placeWorldTourRoadEdges(roadEdges,shoulders,instance,id,character,ROWS+i,middle,origin,STEP,frame,!low);
           if(laneMarks.visible)placeWorldTourLaneMarks(laneMarks,instance,id,character,0,station,origin,
-            ROWS,STEP,gridApproachFrame(grid,station+2),laneMarks.count);
+            ROWS,STEP,gridApproachFrame(grid,station+2),laneMarks.count,frame);
         }
         appendGridRoad(geometry,ROWS,gridRows,STEP,grid.forward);
       }else geometry.setDrawRange(0,ROWS*6);
@@ -367,7 +369,7 @@ export function createWorldTourScene(scene,vehicles){
     landmarks(){return tokyo?.active ? [tokyo.tower] : heroGroup.children;},
     hide(){group.visible=false;motion.parkAlpineTrain();},
     dispose(){
-      branchRoad?.dispose();detachTokyo();motion.dispose();clearHeroes();clearChunks();marketRearFrontage.dispose();kit.dispose();tunnelKit.dispose();group.removeFromParent();
+      branchRoad?.dispose();detachTokyo();motion.dispose();clearHeroes();clearChunks();marketRearFrontage.dispose();taipeiGables.dispose();kit.dispose();tunnelKit.dispose();group.removeFromParent();
       geometry.dispose();roadMat.dispose();glowMat.dispose();architectureMat.dispose();windowMat.dispose();terrainMat.dispose();stripeMat.dispose();shoulderMat.dispose();
       taipeiPavingTile?.dispose();
       pavingTile?.dispose();paintAtlas?.dispose();crosswalk.dispose();tokyoPaint.dispose();roadEdges.dispose();shoulders.dispose();laneMarks.dispose();skyline.dispose();windows.dispose();terrain.dispose();asteroids.dispose();

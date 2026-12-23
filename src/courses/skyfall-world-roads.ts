@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { isLitSpan, skyfallOuterRailGeometry } from './skyfall-descent-rail.ts';
+import { skyfallObstacleGeometry } from './skyfall-obstacle-rock.ts';
 import {
   SKYFALL_COURSE, SKYFALL_OBSTACLES,
   getSkyfallEdgeLength, hasSkyfallRoadContact,
@@ -76,6 +79,21 @@ export function makeRoad(edgeId: string, start: number, end: number, paint = fal
   return geometry;
 }
 
+/** Medium and High: the open spans' outer rail and lamps join the opaque deck-side batch, so no draw is added.
+ * Every deck side is vertex painted, so no program is compiled when the first railed span streams in. */
+function bakeSpanRail(sides: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>, edgeId: string, start: number, end: number) {
+  const base = sides.geometry, {r,g,b} = sides.material.color, paint: number[] = [];
+  for (let i = base.getAttribute('position').count; i > 0; i--) paint.push(r,g,b);
+  base.setAttribute('color', new THREE.Float32BufferAttribute(paint, 3));
+  sides.material.color.set(0xffffff);
+  sides.material.vertexColors = true;
+  const rail = isLitSpan(edgeId) ? skyfallOuterRailGeometry(edgeId, start, end) : undefined;
+  if (!rail) return;
+  const parts = [base, rail.toNonIndexed()];
+  sides.geometry = mergeGeometries(parts);
+  for (const part of [...parts, rail]) part.dispose();
+}
+
 /** Streamed opaque strips and shallow deck sides; no geometry across a flight gap.
  * Keep air-branch paint away from the shared start/end pads to avoid stacked paint. */
 export function addRoadDetails(group: THREE.Group, edgeId: string, start: number, end: number, quality: Tier) {
@@ -103,7 +121,7 @@ export function addRoadDetails(group: THREE.Group, edgeId: string, start: number
     if ((mid>=0 ? mid%28 : (mid%28+28)%28) < 10) strip(lane, 0, 0, .22);
   }
   const add = (vertices: number[], color: number, name: string, lit = false) => {
-    if (!vertices.length) return;
+    if (!vertices.length) return undefined;
     const material = lit
       ? new THREE.MeshStandardMaterial({color, roughness: .9, side: THREE.DoubleSide})
       : new THREE.MeshBasicMaterial({color, side: THREE.DoubleSide, polygonOffset: true,
@@ -111,8 +129,10 @@ export function addRoadDetails(group: THREE.Group, edgeId: string, start: number
     const mesh = new THREE.Mesh(geometryFrom(vertices), material);
     mesh.name = `Skyfall ${edgeId} ${name}`;
     group.add(mesh);
+    return mesh;
   };
-  add(fascia, COLORS.fascia, 'deck fascia', true);
+  const sides = add(fascia, COLORS.fascia, 'deck fascia', true);
+  if (sides && quality !== 'low') bakeSpanRail(sides as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>, edgeId, start, end);
   add(boundary, air ? COLORS.airEdge : COLORS.groundEdge, 'drive boundary');
   add(shoulder, COLORS.shoulder, 'outer edge');
   add(lane, COLORS.lane, 'lane guidance');
@@ -224,21 +244,13 @@ export function addTakeoffGuides(group: THREE.Group, edgeId: string, start: numb
 }
 
 export function addRealObstacles(group: THREE.Group, edgeId: string,
-  start: number, end: number): void {
-  const obstacles = SKYFALL_OBSTACLES.filter(o =>
-    o.edgeId === edgeId && o.distance >= start && o.distance < end);
-  if (!obstacles.length) return;
-  const stone=new THREE.MeshStandardMaterial({color:0x596f83,roughness:.93,flatShading:true});
-  const warning=new THREE.MeshStandardMaterial({color:0xe4b46a,roughness:.7});
-  for(const o of obstacles) {
-    const f=sampleSkyfallRoad(o.edgeId,o.distance);
-    const geo=o.kind==='column'?new THREE.CylinderGeometry(o.radius*.7,o.radius,12,7):
-      new THREE.DodecahedronGeometry(o.radius,0);
-    const obstacle=new THREE.Mesh(geo,o.kind==='crumbling-platform'?warning:stone);
+  start: number, end: number, rock: THREE.Material): void {
+  for(const o of SKYFALL_OBSTACLES) {
+    if(o.edgeId!==edgeId||o.distance<start||o.distance>=end)continue;
+    const obstacle=new THREE.Mesh(skyfallObstacleGeometry(o),rock);
     obstacle.name=`Skyfall solid obstacle ${o.id}`;
-    obstacle.position.copy(framePoint(f,o.lateral,o.kind==='column'?6:2));
+    obstacle.position.copy(framePoint(sampleSkyfallRoad(o.edgeId,o.distance),o.lateral,o.kind==='column'?6:2));
     obstacle.userData.skyfallObstacleId=o.id;
     group.add(obstacle);
   }
 }
-

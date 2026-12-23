@@ -35,6 +35,16 @@ the pooled scenery chunks.
 blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-market-barriers.py -- --office-planting
 ```
 
+The same builder writes two more roadside files for finite Medium/High races:
+`taipei-runtime-river-planting.blend` (45 planters on the left pavement, 7.330–9.493 km)
+and `taipei-runtime-market-flowers.blend` (flower pots behind the five market
+barriers). The pots are part of the market ground mesh in the game.
+
+```sh
+blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-market-barriers.py -- --river-planting
+blender -b --python-exit-code 1 -P assets-src/track-atlas-taipei/build-runtime-market-barriers.py -- --market-flowers
+```
+
 ## City gate and temple
 
 `taipei-runtime-gate.blend` and `taipei-runtime-temple.blend` use the same
@@ -61,6 +71,7 @@ The gate contains one editable staggered mortar mesh on the two front stone pane
 
 `taipei-runtime-gate-planting.blend` contains the nine sandstone hedge planters
 on the outer edge of the right pavement, as placed in finite Medium/High races.
+Up to 2.000 km their road face carries the black-and-yellow guard of the art.
 The native layout compares each vertex position, palette, and face with the
 shared runtime batch. Rebuild the gate planter file independently of the office
 planters and market barriers:

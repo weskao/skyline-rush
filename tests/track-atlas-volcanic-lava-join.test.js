@@ -22,7 +22,8 @@ test('the two lava joins in the overflow sector share both banks while preservin
       assert.ok(Math.abs(a.vertices[0].distanceTo(a.vertices[1])-22)<.001,'preserve natural channel width');
       assert.ok(Math.abs(a.uv.getY(a.row)+a.lava.material.uniforms.uDistanceOrigin.value-b.uv.getY(0)-b.lava.material.uniforms.uDistanceOrigin.value)<.00001,'preserve continuous High flow phase');
       for(const {lava,pos,chunk} of [a,b]){
-        assert.equal(pos.count,chunk.group.getObjectByName('physical-road').geometry.attributes.position.count);
+        const road=chunk.group.getObjectByName('physical-road').geometry.attributes.uv; // edge vertices; joins also have centre ones
+        assert.equal(pos.count,Array.from({length:road.count},(_,i)=>road.getX(i)).filter(u=>u===0||u===1).length);
         assert.equal(lava.material.transparent,false);
       }
     }finally{a.chunk.dispose();b.chunk.dispose();}

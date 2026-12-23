@@ -14,10 +14,10 @@ const H = 390 / 844, W = 16 / 9;
 const stockEye = (car, back = 11) => new Vector3(car.x - 2, car.y + 3.7, car.z + back);
 const xyz = v => v.toArray().map(n => +n.toFixed(6));
 
-function chase(metres, altitude, { aspect = W, normalMotion = true, inShortcut = false, fly = true } = {}) {
+function chase(metres, altitude, { aspect = W, inShortcut = false, fly = true } = {}) {
   const car = new Vector3(0, altitude, -7), eye = stockEye(car), look = new Vector3(-1, altitude + 1, -21);
   const weight = orientTokyoRailChase(eye, look, car, [1, 0, 0], sections, metres, altitude, aspect,
-    [0, 0, -1], inShortcut, fly, 0, normalMotion);
+    [0, 0, -1], inShortcut, fly, 0);
   return { car, eye, look, weight };
 }
 // The eye-to-car sightline against the deck's solid box (road distance [from, to], y [under, height]); the car is at z = -7.
@@ -35,13 +35,13 @@ test('the lower deck is the one this guard covers', () => {
 });
 
 test('a car holding FLY under the lower rail, outside the corridor, keeps an unobstructed chase sightline', () => {
-  for (const aspect of [W, H]) for (const normalMotion of [true, false]) for (const altitude of [3.2, 4.6, low.under - 1.5]) {
+  for (const aspect of [W, H]) for (const altitude of [3.2, 4.6, low.under - 1.5]) {
     for (const metres of [low.from - 6, low.from + .5, low.at, low.to - .5, low.to + 4]) {
-      const { car, eye, weight } = chase(metres, altitude, { aspect, normalMotion });
+      const { car, eye, weight } = chase(metres, altitude, { aspect });
       assert.ok(weight > 0, `eased in at ${metres.toFixed(1)} m, ${altitude} m, aspect ${aspect}`);
       assert.ok(eye.y < low.under - .2, `eye stays under the soffit at ${metres.toFixed(1)} m, ${altitude} m`);
       assert.equal(sightlineHitsDeck(metres, car, eye), false,
-        `sightline clear at ${metres.toFixed(1)} m, ${altitude} m, aspect ${aspect}, normalMotion ${normalMotion}`);
+        `sightline clear at ${metres.toFixed(1)} m, ${altitude} m, aspect ${aspect}`);
     }
   }
 });
