@@ -28,7 +28,10 @@ function shaderFloat(source, name) {
     lines.set(key, `const ${key} = ${expression};`);
   };
   need(name);
-  return new Function('p', `const {sin}=Math, vec3=(...v)=>v, dot=(a,v)=>a.x*v[0]+a.y*v[1]+a.z*v[2];
+  return new Function('p', `const {sin}=Math, vec2=(x,y)=>[x,y], fract=v=>v-Math.floor(v), mix=(a,b,t)=>a+(b-a)*t;
+    const canyonHash=(x,y)=>{ let h=[x,y,x].map(v=>fract(v*.1031)); const d=h[0]*(h[1]+33.33)+h[1]*(h[2]+33.33)+h[2]*(h[0]+33.33); h=h.map(v=>v+d); return fract((h[0]+h[1])*h[2]); };
+    const canyonNoise=([x,y])=>{ const i=Math.floor(x), j=Math.floor(y), s=v=>v*v*(3-2*v), u=s(x-i), n=v=>mix(canyonHash(i,v),canyonHash(i+1,v),u); return mix(n(j),n(j+1),s(y-j)); };
+    const vec3=(...v)=>v, dot=(a,v)=>a.x*v[0]+a.y*v[1]+a.z*v[2];
     ${[...lines.values()].join('\n')} return ${name};`);
 }
 
@@ -64,6 +67,17 @@ test('near Canyon grain is not a repeating dot lattice',()=>{
     const grit = shaderFloat(source,'canyonStoneGrit');
     const change = samples.reduce((s,p)=>s+Math.abs(grit(p)-grit({x:p.x+step[0],y:p.y+step[1],z:p.z+step[2]})),0)/samples.length;
     assert.ok(change>.2,`${name}: grain repeats (${change.toFixed(3)})`);
+  }
+});
+
+test('near Canyon grain draws no evenly spaced curves along a wall',()=>{
+  // Crossed sines swing back below the mean half a wave on, everywhere at once; loose grain only fades.
+  for (const [name,source] of Object.entries(near)) {
+    const grit = shaderFloat(source,'canyonStoneGrit'), power = samples.reduce((s,p)=>s+grit(p)**2,0);
+    for (const [x,z] of [[1,0],[0,1],[.8,-.6]]) for (let lag=.4;lag<=3;lag+=.2) {
+      const echo = samples.reduce((s,p)=>s+grit(p)*grit({x:p.x+x*lag,y:p.y,z:p.z+z*lag}),0)/power;
+      assert.ok(echo>-.15,`${name}: ${echo.toFixed(2)} at ${lag.toFixed(1)} m`);
+    }
   }
 });
 

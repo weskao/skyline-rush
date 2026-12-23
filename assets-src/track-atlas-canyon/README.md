@@ -55,6 +55,16 @@ terrace that rises into the hairpin bank. Low keeps the stock stones.
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-escarpment.py
 ```
 
+## Fallen rock at the landing walls
+`canyon-runtime-scree.blend` holds the 120 blocks lying between the kerb and the
+two walls from 4.142 to 5.100 km (`src/canyon-scree.ts`). They share one
+44-triangle mesh on the wall's own material. High draws all 120, Medium the
+first 60, Low none.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-canyon/build-runtime-scree.py
+```
+
 ## Entry road cut
 `canyon-runtime-entry-cut.blend` records the 171 linked rock placements at 57
 stations. The inland slope is closer to the road and its toes are buried;

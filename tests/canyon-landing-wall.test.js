@@ -61,3 +61,41 @@ test('the landing wall reuses the one batch, keeps Low and stays 17 m clear of e
     }
   } finally { cliff.dispose(); }
 });
+
+/** Deepest slit of sky, in degrees, narrower than about 0.8 degrees between two rocks ahead on the left. */
+function deepestSlit(cliff, scene, station) {
+  const BINS = 20, WIDTH = 1100, LEFT = 55, sky = new Float32Array(WIDTH).fill(-90), deg = 180/Math.PI;
+  cliff.update(road,station,'high');
+  const mesh = scene.children[0], p = mesh.geometry.getAttribute('position'), ix = mesh.geometry.index.array, matrix = new Matrix4();
+  const [cx,cz] = road.point(station-9), eye = new Vector3(cx,road.elevation(station-9)+4.2,cz).add(mesh.position), yaw = road.heading(station-9);
+  const v = Array.from({length:p.count},()=>new Vector3()), at = new Vector3();
+  for (let slot=0;slot<mesh.count;slot+=2) {
+    mesh.getMatrixAt(slot,matrix);
+    v.forEach((q,i)=>q.fromBufferAttribute(p,i).applyMatrix4(matrix).add(mesh.position).sub(eye));
+    for (let t=0;t<ix.length;t++) {
+      const a = v[ix[t]], b = v[ix[t%3===2 ? t-2 : t+1]];
+      let last = -1, low = 0;
+      for (let k=0;k<=40;k++) {
+        at.lerpVectors(a,b,k/40);
+        const ahead = at.x*Math.sin(yaw)-at.z*Math.cos(yaw), right = at.x*Math.cos(yaw)+at.z*Math.sin(yaw);
+        if (ahead<2) { last = -1; continue; }
+        const bin = Math.floor((Math.atan2(right,ahead)*deg+LEFT)*BINS), rise = Math.atan2(at.y,Math.hypot(at.x,at.z))*deg;
+        if (last>=0) for (let j=Math.max(0,Math.min(bin,last));j<=Math.min(WIDTH-1,Math.max(bin,last));j++) sky[j] = Math.max(sky[j],Math.min(rise,low));
+        last = bin; low = rise;
+      }
+    }
+  }
+  let deepest = 0;
+  for (let i=140;i<WIDTH-40;i++) deepest = Math.max(deepest,Math.min(Math.max(...sky.subarray(i-16,i)),Math.max(...sky.subarray(i+1,i+17)))-sky[i]);
+  return deepest;
+}
+
+test('no thin slit of sky opens between two stones of the inland wall', () => {
+  const scene = new Scene(), cliff = createCanyonEscarpment(scene);
+  try {
+    for (let s=4200;s<=5050;s+=25) {
+      const slit = deepestSlit(cliff,scene,s);
+      assert.ok(slit<1, `a ${slit.toFixed(1)} degree slit from ${s} m`);
+    }
+  } finally { cliff.dispose(); }
+});
