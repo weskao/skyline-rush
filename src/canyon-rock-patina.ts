@@ -2,6 +2,7 @@ import type { MeshStandardMaterial } from 'three';
 import type { VfxQuality } from './vfx-settings.ts';
 import { classicRoadRoute } from './classic-road-routes.ts';
 import { CANYON_INLAND_ROCK_CUTS } from './canyon-mesa-scenery.ts';
+import { CANYON_NOISE_GLSL } from './canyon-road-wear.ts';
 
 const canyonRoute = classicRoadRoute('canyon')!;
 const cutMasks = CANYON_INLAND_ROCK_CUTS.map(([from,to])=>{
@@ -32,8 +33,8 @@ export function setCanyonRoadsidePatina(layers: readonly {material:MeshStandardM
 }
 
 function applyRockPatina(material: MeshStandardMaterial, strength: {value:number}, mask: boolean, lithic: boolean, entryCuts=false) {
-  material.customProgramCacheKey = () => entryCuts ? 'canyon-entry-cut-weathering-v2' : lithic ? 'canyon-escarpment-lithic-v3'
-    : mask ? 'canyon-sandstone-patina-v8-landing' : 'canyon-sandstone-patina-v4';
+  material.customProgramCacheKey = () => entryCuts ? 'canyon-entry-cut-weathering-v3' : lithic ? 'canyon-escarpment-lithic-v4'
+    : mask ? 'canyon-sandstone-patina-v9-landing' : 'canyon-sandstone-patina-v4';
   const varying = 'varying vec3 vCanyonStone;' + (mask ? ' varying float vCanyonPatinaMask; varying float vCanyonFractureFace;' : '');
   const detail = mask ? 'atlasSandstoneDetail * vCanyonPatinaMask' : 'atlasSandstoneDetail';
   const near = mask || lithic;
@@ -56,7 +57,7 @@ function applyRockPatina(material: MeshStandardMaterial, strength: {value:number
           vCanyonStone = position;
         #endif`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + varying + ' uniform float atlasSandstoneDetail;')
+      .replace('#include <common>', '#include <common>\n' + varying + ' uniform float atlasSandstoneDetail;' + (near ? CANYON_NOISE_GLSL : ''))
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${mask ? `
         float canyonFractureStrength = atlasSandstoneDetail * vCanyonFractureFace;
@@ -121,9 +122,13 @@ function applyRockPatina(material: MeshStandardMaterial, strength: {value:number
             + p.z*.047 + canyonJointSeed*6.283));
           float canyonVerticalJoint = (1.-smoothstep(.018,seamWidth+min(.076,verticalAA),
             abs(fract(vertical+.5)-.5))) * exposure * canyonJointSeed;
-          float specklePhase = dot(p,vec3(2.86,.93,-2.11))${near ? ' + 1.7*sin(dot(p,vec3(1.31,-.77,1.93)))' : ''};
-          float canyonStoneGrit = sin(specklePhase)*sin(dot(p,vec3(.88,2.35,1.51))${near ? ' + 1.9*sin(dot(p,vec3(-1.07,.61,.83)))' : ''});
-          float gritFade = 1.-smoothstep(.29,1.8,fwidth(specklePhase));
+          ${near ? `// Two flat noise planes: crossed sines drew fingerprint curves along the walls.
+          float canyonStoneGrit = 1.7*(canyonNoise(vec2(1.15*p.x,1.15*p.y),1e5)
+            + canyonNoise(vec2(1.15*p.z+17.,1.15*p.y),1e5) - 1.);
+          float gritFade = 1.-smoothstep(.1,.55,1.15*max(fwidth(p.y),max(fwidth(p.x),fwidth(p.z))));`
+            : `float specklePhase = dot(p,vec3(2.86,.93,-2.11));
+          float canyonStoneGrit = sin(specklePhase)*sin(dot(p,vec3(.88,2.35,1.51)));
+          float gritFade = 1.-smoothstep(.29,1.8,fwidth(specklePhase));`}
           // Fade the smallest detail ahead of the broader mineral seams.
           float canyonPhaseAA = fwidth(phase);
           float readability = 1.-smoothstep(.45,2.7,max(canyonPhaseAA,verticalAA));
