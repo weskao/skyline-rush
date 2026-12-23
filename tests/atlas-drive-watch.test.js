@@ -20,6 +20,12 @@ test('a page error, a stalled frame counter and an endless race each end the dri
   assert.match((await watchDrive({ ...quick, read: async () => ({ frames: ++frames }) })).stopped, /did not finish/);
 });
 
+test('a car held in place ends the drive while frames still arrive', async () => {
+  let frames = 0;
+  const { stopped } = await watchDrive({ ...quick, read: async () => ({ frames: ++frames, distance: 2589 }) });
+  assert.match(stopped, /held at 2589 m/);
+});
+
 test('a page that stops answering ends the drive', async () => {
   await assert.rejects(watchDrive({ ...quick, read: () => new Promise(() => {}) }), /stopped answering/);
 });
