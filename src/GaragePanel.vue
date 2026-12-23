@@ -8,7 +8,7 @@ import { getLocale, onLocaleChange, t } from './i18n.ts';
 import { garageCars, garageStudioView, garageView, garageSections as sections, garageSectionView as section } from './garage-view-state.ts';
 import { GARAGE_ANGLES } from './garage-camera.ts';
 import { collectibleIconUrl } from './collectible-icons.ts';
-import { AVAILABLE_PAINTS as PAINTS } from './appearance.ts';
+import { PAINTS } from './appearance.ts';
 import { CARS, hasDoors, loadCarPaint } from './car-catalog.ts';
 import GarageWheelRims from '#wheel-rim-ui';
 import GarageWheelCloseup from './GarageWheelCloseup.vue';

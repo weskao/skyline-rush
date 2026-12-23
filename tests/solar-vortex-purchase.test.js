@@ -1,4 +1,3 @@
-import './helpers/enable-solar.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { carAccess, earnedCars, equipCar, equippedCar, hasTrial, loadCar, reloadCar, syncCarInventory, validateEquippedCar } from '../src/car-catalog.ts';
@@ -94,18 +93,4 @@ test('signed-in Solar access waits for the transaction and follows the account o
   assert.equal(carAccess(car, 99), 'locked');
   await second.ready();
   assert.equal(carAccess(car, 99), 'locked');
-});
-
-test('explicit Solar development opt-in restores catalog, branded paint and preview together', async () => {
-  const { AVAILABLE_CARS, isCarAvailable, setGaragePreviewCar, garagePreviewModel, loadCarPaint } = await import('../src/car-catalog.ts');
-  const { AVAILABLE_PAINTS, ownedPaints } = await import('../src/appearance.ts');
-  assert.equal(isCarAvailable(car), true);
-  assert.ok(AVAILABLE_CARS[car]);
-  assert.ok(AVAILABLE_PAINTS['eclipse-yellow']);
-  assert.ok(ownedPaints(0).includes('eclipse-yellow'));
-  setGaragePreviewCar(car);
-  assert.equal(garagePreviewModel(), car);
-  setGaragePreviewCar(null);
-  const storage = { getItem: key => key === 'skyline-rush-paint' ? '"eclipse-yellow"' : null };
-  assert.equal(loadCarPaint('roadster', ownedPaints(0), storage), 'eclipse-yellow');
 });

@@ -26,6 +26,7 @@ window.cloudFixture = {
   fail() { const finish = finishSave; finishSave = undefined; finish(false); }
 };
 export function watchCloudUser(onUser) { observer = onUser; queueMicrotask(() => onUser(null)); }
+export const prepareCloudSignIn = async () => {};
 export async function signInToCloud() {
   observer({uid:'status-test-user',email:'status-test@example.test',displayName:'Test Driver',photoURL:window.cloudPhotoURL});
 }
@@ -157,6 +158,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 
     await chip.click();
     await panel(page).locator('#cloud-login').click();
     await page.locator('#history-close').click();
+    await expect(page.locator('#history-screen')).toBeHidden(); // It covers the button until it has slid out.
 
     await expect(avatar).toBeVisible();
     await expect.poll(() => avatar.evaluate(image => image.naturalWidth)).toBeGreaterThan(0);

@@ -8,6 +8,10 @@ export const garageRoofModel = ref<string | null>(null);
 // Availability of the equipped driving model, shared by the toolbar and Driving settings.
 export const raceRoofAvailable = ref(false);
 
+export function toggleRaceRoof(): void {
+  if (raceRoofAvailable.value) solarRoofOpen.value = !solarRoofOpen.value;
+}
+
 export function bindHardtop(root: Object3D) {
   const roof = root.getObjectByName('solar_roof'), deck = root.getObjectByName('solar_deck');
   if (!roof || !deck) return;

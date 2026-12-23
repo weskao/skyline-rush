@@ -1,5 +1,5 @@
 import { expect, test, gotoHome, openGarage } from './helpers/test.js';
-import { AVAILABLE_CARS as CARS } from '../src/car-catalog.ts';
+import { CARS } from '../src/car-catalog.ts';
 import { CATALOGS, SUPPORTED_LOCALES } from '../src/i18n.ts';
 
 const mobileViewports = [

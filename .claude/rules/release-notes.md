@@ -60,6 +60,10 @@ paths:
 - Leave out what players never need: fine tuning details, code structure or refactors, tests and
   tooling, back-office, admin or server setup, and anything sensitive (links, accounts, keys,
   unannounced plans).
+- The dialog opens on the newest version, so a new entry moves every earlier highlight to an older tab. A browser spec
+  that needs a given highlight finds its release through `recentReleases()` by highlight id and clicks that
+  `data-version` tab, never relying on the default one (CI run `51114188762`: the vehicle announcement spec failed on the
+  0.35.1 notes). After adding an entry, run the `release-*` and `vehicle-announcements` browser specs before pushing.
 - The dialog shows only the newest five versions; keep every older release's entry and images in
   the repo, archived.
 - Every notes module stays at or below 400 lines (`tests/module-size.test.js`). When writing new notes, move each

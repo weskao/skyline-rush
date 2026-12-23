@@ -1,4 +1,5 @@
 // Race results panel: one short cloud-backup line and its sign-in outcome (src/result-cloud-status.ts).
+// cloud.popupBlocked is also shown by the Cloud save panel.
 export const RESULT_CLOUD_COPY = {
   en: {
     'cloud.result.signedOut': 'Sign in to back up your records to the cloud.',
@@ -10,6 +11,7 @@ export const RESULT_CLOUD_COPY = {
     'cloud.result.signedInPending': 'Signed in · not synced yet, saved on this device.',
     'cloud.result.cancelled': 'Sign-in cancelled.',
     'cloud.result.signInFailed': 'Sign-in failed. Your race is saved on this device.',
+    'cloud.popupBlocked': 'Pop-up blocked. Allow pop-ups for this site, then try again.',
     'cloud.result.attention': 'Not synced — open Cloud save in History.',
   },
   'zh-TW': {
@@ -22,6 +24,7 @@ export const RESULT_CLOUD_COPY = {
     'cloud.result.signedInPending': '已登入 · 尚未同步，已存在本裝置。',
     'cloud.result.cancelled': '已取消登入。',
     'cloud.result.signInFailed': '登入失敗；本場紀錄已存在本裝置。',
+    'cloud.popupBlocked': '瀏覽器封鎖了登入視窗；請允許本站的彈出式視窗，再試一次。',
     'cloud.result.attention': '尚未同步：請到「歷史紀錄」的雲端儲存處理。',
   },
 } as const;

@@ -45,7 +45,7 @@ import { customSelect, refreshCustomSelects } from './custom-select.ts';
 import { setupTrackSwipeUI } from './track-swipe-ui.ts';
 import { refreshIfStale } from './update-check.ts';
 import { setupReleaseNotesUI } from './release-notes-ui.ts';
-import { watchCloudUser, signInToCloud, signOutOfCloud, syncCloudProgress, deleteCloudProgress, syncGoogleAccountDetails } from '#cloud-services';
+import { watchCloudUser, prepareCloudSignIn, signInToCloud, signOutOfCloud, syncCloudProgress, deleteCloudProgress, syncGoogleAccountDetails } from '#cloud-services';
 import { loadSessionProgress, adoptProgress, progressSnapshot } from './session-progress.ts';
 import { settleRaceAndDemo, captureWave3RaceTelemetry } from './race-results.ts';
 import { deferWave3RaceStart, forgetWave3DemoAccount } from '#wave3-demo-race';
@@ -63,6 +63,7 @@ import { createGhostStore } from './ghost-store.ts';
 import { setupCupRecovery } from './cup-recovery-ui.ts';
 import { focusRace, playRaceLaunchCue, resetRaceLaunchAudio, setupRaceNavigation } from './race-navigation-ui.ts';
 import { startup } from './startup-screen.ts';
+import { toggleRaceRoof } from './solar-hardtop.ts';
 startup.step(1);
 // mount() renders synchronously, so the DOM queries below find the App.vue markup.
 const sound = startup.sound;
@@ -107,10 +108,9 @@ let presentationState = presentation.update(race, 0);
 let resultCounts = [], lastResult;
 try { ({ audio, volume } = readAudio(localStorage)); } catch { /* Audio defaults to on when storage is blocked. */ }
 const keymap = setupKeyMapUI({ clearControls: () => controls.clear(), say });
-// Its action callback only runs on input, so the handlers declared further down are ready by then.
 const controls = createControls(window, action => {
   if (!startup.entered || document.querySelector('dialog[open], #lobby-mode-options:not([hidden])')) { controls.clear(); return; }
-  ({ start, restart, pause, item: itemUI.activate, reset: resetVehicle, sound: toggleSound, camera: changeCamera, assist: autoAssist.toggle, airflow: vfx.toggleAirflow })[action]?.();
+  ({ start, restart, pause, item: itemUI.activate, reset: resetVehicle, sound: toggleSound, camera: changeCamera, assist: autoAssist.toggle, airflow: vfx.toggleAirflow, roof: () => race.phase !== 'paused' && toggleRaceRoof() })[action]?.();
 }, { getSettings: () => touchUI.inputPrefs(), getKeyMap: () => keymap.getKeyMap(), onTilt: () => touchUI.onTilt() });
 const touchUI = setupTouchControlsUI({
   controls,
@@ -226,7 +226,7 @@ refreshCustomSelects(); // showTracks just localized the History options the dra
 const currentProgress = () => progressSnapshot(progress);
 // Cloud Save lives in cloud-ui.ts; this boundary owns the session copies it merges into.
 const cloud = setupCloudUI({
-  services: { watchCloudUser, signInToCloud, signOutOfCloud, syncCloudProgress, syncGoogleAccountDetails,
+  services: { watchCloudUser, prepareCloudSignIn, signInToCloud, signOutOfCloud, syncCloudProgress, syncGoogleAccountDetails,
     // Invalidate trial settlements first, so one in flight cannot recreate the deleted save.
     deleteCloudProgress: uid => { forgetWave3DemoAccount(uid); return deleteCloudProgress(uid); } },
   getProgress: currentProgress, getLocalChallengeMedals: () => progress.challengeMedals,

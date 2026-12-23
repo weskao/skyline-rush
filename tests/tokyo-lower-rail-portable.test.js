@@ -5,7 +5,7 @@ import { Box3, MathUtils, Mesh, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createRace } from '../src/game.js';
-import { orientTokyoRailChase } from '../src/race-camera.ts';
+import { orientTokyoRailChase, RACE_CAMERA, rigBack, rigFov, rigHeight } from '../src/race-camera.ts';
 import { tokyoRailBridges } from '../src/tokyo-rail-bridge.ts';
 import { trackFrame } from '../src/track-paths.ts';
 
@@ -75,7 +75,7 @@ test('the same real lower rail GLB and eye reproduce the captured obstruction; t
   assert.equal(blocked(roadbed, eye), 9, 'positive control: captured stock eye is hidden by the same geometry');
   const corrected = stockInput.clone();
   assert.equal(orientTokyoRailChase(corrected, car.clone(), car, frame.right, sections,
-    metres, altitude, 844 / 390, frame.forward, true, true, lateral, true), 1);
+    metres, altitude, 844 / 390, frame.forward, true, true, lateral), 1);
   assert.equal(blocked(roadbed, corrected), 0, 'clear the batched rail bed, not merely the deck envelope');
 });
 
@@ -83,7 +83,7 @@ test('wide lower-rail framing stays continuous as the inland eye reaches full we
   const relativeEye = free => {
     const alt = row.under - free, body = new Vector3(lateral, alt, 0), desired = new Vector3(lateral, alt + 3.7, 7);
     orientTokyoRailChase(desired, body.clone(), body, [1, 0, 0], sections,
-      metres, alt, 844 / 390, [0, 0, -1], true, true, lateral, true);
+      metres, alt, 844 / 390, [0, 0, -1], true, true, lateral);
     return desired.sub(body);
   };
   for (let i = 0; i < 1000; i++) {
@@ -115,4 +115,27 @@ test('the lower-rail release does not swing the eye across the same outboard GLB
   assert.equal(orientTokyoRailChase(corrected, body.clone(), body, f.right, sections,
     at, alt, 844 / 390, f.forward, true, false, lateral, true), 1);
   assert.equal(hidden(corrected), 0, 'do not sweep through the pillar while restoring the stock eye');
+});
+
+// Per-step captures (local-chromium, High, 1280x720): at 5.04 m the eye went through the outboard wall and hid the
+// whole car for one frame at 2,596-2,597 m; at 4.5 m with Reduced Motion the wall hid 46% of it.
+test('every height that fits under the lower rail keeps the car in view, on every screen shape', async () => {
+  const roadbed = await loadRenderedBed(new Vector3());
+  const world = roadbed.matrixWorld.clone();
+  for (const aspect of [16 / 9, 390 / 844]) for (const alt of [2, 4.5, 5.04, 5.26, 5.5]) for (const x of [4.6, 6, 7.5]) {
+    const view = aspect < .8 ? RACE_CAMERA.chasePortrait : RACE_CAMERA.chase, back = rigBack(view, rigFov(view, 100));
+    for (let at = row.from - 22; at <= row.to + 34; at += 1) {
+      const f = trackFrame('tokyo', at), r = new Vector3(...f.right), fw = new Vector3(...f.forward);
+      const body = r.clone().multiplyScalar(x).addScaledVector(new Vector3(...f.up), alt);
+      const chaseEye = body.clone().addScaledVector(fw, -back); chaseEye.y += rigHeight(view, alt);
+      orientTokyoRailChase(chaseEye, body.clone().addScaledVector(fw, 30), body, f.right, sections, at, alt, aspect, f.forward, true, true, x);
+      roadbed.matrixWorld.copy(world);
+      for (const [i, axis] of ['x', 'y', 'z'].entries()) roadbed.matrixWorld.elements[12 + i] -= f.point[axis];
+      const label = `${at.toFixed(1)} m, ${alt} m high, x ${x}, aspect ${aspect.toFixed(2)}`;
+      const hidden = blocked(roadbed, chaseEye, { car: body, right: r, forward: fw }, [-.9, -.45, 0, .45, .9], [.2, .6, 1]);
+      assert.equal(hidden, 0, `${hidden} of 15 body rays end on the rail wall at ${label}`);
+      const eyeAt = at + chaseEye.clone().sub(body).dot(fw);
+      if (eyeAt > row.from && eyeAt < row.to) assert.ok(chaseEye.y < row.under - .2, `eye under the soffit at ${label}`);
+    }
+  }
 });

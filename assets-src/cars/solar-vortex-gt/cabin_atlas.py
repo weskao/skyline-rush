@@ -184,15 +184,19 @@ def sill_plate(draw):
         bolt_head(draw, cx, (y0 + y1) // 2, 6)
 
 
-def webbing(draw, name, base):
-    """Harness webbing: a ribbed weave along the strap with a stitched bar tack."""
+def webbing(draw, name):
+    """Black ribbed webbing: a yellow stitch along each edge and yellow boxed bar tacks (reference 02)."""
     x0, y0, x1, y1 = box(name)
-    draw.rectangle((x0, y0, x1, y1), fill=base)
-    dark = tuple(max(0, c - 40) for c in base)
+    draw.rectangle((x0, y0, x1, y1), fill=(24, 24, 27))
     for x in range(x0 + 2, x1, 4):
-        draw.line((x, y0, x, y1), fill=dark)
-    for y in range(y0 + 20, y1 - 20, 80):
-        draw.rectangle((x0 + 6, y, x1 - 6, y + 16), outline=(30, 30, 30), width=2)
+        draw.line((x, y0, x, y1), fill=(10, 10, 12))
+    for x in (x0 + 7, x1 - 8):
+        for y in range(y0, y1 - 6, 12):
+            draw.line((x, y, x, y + 7), fill=STITCH, width=3)
+    for y in range(y0 + 20, y1 - 90, 120):
+        draw.rectangle((x0 + 15, y, x1 - 15, y + 34), outline=STITCH, width=2)
+        for a, b in ((y, y + 34), (y + 34, y)):
+            draw.line((x0 + 15, a, x1 - 15, b), fill=STITCH, width=2)
 
 
 def pedal_face(draw, name, slots):
@@ -242,7 +246,7 @@ def hub(draw):
 SOLIDS = {
     'yellow': YELLOW, 'red': RED, 'rubber': (22, 22, 24), 'alloy': (160, 163, 168), 'plate': (96, 98, 103),
     'bolt': (176, 178, 182), 'steel': (128, 131, 136), 'glass': (12, 14, 16), 'blue': (30, 110, 200),
-    'green': (40, 170, 70), 'amber': (240, 160, 20), 'strap': (196, 28, 26),
+    'green': (40, 170, 70), 'amber': (240, 160, 20),
 }
 
 
@@ -266,7 +270,8 @@ def paint():
     lap_display(draw, glow)
     switch_panel(draw, glow)
     sill_plate(draw)
-    webbing(draw, 'webbing', (196, 28, 26))
+    webbing(draw, 'webbing')
+    webbing(draw, 'strap')
     pedal_face(draw, 'pedal', 4)
     pedal_face(draw, 'deadpedal', 6)
     buckle(draw)

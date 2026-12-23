@@ -14,6 +14,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / 'roadster2/build')]
 from roadster_geom import cylinder, loft, merge, node, part
 from roadster_materials import make_materials
 from roadster_parts import LIFT_PORTS, WING_POS
+import badge
 import tail
 
 WORK = Path('.artifacts/solar').resolve()
@@ -43,6 +44,10 @@ def reduce_scan(scan):
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.mesh.remove_doubles(threshold=.000001)
+    edit = bmesh.from_edit_mesh(reduced)
+    for site in badge.SITES:
+        badge.clear(edit, site, points.reshape(-1, 3) * badge.SCAN)
+    bmesh.update_edit_mesh(reduced)
     # The mirror keeps the negative scan half after the axis conversion. Spend the atlas on that flank.
     bpy.ops.mesh.select_all(action='DESELECT')
     edit = bmesh.from_edit_mesh(reduced)
@@ -168,6 +173,7 @@ def assemble():
     mirror = body.modifiers.new('Symmetric body', 'MIRROR')
     mirror.use_bisect_axis[0] = True
     mirror.merge_threshold = .00001
+    mirror.offset_u = .00002  # A UV seam on the centreline: the low LOD then never collapses paint across the fold.
     bpy.context.view_layer.objects.active = body
     bpy.ops.object.modifier_apply(modifier=mirror.name)
     surface.fair_shell(body)
