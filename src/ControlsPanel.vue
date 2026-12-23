@@ -3,6 +3,7 @@ import { icons, ICON_ATTRS } from './icons.ts';
 import RaceRoofButton from './RaceRoofButton.vue';
 import MotorsportArtIcon from './MotorsportArtIcon.vue';
 import { panelsView } from './control-panels-view-state.ts';
+import { KEYMAP_ACTIONS } from './key-map.ts';
 defineProps<{ locale: string }>();
 const STEERING_CHOICES = {
   mode: ['Steering method', [['buttons', 'Buttons'], ['slide', 'Slide'], ['tilt', 'Tilt']]],
@@ -56,7 +57,7 @@ const TOUCH_CHOICES = {
           <section class="controls-section" role="group" aria-labelledby="controls-keyboard-title" v-show="panelsView.keyboardSettings">
             <h4 id="controls-keyboard-title" data-i18n="controls.section.keyboard"></h4>
             <!-- v-show, not v-if: keymap-ui.ts binds these buttons once at startup. -->
-            <fieldset class="controls-field keymap-field"><legend data-i18n="keymap.legend">Keyboard · select action, then press a key</legend><button v-for="action in ['throttle', 'brake', 'left', 'right', 'fly', 'boost', 'nitro']" class="keymap-binding" :data-rebind="action"><span :data-i18n="`keymap.${action}`">{{ action.toUpperCase() }}</span><b></b></button></fieldset>
+            <fieldset class="controls-field keymap-field"><legend data-i18n="keymap.legend">Keyboard · select action, then press a key</legend><button v-for="action in KEYMAP_ACTIONS" :key="action" class="keymap-binding" :data-rebind="action"><span :data-i18n="`keymap.${action}`">{{ action.toUpperCase() }}</span><b></b></button></fieldset>
             <p id="keymap-status" role="status" class="controls-note" data-i18n="keymap.fixed">Fixed shortcuts: Esc pause · R reset car · Backspace restart · C camera.</p>
             <button class="controls-reset" id="keymap-reset" data-i18n="keymap.reset">Reset keyboard</button>
           </section>

@@ -74,6 +74,28 @@ test('save and load round-trip under its own key; bad storage falls back', () =>
   assert.doesNotThrow(() => saveKeyMap(map, throwing));
 });
 
+test('old saves gain a roof shortcut without changing any saved driving keys', () => {
+  const { roof, ...legacy } = DEFAULT_KEY_MAP;
+  const custom = { ...legacy, throttle: ['KeyF'] };
+  assert.deepEqual(validateKeyMap(custom), { ...custom, roof: ['KeyO'] });
+  const occupied = { ...custom, throttle: ['KeyO'] };
+  const { roof: fallback, ...driving } = validateKeyMap(occupied);
+  assert.deepEqual(driving, occupied);
+  assert.equal(fallback.length, 1);
+  assert.notEqual(fallback[0], 'KeyO');
+});
+
+test('roof and driving bindings can swap and the new keys survive reload', () => {
+  const { map, swapped, error } = rebind(DEFAULT_KEY_MAP, 'roof', 'KeyW');
+  assert.equal(error, undefined);
+  assert.equal(swapped, 'throttle');
+  assert.deepEqual(map.roof, ['KeyW']);
+  assert.deepEqual(map.throttle, ['KeyO', 'ArrowUp']);
+  const storage = memoryStorage();
+  saveKeyMap(map, storage);
+  assert.deepEqual(loadKeyMap(storage), map);
+});
+
 test('rebind rejects empty, non-string and undefined keys without changing the map', () => {
   for (const key of ['', undefined, null, 42, {}]) {
     const result = rebind(DEFAULT_KEY_MAP, 'fly', key);

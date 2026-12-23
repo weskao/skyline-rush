@@ -63,6 +63,7 @@ import { createGhostStore } from './ghost-store.ts';
 import { setupCupRecovery } from './cup-recovery-ui.ts';
 import { focusRace, playRaceLaunchCue, resetRaceLaunchAudio, setupRaceNavigation } from './race-navigation-ui.ts';
 import { startup } from './startup-screen.ts';
+import { toggleRaceRoof } from './solar-hardtop.ts';
 startup.step(1);
 // mount() renders synchronously, so the DOM queries below find the App.vue markup.
 const sound = startup.sound;
@@ -107,10 +108,9 @@ let presentationState = presentation.update(race, 0);
 let resultCounts = [], lastResult;
 try { ({ audio, volume } = readAudio(localStorage)); } catch { /* Audio defaults to on when storage is blocked. */ }
 const keymap = setupKeyMapUI({ clearControls: () => controls.clear(), say });
-// Its action callback only runs on input, so the handlers declared further down are ready by then.
 const controls = createControls(window, action => {
   if (!startup.entered || document.querySelector('dialog[open], #lobby-mode-options:not([hidden])')) { controls.clear(); return; }
-  ({ start, restart, pause, item: itemUI.activate, reset: resetVehicle, sound: toggleSound, camera: changeCamera, assist: autoAssist.toggle, airflow: vfx.toggleAirflow })[action]?.();
+  ({ start, restart, pause, item: itemUI.activate, reset: resetVehicle, sound: toggleSound, camera: changeCamera, assist: autoAssist.toggle, airflow: vfx.toggleAirflow, roof: () => race.phase !== 'paused' && toggleRaceRoof() })[action]?.();
 }, { getSettings: () => touchUI.inputPrefs(), getKeyMap: () => keymap.getKeyMap(), onTilt: () => touchUI.onTilt() });
 const touchUI = setupTouchControlsUI({
   controls,
