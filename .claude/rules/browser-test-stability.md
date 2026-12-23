@@ -56,6 +56,9 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
 - **Enforced by** `tests/browser-timeouts.test.js` (*poll page state after a UI action*). A
   one-shot read on the line right after an action fails the test. If the action itself settles
   the read, say why on that line with `// settled: <reason>`; an absence check is one example.
+- **A closing dialog still covers the page.** Its exit slide and `history.back()` finish after the click. Before
+  `elementFromPoint` or a hit-area measurement under it, `await expect(dialog).toBeHidden()`. The Home avatar test measured
+  a 0px target this way at all three sizes (develop CI `51167621226`).
 - **Media playback is asynchronous.** Judge playing by `currentTime` advancing, polled; do not
   judge it by `paused` read once or by the `play()` promise. A hero clip resuming after a viewer
   closes failed 1 in 2 CI runs this way (`release-media-zoom-browser.spec.js`, not yet

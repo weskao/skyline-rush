@@ -157,6 +157,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 
     await chip.click();
     await panel(page).locator('#cloud-login').click();
     await page.locator('#history-close').click();
+    // The panel covers the page until its exit slide and history.back() finish; the hit test below needs it gone.
+    await expect(page.locator('#history-screen')).toBeHidden();
 
     await expect(avatar).toBeVisible();
     await expect.poll(() => avatar.evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
