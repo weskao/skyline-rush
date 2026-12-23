@@ -1,4 +1,4 @@
-import { CARS, isCar, isCarAvailable, type CarId } from './car-catalog.ts';
+import { CARS, isCar, type CarId } from './car-catalog.ts';
 import { wheelRim, type WheelRimPick } from './wheel-rim-catalog.ts';
 import { normalizeRimPreferences, type WheelRimPreferences } from './wheel-rim-preference.ts';
 import { DEMO_BALANCE_LIMIT, DEMO_QUOTE_LIFETIME_MS, DEMO_RETENTION_MS, DEMO_REPLAY_LIMIT, WAVE3_CATALOG_VERSION, WAVE3_EXPERIENCE_VERSION, sameDemoScope, validDemoEconomy } from './wave3-experience-contract.ts';
@@ -262,7 +262,7 @@ export function createWave3LocalDemo(options: {
     },
     redeemPreview(itemId: string, quote?: DemoRedemptionQuote): ExperienceResult {
       const offer = demoOffer(itemId);
-      if (!offer || (isCar(itemId) && (!isCarAvailable(itemId) || !quote))) return result('invalid');
+      if (!offer || (isCar(itemId) && !quote)) return result('invalid');
       const time = now();
       if (quote && (!sameDemoScope(quote.scope, scope()) || !validTime(quote.expiresAt) ||
         time >= quote.expiresAt || quote.expiresAt - time > DEMO_QUOTE_LIFETIME_MS ||
@@ -287,7 +287,7 @@ export function createWave3LocalDemo(options: {
     equipWheelRim(car: CarId, rim: WheelRimPick, expectedScope?: DemoOperationScope) {
       if (expectedScope && !sameDemoScope(expectedScope, scope())) return result('expired');
       const style = wheelRim(rim);
-      if (!isCarAvailable(car) || (rim !== 'factory' && !style)) return result('invalid');
+      if (!isCar(car) || (rim !== 'factory' && !style)) return result('invalid');
       if (style && !canEquipRim(style.id)) return result('ineligible');
       if ((equippedWheelRims[car] ?? 'factory') === rim) return result('duplicate');
       const next = { ...equippedWheelRims };

@@ -1,4 +1,3 @@
-import { isCarContentAvailable } from './car-release-availability.ts';
 import { bindSolarStripes, prepareSolarPosition } from './solar-livery.ts';
 import type { Material, Mesh, MeshStandardMaterial, Object3D } from 'three';
 // Paint catalog; `stars` is the total best-run stars (summed over tracks) that unlocks it. Visual only.
@@ -16,8 +15,7 @@ export const PAINTS: Record<string, PaintPreset> = {
   cobalt: { name: 'Cobalt', paint: '#2456c4', light: [1.5, 1.9, 2.4], stars: 16, metalness: 0.78, roughness: 0.16 },
   obsidian: { name: 'Obsidian', paint: '#1b1e23', light: [2.4, 0.02, 0.05], stars: 24, metalness: 0.82, roughness: 0.14 },
 };
-export const AVAILABLE_PAINTS = Object.fromEntries(Object.entries(PAINTS).filter(([id]) => isCarContentAvailable(id)));
-export const ownedPaints = (totalStars: number): string[] => Object.keys(AVAILABLE_PAINTS).filter(id => PAINTS[id].stars <= (totalStars || 0));
+export const ownedPaints = (totalStars: number): string[] => Object.keys(PAINTS).filter(id => PAINTS[id].stars <= (totalStars || 0));
 
 interface Coated { clearcoat?: number; userData: Record<string, unknown> }
 interface PaintMaterial extends Coated { color: { set(color: string): unknown }; metalness: number; roughness: number }

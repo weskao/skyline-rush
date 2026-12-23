@@ -15,7 +15,7 @@ test('downstream grates reuse opaque asphalt and absolute station across split c
   };
   const rows = [
     inspect('hairpin-west',84,144,'high'), inspect('hairpin-west',144,300,'medium'),
-    inspect('hairpin-west',84,144,'low'), inspect('hairpin-west',602,850,'high'),
+    inspect('hairpin-west',84,144,'low'), inspect('hairpin-west',2172,2176,'high'),
     inspect('flood-street',84,144,'high'),
   ];
   const [a,b,low,off,flood] = rows;
@@ -23,7 +23,7 @@ test('downstream grates reuse opaque asphalt and absolute station across split c
     for (const row of [a,b]) {
       assert.match(row.shader.fragmentShader,/atlasFloodExitGrate/);
       assert.equal(row.shader.uniforms.atlasStormCurveEnabled,toggle);
-      assert.deepEqual(row.shader.uniforms.atlasFloodExitGrateSpan.value,[96,600]);
+      assert.deepEqual(row.shader.uniforms.atlasFloodExitGrateSpan.value,[96,2170]);
       assert.match(row.shader.fragmentShader,/vStormCurveStation/);
       assert.equal(row.mesh.material.transparent,false);
       assert.equal(row.mesh.material.map,null);

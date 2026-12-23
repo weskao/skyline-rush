@@ -86,6 +86,11 @@ roof, a bridge, a gantry wide enough to land on.
   not turn into collision surfaces or lengthen the local train cycle. See `tests/tokyo-rail-continuation.test.js`.
 - Rivals and traffic stay on the road (their AI never flies onto the deck), so only traffic and rivals placed
   on it meet the train.
+- **A rival's hop is a scripted height, so it is held under every roof** (`rivalHopCeiling`, `src/neon-roof.ts`: tunnel
+  ceilings and `under` rows, eased in before the face and out behind it). Until 2026-12-23 it had no ceiling: on the five
+  maps with tunnels a rival hopped up to 8.2 m higher than fits, through the roof. A rival on a bus too tall for the
+  tunnel waits at the mouth until it has dropped, as the player does. A new kind of roof adds its height there. Guard:
+  `tests/rival-roof-ceiling.test.js`.
 - Guard: `tests/tokyo-rail-deck.test.js` (30/60/120 Hz: ceiling from inside, fascia hit, landing and
   driving at the deck height, FLY to 12 m, train crash on the deck only, the open end, no deck in
   Endless, the fallback deck and the passing train on every tier). A new structure adds its row and its case
@@ -101,6 +106,12 @@ roof, a bridge, a gantry wide enough to land on.
   height: a car on the road passes freely, a car rising under the deck is stopped there, and the approach face from
   `under` to the parapet top is one wall hit. The deck's open end is a drop. Only decks below the 12 m flight maximum
   get a row.
+- **A row belongs to one road.** A shortcut car keeps the main road's odometer while it drives up to 160 m beside it, so
+  a row without `branch` is the main road's and a deck drawn over a shortcut has its own row (`branchRoofs`: its own
+  stations, heights from the shortcut's road). Until 2026-12-23 the main road's rows stopped a flying branch car in
+  mid-air 11 times, and the seven decks drawn over the branches were not solid. Anything looked up by odometer compares
+  the road too. Guard: `tests/tokyo-branch-bridges.test.js`. Not covered yet: a line train meets a car on the main
+  road's part of its deck only.
 - **A train crossing the road is a `drift` prop.** Each drivable line has one `line-train` part with fixed stations
   whose `left`/`right` follow race time (`moveTokyoLineTrains`, called from `movingTokyoTrain`'s `move`); `drift` is
   its signed lateral speed. The player impact uses that signed speed; for rivals and traffic `carryOn` holds the

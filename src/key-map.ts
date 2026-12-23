@@ -1,15 +1,18 @@
-// Pure driving key map: action -> KeyboardEvent.code values.
+// Remappable actions use KeyboardEvent.code values.
 // Persisted under its own key so control-settings stays v1.
 export const KEYMAP_KEY = 'skyline-rush-keymap';
 export const DEFAULT_KEY_MAP = {
   throttle: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'],
   left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   fly: ['Space'], boost: ['ShiftLeft', 'ShiftRight'], nitro: ['KeyE', 'KeyX'],
+  roof: ['KeyO'],
 };
-export type DriveAction = keyof typeof DEFAULT_KEY_MAP;
-export type KeyMap = Record<DriveAction, string[]>;
+export type KeyAction = keyof typeof DEFAULT_KEY_MAP;
+export type DriveAction = Exclude<KeyAction, 'roof'>;
+export type KeyMap = Record<KeyAction, string[]>;
+export const KEYMAP_ACTIONS = Object.keys(DEFAULT_KEY_MAP) as KeyAction[];
 interface StorageLike { getItem(key: string): string | null; setItem(key: string, value: string): void }
-interface RebindResult { map: KeyMap; swapped: DriveAction | null; error?: 'unknown-action' | 'invalid' | 'reserved' }
+interface RebindResult { map: KeyMap; swapped: KeyAction | null; error?: 'unknown-action' | 'invalid' | 'reserved' }
 
 // Fixed one-shot actions cannot be rebound, so shortcuts never conflict with driving.
 export const ACTION_KEYS = { Escape: 'pause', KeyP: 'pause', Backspace: 'restart', KeyC: 'camera', KeyR: 'reset', KeyM: 'sound', F2: 'assist', KeyV: 'airflow', KeyQ: 'item', Enter: 'start' };
@@ -22,10 +25,10 @@ export function rebind(map: KeyMap, action: string, key: unknown): RebindResult 
   if (!Object.hasOwn(map, action)) return { map, swapped: null, error: 'unknown-action' };
   if (typeof key !== 'string' || !key) return { map, swapped: null, error: 'invalid' };
   if (Object.hasOwn(ACTION_KEYS, key)) return { map, swapped: null, error: 'reserved' };
-  const name = action as DriveAction;
+  const name = action as KeyAction;
   if (map[name].length === 1 && map[name][0] === key) return { map, swapped: null };
   const next = copyKeyMap(map);
-  const other = (Object.keys(next) as DriveAction[]).find(otherAction =>
+  const other = KEYMAP_ACTIONS.find(otherAction =>
     otherAction !== name && next[otherAction].includes(key));
   const previous = next[name].filter(code => code !== key);
   next[name] = [key];
@@ -37,12 +40,12 @@ export function validateKeyMap(value: unknown): KeyMap {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return resetKeyMap();
   const stored = value as Record<string, unknown>;
   // R was bindable before vehicle recovery. Keep every other saved binding.
-  const keys = Object.keys(DEFAULT_KEY_MAP) as DriveAction[];
   const seen = new Set<string>();
   const migrated: Partial<KeyMap> = {};
-  const unbound: DriveAction[] = [];
+  const unbound: KeyAction[] = [];
 
-  for (const action of keys) {
+  for (const action of KEYMAP_ACTIONS) {
+    if (action === 'roof' && !Object.hasOwn(stored, action)) continue;
     const codes = stored[action];
     if (!Array.isArray(codes) || !codes.length) return resetKeyMap();
     const kept = codes.filter(code => code !== 'KeyR');
@@ -58,6 +61,16 @@ export function validateKeyMap(value: unknown): KeyMap {
     if (!fallback) return resetKeyMap();
     seen.add(fallback);
     migrated[action] = [fallback];
+  }
+  if (!migrated.roof) {
+    const [preferred] = DEFAULT_KEY_MAP.roof;
+    // An older save can already use O. Pick a free letter without moving its bindings.
+    const key = seen.has(preferred)
+      ? Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', letter => `Key${letter}`)
+        .find(code => !seen.has(code) && !Object.hasOwn(ACTION_KEYS, code))
+      : preferred;
+    if (!key) return resetKeyMap();
+    migrated.roof = [key];
   }
   return migrated as KeyMap;
 }

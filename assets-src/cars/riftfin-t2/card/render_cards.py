@@ -8,7 +8,7 @@ is turned nose to +X and scaled to the Crimson GT's length, so the GT's card and
 
 Encode as the GT's art was (3x of the 320x170 paint card and the 144x66 picker slot):
   cwebp -q 90 <card.png> -o public/feature-assets/garage-public/paint-cards/matte-gray@3x.webp
-  magick <picker.png> -trim -resize 424x190 -background none -gravity center -extent 432x198 <trim.png>
+  magick <picker.png> -flop -trim -resize 424x190 -background none -gravity center -extent 432x198 <trim.png>
   cwebp -q 90 -alpha_q 100 -exact <trim.png> -o public/feature-assets/garage-public/car-picker/riftfin-t2@3x.webp
 """
 import glob
@@ -110,7 +110,7 @@ if mode == "card":
     scene.render.resolution_x, scene.render.resolution_y = 960, 510
     scene.render.film_transparent = False
 else:
-    # The car picker's: front three-quarter of the right flank, nose to the right, studio HDRI, transparent.
+    # Picker source: right-front three-quarter, flipped nose-left at export.
     camera((4.2, -10.5, 2.9), (0.25, 0.0, 0.48), 50)  # GT's 85 mm clips this taller, wider-wheeled body
     env = world.node_tree.nodes.new("ShaderNodeTexEnvironment")
     env.image = bpy.data.images.load(glob.glob(os.path.join(os.path.dirname(bpy.app.binary_path), "..", "Resources", "*",

@@ -1,6 +1,7 @@
 // Whole-course Tokyo Afterdark drive on the real game: real physics, real keyboard events, default chase camera.
 // Routes: main | A | B | flight (hold FLY over the lower rail span, then rejoin the main road).
 // Records finish, wheel-centre probes, body occlusion, WebGL errors and JPEG captures at the acceptance stations.
+// TOKYO_FLY_M=<metres> flies shortcut A or B at that height above its own road (the output folder gets -fly<metres>m).
 // TOKYO_STOP_M makes a diagnostic-only run. The default flight steering (x=0) samples outside the corridor;
 // A full flight acceptance uses TOKYO_FLIGHT_X=7.5 TOKYO_FLIGHT_FROM=2300 and requires a gap-free native physics trace
 // through the gate and a main-route touchdown.
@@ -15,7 +16,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { clickLobbyOption } from '../tests/helpers/home-lobby.js';
-import { tokyoDriveVerdict, isFlightCorridorSample, holdFly } from './tokyo-drive-verdict.mjs';
+import { tokyoDriveVerdict, isFlightCorridorSample, holdFly, flightHeight, shortcutHeight } from './tokyo-drive-verdict.mjs';
 import { SHORTCUT_HALF_WIDTH, SHORTCUT_TOLERANCE } from '../src/game.js';
 import { stationFrameUpdates } from './tokyo-station-frames.mjs';
 import { carBodyBox } from './atlas-car-body.mjs';
@@ -27,6 +28,7 @@ const route = env('TOKYO_ROUTE', 'main'), view = env('TOKYO_VIEW', 'desktop'), m
 const quality = env('TOKYO_QUALITY', 'high'), out = env('TOKYO_OUT', '.tokyo-drive');
 const flightX = Number(env('TOKYO_FLIGHT_X', '0')), flightFrom = Number(env('TOKYO_FLIGHT_FROM', '2450'));
 const stopAfterM = Number(env('TOKYO_STOP_M', '0')); // 0 = run to the result screen
+const flyM = Number(env('TOKYO_FLY_M', '0')); // 0 = drive the shortcut on its road
 const dpr = Number(env('TOKYO_DPR', '1'));
 const stations = [...new Set(env('TOKYO_STATIONS', '700,2528,2533,2650,3580,3800,4870,5000,8075,8081,8090').split(',').map(Number))].sort((a,b)=>a-b);
 const captureShortcut = TOKYO_SHORTCUTS.find(shortcut => shortcut.id === route);
@@ -35,7 +37,8 @@ if (!stations.every(s=>Number.isFinite(s)&&s>0) || !(shotTolerance>0&&Number.isF
 const VIEWS = { desktop: [1280, 720, false], portrait: [390, 844, true], landscape: [844, 390, true] };
 if (!VIEWS[view] || !['main', 'A', 'B', 'flight'].includes(route) || !['normal', 'reduce'].includes(motion)) throw Error('bad TOKYO_ROUTE / VIEW / MOTION');
 const [width, height, touch] = VIEWS[view];
-const tag = `${route}-${view}-${motion}-${quality}`;
+if (flyM && !(flyM > 0 && ['A', 'B'].includes(route))) throw Error('TOKYO_FLY_M needs route A or B');
+const tag = `${route}-${view}-${motion}-${quality}${flyM ? `-fly${flyM}m` : ''}`;
 mkdirSync(join(out, tag), { recursive: true });
 
 const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, watch: null, hmr: false } });
@@ -60,7 +63,7 @@ try {
   const page = await context.newPage();
   await page.addInitScript({ content: `(() => {
     const pick = (${stationFrameUpdates.toString()});
-    window.__tokyoFlightSample = (${isFlightCorridorSample.toString()}); window.__tokyoHoldFly = (${holdFly.toString()});
+    window.__tokyoFlightSample = (${isFlightCorridorSample.toString()}); window.__tokyoHoldFly = (${holdFly.toString()}); window.__tokyoFlightHeight = (${flightHeight.toString()}); window.__tokyoShortcutHeight = (${shortcutHeight.toString()});
     window.__carBodyBox = (${carBodyBox.toString()});
     const stations = ${JSON.stringify(stations)}, tolerance = ${JSON.stringify(shotTolerance)};
     const shortcut = ${JSON.stringify(captureShortcut ?? null)};
@@ -123,7 +126,7 @@ try {
   await page.locator('#start-button').click();
   await page.waitForFunction(() => document.body.dataset.phase === 'racing', null, { timeout: 240_000 });
 
-  await page.evaluate(({ route, flightX, flightFrom, halfWidth, altitudeTolerance }) => {
+  await page.evaluate(({ route, flyM, flightX, flightFrom, halfWidth, altitudeTolerance }) => {
     const { race } = window.gameplay, { scene, player, camera } = window.gameScene, T = window.__THREE;
     const held = new Set();
     const key = (code, down) => { if (down === held.has(code)) return; down ? held.add(code) : held.delete(code); window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true, cancelable: true })); };
@@ -203,10 +206,10 @@ try {
       }
       let target = 0, fly = false;
       if (branch && p.distance > branch[0] - 330 && p.distance < branch[0] && !p.tokyoShortcut) target = lane;
-      if (branch && p.tokyoShortcut) { tk.entered ??= +p.distance.toFixed(1); target = 0; }
+      if (branch && p.tokyoShortcut) { tk.entered ??= +p.distance.toFixed(1); target = 0; if (flyM) { fly = window.__tokyoHoldFly(p, window.__tokyoShortcutHeight(p, flyM, race.roofs)); if ((p.altitude ?? 0) > 1) tk.flew++; } }
       if (route === 'flight' && p.distance > flightFrom && p.distance < 3300) {
         target = flightX; tk.flightStart ??= +p.distance.toFixed(1);
-        fly = window.__tokyoHoldFly(p, flightGate.altitude); if ((p.altitude ?? 0) > 1) tk.flew++;
+        fly = window.__tokyoHoldFly(p, window.__tokyoFlightHeight(flightGate, race.roofs)); if ((p.altitude ?? 0) > 1) tk.flew++;
       } else if (route === 'flight' && tk.flightStart && !tk.flightEnd && p.distance >= 3300) tk.flightEnd = +p.distance.toFixed(1);
       const err = target - p.x;
       key('ArrowUp', true); key('ArrowRight', err > 0.7); key('ArrowLeft', err < -0.7); key('Space', fly);
@@ -215,13 +218,13 @@ try {
       requestAnimationFrame(step);
     }
     requestAnimationFrame(step);
-  }, { route, flightX, flightFrom, halfWidth: SHORTCUT_HALF_WIDTH, altitudeTolerance: SHORTCUT_TOLERANCE });
+  }, { route, flyM, flightX, flightFrom, halfWidth: SHORTCUT_HALF_WIDTH, altitudeTolerance: SHORTCUT_TOLERANCE });
 
   // Node side: poll progress. Only the after-draw hook captures station frames.
   let logged = -30_000;
   const { snap, stopped } = await watchDrive({
     errors, finished: s => s.done || (stopAfterM && s.d >= stopAfterM),
-    read: () => page.evaluate(() => { const t = window.__tk; return { d: t.distance, x: t.x, a: t.altitude, s: t.speed, b: t.branch, ph: t.phase, done: t.done, frames: t.frames }; }),
+    read: () => page.evaluate(() => { const t = window.__tk; return { d: t.distance, distance: t.distance, x: t.x, a: t.altitude, s: t.speed, b: t.branch, ph: t.phase, done: t.done, frames: t.frames }; }),
     report(s, ms) { if (ms - logged >= 30_000) { logged = ms; console.log(`[${tag}] ${s.ph} ${s.d?.toFixed(0)} m x=${s.x?.toFixed(1)} alt=${s.a?.toFixed(1)} v=${s.s?.toFixed(0)} br=${s.b} frames=${s.frames} t=${(ms / 1000).toFixed(0)}s`); } },
   });
   if (stopped && !errors.includes(stopped)) errors.push(stopped);
@@ -246,7 +249,7 @@ try {
   for (const { name, image } of tk.witnesses) writeFileSync(join(out, tag, name + '.png'), Buffer.from(image.split(',')[1], 'base64'));
   const renderer = await page.evaluate(() => { const gl = window.gameScene.renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'unknown'; });
   const sha = execFileSync('git', ['rev-parse', '--short', 'HEAD']).toString().trim();
-  const summary = { tag, route, view, motion, quality, viewport: [width, height], dpr, commit: sha, finished: tk.done, phase: tk.phase, distance: tk.distance, elapsed: tk.elapsed, frames: tk.frames,
+  const summary = { tag, route, flyM, view, motion, quality, viewport: [width, height], dpr, commit: sha, finished: tk.done, phase: tk.phase, distance: tk.distance, elapsed: tk.elapsed, frames: tk.frames,
     wheelNodes: tk.wheelNames, wheelProbes: tk.wheelN, wheelPenetrations: tk.wheelBad, bodySize: tk.bodySize, occlusionSamples: tk.occN, occlusionMaxFraction: tk.occMax, occlusionFramesOver34pct: tk.occBad, occlusionEvents: tk.occ.slice(0, 40),
     resultsVisible, branchTransitions: tk.branchTransitions, flight: tk.flight, branchEntered: tk.entered, flightStart: tk.flightStart, flightEnd: tk.flightEnd, flightFramesAirborne: tk.flew, maxAltitude: +tk.maxAlt.toFixed(2), minX: +tk.minX.toFixed(2), maxX: +tk.maxX.toFixed(2),
     resets: tk.resets, penetrationSamples: tk.probes, shots, missingStations, straddles, shotTolerance, errors, source: 'local-chrome', renderer };

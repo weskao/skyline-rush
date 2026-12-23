@@ -314,8 +314,8 @@ export function createWorldTourScene(scene,vehicles){
       const rebuild=cachedOrigin!==origin||cachedQuality!==quality||cachedTunnel!==tunnel?.from||cachedCosmicPreview!==cosmicPreview;
       if(rebuild){
         cachedOrigin=origin;cachedQuality=quality;cachedTunnel=tunnel?.from;cachedCosmicPreview=cosmicPreview;
-        for(let i=0;i<=ROWS;i++){
-        const s=start+i*STEP,f=drawnFrame(id,s);
+        for(let i=0,next=drawnFrame(id,start);i<=ROWS;i++){
+        const s=start+i*STEP,f=next;
         for(let side=0;side<2;side++){
           const index=(i*2+side)*3;
           positions.set(local(id,s,side?HALF:-HALF,0,origin,f),index);
@@ -327,8 +327,9 @@ export function createWorldTourScene(scene,vehicles){
         const hole=sections.some(entry=>entry.type==='gap'&&s+STEP/2>=entry.from&&s+STEP/2<entry.to);
         indices.set(hole?[a,a,a,a,a,a]:[a,a+1,a+2,a+1,a+3,a+2],k);
         const character=ROAD_CHARACTER[id].markings, edgeFrame=drawnFrame(id,s+STEP*.5);
-        placeWorldTourRoadEdges(roadEdges,shoulders,instance,id,character,i,s+STEP*.5,origin,STEP,edgeFrame,!low&&!endless);
-        if(laneMarks.visible)placeWorldTourLaneMarks(laneMarks,instance,id,character,i,s,origin,ROWS,STEP);
+        next=drawnFrame(id,s+STEP); const ends=[f,next];
+        placeWorldTourRoadEdges(roadEdges,shoulders,instance,id,character,i,s+STEP*.5,origin,STEP,edgeFrame,!low&&!endless,ends);
+        if(laneMarks.visible)placeWorldTourLaneMarks(laneMarks,instance,id,character,i,s,origin,ROWS,STEP,undefined,null,edgeFrame,ends);
       }
       appendWorldTourDetailMarks(laneMarks,instance,id,start,start+ROWS*STEP,origin,quality,endless);
       const gridRows=!endless && start===0 ? GRID_ROWS : 0;
@@ -338,10 +339,10 @@ export function createWorldTourScene(scene,vehicles){
         // The apron borrows the tile's current materials and draws, including road paint and edge curbs.
         for(let i=0;i<gridRows;i++){
           const station=(i-gridRows)*STEP, middle=station+STEP*.5;
-          placeWorldTourRoadEdges(roadEdges,shoulders,instance,id,character,ROWS+i,middle,origin,STEP,
-            gridApproachFrame(grid,middle),!low);
+          const frame=gridApproachFrame(grid,middle);
+          placeWorldTourRoadEdges(roadEdges,shoulders,instance,id,character,ROWS+i,middle,origin,STEP,frame,!low);
           if(laneMarks.visible)placeWorldTourLaneMarks(laneMarks,instance,id,character,0,station,origin,
-            ROWS,STEP,gridApproachFrame(grid,station+2),laneMarks.count);
+            ROWS,STEP,gridApproachFrame(grid,station+2),laneMarks.count,frame);
         }
         appendGridRoad(geometry,ROWS,gridRows,STEP,grid.forward);
       }else geometry.setDrawRange(0,ROWS*6);

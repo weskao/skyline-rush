@@ -30,6 +30,11 @@ export const transactWave3Preview = wave3PreviewStore?.transact;
 
 export const watchCloudUser = (onUser: (user: User | null) => void, onError?: (error: Error) => void) => onAuthStateChanged(auth, onUser, onError);
 export const signInToCloud = () => signInWithPopup(auth, new GoogleAuthProvider());
+// signInWithPopup loads Google's script and iframe before window.open. On desktop Chrome that only starts at the click,
+// and past about 5 s the click no longer allows a popup (auth/popup-blocked). Firebase has no public preload.
+export const prepareCloudSignIn = async (): Promise<unknown> =>
+  (auth as unknown as { _popupRedirectResolver?: { _initialize(target: typeof auth): Promise<unknown> } })
+    ._popupRedirectResolver?._initialize(auth);
 export const signOutOfCloud = () => signOut(auth);
 export const deleteCloudProgress = (expectedUid: string) => deleteCloudDocuments({
   checkAccount: () => {

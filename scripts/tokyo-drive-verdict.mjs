@@ -41,6 +41,17 @@ export function holdFly(car, altitude) {
   return (car.altitude ?? 0) + car.verticalSpeed * Math.abs(car.verticalSpeed) / 14 < altitude;
 }
 
+// The corridor's height, lowered to pass under the lowest rail bridge across it: a car above `under` stops at its face.
+export function flightHeight(gate, roofs) {
+  return Math.min(gate.altitude, ...roofs.filter(roof => !roof.branch && roof.to > gate.from && roof.from < gate.to).map(roof => roof.under - .5));
+}
+
+// A flown shortcut: hold `height`, and only a car already stopped at a deck's face, or under the deck, stays below it.
+export function shortcutHeight(car, height, roofs) {
+  const deck = roofs.find(roof => roof.branch === car.tokyoShortcut && car.distance > roof.from - 6 && car.distance < roof.to);
+  return deck && (car.speed < 20 || car.altitude <= deck.under) ? Math.min(height, deck.under - .5) : height;
+}
+
 // Between two fixed simulation steps, longitudinal advance cannot exceed speed × step time.
 // The epsilon only absorbs floating point drift; it is not an allowance for a missed step.
 function checkCorridorTrace({ trace = [], beforeEntry, enter, last, exit }, gate, stepSeconds) {

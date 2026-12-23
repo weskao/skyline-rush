@@ -1,5 +1,5 @@
 import { t } from './i18n.ts';
-import { loadKeyMap, rebind, resetKeyMap, saveKeyMap, type KeyMap, type DriveAction } from './key-map.ts';
+import { loadKeyMap, rebind, resetKeyMap, saveKeyMap, type KeyMap, type KeyAction } from './key-map.ts';
 import { trackKeyboard } from './keyboard-presence.ts';
 import { updatePanelsView } from './control-panels-view-state.ts';
 
@@ -16,7 +16,7 @@ export const keyLabel = (code: string): string =>
 
 /** One group per key slot (W A S D, then ↑ ← ↓ →); Left/Right Shift read as one Shift. */
 export function keyLegendGroups(actions: string[], keyMap: KeyMap): string[][] {
-  const codes = (action: string): string[] => keyMap[action as DriveAction];
+  const codes = (action: string): string[] => keyMap[action as KeyAction];
   const seen = new Set<string>();
   return Array.from({ length: Math.max(...actions.map(action => codes(action).length)) }, (_, slot) => actions
     .map(action => codes(action)[slot]).filter((code): code is string => !!code).map(code => keyLabel(code).replace(/^(Left|Right) Shift$/, 'Shift'))
@@ -26,7 +26,7 @@ export function keyLegendGroups(actions: string[], keyMap: KeyMap): string[][] {
 export function setupKeyMapUI({ clearControls, say }: KeyMapOptions) {
   const status = document.querySelector<HTMLElement>('#keymap-status')!;
   let keyMap = loadKeyMap();
-  let rebinding: DriveAction | null = null;
+  let rebinding: KeyAction | null = null;
 
   function showKeyMap(): void {
     // Start-screen legend: one kbd group per key slot, "/" between groups.
@@ -37,13 +37,13 @@ export function setupKeyMapUI({ clearControls, say }: KeyMapOptions) {
       })]));
     }
     for (const button of document.querySelectorAll<HTMLElement>('[data-rebind]')) {
-      button.lastElementChild!.textContent = keyMap[button.dataset.rebind as DriveAction].map(keyLabel).join(' / ');
+      button.lastElementChild!.textContent = keyMap[button.dataset.rebind as KeyAction].map(keyLabel).join(' / ');
       button.setAttribute('aria-pressed', String(rebinding === button.dataset.rebind));
     }
   }
   for (const button of document.querySelectorAll<HTMLElement>('[data-rebind]')) button.addEventListener('click', () => {
     clearControls();
-    rebinding = button.dataset.rebind as DriveAction;
+    rebinding = button.dataset.rebind as KeyAction;
     const action = rebinding;
     say(status, () => t('keymap.press', { action: t(`keymap.${action}`) }));
     showKeyMap();

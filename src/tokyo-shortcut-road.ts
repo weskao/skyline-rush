@@ -2,7 +2,7 @@ import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshSt
 import type { ClassicRoad } from './classic-road-routes.ts';
 import { profileRoad } from './track-profile-road.ts';
 import { ROAD_UV_METRES } from './geometry.ts';
-import { TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS, TOKYO_SHORTCUT_EDGE_LINE, tokyoShortcutFrame, tokyoShortcutUvRun } from './tokyo-shortcuts.ts';
+import { TOKYO_BRANCH_GUIDE, TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS, TOKYO_SHORTCUT_EDGE_LINE, tokyoShortcutFrame, tokyoShortcutUvRun } from './tokyo-shortcuts.ts';
 import { TOKYO_B_UV_LABEL } from './tokyo-b-pavement-pool.ts';
 
 type Color = readonly [number, number, number];
@@ -144,7 +144,7 @@ export function tokyoShortcutMeshes() {
       const signAt = branch.from - 92;
       bSplitSign(mesh, main, signAt, approach(signAt));
     }
-    for (const [start, end] of [[branch.from - 68, branch.from], [branch.to + 5, branch.to + 57]] as const) {
+    for (const [start, end] of [[branch.from - TOKYO_BRANCH_GUIDE.before, branch.from], [branch.to + 5, branch.to + TOKYO_BRANCH_GUIDE.after]] as const) {
       for (let at = start; at < end; at += 13) {
         for (const side of [-1, 1]) {
           const x = side * 2.55;
@@ -225,6 +225,7 @@ export function createTokyoShortcutRoad(initialPavement: Material) {
     geometry.computeBoundingBox();
     const mesh = new Mesh(geometry, [initialPavement, material]);
     mesh.name = 'Tokyo shortcut ' + id;
+    mesh.renderOrder = 2; // covers the main road's decals beneath it
     group.add(mesh);
     return { geometry, detailReach: id === 'A' ? 1_000 : 2_500 };
   });

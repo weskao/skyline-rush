@@ -1,4 +1,3 @@
-import { isCarContentAvailable } from './car-release-availability.ts';
 import type { Locale } from './i18n.ts';
 import type { SkinCategory } from './garage-skin-catalog.ts';
 
@@ -50,10 +49,9 @@ export function createAcquisitionQueue() {
       return () => { listeners.delete(listener); };
     },
     present(batch: AcquisitionBatch): boolean {
-      const items = batch.items.filter(item => isCarContentAvailable(item.id));
-      if (!items.length || seen.has(batch.id)) return false;
+      if (!batch.items.length || seen.has(batch.id)) return false;
       seen.add(batch.id);
-      pending.push({ id: batch.id, items });
+      pending.push({ id: batch.id, items: [...batch.items] });
       if (pending.length === 1) notify();
       return true;
     },

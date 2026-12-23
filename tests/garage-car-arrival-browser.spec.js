@@ -1,8 +1,5 @@
-import { expect, gotoHome, openGarage } from './helpers/test.js';
-import { test } from './helpers/gameplay-browser.js';
+import { test, expect, gotoHome, openGarage } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
-
-test.use({ gameplayViteConfig: { define: { __SOLAR_VORTEX_GT_ENABLED__: 'true' } } });
 
 for (const [width, height, preference] of [[1440, 900, 'motion'], [390, 844, 'reduced'], [844, 390, 'comfort']]) {
   test.describe(`Garage arrival ${width}×${height} (${preference})`, () => {
@@ -56,7 +53,7 @@ for (const device of ['desktop', 'touch']) {
       viewport: touch ? { width: 390, height: 844 } : { width: 1280, height: 720 },
       hasTouch: touch, reducedMotion: touch ? 'reduce' : 'no-preference',
     });
-    test('shows its cold loading state, then revisits the exact presented model without another load', async ({ page, gameplayURL }, info) => {
+    test('shows its cold loading state, then revisits the exact presented model without another load', async ({ page }, info) => {
       test.setTimeout(ciTimeout(90000));
       let release, solarRequests = 0;
       const wait = new Promise(resolve => { release = resolve; });
@@ -69,7 +66,7 @@ for (const device of ['desktop', 'touch']) {
       page.on('pageerror', error => errors.push(error.message));
       const modelWarnings = [];
       page.on('console', message => { if (message.type() === 'warning' && message.text().startsWith('[model-probe]')) modelWarnings.push(message.text()); });
-      await page.goto(gameplayURL);
+      await page.goto('./');
       await expect(page.locator('body')).toHaveAttribute('data-phase', 'ready', { timeout: ciTimeout(30_000) });
       if (await page.locator('#music-prompt').isVisible()) await page.locator('#music-no').click();
       await openGarage(page, touch ? 'tap' : 'click');

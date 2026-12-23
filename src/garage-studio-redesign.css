@@ -701,6 +701,7 @@ body[data-fold-axis="horizontal"] #garage-screen.studio-redesign .garage-stage-h
   #garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-car-options button[data-car="crimson-gt"] { --car-light: #f4635e66; }
   #garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-car-options button[data-car="riftfin-t2"] { --car-light: #a18bf166; }
   #garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-car-options button[data-car="cyan-widebody-gt"] { --car-light: #55dece60; }
+  #garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-car-options button[data-car="solar-vortex-gt"] { --car-light: #ffe42b66; }
   #garage-screen.studio-redesign:not([data-garage-layout="segmented"]) .garage-car-options > button[data-car] > .garage-car-badge { display: none; }
 }
 @media (orientation: landscape) and (height <= 525px) and (width <= 900px) {

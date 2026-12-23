@@ -1,5 +1,5 @@
 // Capture locale-neutral title-free clips from the same real acquisition stage as the Vantaire GT premiere.
-// node scripts/record-whats-new-vehicles.mjs [--car riftfin-t2|cyan-widebody-gt] [--shape desktop|mobile] [--executable /path/to/chromium]
+// node scripts/record-whats-new-vehicles.mjs [--car riftfin-t2|cyan-widebody-gt|solar-vortex-gt] [--shape desktop|mobile] [--executable /path/to/chromium]
 // The capture fixture is never bundled. It only opens the shared presentation, without granting a vehicle or writing progression.
 import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
@@ -17,6 +17,7 @@ const { values: options } = parseArgs({ options: {
 const cars = {
   'riftfin-t2': 'Riftfin T2',
   'cyan-widebody-gt': 'Cyan Widebody GT',
+  'solar-vortex-gt': 'Solar Vortex GT',
 };
 const shapes = { desktop: { width: 960, height: 600 }, mobile: { width: 390, height: 844 } };
 if (options.car && !Object.hasOwn(cars, options.car)) throw new Error('Unknown showcase vehicle: ' + options.car);

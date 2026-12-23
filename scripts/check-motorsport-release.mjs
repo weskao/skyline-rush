@@ -7,7 +7,7 @@ const checkboxes = text => [...text.matchAll(/^- \[([ xX])\]\s+(.+)$/gm)];
 export function releaseRecheckProblems(todo, register, version = '') {
   const problems = [];
   for (const [name, text] of [['TODO.md', todo], ['release-recheck.md', register]]) {
-    const allowsStage18Deferral = name === 'TODO.md' && version.replace(/^v/, '') === '0.35.0';
+    const allowsStage18Deferral = name === 'TODO.md' && ['0.35.0', '0.35.1'].includes(version.replace(/^v/, ''));
     const items = checkboxes(text);
     if (!items.length) problems.push(`${name}: missing checklist entries`);
     for (const [, state, item] of items) {

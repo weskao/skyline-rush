@@ -8,7 +8,7 @@ import { PORTRAIT_GARAGE_SHOWROOM } from './garage-showroom-layout.ts';
 import * as THREE from 'three';
 import { CAR_STYLES, makeCar, poseWing } from './car-model.js';
 import { createAeroVFX } from './aero-vfx.js';
-import { createRiftfinContour } from './cinematic-lighting.ts';
+import { createIgnitionContour } from './cinematic-lighting.ts';
 import { SHOWROOM } from './sprint-plume.ts';
 import { vfxSettings } from './vfx-settings.ts';
 import type { VfxSettings } from './vfx-settings.ts';
@@ -128,7 +128,7 @@ export function createGarageStage(environment: THREE.Texture, carEnvironment: TH
   const rimLight = new THREE.DirectionalLight('#ffad69', 1.6);
   rimLight.position.set(6, 7, 6);
   scene.add(ambient, key, rimLight);
-  const ignitionContour = createRiftfinContour(car, key);
+  const ignitionContour = createIgnitionContour(car, key);
   const look = carCenter.clone();
   const neutralCenter = carCenter.clone(), neutralHalf = carHalf.clone();
   const inspectionLens = createGarageInspectionLens();

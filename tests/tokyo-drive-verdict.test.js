@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tokyoDriveVerdict, isFlightCorridorSample, holdFly } from '../scripts/tokyo-drive-verdict.mjs';
-import { createRace, stepRace } from '../src/game.js';
+import { tokyoDriveVerdict, isFlightCorridorSample, holdFly, flightHeight, shortcutHeight } from '../scripts/tokyo-drive-verdict.mjs';
+import { stepRace } from '../src/game.js';
+import { createRace } from '../src/race-factory.ts'; // the page's race: rail bridges over the corridor are solid
 
 const base = { route: 'main', finished: true, resultsVisible: true, errors: [], branchTransitions: [], flight: {}, resets: 0 };
 const A = { id: 'A', enter: 1953, exit: 2833 };
@@ -44,12 +45,32 @@ test('the drive holds one height through the whole flight corridor on the native
   race.phase = 'racing'; p.distance = 2300; p.speed = 88; p.x = gate.x;
   const outside = [];
   for (let i = 0, fly = false; i < 600 && p.distance < gate.to; i++) {
-    if (i % 3 === 0) fly = holdFly(p, gate.altitude); // the page reads the car once per drawn frame, not per step
+    if (i % 3 === 0) fly = holdFly(p, flightHeight(gate, race.roofs)); // the page reads the car once per drawn frame, not per step
     stepRace(race, { throttle: true, fly }, 1 / 60);
     if (p.distance >= gate.from && p.distance < gate.to && !isFlightCorridorSample(p, gate, 3, 2.5)) outside.push(`${p.distance.toFixed(0)} m at ${p.altitude.toFixed(1)} m`);
   }
   assert.ok(p.distance >= gate.to, `stopped at ${p.distance}`);
   assert.deepEqual(outside, [], 'the car left the corridor');
+});
+
+test('a flown shortcut holds its height, meets each deck once at most and still rejoins the road', () => {
+  // A's decks leave 6.65 and 5.45 m, B's 1.36, 3.01, 2.88, 5.48 and 6.62 m: at 8 m every one of them is a wall.
+  for (const [id, from, height, walls] of [['A', 1950, 5, 0], ['A', 1950, 8, 2], ['B', 7210, 1, 0], ['B', 7210, 8, 5]]) {
+    const race = createRace('tokyo'), p = race.player;
+    race.phase = 'racing'; Object.assign(race, { rivals: [], traffic: [], rings: [], pickups: [], hazards: [] });
+    Object.assign(p, { distance: from + 1, x: 0, speed: 60, tokyoShortcut: id });
+    let hits = 0, top = 0;
+    for (let i = 0, fly = false; i < 60 * 90 && p.tokyoShortcut; i++) {
+      if (i % 3 === 0) fly = holdFly(p, shortcutHeight(p, height, race.roofs));
+      const before = p.speed;
+      stepRace(race, { throttle: true, fly }, 1 / 60);
+      if (before - p.speed > 10) hits++;
+      top = Math.max(top, p.altitude);
+    }
+    assert.equal(p.tokyoShortcut, undefined, `${id} at ${height} m stopped at ${p.distance.toFixed(0)} m`);
+    assert.ok(Math.abs(top - height) < 1, `${id}: reached ${top.toFixed(1)} m, wanted ${height}`);
+    assert.ok(walls ? hits > 0 && hits <= walls : hits === 0, `${id} at ${height} m met ${hits} decks, expected up to ${walls}`);
+  }
 });
 
 test('corridor evidence resolves sampled position against the authored gate, not a stale tick flag', () => {

@@ -3,8 +3,8 @@ right, on a transparent background (opaque black glass, as shipped). The master 
 
   "$BLENDER_BIN" --background --factory-startup --python assets-src/cars/crimson-gt/card/render_picker.py -- <out.png>
 
-Then trim to the alpha box and fit 432x198 (3x the 144x66 picker slot) with a few pixels of clear border, and encode:
-  magick <out.png> -trim -resize 424x190 -background none -gravity center -extent 432x198 <card.png>
+Flip the render nose-left, trim to the alpha box, fit 432x198 (3x the 144x66 picker slot), and encode:
+  magick <out.png> -flop -trim -resize 424x190 -background none -gravity center -extent 432x198 <card.png>
   cwebp -q 90 -alpha_q 100 -exact <card.png> -o public/feature-assets/garage-public/car-picker/crimson-gt@3x.webp
 """
 import glob

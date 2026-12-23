@@ -24,6 +24,10 @@ paths:
 - Plan visual and tab order together. Reuse the existing button surface and settings layout;
   keep tap targets, focus visibility, safe areas, neighboring controls and modal focus usable
   in portrait and short landscape as well as desktop. Validate en and zh-TW without truncation.
+- A control that only some cars or states add (the roof button) is checked with it present, from 320 px in English.
+  Trap (2026-12-23): the Home toolbar ran past the screen edge at 320–360 px and no overflow check saw it, because the
+  row clips. Measure each button against the masthead's gutter and hit-test it, as
+  `tests/motorsport-portrait-masthead-browser.spec.js` (*roof control*) does.
 - Check reserved and remappable keys before adding or deleting a shortcut. Normally use native
   Enter/Space on the focused button; do not consume driving keys or list a shortcut that does
   not actually work. Update help, accessibility names and state, browser tests, and any

@@ -37,6 +37,15 @@ and fits the cockpit, rolling gear and hardware. The five recessed Y spokes are
 part of the replaceable face. The rotating tyres keep their paired tread maps
 during rim swaps. Four circumferential channels and staggered shoulder slots use
 tangent-space normals and diffuse shading. They do not change handling.
+`badge.py` removes the emblems that came with the scan and lays an original
+eclipse sun on smooth panels at the nose and tail. Its ring and crescent follow
+the equipped paint. The mirrored body keeps its UV seam on the centreline
+(`mirror.offset_u` in `build.py`), otherwise the low LOD smears paint across the
+fold. `hardware.py` tucks the inner door skin in at the sill because the low LOD
+draws that edge up to 5 mm farther inboard. `tests/solar-badge.test.js` checks
+the panels, the seam and the strap colours on both LODs. After an intended
+change to the outline, regenerate `tests/fixtures/solar-hull.json` with the
+command in `tests/helpers/solar-cockpit.js`.
 The intermediate bake lives in `.artifacts/solar/`. For assembly-only changes, append
 `-- --assemble` to the Blender command to reuse the body bake. This still needs
 the full Tripo file. `engine_cover.py` crops its mesh, welds the UV seams,
@@ -50,7 +59,8 @@ pedal box) and the shared mesh helpers in `cabin_geom.py`. They draw on one
 `solar_cabin` atlas whose rectangles are listed in `cabin-atlas.json`. After
 changing a rectangle or its paint, run
 `python3 assets-src/cars/solar-vortex-gt/cabin_atlas.py` before the Blender step
-to repaint `cabin-atlas.png` and `cabin-emission.png`. The displays show their
+to repaint `cabin-atlas.png` and `cabin-emission.png`. The harness and door pulls are
+black webbing with yellow stitching; only the buckle's release lever is red. The displays show their
 standby page and are not connected to live race data.
 `tests/solar-cockpit.test.js` checks the cockpit on both LODs.
 
@@ -60,7 +70,7 @@ uses the Coral close-up described in the [paint artwork notes](../../../public/f
 ```sh
 mkdir -p .artifacts/solar
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets-src/cars/riftfin-t2/card/render_cards.py -- picker "$PWD/.artifacts/solar/picker.png" "$PWD/assets-src/cars/solar-vortex-gt/solar-vortex-gt.blend"
-magick .artifacts/solar/picker.png -trim +repage -resize 418x184 -background none -gravity center -extent 432x198 .artifacts/solar/card.png
+magick .artifacts/solar/picker.png -flop -trim +repage -resize 418x184 -background none -gravity center -extent 432x198 .artifacts/solar/card.png
 cwebp -q 93 -alpha_q 100 -exact .artifacts/solar/card.png -o public/feature-assets/garage-public/car-picker/solar-vortex-gt@3x.webp
 ```
 

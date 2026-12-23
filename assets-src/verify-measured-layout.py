@@ -10,7 +10,7 @@ track = sys.argv[sys.argv.index("--") + 1]
 length, parts, meshes, windows = {
     "monsoon-ruins": (12562, 1178, 330, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
     "volcanic-crown": (15963, 606, 438, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
-    "stormline-megacity": (14458, 1818, 130, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
+    "stormline-megacity": (14458, 1830, 142, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
     "frostbite-canyon": (13799, 1923, 217, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
@@ -97,11 +97,11 @@ if track == "monsoon-ruins":
 
 if track == "stormline-megacity":
     parapets = [o for o in assets if o.get("source_file") == "stormline-runtime-deck-parapets.blend"]
-    assert len(parapets) == len({obj["runtime_parapet_key"] for obj in parapets}) == 11
-    assert len({obj.data for obj in parapets}) == 11
+    assert len(parapets) == len({obj["runtime_parapet_key"] for obj in parapets}) == 23
+    assert len({obj.data for obj in parapets}) == 23
     assert {o["runtime_parapet_key"] for o in parapets} == {
         f"stormline:chunk:{edge}:{start}"
-        for edge, stop in (("hairpin-east", 1800), ("downcity-s", 1500))
+        for edge, stop in (("hairpin-east", 1800), ("downcity-s", 1500), ("hairpin-west", 2400), ("north-arterial", 1200))
         for start in range(0, stop, 300)
     }
     assert all("AtlasColor" in obj.data.color_attributes for obj in parapets)

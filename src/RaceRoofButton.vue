@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { icons, ICON_ATTRS } from './icons.ts';
 import { t } from './i18n.ts';
-import { raceRoofAvailable, solarRoofOpen } from './solar-hardtop.ts';
+import { raceRoofAvailable, solarRoofOpen, toggleRaceRoof } from './solar-hardtop.ts';
 
 defineProps<{ locale: string; settings?: boolean }>();
 </script>
@@ -10,7 +10,7 @@ defineProps<{ locale: string; settings?: boolean }>();
   <button v-if="raceRoofAvailable" type="button" :class="settings ? 'controls-reset roof-setting' : 'icon-button'"
     :id="settings ? 'settings-roof' : 'race-roof'" :aria-pressed="solarRoofOpen"
     :aria-label="t('roof.aria', undefined, locale)" :title="t(solarRoofOpen ? 'roof.close' : 'roof.open', undefined, locale)"
-    @click="solarRoofOpen = !solarRoofOpen">
+    @click="toggleRaceRoof">
     <svg v-bind="ICON_ATTRS" viewBox="0 0 28 20" v-html="icons.roof"></svg>
     <template v-if="settings">
       <span>{{ t('roof.aria', undefined, locale) }}</span>
