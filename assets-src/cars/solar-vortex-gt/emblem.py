@@ -1,4 +1,4 @@
-"""The car's own raised emblem on the panels badge.py clears: nine flames turning round a burning core.
+"""The car's own raised emblem on the panels badge.py clears: a fire vortex on a raised medallion.
 
 The body and its paint are mirrored, so a design that turns needs a mesh of its own. Artwork: emblem_art.py."""
 import math
@@ -41,36 +41,13 @@ def seat(shell, site):
 
 
 def relief(k, n):
-    """Vertices as (a, b, height) in radii and metres, and the faces of one disc."""
-    verts, faces = [], []
-
-    def ring(r, height):
-        verts.extend((r * math.sin(i * math.tau / n), r * math.cos(i * math.tau / n), height * k) for i in range(n))
-
-    ring(1, -.009)  # below the dips of the panel
-    ring(.965, .0055)
-    ring(art.RIM, .0025)
-    verts.append((0, 0, .0025 * k))
-    for i in range(n):
-        j = (i + 1) % n
-        faces += [(s + i, s + n + i, s + n + j, s + j) for s in (0, n)] + [(2 * n + i, 3 * n, 2 * n + j)]
-    for index in range(art.FLAMES):
-        rows = []
-        for t in (0, .16, .42, .72, 1) if k == 1 else (0, .3, .7, 1):  # the texture draws the small one
-            r, angle, half = art.flame(index, t)
-            row = [(angle - half, .0035), (angle, .0035 + .004 * math.sin(math.pi * t ** .7)), (angle + half, .0035)]
-            rows.append(range(len(verts), len(verts) + (3 if half else 1)))
-            verts.extend((r * math.sin(x), r * math.cos(x), h * k) for x, h in (row if half else row[1:2]))
-        for low, high in zip(rows, rows[1:]):
-            for s in (0, 1):
-                corners = [low[s], high[s], high[s + 1], low[s + 1]] if len(low) == len(high) else \
-                    [low[0], high[s], high[s + 1]] if len(high) == 3 else [low[s], high[0], low[s + 1]]
-                faces.append(tuple(corners))
-    base = len(verts)
-    for angle in np.arange(10) * math.tau / 10:
-        verts.append((art.CORE * math.sin(angle), art.CORE * math.cos(angle), .003 * k))
-    verts.append((0, 0, .009 * k))
-    faces += [(base + i, base + 10, base + (i + 1) % 10) for i in range(10)]
+    """Disc-radius plan coordinates and metres of height: a bevelled rim round a raised medallion. The normal map
+    lifts the flames off it."""
+    rings = (1, -.009), (.965, .0055 * k), (art.RIM, .0025 * k), (.82, .006 * k)  # the first lies below the panel's dips
+    verts = [(r * math.sin(i * math.tau / n), r * math.cos(i * math.tau / n), h) for r, h in rings for i in range(n)]
+    verts.append((0, 0, .007 * k))
+    faces = [(s + i, s + n + i, s + n + (i + 1) % n, s + (i + 1) % n) for s in (0, n, 2 * n) for i in range(n)]
+    faces += [(3 * n + i, 4 * n, 3 * n + (i + 1) % n) for i in range(n)]
     return verts, faces
 
 
@@ -78,17 +55,22 @@ def material():
     mat = make_materials({'solar_emblem': ((1, 1, 1), .45, .26, {'cull': False})})['solar_emblem']
     tree = mat.node_tree
     bsdf = next(n for n in tree.nodes if n.type == 'BSDF_PRINCIPLED')
-    texture = tree.nodes.new('ShaderNodeTexImage')
-    texture.image = bpy.data.images.load(str(Path(art.__file__).with_name('emblem.png')))
-    texture.image.pack()
+    texture, bumps = (tree.nodes.new('ShaderNodeTexImage') for _ in range(2))
+    for image, name in ((texture, 'emblem.png'), (bumps, 'emblem-normal.png')):
+        image.image = bpy.data.images.load(str(Path(art.__file__).with_name(name)))
+        image.image.pack()
     for socket in ('Base Color', 'Emission Color'):
         tree.links.new(texture.outputs['Color'], bsdf.inputs[socket])
+    bumps.image.colorspace_settings.name = 'Non-Color'
+    normal = tree.nodes.new('ShaderNodeNormalMap')
+    tree.links.new(bumps.outputs['Color'], normal.inputs['Color'])
+    tree.links.new(normal.outputs['Normal'], bsdf.inputs['Normal'])
     bsdf.inputs['Emission Strength'].default_value = .45  # lit enamel at night, below the lamps and the bloom
     return mat
 
 
 def build(collection, body):
-    """Both discs share one mesh, one 256 px texture and one draw."""
+    """Both discs share one mesh, one pair of 256 px textures and one draw."""
     shell = BVHTree.FromPolygons([v.co for v in body.data.vertices], [p.vertices for p in body.data.polygons])
     points, polygons, uvs = [], [], []
     for site, gain, segments in DISCS:

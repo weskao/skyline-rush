@@ -54,11 +54,12 @@ part of the replaceable face. The rotating tyres keep their paired tread maps
 during rim swaps. Four circumferential channels and staggered shoulder slots use
 tangent-space normals and diffuse shading. They do not change handling.
 `badge.py` removes the emblems that came with the scan and leaves smooth panels at
-the nose and tail. `emblem.py` seats the car's own emblem there: nine flames
-turning round a burning core, on a black disc with a gold rim. Both discs are one
-`solar_emblem` mesh with its own material and 256 × 256 texture, so the flames turn
-the same way at both ends of the mirrored body and keep their colours under every
-paint. After changing the artwork in `emblem_art.py`, run
+the nose and tail. `emblem.py` seats the car's own emblem there: three flames wound
+into a white-hot heart, cooling through yellow and orange to red, on a raised
+medallion with a gold rim. Both discs are one `solar_emblem` mesh with its own material,
+a 256 × 256 colour texture and a matching normal map that raises the flames. The
+vortex turns the same way at both ends of the mirrored body and keeps its colours
+under every paint. After changing the artwork in `emblem_art.py`, run
 `python3 assets-src/cars/solar-vortex-gt/emblem_art.py` before the Blender step.
 The mirrored body keeps its UV seam on the centreline
 (`mirror.offset_u` in `build.py`), otherwise the low LOD smears paint across the
