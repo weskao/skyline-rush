@@ -8,7 +8,7 @@ import { addDuneSandstoneFins } from './dune-sandstone-fins.ts';
 import { duneCutBarriers,isDuneCutBarrier } from './dune-cut-barriers.ts';
 import { duneBasinMarkers } from './dune-basin-markers.ts';
 import { duneVergeRubble } from './dune-verge-rubble.ts';
-import { dunePavementUV,isDuneWeatheredPavement } from './dune-weathered-road.ts';
+import { dunePavementFlare,dunePavementUV,isDuneWeatheredPavement } from './dune-weathered-road.ts';
 import { setAtlasRoadSurface } from '../track-atlas-surface.ts';
 import { buildDuneRoadChunk, positionDuneHazards,
   duneSurfaceIntervals, duneWeatherBudget } from './dune-tempest-geometry.ts';
@@ -95,7 +95,7 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
   const paved=isDuneWeatheredPavement(edgeId), pavement: THREE.MeshStandardMaterial[] = [];
   const basinShoulders: { geometry: THREE.BufferGeometry; bare: number; themed: number }[] = [];
   for (const [from, to] of parts) {
-    const ribbon = buildDuneRoadChunk(sample, edgeId, from, to, edge.width, 1.5);
+    const ribbon = buildDuneRoadChunk(sample, edgeId, from, to, edge.width, 1.5, s => dunePavementFlare(edgeId, s));
     const road=addMesh('Dune road', ribbon.positions, ribbon.roadIndices, paved ? 0x5b5146 : 0xab7546);
     if (paved) {
       road.geometry.setAttribute('uv',dunePavementUV(edgeId,from,to,ribbon.positions.length/12));
