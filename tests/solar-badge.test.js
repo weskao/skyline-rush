@@ -46,7 +46,7 @@ for (const [lod, url] of LODS) test(`${lod}: no body triangle spans the mirrored
 
 test('harness and door straps are black with yellow stitching', () => {
   const { rects } = JSON.parse(readFileSync(new URL('cabin-atlas.json', CAR), 'utf8'));
-  const { width, pixels } = decodePngRgba(readFileSync(new URL('cabin-atlas.png', CAR)), { allowRgb: true });
+  const { width, pixels } = decodePngRgba(readFileSync(new URL('../assets-src/cars/solar-vortex-gt/cabin-atlas.png', import.meta.url)), { allowRgb: true });
   for (const name of ['webbing', 'strap']) {
     const [x0, y0, w, h] = rects[name];
     let black = 0, yellow = 0, red = 0;
