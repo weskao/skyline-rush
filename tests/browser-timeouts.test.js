@@ -545,6 +545,16 @@ test('race-start waits separate grid loading from the countdown', () => {
   assert.deepEqual(offenders, [], 'Use waitForRaceRunning for a cold start, or wait for #countdown to leave data-step="loading" before a short RACING wait');
 });
 
+// The daily course follows the date: last-home-track passed on Coastal and failed both attempts the next day, when the
+// daily was Cosmic and its grid outlasted the budget (main CI 51223650152).
+test('a spec that races the daily challenge pins the date that chooses its course', () => {
+  const offenders = FILES.filter(file => file.endsWith('browser.spec.js')).filter(file => {
+    const source = readFileSync(new URL(file, import.meta.url), 'utf8');
+    return /#daily-(?:card-)?start'\)\.click\(/.test(source) && !/clock\.(?:setFixedTime|install)\(/.test(source);
+  });
+  assert.deepEqual(offenders, [], 'Pin the date with page.clock before starting the daily (.claude/rules/browser-test-stability.md)');
+});
+
 // Shaders for the race compile on its first composed frame and again for each asset that joins before GO (warmupPending,
 // src/world.js), so a program count read while the grid is still READY/COUNTDOWN is not the race's baseline: item-feedback
 // read 4 programs (the world still data-frame-loading) and then 89, "no shader compiled…" (develop CI 45885340403).
