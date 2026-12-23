@@ -50,8 +50,10 @@ The left approach to the 5.1 km hairpin adds a separate stepped ice shelf,
 with two breaks in the snow cut and an editable shear mask. Its 64 vertices
 and 98 triangles append to an existing opaque terrain tile for Medium/High;
 Low keeps the original terrain draw range and culling bounds. The archive
-contains 20 terrace tiles plus the left hairpin shelf and the
-opposite slate bank at 3.474–3.930 km (2,091 vertices total). The slate bank
+contains 20 terrace tiles plus the left hairpin shelf, the
+opposite slate bank at 3.474–3.930 km and the 15 tiles of the stepped ice
+band that joins the separate ledges between 4.09 and 9.84 km (7,664 of the
+9,755 vertices; Medium/High only). The slate bank
 uses 77 vertices and 120 triangles from an existing terrain tile, with the
 editable V mask reserved for the rock joints and bedding.
 Reopen the archive or layout and use the exporter in verification mode to

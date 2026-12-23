@@ -16,6 +16,7 @@ import { animateFrostbiteMist } from './courses/frostbite-mist-flow.ts';
 import { addFrostbiteRoadIce } from './courses/frostbite-road-ice.ts';
 import { bakeFrostbiteCliffTerraces,buildFrostbiteCliffTerraces } from './courses/frostbite-cliff-terraces.ts';
 import { bakeFrostbiteBankDetail, buildFrostbiteHairpinWall } from './courses/frostbite-hairpin-icewall.ts';
+import { buildFrostbiteIceBands } from './courses/frostbite-ice-band.ts';
 import { buildFrostbiteWaterfallSlate } from './courses/frostbite-waterfall-slate.ts';
 import type { VfxQuality } from './vfx-settings.ts';
 import { buildFrostbiteSentinelRidges, setFrostbiteSentinelDetail } from './courses/frostbite-sentinel-ridges.ts';
@@ -218,6 +219,8 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
   const bankGround = (x:number,z:number,y:number)=>height(x,z,y)+frostbiteBasinDrift(x,z);
   const hairpinTile = Math.floor(870 / TILE)+','+Math.floor(-3090 / TILE);
   const slateTile = Math.floor(690 / TILE)+','+Math.floor(-1620 / TILE);
+  // The hairpin tile already carries its own wall as the one part above Low, so the tile before it holds the band there.
+  const iceBands = buildFrostbiteIceBands(TILE, bankGround, key => key === hairpinTile ? Math.floor(870 / TILE)+','+(Math.floor(-3090 / TILE) + 1) : key);
   const terrainTile = createFrostbiteTileLattice(TILE, TILE / CELL);
   for (const [tile, fallbackY] of terrainTiles()) {
     const [tx, tz] = tile.split(',').map(Number), x0 = tx * TILE, z0 = tz * TILE;
@@ -236,17 +239,19 @@ export function createFrostbiteRaceScene(scene: THREE.Scene) {
     const terraces = cliffs ? bakeFrostbiteCliffTerraces(banks,cliffs) : banks;
     const anchors = shoulderAnchors.get(tile);
     const stock = anchors ? bakeFrostbiteShoulderAnchors(terraces,anchors) : terraces;
+    const band = iceBands.get(tile);
     stock.computeBoundingSphere();
     const low = stock.boundingSphere!;
-    const foreground=basinForeground.get(tile), horizon=basinHorizon.get(tile), bank=hairpin||slate||Boolean(foreground||horizon);
+    const foreground=basinForeground.get(tile), horizon=basinHorizon.get(tile), bank=hairpin||slate||Boolean(foreground||horizon||band);
     const lowCount = stock.index!.count;
     const ledged = hairpin ? bakeFrostbiteBankDetail(stock, buildFrostbiteHairpinWall(bankGround), 'hairpinWall')
-      : slate ? bakeFrostbiteBankDetail(stock, buildFrostbiteWaterfallSlate(bankGround), 'waterfallSlate') : stock;
+      : slate ? bakeFrostbiteBankDetail(stock, buildFrostbiteWaterfallSlate(bankGround), 'waterfallSlate')
+      : band ? bakeFrostbiteBankDetail(stock, band, 'iceBand') : stock;
     const shaped=foreground?bakeFrostbiteBasinIce(ledged,foreground,true):ledged;
     const terrain=horizon?bakeFrostbiteBankDetail(shaped,horizon,"basinHorizon"):shaped;
     if (bank) terrain.computeBoundingSphere();
     const mesh = new THREE.Mesh(terrain, materials.terrain), chunk = new THREE.Group();
-    if (detail || cliffs || hairpin || slate || horizon) strataTiles.push({ mesh, material: slate ? slateMaterial : waterfallMaterial });
+    if (detail || cliffs || band || hairpin || slate || horizon) strataTiles.push({ mesh, material: slate ? slateMaterial : waterfallMaterial });
     mesh.name = 'canyon-terrain'; chunk.name = `frostbite-tile-${tile}`; chunk.add(mesh);
     const x = x0 + TILE / 2, z = z0 + TILE / 2, bounds = terrain.boundingSphere!;
     const baseRadius = detail || ice || cliffs ? low.radius + Math.hypot(low.center.x - x, low.center.z - z) : TILE * Math.SQRT1_2;
