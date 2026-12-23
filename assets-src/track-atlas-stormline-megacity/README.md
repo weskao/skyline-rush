@@ -86,9 +86,12 @@ python3 assets-src/verify-track-atlas-layouts.py --runtime stormline-megacity
 
 ## Service-deck parapets
 
-`stormline-runtime-deck-parapets.blend` preserves both sides of the downcity
-and east hairpin in 11 editable chunks. The meshes replace the line draw on
-Medium/High; Low keeps its original rail. No road surface or collider changes.
+`stormline-runtime-deck-parapets.blend` preserves both sides of the downcity,
+east hairpin, west hairpin and north arterial in 23 editable chunks. The meshes
+replace the line draw on Medium/High; Low keeps its original rail. The last two
+streets also carry the battered concrete bank and amber kerb lamps that follow the
+flood channel (`src/courses/stormline-flood-slabs.ts`). No road surface or
+collider changes.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-runtime-deck-parapets.py

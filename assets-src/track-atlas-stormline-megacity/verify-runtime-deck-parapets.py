@@ -10,7 +10,7 @@ rows = run_path(str(here / "build-runtime-deck-parapets.py"))["extract"]()
 parts = [o for o in bpy.context.scene.objects
          if o.get("source_file") == "stormline-runtime-deck-parapets.blend"]
 chunks = {o["runtime_parapet_key"]: o for o in parts}
-assert len(rows) == len(parts) == len(chunks) == 11
+assert len(rows) == len(parts) == len(chunks) == 23
 for row in rows:
     obj = chunks[row["key"]]
     mesh = obj.data

@@ -20,7 +20,7 @@ assert Counter(o["source_file"] for o in parts)=={
     "stormline-runtime-canopies.blend":99,
     "stormline-runtime-pavement.blend":236,
     "stormline-runtime-entry-streetside.blend":79,
-    "stormline-runtime-deck-parapets.blend":11,
+    "stormline-runtime-deck-parapets.blend":23,
 }
 clearance_corner, = (o for o in towers if o.name=="Skyline · s-boulevard · 028")
 assert all(abs(a-b)<.001 for a,b in zip(clearance_corner.matrix_world.translation,
