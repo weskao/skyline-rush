@@ -1,4 +1,4 @@
-// The Solar Vortex GT wears its own flat badge, and black straps with yellow stitching. The scan came with another
+// The Solar Vortex GT wears its own raised sun vortex, and black straps with yellow stitching. The scan came with another
 // maker's raised emblems and red straps.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,12 +6,14 @@ import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { decodePngRgba } from './helpers/png-rgba.js';
 import { LODS, cast, loadSolar, worldTriangles } from './helpers/solar-cockpit.js';
+import { PAINTS, paintCarModel } from '../src/appearance.ts';
 
 const CAR = new URL('../assets-src/cars/solar-vortex-gt/', import.meta.url);
-// Game frame. Same centres and directions as NOSE and TAIL in badge.py, with a reach inside the cleared panel.
+// Game frame. Same centres and directions as NOSE and TAIL in badge.py, with a reach inside the cleared panel and
+// the radius of the emblem's disc.
 const BADGES = [
-  ['nose', [0, .672, -2.196], [0, .515, .857], [0, -.857, .515], .07],
-  ['tail', [0, .9053, 2.3935], [0, .893, -.45], [0, -.45, -.893], .045],
+  ['nose', [0, .672, -2.196], [0, .515, .857], [0, -.857, .515], .07, .1],
+  ['tail', [0, .9053, 2.3935], [0, .893, -.45], [0, -.45, -.893], .045, .052],
 ];
 
 for (const [lod, url] of LODS) test(`${lod}: both badges lie on smooth panels, with no raised emblem`, async () => {
@@ -31,6 +33,31 @@ for (const [lod, url] of LODS) test(`${lod}: both badges lie on smooth panels, w
       }
     }
   }
+});
+
+for (const [lod, url] of LODS) test(`${lod}: the nose and tail wear the raised sun vortex, and no paint recolours it`, async () => {
+  const car = await loadSolar(url), body = car.getObjectByName('body'), emblem = car.getObjectByName('solar_emblem');
+  assert.ok(emblem?.isMesh, 'one emblem mesh, one draw');
+  assert.ok(emblem.material.map && emblem.material.emissiveMap, 'the flames keep their colour at night');
+  for (const [name, centre, up, inward, , radius] of BADGES) {
+    const rise = new Vector3(...up).normalize(), dir = new Vector3(...inward).normalize();
+    const right = new Vector3().crossVectors(dir, rise); // of the person looking at the badge
+    const at = (mesh, a, b) => cast(mesh, new Vector3(...centre).addScaledVector(right, a * radius)
+      .addScaledVector(rise, b * radius).addScaledVector(dir, -.2).toArray(), inward, .4);
+    for (let r = .06; r < .97; r += .06) for (let i = 0; i < 36; i++) {
+      const a = r * Math.cos(i * Math.PI / 18), b = r * Math.sin(i * Math.PI / 18);
+      const mark = at(emblem, a, b), shell = at(body, a, b);
+      assert.ok(mark && shell, `${name}: hole at ${a.toFixed(2)}, ${b.toFixed(2)}`);
+      const proud = (shell.distance - mark.distance) * 1000;
+      assert.ok(proud > .5 && proud < 18, `${name}: ${proud.toFixed(1)} mm off the panel at ${a.toFixed(2)}, ${b.toFixed(2)}`);
+    }
+    // The vortex turns the same way at both ends: neither is a mirror image. glTF's v runs down.
+    assert.ok(at(emblem, .6, 0).uv.x - at(emblem, -.6, 0).uv.x > .5, `${name}: mirrored`);
+    assert.ok(at(emblem, 0, -.6).uv.y - at(emblem, 0, .6).uv.y > .5, `${name}: upside down`);
+  }
+  const before = emblem.material.color.getHex();
+  for (const paint of Object.values(PAINTS)) paintCarModel(car, paint);
+  assert.equal(emblem.material.color.getHex(), before);
 });
 
 // Both flanks share one half of the atlas. A triangle over the centreline shows a folded, half-missing badge.

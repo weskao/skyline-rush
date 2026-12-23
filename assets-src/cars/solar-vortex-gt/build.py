@@ -146,7 +146,7 @@ def exhaust(collection, mats):
 
 
 def assemble():
-    import glazing, hardware, hardtop, surface
+    import emblem, glazing, hardware, hardtop, surface
     bpy.ops.wm.open_mainfile(filepath=str(WORK / 'shell.blend'))
     scene = bpy.context.scene
     body = scene.objects['body']
@@ -183,6 +183,7 @@ def assemble():
     hardtop.build(body, collection, mats)
     glazing.vents(collection)
     exhaust(collection, mats)
+    emblem.build(collection, body)
     # The scan carries its own fixed GT aerofoil. Leave the adaptive wing pivots unloaded.
     wing = node('wing', collection, pos=WING_POS)
     blade = node('wing_blade', collection, parent=wing)

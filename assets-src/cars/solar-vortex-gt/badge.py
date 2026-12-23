@@ -1,7 +1,4 @@
-"""The car's own badge: an eclipsed sun whose corona is swept by the vortex. It replaces the relief on the scan.
-
-Both badges sit on the centreline and the body is mirrored, so the design is symmetrical. It has no red: the lamp
-shader reads red paint as a lens. The ring and crescent are the car's yellow, so they follow the equipped paint."""
+"""Clear the emblems the scan carried: smooth panels in the car's own paint, where emblem.py seats its own."""
 import math
 from typing import NamedTuple
 
@@ -10,23 +7,21 @@ import numpy as np
 from mathutils import Vector
 from mathutils.geometry import area_tri, delaunay_2d_cdt
 
-GRAPHITE, SILVER, STEEL = (.055, .058, .066), (.86, .87, .89), (.5, .52, .56)
-DENSITY = 5.5  # linear texel gain over the rest of the shell: about 1.6 mm a texel
-RAYS, SWEEP = 12, .42
+DENSITY = 5.5  # linear texel gain over the rest of the shell; a new value repacks the atlas and moves the low LOD
 
 
 class Site(NamedTuple):
     """Master metres. `up` is the panel's own upward direction in the (forward, height) plane."""
     centre: tuple[float, float]
     up: tuple[float, float]
-    radius: float
+    radius: float  # of the emblem's disc
     half_width: float  # the cleared patch, which covers the old badge
     below: float
     above: float
 
 
-NOSE = Site((2.196, .672), (-.857, .515), .084, .116, .155, .1)
-TAIL = Site((-2.3935, .9053), (.45, .893), .051, .1, .059, .059)
+NOSE = Site((2.196, .672), (-.857, .515), .1, .116, .155, .1)
+TAIL = Site((-2.3935, .9053), (.45, .893), .052, .1, .059, .059)
 SITES = NOSE, TAIL
 SCAN = np.array((-5, -5, 5))  # scan frame to master metres
 
@@ -117,26 +112,8 @@ def chart(edit, uv):
                 loop[uv].uv = x * scale, s * scale
 
 
-def design(x, s, pixel):
-    """Paint and coverage for points in badge radii. `pixel` is the width of the soft edge."""
-    x = np.abs(x)
-    r, turn = np.hypot(x, s), np.arctan2(x, s)
-    def fill(distance):
-        return np.clip(.5 - distance / pixel, 0, 1)
-    swept = turn - SWEEP * np.maximum(r - .42, 0) * np.sin(turn)
-    ray = np.clip(np.rint(swept / math.tau * RAYS), 0, RAYS / 2)
-    offset = swept - ray * math.tau / RAYS
-    length = np.where(ray % 2 == 0, .94, .74)
-    blade = np.where(r > .42, r * np.abs(offset) - .115 * (length - r) / (length - .42), .42 - r + .05)
-    layers = [(GRAPHITE, np.maximum(fill(np.maximum(blade - 3.2 * pixel, r - 1.12)), fill(r - .5))),
-              (STEEL, fill(blade)), (SILVER, fill(np.maximum(blade, -offset * r))),
-              ('paint', fill(np.abs(r - .385) - .026)),
-              ('paint', fill(np.maximum(r - .27, .27 - np.hypot(x, s + .1))))]
-    return layers
-
-
 def paint(colour, position, normal):
-    """Lay the car's own yellow over the old badge, then the new one."""
+    """Lay the car's own yellow over the old badge."""
     for site in SITES:
         x, s, h = frame(site, position)
         shadow = .045 if site is NOSE else 0  # The old V darkened the paint this far below the patch.
@@ -147,6 +124,3 @@ def paint(colour, position, normal):
         edge = np.minimum.reduce([site.half_width - np.abs(x), s + site.below + shadow, site.above - s])
         weight = near * np.clip(edge / .006 + 1, 0, 1)
         colour += weight[:, :, None] * (yellow - colour)
-        for tone, cover in design(x / site.radius, s / site.radius, .0014 / site.radius):
-            tone = yellow if isinstance(tone, str) else np.asarray(tone, 'f')
-            colour += (near * cover)[:, :, None] * (tone - colour)
