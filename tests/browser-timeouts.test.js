@@ -537,7 +537,12 @@ test('race-start waits separate grid loading from the countdown', () => {
   const offenders = FILES.flatMap(file => {
     const lines = readFileSync(new URL(file, import.meta.url), 'utf8').split('\n');
     return lines.flatMap((line, i) => {
-      if (racing.test(line) && i > 0 && start.test(lines[i - 1])) return [`tests/${file}:${i + 1}`];
+      // Any line of the same test counts: world-tour checked its map markers between the click and the wait, and GO came
+      // just after the shared 30 s (CI 51240971698, both attempts).
+      if (racing.test(line)) {
+        const from = lines.findLastIndex((prev, j) => j < i && (start.test(prev) || /^\s*(?:for \(.*\)\s*)?test\(/.test(prev) || /waitForRaceRunning\(|toHaveText\('RACING'/.test(prev)));
+        if (from >= 0 && start.test(lines[from])) return [`tests/${file}:${i + 1}`];
+      }
       const budget = /toHaveText\('RACING', \{ timeout: ciTimeout\((\d[\d_]*)\) \}\)/.exec(line)?.[1];
       return budget && Number(budget.replaceAll('_', '')) < 10000 && !lines.slice(Math.max(0, i - 4), i).some(prev => /data-step/.test(prev)) ? [`tests/${file}:${i + 1}`] : [];
     });

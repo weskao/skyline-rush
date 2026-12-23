@@ -135,7 +135,7 @@ for (const id of classicIds) test(`course ${id} renders a lit scene and exposes 
   await expect(page.locator('#track-note')).not.toBeEmpty();
   await page.locator('#start-button').click();
   await expect(page.locator('#race-route-map [data-racer]')).toHaveCount(8);
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   expect(await brightness(page), `${id} frame is not black`).toBeGreaterThan(30);
   expect(errors).toEqual([]);
 });
@@ -149,7 +149,7 @@ test('live minimap does not duplicate secret corridors and moves marker position
   await expect(map.locator('[data-racer]')).toHaveCount(8);
   const marker=map.locator('[data-racer="YOU"]');
   const start=await marker.getAttribute('cy');
-  await expect(page.locator('#race-status')).toHaveText('RACING');
+  await waitForRaceRunning(page);
   await page.keyboard.down('w');
   await expect(marker).not.toHaveAttribute('cy',start);
 });
