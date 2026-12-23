@@ -3,7 +3,7 @@ import type { ClassicRoad } from './classic-road-routes.ts';
 import { profileRoad } from './track-profile-road.ts';
 import { ROAD_UV_METRES } from './geometry.ts';
 import { TOKYO_BRANCH_GUIDE, TOKYO_BRANCH_LANE, TOKYO_SHORTCUTS, TOKYO_SHORTCUT_EDGE_LINE, tokyoShortcutFrame, tokyoShortcutUvRun } from './tokyo-shortcuts.ts';
-import { TOKYO_B_UV_LABEL } from './tokyo-b-pavement-pool.ts';
+import { TOKYO_B_LAMPS, TOKYO_B_UV_LABEL } from './tokyo-b-pavement-pool.ts';
 
 type Color = readonly [number, number, number];
 const asphalt = [.04, .052, .071] as const;
@@ -21,6 +21,8 @@ const grate = [.03, .036, .04] as const;
 const lamp = [1, .67, .32] as const;
 /** Drawn lamps outshine the night light on the parapet: they read as lit and the bloom gives the concrete a warm halo. */
 const LAMP_GLOW = [10, 6, 2.8] as const;
+/** Lamp light on the parapet, added to its concrete: full behind the lamp, a share at the segment's ends, none past the next. */
+const LAMP_SPILL = { color: [.75, .43, .12], ends: .32, cap: .4 } as const;
 type Frame = ReturnType<typeof tokyoShortcutFrame>;
 type Builder = ReturnType<typeof builder>;
 
@@ -29,18 +31,19 @@ export const TOKYO_VIADUCT = { piers: 2.8, slab: -1.25, crosshead: -2.05, pierEv
 
 function builder() {
   const vertices: number[] = [], colors: number[] = [], base: number[] = [], trim: number[] = [];
-  function quad(color: Color, corners: readonly (readonly [Frame, number, number])[]) {
+  function quad(color: Color, corners: readonly (readonly [Frame, number, number])[], lit = [0, 0]) {
     const index = vertices.length / 3;
-    for (const [f, offset, height] of corners) {
+    for (const [corner, [f, offset, height]] of corners.entries()) {
       vertices.push(f.point.x + f.right[0] * offset, f.point.y + height, f.point.z + f.right[2] * offset);
-      colors.push(...color);
+      const warmth = lit[corner >> 1]!;
+      colors.push(...color.map((channel, k) => channel + LAMP_SPILL.color[k]! * warmth));
     }
     (color === asphalt ? base : trim).push(index, index + 1, index + 2, index + 1, index + 3, index + 2);
   }
-  /** A strip between two frames; equal offsets with different heights make a wall. */
-  function ribbon(a: Frame, b: Frame, left: number, right: number, y: number, color: Color, endY = y) {
+  /** A strip between two frames; equal offsets with different heights make a wall. `lit` is the lamp light at each end. */
+  function ribbon(a: Frame, b: Frame, left: number, right: number, y: number, color: Color, endY = y, lit?: number[]) {
     const [first, second] = left > right ? [[right, endY], [left, y]] as const : [[left, y], [right, endY]] as const;
-    quad(color, [[a, ...first], [a, ...second], [b, ...first], [b, ...second]]);
+    quad(color, [[a, ...first], [a, ...second], [b, ...first], [b, ...second]], lit);
   }
   /** A face across one frame, closing the ends of a pier. */
   function face(f: Frame, left: number, right: number, top: number, bottom: number, color: Color) {
@@ -77,13 +80,34 @@ function pier(mesh: Builder, a: Frame, b: Frame, ground: number) {
   }
 }
 
+/** The straight line between two frames, so a split wall stays exactly where the whole one was. */
+function between(a: Frame, b: Frame, t: number): Frame {
+  const mix = (from: number, to: number) => from + (to - from) * t;
+  return {
+    ...a,
+    point: { x: mix(a.point.x, b.point.x), y: mix(a.point.y, b.point.y), z: mix(a.point.z, b.point.z) },
+    right: [mix(a.right[0], b.right[0]), mix(a.right[1], b.right[1]), mix(a.right[2], b.right[2])],
+  };
+}
+
+/** Inner face and cap of a parapet; the segment that carries a lamp is split behind it so the light peaks there. */
+function parapet(mesh: Builder, a: Frame, b: Frame, i: number, side: number) {
+  const { ends, cap } = LAMP_SPILL, slot = i % TOKYO_B_LAMPS.every;
+  const lamp = between(a, b, 1 - TOKYO_B_LAMPS.back);
+  const pieces: [Frame, Frame, number, number][] = slot === 0 ? [[a, lamp, ends, 1], [lamp, b, 1, ends]]
+    : [[a, b, slot === 1 ? ends : 0, slot === TOKYO_B_LAMPS.every - 1 ? ends : 0]];
+  for (const [from, to, start, end] of pieces) {
+    mesh.ribbon(from, to, 5.18 * side, 5.18 * side, .071, concrete, 1, [start, end]);
+    mesh.ribbon(from, to, 5.18 * side, 5.52 * side, 1, capstone, 1, [start * cap, end * cap]);
+  }
+}
+
 /** Parapets with pipe rails, kerb grates, lamps and joints; retained fill where low, a slab on piers where high. */
 function viaductSegment(mesh: Builder, at: (i: number) => Frame, i: number, ground: number) {
   const previous = at(i - 1), next = at(i);
   const elevated = ground < -TOKYO_VIADUCT.piers;
   for (const side of [-1, 1]) {
-    mesh.ribbon(previous, next, 5.18 * side, 5.18 * side, .071, concrete, 1);
-    mesh.ribbon(previous, next, 5.18 * side, 5.52 * side, 1, capstone);
+    parapet(mesh, previous, next, i, side);
     // The outer face is the retaining wall down to the street, or the slab fascia once piers carry the deck.
     mesh.ribbon(previous, next, 5.52 * side, 5.52 * side, elevated ? TOKYO_VIADUCT.slab : ground - .2, i % 2 ? bay : concrete, 1);
     mesh.ribbon(previous, next, 5.36 * side, 5.36 * side, 1.3, steel, 1.42);
