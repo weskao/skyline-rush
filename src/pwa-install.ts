@@ -1,6 +1,6 @@
 export type InstallGuide = 'ios' | 'android' | 'desktop' | 'mac' | 'firefox-android' | 'firefox-windows' | 'unsupported';
 export type InstallMode = InstallGuide | 'native';
-export const INSTALL_DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
+export const INSTALL_DISMISS_MS = 3 * 24 * 60 * 60 * 1000;
 const DISMISS_KEY = 'skyline-rush-install-dismissed-until';
 
 interface BrowserInfo { ua: string; platform: string; touchPoints: number }

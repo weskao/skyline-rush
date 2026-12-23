@@ -29,7 +29,7 @@ test('capture holds one native prompt without automatically calling it; user cli
   assert.equal(offer.mode(), null);
 });
 
-test('dismissal survives reload, manual guide remains available, expiry restores automatic invitation', async () => {
+test('dismissal survives reload for exactly 72 hours; manual guide remains available', async () => {
   const shared = storage();
   let now = 10_000;
   const make = () => createInstallOffer({ guide: 'ios', readInstalled: () => false, storage: shared, now: () => now });
@@ -39,8 +39,12 @@ test('dismissal survives reload, manual guide remains available, expiry restores
   const next = make();
   assert.equal(next.canOffer(), false);
   assert.equal(next.mode(), 'ios');
-  now += INSTALL_DISMISS_MS;
-  assert.equal(next.canOffer(), true);
+  const threeDays = 72 * 60 * 60 * 1000;
+  now += threeDays - 1;
+  assert.equal(make().canOffer(), false);
+  now += 1;
+  assert.equal(make().canOffer(), true);
+  assert.equal(INSTALL_DISMISS_MS, threeDays);
 });
 
 test('already installed or native shell always suppress and release captured event', () => {
