@@ -1,4 +1,4 @@
-// The Solar Vortex GT wears its own raised sun vortex, and black straps with yellow stitching. The scan came with another
+// The Solar Vortex GT wears its own raised fire vortex, and black straps with yellow stitching. The scan came with another
 // maker's raised emblems and red straps.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,10 +35,11 @@ for (const [lod, url] of LODS) test(`${lod}: both badges lie on smooth panels, w
   }
 });
 
-for (const [lod, url] of LODS) test(`${lod}: the nose and tail wear the raised sun vortex, and no paint recolours it`, async () => {
+for (const [lod, url] of LODS) test(`${lod}: the nose and tail wear the raised fire vortex, and no paint recolours it`, async () => {
   const car = await loadSolar(url), body = car.getObjectByName('body'), emblem = car.getObjectByName('solar_emblem');
   assert.ok(emblem?.isMesh, 'one emblem mesh, one draw');
   assert.ok(emblem.material.map && emblem.material.emissiveMap, 'the flames keep their colour at night');
+  assert.ok(emblem.material.normalMap, 'the flames stand proud of the disc');
   for (const [name, centre, up, inward, , radius] of BADGES) {
     const rise = new Vector3(...up).normalize(), dir = new Vector3(...inward).normalize();
     const right = new Vector3().crossVectors(dir, rise); // of the person looking at the badge
@@ -58,6 +59,50 @@ for (const [lod, url] of LODS) test(`${lod}: the nose and tail wear the raised s
   const before = emblem.material.color.getHex();
   for (const paint of Object.values(PAINTS)) paintCarModel(car, paint);
   assert.equal(emblem.material.color.getHex(), before);
+});
+
+// The artwork on its own: the checks above pass with any picture on the disc.
+test('the emblem is three flames winding clockwise out of a white-hot heart', () => {
+  const read = file => decodePngRgba(readFileSync(new URL(file, CAR)), { allowRgb: true });
+  const { width, pixels } = read('emblem.png'), middle = (width - 1) / 2;
+  let lit = 0, odd = 0;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const [r, g, b] = pixels.subarray(i);
+    if (Math.max(r, g, b) > 60) { lit++; if (r < g || g < b) odd++; }
+  }
+  assert.ok(odd < .01 * lit, `${odd} of ${lit} lit texels are no fire colour`);
+
+  // One ring of the disc: its mean colour, and how strongly n arms repeat round it, with the first one's clockwise angle.
+  const ring = r => {
+    const mean = [0, 0, 0], arms = Array.from({ length: 13 }, () => [0, 0]);
+    for (let i = 0; i < 360; i++) {
+      const turn = i * Math.PI / 180, x = Math.round(middle * (1 + r * Math.sin(turn))), y = Math.round(middle * (1 - r * Math.cos(turn)));
+      const texel = pixels.subarray((y * width + x) * 4);
+      mean.forEach((_, c) => { mean[c] += texel[c] / 360; });
+      arms.forEach((arm, n) => { arm[0] += (texel[0] + texel[1]) * Math.cos(n * turn); arm[1] += (texel[0] + texel[1]) * Math.sin(n * turn); });
+    }
+    const strength = arms.map(arm => Math.hypot(...arm)).slice(1);
+    return { mean, count: 1 + strength.indexOf(Math.max(...strength)), angle: Math.atan2(arms[3][1], arms[3][0]) / 3 };
+  };
+  assert.ok(Math.min(...ring(0).mean) > 200, `heart ${ring(0).mean}`);
+  let wound = 0, last;
+  for (let step = 5; step <= 14; step++) { // radius .25 to .7, in steps short enough to follow one flame
+    const { mean: [red, green], count, angle } = ring(step / 20), hue = green / red;
+    assert.equal(count, 3, `arms at ${step / 20}`);
+    if (last) {
+      assert.ok(hue < last.hue + .02, `the fire cools outwards: green/red ${last.hue.toFixed(2)} to ${hue.toFixed(2)} at ${step / 20}`);
+      const third = 2 * Math.PI / 3, turned = angle - last.angle;
+      wound += turned - third * Math.round(turned / third);
+    }
+    last = { hue, angle };
+  }
+  assert.ok(ring(.25).mean[1] / ring(.25).mean[0] > .55 && last.hue < .35, 'yellow near the heart, red at the tips');
+  assert.ok(wound > 1.4, `the flames wind ${wound.toFixed(2)} rad clockwise`);
+
+  const relief = read('emblem-normal.png').pixels;
+  let tilted = 0;
+  for (let i = 0; i < relief.length; i += 4) if (Math.hypot(relief[i] - 127.5, relief[i + 1] - 127.5) > 16) tilted++;
+  assert.ok(tilted > .1 * relief.length / 4, `${tilted} texels of relief`);
 });
 
 // Both flanks share one half of the atlas. A triangle over the centreline shows a folded, half-missing badge.
