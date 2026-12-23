@@ -7,6 +7,11 @@ const SHORE_ROWS = 9;
 const BEND_DETAIL_STATIONS = [1320,1390,1600] as const;
 const BEND_ROWS = BEND_DETAIL_STATIONS.length + 3;
 
+/** The frozen lake below the 7.760 km switchback, in route coordinates: centre, long axis and half sizes. */
+export const AURORA_TAIL_LAKE = { x: -1032, z: -6579, axisX: .643, axisZ: -.766, along: 600, across: 220 } as const;
+const glsl = (n: number) => n.toFixed(3);
+const { x: LAKE_X, z: LAKE_Z, axisX: AXIS_X, axisZ: AXIS_Z, along: ALONG, across: ACROSS } = AURORA_TAIL_LAKE;
+
 export function makeAuroraIce() {
   const route = classicRoadRoute('aurora')!;
   function shoreline(s:number,i:number){
@@ -20,7 +25,7 @@ export function makeAuroraIce() {
   // nearly pinch out the snow between the real guardrail and the lake.
   const bend=[edge[5]!,apronBefore!,apronTurn!,edge[6]!,apronAfter!,edge[7]!];
   return { auroraIceActive: { value: 0 }, auroraIceDetail: { value: 0 }, auroraTailSnow: { value: 0 },
-    auroraApronSnow: { value: 0 },
+    auroraApronSnow: { value: 0 }, auroraTailLake: { value: 0 },
     auroraIceOrigin: { value: new Vector2() }, auroraIceEdge: { value: edge },
     auroraIceApronBend: { value: bend }, auroraIceApronBendEnabled: { value: 0 } };
 }
@@ -35,13 +40,16 @@ export function updateAuroraIce(uniforms: ReturnType<typeof makeAuroraIce>, trac
   uniforms.auroraTailSnow.value = finiteAurora && quality !== 'low' && Number.isFinite(distance)
     ? MathUtils.smoothstep(distance,5900,6300) : 0;
   const apron = finiteAurora && quality !== 'low' && Number.isFinite(distance)
-    ? MathUtils.smoothstep(distance, 2220, 2460) * (1 - MathUtils.smoothstep(distance, 3900, 4160)) : 0;
+    ? MathUtils.smoothstep(distance, 2220, 2460) * (1 - MathUtils.smoothstep(distance, 3900, 4160))
+      + MathUtils.smoothstep(distance, 4460, 4700) : 0;
+  uniforms.auroraTailLake.value = finiteAurora && quality !== 'low' && Number.isFinite(distance)
+    ? MathUtils.smoothstep(distance, 6700, 7100) * (1 - MathUtils.smoothstep(distance, 9300, 9700)) : 0;
   uniforms.auroraApronSnow.value = apron;
   if (origin && (active || apron > 0)) uniforms.auroraIceOrigin.value.set(origin.x, origin.z);
 }
 
 export const AURORA_ICE_UNIFORMS = `
-  uniform float auroraIceActive, auroraIceDetail, auroraCurtains, auroraTailSnow, auroraApronSnow;
+  uniform float auroraIceActive, auroraIceDetail, auroraCurtains, auroraTailSnow, auroraApronSnow, auroraTailLake;
   uniform vec2 auroraIceOrigin;
   uniform vec2 auroraIceEdge[${SHORE_ROWS}];
   uniform vec2 auroraIceApronBend[${BEND_ROWS}];
@@ -115,6 +123,32 @@ export const AURORA_ICE_COLOR = `
       }
       col = mix(col, ice, lakeMask);
     }
+  }
+  if (auroraTailLake > 0. && auroraCurtains > 0.) {
+    vec2 lakeAt = p.xz + auroraIceOrigin - vec2(${glsl(LAKE_X)},${glsl(LAKE_Z)});
+    vec2 lakeSpan = vec2(dot(lakeAt,vec2(${glsl(AXIS_X)},${glsl(AXIS_Z)})), dot(lakeAt,vec2(${glsl(-AXIS_Z)},${glsl(AXIS_X)})));
+    // Metres inside the shore, broken into small bays.
+    float shore = (1. - length(lakeSpan / vec2(${glsl(ALONG)},${glsl(ACROSS)}))) * ${glsl(ACROSS)}
+      + 9.*sin(lakeSpan.x*.031) + 5.*sin(lakeSpan.x*.083 + lakeSpan.y*.04);
+    float frozen = auroraTailLake * smoothstep(0.,14.,shore);
+    if (frozen > .001) {
+      snowOutsideLake *= 1. - frozen;
+      float rim = 1. - smoothstep(8.,46.,shore + 9.*sin(lakeSpan.x*.057 - lakeSpan.y*.021));
+      float sheet = smoothstep(.30,.85,sin(lakeSpan.x*.041 + 1.4*sin(lakeSpan.y*.033))*cos(lakeSpan.y*.052 - .6));
+      vec3 lakeIce = mix(vec3(.022,.060,.088), vec3(.27,.43,.53), max(rim*.8,sheet*.34));
+      vec3 lakeSky = reflect(normalize(p - cameraPosition),vec3(0.,1.,0.));
+      lakeSky += vec3(.018*sin(lakeSpan.y*.035),.012*sin(lakeSpan.x*.020),.013*cos(lakeSpan.x*.028));
+      lakeIce += atlasAuroraCurtain(normalize(lakeSky),time,auroraCurtains) * (.74 - .42*rim);
+      col = mix(col, lakeIce, frozen);
+    }
+  }
+  if (auroraApronSnow > 0. && auroraCurtains > 0.) {
+    // Long wind-packed rolls carry the drifts on past the close powder; each fades before it can shimmer.
+    vec2 fieldAt = p.xz + auroraIceOrigin;
+    float roll = dot(fieldAt,vec2(.052,.021)) + 1.5*sin(dot(fieldAt,vec2(.011,-.017)));
+    float rollAa = 1. - smoothstep(.6,2.2,fwidth(roll));
+    float lee = smoothstep(-.1,.85,sin(roll)) * (.55 + .45*sin(dot(fieldAt,vec2(-.013,.019))));
+    col *= mix(vec3(1.),vec3(.60,.69,.80),snowOutsideLake*auroraApronSnow*rollAa*lee*.8);
   }
   if (auroraApronSnow > 0. && auroraCurtains > 0. && terrainRange < 350.) {
     // Station-fixed, long powder drifts with uneven broken edges; keep open snow and no extra surface.

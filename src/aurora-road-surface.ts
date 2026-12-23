@@ -9,6 +9,8 @@ float atlasBlackIce = 0.;
 float atlasLakeIceGlare = 0.;
 float atlasIceScratch = 0.;
 float atlasRoadAmber = 0.;
+float auroraMelt = 0.;
+float auroraWetSheen = 0.;
 float auroraBendWet = 0.;
 float auroraGallerySpill = 0.;
 if (atlasRoadIceOrigin.y > .5) {
@@ -41,6 +43,19 @@ if (atlasRoadIceOrigin.y > .5) {
     diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.17,.255,.32),atlasIceScratch*.28);
     diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.43,.62,.71),atlasBlackIce*frostRim*.36);
   }
+  // A thin meltwater film darkens the ordinary asphalt from the start line to the finish. It drains
+  // off the crown and pools in long shapes; loose powder stays in a few broken tyre lines.
+  float auroraMeltPool = smoothstep(-.7,1.1,sin(station*.021+atlasUV.x*5.3)+.6*sin(station*.0083-atlasUV.x*9.1));
+  auroraMelt = (1.-atlasBlackIce)*(1.-.45*smoothstep(.80,.99,abs(atlasUV.x*2.-1.)))
+    *(.58+.32*auroraMeltPool+.16*atlasCoarse);
+  auroraWetSheen = max(atlasBlackIce,auroraMelt);
+  float powderSeed = atlasGrain(vec2(floor(iceScratchCell),11.));
+  float powderTrack = (1.-atlasBlackIce)*smoothstep(.80,.92,powderSeed)
+    * (1.-smoothstep(.06,.30+iceScratchAA,abs(fract(iceScratchCell)-.5)))
+    * (1.-smoothstep(.15,.55,iceScratchAA))
+    * smoothstep(.25,1.1,sin(station*.061+powderSeed*41.)+.5*sin(station*.017+powderSeed*97.));
+  diffuseColor.rgb *= mix(vec3(1.),vec3(.40,.47,.52),auroraMelt);
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.34,.42,.49),powderTrack*.42);
   // Existing reflector posts alternate sides every bay. Keep short ice glints off the center lanes.
   float atlasReflectorBay = floor(station / ${CLASSIC_BEACON_SPACING_M.toFixed(1)} + .5);
   float reflectorSide = 2.*mod(atlasReflectorBay, 2.)-1.;
@@ -49,7 +64,7 @@ if (atlasRoadIceOrigin.y > .5) {
   float reflectorBlur = min(fwidth(station),2.4);
   float reflectorStreak = (1.-smoothstep(1.0,6.2+reflectorBlur,abs(reflectorAlong+1.35)))
     * (1.-smoothstep(.55,1.8,reflectorBlur));
-  atlasRoadAmber = reflectorStreak*reflectorRim*(.09+.43*atlasBlackIce)*(.88+.24*atlasFine);
+  atlasRoadAmber = reflectorStreak*reflectorRim*(.09+.24*auroraMelt+.43*atlasBlackIce)*(.88+.24*atlasFine);
   // Ordinary wet tarmac through the fir bend. The current ice sectors and
   // driving surface stay unchanged; the dull road remains legible far ahead.
   float auroraBendSpan=smoothstep(2980.,3120.,station)*(1.-smoothstep(3610.,3840.,station));
@@ -83,9 +98,9 @@ if (atlasRoadIceOrigin.y > .5) {
 
 /** Follows three's light accumulation. */
 export const AURORA_ICE_GLARE = `
-if (atlasLakeIceGlare > 0.0) {
-  // Preserve the lake's weak highlights and lamp cues. Only compressed
-  // direct sheen in the first ice sector caused the white roadside patch.
+if (auroraWetSheen > 0.0) {
+  // Keep the weak highlights and lamp cues. Uncompressed direct sheen on glossy
+  // ice or wet asphalt is what paints a white patch across the near lanes.
   float lakeIcePeak=max(reflectedLight.directSpecular.r,
     max(reflectedLight.directSpecular.g,reflectedLight.directSpecular.b));
   const float lakeIceKnee=.095;
@@ -93,12 +108,13 @@ if (atlasLakeIceGlare > 0.0) {
   float lakeIceExcess=max(0.0,lakeIcePeak-lakeIceKnee);
   float lakeIceSoft=min(lakeIcePeak,lakeIceKnee+
     lakeIceShoulder*lakeIceExcess/(lakeIceShoulder+lakeIceExcess));
-  reflectedLight.directSpecular *= mix(1.0,lakeIceSoft/max(lakeIcePeak,.0001),atlasLakeIceGlare);
+  reflectedLight.directSpecular *= mix(1.0,lakeIceSoft/max(lakeIcePeak,.0001),auroraWetSheen);
 }
 `;
 
 /** Follows the shared roughness map. */
 export const AURORA_ROAD_ROUGHNESS = `
+roughnessFactor = mix(roughnessFactor,.36,auroraMelt*.72);
 roughnessFactor = mix(roughnessFactor,.20,atlasBlackIce*.91);
 roughnessFactor = mix(roughnessFactor,.43,atlasIceScratch*.64);
 roughnessFactor = mix(roughnessFactor,.61,auroraBendWet*.7);

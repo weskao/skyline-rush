@@ -132,7 +132,7 @@ export function createClassicBackdrop(scene: THREE.Scene, box: THREE.BufferGeome
         if (auroraTailSnow>0. && auroraCurtains>0.) {
           // Let far snow meet the cool horizon rather than looking like a flat white stripe.
           float aerialDepth=smoothstep(85.,310.,terrainRange);
-          col=mix(col,vec3(.145,.22,.30),.87*auroraTailSnow*aerialDepth);
+          col=mix(col,vec3(.145,.22,.30),.87*auroraTailSnow*aerialDepth*snowOutsideLake);
         }
         float fog=smoothstep(300.,1800.,terrainRange);col=mix(col,fogColor,fog);
         gl_FragColor=vec4(col,1.);

@@ -9,7 +9,7 @@ export const AURORA_BEND_RAIL_RUNS=[ [2004,2184,1], [2460,2652,-1], [3144,3312,-
 const BEND_NEAR=AURORA_BEND_RAIL_RUNS[0][0]-240, BEND_FAR=AURORA_BEND_RAIL_RUNS[2][1]+160;
 export const AURORA_LAKE_RAIL_NAME='Aurora lake-facing steel guardrail';
 
-function colorBox(w:number,h:number,d:number,tint:string) {
+export function colorBox(w:number,h:number,d:number,tint:string) {
   const g=new THREE.BoxGeometry(w,h,d), c=new THREE.Color(tint);
   const rgb=new Float32Array(g.attributes.position.count*3);
   for(let i=0;i<rgb.length;i+=3)c.toArray(rgb,i);
