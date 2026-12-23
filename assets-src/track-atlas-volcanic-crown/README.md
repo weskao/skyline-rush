@@ -66,7 +66,9 @@ another. One flyover slab retains its approximate 38% material opacity;
 the other two navigation corridors are wire guides only. Asphalt wear,
 real-time lava lighting and active warning pylons remain in the game.
 The low broken basalt beside the climb to the steam gallery (left bank from
-2.973 km, right bank from 3.339 km, both to 3.86 km) is part of its foundation pieces.
+2.973 km, right bank from 3.339 km, both to 3.86 km) is part of its foundation pieces,
+and so are the stones on the bare right edge at 4.829-6.189, 7.665-7.865, 7.897-9.207,
+11.521-12.141, 12.918-13.478, 13.858-14.188 and 15.392-15.742 km.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-volcanic-crown/build-runtime-pavement.py
