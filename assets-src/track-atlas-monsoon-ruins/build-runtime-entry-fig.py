@@ -1,4 +1,4 @@
-"""Save the one foreground fig's five buttresses from the exact original terrain batch."""
+"""Save the entry fig roots, fallen entry slabs and far bank face from the exact terrain batch."""
 import json
 from pathlib import Path
 from subprocess import run
@@ -6,6 +6,13 @@ from subprocess import run
 import bpy
 
 HERE = Path(__file__).resolve().parent
+# Each file holds the marked ranges of one or two parts of the merged bank mesh.
+FILES = {
+    "entry-fig": ("Wet fig buttresses", "monsoon-entry-fig.ts",
+                  {"entryFigRoots": "Monsoon entry fig buttresses", "entryFigRunners": "Monsoon entry fig runners"}),
+    "entry-slabs": ("Fallen entry slabs", "monsoon-entry-slabs.ts", {"entrySlabs": "Monsoon fallen entry slab"}),
+    "bank-skirt": ("Far bank rock face", "monsoon-bank-skirt.ts", {"bankSkirt": "Monsoon far bank face"}),
+}
 SOURCE = """
 import {Scene} from 'three';
 import {createMonsoonRuinsRaceScene} from './src/monsoon-ruins-race-scene.ts';
@@ -14,12 +21,14 @@ try{
   race.group.traverse(o=>{
     if(o.name!=='monsoon-jungle-river-valley-terrain')return;
     const g=o.geometry,c=o.material.color.toArray();
-    for(const {station,firstVertex,vertices,firstFace,faces} of g.userData.entryFigRoots?[g.userData.entryFigRoots]:[]){
+    for(const part of ['entryFigRoots','entryFigRunners','entrySlabs','bankSkirt'])
+    for(const {station,firstVertex,vertices,firstFace,faces} of [g.userData[part]??[]].flat()){
       const points=[...g.attributes.position.array.slice(3*firstVertex,3*(firstVertex+vertices))];
       const colors=[...g.attributes.color.array.slice(3*firstVertex,3*(firstVertex+vertices))].map((x,i)=>x*c[i%3]);
-      const indices=[...g.index.array.slice(3*firstFace,3*(firstFace+faces))].map(x=>x-firstVertex);
-      if(indices.some(x=>x<0||x>=vertices))throw Error('Fig root range references non-root geometry');
-      rows.push({station,points,colors,indices});
+      const face=firstFace+(station<240?18:0); // the start apron adds 18 faces ahead of the first chunk's accents
+      const indices=[...g.index.array.slice(3*face,3*(face+faces))].map(x=>x-firstVertex);
+      if(indices.some(x=>x<0||x>=vertices))throw Error(part+' range references other geometry');
+      rows.push({part,station,points,colors,indices});
     }
   });
 }finally{race.dispose();}
@@ -32,22 +41,21 @@ def extract():
                           check=True,capture_output=True,text=True).stdout)
 
 
-def build():
+def build(file, title, source, parts, rows):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     scene.unit_settings.system="METRIC"
-    scene["runtime_source"]="src/courses/monsoon-entry-fig.ts"
-    paint=bpy.data.materials.new("Wet fig buttresses · runtime bank base")
+    scene["runtime_source"]=f"src/courses/{source}"
+    paint=bpy.data.materials.new(f"{title} · runtime bank base")
     paint.use_nodes=True
     shader=paint.node_tree.nodes.get("Principled BSDF")
     shader.inputs["Roughness"].default_value=.97
     node=paint.node_tree.nodes.new("ShaderNodeVertexColor")
     node.layer_name="AtlasColor"
     paint.node_tree.links.new(node.outputs["Color"],shader.inputs["Base Color"])
-    rows=extract()
     for row in rows:
         p,c,i=(row[k] for k in ("points","colors","indices"))
-        name=f"Monsoon entry fig buttresses · {row['station']:04d} m"
+        name=f"{parts[row['part']]} · {row['station']:04d} m"
         origin=(int(p[0]),int(-p[2]),0)
         model=bpy.data.meshes.new(name)
         model.from_pydata([(x-origin[0],-z-origin[1],y) for x,y,z in zip(p[::3],p[1::3],p[2::3])],
@@ -63,9 +71,11 @@ def build():
         obj.location=origin
         scene.collection.objects.link(obj)
     bpy.context.preferences.filepaths.save_version=0
-    bpy.ops.wm.save_as_mainfile(filepath=str(HERE/"monsoon-runtime-entry-fig.blend"),compress=True)
-    print("Exported fig roots at", [r["station"] for r in rows])
+    bpy.ops.wm.save_as_mainfile(filepath=str(HERE/f"monsoon-runtime-{file}.blend"),compress=True)
+    print("Exported", file, [r["station"] for r in rows])
 
 
 if __name__=="__main__":
-    build()
+    rows=extract()
+    for file,(title,source,parts) in FILES.items():
+        build(file,title,source,parts,[r for r in rows if r["part"] in parts])

@@ -12,9 +12,21 @@ const MOTIFS: readonly (readonly Bar[])[] = [
   [[.04, .96, .80, 1], [.10, .40, .46, .67], [.60, .90, .46, .67], [.24, .76, .05, .25]],
 ];
 const BOSSES: readonly Bar[] = [[.06, .26, .2, .8], [.40, .62, .2, .8], [.76, .95, .2, .8]];
-const RAISE = .15, BEVEL = .055;
+const RAISE = .15;
+export const BEVEL = .055;
 // The road face is mostly in shade, so lichen-pale stone carries the pattern; the lit upper bevel stays mossy.
 const face = new Color('#a3ae97'), wornTop = new Color('#b1b99c'), mossy = new Color('#5f6b49'), edge = new Color('#2f3c33');
+
+/** One worn raised bar: four bevels round a flat face, on the surface that `at(u, v, raise)` describes. */
+export function raisedBar(at: (u: number, v: number, raise: number) => Point,
+  [u0, u1, w0, w1]: Bar, du: number, dv: number) {
+  const seat = [at(u0, w0, 0), at(u1, w0, 0), at(u1, w1, 0), at(u0, w1, 0)];
+  const proud = [at(u0 + du, w0 + dv, RAISE), at(u1 - du, w0 + dv, RAISE),
+    at(u1 - du, w1 - dv, RAISE), at(u0 + du, w1 - dv, RAISE)];
+  const bevels = seat.map((_, j) => ({ points: [seat[j]!, seat[(j + 1) % 4]!, proud[(j + 1) % 4]!, proud[j]!],
+    low: j === 2 ? mossy : edge, high: j === 2 ? mossy : edge }));
+  return [...bevels, { points: proud, low: face, high: wornTop }];
+}
 
 /** Raised, weathered carving on the road face of the entry stones that have no engraved lintel.
  * Appended after the near-detail cut of the opaque bank, so Low and distant chunks do not submit it. */
@@ -46,14 +58,7 @@ export function appendMonsoonEntryRelief(from: number, to: number, side: -1 | 1,
         const u0 = .08 + .84 * l, u1 = .08 + .84 * (r - chip);
         const w0 = v0 + (v1 - v0) * lo, w1 = v0 + (v1 - v0) * hi;
         const du = BEVEL / run, dv = BEVEL / rise;
-        const seat = [at(u0, w0, 0), at(u1, w0, 0), at(u1, w1, 0), at(u0, w1, 0)];
-        const proud = [at(u0 + du, w0 + dv, RAISE), at(u1 - du, w0 + dv, RAISE),
-          at(u1 - du, w1 - dv, RAISE), at(u0 + du, w1 - dv, RAISE)];
-        for (let j = 0; j < 4; j++) {
-          const k = (j + 1) % 4;
-          quad([seat[j]!, seat[k]!, proud[k]!, proud[j]!], j === 2 ? mossy : edge);
-        }
-        quad(proud, face, wornTop);
+        for (const { points, low, high } of raisedBar(at, [u0, u1, w0, w1], du, dv)) quad(points, low, high);
       }
     }
     ranges.push({ station: s, firstVertex, vertices: xyz.length / 3 - firstVertex,

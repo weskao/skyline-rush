@@ -46,8 +46,8 @@ test('Monsoon shallow rain drain reuses the uphill terrain draw with matching st
 });
 
 test('switching to Low on a live chunk suppresses the detail indices without reallocating',()=>{
-  // 720 m: the right bank has its own close detail (the 828 m carving). 4800 m: it has none.
-  for (const [from,plain] of [[720,false],[4800,true]]) {
+  // 720 m: the right bank has its own close detail (the 828 m carving). 7680 m: it has none (4800 m now carries the far bank skirt).
+  for (const [from,plain] of [[720,false],[7680,true]]) {
   const c=createMonsoonRuinsChunk({from,to:from+240,quality:'high'});
   const [bank, opposite]=banks(c);
   const geo=bank.geometry, untouched=opposite.geometry.drawRange.count;
