@@ -1,0 +1,86 @@
+import { test, expect, gotoHome } from './helpers/test.js';
+
+async function nativeOffer(page) {
+  await page.evaluate(() => {
+    window.__installCalls = 0;
+    const offer = new Event('beforeinstallprompt', { cancelable: true });
+    Object.defineProperties(offer, {
+      prompt: { value: async () => { window.__installCalls++; } },
+      userChoice: { value: Promise.resolve({ outcome: 'accepted' }) },
+    });
+    window.dispatchEvent(offer);
+  });
+}
+async function openSettingsInstall(page) {
+  await page.locator('#settings-button').click();
+  await page.locator('[data-settings-section="display"]').click();
+  await page.locator('#install-settings-button').click();
+  await expect(page.locator('#pwa-install-dialog')).toBeVisible();
+}
+async function checkLayout(page) {
+  const dialog = page.locator('#pwa-install-dialog');
+  const rect = await dialog.boundingBox(), view = page.viewportSize();
+  expect(rect.x).toBeGreaterThanOrEqual(0);
+  expect(rect.y).toBeGreaterThanOrEqual(0);
+  expect(rect.x + rect.width).toBeLessThanOrEqual(view.width + 1);
+  expect(rect.y + rect.height).toBeLessThanOrEqual(view.height + 1);
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  for (const button of await dialog.locator('button').all()) {
+    const box = await button.boundingBox();
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.y).toBeGreaterThanOrEqual(rect.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(rect.y + rect.height + 1);
+    await expect(button).toBeEnabled();
+  }
+}
+test('native event waits for lobby and calls the browser once on explicit install', async ({ page }) => {
+  await gotoHome(page);
+  await nativeOffer(page);
+  await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
+  await openSettingsInstall(page);
+  await checkLayout(page);
+  expect(await page.evaluate(() => window.__installCalls)).toBe(0);
+  await page.locator('#pwa-install-dialog .install-primary').click();
+  expect(await page.evaluate(() => window.__installCalls)).toBe(1);
+  await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
+  await expect(page.locator('#install-settings-button')).toHaveCount(0);
+});
+
+test('dismissal does not reopen automatically and the manual entry remains reachable', async ({ page }) => {
+  await gotoHome(page);
+  await nativeOffer(page);
+  await openSettingsInstall(page);
+  await page.locator('#pwa-install-dialog .install-close').click();
+  await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
+  expect(await page.evaluate(() => Number(localStorage.getItem('skyline-rush-install-dismissed-until')) > Date.now())).toBe(true);
+  await page.locator('#settings-close').click();
+  await page.evaluate(() => window.dispatchEvent(new Event('skyline-install-lobby-entered')));
+  await page.waitForTimeout(3500); // cross the deliberate automatic invitation grace period
+  await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
+  await openSettingsInstall(page);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
+  await expect(page.locator('#settings-panel')).toBeVisible();
+});
+
+test.describe('iPhone guidance', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1', hasTouch: true, viewport: { width: 390, height: 844 } });
+  test('localized home-screen steps fit portrait and short landscape', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('skyline-rush-locale', 'zh-TW');
+      // Chromium emulates the iPhone UA, not WebKit's installation capabilities.
+      window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); event.stopImmediatePropagation(); }, { capture: true });
+    });
+    await gotoHome(page);
+    await openSettingsInstall(page);
+    await expect(page.locator('#pwa-install-dialog')).toContainText('加入主畫面');
+    await expect(page.locator('#pwa-install-dialog')).not.toContainText('安裝 Skyline Rush');
+    for (const [width, height] of [[390, 844], [320, 568], [844, 390], [568, 320]]) {
+      await page.setViewportSize({ width, height });
+      await checkLayout(page);
+    }
+    await page.locator('#pwa-install-dialog .install-primary').click();
+    await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
+  });
+});

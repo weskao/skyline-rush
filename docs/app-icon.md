@@ -24,6 +24,12 @@ add those icons again to get the full screen. Installation requires a supported 
 change supplies online web-app installation metadata, not offline gameplay or
 native app-store packages.
 
+## In-game installation invitation
+
+After entering the Home lobby, an eligible browser gets a dismissible Skyline Rush introduction; it waits for startup and other dialogs, and abandons the invitation if a race starts. A supported browser's deferred installation event is invoked once, only from the player's Install button. iPhone/iPad use the Share menu guide, and supported Mac Safari uses Add to Dock. The manual entry in Settings → Display stays available if the invitation was dismissed; a dismissal pauses automatic invitations for seven days. Installed mode and the native desktop package do not offer installation. The invitation does not add service-worker caching or promise offline gameplay.
+
+Design follows [web.dev installation promotion](https://web.dev/articles/promote-install) (a dismissible, non-racing invitation with an explicit benefit), [MDN install UI](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/How_to/Trigger_install_prompt), and [Apple's home-screen instructions](https://support.apple.com/guide/iphone/iphea86e5236/ios). The gaming-specific precedent is [GeForce NOW's iPhone/iPad setup](https://www.nvidia.com/en-us/geforce-now/faq/), which explains the three-step home-screen flow before play. Browser menus vary; the game cannot complete OS installation itself.
+
 ## Assets
 
 - `public/icons/app-icon.svg`: editable vector master and modern favicon.

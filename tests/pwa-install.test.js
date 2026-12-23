@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createInstallOffer, installGuide, INSTALL_DISMISS_MS } from '../src/pwa-install.ts';
+
+const android = { ua: 'Mozilla/5.0 (Linux; Android 14) Chrome/131.0 Mobile Safari/537.36', platform: 'Linux armv8l', touchPoints: 5 };
+const ios = { ua: 'Mozilla/5.0 (iPhone) AppleWebKit Safari/604.1', platform: 'iPhone', touchPoints: 5 };
+const ipad = { ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X) AppleWebKit Safari/605.1', platform: 'MacIntel', touchPoints: 5 };
+const desktop = { ua: 'Mozilla/5.0 (Macintosh) Chrome/131.0 Safari/537.36', platform: 'MacIntel', touchPoints: 0 };
+const storage = () => { const values = new Map(); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) }; };
+
+test('guidance distinguishes iPhone, desktop-UA iPad, Android, supported desktop and unsupported browser', () => {
+  assert.equal(installGuide(ios), 'ios');
+  assert.equal(installGuide(ipad), 'ios');
+  assert.equal(installGuide(android), 'android');
+  assert.equal(installGuide(desktop), 'desktop');
+  assert.equal(installGuide({ ...desktop, ua: 'Firefox/132.0' }), null);
+});
+
+test('capture holds one native prompt without automatically calling it; user click consumes it once', async () => {
+  const offer = createInstallOffer({ guide: 'android', readInstalled: () => false, storage: storage() });
+  let prevented = 0, calls = 0;
+  offer.capture({ preventDefault: () => prevented++, prompt: async () => { calls++; }, userChoice: Promise.resolve({ outcome: 'accepted' }) });
+  assert.equal(prevented, 1);
+  assert.equal(calls, 0);
+  assert.equal(offer.mode(), 'native');
+  assert.equal(await offer.install(), 'accepted');
+  assert.equal(await offer.install(), 'unavailable');
+  assert.equal(calls, 1);
+  assert.equal(offer.mode(), null);
+});
+
+test('dismissal survives reload, manual guide remains available, expiry restores automatic invitation', async () => {
+  const shared = storage();
+  let now = 10_000;
+  const make = () => createInstallOffer({ guide: 'ios', readInstalled: () => false, storage: shared, now: () => now });
+  const first = make();
+  assert.equal(first.canOffer(), true);
+  first.dismiss();
+  const next = make();
+  assert.equal(next.canOffer(), false);
+  assert.equal(next.mode(), 'ios');
+  now += INSTALL_DISMISS_MS;
+  assert.equal(next.canOffer(), true);
+});
+
+test('already installed or native shell always suppress and release captured event', () => {
+  let installed = false;
+  const offer = createInstallOffer({ guide: 'ios', readInstalled: () => installed });
+  let prevented = 0;
+  const event = { preventDefault: () => prevented++, prompt: async () => {}, userChoice: Promise.resolve({ outcome: 'accepted' }) };
+  offer.capture(event);
+  installed = true; offer.checkInstalled();
+  assert.equal(offer.mode(), null);
+  assert.equal(offer.canOffer(), false);
+  const native = createInstallOffer({ guide: 'ios', readInstalled: () => false, disabled: true });
+  native.capture(event);
+  assert.equal(prevented, 1);
+  assert.equal(native.mode(), null);
+});
+
+test('browser declining or throwing consumes the one-shot event and persists dismissal; storage denial is safe', async () => {
+  const denied = { getItem() { throw Error('blocked') }, setItem() { throw Error('blocked') } };
+  const offer = createInstallOffer({ guide: 'desktop', readInstalled: () => false, storage: denied });
+  offer.capture({ preventDefault() {}, prompt: async () => { throw Error('blocked') }, userChoice: Promise.resolve({ outcome: 'dismissed' }) });
+  assert.equal(await offer.install(), 'dismissed');
+  assert.equal(offer.canOffer(), false);
+  assert.equal(offer.mode(), 'desktop');
+});

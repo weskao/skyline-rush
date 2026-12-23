@@ -358,3 +358,9 @@ merge back into `develop` (`--no-ff`); only `develop` and `hotfix/*` merge into 
 
 Before release review, run Phase Q in [the project release command](.claude/commands/release.md).
 It loads the [shared Skyline Rush release preflight skill](.claude/skills/skyline-release-preflight/SKILL.md).
+
+## Web app installation
+
+- Keep the existing relative manifest ID, start URL, scope, regular/maskable icons and Apple touch icon; test both root and subpath deployments. Use the game's own game icon and branded, localized, dismissible introduction. Only the browser's supported installation API opens its system confirmation, from the player's direct click (retain `beforeinstallprompt` once); iOS uses accurate Share / Add to Home Screen guidance and Safari on macOS can use Add to Dock. Never imply unattended installation, native App Store distribution, offline gameplay or unsupported capability.
+- Offer only in a settled Home lobby, never during loading, cinematics, dialogs or racing. Suppress in an installed display mode or native desktop shell. Remember dismissals, keep a discoverable manual entry, and never auto-repeat after a decline in the same visit.
+- Support all locale strings, keyboard and touch, ≥44px controls, safe areas, portrait/short landscape, desktop, enlarged text, forced colors and reduced motion. Use genuine rendered screenshots and test success/decline/dismiss/unsupported states. Browser emulation or a synthetic install event does not prove installation on physical iOS/Android; verify actual home-screen launch separately.

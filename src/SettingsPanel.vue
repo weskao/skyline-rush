@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { onUnmounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
+import { installOffer, type InstallMode } from './pwa-install.ts';
+import { INSTALL_COPY } from './pwa-install-copy.ts';
 import { getLocale, onLocaleChange, t } from './i18n.ts';
 const locale = ref(getLocale());
 onUnmounted(onLocaleChange(value => { locale.value = value; }));
@@ -12,6 +14,18 @@ import ToolbarArtwork from './ToolbarArtwork.vue';
 import { panelsView } from './control-panels-view-state.ts';
 import { audioView } from './audio-view-state.ts';
 const languageFallback = '◎';
+const installMode = ref<InstallMode | null>(null);
+let stopInstall: (() => void) | undefined;
+onMounted(() => {
+  const offer = installOffer();
+  installMode.value = offer.mode();
+  stopInstall = offer.subscribe(() => { installMode.value = offer.mode(); });
+});
+onUnmounted(() => stopInstall?.());
+function requestInstall() {
+  if (document.body.dataset.phase !== 'ready' || !installMode.value) return;
+  window.dispatchEvent(new Event('skyline-install-request'));
+}
 const sections = [
   ['driving', 'settings.driving', '↔'], ['display', 'settings.display', '▣'],
   ['audio', 'audio.head', '♫'], ['language', 'settings.language', languageFallback],
@@ -58,6 +72,10 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
               <button type="button" id="replay-cinematic-opening" class="setting"
                 aria-describedby="opening-replay-status">{{ tr('cinematic.replay') }}</button>
               <small id="opening-replay-status" role="status"></small>
+              <button v-if="installMode" type="button" id="install-settings-button" class="setting" @click="requestInstall">
+                <MotorsportArtIcon name="download" :size="24" fallback="↓" />
+                <span>{{ INSTALL_COPY[locale].manual }}</span>
+              </button>
             </template>
             <template v-else-if="id === 'audio'">
               <div class="audio-channel dialog-interior-card" v-for="{ kind, label: channelLabel } in AUDIO_CHANNELS" :key="kind">
@@ -85,6 +103,8 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
 
 <style src="./settings-panel.css"></style>
 <style scoped>
+#install-settings-button { min-height: 44px; display: flex; align-items: center; gap: 10px; text-align: start; white-space: normal; }
+:global(body:not([data-phase="ready"])) #install-settings-button { display: none; }
 #opening-replay-status { display: block; color: var(--dialog-copy, #c3d1df); }
 #opening-replay-status:not(:empty) { padding: 0.25rem 0.5rem; }
 </style>

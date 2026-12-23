@@ -550,7 +550,7 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
       }
       if (drawn && startup.waitingForFrame) {
         cancelAnimationFrame(animationId); // The opaque startup screen only needs the first lobby frame.
-        startup.ready(() => { controls.clear(); sound.cue('ui'); finishStartupReleaseNotes(); animationId = requestAnimationFrame(frame); }, maybeShowReleaseNotes);
+        startup.ready(() => { controls.clear(); sound.cue('ui'); finishStartupReleaseNotes(); animationId = requestAnimationFrame(frame); }, () => { maybeShowReleaseNotes(); window.dispatchEvent(new Event('skyline-install-lobby-entered')); });
       }
       if (drawn) afterRendererSubmit(renderStarted, world.deepPerf, presentation.afterDraw);
     }

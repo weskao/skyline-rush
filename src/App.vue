@@ -3,6 +3,7 @@
 // Static text carries data-i18n / data-i18n-title / data-i18n-aria-label keys; applyI18n() (src/i18n.js) fills them per locale.
 // Text that main.js always rewrites before it is seen (HUD readouts, statuses, route heading) stays untagged.
 import { ref, onMounted, onUnmounted } from 'vue';
+import InstallPrompt from './InstallPrompt.vue';
 import { getLocale, onLocaleChange, t } from './i18n.ts';
 import RaceRoofButton from './RaceRoofButton.vue';
 import { raceRoofAvailable } from './solar-hardtop.ts';
@@ -388,6 +389,7 @@ const BASE_URL = import.meta.env.BASE_URL;
     <button class="touch-brake" data-control="brake" aria-label="Brake" data-i18n-aria-label="touch.brake"><svg v-bind="ICON_ATTRS" v-html="icons.brake"></svg></button>
   </div>
   <div class="layout-toolbar" id="layout-toolbar" hidden><div><strong id="layout-orientation" role="status"></strong><br><span data-i18n="layout.hint">Drag buttons to fit your thumbs</span></div><button id="layout-done" data-i18n="layout.done">Done editing</button></div>
+  <InstallPrompt :locale="homeWalletLocale" />
   <ReleaseOpenButton :locale="homeWalletLocale" />
 </template>
 
