@@ -276,7 +276,14 @@ v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vort
 - [x] [GitHub CI 50607694143 第 3 組](https://github.com/weskao/skyline-rush/actions/runs/50607694143/job/156157033413) 的暫停練習與桌面完賽在重試才通過。本機 SwiftShader 兩項均重現起跑等待逾時。以共用函式分開等候場景載入和倒數，正常發車。SwiftShader 暫停練習、桌面完賽和手機減少動態完賽 3/3，Chrome 四 worker、零重試 24/24，模組及瀏覽器檢查 58/58。
 - [x] [GitHub CI 50607694143 第 6 組](https://github.com/weskao/skyline-rush/actions/runs/50607694143/job/156157033402) 的飛行 HUD 初次在電量仍為 18% 時等待逾時，失敗快照已下降到 10%，顯示軟體渲染下實際飛行仍在進行。重試則在起跑逾時，本機 SwiftShader 重現。重用起跑等待並逐幀在低電量時送出 Space 放開事件，保留真實起飛、下降、著地、充電與 HUD 斷言。SwiftShader 1/1、Chrome 四 worker、零重試 8/8、輸入與瀏覽器檢查 102/102。
 - [x] [GitHub CI 50631223045 第 7 組](https://github.com/weskao/skyline-rush/actions/runs/50631223045/job/156242089787) 的返回導覽、完賽返回首頁與 World Tour 擷取逾時。返回導覽在首頁就緒後才送出還原事件。沿用 develop 的逐賽道擷取，讓完賽和台北 HUD 共用分段起跑等待並保留語系斷言。Chrome 針對性測試 12/12，台北最終桌面及直向擷取通過，已檢視起跑字樣消失後的實際 WebGL 畫面。另一次本機 SwiftShader 測試在首頁初始化逾時。
+- [x] [GitHub CI 50631223045 第 10 組](https://github.com/weskao/skyline-rush/actions/runs/50631223045/job/156242089746) 六輪自由駕駛測試在起跑及返回首頁逾時。保留六輪及 GPU 資源等量斷言，逐輪等待分段起跑及真正完成繪圖的影格，並依六輪所需時間調整測試總限時。Chrome 桌面與手機各重複兩次均通過，瀏覽器穩定性與模組大小檢查 57/57。
+- [x] 推送前的音效測試重現即時拾取提示音遺失。首次合成 GO 音效時，牆上時鐘持續前進，測試用音訊時鐘只在測試步驟前進，觸發了音訊健康檢查。沿用音效測試的固定時鐘，保留首次合成與同一呼叫內建立聲部的斷言。音效、瀏覽器限時與模組大小測試 183/183 通過。
 - [ ] 最新候選提交的 GitHub quality-gate 與實體裝置驗收。
+- [x] [develop CI 50672705056](https://github.com/weskao/skyline-rush/actions/runs/50672705056) 在橫向平板及手機發車時，倒數隱藏小地圖使 HUD 暫時失去定位基準。本機重現平板車速表左緣 40 → 20 px。倒數保留右側定位與地圖隱藏，GO 才顯示地圖。Chrome 八種視窗皆通過，已檢視平板倒數及飛行實際 WebGL 擷取。相關單元測試 78/78，正式版建置通過。
+- [x] [候選 CI 50673335666](https://github.com/weskao/skyline-rush/actions/runs/50673335666) 與 develop 的車架恢復、效能資訊、附近導航、慢影格完賽及空中翻滾案例共用分段起跑等待。鍵盤提示先開始取樣再送鍵。Solar 測試關閉自動油門，使車尾燈量測不受沿途增壓拾取影響。本機 Chrome 兩批共 18/18，零重試。
+- [x] 候選第 8 組在第一個音效快捷鍵的提示消失後才讀取。沿用頁面內的變更觀察器，送出真實快捷鍵後讀取提示快照，並保留提示自行消失的斷言。模組大小與瀏覽器穩定性 57/57，Chrome 提示與 HUD 25/25，兩項快捷鍵測試另各跑兩次，皆零重試。
+- [x] [develop CI 50712096213](https://github.com/weskao/skyline-rush/actions/runs/50712096213) 的 Roadster 在兩次嘗試皆於倒數逾時，效能案例在重試通過。沿用分段起跑等待，包含重開賽事，並保留車型、噴口、著地及 GPU 資源斷言。Coming Soon 返回 Coast 時保留實際素材下載，讓測試總限時涵蓋下載。Chrome 以 CI 時限、單一 worker、零重試驗證四項皆通過；模組與瀏覽器穩定性檢查 57/57。已檢視桌面飛行與手機發車畫面。並行本機測試仍有載入及 fixture 逾時。
+- [x] [候選 CI 50712227296](https://github.com/weskao/skyline-rush/actions/runs/50712227296) 通過 quality-gate，Tokyo 手機重賽與試玩期限各重試一次。Tokyo 等實際轉向後才定位至護欄，清除護盾並確認兩次均為硬碰撞。試玩期限以瀏覽器的固定日期精確驗證顯示時間與到期上鎖。Chrome CI 設定零重試，7 項通過，桌面觸控案例依原條件跳過。模組與瀏覽器穩定性檢查 57/57。
 
 # v0.35.0：公告與整合驗證（2026-12-19）
 

@@ -166,6 +166,8 @@ test('restart, track switch and End race keep one GLB instance and return GPU me
 });
 
 test('Coming Soon showcase: the one instance moves to the card car and back to the Home car', async ({ gameplayPage: page, gameplayURL }) => {
+  // Returning to Coast can require its asset pack after both preview cars have loaded.
+  test.setTimeout(ciTimeout(150_000));
   const { errors } = await prepare(page, gameplayURL);
   await modelReady(page);
   await clickLobbyOption(page, '[data-upcoming-track="dune-tempest"]');
