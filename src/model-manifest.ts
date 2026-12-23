@@ -149,14 +149,14 @@ export const MODEL_MANIFEST: Record<string, ModelManifestEntry> = {
     source: {
       master: 'assets-src/cars/crimson-gt/crimson-gt.blend',
       script: 'assets-src/cars/crimson-gt/build.py',
-      masterSha256: '282d013e0ce0968132e4327aa982195446f00424df48edfa5faa7f5d8c80cfac',
+      masterSha256: '87029eb202f620d1722b3914276b84eb7216b47a0d44fdfc07f29ecc430deca7',
       scriptSha256: '4a81b296fba7780aa404deffa5f9ffb3cd4d073e222c04245e45c5f9c9586d35',
     },
-    glb: { sha256: '3419377c0417e965844eef90dc31c8bca44bc3ca9350cb687fc59eb0d0de10dc', bytes: 1_207_936 },
+    glb: { sha256: '4e1a9ab82f07733ee9e1bb833c920e97158a6fa21b8af9f75497fbb812d0d3b9', bytes: 1_288_352 },
     license: { id: 'owned', creator: 'Skyline Rush project' },
     provenance: {
-      blender: '5.2.3',
-      exporter: '5.2.41',
+      blender: '5.3.1',
+      exporter: '5.3.43',
       gltfTransform: '4.5.1',
       commands: [
         '$BLENDER_BIN --background --factory-startup --python assets-src/cars/crimson-gt/build.py',

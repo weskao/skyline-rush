@@ -12,6 +12,8 @@ Knobs, door-fit.json "hardware" (conventional front-hinged door):
   thickness        door depth: inner skin = outer skin - thickness; edge returns close the gap
   beltY, latchY    top of the door box (the glass rides above it) and the latch height on the rear face
   pillarGap        clearance from the fixed knuckle to the hinge pillar face ahead of it
+  hingeArms        optional [bend, end] right-side points per hinge for the door knuckle's gooseneck, where the
+                   straight default would swing out through the fender; `end` lands inside the door box
 fit.links[] (check strap): {node, body:[x,y,z], door:[x,y,z]} right-side anchors; the strap is a link node at the
 body anchor whose bar points at the door anchor (the rig re-aims it every frame).
 
@@ -237,15 +239,20 @@ def conventional_door(fit, skin_x):
     fixed += _jambs(fit, skin_x)
 
     # Hinges: fixed knuckle below, door knuckle above, one pin through both; arms to the pillar and to the door face.
-    for hy in hw["hingeY"]:
+    arms = hw.get("hingeArms") or [None] * len(hw["hingeY"])
+    for hy, arm in zip(hw["hingeY"], arms):
         fixed.append(_cyl(px, pz, hy - kh, hy, kr))
         fixed.append(_cyl(px, pz, hy - kh - .006, hy + kh + .006, kr * .35, 8))
         fixed.append(_box((px, hy - kh * .5, pz - kr * .5), (px, hy - kh * .5, pillar - .002), .009))
         leaf.append(_cyl(px, pz, hy, hy + kh, kr))
-        door_face = (skin_x(hy, front(hy)) - t * .5, hy + kh * .5, front(hy) + gap)
-        bend = (door_face[0] - t * .4, hy + kh * .5, _lerp(pz, door_face[2], .45))
+        if arm:
+            bend, end = tuple(arm[0]), tuple(arm[1])
+        else:
+            door_face = (skin_x(hy, front(hy)) - t * .5, hy + kh * .5, front(hy) + gap)
+            bend = (door_face[0] - t * .4, hy + kh * .5, _lerp(pz, door_face[2], .45))
+            end = (door_face[0], door_face[1], door_face[2] + .006)
         leaf.append(_box((px, hy + kh * .5, pz + kr * .5), bend, .008))
-        leaf.append(_box(bend, (door_face[0], door_face[1], door_face[2] + .006), .008))
+        leaf.append(_box(bend, end, .008))
 
     leaf += _door_box(fit, skin_x)
 
