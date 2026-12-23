@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { attachVolcanicRibFootTier } from './volcanic-gallery-rib-foot-tier.ts';
+import { addVolcanicGalleryRoof, GALLERY_ROOF_END } from './volcanic-gallery-roof.ts';
 import { sampleVolcanicRoute, volcanicEdgeLength } from './volcanic-crown.ts';
 
 const FROM = 960, EXIT = 1680, BAY = 30;
@@ -22,8 +23,8 @@ export function hasVolcanicGallery(edgeId: string, from: number, to: number): bo
   return edgeId === 'ground-2' && from >= FROM && to <= volcanicEdgeLength(edgeId);
 }
 
-/** One shoulder batch, including the original rendered slope. Nothing spans the driving
- * lanes: the rock pillars lean into an open ledge and the duct runs under the left eave. */
+/** One shoulder batch, including the original rendered slope. Nothing spans the driving lanes below the roof
+ * 30 m up: the rock pillars lean into an open ledge and the duct runs under the left eave. */
 export function dressVolcanicGallery(
   shoulder: THREE.BufferGeometry, edgeId: string, from: number, to: number, side: number, half: number, showAnchoredFeet=false,
 ): THREE.BufferGeometry {
@@ -93,6 +94,7 @@ export function dressVolcanicGallery(
     } else if (side > 0) {
       fit(box, at(s, 7, topAt(s)), at(exiting ? end : end + .06, 7, topAt(end)), 4, 4, weathered);
     }
+    if (side > 0 && rib < GALLERY_ROOF_END) fit(box, at(rib, 7.4, topAt(rib) - 2), at(rib, 9.4, 33), 3.8, 3.4, basalt);
     if (side < 0) {
       // An open, broken basalt eave sits on the original exterior rock ribs.
       // It stops beyond the road edge rather than roofing the player's flight column.
@@ -162,6 +164,10 @@ export function dressVolcanicGallery(
     fit(flange, at(s, 5, 8), at(s, OUTLET_OFFSET, 9), 1.03, 1.03, iron);
     fit(flange, at(s, OUTLET_OFFSET, 8.73), at(s, OUTLET_OFFSET, OUTLET_TOP), 1.23, 1.23, socket);
   }
+
+  if (side > 0) addVolcanicGalleryRoof(from, to, (s, lateral, height) => galleryPoint(edgeId, s, lateral, height),
+    (a, b, c, color) => { for (const v of [a, b, c]) { positions.push(v.x, v.y, v.z); colors.push(color.r, color.g, color.b); } },
+    [ground, basalt, weathered]);
 
   const stockVertices = positions.length / 3;
   const hasCurb = showAnchoredFeet && edgeId === 'ground-2' && side > 0 && from === 1200;

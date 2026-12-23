@@ -2,6 +2,7 @@ import { stormlineDeckParapetGeometry } from './stormline-deck-parapet.ts';
 import * as THREE from 'three';
 import { stormlineFloodFarBank } from './stormline-floodway.ts';
 import { addStormlineFloodSlabs } from './stormline-flood-slabs.ts';
+import { addStormlineServiceDecks } from './stormline-service-decks.ts';
 import { STORMLINE_MEGACITY, type Point3 } from './stormline-megacity.ts';
 import { stormlineCanopyParts } from './stormline-canopies.ts';
 import { stormlineEntryDrains, stormlineEntryStreetside, stormlineEntryWetLamps } from './stormline-entry-streetside.ts';
@@ -122,8 +123,9 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     if(quality!=='low'&&hasStormlineDeckParapet(edgeId)){
       const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.76,metalness:.18,side:THREE.DoubleSide});
       ownedMaterials.push(material);
-      deckRails=new THREE.Mesh(addStormlineFloodSlabs(
-        stormlineDeckParapetGeometry(edgeId,from,to,edge.width,sample),edgeId,from,to,edge.width,sample),material);
+      const wall=stormlineDeckParapetGeometry(edgeId,from,to,edge.width,sample);
+      for(const add of [addStormlineFloodSlabs,addStormlineServiceDecks])add(wall,edgeId,from,to,edge.width,sample);
+      deckRails=new THREE.Mesh(wall,material);
       deckRails.name=`stormline:deck-parapet:${edgeId}`;
       group.add(deckRails);
       oldRails!.visible=false;
