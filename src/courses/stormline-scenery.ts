@@ -28,8 +28,8 @@ const curveStripeSpans: Partial<Record<string, [number, number]>> = {
   'hairpin-west': [50, 2150],
   'north-arterial': [24, 935],
 };
-// Absolute metres on hairpin-west, limited to the first road catchment downstream.
-const floodExitGrates: [number, number] = [96, 600];
+// Kerb grates every 72 m below the flood outlet; the street corners at both ends stay plain.
+const floodExitGrates: typeof curveStripeSpans = { 'hairpin-west': [96, 2170], 'north-arterial': [36, 945] };
 /** One streamable segment; add its group to the EXISTING world.js scene and dispose on eviction. */
 type CityGeometry = {
   users: number; billboard: THREE.BoxGeometry; pier: THREE.CylinderGeometry; guide: THREE.BoxGeometry;
@@ -69,10 +69,9 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   const wetDetail = quality !== 'low' && edge.mode === 'drive';
   const streetDrain = edgeId === 'night-start' || edgeId === 's-boulevard'
     ? { width: edge.width, enabled: facadeEnabled, lamps: wetDetail ? stormlineEntryWetLamps(edgeId,from,to) : [] } : undefined;
-  const span = curveStripeSpans[edgeId];
+  const span = curveStripeSpans[edgeId], grates = floodExitGrates[edgeId];
   const curve = wetDetail && span ? { width: edge.width, enabled: facadeEnabled, span,
-    floodExitGrates: edgeId === 'hairpin-west' && to > floodExitGrates[0] && from < floodExitGrates[1]
-      ? floodExitGrates : undefined } : undefined;
+    floodExitGrates: grates && to > grates[0] && from < grates[1] ? grates : undefined } : undefined;
   if (wetDetail) addWetReflections(roadMat, stormFlash, streetDrain, curve, facadeEnabled);
   // Keep each opaque rail in its original material-ID order at coplanar seams.
   const railMat = createStormlineMarkMaterial('rails');
