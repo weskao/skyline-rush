@@ -282,7 +282,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v21';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v23';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;
