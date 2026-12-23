@@ -91,7 +91,8 @@ for (const [launch, car] of [['coast', 'riftfin-t2'], [dune, 'riftfin-t2'], ['co
   expect(frames.filter(f => f.venue === 'home').every(f => f.models.includes(car))).toBe(true);
   // Neither car has a front lens to ignite, so the key light sweeps its contour during the first shot only.
   const studioKey = shown => Math.max(...frames.filter(f => f.venue === 'garage' && (f.shot === '01-awakening') === shown).map(f => f.key));
-  expect(studioKey(true)).toBeGreaterThan(studioKey(false) + .5);
+  // How bright the sweep gets is pinned in cinematic-lighting.test.js: a slow runner draws only a few frames of this shot.
+  expect(studioKey(true)).toBeGreaterThan(studioKey(false));
   if (process.env.MOTORSPORT_VISUAL) writeFileSync(info.outputPath('ignition-peak.jpg'),
     Buffer.from((await page.evaluate(() => window.openingPeak.image)).split(',')[1], 'base64'));
   // Coming Soon's Start stays disabled; return focus to the enabled track picker instead.

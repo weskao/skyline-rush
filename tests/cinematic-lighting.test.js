@@ -176,6 +176,10 @@ test('the Riftfin shot temporarily sweeps the existing key light without assigni
   restore();
   assert.ok(light.position.equals(before));
   assert.equal(light.intensity, 2.4);
+  const settle = accent(.5);
+  assert.ok(Math.abs(light.intensity - 3.95) < 1e-9, 'the sweep peaks at mid-shot');
+  settle();
+  assert.equal(light.intensity, 2.4);
   model.userData.garageModel = 'cyan-widebody-gt';
   assert.equal(accent(.55), undefined);
   assert.ok(light.position.equals(before));
