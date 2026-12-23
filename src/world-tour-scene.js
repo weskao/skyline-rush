@@ -1,6 +1,7 @@
 import { createWorldTourBoostTunnel } from './world-tour-boost-tunnel.js';
 import { fitCoastalWindwardFlakes } from './coastal-windward-flakes.ts';
 import { createTaipeiMarketRearFrontage } from './taipei-market-stall.ts'; import { applyTaipeiGateArcadeWarmth } from './taipei-heritage-arcade.ts';
+import { createTaipeiGables } from './taipei-gable-relief.ts';
 import { appendCoastalScrubToBank } from './coastal-verge-props.js';
 import { useEndlessOpeningScenery } from './endless-opening.ts';
 import { makeWorldTourHero, placeWorldTourLandmarks, syncWorldTourHeroLook } from './world-tour-landmark-placement.js';
@@ -110,7 +111,7 @@ export function createWorldTourScene(scene,vehicles){
     tokyo = null;
   }
   const kit=createSceneryKit(),tunnelKit=createTunnelKit(kit),chunks=new Map(),motion=createWorldTourMotion(kit,group,sceneryLayer,vehicles);
-  const marketRearFrontage=createTaipeiMarketRearFrontage();
+  const marketRearFrontage=createTaipeiMarketRearFrontage(), taipeiGables=createTaipeiGables();
   let sceneryTrack=null,sceneryDetail=null,sceneryAuthored=false,rack=null,pooled=null,detailBlocks=null; // detailBlocks: one per chunk set, it keeps the neighbourhood plans
   function clearChunks(){releaseStaticPool(pooled);pooled=detailBlocks=null;for(const node of chunks.values())releaseChunk(node);chunks.clear();}
   function clearShaderRack(){if(rack){releaseChunk(rack);rack=null;}}
@@ -148,7 +149,7 @@ export function createWorldTourScene(scene,vehicles){
           : tokyoStreamedProp(kit, tokyo?.active ? tokyo : undefined, id, item, level, authoredTerrain);
         kit.place(prop,id,item.distance,item.side*item.offset,
           terrainHeight(id,item.distance,item.side,item.offset,level==='low'&&authoredTerrain),authoredTerrain);
-        if(id==='taipei'&&level!=='low'&&authoredTerrain){marketRearFrontage.apply(prop,id,level,true,item);applyTaipeiGateArcadeWarmth(prop,item);}
+        if(id==='taipei'&&level!=='low'&&authoredTerrain){marketRearFrontage.apply(prop,id,level,true,item);applyTaipeiGateArcadeWarmth(prop,item);taipeiGables.apply(prop,item);}
         if(id==='coastal')fitCoastalWindwardFlakes(prop,id,item,level,authoredTerrain,terrainHeight);
         if(item.kind==='coastal-scrub')rooted.push(prop);else chunk.add(prop);
       }
@@ -368,7 +369,7 @@ export function createWorldTourScene(scene,vehicles){
     landmarks(){return tokyo?.active ? [tokyo.tower] : heroGroup.children;},
     hide(){group.visible=false;motion.parkAlpineTrain();},
     dispose(){
-      branchRoad?.dispose();detachTokyo();motion.dispose();clearHeroes();clearChunks();marketRearFrontage.dispose();kit.dispose();tunnelKit.dispose();group.removeFromParent();
+      branchRoad?.dispose();detachTokyo();motion.dispose();clearHeroes();clearChunks();marketRearFrontage.dispose();taipeiGables.dispose();kit.dispose();tunnelKit.dispose();group.removeFromParent();
       geometry.dispose();roadMat.dispose();glowMat.dispose();architectureMat.dispose();windowMat.dispose();terrainMat.dispose();stripeMat.dispose();shoulderMat.dispose();
       taipeiPavingTile?.dispose();
       pavingTile?.dispose();paintAtlas?.dispose();crosswalk.dispose();tokyoPaint.dispose();roadEdges.dispose();shoulders.dispose();laneMarks.dispose();skyline.dispose();windows.dispose();terrain.dispose();asteroids.dispose();
