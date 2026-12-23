@@ -26,6 +26,10 @@ and the duplicate import failed all 16 browser shards. Enforced by `tests/browse
   `race.player.distance` just before the target, *then* assert. Never assume the car is still
   where it was a few awaits ago (bonus-gates: the car passed every pad before the locale
   switch, 2026-11-04).
+- **Seed the speed an effect needs; never wait for the car to reach it.** BOOST and NITRO flames light above
+  12 m/s (`createSprintVfx`, `src/vfx-settings.ts`). A CPU renderer plays about 0.05 s of game per 1 s frame, so a
+  car accelerating from standstill can miss a 30 s poll. Trap (2026-12-23, `solar-vortex-purchase-browser`): the
+  exhaust count stayed 0 after a braking check. Set `player.speed` and `fuel` before pressing the key.
 - **Pause before stepping to the Circuit finish seam.** A live race seeded 60 m before the finish
   can finish between the HUD poll and the Escape key. In `tests/circuit-browser.spec.js`, pause
   with Escape before stepping the fixture to the seam in one browser task. Then resume with Escape
