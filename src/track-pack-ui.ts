@@ -306,12 +306,12 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   });
   /** A native modal prevents START/restart when a previously installed track has a newer asset release. */
   let pendingGate: Promise<boolean> | null = null;
-  function requireUpdated(id: string): Promise<boolean> {
+  function requireUpdated(id: string, canPrompt = () => true): Promise<boolean> {
     if (pendingGate) return pendingGate;
     const pack = packFor(id);
     if (!pack) return Promise.resolve(true);
     return store.updateRequired(pack).then(required => {
-      if (!required) return true; // no previous installation: online START remains available
+      if (!required || !canPrompt()) return !required;
       if (pendingGate) return pendingGate;
       pendingGate = new Promise<boolean>(resolve => {
         let dialog = document.querySelector<HTMLDialogElement>('#track-required-update');
