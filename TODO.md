@@ -214,8 +214,9 @@ v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vort
 - [x] 瀏覽器測試（試玩建置，`LOCAL-CHROME`）：購買、上市顯示、夜間車燈、開場影片、車門、輪圈、裝備、展示間、換車、公告、車庫圖片、設定與首頁皆通過，並目視桌面、手機直向與橫向截圖。
 - [x] 可編輯主檔原本留有建置電腦的絕對路徑（三張內嵌貼圖）；`build.py` 改存相對路徑，同一測試檔加上檢查（RED → GREEN）。重建後兩個 GLB 位元組完全相同。
 - [ ] 仍可見的掃描痕跡：車門後方進氣口、擋風玻璃下緣與引擎蓋板邊緣略有起伏；斜向條紋邊緣有細微鋸齒；引擎蓋接縫偏淡。
-- [ ] `public/whats-new/solar-vortex-gt/` 的公告圖片與影片仍是改版前的車，發布 0.36.0 前需決定是否重錄。
-- [ ] GPU 時間、手機實機與此提交的完整 GitHub `quality-gate`。
+- [x] `public/whats-new/solar-vortex-gt/` 的公告素材已用新模型重錄（靜態圖 4、影片 4、封面 4；影片尺寸與影格數不變，英文橫式靜態圖寬 1648 → 1646 px，影片最大 4.10 MB／上限 4.19 MB），逐張與抽格目視；公告單元測試與 `vehicle-announcements`、`release-announcements`、`release-video` 瀏覽器測試 42/42（試玩建置，`LOCAL-CHROME`）。
+- [x] 模型提交 `3be88c9a` 的 GitHub `quality-gate` 通過（run `51408005344`；此分支的 `browser-tests` 依設定略過，不算通過）。
+- [ ] GPU 時間、手機實機與完整瀏覽器測試。
 
 # 日渦 GT 車款需求對照（2026-12-22，`feature/solar-gt-car-parity`）
 
