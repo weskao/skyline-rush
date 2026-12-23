@@ -487,8 +487,10 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       if (road.visible) classicRoadRender.update(trackId, classicRoute, distance, race.sections, touch || visual.quality === 'low', curvedClassic, !endlessActive, opaqueIce, visualCar.altitude, visual.quality !== 'low');
       atlasScene.update(trackId,distance,visual.quality,origin,!endlessActive&&!garageHomePreview,!!graphCentre);
       paintShortcutPylons(trackId, endlessActive, visual.quality);
-      updateFallbackShortcutPylons(shortcutPylonMeshes, trackId, endlessActive, race.sections, distance,
-        trackId === 'spiral' ? skyPosition : classicPosition, { quality: visual.quality, altitude: visualCar.altitude, preview });
+      const at = (d, x, y) => trackId === 'spiral' ? skyPosition(d, x, y, distance) // one road frame for every authored object
+        : framedRoad(trackId, endlessActive) ? trackLocalPosition(trackId, d, x, y, distance) : classicPosition(d, x, y, distance);
+      updateFallbackShortcutPylons(shortcutPylonMeshes, trackId, endlessActive, race.sections, distance, at,
+        { quality: visual.quality, altitude: visualCar.altitude, preview });
       sectionSigns.forEach(({ group, panel }, i) => {
         const section = race.sections[i];
         const relative = section ? section.from - 65 - distance : 0;
@@ -515,8 +517,6 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
       updateClassicRoadFurniture(pillars, poles, lamps, trackId, race.sections, distance, classicPosition, curvedClassic ? roadHeading : undefined, put, showClassicLamps, trackId==='aurora' && !showClassicTowers);
       if (city.visible) updateSkyline(city, buildings, windows, buildingData, put, distance, center, race.endless ? race.seed : undefined, authoredClassic, buildings, 160);
 
-      const at = (d, x, y) => trackId === 'spiral' ? skyPosition(d, x, y, distance) // one road frame for every authored object
-        : framedRoad(trackId, endlessActive) ? trackLocalPosition(trackId, d, x, y, distance) : classicPosition(d, x, y, distance);
       hazardMeshes.update(race, trackId, distance, center, preview);
 
       let visibleGateParts = 0;

@@ -152,6 +152,10 @@ reuse or transpose another course's loop.
   Use the existing `src/game.js`, `src/world.js`, RaceFactory and physics;
   never invent a second per-course simulation/renderer or flatten genuine
   branch topology into a fake one-dimensional race.
+- Anything solid drawn by `src/world.js` takes its position from the one `at(distance, x, height)` there, never
+  straight from `classicPosition`. Trap (2026-12-23): on Taipei, Tokyo, Alpine, Coastal and Cosmic the flight
+  corridor's solid posts were drawn on the default road, up to 98 m away (seen from 50 m), so the car hit posts
+  nobody could see. Guard: `tests/coastal-passed-flight-marker.test.js`.
 - A gap the car must jump goes in `spec.noRoad`; the minimap then marks it by itself
   (`.claude/rules/route-minimap.md`).
 - A new course keeps the classic per-km ring/pickup density and Classic road traffic: set
