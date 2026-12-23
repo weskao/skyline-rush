@@ -179,6 +179,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 
     await chip.click();
     await panel(page).locator('#cloud-logout').click();
     await page.locator('#history-close').click();
+    await expect(page.locator('#history-screen')).toBeHidden(); // It fades out first, still covering Home.
     await expect(chip.locator('.cloud-avatar-fallback')).toHaveCount(0);
     expect((await box(chip)).width).toBeCloseTo(before.width, 0);
   });
