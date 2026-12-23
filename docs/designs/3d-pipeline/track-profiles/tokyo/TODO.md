@@ -47,6 +47,12 @@
 - 其他路段每約 120 m 仍有一道細淺色橫線，例如 4.870 km 車前。那是原設計的伸縮縫，不是殘留的接縫。
 - 圖（8.081 km）：[桌面 High 前](evidence/shortcut-b-seam/8081m-desktop-high-before.jpg)／[後](evidence/shortcut-b-seam/8081m-desktop-high-after.jpg)、[直式 High 後](evidence/shortcut-b-seam/8081m-portrait-high-after.jpg)、[桌面 Low 後](evidence/shortcut-b-seam/8081m-desktop-low-after.jpg)。不是實機驗收。
 
+**B 捷徑護欄的暖光（`0be140fe`，2026-12-23）**：與[捷徑原圖](scene-review/shortcut-b.webp)相比，護欄燈亮著，燈旁的牆面卻是整片冷灰。現在燈所在的那段護欄，內側牆面與牆頂用頂點顏色帶出暖光，向兩端漸暗；燈的位置、路面光斑、幾何外形、碰撞與路線不變。B 捷徑由 5,140 增為 5,404 個三角面（+264），A 捷徑 3,432 不變；沒有新增繪製、貼圖、燈光或材質。RED：`tests/tokyo-b-parapet-warmth.test.js` 在舊程式回報 66 盞燈旁的牆面都沒有受光。
+
+- 同鏡位前後對照（`local-chromium`，ANGLE Metal／Apple M4，High、正常動態、一般追車、x=0）：7.500 與 7.760 km，桌面 1280×720 與直式 390×844 共四組。等車與鏡頭靜止後才拍，前後鏡頭位置相差不超過 1 cm；八張圖中車身中心到兩側牆面都是 5.18 m，0 個 WebGL 錯誤。「前」只把 `src/tokyo-shortcut-road.ts` 換回 `49cffea4` 的版本。
+- 圖：7.760 km 桌面[前](evidence/shortcut-b-parapet/7760m-desktop-high-before.jpg)／[後](evidence/shortcut-b-parapet/7760m-desktop-high-after.jpg)、7.500 km 直式[前](evidence/shortcut-b-parapet/7500m-portrait-high-before.jpg)／[後](evidence/shortcut-b-parapet/7500m-portrait-high-after.jpg)。定點鏡位，不是實機驗收。
+- 仍有的差異：原圖的燈在濕路上拖出長而直的暖色倒影，遊戲中是短而淡的光斑。
+
 **全圖連續實跑（2026-12-19，`eb0e51ae`，LOCAL-CHROME，本機 Chrome／Apple M4 Metal，高畫質；非軟體 WebGL，不代表手機 GPU、溫升或幀率）**：`scripts/verify-tokyo-atlas-drive.mjs` 以原物理、預設追車鏡頭及真實鍵盤事件，把主線、A、B、飛行捷徑各跑完 10 km 至結算，涵蓋桌面 1280×720、手機直向 390×844、橫向 844×390，各分正常／減少動態，共 24 趟，24／24 衝線到結算畫面，0 個 WebGL／頁面錯誤。每趟另拍 0.700、3.580、3.800、4.870、5.000、8.075、8.081、8.090 km 實拍（A 加 2.000／2.400／2.840，飛行加 2.600／3.000／3.300）；A 於 1.950 km、B 於 7.210 km 進入，飛行路線 2.450→3.300 km 回主線。重跑：`TOKYO_ROUTE=main|A|B|flight TOKYO_VIEW=desktop|portrait|landscape TOKYO_MOTION=normal|reduce TOKYO_OUT=<dir> node scripts/verify-tokyo-atlas-drive.mjs`。
 未結案，不勾選：
 1. **低空飛越下層鐵道時整車被遮（已修，2026-12-19）**：按住 FLY 的車停在 2.599 km、x=0（廊道外，`inShortcut` 為 false）、高度 5.5 m 時整車 100% 被 `scenery instance batch` 擋住。
