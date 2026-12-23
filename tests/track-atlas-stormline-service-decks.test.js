@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Matrix4, Vector3 } from 'three';
+import { Matrix4, Raycaster, Vector3 } from 'three';
 import { createStormlineChunk } from '../src/courses/stormline-scenery.ts';
 import { sampleStormlineRoad, stormlineRoadLength } from '../src/courses/stormline-course-graph.ts';
 import { STORMLINE_MEGACITY } from '../src/courses/stormline-megacity.ts';
@@ -24,6 +24,7 @@ test('midcity streets have stacked decks on pier rows with service rooms, in the
     const length = stormlineRoadLength(id), bays = stormlineServiceDecks(id);
     assert.ok(bays.length * BAY > length * .4, `${id}: only ${bays.length} bays`);
     assert.ok(new Set(bays.map(b => b.side)).size === 2);
+    assert.ok(bays.filter(b => b.tall).length > bays.length * .5, `${id}: most bays have both storeys`);
     for (let from = 0; from < length; from += CHUNK) {
       const to = Math.min(length, from + CHUNK), chunk = build(id, from, to), low = build(id, from, to, 'low');
       try {
@@ -31,11 +32,11 @@ test('midcity streets have stacked decks on pier rows with service rooms, in the
         assert.ok(!mesh.material.transparent && mesh.material.depthWrite);
         assert.ok(mesh.geometry.index.count / 3 < 1900, `${id} ${from}: ${mesh.geometry.index.count / 3} triangles`);
         assert.equal(wall(low, id), undefined);
-        for (const { s, side } of here) {
+        for (const { s, side, tall } of here) {
           const mid = at(id, s + BAY / 2, side * (half(id) + 11)), heights = [];
           for (let i = 0; i < p.count; i++) if ((p.getX(i) - mid.x) ** 2 + (p.getZ(i) - mid.z) ** 2 < 9 ** 2) heights.push(p.getY(i) - mid.y);
           assert.ok(heights.some(y => y < 0), `${id} ${s}: nothing stands on the ground`);
-          assert.ok(heights.some(y => y > 5 && y < 6.2) && heights.some(y => y > 10 && y < 11), `${id} ${s}: two stacked slabs`);
+          assert.ok(heights.some(y => y > 5 && y < 6.2) && (!tall || heights.some(y => y > 10 && y < 11)), `${id} ${s}: two stacked slabs`);
           assert.ok(Math.max(...heights) < 11.2);
         }
       } finally { chunk.dispose(); low.dispose(); }
@@ -83,4 +84,29 @@ test('decks keep off every street, tower and shelter and never stand between the
       assert.ok(a.lerp(b, t).distanceTo(front) > 9, `${id} ${s}: hides the road ${to - from} m ahead of ${from}`);
     }
   }
+});
+
+test('no deck covers a roadside sign from the approaching car', () => {
+  const ray = new Raycaster(), hidden = [];
+  for (const id of STREETS) {
+    const length = stormlineRoadLength(id), chunk = build(id, 0, length), decks = wall(chunk, id), signs = [];
+    chunk.group.updateMatrixWorld(true);
+    chunk.group.traverse(o => { if (o.name === `stormline:billboard:${id}`) signs.push(o); });
+    assert.ok(signs.length > 1);
+    for (const sign of signs) {
+      let near = { d: Infinity };
+      for (let s = 0; s < length; s += 4) { const d = at(id, s, 0).distanceTo(sign.position); if (d < near.d) near = { d, s }; }
+      for (let back = 40; back <= 140; back += 20) {
+        if (near.s < back) continue;
+        const eye = at(id, near.s - back, 0); eye.y += 2.5;
+        for (const x of [-5.5, 0, 5.5]) for (const y of [-3.2, 0, 3.2]) {
+          const goal = new Vector3(x, y, 0).applyMatrix4(sign.matrixWorld), gap = goal.distanceTo(eye);
+          ray.set(eye, goal.sub(eye).normalize()); ray.far = gap - 1;
+          if (ray.intersectObject(decks, false).length) hidden.push(`${id} sign ${near.s} from ${back} m`);
+        }
+      }
+    }
+    chunk.dispose();
+  }
+  assert.deepEqual([...new Set(hidden)], []);
 });

@@ -21,13 +21,13 @@ function stormlineCorner(edgeId: string, side: number, end: boolean, sample: Roa
   const wide = Math.max(widthOf(edgeId), widthOf(next)); // the asphalt of a narrower street flares out to it
   out.multiplyScalar(side * wide / 2 / out.dot(right));
   const shift = out.dot(new Vector3(...here.up).cross(right));
-  return { point: point.add(out), flares: wide > widthOf(edgeId),
+  return { point: point.add(out), flares: wide > widthOf(edgeId), walled: WALLED.has(next),
     shift: Math.abs(shift) < 1 ? 0 : shift }; // a shallow join has no corner to turn
 }
 
 /**
  * The kerb of one street side at station s; side 1 is the right. Its last metres slide to the corner both streets
- * share: no open wedge, no double asphalt. A wall never flares: it keeps its own street's width up to the join.
+ * share: no open wedge, no double asphalt. A wall keeps its own street's width up to the join, unless it runs on there.
  */
 export function stormlineStreetEdge(edgeId: string, side: number, s: number, width: number, sample: RoadSampler,
   wall = false) {
@@ -40,7 +40,9 @@ export function stormlineStreetEdge(edgeId: string, side: number, s: number, wid
   const inside = Math.min(Math.max(station, 0), length), { point, right, up } = sample(edgeId, inside);
   const out = new Vector3(...right), forward = new Vector3(...up).cross(out), last = length - s < 1e-6;
   const corner = last || s < 1e-6 ? stormlineCorner(edgeId, side, last, sample) : undefined;
-  return { right, up, station, point: corner && !(wall && corner.flares) ? corner.point
+  // A wall that flares stops 6 cm short of the wider street's wall, inside the envelope of its own street.
+  if (corner && wall && corner.flares && corner.walled) corner.point.addScaledVector(out, -.06 * side);
+  return { right, up, station, point: corner && !(wall && corner.flares && !corner.walled) ? corner.point
     : new Vector3(...point).addScaledVector(forward, station - inside).addScaledVector(out, side * width / 2) };
 }
 

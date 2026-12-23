@@ -101,3 +101,22 @@ test('at every join the deck parapet stands right behind its kerb line, and the 
   }
   assert.deepEqual(faults, []);
 });
+
+test('two streets with a deck parapet meet in one unbroken wall', () => {
+  const faults = [], a = new Vector3(), b = new Vector3(), columns = 9;
+  let joins = 0;
+  for (const [n, id] of route.entries()) {
+    const next = route[n + 1];
+    if (!next || !hasStormlineDeckParapet(id) || !hasStormlineDeckParapet(next)) continue;
+    const [here, there] = [id, next].map(e => stormlineDeckParapetGeometry(e, 0, stormlineRoadLength(e), widthOf(e), sampleStormlineRoad)
+      .getAttribute('position'));
+    joins++;
+    for (const side of [0, 1]) for (let k = 0; k < columns; k++) {
+      a.fromBufferAttribute(here, here.count / 2 * (side + 1) - columns + k);
+      const apart = a.distanceTo(b.fromBufferAttribute(there, there.count / 2 * side + k));
+      if (apart > .08) faults.push(`${id} to ${next}, ${side ? 'left' : 'right'} column ${k}: ${apart.toFixed(2)} m`);
+    }
+  }
+  assert.equal(joins, 2);
+  assert.deepEqual(faults, []);
+});
