@@ -15,7 +15,10 @@ async function openSettingsInstall(page) {
   await page.locator('#settings-button').click();
   await page.locator('[data-settings-section="display"]').click();
   await page.locator('#install-settings-button').click();
-  await expect(page.locator('#pwa-install-dialog')).toBeVisible();
+  const dialog = page.locator('#pwa-install-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('button')).toHaveCount(2);
+  await expect(dialog.locator('.install-guide')).toHaveCount(0);
 }
 async function checkLayout(page) {
   const dialog = page.locator('#pwa-install-dialog');
@@ -34,6 +37,10 @@ async function checkLayout(page) {
     await expect(button).toBeEnabled();
   }
 }
+test.beforeEach(async ({ page }) => {
+  // These exercise the retained event and manual guide regardless of the test runner's Chromium version.
+  await page.addInitScript(() => Object.defineProperty(navigator, 'install', { configurable: true, value: undefined }));
+});
 test('native event waits for lobby and calls the browser once on explicit install', async ({ page }) => {
   await gotoHome(page);
   await nativeOffer(page);
@@ -51,7 +58,7 @@ test('dismissal does not reopen automatically and the manual entry remains reach
   await gotoHome(page);
   await nativeOffer(page);
   await openSettingsInstall(page);
-  await page.locator('#pwa-install-dialog .install-close').click();
+  await page.locator('#pwa-install-dialog .install-later').click();
   await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
   expect(await page.evaluate(() => Number(localStorage.getItem('skyline-rush-install-dismissed-until')) > Date.now())).toBe(true);
   await page.locator('#settings-close').click();
@@ -66,7 +73,7 @@ test('dismissal does not reopen automatically and the manual entry remains reach
 
 test.describe('iPhone guidance', () => {
   test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1', hasTouch: true, viewport: { width: 390, height: 844 } });
-  test('localized home-screen steps fit portrait and short landscape', async ({ page }) => {
+  test('localized initial prompt has two actions; home-screen steps appear only after install', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('skyline-rush-locale', 'zh-TW');
       // Chromium emulates the iPhone UA, not WebKit's installation capabilities.
@@ -74,12 +81,13 @@ test.describe('iPhone guidance', () => {
     });
     await gotoHome(page);
     await openSettingsInstall(page);
-    await expect(page.locator('#pwa-install-dialog')).toContainText('加入主畫面');
-    await expect(page.locator('#pwa-install-dialog')).not.toContainText('安裝 Skyline Rush');
     for (const [width, height] of [[390, 844], [320, 568], [844, 390], [568, 320]]) {
       await page.setViewportSize({ width, height });
       await checkLayout(page);
     }
+    await page.locator('#pwa-install-dialog .install-primary').click();
+    await expect(page.locator('#pwa-install-dialog')).toContainText('加入主畫面');
+    await checkLayout(page);
     await page.locator('#pwa-install-dialog .install-primary').click();
     await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
   });

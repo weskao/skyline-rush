@@ -13,7 +13,7 @@ test('guidance distinguishes iPhone, desktop-UA iPad, Android, supported desktop
   assert.equal(installGuide(ipad), 'ios');
   assert.equal(installGuide(android), 'android');
   assert.equal(installGuide(desktop), 'desktop');
-  assert.equal(installGuide({ ...desktop, ua: 'Firefox/132.0' }), null);
+  assert.equal(installGuide({ ...desktop, ua: 'Firefox/132.0' }), 'unsupported');
 });
 
 test('capture holds one native prompt without automatically calling it; user click consumes it once', async () => {
@@ -65,4 +65,37 @@ test('browser declining or throwing consumes the one-shot event and persists dis
   assert.equal(await offer.install(), 'dismissed');
   assert.equal(offer.canOffer(), false);
   assert.equal(offer.mode(), 'desktop');
+});
+
+test('modern install is preferred, uses zero arguments synchronously and never retries after cancellation', async () => {
+  let nativeCalls = 0, legacyCalls = 0, argc = -1;
+  const offer = createInstallOffer({ guide: 'desktop', readInstalled: () => false, storage: storage(),
+    webInstall: (...args) => { nativeCalls++; argc = args.length; return Promise.reject(new DOMException('Cancelled', 'AbortError')); } });
+  offer.capture({ preventDefault() {}, prompt: async () => { legacyCalls++; }, userChoice: Promise.resolve({ outcome: 'accepted' }) });
+  const pending = offer.install();
+  assert.equal(nativeCalls, 1);
+  assert.equal(argc, 0);
+  assert.equal(await pending, 'dismissed');
+  assert.equal(legacyCalls, 0);
+  assert.equal(offer.canOffer(), false);
+});
+
+test('modern accepted or opened resolves once; native and installed contexts cannot start it', async () => {
+  let calls = 0;
+  const make = disabled => createInstallOffer({ guide: null, readInstalled: () => false, disabled, webInstall: async () => { calls++; } });
+  const offer = make(false);
+  assert.equal(offer.mode(), 'native');
+  assert.equal(await offer.install(), 'accepted');
+  assert.equal(await offer.install(), 'unavailable');
+  assert.equal(await make(true).install(), 'unavailable');
+  assert.equal(calls, 1);
+});
+
+test('manual guidance covers Firefox Android, Windows and unsupported macOS/Linux, common Chromium browsers', () => {
+  assert.equal(installGuide({ ...android, ua: 'Android 14; Firefox/140.0' }), 'firefox-android');
+  assert.equal(installGuide({ ...desktop, platform:'Win32', ua:'Windows NT 10.0; Firefox/143.0' }), 'firefox-windows');
+  assert.equal(installGuide({ ...desktop, platform:'Win32', ua:'Windows NT 10.0; Firefox/142.0' }), 'unsupported');
+  assert.equal(installGuide({ ...desktop, ua:'Macintosh; Firefox/150.0' }), 'unsupported');
+  assert.equal(installGuide({ ...desktop, platform:'Linux x86_64', ua:'X11; Linux x86_64; Firefox/150.0' }), 'unsupported');
+  for (const ua of ['Android; SamsungBrowser/25.0', 'Android; OPR/80.0', 'Android; Vivaldi/7.0', 'Android; Brave/1.8']) assert.equal(installGuide({ ...android, ua }), 'android');
 });

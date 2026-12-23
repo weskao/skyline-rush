@@ -1,4 +1,4 @@
-export type InstallGuide = 'ios' | 'android' | 'desktop' | 'mac';
+export type InstallGuide = 'ios' | 'android' | 'desktop' | 'mac' | 'firefox-android' | 'firefox-windows' | 'unsupported';
 export type InstallMode = InstallGuide | 'native';
 export const INSTALL_DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
 const DISMISS_KEY = 'skyline-rush-install-dismissed-until';
@@ -12,8 +12,11 @@ interface InstallEvent {
 
 export function installGuide({ ua, platform, touchPoints }: BrowserInfo): InstallGuide | null {
   if (/iPhone|iPad|iPod/i.test(ua) || platform === 'MacIntel' && touchPoints > 1) return 'ios';
-  if (/Android/i.test(ua)) return /Chrome\/|EdgA\/|SamsungBrowser\//i.test(ua) ? 'android' : null;
-  if (/Chrome\/|Edg\//i.test(ua)) return 'desktop';
+  const chromium = /Chrome\/|Chromium\/|EdgA?\/|SamsungBrowser\/|OPR\/|Opera\/|Vivaldi\/|Brave\//i.test(ua);
+  if (/Android/i.test(ua)) return /Firefox\//i.test(ua) ? 'firefox-android' : chromium ? 'android' : null;
+  const firefox = /Firefox\/(\d+)/i.exec(ua);
+  if (firefox) return /Win/i.test(ua + platform) && Number(firefox[1]) >= 143 ? 'firefox-windows' : 'unsupported';
+  if (chromium) return 'desktop';
   if (/Macintosh|MacIntel/i.test(ua + platform) && /Safari\//i.test(ua) && /Version\/(1[7-9]|[2-9]\d)\./.test(ua)) return 'mac';
   return null;
 }
@@ -22,6 +25,7 @@ export function createInstallOffer(options: {
   guide: InstallGuide | null;
   readInstalled: () => boolean;
   disabled?: boolean;
+  webInstall?: () => Promise<unknown>;
   storage?: Pick<Storage, 'getItem' | 'setItem'>;
   now?: () => number;
 }) {
@@ -32,7 +36,7 @@ export function createInstallOffer(options: {
   const listeners = new Set<() => void>();
   const emit = () => { for (const listener of listeners) listener(); };
   const unavailable = () => options.disabled || installed || options.readInstalled();
-  const mode = (): InstallMode | null => unavailable() ? null : deferred ? 'native' : options.guide;
+  const mode = (): InstallMode | null => unavailable() ? null : options.webInstall || deferred ? 'native' : options.guide;
   const dismiss = () => {
     dismissedUntil = now() + INSTALL_DISMISS_MS;
     try { options.storage?.setItem(DISMISS_KEY, String(dismissedUntil)); } catch { /* Session dismissal still works. */ }
@@ -40,8 +44,9 @@ export function createInstallOffer(options: {
   };
   return {
     mode,
+    guide: () => options.guide,
     // A native event is reliable. Automatic browser-menu guides are limited to platforms without that event.
-    canOffer: () => Boolean(mode() && (deferred || options.guide === 'ios' || options.guide === 'mac') && !installing && now() >= dismissedUntil),
+    canOffer: () => Boolean(mode() && (options.webInstall || deferred || options.guide && options.guide !== 'unsupported') && !installing && now() >= dismissedUntil),
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     capture(event: InstallEvent) {
       if (unavailable()) return;
@@ -50,21 +55,30 @@ export function createInstallOffer(options: {
       emit();
     },
     checkInstalled() { if (unavailable()) deferred = null; emit(); },
-    installed() { installed = true; deferred = null; emit(); },
+    installed() { installed = true; deferred = null; dismiss(); },
     dismiss,
     async install(): Promise<'accepted' | 'dismissed' | 'unavailable'> {
-      if (unavailable() || !deferred || installing) return 'unavailable';
+      if (unavailable() || (!options.webInstall && !deferred) || installing) return 'unavailable';
       const event = deferred;
       deferred = null;
       installing = true;
       // Keep the trusted click's transient activation: no async work before the browser method.
       try {
-        await event.prompt();
-        const { outcome } = await event.userChoice;
+        if (options.webInstall) {
+          // Resolution means installed OR opened; never announce which occurred.
+          await options.webInstall();
+          installed = true;
+          dismiss(); // Suppress future automatic invitations, not permanent installation state.
+          return 'accepted';
+        }
+        await event!.prompt();
+        const { outcome } = await event!.userChoice;
         if (outcome === 'accepted') installed = true;
-        else dismiss();
+        dismiss();
         return outcome;
-      } catch {
+      } catch (error) {
+        // Abort/denial is an expected choice. Do not try a second browser prompt.
+        if (options.webInstall && !['AbortError', 'NotAllowedError', 'SecurityError'].includes((error as { name?: string })?.name ?? '')) return 'unavailable';
         dismiss();
         return 'dismissed';
       } finally { installing = false; emit(); }
@@ -75,7 +89,7 @@ export function createInstallOffer(options: {
 let offer: ReturnType<typeof createInstallOffer> | undefined;
 export function installOffer() {
   if (offer) return offer;
-  const nav = navigator as Navigator & { standalone?: boolean };
+  const nav = navigator as Navigator & { standalone?: boolean; install?: () => Promise<unknown> };
   const display = matchMedia('(display-mode: standalone)');
   const fullscreen = matchMedia('(display-mode: fullscreen)');
   const minimal = matchMedia('(display-mode: minimal-ui)');
@@ -86,6 +100,7 @@ export function installOffer() {
     readInstalled: () => display.matches || fullscreen.matches || minimal.matches || nav.standalone === true,
     disabled: !window.isSecureContext || location.protocol === 'file:' || /Electron\//.test(nav.userAgent),
     storage,
+    webInstall: window.isSecureContext && typeof nav.install === 'function' ? () => nav.install!() : undefined,
   });
   window.addEventListener('beforeinstallprompt', event => offer!.capture(event as unknown as InstallEvent));
   window.addEventListener('appinstalled', () => offer!.installed());
