@@ -70,7 +70,7 @@ uses the Coral close-up described in the [paint artwork notes](../../../public/f
 ```sh
 mkdir -p .artifacts/solar
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets-src/cars/riftfin-t2/card/render_cards.py -- picker "$PWD/.artifacts/solar/picker.png" "$PWD/assets-src/cars/solar-vortex-gt/solar-vortex-gt.blend"
-magick .artifacts/solar/picker.png -trim +repage -resize 418x184 -background none -gravity center -extent 432x198 .artifacts/solar/card.png
+magick .artifacts/solar/picker.png -flop -trim +repage -resize 418x184 -background none -gravity center -extent 432x198 .artifacts/solar/card.png
 cwebp -q 93 -alpha_q 100 -exact .artifacts/solar/card.png -o public/feature-assets/garage-public/car-picker/solar-vortex-gt@3x.webp
 ```
 

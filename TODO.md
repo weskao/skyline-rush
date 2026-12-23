@@ -1,3 +1,9 @@
+# 車庫車款縮圖朝左
+
+- [x] 五款 432×198 透明 WebP 逐像素水平翻轉，車頭在左。Chrome 桌面 1440×900、手機直向 390×844 及橫向 844×390 均驗證車身、縮圖尺寸與卡片文字。
+- [x] `tests/garage-public-artwork-browser.spec.js` 的 15 項朝向檢查在翻轉前全數失敗，翻轉後全數通過。與 `tests/acquisition-reveal-browser.spec.js` 合跑共 28 項通過，並擷取遊戲內車款清單及靜態亮相畫面。
+- [ ] 完整 `make verify`、推送提交的 GitHub `quality-gate` 與手機實機檢查。
+
 # Steam 上架：Windows 與 macOS（2026-12-22 規劃）
 
 目標：同一份網頁遊戲用 Electron 包成桌面版，先在 Mac 上可玩、可發佈，再加 Windows，最後兩個平台一起上 Steam。

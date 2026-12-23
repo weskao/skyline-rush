@@ -60,7 +60,7 @@ for (const viewport of viewports) {
   test.describe(`public Garage artwork at ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport, hasTouch: viewport.width < 1000, isMobile: viewport.width < 1000 });
 
-    for (const id of ['cyan-widebody-gt', 'solar-vortex-gt']) test(`${id} picker art shows the front facing right`, async ({ page }, testInfo) => {
+    for (const id of Object.keys(CARS)) test(`${id} picker art shows the front facing left`, async ({ page }, testInfo) => {
       await openArtworkGarage(page);
       const picker = page.locator('.garage-car-options');
       const card = picker.locator(`[data-car="${id}"]`);
@@ -99,8 +99,10 @@ for (const viewport of viewports) {
       });
       await card.scrollIntoViewIfNeeded();
       await page.screenshot({ path: testInfo.outputPath('car-picker.png'), scale: 'css' });
-      expect(art.leftTop, 'rear wing should sit to the left of the lower nose').toBeLessThan(art.rightTop);
-      expect(art.tailLampPixels, 'the front view should only show glints of red at the rear').toBeLessThan(250);
+      expect(art.rightTop, 'the higher rear body should sit to the right of the lower nose').toBeLessThan(art.leftTop);
+      if (id === 'cyan-widebody-gt' || id === 'solar-vortex-gt') {
+        expect(art.tailLampPixels, 'the front view should only show glints of red at the rear').toBeLessThan(250);
+      }
       expect(art.clipped).toBe(0);
       expect(art.displayedWidth).toBeGreaterThan(0);
       expect(art.displayedWidth).toBeLessThanOrEqual(144);
