@@ -28,7 +28,7 @@ import { createClassicRoadRender } from './classic-road-render.ts'; import { set
 import { createEffects } from './effects.js';
 import { createAeroVFX } from './aero-vfx.js';
 import { vfxSettings, createSprintVfx, sprintBloomBoost, sprintFovOffset } from './vfx-settings.ts';
-import { raceCameraView, rigBack, rigLook, rigHeight, rigFov, rigShake, rigKick, rigRumble, rigJolt, rumbleFloor, stepCameraSwing, frameChaseSightline, frameGraphChaseVisibility, preserveGraphChaseRadius, inPortraitShortcutLanding, orientTokyoRailChase, frameFlatRaceCamera, tokyoFlightRailFollow } from './race-camera.ts';
+import { raceCameraView, rigBack, rigLook, rigHeight, rigFov, rigShake, rigKick, rigRumble, rigJolt, rumbleFloor, stepCameraSwing, frameChaseSightline, frameGraphChaseVisibility, preserveGraphChaseRadius, inPortraitShortcutLanding, orientTokyoChase, frameFlatRaceCamera, tokyoFlightRailFollow } from './race-camera.ts';
 import { observeRenderSize, renderPixelRatioForQuality, renderSamples } from './render-resolution.ts';
 import { createOpeningTokyoRoadLights } from './opening-tokyo-road-lights.ts';
 import { warmupShaders } from './shader-warmup.ts'; import { createGaragePaintWarmup } from './garage-paint-warmup.ts';
@@ -658,8 +658,8 @@ export function createWorld(canvas, visual = vfxSettings(), useDesktopHomeCamera
           const f=race.course?graphLookAhead(race.course,visualCar.x,view.ahead,graphPlayer):roadLookAhead(trackId, distance, view.ahead, endlessActive, car.span, car.tokyoShortcut),p=f.point,o=race.course?courseOriginPoint:trackPoint(trackId,distance);
           lookTarget.set((race.course?p[0]-o[0]:p.x-o.x)+f.right[0]*visualCar.x,(race.course?p[1]-o[1]:p.y-o.y)+visualCar.altitude+look,(race.course?p[2]-o[2]:p.z-o.z)+f.right[2]*visualCar.x);
           if ((trackId === 'volcanic-crown' || trackId === 'skyfall-archipelago') && portrait && !first) frameChaseSightline(desiredCamera, lookTarget, player.position, camera.aspect, view.fov);
-          if (trackId==='tokyo'&&!endlessActive&&!first&&(car.inShortcut||input.fly)&&race.phase==='racing')
-            tokyoRailBlend=orientTokyoRailChase(desiredCamera,lookTarget,player.position,frame.right,race.sections,distance,visualCar.altitude,camera.aspect,frame.forward,!!car.inShortcut,!!input.fly,visualCar.x);
+          if (trackId==='tokyo'&&!endlessActive&&!first&&race.phase==='racing')
+            tokyoRailBlend=orientTokyoChase(desiredCamera,lookTarget,player.position,frame,race,distance,visualCar.altitude,camera.aspect,visualCar.x,car,!!input.fly);
         } else frameFlatRaceCamera(desiredCamera,lookTarget,visualCar.x,visualCar.altitude,
           roadCenter(distance+(first?view.ahead:30)),center,view,back,height,look,cameraSwing,first);
       }

@@ -337,3 +337,31 @@ export function orientTokyoRailChase(
 export function tokyoFlightRailFollow(ordinary: number, sightline: number): number {
   return MathUtils.lerp(ordinary,1,sightline);
 }
+
+type BridgeRoof = { from: number; to: number; under?: number; branch?: string };
+/**
+ * A car flying under one of Tokyo's rail bridges keeps the chase eye under it too; the usual eye, 4 m over the car, is
+ * level with the slab there. Down before the eye reaches the face, up again once it is out (it trails by up to 12 m).
+ */
+function holdEyeUnderBridge(eye: Vector3, road: number, roofs: readonly BridgeRoof[], distance: number, altitude: number, on?: string): void {
+  for (const { from, to, under, branch } of roofs) {
+    if (from > distance + 80) break;
+    if (under === undefined || branch !== on || distance > to + 50) continue;
+    const held = MathUtils.smoothstep(distance, from - 80, from - 35) * (1 - MathUtils.smoothstep(distance, to + 16, to + 50))
+      * (1 - MathUtils.smoothstep(altitude, under, under + 1));
+    const top = road + under + .85; // `under` is the highest wheels; the soffit is a car's height (1.2 m) over it
+    if (eye.y > top) eye.y = MathUtils.lerp(eye.y, top, held);
+  }
+}
+
+/** Tokyo's race chase: the flight corridor's rail poses, then the eye under any bridge the car flies under. */
+export function orientTokyoChase(
+  eye: Vector3, look: Vector3, car: Vector3, frame: { right: readonly number[]; forward: readonly number[] },
+  race: { sections: readonly TrackSection[]; roofs?: readonly BridgeRoof[] }, distance: number, altitude: number, aspect: number,
+  lateral: number, state: { inShortcut?: boolean; tokyoShortcut?: string }, launching: boolean,
+): number {
+  const strength = state.inShortcut || launching ? orientTokyoRailChase(eye, look, car, frame.right, race.sections, distance, altitude,
+    aspect, frame.forward, !!state.inShortcut, launching, lateral) : 0;
+  if (race.roofs && altitude > 0) holdEyeUnderBridge(eye, car.y - altitude, race.roofs, distance, altitude, state.tokyoShortcut);
+  return strength;
+}
