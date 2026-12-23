@@ -2,11 +2,13 @@ import { expect, gotoHome, test } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 import { recentReleases, releaseText } from '../src/release-notes.ts';
 
-const vehicles = [
-  ['riftfin-t2', 'New car: Riftfin T2', '新車登場：裂鰭 T2'],
-  ['cyan-widebody-gt', 'New car: Cyan Widebody GT', '新車登場：蒼鋒 GT'],
+const launches = [
+  [
+    ['riftfin-t2', 'New car: Riftfin T2', '新車登場：裂鰭 T2'],
+    ['cyan-widebody-gt', 'New car: Cyan Widebody GT', '新車登場：蒼鋒 GT'],
+  ],
+  [['solar-vortex-gt', 'New car: Solar Vortex GT', '新車登場：日渦 GT']],
 ];
-const announcing = id => recentReleases().find(release => release.highlights.some(item => item.id === id));
 async function openNotes(page, release) {
   await page.locator('#whats-new-open').click();
   const notes = page.locator('#whats-new-screen');
@@ -20,22 +22,7 @@ for (const [width, height, touch, variant, locale] of [
 ]) test.describe(`vehicle announcement ${variant}`, () => {
   test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
 
-  // Its picture and clip are recorded right before the release; then it joins `vehicles` above.
-  test('Solar Vortex GT is announced in the player\'s language', async ({ page }) => {
-    const release = announcing('solar-vortex-gt');
-    test.skip(!release, 'No longer in the visible release history.');
-    await page.addInitScript(lang => localStorage.setItem('skyline-rush-locale', lang), locale);
-    await gotoHome(page);
-    const notes = await openNotes(page, release);
-    const item = release.highlights.find(entry => entry.id === 'solar-vortex-gt');
-    for (const field of ['title', 'description']) {
-      const text = notes.getByText(releaseText(item[field], locale), { exact: true });
-      await text.scrollIntoViewIfNeeded();
-      await expect(text).toBeInViewport({ ratio: 1 });
-    }
-  });
-
-  test('both cars play their own responsive showcase and return focus', async ({ page }) => {
+  for (const vehicles of launches) test(`${vehicles.map(([id]) => id).join(' and ')} play their own responsive showcase and return focus`, async ({ page }) => {
     // Newer notes move these cars to an older tab, so find the release by its content.
     const release = recentReleases().find(note => vehicles.every(([id]) => note.highlights.some(item => item.id === id)));
     test.skip(!release, 'The vehicle launch is no longer available in the visible release history.');
@@ -50,6 +37,10 @@ for (const [width, height, touch, variant, locale] of [
       const play = card.locator('.release-play');
       const poster = play.locator('img');
       const stem = `${slug}.${variant}.${locale}`;
+      const item = release.highlights.find(entry => entry.id === slug);
+      const description = card.getByText(releaseText(item.description, locale), { exact: true });
+      await description.scrollIntoViewIfNeeded();
+      await expect(description).toBeInViewport({ ratio: 1 });
       await poster.scrollIntoViewIfNeeded();
       await expect.poll(() => poster.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
       expect(await poster.getAttribute('src')).toContain(`${stem}.jpg`);

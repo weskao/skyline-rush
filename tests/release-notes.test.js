@@ -112,6 +112,25 @@ test('the Tokyo Afterdark rebuild keeps its bundled gameplay collage in both lan
   }
 });
 
+test('Solar Vortex GT is announced with real game pictures and clips in both languages', () => {
+  const highlight = RELEASE_NOTES.flatMap(entry => entry.highlights).find(item => item.id === 'solar-vortex-gt');
+  assert.ok(highlight, 'Solar Vortex GT highlight');
+  const root = 'whats-new/solar-vortex-gt/solar-vortex-gt';
+  for (const locale of ['en', 'zh-TW']) {
+    for (const [value, path] of [
+      [highlight.image, `${root}.${locale}.webp`],
+      [highlight.responsiveImages?.portrait, `${root}.portrait.${locale}.webp`],
+      ...['desktop', 'mobile'].flatMap(shape => [
+        [highlight.video?.[shape].src, `${root}.${shape}.${locale}.mp4`],
+        [highlight.video?.[shape].poster, `${root}.${shape}.${locale}.jpg`],
+      ]),
+    ]) {
+      assert.equal(value && releaseText(value, locale), path);
+      assert.ok(fs.statSync(new URL('../public/' + path, import.meta.url)).size > 0, path);
+    }
+  }
+});
+
 test('the Garage Workshop bundles localized Inspect views for desktop and portrait', () => {
   const workshop = RELEASE_NOTES.flatMap(entry => entry.highlights).find(item => item.id === 'garage-inspection-workshop');
   assert.ok(workshop);

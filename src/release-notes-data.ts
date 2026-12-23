@@ -24,12 +24,13 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
   // Upcoming announcement baseline (2026-12-22; draft, not a release date):
   // Previous release: v0.35.0 (d19afa170ec86016be3d9416d01445d79f4c6a8f).
   // Source range: v0.35.0..889cd28; one player-facing change, Solar Vortex GT and Solar Sprint.
-  // Media is still to be recorded from the release code (TODO.md).
+  // Stills and clips are recorded from the real game with scripts/record-whats-new-{stills,vehicles}.mjs.
   {
     version: UPCOMING, date: '2026-12-22', image: null,
     highlights: [
       {
-        id: 'solar-vortex-gt', kind: 'new', image: null,
+        id: 'solar-vortex-gt', kind: 'new', image: localizedMedia('solar-vortex-gt', 'webp'), video: video('solar-vortex-gt'),
+        responsiveImages: { portrait: localizedMedia('solar-vortex-gt', 'webp', 'portrait') },
         title: { en: 'New car: Solar Vortex GT', 'zh-TW': '新車登場：日渦 GT' },
         description: { en: 'Buy it in the Garage for 1,400 points: a two-seater with scissor doors and a hardtop that opens and closes. Its Solar Sprint paint is free.', 'zh-TW': '到車庫用 1,400 點購買雙座的日渦 GT，配備剪刀門與可開合硬頂；塗裝「曜黑競速黃」免費使用。' }
       },
