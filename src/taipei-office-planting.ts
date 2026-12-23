@@ -13,17 +13,36 @@ export const TAIPEI_GATE_PLANTERS = [
   [2049,2068],[2094,2110],[2122,2131],[2142,2154],
 ] as const;
 const STONE=new Color('#9b8f78'), GATE_STONE=new Color('#969078'), GREEN=new Color('#39543a'), FRESH=new Color('#587445');
+const GUARD_YELLOW=new Color('#dba42f'), GUARD_BLACK=new Color('#24241f'), GUARD_STRIPED_TO=2000;
+type Corner=readonly [s:number,x:number,y:number];
 
-function plantingGeometry(ranges:readonly (readonly [number,number])[],side:-1|1,stone:Color){
+/** The concrete guard on the road side of one planter; along the bend at the gate it carries slanted warning paint. */
+function plazaGuard(from:number,to:number,face:(tint:Color,shade:number,...corners:Corner[])=>void){
+  const base=-.055, top=.92, near=16.2, lip=16.3, back=16.52;
+  const panels=from<GUARD_STRIPED_TO?Math.round(to-from):1, width=(to-from)/panels, slant=panels>1?.45:0;
+  for(let i=0;i<panels;i++){
+    const a=from+i*width, b=a+width, tint=panels===1?GATE_STONE:i%2?GUARD_BLACK:GUARD_YELLOW;
+    face(tint,.95,[a,near,base],[b,near,base],[Math.min(to,b+slant),lip,top],[i?a+slant:a,lip,top]);
+  }
+  face(GATE_STONE,1.1,[from,lip,top],[to,lip,top],[to,back,top],[from,back,top]);
+  face(GATE_STONE,.75,[to,back,.4],[from,back,.4],[from,back,top],[to,back,top]);
+  face(GATE_STONE,.82,[to,near,base],[to,back,base],[to,back,top],[to,lip,top]);
+  face(GATE_STONE,.82,[from,back,base],[from,near,base],[from,lip,top],[from,back,top]);
+}
+
+function plantingGeometry(ranges:readonly (readonly [number,number])[],side:-1|1,stone:Color,guarded=false){
   const positions:number[]=[], colors:number[]=[], faces:number[]=[];
   const sections:{from:number;to:number;start:number;end:number}[]=[];
-  const vertex=(s:number,x:number,y:number,tint:Color,factor=1)=>{
-    const f=trackFrame('taipei',s,true), i=positions.length/3;
-    positions.push(f.point.x+side*f.right[0]*x+f.up[0]*y,
-      f.point.y+side*f.right[1]*x+f.up[1]*y,f.point.z+side*f.right[2]*x+f.up[2]*y);
-    colors.push(tint.r*factor,tint.g*factor,tint.b*factor);
-    return i;
+  const roadPoint=(s:number,x:number,y:number)=>{
+    const f=trackFrame('taipei',s,true);
+    return [f.point.x+side*f.right[0]*x+f.up[0]*y,
+      f.point.y+side*f.right[1]*x+f.up[1]*y,f.point.z+side*f.right[2]*x+f.up[2]*y];
   };
+  const add=(point:number[],tint:Color,factor:number)=>{
+    positions.push(...point);colors.push(tint.r*factor,tint.g*factor,tint.b*factor);
+    return positions.length/3-1;
+  };
+  const vertex=(s:number,x:number,y:number,tint:Color,factor=1)=>add(roadPoint(s,x,y),tint,factor);
   const quad=(a:number,b:number,c:number,d:number)=>faces.push(a,b,c,a,c,d);
   for (const [from,to] of ranges){
     const start=positions.length/3;
@@ -55,6 +74,14 @@ function plantingGeometry(ranges:readonly (readonly [number,number])[],side:-1|1
         faces.push(a+6,b+6,crown);
       }
     }
+    // Straight between its two ends, like the planter behind it.
+    if(guarded)plazaGuard(from,to,(tint,shade,...corners)=>{
+      const [a,b,c,d]=corners.map(([s,x,y])=>{
+        const far=roadPoint(to,x,y), t=(s-from)/(to-from);
+        return add(roadPoint(from,x,y).map((v,i)=>v+(far[i]!-v)*t),tint,shade);
+      });
+      quad(a!,b!,c!,d!);
+    });
     sections.push({from,to,start,end:positions.length/3});
   }
   const geometry=new BufferGeometry();
@@ -75,7 +102,7 @@ export function createTaipeiOfficePlantingGeometry(){
   if(!geometry)throw Error('Office planting and terrain need matching vertex layouts');
   return {geometry,sections:[...hedges.sections,{from:TAIPEI_OFFICE_PARK_FROM,to:TAIPEI_OFFICE_PARK_TO,start,end}]};
 }
-export const createTaipeiGatePlantingGeometry=()=>plantingGeometry(TAIPEI_GATE_PLANTERS,1,GATE_STONE);
+export const createTaipeiGatePlantingGeometry=()=>plantingGeometry(TAIPEI_GATE_PLANTERS,1,GATE_STONE,true);
 
 function roadsidePlanting(parent:Group,floatingOrigin:Group|undefined,near:number,far:number,
   name:string,create:()=>ReturnType<typeof plantingGeometry>){
