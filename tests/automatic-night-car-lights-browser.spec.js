@@ -87,7 +87,8 @@ const measureBeams = page => page.evaluate(() => {
 
 for (const { car, model = car, frontName = 'front running lens', rear = ['rear running lens', 'solar_paint'], dayTail = false, dayFront = 0, quality, viewport } of [
   { car: 'riftfin-t2', quality: 'low', viewport: { width: 844, height: 390 } },
-  { car: 'solar-vortex-gt', quality: 'low', viewport: { width: 1058, height: 652 } },
+  // A GLB stores 2.2 as a 32-bit float.
+  { car: 'solar-vortex-gt', quality: 'low', frontName: 'solar_lamp', dayFront: Math.fround(2.2), viewport: { width: 1058, height: 652 } },
   { car: 'crimson-gt', quality: 'high', frontName: 'gt_lamp', rear: ['gt_light'], dayTail: true, dayFront: 3.5, viewport: { width: 1280, height: 800 } },
   { car: 'cyan-widebody-gt', quality: 'low', frontName: 'cyan_gt_lamp', rear: ['cyan_gt_light'], dayTail: true, dayFront: 2, viewport: { width: 844, height: 390 } },
   // Stratosway R2: authored corner lamps above the full-width blade (reference photo 05).
@@ -146,7 +147,7 @@ for (const { car, model = car, frontName = 'front running lens', rear = ['rear r
       if (day) {
         expect(await page.evaluate(() => window.gameplay.race.session.presentation.visualPreset)).toBe('day');
         if (dayTail) await expect.poll(async () => { const { front, rear } = await levels(); return { front, dimmer: rear < nightRear }; }).toEqual({ front: dayFront, dimmer: true });
-        else await expect.poll(levels).toEqual({ front: 0, rear: 0 });
+        else await expect.poll(levels).toEqual({ front: dayFront, rear: 0 });
       } else {
         await expect.poll(levels).toEqual(expect.objectContaining({ front: dayFront ? dayFront * 1.25 : 1.8, rear: expect.any(Number) }));
         nightRear = (await levels()).rear;

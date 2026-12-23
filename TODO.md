@@ -195,6 +195,29 @@ v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vort
 - [x] 本機驗證（2026-12-23，併入 develop `11aba2bb` 後）：模組大小、型別、正式建置與 production lock 通過；`pnpm test` 6,830 通過、0 失敗、4 略過；公告與日渦 GT 購買相關瀏覽器測試（試玩建置，`LOCAL-CHROME`）65 項通過。
 - [ ] 完整 `pnpm run test:browser` 與完整 GitHub `quality-gate`：本機多工作階段負載高，未跑整套；功能分支 CI 略過瀏覽器測試，需在合併後的提交確認。
 
+# 日渦 GT 模型精緻度（2026-12-24，`feature/solar-gt-model-refinement`）
+
+只改車款模型：網格、貼圖、材質、Low LOD 與選車卡。車庫版面、燈光、鏡頭與物理不變。前後對照使用相同鏡頭、光線與比例。
+
+| 缺陷 | 結果 |
+| --- | --- |
+| 塗裝邊緣模糊 | 依參考圖量測的曲線重畫條紋；車側每像素 8.25 mm 降為 5 mm 以下 |
+| 黃色偏橄欖色 | 原因是掃描貼圖的底色，燈光與共用塗裝未改。比賽畫面色相 53.4° → 50.0°、明度 0.75 → 0.78；車庫 52.6° → 49.7°、0.70 → 0.74（目錄色約 48°） |
+| 頭燈無形狀 | 新增白色 LED 燈刃、投射燈、琥珀色轉角與透明燈罩；夜間及開場影片點亮的是車燈本身 |
+| 六燈組、格柵、進氣口融化 | 以乾淨零件替換 |
+| 前下擾流與導流片破碎 | 以乾淨零件替換 |
+| 引擎蓋通風口、鎖扣、車窗鉚釘 | 已補上 |
+
+- [x] 成本（前 → 後）：High 1,287,084 → 1,144,644 bytes、59,694 → 59,729 三角形、62 → 64 draws；Low 951,740 → 869,168 bytes、33,522 → 33,543 三角形、62 → 64 draws。比賽畫面（`LOCAL-CHROME`、Coast、High、1440×900）307 → 311 draw calls、538,494 → 543,210 三角形；兩次擷取的對手位置不同，不是嚴格配對的量測。
+- [x] RED：`tests/solar-refinement.test.js` 在舊模型四項全失敗（沒有獨立頭燈、車側每像素 8.25／8.23 mm）。GREEN：新模型兩個 LOD 通過。
+- [x] `automatic-night-car-lights-browser` 與 `cinematic-opening-model-browser` 原本檢查替代燈片與掃光，改為檢查實際頭燈：白天 2.2、夜間 2.75，開場第一鏡變亮。
+- [x] 瀏覽器測試（試玩建置，`LOCAL-CHROME`）：購買、上市顯示、夜間車燈、開場影片、車門、輪圈、裝備、展示間、換車、公告、車庫圖片、設定與首頁皆通過，並目視桌面、手機直向與橫向截圖。
+- [x] 可編輯主檔原本留有建置電腦的絕對路徑（三張內嵌貼圖）；`build.py` 改存相對路徑，同一測試檔加上檢查（RED → GREEN）。重建後兩個 GLB 位元組完全相同。
+- [ ] 仍可見的掃描痕跡：車門後方進氣口、擋風玻璃下緣與引擎蓋板邊緣略有起伏；斜向條紋邊緣有細微鋸齒；引擎蓋接縫偏淡。
+- [x] `public/whats-new/solar-vortex-gt/` 的公告素材已用新模型重錄（靜態圖 4、影片 4、封面 4；影片尺寸與影格數不變，英文橫式靜態圖寬 1648 → 1646 px，影片最大 4.10 MB／上限 4.19 MB），逐張與抽格目視；公告單元測試與 `vehicle-announcements`、`release-announcements`、`release-video` 瀏覽器測試 42/42（試玩建置，`LOCAL-CHROME`）。
+- [x] 模型提交 `3be88c9a` 的 GitHub `quality-gate` 通過（run `51408005344`；此分支的 `browser-tests` 依設定略過，不算通過）。
+- [ ] GPU 時間、手機實機與完整瀏覽器測試。
+
 # 日渦 GT 車款需求對照（2026-12-22，`feature/solar-gt-car-parity`）
 
 對照 `CLAUDE.md` 所有「all cars」段落與 `new-player-car.md`、`garage-equipment.md`、`vehicle-lighting.md`、`acquisition-reveal.md`、`unlock-separation.md`。

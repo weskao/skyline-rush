@@ -5,9 +5,7 @@ from typing import NamedTuple
 import bmesh
 import numpy as np
 from mathutils import Vector
-from mathutils.geometry import area_tri, delaunay_2d_cdt
-
-DENSITY = 5.5  # linear texel gain over the rest of the shell; a new value repacks the atlas and moves the low LOD
+from mathutils.geometry import delaunay_2d_cdt
 
 
 class Site(NamedTuple):
@@ -56,7 +54,6 @@ def panel_fit(points, heights):
 
 def clear(edit, site, scan):
     """Cut the old relief out of the shell and close the hole with a panel fitted to the full scan around it."""
-    label = edit.faces.layers.int.get('badge') or edit.faces.layers.int.new('badge')
     edit.verts.ensure_lookup_table()
     position = np.array([v.co for v in edit.verts]) * SCAN
     inside = patch(site, position)
@@ -96,20 +93,9 @@ def clear(edit, site, scan):
             point.x, site.centre[0] + point.y * up[0] + side * height * up[1],
             site.centre[1] + point.y * up[1] - side * height * up[0])) / SCAN))
     for face in faces:
-        edit.faces.new([made[i] for i in face[::-side]])[label] = SITES.index(site) + 1
-
-
-def chart(edit, uv):
-    """Lay each new panel out flat as one island. Loose rim slivers would get less than a texel each."""
-    label = edit.faces.layers.int['badge']
-    faces = [f for f in edit.faces if f.select]
-    scale = math.sqrt(sum(area_tri(*(loop[uv].uv for loop in f.loops)) for f in faces)
-                      / sum(f.calc_area() for f in faces)) * DENSITY / 5
-    for face in faces:
-        if face[label] and face.calc_center_median().x < 0:
-            for loop in face.loops:
-                x, s, _ = frame(SITES[face[label] - 1], np.array(loop.vert.co) * SCAN)
-                loop[uv].uv = x * scale, s * scale
+        corners = [made[i] for i in face[::-side]]
+        if not edit.faces.get(corners):  # a lone scan face left inside the rim
+            edit.faces.new(corners)
 
 
 def paint(colour, position, normal):
