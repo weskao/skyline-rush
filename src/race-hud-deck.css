@@ -1,0 +1,208 @@
+/* The race HUD as one instrument deck: every live readout sits on the same chamfered plate, on every device class.
+   The repeated id names nothing: it lifts each nested rule above the docked layouts in motorsport-reference-finish.css
+   and color-cockpit.css, so nothing here needs !important. */
+body:is([data-phase="racing"], [data-phase="countdown"]):not(#deck#deck#deck#deck) {
+  @media (forced-colors: none) {
+    /* The chamfer is painted, not clipped: the rank plate and the map have content outside their boxes. */
+    --deck-cut: linear-gradient(225deg, transparent 8px, #a9dcf6b0 8.6px, #5f95b866 45%, #4b7da338) border-box;
+    --deck-face: linear-gradient(225deg, transparent 7.6px, #173450e6 8.1px, #0a1a2be6 62%) padding-box;
+
+    .position-stat, #leaderboard, #race-route-map, #landscape-race-progress, .flight-telemetry, .mode-indicator {
+      border: 1px solid transparent;
+      border-radius: 3px;
+      background: var(--deck-face), var(--deck-cut);
+      box-shadow: none;
+    }
+    /* Amber belongs to the driver: the rank plate's spine here, the driver's own row in the standings. */
+    .position-stat { background: linear-gradient(#ffb547, #ff7a2a) 0 0 / 3px 100% no-repeat border-box, var(--deck-face), var(--deck-cut); }
+    #leaderboard .racer.is-player {
+      border-radius: 2px;
+      color: #ffe4b8;
+      background: linear-gradient(90deg, #7c471ee8, #56301c8c);
+      box-shadow: inset 2px 0 #ffb547;
+    }
+    .flight-telemetry { background: radial-gradient(ellipse at 88% 0, #2d6d9238, transparent 70%) padding-box, var(--deck-face), var(--deck-cut); }
+    #race-clock {
+      padding: 4px 0 0;
+      border: 0;
+      border-top: 1px solid #7fb0cf4d;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    /* Radar face: range rings around the car in the nearby view, a faint survey grid under the whole course. */
+    #race-route-map::before { content: none; }
+    #race-route-map svg {
+      border-radius: 2px 10px 2px 2px;
+      background: repeating-radial-gradient(circle at 50% 68%, transparent 0 21px, #8ecdec1f 21px 22px);
+    }
+    .route-navigation-casing { stroke: #04101cd9; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+
+    #speedometer-face .speed-redline { fill: none; stroke: #ff5a36; stroke-width: 3; stroke-linecap: butt; opacity: .85; }
+    #speedometer-face #speed-needle { fill: var(--speed-color, var(--tier-core, #effeff)); stroke-width: 1; stroke-linejoin: round; }
+    #speedometer-face .speed-ticks > i { opacity: .34; }
+    #speedometer-face .speed-ticks > i:nth-of-type(n + 19) { opacity: .44; }
+    #speedometer-face .speed-ticks > i.active { opacity: 1; }
+    .speed-number > span {
+      padding: 1px .6em;
+      border-radius: 2px;
+      background: #0a1a2bcc;
+      box-shadow: inset 0 0 0 1px #5f95b866;
+    }
+
+    /* Where the clock docks away from the rank, over the map, it keeps a plate of its own. */
+    @media (min-width: 1400px) and (min-height: 880px) and (pointer: fine) {
+      &[data-phase="racing"]:not([data-race-mode="classic"], [data-race-mode="endless"], [data-hud-map-visible="false"], [data-tutorial], .layout-editing) #race-clock {
+        padding: 5px 10px 5px 8px; border: 1px solid transparent; border-radius: 3px; background: var(--deck-face), var(--deck-cut);
+      }
+    }
+    @media (pointer: coarse) and (min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) {
+      &:is([data-hud-mode="competitive"], :not([data-race-mode="classic"]), :has(#touch-controls .is-positioned)):not([data-race-mode="endless"], [data-hud-map-visible="false"], [data-fold-axis], [data-tutorial], .layout-editing) #race-clock {
+        inline-size: 114px; padding: 3px 9px 3px 6px; border: 1px solid transparent; border-radius: 3px; background: var(--deck-face), var(--deck-cut);
+      }
+    }
+  }
+  @media (forced-colors: active) {
+    .speed-redline { display: none; }
+    .route-navigation-casing { stroke: Canvas; stroke-width: 9; fill: none; }
+  }
+
+  .position-stat { padding: 7px 14px 8px 13px; }
+  #leaderboard { padding: 6px 10px 6px 8px; }
+  .flight-telemetry { padding: 6px 12px; }
+  .altitude-stat { align-self: stretch; text-align: start; }
+  #landscape-race-progress { padding: 5px 10px 7px; }
+  /* Three nearby rows stay a strip (50px, plate edge included), never a panel over the road. */
+  &[data-fold-axis] #leaderboard { padding-block: 0; }
+  @media (max-width: 760px), (pointer: coarse) and (max-height: 500px) { #leaderboard { padding-block: 0; } }
+
+  /* Mode rows (items, laps, checkpoints) start under the rank plate, and under the map where they span the screen. */
+  &:not([data-fold-axis]) .race-progress {
+    @media (max-width: 760px) and (min-height: 501px) { top: max(126px, calc(var(--live-map-h, 0px) + 60px)); }
+    @media (pointer: coarse) and (min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) { top: 134px; }
+  }
+  @media (pointer: coarse) and (min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) {
+    &[data-race-mode="classic"]:not([data-fold-axis], [data-hud-map-visible="false"]) {
+      .race-progress { top: 174px; }
+      &[data-hud-mode="competitive"]:not([data-tutorial], .layout-editing, :has(#touch-controls .is-positioned)) #leaderboard { margin-block-start: 40px; }
+    }
+  }
+  @media (min-width: 761px) and (min-height: 501px) {
+    &[data-fold-axis="vertical"] .race-progress { top: max(244px, calc(var(--safe-top) + 226px)); }
+  }
+
+  /* Tablets and desktops: the mode row is centred until the standings reach it, then it keeps to the lane between them and the map. */
+  @media (min-width: 900px) and (min-height: 501px), (pointer: coarse) and (min-width: 761px) and (min-height: 501px) {
+    &:not([data-fold-axis]):has(#leaderboard:not([hidden])) .race-progress {
+      --lane-start: 440px;
+      --lane-width: 330px;
+      left: max(calc(50% - var(--lane-width) / 2), var(--lane-start));
+      width: min(var(--lane-width), calc(100% - var(--lane-start) - var(--live-map-w, 139px) - 10px));
+      transform: none;
+      @media (pointer: coarse) { --lane-start: 375px; --lane-width: 250px; }
+    }
+  }
+
+  /* The dial sidesteps a button saved on top of it: leave it a lane beside the charge. */
+  @media (max-width: 760px) and (min-height: 501px) {
+    &:not([data-fold-axis]):has(#touch-controls .is-positioned) .flight-telemetry { padding: 4px 8px 3px; column-gap: 9px; }
+    /* The lesson coach and the dial keep their places: the plate grows outward, around the readouts. */
+    &[data-tutorial]:not([data-fold-axis]) {
+      .position-stat { padding: 5px 8px 4px; margin: -8px -8px -1px; }
+      .flight-telemetry { padding: 5px 6px; margin: -6px -7px; }
+    }
+  }
+
+  /* A saved custom touch layout keeps the clearances it was arranged around. */
+  &:not([data-tutorial], .layout-editing, :has(#touch-controls .is-positioned)) {
+    --deck-left: max(12px, var(--safe-left));
+    --deck-right: max(12px, var(--safe-right));
+    /* Phones: while driving, the brand gives its corner to the rank. Pause brings the brand, the way home, back. */
+    @media (pointer: coarse) and (max-height: 500px) and (orientation: landscape), (max-width: 760px) and (min-height: 501px) {
+      &:not([data-fold-axis]) {
+        .topbar .brand { display: none; }
+        #race-info { left: var(--deck-left); margin-inline: 0; }
+        .telemetry { inset-inline: var(--deck-left) var(--deck-right); margin-inline: 0; }
+        .position-stat { padding: 5px 11px 6px 10px; }
+        .flight-telemetry { padding: 5px 8px; }
+      }
+    }
+    @media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+      &:not([data-fold-axis]) {
+        #race-info { top: 13px; gap: 12px; }
+        #leaderboard { position: static; width: 130px; }
+      }
+    }
+    /* Right-handed keys put NITRO under the dial: it sits on top of them, below the rank. */
+    @media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+      &:not([data-fold-axis]):has(#touch-controls[data-hand="right"]) {
+        --deck-dial-bottom: calc(max(var(--thumb-lift), var(--safe-bottom)) + 132px);
+        .telemetry > .speedometer { position: fixed; inset: auto auto var(--deck-dial-bottom) var(--deck-left); translate: none; }
+        .telemetry > .flight-telemetry { margin-inline-start: auto; }
+        @media (max-height: 380px) { &:not(:has(#touch-controls[data-size="L"])) { --deck-dial-bottom: calc(max(var(--thumb-lift), var(--safe-bottom)) + 114px); } }
+        @media (max-height: 330px) {
+          &:has(#touch-controls[data-size="L"]) { --deck-dial-bottom: calc(max(var(--thumb-lift), var(--safe-bottom)) + 130px); #race-info { top: 4px; } .position-stat { padding-block: 3px 3px; } }
+        }
+      }
+    }
+    /* The shallowest phones: the charge hangs from the map in every steering mode, and the map leaves it a lane above NITRO. */
+    @media (pointer: coarse) and (max-height: 340px) and (orientation: landscape) {
+      &:not([data-fold-axis]) {
+        --live-map-cap-h: min(104px, calc(100dvh - 228px));
+        &:has(#touch-controls[data-size="L"]) { --live-map-cap-h: min(104px, calc(100dvh - 243px)); }
+        .telemetry { bottom: calc(112px + max(0px, var(--safe-bottom) - 18px)); }
+        .telemetry > .flight-telemetry { position: fixed; inset: calc(14px + var(--live-map-h)) var(--deck-right) auto auto; padding-block: 2px; transform: none; }
+      }
+    }
+    /* A shallow book: rank, gauge and charge share the left pane above the thumb. */
+    @media (max-height: 500px) {
+      &[data-fold-axis="vertical"] {
+        #race-info { top: calc(66px + var(--safe-top)); left: var(--deck-left); margin-inline: 0; }
+        .position-stat { padding: 5px 11px 6px 10px; }
+        /* The rank widens by its place arrow for 1.2s: the charge stays clear of it. */
+        .flight-telemetry { padding: 5px 8px; column-gap: 14px; }
+      }
+    }
+    @media (max-width: 760px) and (min-height: 501px) {
+      &:not([data-fold-axis]) {
+        #race-info { top: 19px; }
+        .position-stat > #landscape-race-progress { inset-inline-start: -1px; inline-size: max(calc(100% + 2px), min(144px, 37vw)); }
+        /* The toolbar owns the rest of the top row: the standings join the left column, under the rank. */
+        &[data-hud-mode="competitive"] {
+          #race-info { flex-flow: column nowrap; align-items: flex-start; row-gap: 8px; }
+          /* As wide as the road's clear column allows (tests/race-hud-overlap-browser.spec.js), so a gap never cuts a name. */
+          #leaderboard { inline-size: min(130px, calc(32.5vw - 13px)); padding-inline: 3px; }
+          #leaderboard .racer { padding-inline-start: 3px; }
+          .race-progress { flex: none; inline-size: calc(100% - var(--live-map-w, 76px) - 12px); }
+        }
+      }
+    }
+    /* Laptops and large tablets stack the rank and the clock like every other screen. */
+    @media (min-width: 1200px) and (min-height: 701px) {
+      .position-stat { display: block; }
+    }
+    /* Tablets and open folds: the left column starts on the brand's edge, the right one ends on the toolbar's. */
+    @media (pointer: coarse) and (min-width: 761px) and (min-height: 501px) {
+      #race-info, .telemetry > .speedometer { left: var(--deck-left); }
+      #race-info { right: var(--deck-right); }
+      .telemetry { right: var(--deck-right); }
+      &:not(:has([data-reference-dock="right"])) .telemetry { left: var(--deck-left); }
+      &:has([data-reference-dock="right"]) .altitude-stat { padding: 0 0 5px; border-inline-end: 0; border-bottom: 1px solid #7fb0cf4d; }
+      &[data-fold-axis] {
+        --live-map-base-w: 139px;
+        --live-map-base-h: 151px;
+        --live-map-cap-w: min(156px, calc(var(--fold-scene-width) * .36));
+        --live-map-cap-h: min(170px, calc(var(--fold-scene-height) * .4));
+        --live-map-pane-top: max(65px, calc(var(--safe-top) + 57px));
+      }
+      &[data-fold-axis="vertical"] {
+        #leaderboard { top: calc(82px + var(--safe-top)); }
+        .flight-telemetry {
+          position: fixed;
+          inset: calc(var(--fold-scene-top) + var(--live-map-pane-top) + var(--live-map-h) + 10px) calc(var(--fold-scene-right) + var(--fold-gap-right)) auto auto;
+        }
+      }
+    }
+  }
+}

@@ -182,7 +182,7 @@ day, unseen because each develop push cancelled the previous full CI run. Classi
   (*gameScene.rivals, not scene order*).
 - A merge that changes a shared HUD, road or asset rule runs the browser specs that assert it before it lands
   (`git grep` the selector or asset name in `tests/*browser.spec.js`); do not rely on develop's CI to finish.
-- Classic phone flight telemetry uses a radial backing and an inner divider without an outer shadow.
+- Classic phone flight telemetry uses a radial highlight on the shared deck plate (`race-hud-deck.md`) and an inner divider, without an outer shadow.
   Guard all three in `tests/motorsport-phone-hud-hierarchy-browser.spec.js` through countdown, racing and flight.
 - At 743 × 340, the Settings rail shows labels and fallback glyphs together. Only containers at least
   400 px wide and under 250 px tall clip inactive labels. Guard the visible labels and glyphs in

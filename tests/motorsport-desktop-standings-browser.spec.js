@@ -26,7 +26,9 @@ test('wide desktop shows the complete live standings next to the rank and clock'
   expect(Math.abs(geometry.board.y - geometry.rank.top)).toBeLessThanOrEqual(4);
   expect(geometry.board.w).toBeLessThan(geometry.viewport.w*.19);
   expect(geometry.board.x + geometry.board.w).toBeLessThan(geometry.map.x - 20);
-  expect(geometry.clock.x).toBeCloseTo(geometry.rank.x, 0);
+  // The clock is a row of the rank plate, inset by the plate's own padding.
+  expect(geometry.clock.x - geometry.rank.x).toBeGreaterThan(8);
+  expect(geometry.clock.x - geometry.rank.x).toBeLessThan(20);
   expect(geometry.clock.y).toBeLessThan(geometry.rank.bottom);
   await expect.poll(() => page.evaluate(() => {
     const above = Number(document.querySelector('#position').textContent);

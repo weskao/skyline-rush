@@ -103,6 +103,17 @@
 - [ ] 送審前檢查：商店標示的每個平台都有能執行的版本，並從 Steam 用戶端乾淨安裝、更新、移除各一次。
 - [ ] 正式發售需手動按「Release App」；另備妥回復到前一版 build 的步驟。
 
+# Race HUD deck redesign (2026-12-23)
+
+- [x] One chamfered instrument plate for rank, clock, standings, minimap and flight charge on every device class (`src/race-hud-deck.css`, rule in `.claude/rules/race-hud-deck.md`). The dial gains a redline and a brighter needle; the minimap gains range rings, a road casing and a larger readable area. Audio and quality tiers are unaffected: this is DOM UI.
+- [x] RED then GREEN in `tests/race-hud-deck-browser.spec.js`: 19 cases over phones, tablets, both folds, laptop and desktop, the competitive HUD, saved controls and a shallow right-handed phone.
+- [x] Found and fixed on the way: right-handed landscape controls put NITRO under the dial, the book fold rank met the charge rail, and the tablet mode row ran over the standings.
+- [x] Chrome, no retries: 436 affected HUD, minimap, cockpit, tutorial and responsive cases. One i18n reload timed out while the host was at load 600 and passed on the rerun; one structural check now compares the dial with the plate's edge instead of the digits'. Layout gate 61 of 61. Unit suite 6,760 passed, 4 skipped.
+- [x] Overlap sweep of nine phone sizes × button size × steering mode × hand: no overlap in en and zh-TW, competitive and hybrid.
+- [x] HUD frame cost is unchanged within noise (`LOCAL-CHROME`, `docs/performance/hud-compositing.md`).
+- [ ] Physical iPhone, Android, tablet and foldable check, including heat.
+- [ ] Integrate the latest develop (account avatar) and pass the exact-commit GitHub quality gate.
+
 # v0.35.0 candidate release checks (2026-12-21)
 
 - [x] Synced develop and main before integration. The local archive `e7408f86` had no upstream and was already present in develop through `04adee73`. `main` received the latest develop in `826a716f`.

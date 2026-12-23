@@ -6,7 +6,7 @@ import { selectLocale } from './helpers/locale-browser.js';
 import { expect } from '@playwright/test';
 import { mkdirSync, appendFileSync, rmSync, writeFileSync } from 'node:fs';
 import { test } from './helpers/gameplay-browser.js';
-import { waitForHome } from './helpers/test.js';
+import { tapBrand, waitForHome } from './helpers/test.js';
 import { RACE_TRACKS } from '../src/game.js';
 import { CATALOGS } from '../src/i18n.ts';
 import { ciTimeout } from './helpers/ci.js';
@@ -372,7 +372,7 @@ for (const [vpName, viewport, hasTouch] of VIEWPORTS) for (const [locale, system
       await check(cx, 'paused');
       await page.locator('#resume-button').click();
       await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
-      await page.locator('.brand').click();
+      await tapBrand(page);
       await expect(page.locator('#leave-screen')).toBeVisible();
       await check(cx, 'leave-prompt');
       await page.locator('#leave-keep').click();
