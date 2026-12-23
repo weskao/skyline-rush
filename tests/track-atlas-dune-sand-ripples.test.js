@@ -6,7 +6,7 @@ import { duneSandRippleLook } from '../src/courses/dune-sand-ripples.ts';
 import { sampleRoute } from '../src/course-route-frame.ts';
 import { PLAYABLE_COURSE_GRAPH as graph } from '../src/courses/dune-tempest-runtime-adapter.ts';
 
-test('Dune sand carries still wind ripples and crust up to the stone ring, never on Low', () => {
+test('Dune sand carries still wind ripples up to the stone ring, never on Low', () => {
   const terrain = createDuneTerrain();
   try {
     const { material } = terrain.group.children[0];
@@ -23,8 +23,11 @@ test('Dune sand carries still wind ripples and crust up to the stone ring, never
     // Every wave is a whole harmonic of the 192 m tile, or a seam shows at each tile edge.
     const block = shader.fragmentShader.split('atlasDuneRipple > 0.')[1].split('duneRippleLean = ')[0];
     const waves = [...block.matchAll(/([\d.]+) \* q\.[xy]/g)].map(match => Number(match[1]));
-    assert.ok(waves.length >= 16 && waves.every(Number.isInteger), `not periodic: ${waves}`);
+    assert.ok(waves.length >= 14 && waves.every(Number.isInteger), `not periodic: ${waves}`);
     assert.doesNotMatch(block, /\b(?:time|clock)\b/, 'ground marks never move');
+    // The references show smooth dunes: a thresholded dark crust read as leopard spots from the road.
+    const tints = [...block.matchAll(/diffuseColor\.rgb [*+-]?= ([^;]+);/g)].map(match => match[1]);
+    assert.deepEqual(tints, ['1. + ripple * shade * vec3(.075, .095, .12)'], 'only the soft ripple shade tints the sand');
   } finally { terrain.dispose(); }
 });
 
