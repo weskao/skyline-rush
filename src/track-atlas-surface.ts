@@ -3,7 +3,7 @@ import type { VfxQuality } from './vfx-settings.ts';
 import { ROAD_UV_METRES, ROAD_UV_PERIOD } from './geometry.ts';
 import { AURORA_ICE_GLARE, AURORA_ROAD_COLOR, AURORA_ROAD_ROUGHNESS } from './aurora-road-surface.ts';
 import { AURORA_ROAD_MIRROR_EMISSION, AURORA_ROAD_MIRROR_GLSL } from './aurora-road-mirror.ts';
-import { CANYON_NOISE_GLSL, CANYON_ROAD_WEAR_GLSL } from './canyon-road-wear.ts';
+import { CANYON_NOISE_GLSL, CANYON_PLATE_GLSL, CANYON_ROAD_WEAR_GLSL } from './canyon-road-wear.ts';
 import { RACE_TRACKS } from './race-tracks.ts';
 import { COSMIC_DOCK_APRON_SHEEN } from './cosmic-dock-apron-sheen.ts';
 import { releaseAtlasRoadSurface } from './atlas-road-surface-ownership.ts';
@@ -40,7 +40,7 @@ const auroraIceRanges = new Vector4(firstIce?.from ?? 0, firstIce?.to ?? 0,
 
 const hyperdrive = RACE_TRACKS.cosmic.sections.find(section => section.type === 'boost-tunnel');
 
-const roadNoise = AURORA_ROAD_MIRROR_GLSL + CANYON_NOISE_GLSL + `
+const roadNoise = AURORA_ROAD_MIRROR_GLSL + CANYON_NOISE_GLSL + CANYON_PLATE_GLSL + `
 varying vec2 vAtlasRoadUV;
 uniform vec3 atlasGroundTint;
 uniform vec4 atlasRoadStyle;
@@ -256,7 +256,7 @@ export function setAtlasRoadSurface(material: MeshStandardMaterial, trackId: str
   live.set(material,state);
   const hook = state;
   const key = hook.key.call(material);
-  material.customProgramCacheKey = () => key + '|atlas-asphalt-v24';
+  material.customProgramCacheKey = () => key + '|atlas-asphalt-v25';
   material.onBeforeCompile = function(shader,renderer) {
     hook.original.call(this,shader,renderer);
     shader.uniforms.atlasGroundTint = hook.pigment;

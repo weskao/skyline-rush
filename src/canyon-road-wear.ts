@@ -8,6 +8,20 @@ float canyonNoise(vec2 q, float period){
 }
 `;
 
+/** Distance from `q` to the nearest border between broken asphalt plates, in cells; true distance keeps a crack one width. */
+export const CANYON_PLATE_GLSL = `
+float canyonPlateBorder(vec2 q, float period){
+  vec2 cell=floor(q), near=vec2(9.), next=near; float nearest=99., second=99.;
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+    vec2 id=cell+vec2(x,y), row=vec2(id.x,mod(id.y,period));
+    vec2 to=id+.1+.8*vec2(canyonHash(row),canyonHash(row+vec2(37.,17.)))-q;
+    float d=dot(to,to);
+    if(d<nearest){ next=near; second=nearest; near=to; nearest=d; } else if(d<second){ next=to; second=d; }
+  }
+  return .5*(second-nearest)/max(length(next-near),.001);
+}
+`;
+
 /** Rubber, aggregate, shoulder sand and cracks of the finite Canyon road, inside the shared asphalt pass. */
 export const CANYON_ROAD_WEAR_GLSL = `if (atlasRoadTireWear > 0.) {
   // A whole number of phases at the 64-repeat rebase keeps the worn tire paths fixed.
@@ -36,15 +50,16 @@ export const CANYON_ROAD_WEAR_GLSL = `if (atlasRoadTireWear > 0.) {
   diffuseColor.rgb = mix(diffuseColor.rgb,atlasGroundTint,
     canyonShoulder*(.14+.12*canyonGranular));
   diffuseColor.rgb *= 1.-atlasRoadTireWear*rubber*wearDensity;
-  // Settled patches of alligator cracking; the cells repeat on the same 64-tile rebase, and thin out before a pixel.
-  vec2 canyonCrackCell = vAtlasRoadUV*15.;
+  // Settled patches of alligator cracking; the plates repeat on the same 64-tile rebase, and thin out before a pixel.
+  vec2 canyonCrackCell = vAtlasRoadUV*40.;
   float canyonCrackPixel = max(fwidth(canyonCrackCell.x),fwidth(canyonCrackCell.y));
-  float canyonCrackPatch = smoothstep(.5,.68,canyonNoise(canyonCrackCell*.2,192.))*(1.-smoothstep(.03,.13,canyonCrackPixel));
+  float canyonCrackPatch = smoothstep(.5,.68,canyonNoise(canyonCrackCell*.075,192.))*(1.-smoothstep(.08,.33,canyonCrackPixel));
   if (canyonCrackPatch > 0.) {
-    float canyonCrackField = canyonNoise(canyonCrackCell,960.)+.42*canyonNoise(canyonCrackCell*3.,2880.)
-      +.2*canyonNoise(canyonCrackCell*9.,8640.);
-    float canyonCrackLine = min(abs(canyonCrackField-.68),min(abs(canyonCrackField-.93),abs(canyonCrackField-.47)));
-    float canyonCrack = 1.-smoothstep(.012,.034+canyonCrackPixel*1.5,canyonCrackLine);
+    const float canyonCrackWidth = .02;
+    vec2 canyonCrackWander = vec2(canyonNoise(canyonCrackCell*2.,5120.),canyonNoise(canyonCrackCell*1.5,3840.))-.5;
+    float canyonCrackLine = canyonPlateBorder(canyonCrackCell+.3*canyonCrackWander,2560.);
+    float canyonCrack = (1.-smoothstep(canyonCrackWidth,canyonCrackWidth+canyonCrackPixel,canyonCrackLine))
+      *min(1.,2.*canyonCrackWidth/canyonCrackPixel)*smoothstep(.3,.55,canyonNoise(canyonCrackCell*.5,1280.));
     diffuseColor.rgb *= 1.-.55*canyonCrack*canyonCrackPatch;
   }
 }`;

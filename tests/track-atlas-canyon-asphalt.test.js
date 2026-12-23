@@ -56,3 +56,19 @@ test('the Canyon road cracks in patches that survive the streaming rebase and fa
   assert.match(text, /canyonCrackPatch = [^;]*canyonCrackPixel/);
   mat.dispose();
 });
+
+// Contour lines of smooth noise widen wherever the noise is flat, so the first cracks read as marble veins.
+test('the Canyon cracks are thin borders between broken plates, not contours of a noise field', () => {
+  const mat = new MeshStandardMaterial();
+  setAtlasRoadSurface(mat, 'canyon', 'high', 4);
+  const text = compile(mat).fragmentShader;
+  const block = text.split('canyonCrackCell = ')[1].split('diffuseColor.rgb *=')[0];
+  const [, period] = block.match(/canyonPlateBorder\([^;]*,(\d+)\.\)/) ?? [];
+  const cells = Number(text.match(/canyonCrackCell = vAtlasRoadUV\*(\d+)\./)[1]);
+  assert.equal(Number(period), cells * ROAD_UV_PERIOD / ROAD_UV_METRES, 'the plates repeat on the rebase');
+  assert.doesNotMatch(block, /abs\(canyonCrackField/);
+  const plate = ROAD_UV_METRES / cells, width = Number(block.match(/canyonCrackWidth = ([\d.]+)/)?.[1]) * plate;
+  assert.ok(plate <= .8, `plates are ${plate} m across`);
+  assert.ok(width <= .02, `a crack is ${width} m to each side of its line`);
+  mat.dispose();
+});
