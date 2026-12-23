@@ -31,15 +31,18 @@ for (const locale of ['en', 'zh-TW']) {
         const caption = box('#countdown-label');
         const altitude = box('.altitude-stat .stat-label');
         const charge = box('.fuel-heading');
+        const plate = box('.flight-telemetry');
         return {
           captionGap: caption.top - box('#countdown-number').bottom,
           sidePadding: parseFloat(getComputedStyle(document.querySelector('#countdown-label')).paddingInlineStart),
-          instruments: Math.min(altitude.top, charge.top) - caption.bottom,
+          instruments: Math.min(plate.top, altitude.top, charge.top) - caption.bottom,
           topLane: box('#countdown-number').top - box('#race-clock').bottom,
+          lights: box('#countdown .start-lights').top - Math.max(box('.position-stat').bottom, box('#race-route-map').bottom),
         };
       });
       expect((await clearance()).instruments).toBeGreaterThanOrEqual(6);
       expect((await clearance()).topLane).toBeGreaterThanOrEqual(4);
+      expect((await clearance()).lights).toBeGreaterThanOrEqual(6);
       await expect(page.locator('#countdown-kick')).toBeHidden();
       const lamps = () => overlay.locator('.start-lights > i').evaluateAll(nodes =>
         nodes.filter(node => getComputedStyle(node).backgroundColor === 'rgb(255, 78, 74)').length);
