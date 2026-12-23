@@ -7,8 +7,10 @@ import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { PAINTS, paintCarModel } from '../src/appearance.ts';
 import { addPlayerCarTrim } from '../src/player-car-appearance.ts';
 import { bindGarageRig } from '../src/garage-model-rig.ts';
+import { CARS } from '../src/car-catalog.ts';
 
-const CARS = ['crimson-gt', 'riftfin-t2', 'cyan-widebody-gt'];
+// The Roadster's lines are procedural (roadster-side-details.ts); Solar ships dark translucent reveals (last test).
+const TONED = Object.values(CARS).map(car => car.model).filter(id => id !== 'roadster2' && id !== 'solar-vortex-gt');
 const load = async (id, suffix) => (await parseGlb(readFileSync(new URL(`../public/models/cars/${id}/${id}${suffix}.glb`, import.meta.url)))).scene;
 const lines = scene => ['door_handle_l', 'door_handle_r'].flatMap(name => {
   const found = [];
@@ -23,7 +25,7 @@ const drawn = mesh => {
 const luma = c => .2126 * c.r + .7152 * c.g + .0722 * c.b;
 const hue = c => c.getHSL({ h: 0, s: 0, l: 0 }).h;
 
-for (const id of CARS) for (const suffix of ['', '-low']) {
+for (const id of TONED) for (const suffix of ['', '-low']) {
   test(`${id}${suffix}: door shut lines take a darker tone of every paint`, async () => {
     const riftfin = id === 'riftfin-t2';
     const scene = await load(id, suffix);
@@ -47,7 +49,7 @@ for (const id of CARS) for (const suffix of ['', '-low']) {
 test('on Pearl each GLB car keeps its shut-line colour and finish', async () => {
   const roadsterCut = new THREE.Color('#8a8e8d'); // mid tone of roadster-side-details.ts front/rear edges
   const riftfinCut = new THREE.Color(PAINTS.pearl.paint).multiplyScalar(.78);
-  for (const id of CARS) {
+  for (const id of TONED) {
     const riftfin = id === 'riftfin-t2';
     const expectedCut = riftfin ? riftfinCut : roadsterCut;
     const scene = await load(id, '');
@@ -91,4 +93,20 @@ test('a depth or override pass never has its material tinted', async () => {
   mesh.onBeforeRender(null, null, null, mesh.geometry, depth, null);
   mesh.onBeforeRender(null, null, null, mesh.geometry, mask, null);
   assert.equal(mask.color.getHexString(), 'ffffff');
+});
+
+test('Solar keeps its authored translucent reveals under every paint, at both LODs', async () => {
+  for (const suffix of ['', '-low']) {
+    const scene = await load('solar-vortex-gt', suffix);
+    const authored = lines(scene).map(mesh => [mesh, mesh.material, mesh.material.color.getHex(), mesh.material.opacity]);
+    assert.ok(authored.length >= 2, 'both doors carry reveals');
+    addPlayerCarTrim(scene, 'solar-vortex-gt');
+    for (const paint of Object.values(PAINTS)) {
+      paintCarModel(scene, paint);
+      for (const [mesh, material, color, opacity] of authored) {
+        assert.equal(mesh.material, material);
+        assert.deepEqual([drawn(mesh).getHex(), mesh.material.opacity], [color, opacity]);
+      }
+    }
+  }
 });

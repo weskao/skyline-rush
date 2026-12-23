@@ -8,8 +8,9 @@ import { fitToRoadsterSize } from '../src/car-display-size.ts';
 import { RACE_DRIVER_IDS } from '../src/race-grid.ts';
 import { vehicleContactSize } from '../src/vehicle-contact-size.js';
 import { MODEL_MANIFEST } from '../src/model-manifest.ts';
+import { CARS } from '../src/car-catalog.ts';
 
-function assertCalibrated(size, model, hull) {
+function assertCalibrated(size, model, hull, slack = 0.24) {
   const outer = new Box3().setFromObject(model, true);
   for (const [part, measured, allowed] of [
     ['flank', Math.max(hull.max.x, -hull.min.x), size.halfWidth],
@@ -17,7 +18,7 @@ function assertCalibrated(size, model, hull) {
     ['tail', outer.max.z, size.rear],
   ]) {
     assert.ok(allowed >= measured - 1e-6, `${part} ${measured} m exceeds contact envelope ${allowed} m`);
-    assert.ok(allowed - measured < 0.24, `${part} contact envelope at ${allowed} m blocks empty space`);
+    assert.ok(allowed - measured < slack, `${part} contact envelope at ${allowed} m blocks empty space`);
   }
 }
 
@@ -36,14 +37,18 @@ test('neutral race hulls and tires fit inside their calibrated vehicle contact e
   }
 });
 
-for (const id of ['roadster2', 'crimson-gt']) {
+// One player envelope serves every car, calibrated to the two longest noses. The others must fit inside it too;
+// their shorter overhangs leave at most .56 m (Cyan's nose, measured 2026-12-22).
+const CALIBRATING = ['roadster2', 'crimson-gt'];
+for (const { model: id } of Object.values(CARS)) {
   const { url, lods } = MODEL_MANIFEST[id];
   for (const modelUrl of [url, ...lods.map(lod => lod.url)]) {
     test(`${modelUrl.split('/').pop()} fits the same collision rules once dressed for the race`, async () => {
       const { scene } = await parseGlb(readFileSync(new URL(`../public/${modelUrl}`, import.meta.url)));
       fitToRoadsterSize(scene);
       const player = {};
-      assertCalibrated(vehicleContactSize({ player }, player), scene, new Box3().setFromObject(scene, true));
+      assertCalibrated(vehicleContactSize({ player }, player), scene, new Box3().setFromObject(scene, true),
+        CALIBRATING.includes(id) ? undefined : 0.57);
     });
   }
 }

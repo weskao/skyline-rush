@@ -1,4 +1,3 @@
-import { isCarContentAvailable } from './car-release-availability.ts';
 // Player cars (Task 7). Every car drives on the same simulation, pivots and VFX ports; a car only changes what is drawn.
 // The equipped car is saved on the device and rides Cloud Save as the optional `car` field (cloud-progress-merge.ts,
 // firestore.rules); each car's paint is a local save, like the equipped paint.
@@ -23,11 +22,6 @@ export const CARS = Object.freeze({
   'solar-vortex-gt': { model: 'solar-vortex-gt', defaultPaint: 'eclipse-yellow', stars: null, points: SOLAR_VORTEX_PRICE },
 } satisfies Record<string, CarEntry>);
 export type CarId = keyof typeof CARS;
-/** Release availability is separate from identity: cloud saves and model tools retain the full catalog. */
-export const isCarAvailable = (id: unknown): id is CarId => isCar(id) && isCarContentAvailable(id);
-export const AVAILABLE_CARS = Object.freeze(Object.fromEntries(
-  Object.entries(CARS).filter(([id]) => isCarContentAvailable(id)),
-)) as Readonly<Partial<typeof CARS>>;
 export const CAR_KEY = 'skyline-rush-car';
 export const GT_TRIAL_KEY = 'skyline-rush-gt-trial-started-at';
 /** Device keys and Cloud Save fields, including the retired Riftfin trial for old saves. */
@@ -75,7 +69,7 @@ export const hasDoors = (id: string): boolean => isCar(id);
 export const defaultPaint = (car: CarId): string => CARS[car].defaultPaint;
 export const carArtwork = (id: CarId): string => `feature-assets/garage-public/car-picker/${id}@3x.webp`;
 export const earnedCars = (stars: number): CarId[] =>
-  Object.keys(CARS).filter(isCarAvailable).filter(id => CARS[id].stars !== null && stars >= CARS[id].stars);
+  Object.keys(CARS).filter(isCar).filter(id => CARS[id].stars !== null && stars >= CARS[id].stars);
 
 // Only the active Wave 3 checkpoint grants points cars. Locked builds never bind an inventory.
 let inventory: readonly string[] = [];
@@ -90,7 +84,6 @@ export function savedCar(storage?: HistoryStorage): CarId | undefined {
 }
 /** trialStart: this car's own trial start (savedTrial), if it has one. */
 export function carAccess(id: CarId, stars: number, trialStart?: number, now = Date.now()): CarAccess {
-  if (!isCarAvailable(id)) return 'locked';
   const need = CARS[id].stars;
   if (garagePlaytestStorage || (need === null ? inventory.includes(id) : stars >= need)) return 'owned';
   return hasTrial(id) && trialStart !== undefined && trialStart <= now && now < trialEndsAt(trialStart) ? 'trial' : 'locked';
@@ -107,7 +100,6 @@ export function loadCar(storage?: HistoryStorage, stars = starTotal(loadStars(st
 }
 
 export function loadCarPaint(car: CarId, owned: readonly string[], storage?: HistoryStorage): string {
-  owned = owned.filter(isCarContentAvailable);
   storage = garagePlaytestStorage ?? storage;
   if (car === 'roadster') return loadPaint(owned, storage);
   const saved = readStored(CAR_PAINTS_KEY, storage);
@@ -143,5 +135,5 @@ export function equipCar(id: CarId, storage?: HistoryStorage, stars = starTotal(
 }
 
 let garagePreview: CarId | null = null;
-export const setGaragePreviewCar = (id: CarId | null): void => { garagePreview = isCarAvailable(id) ? id : null; };
+export const setGaragePreviewCar = (id: CarId | null): void => { garagePreview = id; };
 export const garagePreviewModel = (): string | undefined => garagePreview ? CARS[garagePreview].model : undefined;

@@ -4,6 +4,7 @@ import type { CloudServices } from './cloud-ui.ts';
 // Google refuses sign-in inside an app window; adding it means a system-browser flow here.
 const unavailable = () => Promise.reject(new Error('Cloud save is not part of the desktop build'));
 export const watchCloudUser: CloudServices['watchCloudUser'] = onUser => onUser(null);
+export const prepareCloudSignIn: CloudServices['prepareCloudSignIn'] = async () => {};
 export const signInToCloud: CloudServices['signInToCloud'] = unavailable;
 export const signOutOfCloud: CloudServices['signOutOfCloud'] = unavailable;
 export const syncCloudProgress: CloudServices['syncCloudProgress'] = unavailable;

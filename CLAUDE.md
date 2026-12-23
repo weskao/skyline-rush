@@ -251,6 +251,9 @@ existing and future cars.
   line's height, held off the painted shell by `CLEARANCE`. A narrow cabin on a wide body, a
   tall wing or a short tail must not lift or push out the streams beside it. Streams never
   enter the body, the wheels or the ground, and the skin motion band stays narrow next to it.
+- **Flowing lines, not the measuring grid.** The measured cells step from one to the next; a stream drawn straight
+  through them zigzags. Every measured line goes through `envelope` / `ease` in `src/airflow-geometry.ts`, and the
+  bend limits in `tests/airflow-car-fit.test.js` hold for every car, LOD and roof pose.
 - **Measure the visible neutral shell.** Fit once per model or LOD change, on the authored
   neutral pose with closed doors; body riders (`followsBody`) are excluded. A body change that
   persists while driving (a retractable roof stowed for the race) refits when it settles, and

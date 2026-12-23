@@ -108,6 +108,9 @@ const LENS_STRIPS: Record<string, { front?: Strip[], rear?: Strip[] }> = {
   'solar-vortex-gt': { front: solarFront },
 };
 
+/** True when the front lens is fitted below, so the car has no authored lamp that glows by day. */
+export const hasFittedFrontLens = (model: string): boolean => !!LENS_STRIPS[model]?.front;
+
 /** Imported shells lacking standalone lamps get a thin projected lens on their real surface.
  *  Project once at binding, not during rendering. Both LODs use the same car-space design. */
 export function fitRunningLens(instance: Object3D, model: string, front: boolean): Mesh<BufferGeometry, MeshStandardMaterial> | undefined {

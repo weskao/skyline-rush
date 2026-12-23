@@ -13,6 +13,7 @@ const MOCK_MODULE = `
 import { mergeProgress } from '/src/cloud-progress.ts';
 const mock = window.cloudMock;
 export const watchCloudUser = onUser => { mock.onUser = onUser; setTimeout(() => onUser(mock.user)); };
+export const prepareCloudSignIn = async () => {};
 export async function signInToCloud() {
   await new Promise(resolve => setTimeout(resolve, 50));
   if (mock.signIn !== 'ok') throw Object.assign(new Error(mock.signIn), { code: mock.signIn === 'cancel' ? 'auth/popup-closed-by-user' : 'auth/internal-error' });

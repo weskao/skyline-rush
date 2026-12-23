@@ -1,6 +1,6 @@
 import { createSlidePad, SLIDE_BRAKE_DISTANCES } from './slide-pad.ts';
 import { installGameTouchGuard } from './ios-touch-guard.ts';
-import type { DriveAction, KeyMap } from './key-map.ts';
+import type { DriveAction, KeyAction, KeyMap } from './key-map.ts';
 import type { ControlPreferences } from './control-settings.ts';
 
 type ControlSettings = Partial<ControlPreferences> & { editing?: boolean };
@@ -15,15 +15,16 @@ interface SlideBinding { pointerId: number | null; pad: ReturnType<typeof create
 type SteerAction = 'left' | 'right';
 type HeldAction = DriveAction;
 
-import { DEFAULT_KEY_MAP, ACTION_KEYS as actionKeys } from './key-map.ts';
+import { DEFAULT_KEY_MAP, KEYMAP_ACTIONS, ACTION_KEYS as actionKeys } from './key-map.ts';
 
 // code -> action lookup, rebuilt only when the key map object changes.
-const lookupFor = (map: KeyMap): Record<string, DriveAction> => Object.fromEntries(Object.entries(map).flatMap(([action, codes]) => codes.map(code => [code, action]))) as Record<string, DriveAction>;
+const lookupFor = (map: KeyMap): Partial<Record<string, KeyAction>> =>
+  Object.fromEntries(KEYMAP_ACTIONS.flatMap(action => map[action].map(code => [code, action] as const)));
 
 export function createControls(target: ControlTarget = window, onAction: (action: string) => void = () => {}, { getSettings: defaultSettings = () => ({}), getKeyMap = () => DEFAULT_KEY_MAP, onTilt = () => {} }: ControlOptions = {}) {
   let mapped: KeyMap | null = null;
-  let drivingKeys: Record<string, DriveAction> = {};
-  const syncKeys = () => { const map = getKeyMap(); if (map !== mapped) { mapped = map; drivingKeys = lookupFor(map); } };
+  let mappedKeys: Partial<Record<string, KeyAction>> = {};
+  const syncKeys = () => { const map = getKeyMap(); if (map !== mapped) { mapped = map; mappedKeys = lookupFor(map); } };
   const keys = new Set<string>();
   const pointers = new Map<number, HeldAction[]>();
   const slides: SlideBinding[] = [];
@@ -68,20 +69,23 @@ export function createControls(target: ControlTarget = window, onAction: (action
   }
   listen<KeyboardEvent>(target, 'keydown', event => {
     syncKeys();
-    if (event.code === 'KeyR' && (event.ctrlKey || event.metaKey || event.altKey)) return;
+    const mappedAction = mappedKeys[event.code];
+    if ((event.code === 'KeyR' || mappedAction === 'roof') && (event.ctrlKey || event.metaKey || event.altKey)) return;
     if ((event.target as Element | null)?.matches?.('input, textarea, select, [contenteditable="true"]')) return;
     // Buttons and <details> summaries keep native Enter/Space activation (a summary opens its panel).
     const nativeControl = (event.target as Element | null)?.closest?.('button, summary');
     if (event.code === 'Space' && nativeControl) return;
-    if (drivingKeys[event.code]) {
+    if (mappedAction && mappedAction !== 'roof') {
       event.preventDefault();
       if (!event.repeat) keys.add(event.code);
-    } else if (actionKeys[event.code as keyof typeof actionKeys] && !event.repeat) {
-      if (event.code === 'Enter' && (nativeControl || (event.target as Element | null)?.closest?.('a[href]'))) return; // links activate on Enter too
-      event.preventDefault();
-      if (['pause', 'restart', 'start'].includes(actionKeys[event.code as keyof typeof actionKeys])) clear();
-      onAction(actionKeys[event.code as keyof typeof actionKeys]);
+      return;
     }
+    const action = mappedAction ?? actionKeys[event.code as keyof typeof actionKeys];
+    if (!action || event.repeat) return;
+    if (event.code === 'Enter' && (nativeControl || (event.target as Element | null)?.closest?.('a[href]'))) return; // links activate on Enter too
+    event.preventDefault();
+    if (['pause', 'restart', 'start'].includes(action)) clear();
+    onAction(action);
   });
   listen<KeyboardEvent>(target, 'keyup', event => keys.delete(event.code));
   listen(target, 'blur', clear);
@@ -105,7 +109,7 @@ export function createControls(target: ControlTarget = window, onAction: (action
     clear,
     read(consumeNitroTap = false) {
       syncKeys();
-      const held = new Set<HeldAction | undefined>([...keys].map(key => drivingKeys[key]).concat([...pointers.values()].flat()));
+      const held = new Set([...keys].map(key => mappedKeys[key]).concat([...pointers.values()].flat()));
       const settings = defaultSettings();
       let steer = (Number(held.has('right')) - Number(held.has('left'))) * (settings?.sensitivity ?? 1);
       let brake = held.has('brake');

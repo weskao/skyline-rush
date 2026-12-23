@@ -5,6 +5,7 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { getLocale, onLocaleChange, t } from './i18n.ts';
 import RaceRoofButton from './RaceRoofButton.vue';
+import { raceRoofAvailable } from './solar-hardtop.ts';
 import { wave3DemoExperience } from '#wave3-demo-race';
 import Wave3CurrencyStrip from './Wave3CurrencyStrip.vue';
 import TrackChooser from './TrackChooser.vue';
@@ -103,8 +104,6 @@ onUnmounted(() => { stopWalletLocale?.(); stopScrollCues?.(); });
 
 const BASE_URL = import.meta.env.BASE_URL;
 
-// Controls-panel radio groups: settings key → [legend, [value, label]...]; values must match controlSettings().
-// Catalog keys: `controls.<key>` for the legend, `controls.<key>.<value>` for each option.
 </script>
 
 <template>
@@ -272,7 +271,7 @@ const BASE_URL = import.meta.env.BASE_URL;
         <button class="daily-card-start" id="daily-card-start" :disabled="homeStatusView.dailyStartDisabled" aria-describedby="daily-card-route"><span data-i18n="daily.play">Play</span><svg v-bind="ICON_ATTRS" v-html="icons.arrow"></svg></button>
       </section>
       </Teleport>
-      <!-- data-keys: the actions whose bound keys showKeyMap() (main.js) draws, so remaps and the arrow / J K L alternates stay listed. -->
+      <!-- Keep key legends mounted so they update even before the convertible model loads. -->
       <div class="intro-controls">
         <div><span class="keys" data-keys="throttle left brake right"></span><span data-i18n="hint.drive">Drive</span></div>
         <div><span class="keys" data-keys="fly"></span><span data-i18n="hint.fly">Hold to fly</span></div>
@@ -280,6 +279,7 @@ const BASE_URL = import.meta.env.BASE_URL;
         <div><span class="keys" data-keys="nitro"></span><span data-i18n="hint.nitro">Nitro</span></div>
         <div data-i18n-title="hint.resetTip" title="Return to nearby safe road; race clock continues"><kbd>R</kbd><span data-i18n="hint.reset">Reset vehicle</span></div>
         <div><kbd>V</kbd><span data-i18n="hint.airflow">Airflow</span></div>
+        <div v-show="raceRoofAvailable"><span class="keys" data-keys="roof"></span><span data-i18n="roof.aria">Open/close roof</span></div>
       </div>
       <p class="flight-tip"><span class="tip-full" data-i18n="intro.tip">Build speed to lift off. Release to land. Recharge on the road. AUTO holds the accelerator; you steer and brake.</span><span class="tip-short" data-i18n="intro.tipShort">Build speed to fly, release to land. AUTO holds the throttle.</span></p>
       </div>

@@ -116,6 +116,24 @@ test('Space on a focused menu button preserves native keyboard activation', () =
   controls.destroy();
 });
 
+test('the mapped roof key toggles once per press without clearing driving or intercepting browser shortcuts', () => {
+  const target = new EventTarget();
+  const actions = [];
+  let keyMap = DEFAULT_KEY_MAP;
+  const controls = createControls(target, action => actions.push(action), { getKeyMap: () => keyMap });
+  send(target, 'keydown', { code: 'KeyW' });
+  assert.ok(send(target, 'keydown', { code: 'KeyO' }).defaultPrevented);
+  send(target, 'keydown', { code: 'KeyO', repeat: true });
+  assert.equal(send(target, 'keydown', { code: 'KeyO', metaKey: true }).defaultPrevented, false);
+  assert.deepEqual(actions, ['roof']);
+  keyMap = { ...keyMap, roof: ['KeyH'] };
+  send(target, 'keydown', { code: 'KeyO' });
+  send(target, 'keydown', { code: 'KeyH' });
+  assert.deepEqual(actions, ['roof', 'roof']);
+  assert.equal(controls.read().throttle, true);
+  controls.destroy();
+});
+
 test('Enter on a focused link or button keeps native activation; elsewhere it still starts the race', () => {
   for (const tag of ['a[href]', 'button']) {
     const actions = [];

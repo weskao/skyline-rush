@@ -1,3 +1,17 @@
+# 敞篷車鍵盤快捷鍵
+
+- [x] 搭載可用開篷模型時，首頁提示顯示實際鍵位。桌面可在「設定 → 駕駛操控 → 鍵盤」換鍵，保留舊存檔的駕駛鍵位。
+- [x] 換鍵、舊存檔與單次鍵盤輸入的三項單元測試先失敗再通過。桌面 Chrome 回歸測試也先因首頁缺少提示而失敗，修正後驗證預設 O、改綁 H、操作指南、練習、重新載入與海岸公路實際車篷動作。
+- [x] Chrome 手機模擬驗證東京賽道直向及橫向車篷觸控，以及兩種語言的 320 CSS px 首頁工具列。首頁與設定畫面擷取於 `artifacts/roof-key-final/`。
+- [x] 型別檢查、模組大小檢查、正式版建置與 `pnpm run test:layout` 的 61 項首頁版面檢查通過。
+- [ ] 完整 `make verify` 與推送提交的 GitHub `quality-gate`。
+
+# 車庫車款縮圖朝左
+
+- [x] 五款 432×198 透明 WebP 逐像素水平翻轉，車頭在左。Chrome 桌面 1440×900、手機直向 390×844 及橫向 844×390 均驗證車身、縮圖尺寸與卡片文字。
+- [x] `tests/garage-public-artwork-browser.spec.js` 的 15 項朝向檢查在翻轉前全數失敗，翻轉後全數通過。與 `tests/acquisition-reveal-browser.spec.js` 合跑共 28 項通過，並擷取遊戲內車款清單及靜態亮相畫面。
+- [ ] 完整 `make verify`、推送提交的 GitHub `quality-gate` 與手機實機檢查。
+
 # Steam 上架：Windows 與 macOS（2026-12-22 規劃）
 
 目標：同一份網頁遊戲用 Electron 包成桌面版，先在 Mac 上可玩、可發佈，再加 Windows，最後兩個平台一起上 Steam。
@@ -139,18 +153,55 @@
 
 # 正式開放 Solar Vortex GT，移除 `VITE_SOLAR_VORTEX_GT` 開關（預定 v0.36.0；2026-12-20 待辦）
 
-排程：下下個版本才開放。v0.35.0 維持預設隱藏，開關與相關程式在 v0.35.0 發版前不要動；v0.36.0 開發時再執行下列項目。
+v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vortex-gt`（自 develop `c480efcc`）開放。
 
-目前日渦 GT（`solar-vortex-gt`）與專屬塗裝 Solar Sprint（`eclipse-yellow`）只在建置環境 `VITE_SOLAR_VORTEX_GT=true` 時出現（見下方「v0.35.0：Solar 車款預設隱藏」）。開放後所有建置一律可用，不再保留開關。
+日渦 GT（`solar-vortex-gt`，1,400 點購買）與塗裝 Solar Sprint（`eclipse-yellow`，免費）在所有建置一律可用，不再有開關。
 
-- [ ] 移除可用性開關：刪除 `src/car-release-availability.ts`（`__SOLAR_VORTEX_GT_ENABLED__` 宣告與 `isCarContentAvailable`），改寫呼叫端 `src/car-catalog.ts`（`isCarAvailable`、`AVAILABLE_CARS`、持有清單過濾）、`src/appearance.ts`（`AVAILABLE_PAINTS`）、`src/acquisition-reveal.ts`（獲得展示過濾）。`AVAILABLE_*` 與完整目錄相同時直接改用 `CARS`／`PAINTS`，不留永遠為真的空殼判斷。
-- [ ] 移除環境變數：`.env.example` 的 `VITE_SOLAR_VORTEX_GT` 與說明；`vite.config.js` 的 `loadEnv` 前綴項目及 `define.__SOLAR_VORTEX_GT_ENABLED__`。各開發機自行刪除 `.env.local` 內的同一行（未追蹤）。
-- [ ] 改寫隱藏測試：`tests/car-release-availability.test.js` 由「隱藏」改為驗證 Solar 與 Solar Sprint 可選、可預覽、可購買，舊存檔的 Solar 選擇與塗裝直接恢復，並刪除 Vite 開關測試；`tests/car-release-availability-browser.spec.js` 改為確認車庫出現 Solar 卡與塗裝且舊存檔不變。
-- [ ] 清理測試覆寫：刪除 `tests/helpers/enable-solar.js` 及 `garage-car-actions.test.js`、`solar-vortex-purchase.test.js`、`acquisition-reveal.test.js` 的 import；移除 `wheel-rims-browser.spec.js`、`garage-car-arrival-browser.spec.js`、`solar-vortex-purchase-browser.spec.js`、`garage-doors-wheel-rims-browser.spec.js`、`automatic-night-car-lights-browser.spec.js`、`garage-public-artwork-browser.spec.js` 的 `__SOLAR_VORTEX_GT_ENABLED__` define；`tests/garage-release-build.test.js` 的 fixture 不再複製 `car-release-availability.ts`。
-- [ ] 建置與解鎖：`scripts/assert-production-locked.mjs` 已要求 Solar 車款卡素材，確認 production lock 仍通過；`make dev-unlocked` 依 `.claude/rules/unlock-separation.md` 與其他車款一樣直接可用。
-- [ ] 公告：`src/release-notes-data.ts` 0.35.0 刻意排除 Solar。開放版本依 `.claude/rules/release-notes.md` 新增日渦 GT／Solar Sprint 公告與實機素材（含上方發版前置缺的日渦 GT 截圖／影片），並執行 `/review-release-notes`。
-- [ ] 部署環境：2026-12-20 查 Vercel `skyline-rush`、`skyline-rush-prod` 均無此變數；CI workflow 也未引用。Netlify 或 GitHub Actions variables 若曾設定，需手動刪除。
+- [x] 移除可用性開關：刪除 `src/car-release-availability.ts`（`__SOLAR_VORTEX_GT_ENABLED__` 宣告與 `isCarContentAvailable`），改寫呼叫端 `src/car-catalog.ts`（`isCarAvailable`、`AVAILABLE_CARS`、持有清單過濾）、`src/appearance.ts`（`AVAILABLE_PAINTS`）、`src/acquisition-reveal.ts`（獲得展示過濾）。`AVAILABLE_*` 與完整目錄相同時直接改用 `CARS`／`PAINTS`，不留永遠為真的空殼判斷。
+- [x] 移除環境變數：`.env.example` 的 `VITE_SOLAR_VORTEX_GT` 與說明；`vite.config.js` 的 `loadEnv` 前綴項目及 `define.__SOLAR_VORTEX_GT_ENABLED__`。各開發機自行刪除 `.env.local` 內的同一行（未追蹤）。
+- [x] 改寫隱藏測試：`tests/car-release-availability.test.js` 由「隱藏」改為驗證 Solar 與 Solar Sprint 可選、可預覽、可購買，舊存檔的 Solar 選擇與塗裝直接恢復，並刪除 Vite 開關測試；`tests/car-release-availability-browser.spec.js` 改為確認車庫出現 Solar 卡與塗裝且舊存檔不變。
+- [x] 清理測試覆寫：刪除 `tests/helpers/enable-solar.js` 及 `garage-car-actions.test.js`、`solar-vortex-purchase.test.js`、`acquisition-reveal.test.js` 的 import；移除 `wheel-rims-browser.spec.js`、`garage-car-arrival-browser.spec.js`、`solar-vortex-purchase-browser.spec.js`、`garage-doors-wheel-rims-browser.spec.js`、`automatic-night-car-lights-browser.spec.js`、`garage-public-artwork-browser.spec.js` 的 `__SOLAR_VORTEX_GT_ENABLED__` define；`tests/garage-release-build.test.js` 的 fixture 不再複製 `car-release-availability.ts`。
+- [x] 建置與解鎖：`scripts/assert-production-locked.mjs` 已要求 Solar 車款卡素材，確認 production lock 仍通過；`make dev-unlocked` 依 `.claude/rules/unlock-separation.md` 與其他車款一樣直接可用。2026-12-23 本機：`pnpm run build` 結束碼 0（`Production coming-soon bundle checked`），`garage-unlocked-browser.spec.js` 5 項通過。鎖定建置的 `garage-public-artwork-browser.spec.js`（`GARAGE_VFX_RELEASE_MODE=coming-soon`）11 項通過。
+- [ ] 公告：`src/release-notes-data.ts` 0.35.0 刻意排除 Solar。v0.36.0（`UPCOMING`）日渦 GT／Solar Sprint 雙語文案已草擬（`check-release-notes.mjs 0.36.0` 僅剩「未審核」），兩支錄製腳本已支援 `solar-vortex-gt`。仍缺：發版前自發版程式碼錄製的實機素材（含上方發版前置缺的日渦 GT 截圖／影片），以及 `/review-release-notes 0.36.0`。
+- [x] 部署環境：2026-12-20 查 Vercel `skyline-rush`、`skyline-rush-prod` 均無此變數；CI workflow 也未引用。2026-12-22 查 GitHub Actions variables 亦無；Netlify 由本機建置後以 `--no-build` 上傳，不讀遠端變數。程式已不讀取此變數。
 - [ ] 驗證：RED→GREEN 後跑模組大小、型別、`pnpm test`、`pnpm run build`、`pnpm run test:browser`（桌面、手機直／橫向），及該提交的 GitHub quality-gate。
+
+# 日渦 GT 車款需求對照（2026-12-22，`feature/solar-gt-car-parity`）
+
+對照 `CLAUDE.md` 所有「all cars」段落與 `new-player-car.md`、`garage-equipment.md`、`vehicle-lighting.md`、`acquisition-reveal.md`、`unlock-separation.md`。
+數字與結果皆為本機（LOCAL-NODE 單元測試、LOCAL-CHROME 軟體 WebGL 瀏覽器測試）。狀態：✅ 有證據、🔧 本次修正、⏳ 尚未驗證。
+
+| 需求 | 狀態 | 證據或修正 |
+| --- | --- | --- |
+| 模型準備成本、來源、授權、High／Low LOD | ✅ | `src/model-manifest-solar-gt.ts` 固定來源雜湊、授權、建置步驟與 Low LOD；`tests/garage-model.test.js`、`tests/solar-vortex-gt.test.js` |
+| 展示比例與輪胎接地 | 🔧 | `tests/car-display-size.test.js`、`tests/garage-model-rig.test.js` 改為走訪 `CARS`，日渦 GT 通過 |
+| 碰撞外框 | 🔧 | `tests/vehicle-contact-size.test.js` 改為走訪 `CARS`。五款車共用一個外框且都在框內；日渦 GT 車頭前方多 0.36 m（裂鰭 0.39 m、青藍寬體 0.56 m），物理未改 |
+| 車款目錄、中英文名稱、原廠塗裝、3× 選車圖 | ✅ | `tests/car-catalog.test.js`、`tests/garage-car-picker-copy.test.js`；`eclipse-yellow@3x.webp` 為 960×510 |
+| 載入線條顏色 | ✅ | `GARAGE_LOADING_COLORS` 的 `#ffe42b`；`tests/garage-car-shimmer.test.js` |
+| 選車卡燈光色 | 🔧 | 手機版缺色、其他版面誤用琥珀色，改為招牌黃 `#ffe42b`。RED：`missing: solar-vortex-gt`；GREEN：`tests/garage-car-picker-copy.test.js` |
+| 全部塗裝，於車庫、Studio、首頁、比賽 | ✅ | `tests/car-paint-every-surface.test.js`、`tests/car-appearance-parity.test.js`（High 與 Low） |
+| 輪圈：預覽、裝備、替換、還原 | ✅ | `tests/wheel-rims.test.js` 走訪 `CARS`；`garage-doors-wheel-rims-browser.spec.js` 每款車開門換輪圈後還原原廠；`garage-unlocked-browser.spec.js` 每款輪圈直接套用 |
+| 推進器、氣流、起跑火焰、甩尾痕、NITRO 尾焰 | 🔧 | `garage-equipment-audit-browser.spec.js`（`HERO_CAR=solar-vortex-gt`）桌面與手機直向擷取、各畫質成本共 3 項通過，並目視對照圖。測試原本在未顯示的道路場景找起跑火焰，改讀實際繪製的場景 |
+| 氣流貼合車身 | ✅ | `tests/airflow-car-fit.test.js`，兩個 LOD 通過 |
+| 車門：把手、門縫、鉸鏈、車室 | 🔧 | `tests/garage-door-contract.test.js`、`tests/door-hardware-contract.test.js`（High 與 Low）通過；`tests/garage-door-control.test.js`、`garage-door-selection-browser.spec.js` 改為走訪 `CARS`，`garage-roadster-doors-browser.spec.js` 新增日渦 GT，1440×900、390×844、844×390 通過並目視開關門截圖 |
+| 門縫色調 | 🔧 | 日渦 GT 依設計保留自帶的半透明門縫，不套用共用調色；`tests/door-shutline-tone.test.js` 新增每種塗裝、兩個 LOD 的檢查 |
+| 硬頂、車尾蓋與車門、座艙互不穿插 | ✅ | `tests/solar-vortex-gt.test.js`、`tests/solar-cockpit.test.js` |
+| 固定尾翼不顯示尾翼開關 | 🔧 | `garage-roadster-doors-browser.spec.js`：手機版日渦 GT 顯示車頂鍵，其他車顯示尾翼鍵 |
+| 夜間自動行車燈、尾燈倒數擴散 | ✅ | `tests/automatic-night-car-lights.test.js`、`tests/tail-light-sweep.test.js` |
+| 開場影片點火鏡頭 | 🔧 | 燈畫在車身貼圖上，點火鏡頭找不到燈片，第一鏡不亮；改用裂鰭 T2 的主光掃過車身。RED：`lens false, contour false`；GREEN：`tests/cinematic-lighting.test.js` 走訪 `CARS`。`cinematic-opening-model-browser.spec.js` 新增日渦 GT，確認點火鏡頭主光高於其他車庫鏡頭，並目視畫面 |
+| 車款切換不中斷畫面 | 🔧 | `tests/cinematic-navigation.test.js` 與 `cinematic-navigation-browser.spec.js` 改為走訪 `CARS`，三種尺寸通過；`garage-car-arrival-browser.spec.js` 日渦 GT 首次載入與快取返回通過（桌面、觸控） |
+| 資格：選擇、重新載入、雲端還原、起跑 | ✅ | `tests/solar-vortex-purchase.test.js`、`tests/car-release-availability.test.js`、`tests/cloud-progress.test.js`（含 `firestore.rules` 車款 id 比對）。需要 Firestore 模擬器的 4 項規則測試本機略過，由 CI cloud-save 執行 |
+| 購買：報價、餘額、不足、單次扣點、換帳號 | ✅ | `tests/solar-vortex-purchase.test.js`；`solar-vortex-purchase-browser.spec.js` 7 項通過（報價確認、點數不足、單次獲得展示、車頂、排氣口、Home） |
+| 獲得展示 | 🔧 | `tests/acquisition-reveal.test.js`；`acquisition-car-browser.spec.js` 改為走訪目錄車款（8 項通過，含日渦 GT）；`acquisition-reveal-browser.spec.js` 通過 |
+| 鎖定、試玩、全解鎖建置 | ✅ | `pnpm run build` 通過 production lock，且 `dist/` 含日渦 GT 模型、選車圖與塗裝圖；試玩建置通過；`tests/access-build.test.js`、`garage-unlocked-browser.spec.js`（5 項，使用 `make dev-unlocked` 的設定）通過 |
+| 選車面板在桌面與橫向手機的版面 | 🔧 | `motorsport-garage-desktop-dock-browser.spec.js` 改為走訪 `CARS`；`motorsport-garage-showroom-browser.spec.js` 加入未擁有的日渦 GT 卡（844×390、800×383、667×375） |
+
+依設計不同，不是缺口：以點數購買而非星數、沒有試駕、固定尾翼、可收折硬頂。
+維持原樣的測試：`garage-live-switch-browser.spec.js`（切換機制與車款無關，日渦 GT 的載入由 `garage-car-arrival-browser.spec.js` 涵蓋），以及星數解鎖、試駕和單一車款專用的測試。
+
+- [x] `wheel-rims-browser.spec.js` 的日渦 GT 五款輪圈（車庫、檢視、實際比賽）：2026-12-23 LOCAL-CHROME 以 `CI=1` 的逾時設定 5 項全數通過；先前未加長逾時的執行，失敗項目都停在頁面或測試伺服器啟動階段。五款輪圈的車庫特寫已逐張目視確認。
+- [ ] 實機手機與平板檢查（需要實體裝置）。
+- [ ] 擁有者對日渦 GT 外觀的最終確認。
 
 # 起跑倒數音效改版（2026-12-20，`feature/race-start-countdown-audio`）
 
@@ -237,7 +288,8 @@
 - [x] RED 重現三個車款入口及塗裝洩漏；GREEN 核心 20/20、相關 92/92、標準／解鎖建置政策 8/8、模組大小 3/3、TS／Vue 型別及正式建置通過。獨立靜態審查未發現遺漏。
 - [x] Chrome 正式產物驗證 3/3：1280×720、390×844、844×390，確認四張車款卡、無隱藏車款／塗裝／模型請求且舊存檔原樣保留；已檢視三張截圖。詳細命令、日誌與圖片位於 `.artifacts/solar-visibility-handoff.md`。
 - [x] 推送檢查回歸修復：RED 重現 CI timeout factor 遺漏及隔離 artwork fixture 缺少可用性模組（76/78）；改用 `ciTimeout(90000)` 並補齊 fixture 相依檔後，同一組測試 GREEN 78/78，正式產物三種 viewport 3/3、模組大小 3/3、diff check 通過。日誌：`.artifacts/solar-hook-fixes-{red,green,browser,module-size}.log`。
-- [ ] 完整 `make verify`、實體裝置及最終提交的 GitHub `quality-gate`。來源伺服器測試曾在初始化前失敗，與通過的正式產物驗證分開記錄，不視為通過。
+- [x] 完整套件與 GitHub `quality-gate`：項目提交 `53ef0daa` 經 `git merge-base --is-ancestor` 確認包含於 `a81b5f3b`。CI run [50789184343](https://github.com/weskao/skyline-rush/actions/runs/50789184343)（develop `a81b5f3b`，GitHub ubuntu 軟體 WebGL） 通過：型別、單元 6,752 通過／0 失敗／4 略過、建置、瀏覽器 16 分片 2,635 通過／154 略過／0 失敗、World Tour 99 通過、cloud-save 18 通過、`quality-gate` success。此結果不含開放提交 `ffef52c7`。本機 `make verify` 未另跑，由 CI 的相同階段取代。來源伺服器測試曾在初始化前失敗，不視為通過。
+- [ ] 實體裝置。
 
 # 起跑倒數音效瀏覽器回歸（2026-12-20）
 
@@ -249,7 +301,7 @@
 
 - [x] 公告 UPCOMING 稽核 `b7b3a56d..a94942da`（76 個提交，58 個非合併）：新增「日渦 GT」、「入夜自動亮燈」、「起跑紅燈倒數」三項，裂鰭 T2 補上車庫亮相；`check-release-notes.mjs 0.35.0` 只剩「未審核」，公告與 module-size 測試 34/34。選車頁置中、結果頁與 HUD 小修、東京低軌鏡頭等修正未列入公告。
 - [x] `make verify` 單元階段在主機 load 約 137 時失敗 1 項：`model-asset-loader` 的逾時測試用真實 50 ms 計時，重試尚未放行就逾時。以 setTimeout 延遲 60 ms 的前置腳本穩定重現（RED），改用 mock timers 後 GREEN，單獨重跑 10/10，重跑單元 6690/6690。
-- [ ] 日渦 GT、入夜亮燈、起跑紅燈、輪框、開場短片仍缺實機截圖或影片；發版審核前補拍。
+- [ ] 日渦 GT、入夜亮燈、起跑紅燈、輪框、開場短片仍缺實機截圖或影片；發版審核前補拍。日渦 GT 待拍：亮相影片與封面（桌面／手機）及靜態圖（橫／直版面），均含英／繁中。
 - [ ] `/review-release-notes 0.35.0`（新鮮視角審核與擁有者核准）尚未執行。
 - [ ] 發版閘門 `check-motorsport-release.mjs` 未通過：Motorsport 重新驗收清單有 155 項未勾（TODO 95、release-recheck 60），多為實體裝置與擁有者視覺驗收。
 - [ ] `firestore.rules` 自 v0.34.0 起有變更（新增 tokyo@6／@7、新車與 riftfinTrialStartedAt，只放寬不收緊）：發版時須先跑 `pnpm run test:cloud` 並部署規則（/release Phase F）。
@@ -282,8 +334,9 @@
 - [x] 合併樹的 `node --test tests/module-size.test.js` 3/3；`git diff --cached --check` 通過。這是既有實作的分支整合，沒有新增功能或手動解衝突程式碼，未另造 RED 測試。
 - [x] `pnpm run build` 通過，production lock 確認沒有 development-only unlock／diagnostic module；日誌在 `.artifacts/solar-night-merge-dec19/build.log`。
 - [x] 合併樹 `pnpm run typecheck` 的 TS／Vue／JS 三項通過；夜燈、Solar 座艙、門板及車篷重點回歸 30/30，日誌在 `.artifacts/solar-night-merge-dec19/focused.log`。
-- [ ] 完整本機 `make verify`：主機 load average 最高約 308，型別檢查通過，單元測試尚未結束時停止（exit 143），避免與正常 pre-push 的完整單元檢查重複。未執行其中的瀏覽器與 World Tour；日誌在 `.artifacts/solar-night-merge-dec19/verify.log`。推送仍須通過原有 module-size／unit／layout hook，合併提交要求 `[full-regression]` CI。
-- [ ] 推送合併提交後確認 exact-HEAD GitHub `quality-gate`。實體手機／平板及完整人工視覺驗收尚未執行。
+- [x] 完整驗證（原本機 `make verify` 因主機 load average 約 308 停止，exit 143，日誌在 `.artifacts/solar-night-merge-dec19/verify.log`）：項目提交 `c0ec9f5c` 經 `git merge-base --is-ancestor` 確認包含於 `a81b5f3b`。該合併提交自己的 `[full-regression]` run 50471235831 已取消；相同階段改以 CI run [50789184343](https://github.com/weskao/skyline-rush/actions/runs/50789184343)（develop `a81b5f3b`，GitHub ubuntu 軟體 WebGL） 通過：型別、單元 6,752 通過／0 失敗／4 略過、建置、瀏覽器 16 分片 2,635 通過／154 略過／0 失敗、World Tour 99 通過、cloud-save 18 通過、`quality-gate` success。此結果不含開放提交 `ffef52c7`。本機 `make verify` 未再跑。
+- [x] GitHub `quality-gate`：合併提交 `c0ec9f5c` 自己的 run 50471235831 已取消；項目提交 `c0ec9f5c` 經 `git merge-base --is-ancestor` 確認包含於 `a81b5f3b`。CI run [50789184343](https://github.com/weskao/skyline-rush/actions/runs/50789184343)（develop `a81b5f3b`，GitHub ubuntu 軟體 WebGL） 通過：型別、單元 6,752 通過／0 失敗／4 略過、建置、瀏覽器 16 分片 2,635 通過／154 略過／0 失敗、World Tour 99 通過、cloud-save 18 通過、`quality-gate` success。此結果不含開放提交 `ffef52c7`。
+- [ ] 實體手機／平板及完整人工視覺驗收。
 
 # 夜間自動車燈
 
@@ -393,13 +446,15 @@
 - [x] LOCAL-NODE vs `a50a77b1`. All five cars at both LODs matched on display scale, fitted airflow and expanded triangle attributes. Solar body and glass buffers including indices fell from 3,541,872 to 1,565,560 bytes on Medium through Ultra and from 1,960,080 to 987,072 on Low. Three alternating runs of nine samples on a busy host put median sizing at 33.58 → 3.19 ms and door cutting at 285.66 → 177.87 ms on the larger mesh. These timings cover model preparation only.
 - [x] LOCAL-CHROME on Apple M4 vs `a50a77b1`. The visual fidelity probe equipped Solar Sprint and checked the Solar roof and open door hinge. Maximum pixel delta was zero in Studio at all four tiers and driving Tokyo High and Coast Low. Scene draws and triangles matched. The Low Studio rerun waited for the GLB to finish loading.
 - [x] 159 targeted unit checks, type checks, trial build and bundle audit passed. Chrome exercised all five cars with doors open and rim swaps, plus Solar roof travel and four, six and eight jets on Coast.
-- [ ] Full browser and World Tour suites, physical device power and frame pacing, and remote CI remain separate checks.
+- [x] Full browser and World Tour suites and remote CI. `git merge-base --is-ancestor` confirms `9840ded2` is contained in `a81b5f3b`. CI run [50789184343](https://github.com/weskao/skyline-rush/actions/runs/50789184343)（develop `a81b5f3b`，GitHub ubuntu 軟體 WebGL） passed: type checks, units (6,752 pass, 0 fail, 4 skipped), build, 16 browser shards (2,635 passed, 154 skipped, 0 failed), World Tour (99 passed), cloud-save (18 passed) and `quality-gate`. It does not cover the release commit `ffef52c7`.
+- [ ] Physical device power and frame pacing.
 
 # Solar Vortex GT surface detail (2026-12-18)
 
 - [x] Both GLBs lacked the packed metalness and roughness map. The new material check covers the shell, roof and deck. Repacked the mirrored livery, filtered stripe edges and smoothed the panel normals. Compared front and rear views in the same studio light.
 - [x] Blender 5.3, both GLB budgets, module sizes, 13 targeted tests, trial build and six Garage and driving browser tests passed. Four Chrome quality checks measured 29,376 visible Solar mesh triangles on Low and 53,574 on Medium through Ultra with factory rims, doors and roof closed. The corresponding Roadster counts were 11,086 and 12,946.
-- [ ] Full browser and World Tour suites, physical devices and the pushed commit's quality gate remain unverified.
+- [x] Full browser and World Tour suites and quality gate. `git merge-base --is-ancestor` confirms `a50a77b1` is contained in `a81b5f3b`. CI run [50789184343](https://github.com/weskao/skyline-rush/actions/runs/50789184343)（develop `a81b5f3b`，GitHub ubuntu 軟體 WebGL） passed: type checks, units (6,752 pass, 0 fail, 4 skipped), build, 16 browser shards (2,635 passed, 154 skipped, 0 failed), World Tour (99 passed), cloud-save (18 passed) and `quality-gate`. It does not cover the release commit `ffef52c7`.
+- [ ] Physical devices.
 
 # Retractable roof during races
 
@@ -413,7 +468,8 @@
 
 - [x] The old cover failed the tapered pocket test. Extracted the original ducts, spine and pocket from Tripo and baked colour and normals onto both game models. Tapered the moving deck and relocated its pivot to clear the fixed wing supports.
 - [x] Checked the original and game meshes from the same camera. Found no intersections with the fixed body at 0.10, 0.34 or 0.72 radians. Both GLBs passed at 59,878 and 32,648 triangles. Blender version, module size, 13 targeted tests and two WebGL cases passed, covering doors, rim swaps, roof travel, racing and exhaust stages.
-- [ ] Full browser suite, physical device review and GitHub quality gate remain unverified for this change.
+- [x] Full browser suite and GitHub quality gate. `git merge-base --is-ancestor` confirms `afdba43d` is contained in `a81b5f3b`. CI run [50789184343](https://github.com/weskao/skyline-rush/actions/runs/50789184343)（develop `a81b5f3b`，GitHub ubuntu 軟體 WebGL） passed: type checks, units (6,752 pass, 0 fail, 4 skipped), build, 16 browser shards (2,635 passed, 154 skipped, 0 failed), World Tour (99 passed), cloud-save (18 passed) and `quality-gate`. It does not cover the release commit `ffef52c7`.
+- [ ] Physical device review.
 
 # Solar Vortex GT rear lights (2026-12-18)
 
@@ -424,7 +480,8 @@
 
 - [x] The original finish showed solid yellow on other cars and failed the shared stripe test. Kept the saved paint ID, renamed the finish and used the common Coral camera crop for its 960 × 510 card. The Solar retains its original atlas.
 - [x] Type checks, the trial build, 91 focused unit checks and 12 browser cases passed. Checked the new card in the Traditional Chinese Garage. A separate Chrome run equipped the finish and opened and closed the doors on all five models without WebGL errors.
-- [ ] Full serial browser suite, physical device review and the pushed commit's GitHub quality gate remain separate checks.
+- [x] Full browser suite (CI: 16 shards, one worker each) and GitHub quality gate. `git merge-base --is-ancestor` confirms `e4c21501` is contained in `a81b5f3b`. CI run [50789184343](https://github.com/weskao/skyline-rush/actions/runs/50789184343)（develop `a81b5f3b`，GitHub ubuntu 軟體 WebGL） passed: type checks, units (6,752 pass, 0 fail, 4 skipped), build, 16 browser shards (2,635 passed, 154 skipped, 0 failed), World Tour (99 passed), cloud-save (18 passed) and `quality-gate`. It does not cover the release commit `ffef52c7`.
+- [ ] Physical device review.
 
 # Solar Vortex GT engine cover profile (2026-12-18)
 
@@ -444,7 +501,8 @@
 - [x] RED included a Low door crossing the intake at 5% travel, exposed brackets, ten separate spokes at the hub, missing tread maps, a floating Low rear tire and no intermediate deck motion on Low. Restored clearance, fitted the forked rim and tread, and separated roof motion from the shimmer quality switch.
 - [x] GREEN on both packaged models. The 13 vehicle, door sweep and hardware checks passed. Wheel centres are recessed, five roots split into ten tips and both LODs sit within 2.1 mm of the road. High has 59,876 triangles and 786,724 bytes. Low has 32,648 triangles and 483,364 bytes. Each has 56 draws. Blender version, type and module-size checks passed.
 - [x] Chrome exercised first purchase, phone shortfalls, both doors, roof movement on Low, race carry-over and 4/6/8 jets. Re-ran Aurora, Tokyo and Alpine phone failures in isolation. The final rim-swap check preserved all four tread normal maps and restored the factory preview. See the [rebuild and access notes](assets-src/cars/solar-vortex-gt/README.md).
-- [ ] Full browser and World Tour coverage, physical devices and the pushed commit's GitHub quality gate remain separate from the focused local checks.
+- [x] Full browser and World Tour coverage and GitHub quality gate. `git merge-base --is-ancestor` confirms `a923823a` is contained in `a81b5f3b`. CI run [50789184343](https://github.com/weskao/skyline-rush/actions/runs/50789184343)（develop `a81b5f3b`，GitHub ubuntu 軟體 WebGL） passed: type checks, units (6,752 pass, 0 fail, 4 skipped), build, 16 browser shards (2,635 passed, 154 skipped, 0 failed), World Tour (99 passed), cloud-save (18 passed) and `quality-gate`. It does not cover the release commit `ffef52c7`.
+- [ ] Physical devices.
 
 # Solar Vortex GT (2026-12-17)
 
@@ -453,7 +511,8 @@
 - [x] GREEN in Blender and WebGL. Packaged High/Low 46,971/25,409 triangles, 673,764/395,104 bytes, 41 draws each. Standard re-export matched the raw GLB byte-for-byte. Blender version and module-size checks passed. Proxy packing preserves all four previous cars’ vertex/index arrays when regenerated from their Low GLBs.
 - [x] Chrome desktop and emulated phone passed the 10-track matrix with HERO_CAR=solar-vortex-gt (collision, BOOST, NITRO, FLY, land, finish and retry). Re-ran three phone tracks interrupted by Vite reload. Checked all paints and skin categories, wheel swap with both doors open, Studio and Home, no mid-race shader compilation, purchase, cancel, reload and both languages. Local captures under .artifacts/solar/{focused,resume,phone} include solar-doors, solar-premiere, race-nitro-purple and race-fly-void. Firebase emulators passed 5 rules and 18 browser tests on an isolated source snapshot.
 - [x] Locked and trial builds passed. make verify passed type checks and units (6,577 passed, 4 skipped), then built trial and ran 22 passing browser cases before the 2,673-case serial browser stage was stopped for targeted coverage.
-- [ ] Complete the full browser and World Tour suites and physical-device acceptance. Check the pushed SHA's focused CI separately.
+- [x] Full browser and World Tour suites. `git merge-base --is-ancestor` confirms `6e1cb7ae` is contained in `a81b5f3b`. That commit has no CI run of its own. CI run [50789184343](https://github.com/weskao/skyline-rush/actions/runs/50789184343)（develop `a81b5f3b`，GitHub ubuntu 軟體 WebGL） passed: type checks, units (6,752 pass, 0 fail, 4 skipped), build, 16 browser shards (2,635 passed, 154 skipped, 0 failed), World Tour (99 passed), cloud-save (18 passed) and `quality-gate`. It does not cover the release commit `ffef52c7`.
+- [ ] Physical-device acceptance.
 
 # Upcoming announcement and media audit (2026-12-18)
 
@@ -8863,7 +8922,8 @@ Owner request: the upper tail was dirty (scan-baked wing shadow) and lacked the 
 - [x] GREEN: solar, tail-light-sweep and model-manifest tests (32 passed), `tsc --noEmit`, `node scripts/build-garage-browser.mjs`, full `pnpm test` (0 failed, 4 skipped; pre-merge tree). GLB 1,174,764 B / 59,878 tris, low 876,544 B / 32,648 tris, both within budget.
 - [x] Real WebGL capture, Garage Studio rear, desktop 1440x900 @2x (`LOCAL-CHROME`, High): clean yellow deck, red lip bar and saturated side lamps visible.
 - [ ] Phone portrait and landscape captures, race brake/boost glow, KTX2 look of the thin bar.
-- [ ] Exact-HEAD full GitHub `quality-gate`, art sign-off against the references (they disagree on the lower panel colour and the pinstripe through the bar; chosen: continuous bar, yellow lower panel, pinstripe on the deck only).
+- [x] Full GitHub `quality-gate` for the tail repaint: `git merge-base --is-ancestor` confirms `a0682ccf` is contained in `a81b5f3b`. CI run [50789184343](https://github.com/weskao/skyline-rush/actions/runs/50789184343)（develop `a81b5f3b`，GitHub ubuntu 軟體 WebGL） passed: type checks, units (6,752 pass, 0 fail, 4 skipped), build, 16 browser shards (2,635 passed, 154 skipped, 0 failed), World Tour (99 passed), cloud-save (18 passed) and `quality-gate`. It does not cover the release commit `ffef52c7`.
+- [ ] Art sign-off against the references (they disagree on the lower panel colour and the pinstripe through the bar; chosen: continuous bar, yellow lower panel, pinstripe on the deck only).
 
 ## Solar Vortex GT two-seat race cockpit (2026-12-19)
 
@@ -8876,11 +8936,28 @@ Owner request: a real GT cockpit inside the original car, item-by-item against `
 - [x] Real WebGL Garage captures (`LOCAL-CHROME`, High), desktop 1440×900, phone portrait 390×844, phone landscape 844×390: closed, doors open, roof and doors open, roof open, seats, driver view, wheel, footwell, door card, harness. Displays show standby dashes (no hard-coded gear/lap), labelled switch panel legible, spokes carbon.
 - [x] `scripts/final-report/visual-fidelity.mjs` against `b7cd9030`: 19 of 20 scenes at max 0 or at their repeat floor (`m-race-neon-ultra` max 5 = repeat 5). `d-home-coast` max 6, 21 px changed, 0 over 8, reproducible; with the new Solar GLBs and `src/model-manifest-solar-gt.ts` copied into the base it reads max 0, so it is the intended Solar model change.
 - [x] Browser specs, serial, `LOCAL-CHROME`: `garage-doors-wheel-rims`, `wheel-rims`, `garage-door-availability`, `garage-door-selection`, `airflow-wake` all pass. RED: the Solar roof switch moved into Inspect's View options (`dc98ff7e`) and `garage-doors-wheel-rims` / `solar-vortex-purchase` (open roof into the race) still clicked it directly → GREEN after `9f938cba` opens the disclosure first. A parallel first run's `wheel-rims` boot timeouts all passed serially. Focused node tests (Garage door contract, door hardware, Solar cockpit, Solar Vortex GT, module size) 52/52.
-- [ ] `solar-vortex-purchase` 5 of 7 at HEAD: the price/premiere test and the zh-TW point-shortfall test fail at `waitForHome` on `b7cd9030` too. Cause: the first page on a fresh per-worker Vite dev server booted in 10.5 s and 54.8 s on a loaded host (load average 47-141) against the 10 s budget; later tests in the worker pass. Pre-existing harness timing, not the cockpit; re-run on an idle host or CI.
+- [x] `solar-vortex-purchase` 7 of 7. Locally at HEAD on 2026-12-19 it was 5 of 7: the price/premiere and zh-TW point-shortfall tests failed at `waitForHome`, on `b7cd9030` too (first page on a fresh per-worker Vite dev server booted in 10.5 s and 54.8 s at load average 47-141, against the 10 s budget). CI run [50789184343](https://github.com/weskao/skyline-rush/actions/runs/50789184343) on develop `a81b5f3b`, which contains `9f938cba`, lists all seven tests as passed in browser shards 4, 6, 8, 9, 11, 13 and 16, with no failed or flaky test in the run.
 - [x] Performance A/B, Garage Studio, Solar closed, `LOCAL-CHROME` Apple M4 ANGLE Metal, 390×844 DPR 3 (render DPR 1.5), High, 4× MSAA, `?perf=deep` 20 s window, ABAB 3 runs per side, fresh page and Vite server per run, `b7cd9030` → `9f938cba`. Renderer counters (identical every run): draws 87 → 91, triangles 78,365 → 78,035, geometries 122 → 125, textures 27 → 29, shader programs 74 → 76. Frame interval 16.7 ms p50/p95 on both sides; CPU submission p50 0.7 ms on both sides. (`scripts/thermal-compare.mjs` only takes track scenarios; the table comes from per-run medians, and mismatched config/GPU/viewport runs are refused.)
-- [ ] GPU time re-measure on an idle host: medians 2.062 → 2.147 ms p50, 2.29 → 2.79 ms p95, measured while the host load average rose from 47 to 141, so this is noise until repeated.
+- [ ] GPU time re-measure on an idle host: medians 2.062 → 2.147 ms p50, 2.29 → 2.79 ms p95, measured while the host load average rose from 47 to 141, so this is noise until repeated. Retried twice without a qualifying window, so no new numbers: 1-minute load 95-1,003 for 2.5 h, never below 10; then a 3 h watch read 3.7-1,019, with 12 of 36 readings below 10 (lock free) but CPU only 5-71% idle, never five readings in a row at 70% or more.
 - [x] `origin/develop` merged twice (`86f50c4d`, `bbc21e82`; TODO.md and `src/GarageCarPicker.vue` kept both sides). On `bbc21e82`: `pnpm test` 6,674 tests, 6,670 pass, 0 fail, 4 skipped; typecheck and `pnpm run build` exit 0; module size 3/3; `garage-starter-premiere-browser` 2/2.
-- [ ] Live Blender MCP review, physical phones, exact-HEAD GitHub `quality-gate`, art sign-off. Known limits: the 13-segment rim reads faceted up close (≈450 tris of budget left); instruments are not wired to live race data.
+- [x] Blender review of the cockpit against references 01-05 (`LOCAL-BLENDER`: background Blender 5.3.1 on the master, not live MCP; never saved, SHA-256 `e980a520…` unchanged; 23 renders in `.artifacts/evidence/blender/`). Model unchanged. Differences: harness webbing and door pull straps are red (references: black with yellow stitching, yellow loop; no recorded reason); seats have a diamond-quilted yellow pad, flat faceted shells and low side plates (references: plain black suede, sculpted shell, tall perforated brackets); simpler wheel hub and no hooded binnacle; floor-standing pedals (references: hanging with linkages); flat door card without an armrest pad; no roll cage. Roof travel was clean in 8 sampled frames.
+- [x] Visibility of the known limits in normal views (`LOCAL-CHROME` captures at HEAD): the 13-segment rim and the standby instruments are not discernible in the Garage driving camera or default Inspect framing (roof open included), nor in the chase race view; the first-person eye sits ahead of the cabin (`src/race-camera.ts` `first`). Close zoom from above in Inspect was not captured; the Blender driver view shows the faceting clearly.
+- [x] GitHub `quality-gate`: `git merge-base --is-ancestor` confirms `aba3df44` is contained in develop `a81b5f3b`; CI run [50789184343](https://github.com/weskao/skyline-rush/actions/runs/50789184343) passed. It does not cover the release commit `ffef52c7`.
+- [ ] Physical phones and owner art sign-off, including whether to keep the differences above. Known limits: the 13-segment rim reads faceted up close (≈450 tris of budget left); instruments are not wired to live race data.
+
+## Solar Vortex GT original badges and black straps (2026-12-23)
+
+Owner request: replace the V-shaped nose and tail emblems from the scan with an original mark, and make the red harness and door pulls black with yellow stitching like the interior references.
+
+- [x] RED: `tests/solar-badge.test.js` failed 4 of 5 on the old GLBs (nose relief 9.8 / 9.3 mm on High / Low, Low paint across the centreline, red webbing). GREEN 5 of 5 on the rebuilt pair.
+- [x] `badge.py` flattens the scan's emblems and paints an eclipse sun; `cabin_atlas.py` paints the webbing. Full rebuild of both LODs: high 59,274 tris, 1,265,176 B; low 33,102 tris, 930,008 B; 61 draws each. Manifest, shimmer proxies and picker card regenerated.
+- [x] `tests/fixtures/solar-hull.json` regenerated on purpose: the old emblems stuck out up to 46 mm at the nose and 28 mm at the tail in side view.
+- [x] The re-simplified low shell sits up to 5 mm farther inboard at the sill, which put a hinge leaf 2.5 mm outside the paint. The inner door skin is tucked in there; `tests/door-hardware-contract.test.js` 21 of 21.
+- [x] 195 related unit tests, typecheck, module size and `make blender-check` pass.
+- [x] Before and after WebGL captures at both LODs (nose, tail, harness, door) and the picker card compared (`LOCAL-CHROME`).
+- [x] Browser specs on the trial build, `LOCAL-CHROME`: purchase, both door specs, equipment audit, public artwork, masthead, wheel rims, release availability and opening model, 74 passed, 0 failed, 3 skipped (the opt-in audit captures).
+- [x] Real WebGL captures of the new tail and the open roof (`LOCAL-CHROME`, High): Studio on desktop 1440×900, portrait 390×844 and landscape 844×390; a Coast race on desktop while cruising, braking, on BOOST and on NITRO. No page errors; the badge stays dark under braking.
+- [ ] Full CI on the pushed commit, physical phones and owner art sign-off.
 
 ## 裂鰭 T2：車庫順序與 12 星解鎖
 

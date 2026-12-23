@@ -60,6 +60,31 @@ function streamGaps({ aero, meshes, bounds, car }) {
   return streams;
 }
 
+// Owner, 2026-12-23: a stream reads as flowing air. Its points came straight off the measuring grid, so every line
+// zigzagged from cell to cell. The limits sit between the measured fits (at most 35 / 385 degrees, 450 around the
+// moving Solar roof) and the zigzag (at least 52 / 540 on every car).
+const MAX_BEND = 40, MAX_TURN = 500; // degrees between two tube rings, and summed along a whole stream
+
+/** Every roof and flank stream of the shown geometry, lead-in and run-out included, turns gently. */
+function assertSmooth({ aero }, pose) {
+  const { position, flowType, lane } = aero.group.children[0].geometry.attributes, streams = new Map();
+  for (let i = 0; i < position.count; i += 5) {
+    if (flowType.getX(i) !== 0) continue;
+    // The ring's first and third vertices face each other: their middle is the centre line.
+    const centre = new THREE.Vector3().fromBufferAttribute(position, i).add(new THREE.Vector3().fromBufferAttribute(position, i + 2)).multiplyScalar(.5);
+    const key = lane.getX(i).toFixed(3);
+    if (!streams.has(key)) streams.set(key, []);
+    streams.get(key).push(centre);
+  }
+  assert.equal(streams.size, 11, 'five roof lanes and three flank lines a side');
+  for (const [stream, points] of streams) {
+    const legs = points.slice(1).map((point, i) => point.clone().sub(points[i]));
+    const bends = legs.slice(1).map((leg, i) => THREE.MathUtils.radToDeg(leg.angleTo(legs[i])));
+    const worst = Math.max(...bends), turn = bends.reduce((a, b) => a + b, 0);
+    assert.ok(worst <= MAX_BEND && turn <= MAX_TURN, `${pose}: stream ${stream} kinks: ${worst.toFixed(0)} degrees at one ring, ${turn.toFixed(0)} in all`);
+  }
+}
+
 for (const [id, car] of Object.entries(CARS)) {
   const manifest = MODEL_MANIFEST[car.model];
   for (const url of [manifest.url, ...manifest.lods.map(lod => lod.url)]) {
@@ -74,6 +99,24 @@ for (const [id, car] of Object.entries(CARS)) {
     });
   }
 }
+
+for (const [id, car] of Object.entries(CARS)) {
+  for (const { url } of [MODEL_MANIFEST[car.model], ...MODEL_MANIFEST[car.model].lods]) {
+    test(`${id} (${url.split('/').pop()}): airflow streams flow without kinks`, async () => assertSmooth(await dressedCar(id, url), id));
+  }
+}
+
+test('solar-vortex-gt: airflow flows without kinks at both ends of the hardtop travel and while it moves', async () => {
+  solarRoofOpen.value = false;
+  const dressed = await dressedCar('solar-vortex-gt', MODEL_MANIFEST[CARS['solar-vortex-gt'].model].url), { aero } = dressed;
+  const shown = new Set();
+  for (const pose of [0, 'sweep', 1]) {
+    aero.showAirflow(pose);
+    shown.add(aero.group.children[0].geometry);
+    assertSmooth(dressed, `roof ${pose}`);
+  }
+  assert.equal(shown.size, 3, 'each pose has its own streams');
+});
 
 // Owner, 2026-12-18: the Solar hardtop is a body part that moves for good. Its rear deck lifts 0.8 m through the
 // closed-roof streams mid-travel, and the stowed roof changes the shell. The streams clear every pose of the travel

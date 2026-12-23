@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { test, expect, gotoHome, openGarage } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
+import { CARS } from '../src/car-catalog.ts';
 
 test('desktop Garage selection uses only the angled face and preserves keyboard focus', async ({ page }, info) => {
   test.setTimeout(ciTimeout(60_000));
@@ -90,7 +91,7 @@ test('desktop Studio places the live showroom alongside its car rail, above the 
     expect(nav.width).toBeGreaterThanOrEqual(1076);
     expect(row.y).toBeGreaterThanOrEqual(dock.y);
     measures[stage] = { box, dock, nav, row };
-    for (const id of ['roadster', 'crimson-gt', 'riftfin-t2', 'cyan-widebody-gt']) {
+    for (const id of Object.keys(CARS)) {
       const control = garage.locator(`[data-car="${id}"]`);
       await control.scrollIntoViewIfNeeded();
       await expect(control).toBeInViewport({ ratio: .99 });

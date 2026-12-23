@@ -40,7 +40,7 @@ function touchTip(action: typeof quickControls[number]['name']): string {
     </div>
     <p v-show="guideView.selectedDevice !== 'items'" class="guide-roof">
       <svg v-bind="ICON_ATTRS" viewBox="0 0 28 20" v-html="icons.roof"></svg>
-      <span><strong data-i18n="roof.aria">Open/close roof</strong> · <span data-i18n="roof.guide">Convertibles: use the roof button in the top bar on Home or while driving, including Practice. It is also in Settings → Driving controls.</span></span>
+      <span><strong data-i18n="roof.aria">Open/close roof</strong><span v-show="guideView.selectedDevice === 'desktop'"> · <span data-keys="roof"></span></span> · <span data-i18n="roof.guide">Convertibles: use the roof button in the top bar on Home or while driving, including Practice. It is also in Settings → Driving controls.</span></span>
     </p>
     <p id="guide-intro" data-i18n="guide.intro">A quick control guide. Open it anytime from Practice on the home screen or Controls → How to play.</p>
     <div v-show="!guideView.firstStart" class="guide-manual">
