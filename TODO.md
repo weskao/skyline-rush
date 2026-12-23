@@ -8931,6 +8931,18 @@ Owner request: a real GT cockpit inside the original car, item-by-item against `
 - [x] GitHub `quality-gate`: `git merge-base --is-ancestor` confirms `aba3df44` is contained in develop `a81b5f3b`; CI run [50789184343](https://github.com/weskao/skyline-rush/actions/runs/50789184343) passed. It does not cover the release commit `ffef52c7`.
 - [ ] Physical phones and owner art sign-off, including whether to keep the differences above. Known limits: the 13-segment rim reads faceted up close (≈450 tris of budget left); instruments are not wired to live race data.
 
+## Solar Vortex GT original badges and black straps (2026-12-23)
+
+Owner request: replace the V-shaped nose and tail emblems from the scan with an original mark, and make the red harness and door pulls black with yellow stitching like the interior references.
+
+- [x] RED: `tests/solar-badge.test.js` failed 4 of 5 on the old GLBs (nose relief 9.8 / 9.3 mm on High / Low, Low paint across the centreline, red webbing). GREEN 5 of 5 on the rebuilt pair.
+- [x] `badge.py` flattens the scan's emblems and paints an eclipse sun; `cabin_atlas.py` paints the webbing. Full rebuild of both LODs: high 59,274 tris, 1,265,176 B; low 33,102 tris, 930,008 B; 61 draws each. Manifest, shimmer proxies and picker card regenerated.
+- [x] `tests/fixtures/solar-hull.json` regenerated on purpose: the old emblems stuck out up to 46 mm at the nose and 28 mm at the tail in side view.
+- [x] The re-simplified low shell sits up to 5 mm farther inboard at the sill, which put a hinge leaf 2.5 mm outside the paint. The inner door skin is tucked in there; `tests/door-hardware-contract.test.js` 21 of 21.
+- [x] 195 related unit tests, typecheck, module size and `make blender-check` pass.
+- [x] Before and after WebGL captures at both LODs (nose, tail, harness, door) and the picker card compared (`LOCAL-CHROME`).
+- [ ] Browser specs, full CI on the pushed commit, physical phones and owner art sign-off.
+
 ## 裂鰭 T2：車庫順序與 12 星解鎖
 
 - [x] Garage / 檢視共用清單：裂鰭 T2 和夜鋒 GT 互換；其他車款位置不變。桌機繁中檢視與卡片順序已確認。

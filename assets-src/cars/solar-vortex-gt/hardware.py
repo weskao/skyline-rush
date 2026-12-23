@@ -157,8 +157,8 @@ def build(collection, body, hubs):
 
     # The kit mirrors a single bracket pair, so stay inside the narrower flank and its return edges.
     def width(y, z):
-        # Low LOD draws the front fender up to 3 mm farther inboard.
-        inset = .012 if y > .75 else .008 if z > .28 or z < -.79 else 0
+        # Low LOD draws the front fender up to 3 mm and the sill edge up to 5 mm farther inboard.
+        inset = .012 if y > .75 else .008 if z > .28 or z < -.79 else .005 if y < .35 else 0
         return min(skin(side, y + dy, z + dz) for side in (-1, 1)
                    for dy in (-.002, 0, .002) for dz in (-.004, 0, .004)) - inset
 
