@@ -22,7 +22,8 @@ export function canyonLandingWall<T extends LandingPlacement>(stock: T, side: -1
   const ease = (v: number) => { const x = Math.min(1, v); return x * x * (3 - 2 * x); };
   const blend = ease((metres - CANYON_LANDING_FIRST) / 150) * ease((last - metres) / 150);
   const layer = .5 + .5 * Math.sin(metres * .0131), to = (base: number, value: number) => base + (value - base) * blend;
-  const joined = { ...stock, length: 112 };
+  // The tapered tops of 112 m stones let slits of sky through the tall inland wall.
+  const joined = { ...stock, length: side < 0 ? 155 : 112 };
   if (side < 0) return { ...joined, lane: to(stock.lane, -60 - layer * 4) };
   return { ...joined, lane: to(stock.lane, 70 + layer * 6), width: to(stock.width, 32), height: to(stock.height, 19 + layer * 5) };
 }
