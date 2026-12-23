@@ -12,7 +12,7 @@ const asset=createStormlineFloodway();
 asset.update(0,0,false,'high'); // archive the detailed upstream mouth, not the stock Low positions
 const g=asset.mesh.geometry;
 console.log(JSON.stringify({position:[...g.attributes.position.array],color:[...g.attributes.color.array],
-  flow:[...g.attributes.stormlineFloodFlow.array], faces:[...g.index.array], basins:g.userData.catchBasins, ribs:g.userData.retainingRibs, length:asset.length}));
+  flow:[...g.attributes.stormlineFloodFlow.array], faces:[...g.index.array], basins:g.userData.catchBasins, ribs:g.userData.retainingRibs, right:g.userData.rightBank, length:asset.length}));
 asset.dispose();
 """
 d=json.loads(run(['node','--input-type=module','-e',code],cwd=here.parent.parent,
@@ -58,6 +58,12 @@ for basin in d['basins']:
 for rib in d['ribs']:
     group = obj.vertex_groups.new(name=f"Far-bank buttress · {rib['station']:04d} m")
     group.add(list(range(rib['from'], rib['to'])), 1.0, 'REPLACE')
+
+right = d['right']
+for name, start, stop in (('Right bank under the bridge', right['from'], right['outletFrom']),
+                          ('Flood outlet headwall', right['outletFrom'], right['to'])):
+    group = obj.vertex_groups.new(name=name)
+    group.add(list(range(start, stop)), 1.0, 'REPLACE')
 
 mesh.materials.append(material)
 scene['runtime_source']='src/courses/stormline-floodway.ts'

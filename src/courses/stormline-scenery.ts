@@ -5,7 +5,7 @@ import { addStormlineFloodSlabs } from './stormline-flood-slabs.ts';
 import { addStormlineServiceDecks } from './stormline-service-decks.ts';
 import { STORMLINE_MEGACITY, type Point3 } from './stormline-megacity.ts';
 import { stormlineCanopyParts } from './stormline-canopies.ts';
-import { stormlineEntryDrains, stormlineEntryStreetside, stormlineEntryWetLamps } from './stormline-entry-streetside.ts';
+import { stormlineEntryBlocks, stormlineEntryDrains, stormlineEntryStreetside, stormlineEntryWetLamps } from './stormline-entry-streetside.ts';
 import { stormlineSubstationAnchors, stormlineSubstationParts, stormlineYardReplacesTower } from './stormline-substation.ts';
 import { stormlineRoadLength } from './stormline-course-graph.ts';
 import { addStormlineFacade } from './stormline-facade.ts';
@@ -239,10 +239,11 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
   const cells = stormlineSubstationAnchors(edgeId, limit);
   const yard = stormlineSubstationParts(edgeId, cells.filter(s => s >= from && s < to), edge.width, sample);
   const canopies = quality==='low' ? null : stormlineCanopyParts(edgeId,from,to,edge.width,sample);
+  const blocks = quality === 'low' ? null : stormlineEntryBlocks(edgeId,from,to,edge.width,sample);
   const streetside = quality === 'low' ? null : stormlineEntryStreetside(edgeId,from,to,edge.width,sample);
   const drains = quality === 'low' ? null : stormlineEntryDrains(edgeId,from,to,edge.width,sample);
   const parts = quality === 'low' ? yard.primary : [...yard.primary, ...yard.detail, ...(canopies?.parts ?? []),
-    ...(streetside?.parts ?? []), ...(drains?.parts ?? [])];
+    ...(blocks?.parts ?? []), ...(streetside?.parts ?? []), ...(drains?.parts ?? [])];
   let yardBatch: THREE.InstancedMesh | undefined;
   const towers: { s: number; index: number; side: number }[] = [];
   for (let s = firstTower; edge.layer !== 'tunnel' && s < to; s += spacing) {
@@ -292,6 +293,11 @@ export function createStormlineChunk(edgeId: string, startS: number, endS: numbe
     if(canopies?.parts.length){
       buildings.userData.canopyFirstInstance=towers.length+yard.primary.length+yard.detail.length;
       buildings.userData.canopyStations=canopies.stations;
+    }
+    if (blocks?.parts.length) {
+      buildings.userData.entryBlockFirstInstance = towers.length + parts.length - blocks.parts.length
+        - (streetside?.parts.length ?? 0) - (drains?.parts.length ?? 0);
+      buildings.userData.entryBlockParts = blocks.names;
     }
     const drainCount = drains?.parts.length ?? 0;
     if (streetside?.parts.length) {

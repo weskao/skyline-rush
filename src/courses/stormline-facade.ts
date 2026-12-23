@@ -2,7 +2,7 @@ import type { MeshStandardMaterial } from 'three';
 
 /** Static window lights and seams on opaque tower faces, without overlays, textures or additional draws. */
 export function addStormlineFacade(material: MeshStandardMaterial, enabled: { value: number }, canopySoffit = false, streetFrontage = false): void {
-  material.customProgramCacheKey = () => 'stormline-tower-facade-v2' +
+  material.customProgramCacheKey = () => 'stormline-tower-facade-v3' +
     (canopySoffit ? '-canopy' : '') + (streetFrontage ? '-street-frontage' : '');
   material.onBeforeCompile = shader => {
     shader.uniforms.atlasStormFacadeEnabled = enabled;
@@ -102,12 +102,16 @@ export function addStormlineFacade(material: MeshStandardMaterial, enabled: { va
             + vec3(0.29,0.43,0.61) * frameLight);
         }
       `)
-      // Street lamps and the key light burned a white patch over the windows; keep the sheen, not the glare.
+      // Street lamps and the key light burned a white patch over the windows, and the sky's reflection turned whole
+      // sides white. Keep the sheen, not the glare; window light is emissive and stays as it is.
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         if (atlasStormFacadeEnabled > 0.5 && abs(atlasFacadeCoords.z) > 0.5) {
           float facadeGlare = max(reflectedLight.directSpecular.r,
             max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b));
           reflectedLight.directSpecular *= min(1.0, 0.09 / max(facadeGlare, 0.0001));
+          float facadeSky = max(reflectedLight.indirectSpecular.r,
+            max(reflectedLight.indirectSpecular.g, reflectedLight.indirectSpecular.b));
+          reflectedLight.indirectSpecular *= min(1.0, 0.09 / max(facadeSky, 0.0001));
         }
       `);
   };

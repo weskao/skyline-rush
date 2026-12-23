@@ -19,12 +19,14 @@ test('Stormline flood-street has a single opaque bank-and-water batch beyond the
     assert.ok(g.index.count/3<2600,'one streamable low-poly batch');
     const length=stormlineRoadLength('flood-street');
     const around=Array.from({length:Math.floor(length/8)+1},(_,i)=>({s:i*8,...sampleStormlineRoad('flood-street',i*8)}));
+    const {from,outletFrom}=g.userData.rightBank;
     let floors=0, caps=0;
     for(let i=0;i<p.count;i++){
       const v=[p.getX(i),p.getY(i),p.getZ(i)];
       const a=around.reduce((near,f)=>Math.hypot(f.point[0]-v[0],f.point[2]-v[2])<Math.hypot(near.point[0]-v[0],near.point[2]-v[2])?f:near);
       const lane=(v[0]-a.point[0])*a.right[0]+(v[2]-a.point[2])*a.right[2];
-      assert.ok(lane<-15,'bank and water remain outside the driving edge');
+      const side=i>=from&&i<outletFrom?1:-1;
+      assert.ok(lane*side>15,`bank and water remain outside the driving edge, each on its own side: ${i-from} ${lane}`);
       if(flow.getX(i)>.8&&v[1]<.08&&v[1]>-.25)floors++;
       if(flow.getX(i)===0&&v[1]>2)caps++;
     }
@@ -86,7 +88,9 @@ test('Stormline catch basins reuse the opaque batch and Low omits only optional 
     const ribs=g.userData.retainingRibs;
     const ribIndices=ribs.reduce((sum,rib)=>sum+rib.lastIndex-rib.firstIndex,0);
     assert.equal(ribIndices,72*3);
-    assert.equal(g.drawRange.count,g.index.count-126*3-ribIndices);
+    const {firstIndex,lastIndex}=g.userData.rightBank;
+    assert.equal(lastIndex,g.index.count);
+    assert.equal(g.drawRange.count,firstIndex-126*3-ribIndices);
     assert.equal(ribs[0].firstIndex,g.drawRange.count+126*3);
     race.update(2440,31,false,'high');
     assert.equal(g.drawRange.count,g.index.count);

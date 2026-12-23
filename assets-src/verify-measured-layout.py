@@ -10,7 +10,7 @@ track = sys.argv[sys.argv.index("--") + 1]
 length, parts, meshes, windows = {
     "monsoon-ruins": (12562, 1178, 330, [(2643, 3889, "air_deck"), (6562, 7306, "air_corridor"), (9276, 10422, "air_deck")]),
     "volcanic-crown": (15963, 606, 438, [(1556, 2879, "air_corridor"), (6315, 7847, "air_deck"), (11351, 12828, "air_corridor")]),
-    "stormline-megacity": (14458, 1830, 142, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
+    "stormline-megacity": (14458, 1950, 142, [(2026, 3193, "air_deck"), (6418, 7068, "air_deck"), (11411, 12089, "air_corridor")]),
     "frostbite-canyon": (13799, 1938, 232, [(3234, 3602, "air_deck"), (6235, 6724, "air_span"), (8752, 9297, "air_deck")]),
 }[track]
 bpy.ops.wm.open_mainfile(filepath=str(here / f"track-atlas-{track}" / f"{track}-route-layout.blend"))
@@ -106,11 +106,10 @@ if track == "stormline-megacity":
     }
     assert all("AtlasColor" in obj.data.color_attributes for obj in parapets)
     fronts = [obj for obj in assets if obj.get("source_file") == "stormline-runtime-entry-streetside.blend"]
-    assert len(fronts) == 79 and len({obj.data for obj in fronts}) == 1
-    cross_sections = {(o["race_edge_id"], o["edge_station_m"], bool(o["entry_block_outlet"])) for o in fronts}
-    assert len(cross_sections) == 11 and sum(key[2] for key in cross_sections) == 5
-    assert all(sum((o["race_edge_id"], o["edge_station_m"]) == key[:2] for o in fronts) == (5 if key[2] else 9)
-               for key in cross_sections)
+    assert len(fronts) == 199 and len({obj.data for obj in fronts}) == 1
+    # Nine pieces: a pod, or a collector and the signal facing it. Eight: an outlet. Twelve: an outlet and a signal.
+    assert Counter(Counter((o["race_edge_id"], o["edge_station_m"]) for o in fronts).values()) == {9: 11, 8: 8, 12: 3}
+    assert sum(bool(o["entry_block_outlet"]) for o in fronts) == 113
     native = [o for o in assets if o.get("source_file") == "stormline-runtime-pavement.blend"]
     assert len(native) == 236 and len({o.data for o in native}) == 111
     assert sum(o["runtime_kind"] == "road" for o in native) == 53
