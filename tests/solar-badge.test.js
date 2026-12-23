@@ -63,8 +63,8 @@ for (const [lod, url] of LODS) test(`${lod}: the nose and tail wear the raised f
 
 // The artwork on its own: the checks above pass with any picture on the disc.
 test('the emblem is three flames winding clockwise out of a white-hot heart', () => {
-  const read = file => decodePngRgba(readFileSync(new URL(file, CAR)), { allowRgb: true });
-  const { width, pixels } = read('emblem.png'), middle = (width - 1) / 2;
+  const read = file => decodePngRgba(readFileSync(new URL(file, import.meta.url)), { allowRgb: true });
+  const { width, pixels } = read('../assets-src/cars/solar-vortex-gt/emblem.png'), middle = (width - 1) / 2;
   let lit = 0, odd = 0;
   for (let i = 0; i < pixels.length; i += 4) {
     const [r, g, b] = pixels.subarray(i);
@@ -99,7 +99,7 @@ test('the emblem is three flames winding clockwise out of a white-hot heart', ()
   assert.ok(ring(.25).mean[1] / ring(.25).mean[0] > .55 && last.hue < .35, 'yellow near the heart, red at the tips');
   assert.ok(wound > 1.4, `the flames wind ${wound.toFixed(2)} rad clockwise`);
 
-  const relief = read('emblem-normal.png').pixels;
+  const relief = read('../assets-src/cars/solar-vortex-gt/emblem-normal.png').pixels;
   let tilted = 0;
   for (let i = 0; i < relief.length; i += 4) if (Math.hypot(relief[i] - 127.5, relief[i + 1] - 127.5) > 16) tilted++;
   assert.ok(tilted > .1 * relief.length / 4, `${tilted} texels of relief`);
