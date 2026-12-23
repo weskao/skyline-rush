@@ -1,5 +1,6 @@
 import { useTaipeiHeritageArcades } from './taipei-heritage-arcade.ts';
 import { useTaipeiMarketApproach, useTaipeiTempleLowFrontages } from './taipei-market-stall.ts';
+import { useTaipeiStreetTrees } from './taipei-street-trees.ts';
 import { Box3 } from 'three';
 import { trackFrame, trackPoint } from './track-paths.ts';
 import { createSceneryKit, clearOfRoad, isSolidProp, propParts, sceneryPlan, tokyoPropsApart } from './world-tour-scenery.js';
@@ -137,5 +138,6 @@ export function useTaipeiFrontages(plan,solid,fullDetail){
   // One a car can still hit stays drawn where it is solid: no invisible walls.
   const trimmed=useTaipeiTempleLowFrontages(plan,solid)
     .filter(item=>solid(item)?!sealedInTaipeiWall('taipei',item):!cutTaipeiWall(item));
-  return fullDetail?useTaipeiHeritageArcades(useTaipeiMarketApproach(trimmed,solid),solid):trimmed;
+  if(!fullDetail)return trimmed;
+  return useTaipeiStreetTrees(useTaipeiHeritageArcades(useTaipeiMarketApproach(trimmed,solid),solid),solid,cutTaipeiWall);
 }

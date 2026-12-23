@@ -4,6 +4,7 @@ import { Vector3 } from 'three';
 import { detailPlan, roadObstacles } from '../src/world-tour-scene.js';
 import { createSceneryKit, isSolidProp } from '../src/world-tour-scenery.js';
 import { trackFrame } from '../src/track-paths.ts';
+import { withoutStreetTrees } from './helpers/taipei-street-trees.js';
 
 test('east office-front blocks reuse stone arcades without adding slots or modifying collision obstacles',()=>{
   const before=roadObstacles('taipei');
@@ -15,7 +16,7 @@ test('east office-front blocks reuse stone arcades without adding slots or modif
       const base=detailPlan('taipei',c,q,true,false);
       const detailed=detailPlan('taipei',c,q,true,true);
       const expected=base.map(it=>replace(it)?{...it,kind:'heritage-arcade'}:it);
-      assert.deepEqual(detailed,expected);
+      assert.deepEqual(withoutStreetTrees(detailed,base),expected);
       const selected=detailed.filter(it=>it.kind==='heritage-arcade');
       assert.ok(selected.every(it=>!isSolidProp(it)));
       replaced[q]+=selected.length;

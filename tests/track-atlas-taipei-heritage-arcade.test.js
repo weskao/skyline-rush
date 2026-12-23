@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Vector3,Raycaster} from 'three';
 import {detailPlan,landmarkSafePlan,roadObstacles} from '../src/world-tour-scene.js';
 import {createSceneryKit,isSolidProp} from '../src/world-tour-scenery.js';
+import { withoutStreetTrees } from './helpers/taipei-street-trees.js';
 
 test('the city gate west verge keeps its authored slots but uses inward-facing recessed stone arcades',()=>{
   const obstacles=roadObstacles('taipei'),kit=createSceneryKit();
@@ -14,11 +15,12 @@ test('the city gate west verge keeps its authored slots but uses inward-facing r
       const expected=base.map(i=>replace(i)?{...i,kind:'heritage-arcade'}:i);
       const high=detailPlan('taipei',c,'high',true,true);
       found+=base.filter(replace).length;
-      assert.deepEqual(high,expected);
+      assert.deepEqual(withoutStreetTrees(high,base),expected);
       assert.ok(high.filter(i=>i.kind==='heritage-arcade').every(i=>!isSolidProp(i)));
       assert.deepEqual(detailPlan('taipei',c,'low',true,true),detailPlan('taipei',c,'low',true,false));
       assert.deepEqual(detailPlan('taipei',c,'high',true,false),base);
-      assert.deepEqual(detailPlan('taipei',c,'medium',true,true),detailPlan('taipei',c,'medium',true,false)
+      const medium=detailPlan('taipei',c,'medium',true,false);
+      assert.deepEqual(withoutStreetTrees(detailPlan('taipei',c,'medium',true,true),medium),medium
         .map(i=>replace(i)?{...i,kind:'heritage-arcade'}:i));
     }
     assert.equal(found,9);
