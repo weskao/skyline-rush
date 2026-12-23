@@ -69,6 +69,7 @@ export function tokyoRoadMarkingMesh(material: MeshStandardMaterial, start: numb
   geometry.computeBoundingSphere();
   const mesh = new Mesh(geometry, material);
   mesh.name = material.name;
+  mesh.renderOrder = 3; // paint stays on top of the decals and decks
   mesh.userData.ownGeometry = true;
   return mesh;
 }
