@@ -55,6 +55,17 @@
      | 桌面 1280×720、High、減少動態 | 1,184 | 0 | 148（約隔 41 m） | 3 |
      | 直式 390×844、Low、減少動態 | 1,504 | 0 | 188（約隔 32 m） | 1 |
 
+     **每次碰撞撞到什麼（2026-12-23 補充）**：九次都是車（紀錄的種類是 `vehicle`），沒有一次是護欄或場景物件（`barrier`）。這條賽道沒有一般車流（`traffic` 0 輛、對手 7 輛），所以都是對手的車，不是場景缺陷。
+
+     | 設定 | 里程（車速損失） |
+     | --- | --- |
+     | 桌面 High 正常動態 | 0.065 km（19）、0.379 km（0）、0.535 km（1）、5.997 km（22） |
+     | 直式 High 正常動態 | 1.341 km（28）；另有 5.998 km 一次由護盾擋下，不計入碰撞數 |
+     | 桌面 High 減少動態 | 1.019 km（47）、1.852 km（30）、5.997 km（22） |
+     | 直式 Low 減少動態 | 5.996 km（19） |
+
+     四趟都在終點前 2–5 m 碰到一次：先完賽的對手會停在終點線上，後到的車從後面撞上。用同一套物理另外模擬 8 組佈局種子（三圈、中線、不開畫面），7 組在 5,995–5,997 m 撞到已完賽的對手，其餘碰撞也都是對手。瀏覽器紀錄只寫種類，沒有寫是哪一輛；護盾擋下的那次沒有寫種類，由位置推定。幽靈狀態會穿過物體，該段的碰撞看不到：桌面正常 1.487–1.793 km、直式正常 5.673–5.977 km、直式 Low 3.466–3.730 與 5.437–5.701 km。
+
      直式高畫質在 5.503 km 有兩筆輪位讀數壓到路上正在吃的能量道具（`cell`），不是路面。減少動態在 1.438／1.466／3.466 km 都看得到停靠的工作船；正常動態要看船當時的位置，5.400 km 同時看得到船和白色浪沫。
 
      圖：[0.019 km 桌面](evidence/three-lap-drives/19m-desktop-high-normal.jpg)、[1.003 km 桌面](evidence/three-lap-drives/1003m-desktop-high-normal.jpg)、[5.400 km 桌面](evidence/three-lap-drives/5400m-desktop-high-normal.jpg)、[1.466 km 桌面減少動態](evidence/three-lap-drives/1466m-desktop-high-reduce.jpg)、[1.420 km 直式](evidence/three-lap-drives/1420m-portrait-high-normal.jpg)、[1.466 km 直式 Low 減少動態](evidence/three-lap-drives/1466m-portrait-low-reduce.jpg)。
