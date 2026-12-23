@@ -14,6 +14,13 @@
 - [x] High 正式建置在桌面 Chrome 實跑 Coast，兩版各四組冷／暖啟動與賽道畫面，所有樣本無頁面錯誤，競賽中畫面 p50 16.7 ms、p95 16.7–16.8 ms。整頁啟動延遲與傳輸量波動，本輪量測僅確認素材快取驗證的改善。
 - [ ] 完整瀏覽器與 World Tour gate、手機實機效能及最終發版候選提交的 GitHub `quality-gate`。
 
+# 安裝邀請併入 develop 後的檢查失敗（2026-12-24）
+
+- [x] 比賽中整個頁面被隱藏：`SettingsPanel.vue` 把選擇器寫在 `:global(...)` 外面，編譯後剩下 `body:not([data-phase=ready]){display:none}`。改成整段包在 `:global(...)` 內，只隱藏安裝按鈕。`tests/vue-scoped-global-selector.test.js` 先失敗後通過；`tests/settings-race-phase-browser.spec.js` 桌面、手機橫向、平板由 3 項失敗變成全過。
+- [x] `pwa-install.ts` 的事件型別改寫成屬性，`no-native-ui` 掃描不再誤認為原生 `prompt()`；行為不變。
+- [x] `pwa-install-browser.spec.js` 點擊後改用 `expect.poll` 讀取安裝次數。
+- [ ] `develop` 完整瀏覽器 CI。
+
 # 敞篷車鍵盤快捷鍵
 
 - [x] 搭載可用開篷模型時，首頁提示顯示實際鍵位。桌面可在「設定 → 駕駛操控 → 鍵盤」換鍵，保留舊存檔的駕駛鍵位。
