@@ -40,11 +40,14 @@ These modules replace parts that the scan melted. Each cuts its opening with
 | Module | Parts |
 | --- | --- |
 | `front.py` | Splitter, yellow blades, grille, lamp pods, canards |
-| `lamps.py` | Headlights (white blades, projector, amber corner, clear lens) and the six round lamps in each pod |
+| `lamps.py` | Headlights (reference optic and clear lens) and the six round lamps in each pod |
 | `bonnet.py` | Bonnet vents, lock plates, window rivets |
 
-The headlights light up as `headlamp`, from their own 8 × 8 texture. The amber must
-stay off the body atlas: the game recolours every yellow or amber texel there.
+`headlamp-reference.png` reprojects the original lamp face from the `0.34.0`
+development model at `9f160e4f` onto the current fender socket. The separate
+`headlamp-emission.png` lights the white guides while the projector, amber accent
+and housing keep their daytime colour. Both sides use the named `headlamp` mesh
+and `solar_lamp` material for automatic lights and the opening cinematic.
 `tests/solar-refinement.test.js` checks the lamps and the flank's texel size on both LODs.
 The paint, dark trim and red lenses share a 512 × 512 map with roughness in
 green and metalness in blue. The builder smooths shallow changes in surface

@@ -156,7 +156,7 @@ def assemble():
         'solar_trim': ((.008, .009, .012), .12, .54, {}),
         'solar_nozzle': ((.26, .24, .22), .89, .27, {}),
         'solar_fan': ((.18, .24, .28), .7, .46, {}),
-        'solar_lamp': ((.7, .75, .8), 0, .3, {'emit': (.86, .94, 1), 'emit_strength': 2.2}),
+        'solar_lamp': ((1, 1, 1), 0, .3, {'emit': (1, 1, 1), 'emit_strength': .35}),
         'solar_lens': ((.02, .022, .026), 0, .05, {'coat': 1, 'coat_rough': .03, 'alpha': .1}),
     })
     # Remove the scanned aerial and blend its foot into the sloping rear deck.

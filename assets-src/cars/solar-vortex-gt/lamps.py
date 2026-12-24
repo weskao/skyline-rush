@@ -1,5 +1,6 @@
 """Headlights in the front fenders and the six round lamps in the bumper. Master metres: x lateral, y forward, z up."""
 import math
+from pathlib import Path
 
 import bpy
 import numpy as np
@@ -13,8 +14,6 @@ TOP = [(.48, .623), (.514, .668), (.561, .714), (.629, .754), (.707, .793), (.80
 LOW = [(.48, .623), (.543, .631), (.65, .650), (.757, .668), (.857, .689), (.920, .707)]
 END = [(.920, .707), (.964, .754), (.988, .786), (.996, .829), (.985, .861)]
 ACROSS, UP = 14, 5
-# The lamp's own texture: where each colour sits, and its sRGB value. Off the paint atlas, so no repaint reaches the amber.
-GLOW = {'white': ((.25, .5), (.93, .97, 1)), 'amber': ((.75, .5), (.55, .26, .02))}
 
 
 class Socket:
@@ -89,23 +88,21 @@ def housing(socket, panels):
         panels.sheet([[p, q], [socket.at(*uv, -depth(uv[0])), socket.at(*uv1, -depth(uv1[0]))]], 'gloss', middle - (p + q) / 2)
 
 
-def bar(socket, panels, lit, path, width, glow='white'):
-    """A raised light guide along a run and rise path."""
+def guide_mount(socket, panels, path, width):
     _, points = smooth(path, 14)
     line = [socket.at(u, v, -.012) for _, u, v in points]
     normal = Vector(socket.normal)
-    rows = [[], [], [], [], []]
+    rows = [[], [], [], []]
     for k, p in enumerate(line):
         along = (line[min(k + 1, len(line) - 1)] - line[max(k - 1, 0)]).normalized()
         side = normal.cross(along).normalized() * width * .5
         foot = normal * -max(.004, depth(points[k][1]) - .012)
-        for row, q in zip(rows, (p - side + foot, p - side, p + normal * .003, p + side, p + side + foot)):
+        for row, q in zip(rows, (p - side + foot, p - side, p + side, p + side + foot)):
             row.append(q)
-    lit.sheet(rows[1:4], glow, normal)
-    panels.sheet(rows[:2], 'chrome', line[0] - line[0] + (rows[0][5] - rows[4][5]))
-    panels.sheet(rows[3:], 'chrome', rows[4][5] - rows[0][5])
+    panels.sheet(rows[:2], 'chrome', rows[0][5] - rows[3][5])
+    panels.sheet(rows[2:], 'chrome', rows[3][5] - rows[0][5])
     for k in (0, -1):
-        panels.sheet([[rows[0][k], rows[4][k]], [rows[1][k], rows[3][k]]], 'chrome', line[k] - line[-1 - k])
+        panels.sheet([[rows[0][k], rows[3][k]], [rows[1][k], rows[2][k]]], 'chrome', line[k] - line[-1 - k])
 
 
 def lathe(panels, centre, axis, profile, paints, count=10):
@@ -120,15 +117,15 @@ def lathe(panels, centre, axis, profile, paints, count=10):
             panels.sheet([low[k:k + 2], high[k:k + 2]], paint, axis + (out - axis * out.dot(axis)) * 20 if paint == 'gloss' else axis)
 
 
-def headlights(socket, panels, lit):
-    bar(socket, panels, lit, [(.045, .52), (.16, .70), (.38, .80), (.70, .84), (.965, .86)], .017)
-    bar(socket, panels, lit, [(.86, .74), (.77, .45), (.675, .12)], .016)
-    bar(socket, panels, lit, [(.965, .66), (.91, .43), (.835, .20)], .014, 'amber')
+def backing(socket, panels):
+    # Keep the socket internals attached to the original shell so Low LOD simplifies the same hull.
+    guide_mount(socket, panels, [(.045, .52), (.16, .70), (.38, .80), (.70, .84), (.965, .86)], .017)
+    guide_mount(socket, panels, [(.86, .74), (.77, .45), (.675, .12)], .016)
+    guide_mount(socket, panels, [(.965, .66), (.91, .43), (.835, .20)], .014)
     centre = socket.at(.53, .37, -depth(.53))
     axis = Vector(socket.normal)
     lathe(panels, centre, axis, ((.029, 0), (.029, .026), (.024, .029), (.022, .020)), ('gloss', 'chrome', 'gloss'))
     lathe(panels, centre, axis, ((.022, .020), (.018, .027), (.010, .031)), ('chrome', 'gloss'))
-    lathe(lit, centre, axis, ((.010, .031), (0, .033)), ('white',))
 
 
 def six(panels):
@@ -144,28 +141,27 @@ def six(panels):
             lathe(panels, foot, axis, ((radius * .82, .036), (radius * .5, .045), (0, .048)), ('chrome', 'gloss'))
 
 
-def glow(material):
-    image = bpy.data.images.new('solar_lamp', 8, 8)
-    pixels = np.ones((8, 8, 4), 'f')
-    pixels[:, :4, :3], pixels[:, 4:, :3] = GLOW['white'][1], GLOW['amber'][1]
-    image.pixels.foreach_set(pixels.ravel())
-    image.pack()
+def optics(socket, collection, material):
+    # The 0.34.0 development model's lamp face, reprojected into this socket's UVs.
+    face = Panels(None)
+    face.sheet(grid(socket, lambda u: -.008), None, socket.normal,
+               uv=lambda row, col, dr, dc: ((col + dc) / ACROSS, (row + dr) / UP))
+    collection.objects.link(face.mesh('headlamp', material))
     nodes = material.node_tree.nodes
-    texture = nodes.new('ShaderNodeTexImage')
-    texture.image = image
     surface = next(n for n in nodes if n.type == 'BSDF_PRINCIPLED')
-    for slot in ('Base Color', 'Emission Color'):
+    for slot, filename in (('Base Color', 'headlamp-reference.png'), ('Emission Color', 'headlamp-emission.png')):
+        texture = nodes.new('ShaderNodeTexImage')
+        texture.image = bpy.data.images.load(str(Path(__file__).with_name(filename)))
+        texture.image.pack()
         material.node_tree.links.new(texture.outputs['Color'], surface.inputs[slot])
 
 
 def build(body, collection, swatch, socket, mats):
     panels, cover = Panels(swatch), Panels(swatch)
-    lit = Panels(lambda *at: at, {name: at for name, (at, _) in GLOW.items()})
     housing(socket, panels)
-    headlights(socket, panels, lit)
+    backing(socket, panels)
     six(panels)
     cover.sheet(grid(socket, lambda u: -.0015), 'gloss', socket.normal)
     panels.join(body)
-    glow(mats['solar_lamp'])
-    collection.objects.link(lit.mesh('headlamp', mats['solar_lamp']))
+    optics(socket, collection, mats['solar_lamp'])
     cover.place('headlamp_lens', collection, mats['solar_lens'])
