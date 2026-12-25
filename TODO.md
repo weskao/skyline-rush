@@ -1353,9 +1353,9 @@ v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vort
 
 ## 東京夜行 · TOK-BUS-01 巴士內部結構及剖面建模（2026-12-08）
 
-以[原始巴士六視角](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)為外觀基準。內裝與車身由同一個 Blender 主檔維護，沿用既有車軸、碰撞和交通設定。[Blender 對照、WebGL 實拍及像素差異](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/tok-bus-01-fidelity/README.md) · [A/B 效能與貼圖成本](docs/performance/tokyo-bus-fidelity.md)
+以[原始巴士六視角](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.webp)為外觀基準。內裝與車身由同一個 Blender 主檔維護，沿用既有車軸、碰撞和交通設定。[Blender 對照、WebGL 實拍及像素差異](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/tok-bus-01-fidelity/README.md) · [A/B 效能與貼圖成本](docs/performance/tokyo-bus-fidelity.md)
 
-- [x] 生成並保存四張內部結構建模參考 PNG：[縱向全車剖面](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/longitudinal-cutaway.png)、[俯視座位配置](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/overhead-floor-plan.png)、[駕駛區與前門特寫](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/driver-and-front-entry.png)、[中門／橫剖／後艙](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/doors-rear-cross-sections.png)。
+- [x] 生成並保存四張內部結構建模參考 PNG：[縱向全車剖面](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/longitudinal-cutaway.webp)、[俯視座位配置](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/overhead-floor-plan.webp)、[駕駛區與前門特寫](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/driver-and-front-entry.webp)、[中門／橫剖／後艙](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/doors-rear-cross-sections.webp)。
 - [x] 依縱剖及俯視圖建立走道、前後輪拱、頂棚、後排踏階與高地板。LOD0 射線測試讀到 0.444、0.64、0.84 m 三段踏面，並驗證感應器朝向。
 - [x] 補入右駕方向盤、儀表台、駕駛椅、隔板、前門票機、獨立 IC 感應器及中門無障礙區。Blender 剖面與日夜 WebGL 核對前門與駕駛室。
 - [x] 加入吊環、停車鈴、空調出風口及暖色頂燈。Medium 至 Ultra 在離相機 40 m 內顯示內裝與半透明玻璃。遠距及 Low 使用不透明窗，並省略內裝；日夜 40 m 截圖已記錄可見的窗色變化。
@@ -1435,27 +1435,27 @@ v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vort
 
 ### 場景（Scene）
 
-- [x] 保存原有雨夜街景：[巴士站](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-city-bus.png)、[屋台攤販](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-yatai-stalls.png)、[日式商店街](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-street-life.png)。
+- [x] 保存原有雨夜街景：[巴士站](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-city-bus.webp)、[屋台攤販](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-yatai-stalls.webp)、[日式商店街](docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-street-life.webp)。
 - [x] 保存新增街景、近照及物件圖，共 8 張 PNG；[完整圖像索引](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/README.md)。
-- [x] 商店街：依[商店街近景](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street.png)調整拉麵店、蕎麥麵店、居酒屋、閉店鐵捲門、商店街雨棚與巷口的連續性，留出合法行車淨距。
-- [x] 住宅巷口：依[住宅巷弄](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/residential-alley.png)補足日式瓦屋頂、格柵玄關、圍牆、排水、綠植及架空電線；依道路實際地形放置，不把支巷封死。
-- [x] 鐵路高架下與站前：依[車站橋下近景](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/station-underpass.png)精修站梯雨棚、橋墩鋼梁、店面、單車架與販賣機；保留既有列車運動、橋面高度及可行駛碰撞。
+- [x] 商店街：依[商店街近景](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/shopping-street.webp)調整拉麵店、蕎麥麵店、居酒屋、閉店鐵捲門、商店街雨棚與巷口的連續性，留出合法行車淨距。
+- [x] 住宅巷口：依[住宅巷弄](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/residential-alley.webp)補足日式瓦屋頂、格柵玄關、圍牆、排水、綠植及架空電線；依道路實際地形放置，不把支巷封死。
+- [x] 鐵路高架下與站前：依[車站橋下近景](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/station-underpass.webp)精修站梯雨棚、橋墩鋼梁、店面、單車架與販賣機；保留既有列車運動、橋面高度及可行駛碰撞。
 - [x] 街景材質與光照：沿用東京濕柏油、反射與冷暖光照配置。對照雨夜近照及 Chrome WebGL，核對 0.70 km 商店街和 4.87 km 站區的預設、白天、黃昏、夜間、雨天與霧天。Low／Medium／High／Ultra 各畫質另有開賽畫面。[場景截圖與效能記錄](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#in-game-review)。
 
 ### 可重用物件（Modular Props）
 
-- [x] [四款店面正面＋斜視圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/storefront-kit.png)：拉麵店、便利商店、鐵捲門店面、居酒屋；以參數化門面、共享材質、低成本窗光／不透明貼圖表現內部，避免逐店製作室內幾何。
-- [x] [街道設施建模圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/street-furniture-kit.png)：日式橫式號誌、行人號誌、護欄、街燈、凸面鏡、巴士站牌與候車亭、電線桿防撞條、單車架、花台；號誌各時刻只顯示合法燈色，不照搬概念圖的同時亮燈。
-- [x] [路面與民生物件建模圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/curb-utility-detail.png)：導盲磚、路緣、排水格柵、人孔蓋、電線桿底座與電箱、販賣機、冷氣室外機及屋台。
-- [x] [屋台攤販特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-yatai.png)：木框、雨棚、深藍暖簾、紅燈籠、櫃檯、凳子、收納櫃與鍋具；遠距離以簡化模型／材質表現。
-- [x] [街角排水與護欄特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-street-corner.png)：621.8 m 左側巷口新增 5.2 m 連續排水槽及帶底座螺栓的圓管護欄。保留現有導盲磚、電箱和凸面鏡，已核對巷口淨距、接地與 High 雨天雙向 WebGL。Medium 與 Low 取樣的街道設施 draw calls 維持 17 與 14，High 增加 1 個 draw call 和 472 個三角形。護欄沿用直管端部，凸面鏡沿用原材質。[來源、GLB、測試及前後圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#first-alley-curb)。
+- [x] [四款店面正面＋斜視圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/storefront-kit.webp)：拉麵店、便利商店、鐵捲門店面、居酒屋；以參數化門面、共享材質、低成本窗光／不透明貼圖表現內部，避免逐店製作室內幾何。
+- [x] [街道設施建模圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/street-furniture-kit.webp)：日式橫式號誌、行人號誌、護欄、街燈、凸面鏡、巴士站牌與候車亭、電線桿防撞條、單車架、花台；號誌各時刻只顯示合法燈色，不照搬概念圖的同時亮燈。
+- [x] [路面與民生物件建模圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/curb-utility-detail.webp)：導盲磚、路緣、排水格柵、人孔蓋、電線桿底座與電箱、販賣機、冷氣室外機及屋台。
+- [x] [屋台攤販特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-yatai.webp)：木框、雨棚、深藍暖簾、紅燈籠、櫃檯、凳子、收納櫃與鍋具；遠距離以簡化模型／材質表現。
+- [x] [街角排水與護欄特寫](docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-street-corner.webp)：621.8 m 左側巷口新增 5.2 m 連續排水槽及帶底座螺栓的圓管護欄。保留現有導盲磚、電箱和凸面鏡，已核對巷口淨距、接地與 High 雨天雙向 WebGL。Medium 與 Low 取樣的街道設施 draw calls 維持 17 與 14，High 增加 1 個 draw call 和 472 個三角形。護欄沿用直管端部，凸面鏡沿用原材質。[來源、GLB、測試及前後圖](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#first-alley-curb)。
 - [x] 對照並啟用四組既有店面掛件接點、三處住宅巷的室外機與植栽、1.903 km 私巷的電線桿和四條架空線。三組缺漏在舊版為 RED，補件後 180 項場景聚焦測試通過。來源、模型及[改版前後畫面](docs/designs/3d-pipeline/track-profiles/tokyo/street-life-manifest.md#in-game-review)已登錄。
 - [x] 延伸店面變化至兩個街區。804 m 商店街掛圓燈籠，835 m 鐵捲門旁放高盆栽，5,066 m 蕎麥麵店擺短暖簾及菜單板。共用既有 Blender kit 和 GLB，三處均通過行車淨距及 Medium／High 實際 WebGL。以 32 m 步距量測街景串流，該層的峰值 draw calls 與三角形維持既有數值。
 - [x] 補上兩側站前十處販賣機、菜單板及盆栽，並以 Blender 重匯出深藍暖簾的關東煮屋台。站前道具沿用共享模型，維持橋面與列車配置。定向測試與[站前雨天、屋台夜間對照](docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/street-life-integration/station-oden-details.webp)通過。
 
 ### 東京專屬交通車（Traffic Vehicles）
 
-- [x] 保存更新後的六視角建模參考：[TOK-BUS-01 日式低地板巴士（渋谷駅）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png)、[TOK-TAXI-01 黑色日式計程車（不透明車窗）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/taxi-turnaround.png)；[車型建模說明](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/README.md)。
+- [x] 保存更新後的六視角建模參考：[TOK-BUS-01 日式低地板巴士（渋谷駅）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.webp)、[TOK-TAXI-01 黑色日式計程車（不透明車窗）](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/taxi-turnaround.webp)；[車型建模說明](docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/README.md)。
 - [x] 初版 TOK-BUS-01 建模及車流整合，含綠白車身、橘色方向幕「渋谷駅」、左側乘客門、兩軸輪組、車頂空調和頭尾燈。最新車窗與內裝 LOD 以本檔的 TOK-BUS-01 精細化項目為準。
 - [x] 初版巴士外觀回歸曾在透光、鏡片與執行期混合檢查出現 10 個預期失敗。最新測試涵蓋車窗射線、後視鏡和各 LOD 的材質與預算；Low 保留 6,000 三角形、120,000 位元組上限。
 - [x] 初版巴士在 Blender 開啟，並用 Chrome WebGL 擷取桌面 High、手機直向 High 與橫向 Low。當時一般／Low GLB 為 5,808／4,546 個三角形、119,756／113,496 B；最新量測見 TOK-BUS-01 效能報告。
@@ -1506,7 +1506,7 @@ v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vort
 - [x] 捷徑維持既有視角：注視點改由 `roadLookAhead` 沿車輛實際行駛的分支取樣。舊算式在分支末段偏離 7.45 m（RED），修正後 3 種視窗 × 追尾／第一人稱皆小於 1.5 m（靜止車輛）。錄影發現第二個問題：攝影機在主幹道座標內平滑，85 m/s 行駛分支時落後車輛 2.97–3.86 m、車輛偏到半螢幕寬的 0.96–2.6 倍（RED，LOCAL-CHROME 軟體 WebGL）；`roadLift` 每幀帶動攝影機後為 0.32–0.34 m、0.04–0.17（3 種視窗）。規則：`.claude/rules/shortcut-camera.md`，單元守門 `tests/shortcut-camera.test.js`。
 - [x] Blender 立體化（緣石與排水溝、圍欄、牆面、鐵道橋面與鋼軌、列車頭尾燈、橋口門框、岔路前立體箭頭）。GLB 306,008 B／315,000 B 上限。`tests/tokyo-rail-deck-browser.spec.js` 於 Chrome WebGL 7 項通過：High 模型橋面與物理高度相差 0.07 m（改版前 0.20 m），桌面與手機直向、橫向皆同；退回畫質小於 0.05 m。整合後單元測試 4,209 項通過、4 項跳過，模組大小、型別檢查及正式建置通過。
 - [x] 東京立體化第二輪（材質與街道網格，不動 kit GLB）：Hyperdrive 隧道襯砌與鐵道橋面改用 `tokyo-concrete` PBR 組（`src/tokyo-concrete.ts`，Low 與載入失敗維持原色）；起點至 3,120 m 的空曠路側補上低層街屋（`src/tokyo-roadside.ts`，65 棟，併入街道網格，每區塊僅多 1 個亮窗 draw）。`pnpm test` 4,243 項通過、0 失敗；`shader-warmup`、`tokyo-rail-deck`、`track-look-quality` 瀏覽器 18 項與 `world-tour-mid-race` 12 項通過（LOCAL-CHROME）。前後對照：`docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/relief-pass/r2-before-*`／`r2-after-*`（12 站）。路側測試未先觀察到 RED（模組先於測試寫成）。
-- [x] 路面貼花（人孔蓋、排水格柵，`src/tokyo-road-decals.ts`）近距離實拍可辨識（`relief-pass/r3-before-decal-110.png`，LOCAL-CHROME High，鏡頭距 8 m），維持啟用、未調整。
+- [x] 路面貼花（人孔蓋、排水格柵，`src/tokyo-road-decals.ts`）近距離實拍可辨識（`relief-pass/r3-before-decal-110.webp`，LOCAL-CHROME High，鏡頭距 8 m），維持啟用、未調整。
 - [x] 第二、三輪效能證據：`scripts/tokyo-relief-perf.mjs` 三方交錯（每側 3 次、每站 120 幀，High 與 Medium，300／3,800／4,950／5,600 m），結果與判讀在 `docs/performance/tokyo-relief.md`（LOCAL-CHROME，Apple M4 ANGLE Metal；僅 CPU 提交時間，未量 GPU 時間）。pre `74db22bd`／r2 `35b8b84d`／now `c78b41c8`。第二輪 +35 至 +41 draw calls（3,800 m +7）、+5 programs；第三輪至多 +4 draw calls、+3 programs；`submitMs` 各側各次量測範圍重疊（最大為 4,950 m High 中位數 2.60 → 3.30 ms，3 次量測無法判定），無站點接近 16.7 ms，未合併 draw。
 - [x] 東京鐵道第三輪：橋面列車原本畫在實體碰撞件 58–220 m 之外（`tests/tokyo-kit.test.js` RED 於 108.8 m），改為依 `tokyoTrainParts()` 停放並移除每幀滑動與上傳；橋面新增軌枕、扣件、伸縮縫與列車燈光（`src/tokyo-deck-detail.ts`，2 個 draw，`tests/tokyo-deck-detail.test.js`）；路側 `train`／`rail-viaduct` 線路向遠離道路側延伸兩跨。`pnpm test` 4,247 項通過、0 失敗；`shader-warmup`、`tokyo-rail-deck`、`track-look-quality` 瀏覽器 18 項與 `world-tour-mid-race` 12 項通過（LOCAL-CHROME）。前後對照：`relief-pass/r3-before-*`／`r3-after-*`。
 - [x] 參考圖差異複查（`docs/designs/3d-pipeline/track-profiles/tokyo/reference-gap-review.md`，7 項差異）：人行道暖光（`src/tokyo-light-spill.ts`）、路側街屋三種立面（`src/tokyo-roadside-facade.ts`）、鐵塔廣場鋪面與階梯花台（`src/tokyo-plaza.ts`，僅 High，3 個區塊各 +1 draw）併入街道網格，未動 kit GLB、材質與著色器。`pnpm test` 4,262 項通過、0 失敗、4 項跳過；`shader-warmup`、`tokyo-rail-deck`、`track-look-quality` 18 項與 World Tour mid-race 12 項於 Chrome 通過。成本僅以三角形數計，未量 GPU 時間。

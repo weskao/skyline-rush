@@ -1,6 +1,6 @@
 # ImageGen 生成提示詞
 
-來源：ChatGPT ImageGen，2026-12-09。依現有 shopping-street.png 與 storefront-kit.png 的美術風格撰寫；圖為概念參考，非遊戲截圖。
+來源：ChatGPT ImageGen，2026-12-09。依現有 shopping-street.webp 與 storefront-kit.webp 的美術風格撰寫；圖為概念參考，非遊戲截圖。
 
 ## station-front-shopping-street.webp
 

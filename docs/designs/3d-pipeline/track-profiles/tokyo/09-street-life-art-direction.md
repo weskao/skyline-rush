@@ -1,7 +1,7 @@
 # 東京夜行 — Street-life scenery and animation art direction
 
 ## Existing references (source of truth)
-- [01 aerial](neighborhood-aerial.png), [02 scramble crossing](scene-review/crossing.webp), [03 construction S-bends](scene-review/construction.webp), [04 elevated rail underpass](scene-review/rail.webp), [05 tower sprint](scene-review/tower.webp).
+- [01 aerial](neighborhood-aerial.webp), [02 scramble crossing](scene-review/crossing.webp), [03 construction S-bends](scene-review/construction.webp), [04 elevated rail underpass](scene-review/rail.webp), [05 tower sprint](scene-review/tower.webp).
 - [Tokyo 3D look plan](../../phases/task-8e-tokyo-afterdark.md).
 - Preserve the game's existing semi-realistic, cinematic rainy-night 3D presentation: charcoal asphalt, blue/cyan and magenta urban neon, amber practical lamps, deep perspective, wet reflective surfaces, clean racing visibility. Concept work should harmonize with these frames rather than becoming anime or flat illustration.
 - Use original artwork and geometry. Preserve the track layout, rail collision and existing collision rules. The Tokyo Night Run gameplay decision of 2026-12-08 supersedes the original background-only vehicle direction and calls for multiple moving, collidable buses and taxis plus separate parked vehicles in roadside bays.

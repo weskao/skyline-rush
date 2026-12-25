@@ -6,9 +6,9 @@
 | --- | --- |
 | [01 四視外觀](01-four-exterior-views.jpg) | 左側、俯視、正前、正後。外觀重繪，不是量測圖。 |
 | [02 前後 3/4](02-front-and-rear-three-quarter.jpg) | 核對前輪拱、三角燈槽、燈帶、側裙、後肩、輪圈與後擴散器上的外部開孔。 |
-| [03 軸距對齊](03-wheelbase-form-map.png) · [SVG](03-wheelbase-form-map.svg) | 左側輪廓描線、俯視殼體與 A–F 位置共用兩軸中心。俯視各寬度是推估。 |
-| [04 橫剖 A–F](04-transverse-sections-A-F.png) · [SVG](04-transverse-sections-A-F.svg) | 由前到後：鼻端、前軸、擋風玻璃根部、艙頂、後軸、尾唇。給外殼拓撲與轉折，不表示車內結構。 |
-| [05 縱剖 G–H](05-longitudinal-sections-G-H.png) · [SVG](05-longitudinal-sections-G-H.svg) | 車身中心與右肩兩條縱向曲線。檢查引擎蓋到玻璃再到尾唇的連續性。 |
+| [03 軸距對齊](03-wheelbase-form-map.webp) · [SVG](03-wheelbase-form-map.svg) | 左側輪廓描線、俯視殼體與 A–F 位置共用兩軸中心。俯視各寬度是推估。 |
+| [04 橫剖 A–F](04-transverse-sections-A-F.webp) · [SVG](04-transverse-sections-A-F.svg) | 由前到後：鼻端、前軸、擋風玻璃根部、艙頂、後軸、尾唇。給外殼拓撲與轉折，不表示車內結構。 |
+| [05 縱剖 G–H](05-longitudinal-sections-G-H.webp) · [SVG](05-longitudinal-sections-G-H.svg) | 車身中心與右肩兩條縱向曲線。檢查引擎蓋到玻璃再到尾唇的連續性。 |
 
 ## 來源與不確定處
 

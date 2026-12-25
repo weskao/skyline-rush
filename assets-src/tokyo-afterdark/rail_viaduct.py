@@ -7,7 +7,7 @@ Within |x| <= 12.5 the deck's top stays at 8.40-8.55 (drivable-structures.md): s
 from kit_pieces import DARK, GLASS, METAL, RED, STONE, WARM, YELLOW, panel
 
 CONCRETE, PALE = "969b9e", "8a9096"
-GIRDER, MAST = "41594f", "4f5a66"  # painted steel girder green and galvanised mast grey (rail-overpass-reference.png)
+GIRDER, MAST = "41594f", "4f5a66"  # painted steel girder green and galvanised mast grey (rail-overpass-reference.webp)
 DECK_TOP, SLAB_TOP, RAIL_TOP = 8.40, 8.44, 8.55
 TRACKS = (-3, 3)
 GAUGE = 1.49
@@ -73,7 +73,7 @@ def rail_span_detail(piece):
     for y in (-4.67, 4.67):
         piece.box((0, y, 6.79), (25, .3, .25), DARK)
     piece.box((0, 13.95, DECK_TOP + .005), (24, .1, .01), METAL)
-    # rail-overpass-reference.png: a painted steel plate girder on each deck edge and overhead-line masts on the parapet.
+    # rail-overpass-reference.webp: a painted steel plate girder on each deck edge and overhead-line masts on the parapet.
     # All of it stays inside rail_span's own plan (|x| <= 17.67) and outside the running lanes (|x| > 12.5).
     for side in (-1, 1):
         girder = [(17.36, 6.72), (17.62, 6.72), (17.62, 6.82), (17.43, 6.82), (17.43, 7.86), (17.36, 7.86)]
@@ -90,7 +90,7 @@ def rail_span_detail(piece):
 
 
 def rail_span_lights(piece):
-    """High underpass downlights in the rail_span frame, one amber batch (station-underpass.png): flat panels under the
+    """High underpass downlights in the rail_span frame, one amber batch (station-underpass.webp): flat panels under the
     soffit between the girders, above the girder flanges (6.45), so the ceiling a car meets is unchanged."""
     for x in (-5.5, 0, 5.5):
         for y in (-7, 7):

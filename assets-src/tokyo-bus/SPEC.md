@@ -9,12 +9,12 @@ owner rather than working around it.
 
 | Part | Reference (repo-relative) |
 | --- | --- |
-| Exterior, every view | `docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.png` (crops in `assets-src/tokyo-bus/ref/`) |
-| Livery, lamps at night, the board at night | `docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-city-bus.png` |
-| Interior layout, side section | `docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/longitudinal-cutaway.png` |
-| Seat plan, poles, wheelchair area | `.../bus-interior/overhead-floor-plan.png` |
-| Driver area, fare box, front door | `.../bus-interior/driver-and-front-entry.png` |
-| Middle door, cross-section, rear platform | `.../bus-interior/doors-rear-cross-sections.png` |
+| Exterior, every view | `docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/city-bus-turnaround.webp` (crops in `assets-src/tokyo-bus/ref/`) |
+| Livery, lamps at night, the board at night | `docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-city-bus.webp` |
+| Interior layout, side section | `docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/longitudinal-cutaway.webp` |
+| Seat plan, poles, wheelchair area | `.../bus-interior/overhead-floor-plan.webp` |
+| Driver area, fare box, front door | `.../bus-interior/driver-and-front-entry.webp` |
+| Middle door, cross-section, rear platform | `.../bus-interior/doors-rear-cross-sections.webp` |
 
 - Every owner opens the images for their part and models what they show: shapes, proportions, part
   positions, colours, panel lines, lamp layout, the board, and seat form and layout.

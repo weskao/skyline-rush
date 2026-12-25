@@ -1,14 +1,14 @@
 # TOK-BUS-01 driver area and front entry (owner E)
 
 Source: `assets-src/tokyo-bus/build/driver.py` (POST, true metres, NEAR only).
-References: `bus-interior/driver-and-front-entry.png` (forms), `overhead-floor-plan.png` (placement),
-`longitudinal-cutaway.png` (heights, door-jamb poles).
+References: `bus-interior/driver-and-front-entry.webp` (forms), `overhead-floor-plan.webp` (placement),
+`longitudinal-cutaway.webp` (heights, door-jamb poles).
 
 ## Evidence
 
-- `before.png`: the skeleton's driver and front-entry review views (boxes).
-- `after.png`: the same two views after the rebuild.
-- `compare_driver.png`, `compare_front_entry.png`, `compare_floor_plan.png`, `compare_cutaway.png`:
+- `before.webp`: the skeleton's driver and front-entry review views (boxes).
+- `after.webp`: the same two views after the rebuild.
+- `compare_driver.webp`, `compare_front_entry.webp`, `compare_floor_plan.webp`, `compare_cutaway.webp`:
   render on the left, reference crop on the right.
 - The after and compare renders hide the seat owner's placeholder driver seat box (render-only copy of the
   blend) so the dash is not covered. Review hides `bus_glass`, so the fare-box hopper and the guard glass do

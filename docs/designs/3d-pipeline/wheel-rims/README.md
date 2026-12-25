@@ -47,9 +47,9 @@
 
 下列 Chrome 畫面記錄初版 `2d461f6a` 的遊戲整合。依要求停止瀏覽器測試後，修正版只做離線審圖，未重拍遊戲畫面。
 
-![天航 R2 的五款車庫實拍](review/garage-marked.png)
+![天航 R2 的五款車庫實拍](review/garage-marked.webp)
 
-[五橋改版前後](review/before-after.png) · [商城實拍](review/store-marked.png) · [其他三車](review/cars.webp) · [開場切換與出賽](review/race.webp)
+[五橋改版前後](review/before-after.webp) · [商城實拍](review/store-marked.webp) · [其他三車](review/cars.webp) · [開場切換與出賽](review/race.webp)
 
 ## 商品目錄與早期原圖
 
@@ -66,11 +66,11 @@
 
 | 款式 | 原圖 | 造型特徵 | 試玩金幣 | GLB |
 | --- | --- | --- | ---: | --- |
-| `rim-arc-3` 裂月三孔 | [01](01-arc-3.png) | 鈷藍半封閉氣動盤，三道方向性的月牙孔 | 160 | [`arc-3.glb`](../../../../public/models/wheel-rims/arc-3.glb) |
-| `rim-fork-6` 六組分叉輻 | [02](02-fork-6.png) | 香檳金，六組 Y 字分叉，輻間保留大開口 | 260 | [`fork-6.glb`](../../../../public/models/wheel-rims/fork-6.glb) |
-| `rim-bridge-5` 五橋式肋 | [03](03-bridge-5.png) | 銀黑雙色，五根寬輻各有細長鑿孔 | 340 | [`bridge-5.glb`](../../../../public/models/wheel-rims/bridge-5.glb) |
-| `rim-lattice` 雙層網格 | [04](04-lattice.png) | 青綠主輻、暖銅交叉肋與切削銀輪唇 | 460 | [`lattice.glb`](../../../../public/models/wheel-rims/lattice.glb) |
-| `rim-slot-8` 八窗厚盤 | [05](05-slot-8.png) | 梅紫面盤與八個圓角矩形窗，中心有低調橘環 | 580 | [`slot-8.glb`](../../../../public/models/wheel-rims/slot-8.glb) |
+| `rim-arc-3` 裂月三孔 | [01](01-arc-3.webp) | 鈷藍半封閉氣動盤，三道方向性的月牙孔 | 160 | [`arc-3.glb`](../../../../public/models/wheel-rims/arc-3.glb) |
+| `rim-fork-6` 六組分叉輻 | [02](02-fork-6.webp) | 香檳金，六組 Y 字分叉，輻間保留大開口 | 260 | [`fork-6.glb`](../../../../public/models/wheel-rims/fork-6.glb) |
+| `rim-bridge-5` 五橋式肋 | [03](03-bridge-5.webp) | 銀黑雙色，五根寬輻各有細長鑿孔 | 340 | [`bridge-5.glb`](../../../../public/models/wheel-rims/bridge-5.glb) |
+| `rim-lattice` 雙層網格 | [04](04-lattice.webp) | 青綠主輻、暖銅交叉肋與切削銀輪唇 | 460 | [`lattice.glb`](../../../../public/models/wheel-rims/lattice.glb) |
+| `rim-slot-8` 八窗厚盤 | [05](05-slot-8.webp) | 梅紫面盤與八個圓角矩形窗，中心有低調橘環 | 580 | [`slot-8.glb`](../../../../public/models/wheel-rims/slot-8.glb) |
 
 ## Blender 建模概念圖（WebP）
 

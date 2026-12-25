@@ -4,11 +4,11 @@
 
 | 檔案 | 尺寸 | 用途 |
 | --- | --- | --- |
-| [鳥瞰總覽](neighborhood-aerial.png) | 1536 × 1024 | 住宅街、路口、工區、鐵塔廣場、鐵道和終段的關係 |
-| [住宅巷口與路口](neighborhood-scramble-crossing.png) | 1536 × 1024 | 住宅門口、人行道、燈號與沿街店面如何銜接 |
-| [工區 S／U 彎](neighborhood-construction-s-u.png) | 1536 × 1024 | 工區內島、反光導引和外側鐵塔廣場 |
-| [車站與鐵塔雙視圖](neighborhood-rail-and-tower.png) | 2172 × 724 | 站前通勤線索、高架下穿與完整鐵塔輪廓 |
-| [選擇賽道封面原圖](neighborhood-chooser-source.png) | 2087 × 753 | 日式住宅街接沿街店面與雨夜賽道，完整東京鐵塔入鏡 |
+| [鳥瞰總覽](neighborhood-aerial.webp) | 1536 × 1024 | 住宅街、路口、工區、鐵塔廣場、鐵道和終段的關係 |
+| [住宅巷口與路口](neighborhood-scramble-crossing.webp) | 1536 × 1024 | 住宅門口、人行道、燈號與沿街店面如何銜接 |
+| [工區 S／U 彎](neighborhood-construction-s-u.webp) | 1536 × 1024 | 工區內島、反光導引和外側鐵塔廣場 |
+| [車站與鐵塔雙視圖](neighborhood-rail-and-tower.webp) | 2172 × 724 | 站前通勤線索、高架下穿與完整鐵塔輪廓 |
+| [選擇賽道封面原圖](neighborhood-chooser-source.webp) | 2087 × 753 | 日式住宅街接沿街店面與雨夜賽道，完整東京鐵塔入鏡 |
 | [選擇賽道封面候選](neighborhood-chooser-candidate.jpg) | 1136 × 410 | 依既有經典賽道卡尺寸輸出的 JPEG，供後續比對 |
 | [現行小地圖](06-route-plan.svg) | SVG | 遊戲路線、青藍充電路及 A／B 琥珀色虛線捷徑 |
 
@@ -20,9 +20,9 @@
 
 | 檔案 | 主要建模參考 |
 | --- | --- |
-| [東京路線巴士與候車站](neighborhood-city-bus.png) | 綠白低地板巴士、渋谷駅 LED 方向幕、候車亭、站牌、車門、車窗與路側停靠區 |
-| [拉麵與關東煮屋台](neighborhood-yatai-stalls.png) | 移動式屋台、暖簾、燈籠、木凳、金屬料理台與蒸氣 |
-| [計程車與日常商店街](neighborhood-street-life.png) | 日式計程車、自動販賣機、便利商店、居酒屋、自行車架、植栽與連續人行道 |
+| [東京路線巴士與候車站](neighborhood-city-bus.webp) | 綠白低地板巴士、渋谷駅 LED 方向幕、候車亭、站牌、車門、車窗與路側停靠區 |
+| [拉麵與關東煮屋台](neighborhood-yatai-stalls.webp) | 移動式屋台、暖簾、燈籠、木凳、金屬料理台與蒸氣 |
+| [計程車與日常商店街](neighborhood-street-life.webp) | 日式計程車、自動販賣機、便利商店、居酒屋、自行車架、植栽與連續人行道 |
 
 這些圖僅供街景構件、材質、照明和未來動畫製作參考，並非實際遊戲截圖或已完成的 3D 資產。建置時將車輛和攤販置於主競速車道以外，維持既有賽道路線、碰撞、視距及觸覺鋪面通行空間。巴士和攤販的動態可分別參考車輪、方向燈、蒸氣與暖簾；本次不含影片或執行期動畫。
 
@@ -32,8 +32,8 @@
 
 這兩張 1536 × 1024 圖由 ChatGPT ImageGen 補繪，供材質、構件和照明取樣。坡度、道路淨寬與支線高程以[施工彎縱剖面](10-construction-tower.svg)和[捷徑縱剖面](09-shortcut-details.svg)為準。
 
-- [施工彎坡面與內側工區](detail-construction-grade.png)呈現沿坡路緣、截水溝、擋土牆、工區平台、反光板和琥珀色工作燈。
-- [捷徑 B 高架接地](detail-shortcut-b-viaduct.png)呈現低高差橋面、伸縮縫、護欄、排水和下層街廓。
+- [施工彎坡面與內側工區](detail-construction-grade.webp)呈現沿坡路緣、截水溝、擋土牆、工區平台、反光板和琥珀色工作燈。
+- [捷徑 B 高架接地](detail-shortcut-b-viaduct.webp)呈現低高差橋面、伸縮縫、護欄、排水和下層街廓。
 
 <details>
 <summary>補繪提示詞</summary>
@@ -50,7 +50,7 @@
 
 ## 街景密度對照
 
-第二輪依[鳥瞰總覽](neighborhood-aerial.png)、[車站與鐵塔雙視圖](neighborhood-rail-and-tower.png)和[捷徑 B 高架接地](detail-shortcut-b-viaduct.png)補齊留白最大的路段。新增物件全部重用既有 kit 的街屋、暖簾店和自行車架，每排輪替三種門面並帶個別縮放，每七格留一個巷口。
+第二輪依[鳥瞰總覽](neighborhood-aerial.webp)、[車站與鐵塔雙視圖](neighborhood-rail-and-tower.webp)和[捷徑 B 高架接地](detail-shortcut-b-viaduct.webp)補齊留白最大的路段。新增物件全部重用既有 kit 的街屋、暖簾店和自行車架，每排輪替三種門面並帶個別縮放，每七格留一個巷口。
 
 | 路段 | 參考圖依據 | 補上的街景 |
 | --- | --- | --- |
@@ -67,7 +67,7 @@
 
 ### 空拍總覽
 
-[生成原圖](neighborhood-aerial.png)
+[生成原圖](neighborhood-aerial.webp)
 
 Landscape native 1536×1024 production concept for original Skyline Rush track Tokyo Afterdark, current-day Tokyo at blue hour immediately after rain. Photoreal architectural visualization with the composition and readable surfaces of a premium racing game. A coherent ordinary Japanese urban ward: asymmetrical narrow plots, several two-storey detached homes with charcoal kawara tile or standing-seam pitched roofs, light plaster with dark timber screens, small concrete block garden walls with planters and recessed entries, compact steel utility poles and disciplined overhead service wires along the local streets, then three- to six-storey cream tile and concrete mixed-use buildings with shallow recessed retail and simple Japanese noren. Street-facing doors and windows, sidewalk with tactile yellow paving at crossings and side streets, silver pedestrian guardrails and drainage channels form a continuous believable transition from homes through alleys into neighborhood shops and the broad race road. Modest warm natural shop and apartment light over cool blue wet pavement, with restrained amber, red and cyan as local accents. Use sparse legitimate short Japanese lettering only where specifically requested, no brands, no UI, no captions, no fake lettering, no futuristic cyberpunk megacity, no fantasy pagodas or torii added, no repeated pasted houses, no crowds or vehicles in the playable lanes. Streets are cleanly connected; keep the clear main racing lanes wide, props outside the kerbs, and no road ends terminating at barriers or buildings except a normal side-street T junction. Render as one polished, believable place with real-scale modular elements, readable where building meets pavement. Shot 1: oblique aerial architectural survey, wide landscape, from above the residential quarter, with the full continuous stylized course visible diagonally across the urban fabric without map labels. In scene / racing order foreground a broad zebra scramble crossing opening from narrow homes and shopping streets, middle a shallow S flowing into a broad 180-degree U around an amber construction island, warm orange-vermilion Tokyo Tower as the principal vertical landmark placed on the outside-left plaza beside that U around 40% along the route, later a pale commuter train and its overpass, then a final open boulevard continuing into the far city. Tower should be recognizably Tokyo Tower with its characteristic splayed red/white steel lattice legs, two observation platforms and thin broadcast antenna. It is clearly in the middle of the scene beside the turn, on its own walkable plaza and nowhere near the distant finish. Show several side streets clearly connecting residential lots with the shops, race sidewalks and station. Let residential rooflines, plot boundaries and street continuity occupy the lower half, not the night sky. No posters or labels.
 
@@ -77,19 +77,19 @@ Use case: precise-object-edit. Input image is the edit target, a wide cinematic 
 
 ### 住宅巷口與行人穿越道
 
-[生成原圖](neighborhood-scramble-crossing.png)
+[生成原圖](neighborhood-scramble-crossing.webp)
 
 Landscape native 1536×1024 production concept for original Skyline Rush track Tokyo Afterdark, current-day Tokyo at blue hour immediately after rain. Photoreal architectural visualization with the composition and readable surfaces of a premium racing game. A coherent ordinary Japanese urban ward: asymmetrical narrow plots, several two-storey detached homes with charcoal kawara tile or standing-seam pitched roofs, light plaster with dark timber screens, small concrete block garden walls with planters and recessed entries, compact steel utility poles and disciplined overhead service wires along the local streets, then three- to six-storey cream tile and concrete mixed-use buildings with shallow recessed retail and simple Japanese noren. Street-facing doors and windows, sidewalk with tactile yellow paving at crossings and side streets, silver pedestrian guardrails and drainage channels form a continuous believable transition from homes through alleys into neighborhood shops and the broad race road. Modest warm natural shop and apartment light over cool blue wet pavement, with restrained amber, red and cyan as local accents. Use sparse legitimate short Japanese lettering only where specifically requested, no brands, no UI, no captions, no fake lettering, no futuristic cyberpunk megacity, no fantasy pagodas or torii added, no repeated pasted houses, no crowds or vehicles in the playable lanes. Streets are cleanly connected; keep the clear main racing lanes wide, props outside the kerbs, and no road ends terminating at barriers or buildings except a normal side-street T junction. Render as one polished, believable place with real-scale modular elements, readable where building meets pavement. Shot 2: street-level oblique 28 mm camera from the edge of a broad four-lane zebra scramble crossing around the first kilometre. From lower left show a believable connected sequence within the frame of house front door and timber fence, sidewalk drainage channel, a narrow side street junction with overhead utility wires, then warm ramen counter under dark indigo noren, an older two-story shop and compact five-story local retail apartments alongside the crossing. Opposite curb use recognizably Japanese horizontal signal lights, yellow tactile paving and silver rail. A modest white vertical sign can read exactly ‘そば’, a second small sign ‘喫茶’; no other prominent text. Clean wet road in full perspective, stripe scale clear, darker navy sky limited to upper quarter. Landmark distant optional and do not add another giant lattice object; housing to street continuity is the shot's primary subject.
 
 ### S／U 彎、工區和鐵塔廣場
 
-[生成原圖](neighborhood-construction-s-u.png)
+[生成原圖](neighborhood-construction-s-u.webp)
 
 Landscape native 1536×1024 production concept for original Skyline Rush track Tokyo Afterdark, current-day Tokyo at blue hour immediately after rain. Photoreal architectural visualization with the composition and readable surfaces of a premium racing game. A coherent ordinary Japanese urban ward: asymmetrical narrow plots, several two-storey detached homes with charcoal kawara tile or standing-seam pitched roofs, light plaster with dark timber screens, small concrete block garden walls with planters and recessed entries, compact steel utility poles and disciplined overhead service wires along the local streets, then three- to six-storey cream tile and concrete mixed-use buildings with shallow recessed retail and simple Japanese noren. Street-facing doors and windows, sidewalk with tactile yellow paving at crossings and side streets, silver pedestrian guardrails and drainage channels form a continuous believable transition from homes through alleys into neighborhood shops and the broad race road. Modest warm natural shop and apartment light over cool blue wet pavement, with restrained amber, red and cyan as local accents. Use sparse legitimate short Japanese lettering only where specifically requested, no brands, no UI, no captions, no fake lettering, no futuristic cyberpunk megacity, no fantasy pagodas or torii added, no repeated pasted houses, no crowds or vehicles in the playable lanes. Streets are cleanly connected; keep the clear main racing lanes wide, props outside the kerbs, and no road ends terminating at barriers or buildings except a normal side-street T junction. Render as one polished, believable place with real-scale modular elements, readable where building meets pavement. Shot 3: slightly elevated 3/4 wide chase-angle looking from the S-bend exit into an amber-lit U-turn wrapping a localized construction island. Put recognizable vermilion-white Tokyo Tower on the left outer plaza beyond the exit as the focal landmark, complete tip and base, with warm illuminated decks. Real fenced construction with one yellow crane, site shed, convex safety mirrors and chevron panels stays on the inside paving. Across the outer curb visibly connect two-storey Tokyo houses and their planted concrete-block walls to a compact conbini-like unbranded shop and a narrow local street; mid-rise tiled apartments behind. Keep the continuous S approach and visible part of 180-degree driveable return separated from the homes by realistic kerb and sidewalk. Cool rain-night blue with a few amber perimeter work lights and recognizable Japanese details; no signs required, no game car, isolate the shape of the racing corridor visually.
 
 ### 站前與東京鐵塔駕駛視角
 
-[生成原圖](neighborhood-rail-and-tower.png)
+[生成原圖](neighborhood-rail-and-tower.webp)
 
 Landscape native 1536×1024 production concept for original Skyline Rush track Tokyo Afterdark, current-day Tokyo at blue hour immediately after rain. Photoreal architectural visualization with the composition and readable surfaces of a premium racing game. A coherent ordinary Japanese urban ward: asymmetrical narrow plots, several two-storey detached homes with charcoal kawara tile or standing-seam pitched roofs, light plaster with dark timber screens, small concrete block garden walls with planters and recessed entries, compact steel utility poles and disciplined overhead service wires along the local streets, then three- to six-storey cream tile and concrete mixed-use buildings with shallow recessed retail and simple Japanese noren. Street-facing doors and windows, sidewalk with tactile yellow paving at crossings and side streets, silver pedestrian guardrails and drainage channels form a continuous believable transition from homes through alleys into neighborhood shops and the broad race road. Modest warm natural shop and apartment light over cool blue wet pavement, with restrained amber, red and cyan as local accents. Use sparse legitimate short Japanese lettering only where specifically requested, no brands, no UI, no captions, no fake lettering, no futuristic cyberpunk megacity, no fantasy pagodas or torii added, no repeated pasted houses, no crowds or vehicles in the playable lanes. Streets are cleanly connected; keep the clear main racing lanes wide, props outside the kerbs, and no road ends terminating at barriers or buildings except a normal side-street T junction. Render as one polished, believable place with real-scale modular elements, readable where building meets pavement. Shot 4: two uncropped equal side-by-side driver-height vignettes on one landscape reference sheet, no lettering above or frame labels. This is the same Japanese neighborhood and the same lens, night air and grey-blue rain. LEFT panel rail and local street around kilometre 4.9: straight road under an overhead riveted steel rail deck with low concrete piers outside both shoulders, pale commuter train with a jade stripe, warm ribbed underside, a canopy station stair with stairs actually visible, small lantern kiosk, tactile paving, bicycle rack and a connecting residential side street with modest modern Japanese homes. RIGHT panel Tokyo Tower approach around 3.6 km: full recognizable warm red/white steel lattice Tokyo Tower with open X bracing, two observation decks and thin spire standing on its independent outer-left paved plaza around the 4.02 km bend. Residential and shop row creates a coherent sidewalk and simple frontage on the opposite edge, with road curving visibly beside the base. Tower is the dominant but complete silhouette; sharp readable outlines and base separated from the asphalt. No finish banner. If needed a small station direction sign may read exactly ‘駅’ in the rail panel only. Keep horizons aligned, no blended boundary between views.
 

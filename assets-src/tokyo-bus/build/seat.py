@@ -3,8 +3,8 @@
 Seat-local three.js frame: origin on the floor (or the platform) at the centre of the seat's footprint, Y up, the seat
 faces -Z, +X is the occupant's right. The upholstery mesh is the seat object itself; the trim, metal, plinth and rail
 parts are its children, so one seat moves as one node. Built in the POST phase (true metres): contours stay exact.
-Shapes from bus-interior/longitudinal-cutaway.png (side profile, heights), doors-rear-cross-sections.png (back frame,
-plinths, rear bench) and driver-and-front-entry.png (driver seat).
+Shapes from bus-interior/longitudinal-cutaway.webp (side profile, heights), doors-rear-cross-sections.webp (back frame,
+plinths, rear bench) and driver-and-front-entry.webp (driver seat).
 
 Knobs
   variant   standard | priority | foldup | rear | driver_seat: material and the foldup / driver shapes
@@ -24,7 +24,7 @@ Variant nodes:
   <name>_shell (bus_trim), <name>_frame (bus_rim), <name>_plinth (bus_floor), <name>_rail (bus_pole, foldup only)
 
 Used by:
-  assets-src/tokyo-bus/build/seating.py (every TOK-BUS-01 seat, layout from overhead-floor-plan.png)
+  assets-src/tokyo-bus/build/seating.py (every TOK-BUS-01 seat, layout from overhead-floor-plan.webp)
 """
 import math
 
@@ -80,7 +80,7 @@ def _tube(points, r, n=6):
 
 def _upholstery(width, depth, places, H, back_h, bolster, piping, recline, one_cushion):
     """Cushion (front roll, dished top) and back (lumbar bulge, rounded top) with the back shell behind it.
-    one_cushion: a single cushion under every place (the rear bench in overhead-floor-plan.png)."""
+    one_cushion: a single cushion under every place (the rear bench in overhead-floor-plan.webp)."""
     st, zf = _stations(width, places), -depth / 2
     z0 = depth / 2 - BT                     # the back's front face at its foot
     zr = z0 + 0.01                          # the cushion tucks under the back
@@ -104,7 +104,7 @@ def _seated(width, depth, places, seat_h, back_h, bolster, piping, recline, head
                                                  mount == "bench")
     metal, base = [], []
     zs = z0 + BT
-    if grab:   # the metal loop over the back top (doors-rear-cross-sections.png), the standees' grab handle
+    if grab:   # the metal loop over the back top (doors-rear-cross-sections.webp), the standees' grab handle
         a, b = width / 2 + 0.006, width / 2 - 0.045
         pts = [tilt(zs + 0.01, y) for y in (yt - 0.13, yt + 0.035)]
         metal.append(_tube([(-a, pts[0][1], pts[0][0]), (-b, pts[1][1], pts[1][0]),
@@ -125,10 +125,10 @@ def _seated(width, depth, places, seat_h, back_h, bolster, piping, recline, head
         metal.append(box(lx - 0.05, lx + 0.05, plinth, plinth + 0.012, zf + 0.15, zf + 0.25))   # bolted foot plate
         wx = -aisle * (width / 2 - 0.02)   # cantilever bracket to the wall rail
         metal.append(box(min(wx, wx - aisle * 0.05), max(wx, wx - aisle * 0.05), beam_y - 0.1, H - T, -0.08, 0.08))
-    if mount == "plinth":   # tub or platform box under the seat (doors-rear-cross-sections.png), metal-edged
+    if mount == "plinth":   # tub or platform box under the seat (doors-rear-cross-sections.webp), metal-edged
         base.append(box(-width / 2 - 0.01, width / 2 + 0.01, 0.0, plinth, zf + 0.03, depth / 2 + 0.02))
         metal.append(box(-width / 2 - 0.012, width / 2 + 0.012, plinth - 0.014, plinth + 0.004, zf + 0.02, zf + 0.04))
-    if mount == "bench":    # brushed panel base (rear bench, doors-rear-cross-sections.png right panel)
+    if mount == "bench":    # brushed panel base (rear bench, doors-rear-cross-sections.webp right panel)
         metal.append(box(-width / 2 + 0.01, width / 2 - 0.01, 0.0, H - T, zf + 0.06, depth / 2))
     if mount == "driver":   # suspension base on seat rails
         shell.append(box(-0.17, 0.17, 0.03, H - T, -0.17, 0.15))
@@ -138,7 +138,7 @@ def _seated(width, depth, places, seat_h, back_h, bolster, piping, recline, head
 
 def _foldup(width, depth, seat_h, back_h, bolster, frame):
     """Wheelchair-area fold-up seat, folded as drawn: back pad on the wall, cushion swung up against it showing its
-    metal pan, a yellow grab rail around the unit (overhead-floor-plan.png). Footprint about 0.22 m off the wall."""
+    metal pan, a yellow grab rail around the unit (overhead-floor-plan.webp). Footprint about 0.22 m off the wall."""
     st, H = _stations(width, 1), seat_h
     z0 = 0.11 - BT
     zh = z0 - T - 0.012                    # hinge in front of the back pad

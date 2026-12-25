@@ -3,7 +3,7 @@
 Run from the repo root:
   "$BLENDER_BIN" --background --factory-startup --python assets-src/tokyo-taxi/build.py
 
-The Tokyo Afterdark black taxi (TOK-TAXI-01, docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/taxi-turnaround.png;
+The Tokyo Afterdark black taxi (TOK-TAXI-01, docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/taxi-turnaround.webp;
 panels cropped by ref/crop_panels.py, measurements in asset-brief.md). It drives in road traffic first and is built
 to the playable-car contract (node, wheel, lamp and material names, pivots, scale, forward axis) so it can later be
 equipped like any player car. Only the LOW collection is created: every object in the file ships. Shape:

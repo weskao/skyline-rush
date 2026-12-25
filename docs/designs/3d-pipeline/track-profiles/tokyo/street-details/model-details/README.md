@@ -20,7 +20,7 @@
 
 ## 與既有參考／資產的關係
 
-- [街景原始圖板](../README.md)，例如 [屋台近照](../closeup-yatai.png)、[商店組件](../storefront-kit.png)、[街角](../closeup-street-corner.png)。
+- [街景原始圖板](../README.md)，例如 [屋台近照](../closeup-yatai.webp)、[商店組件](../storefront-kit.webp)、[街角](../closeup-street-corner.webp)。
 - [街景實作清冊](../../street-life-manifest.md)：沿用現成資產識別碼、既有路段和尺寸，不新增重複資產系統。
 - [日本道路相關參考](../../road-infrastructure/README.md)：已有標線、號誌、實體設備的實作基礎；本批只補足材質、接縫、垂直構造與鄰接街景，不把概念圖內的標線當作法規圖。
 - Blender 工作來源：`assets-src/tokyo-yatai/`（`tokyo-yatai.blend`、`build.py`、`stalls.py`、`species.py`）、`assets-src/tokyo-shops/`（`tokyo-shops.blend`、`build.py`）、`assets-src/tokyo-street-infra/`；先閱讀各自 asset brief / README 並遵循現有匯出流程。

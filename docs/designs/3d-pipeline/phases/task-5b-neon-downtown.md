@@ -43,7 +43,7 @@ was opt-in behind `?look=3d` (`src/look-gate.ts`; historical; gate removed, the 
 - [x] **N7 New concept set and route (owner, later on 2026-11-14).** The nine owner-supplied images replace the two
   generated views. The owner allows the route, its length and its sections to change to fit the set, as long as the
   track does not get much longer. Taken from that:
-  - The route becomes a closed clockwise loop in the order of `09-closed-loop-schematic.png`: Neon Boulevard
+  - The route becomes a closed clockwise loop in the order of `09-closed-loop-schematic.webp`: Neon Boulevard
     (start/finish) → rail underpass → night market → elevated expressway → canal arch bridge → Violet Plaza.
   - N3 is refined: the open sea still goes, and a canal crossed by the arch bridge is part of the look.
   - N4 stands: the classic bridge towers stay removed. The arch bridge is a new landmark, not a rebuilt tower.
@@ -55,7 +55,7 @@ was opt-in behind `?look=3d` (`src/look-gate.ts`; historical; gate removed, the 
   after the expressway and `oldtown` after the canal bridge. The owner delegated their design; their names, shapes
   and dressing are provisional until the owner supplies concept art, and they are drawn with the existing kits (no
   new GLB). This replaces "as long as the track does not get much longer" above and the 4000 m limit of step 1b.
-  `09-closed-loop-schematic.png` still shows the six-sector lap and is out of date. Work: step 11.
+  `09-closed-loop-schematic.webp` still shows the six-sector lap and is out of date. Work: step 11.
 
 N3 and N4 apply to the detailed look on Medium and above; on Low, Neon keeps its sea and towers, as
 Coast does for D1 and D2. The N7 route does not depend on the tier: a road cannot differ by look, so every player gets it.
@@ -456,7 +456,7 @@ Open for the owner:
 
 - **Concept art** for the harbour (lap 4351 to 5988; landmark footprint at 5560, 55 m seaward, 40 by 72 m) and for
   oldtown (lap 7038 to 8750; footprint at 7655, 42 m left, 60 by 40 m), and a replacement for
-  `09-closed-loop-schematic.png` with the eight sectors.
+  `09-closed-loop-schematic.webp` with the eight sectors.
 - **Harbour:** reads as a causeway over open water, not a harbour (railing and bollards only; no land, cranes or
   ships). The HDRI panorama fills the horizon, blurred and oversized, with nothing in front of it; the car and the
   road ahead bloom to white there. The skyline towers stand in the sea. The mole stand-in is a low dark slab.

@@ -102,8 +102,8 @@ test('the streets mesh carries the blocks without a draw call per block', () => 
   assert.ok(triangles(open) > triangles(tunnel));
 });
 
-// 2026-12-11 owner: no roadside building that is only a plain box (street-details/shopping-street.png,
-// neighborhood-street-life.png).
+// 2026-12-11 owner: no roadside building that is only a plain box (street-details/shopping-street.webp,
+// neighborhood-street-life.webp).
 const heights = parts => parts.flatMap(part => part.corners.map(([, , height]) => height));
 const laterals = part => part.corners.map(([, lateral]) => lateral);
 const wallTop = parts => Math.max(...heights(parts.filter(part => part.part === 'body')));
