@@ -141,6 +141,7 @@ follow it exactly.
 | Dressing a map with trees, rocks, lamps or other props; building, changing or moving any procedurally built 3D model, existing or new | `.claude/rules/prop-reuse.md` |
 | Track teaser JPEGs under `public/track-teasers/` | `.claude/rules/track-teaser-artwork.md` |
 | **Performance, size, release** | |
+| Vite startup, file watching, hot reload or generated test reports | `.claude/rules/vite-watch.md` |
 | Performance, thermal diagnostics, frame pacing, new tracks/models/VFX/Garage, HUD writes, audio params, screens/dialogs, the render loop; cutting draw calls (merging, pooling or instancing meshes/materials, changing `renderOrder`) | `.claude/rules/performance.md`, `.claude/rules/performance-review.md`, `docs/performance/README.md` |
 | Source file size, splitting a module | `.claude/rules/module-size.md` |
 | Pushing, reading CI, merging, releasing | `.claude/rules/ci-gates.md`, `.claude/rules/branch-release.md` |

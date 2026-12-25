@@ -258,6 +258,9 @@ Frame loop, screens and dialogs (`frame-lifecycle.md`):
   Home even when its picture is static. Wake on input, layout, model or rim changes. Keep animated
   roads, films, Garage, Coming Soon, countdown, flare, racing and results drawing every paced frame.
   Guards: `tests/render-lifecycle.test.js`, `tests/render-on-demand-browser.spec.js`.
+- Opacity zero leaves CSS animations running. Start the hidden speed streaks paused
+  before the first HUD tick, resume on boost and pause again only after the fade.
+  Guard the full cycle in `tests/flight-fx-hud.test.js`.
 - A dialog or screen stops scene drawing only when `coversViewport` finds it opaque and full-viewport;
   gradients and images count as see-through. Input only invalidates the budget and never reads styles;
   cover is recomputed on structural events only.
