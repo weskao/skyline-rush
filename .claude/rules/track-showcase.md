@@ -163,3 +163,7 @@ Dedicated `?stage2-preview=…&shot=p01|p02` scene-review links keep the
 authored lens and framing, including Frostbite's upper aurora and the P02
 flight/bridge distinction. The ordinary Coming Soon Home card still uses
 the shared front three-quarter hero and panel clearance.
+
+## Home track previews
+
+Frame a signature playable section in the default view, such as the Tokyo Tower approach for Tokyo Afterdark. Verify that the landmark and road are recognizable through the actual Home UI on desktop and in both phone orientations.

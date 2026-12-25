@@ -18,7 +18,7 @@
 
 ## 02 霓虹都會 · Neon Downtown
 
-[空拍](neon-downtown/01-aerial-overview.jpg) · [俯視概念](neon-downtown/02-overhead-route.jpg) · [舊版閉環示意圖](neon-downtown/09-closed-loop-schematic.png)
+[空拍](neon-downtown/01-aerial-overview.jpg) · [俯視概念](neon-downtown/02-overhead-route.jpg) · [舊版閉環示意圖](neon-downtown/09-closed-loop-schematic.webp)
 
 - [起終點大道](neon-downtown/03-start-finish-boulevard.jpg)、[鐵路下穿](neon-downtown/04-rail-underpass.jpg)、[夜市連續彎](neon-downtown/05-night-market-chicane.jpg)
 - [高架快速道路](neon-downtown/06-elevated-expressway.jpg)、[運河拱橋](neon-downtown/07-canal-arch-bridge.jpg)、[紫光廣場](neon-downtown/08-violet-plaza-return.jpg)

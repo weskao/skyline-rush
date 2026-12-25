@@ -87,7 +87,13 @@ test.describe('first visit without blocking play', () => {
         await nativeOffer(page);
         const notes = page.locator('#whats-new-screen');
         if (await notes.isVisible()) await activate(page.locator('#release-continue'));
-        await page.waitForTimeout(4000); // cross the original 3-second automatic modal timer
+        const start = page.locator('#start-button');
+        await expect(start).toBeVisible();
+        await start.focus();
+        await page.waitForTimeout(4000); // cross the former 3-second auto-modal timer
+        await expect(start).toBeFocused();
+        await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
+        expect(await page.evaluate(() => window.__installCalls)).toBe(0);
         // These are ordinary clicks, not forced or synthetic clicks.
         await activate(page.locator('#whats-new-open'), { timeout: ciTimeout(5000) });
         await expect(notes).toBeVisible();
@@ -133,4 +139,27 @@ test.describe('iPhone guidance', () => {
     await page.locator('#pwa-install-dialog .install-primary').click();
     await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
   });
+});
+
+test('a late native offer replaces open manual instructions and requires another deliberate click', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'install', { configurable: true, value: undefined });
+    // Suppress genuine Chromium offers until the test dispatches its own retained event.
+    window.addEventListener('beforeinstallprompt', event => {
+      if (event.isTrusted) { event.preventDefault(); event.stopImmediatePropagation(); }
+    }, { capture: true });
+  });
+  await gotoHome(page);
+  await openSettingsInstall(page);
+  const dialog = page.locator('#pwa-install-dialog');
+  await expect(dialog.locator('.install-primary')).toHaveText('How to install');
+  await dialog.locator('.install-primary').click();
+  await expect(dialog.locator('.install-guide')).toBeVisible();
+  await nativeOffer(page);
+  await expect(dialog.locator('.install-guide')).toHaveCount(0);
+  await expect(dialog.locator('.install-primary')).toHaveText('Install');
+  expect(await page.evaluate(() => window.__installCalls)).toBe(0);
+  await dialog.locator('.install-primary').click();
+  await expect.poll(() => page.evaluate(() => window.__installCalls)).toBe(1);
+  await expect(dialog).not.toBeVisible();
 });

@@ -96,7 +96,7 @@ for (const [name, make] of Object.entries(shells)) {
     assert.ok(box.max.x > max.x + CLEARANCE * .5 && box.max.x < max.x + CLEARANCE + size.x * .35, 'width follows the shell');
     assert.ok(box.max.y > max.y + CLEARANCE * .5 && box.max.y < max.y + CLEARANCE + .1, 'roof height follows the shell');
 
-    // Streams follow the shape (CLAUDE.md "Car airflow effects"), so a lane beside a narrow cabin sits inside the
+    // Streams follow the shape (.claude/rules/car-airflow.md), so a lane beside a narrow cabin sits inside the
     // section's bounding box on purpose. What must hold is the real surface: no stream point enters the body.
     // Ripple only pushes outward and sway runs along the surface, so the rest pose is every style's worst inward point.
     const meshes = shellMeshes(parts.car, model, aero);

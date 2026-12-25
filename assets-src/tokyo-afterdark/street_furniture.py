@@ -85,7 +85,7 @@ def station_bicycle_rack(piece):
 
 
 def station_bicycle_shed(piece):
-    """High shelter over one station_bicycle_rack, same origin and yaw (station-underpass.png). Kit +y is away from the
+    """High shelter over one station_bicycle_rack, same origin and yaw (station-underpass.webp). Kit +y is away from the
     road: the post row stands behind the rack and everything else is above 2.6 m, so the two share no clearance band."""
     for x in (-1.5, 1.5):
         piece.beam((x, 1.05, 0), (x, 1.05, 2.77), .09, "5d6672", caps=False)

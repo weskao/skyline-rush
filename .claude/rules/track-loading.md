@@ -31,3 +31,5 @@ paths:
   failed before index publication drains its writers before cleanup and writes no readiness receipt.
   Once all verified bodies are present and index publication starts, finish committing the receipt.
   Entry still waits for service-worker acknowledgment and the matching first frame.
+
+- Reuse `TrackLoadingScreen.vue` and the shared controller in `src/track-loading-ui.ts`. The route chooses localized data and art, not another animation. Skip fast/same-route loads and end on the matching presented frame.

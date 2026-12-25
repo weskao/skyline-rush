@@ -4,9 +4,9 @@ Scope: `build/body.py`, `build/body_trim.py` (new), `build/details.py`, `build/d
 helpers added to `build/bus_geom.py` (`hull_n`, `_offset`, `wrap`, `plan_corner`, `strip_profile`). References:
 `assets-src/tokyo-bus/ref/{left,right,front,rear,top,threequarter}.png`.
 
-Evidence: `before.png` / `after.png` (left + front elevations, Blender headless review renders),
+Evidence: `before.webp` / `after.webp` (left + front elevations, Blender headless review renders),
 `compare_<view>.png` (reference above or left, render below or right) for left, right, front, rear, top,
-threequarter, rear_threequarter, wheel, roof. There is no rear 3/4 reference: `compare_rear_threequarter.png`
+threequarter, rear_threequarter, wheel, roof. There is no rear 3/4 reference: `compare_rear_threequarter.webp`
 sets the render beside the front 3/4 reference for colour and proportion only.
 
 ## Contract check

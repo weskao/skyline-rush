@@ -71,3 +71,30 @@ Before any Blender asset, GLB import, texture, loader, compression or asset pipe
 - Reuse parametric prop builders and instanced GLB nodes. Preserve graphics-tier fidelity, fallbacks, stable pivots, material contracts and lifecycle ownership. Choose compression and LOD from measured budgets, not format alone.
 - Pin tool versions and input hashes; record reproducible build commands, output hashes and licenses. Validate generated assets and manifests before promotion. Keep existing binary storage conventions until a separate migration is justified.
 - Migrate one asset family at a time only after inventory, baseline and Phase 0 preflight. Require deterministic tests, real WebGL parity, collision checks where applicable, and desktop/mobile performance evidence before replacing an existing path. See the rollout checklist in TODO.md.
+
+## Reviewing 3D assets against references
+
+- **Inspect the source images first.** Compare the front, oblique and detail views. Identify the
+  silhouette, openings, thickness, curvature, recesses and finish of each part. Take dimensions
+  from the actual model and its mounting points. Perspective artwork can distort proportions.
+- **Keep the assembly fixed.** Measure cross-sections and clearances on the exported mesh through
+  its full motion at each supported LOD. Correct the part if it clips. Keep pivots, surrounding
+  geometry and physics intact. For shared equipment, supply measurements to one fitter. Check
+  every compatible car and keep the factory assembly if any required mount fails. See the
+  [wheel rim measurements and fit checks](../../docs/designs/3d-pipeline/wheel-rims/blender-modeling-spec.md).
+- **Prove one variant end to end.** Keep an editable master and a repeatable export. Write
+  candidates to a review directory. Reimport the GLB, verify material and geometry budgets,
+  then use the same file in preview and gameplay. Bake model-based cards from that GLB and
+  inspect them at display size. Compare hashes for approved models and cards outside the
+  revision before replacing any files.
+- **Compare under identical conditions.** Show the reference beside the previous and revised
+  exports. Match camera, scale, lighting and exposure across renders. Check silhouette and depth
+  first, then bevels and normals, then base color, metalness and roughness. Change the viewing
+  angle to check that highlights follow the surface. Avoid painted reflections or lighting
+  changes that conceal a material mismatch.
+- **Review again after each correction.** Record the remaining differences and add a regression
+  check for measurable defects. A matching swatch alone cannot verify a curved metal surface.
+  Label offline renders and in-game captures with their asset revision. Report browser,
+  physical-device and exact-commit CI results separately, including checks still outstanding.
+
+For which 3D tool does which job (Blender, Crucible, the game), read `crucible-mcp.md` (3D tools).

@@ -229,7 +229,7 @@ def guardrail_w(piece, length=4.0, posts=2):
 
 
 def corner_drain_guard(piece, run=5.2, rail_length=2.8):
-    """Bolted sidewalk rail and slotted gutter from closeup-street-corner.png, in one shared-material mesh."""
+    """Bolted sidewalk rail and slotted gutter from closeup-street-corner.webp, in one shared-material mesh."""
     # The gutter and sidewalk are 0.125 m apart in the road profile. The gutter lip follows the crossfall.
     sidewalk_guard(piece, length=rail_length, base=.125, bolts=True)
     channels = (

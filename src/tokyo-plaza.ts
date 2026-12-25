@@ -1,5 +1,5 @@
 // The paved, terraced forecourt between Tokyo's left pavement and the tower (references:
-// docs/designs/3d-pipeline/track-profiles/tokyo/detail-construction-grade.png, left half). Plain quads for the streets
+// docs/designs/3d-pipeline/track-profiles/tokyo/detail-construction-grade.webp, left half). Plain quads for the streets
 // mesh (tokyo-streets.ts) like the roadside blocks: no kit triangle, no draw call, nothing solid, nothing over 1 m tall
 // on the driver's sightline to the tower base, and an opening in every planter row on the tower axis.
 import { TOKYO_TOWER, tokyoPlacements } from './tokyo-layout.ts';

@@ -99,3 +99,34 @@ on the default locked artifact and with `PLAYWRIGHT_PAGES=1` on the Pages trial 
   before an icon lands. Trap (2026-11-22): the restored coin (`eed7045f`) drew 9 px from its 144 px edge and
   turned develop's browser shard red (CI 44991368086). `tests/wave3-currency-assets.test.js` pins the shipped
   coin's sha256; a new coin passes the browser spec first, then updates that hash.
+
+## Shared Garage paint artwork (all cars and finishes)
+
+**Always use the same car and change only the body paint colors.** This applies
+to every new or regenerated paint card in Garage and Studio, for all current
+and future cars, including paints introduced with a new vehicle.
+
+- Start every edit from the original [Coral card](../../public/feature-assets/garage-public/paint-cards/coral@3x.webp).
+  Never generate a new car, use a showroom render or recolor a previous variant.
+  Use the colors from `PAINTS` in `src/appearance.ts` (Matte Gray uses `#52575f`).
+  For multicolor paints, apply the specified colors only to the painted panels.
+- Compare against Coral before export. Keep the car model, silhouette, crop,
+  camera, perspective, background, lighting, reflections, headlights, glass,
+  wheels and trim unchanged. Reject any change outside the painted panels.
+- Store exactly one shared native 960 × 510 (320 × 170 logical, 3×) WebP per paint
+  ID under `public/feature-assets/garage-public/paint-cards/<id>@3x.webp`.
+  Reuse `GaragePaintPreview.vue` and the shared catalog in Garage and Studio;
+  artwork URLs must depend on paint ID, not car ID. Car-picker artwork is separate
+  and may show the actual model. Do not duplicate a paint card per vehicle.
+- Keep the actual 3D paint application shared across every selectable car, including
+  future models. Preserve catalog color, material roughness, metalness and matte
+  clearcoat behavior; switching cars must preserve the equipped finish and active
+  preview. Do not change unlock or ownership rules to fix artwork.
+- Follow the native 3× source, WebP conversion and verification requirements in
+  `.claude/rules/raster-artwork.md` and the shared equipment requirements in
+  `.claude/rules/garage-equipment.md`. Compare the revised card beside the existing
+  collection at logical 1×; verify decoded dimensions, intact non-paint details,
+  matching art direction, and preview/equip behavior on every selectable car in
+  Garage and Studio on desktop, tablet, phone portrait and landscape. Keep actual
+  browser screenshots and regression evidence; do not mark the artwork accepted
+  until visual review and the required checks pass.

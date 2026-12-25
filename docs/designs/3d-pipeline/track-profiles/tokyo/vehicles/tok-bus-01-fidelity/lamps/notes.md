@@ -4,7 +4,7 @@ Code: `assets-src/tokyo-bus/build/lamps.py` (lamp species, placement, SHELL moun
 `assets-src/tokyo-bus/build/display.py` (dot-matrix texture, board builder). Both run in the POST phase,
 in true metres.
 
-Evidence: `before.png` / `after.png` show front, rear, front_lamps, rear_lamps, the three board close-ups
+Evidence: `before.webp` / `after.webp` show front, rear, front_lamps, rear_lamps, the three board close-ups
 and the left elevation, all rendered with `review.py`. Each `compare_<view>.png` shows the reference crop,
 then the before render, then the after render.
 

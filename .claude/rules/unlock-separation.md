@@ -37,7 +37,7 @@ Mechanism (keep every link intact):
 Forbidden replacements: runtime `if (dev)`, URL/query params, `import.meta.env` flags, console
 commands, any shipped toggle, exposing the unlocked config via a public preview build.
 
-Enforce the shared Garage and Store playtest access rule in `CLAUDE.md` through the existing
+Enforce the shared Garage and Store playtest access rule below through the existing
 catalogs and equipment paths. The unlocked rim picker uses `WHEEL_RIMS` and the same Wave 3
 selection snapshot as the renderer. Keep its checkpoint in memory and validate catalog IDs.
 Verify direct application on both surfaces, zero wallet and inventory changes, and normal trial
@@ -54,3 +54,14 @@ Details: `docs/local-unlocked-testing.md`.
 
 Garage cosmetics release mode, `GARAGE_VFX_RELEASE_MODE` or the Pages deploy pin
 → Read `docs/garage-release-policy.md`.
+
+## Shared Garage and Store playtest access
+
+`make dev-unlocked`, `make test-unlocked`, `make phone-unlocked` and `make dev-feature`
+make every implemented Garage and Store item directly usable for local playtesting.
+This applies to current and future cars, paints, wheel rims, VFX and other equippable
+items from their shared catalogs. Expose preview and equip wherever the item appears,
+without purchases, currency, progression or ownership prerequisites. Equipped choices
+carry into the car's normal Garage, Home and race rendering. Keep them in page memory,
+with per-car selections where applicable. Normal dev and release builds use standard
+eligibility and saves.

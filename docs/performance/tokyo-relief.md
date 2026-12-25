@@ -73,7 +73,7 @@ Sides: pre = 74db22bd, r2 = 35b8b84d, now = c78b41c8
 - Merging the per-chunk decal and roadside-window draws into fewer meshes: no measured time to win, and moving draws
   between materials changes depth ties (`performance-review.md`, "Scene and streaming").
 - Dropping the decals: a close still shows them reading as intended
-  (`docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/relief-pass/r3-before-decal-110.png`).
+  (`docs/designs/3d-pipeline/track-profiles/tokyo/scene-review/relief-pass/r3-before-decal-110.webp`).
 
 ## Not run
 

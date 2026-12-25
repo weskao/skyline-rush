@@ -6,7 +6,7 @@ All of it is built in the `post` phase (true metres), so poles and rings stay ro
 
 ## Evidence
 
-- `before.png` / `after.png`: `cutaway_longitudinal` at b9d61296 and after this change.
+- `before.webp` / `after.webp`: `cutaway_longitudinal` at b9d61296 and after this change.
 - `compare_<view>.png`: the review.py render (top or left) against the reference crop (bottom or right) for
   cutaway_longitudinal, floor_plan, cross_section_rear, middle_door, cabin_forward and cabin_back.
   References are in `../../bus-interior/`.

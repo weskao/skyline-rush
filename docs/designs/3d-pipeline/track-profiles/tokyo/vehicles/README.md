@@ -4,8 +4,8 @@
 
 | 車型 | 六視角建模參考 | 街景造型來源 |
 | --- | --- | --- |
-| `TOK-BUS-01` 日式低地板路線巴士 | [最新六視角 PNG](city-bus-turnaround.png) | [候車站街景](../neighborhood-city-bus.png) |
-| `TOK-TAXI-01` 日式黑色計程車 | [最新六視角 PNG](taxi-turnaround.png) | [日常商店街](../neighborhood-street-life.png) |
+| `TOK-BUS-01` 日式低地板路線巴士 | [最新六視角 PNG](city-bus-turnaround.webp) | [候車站街景](../neighborhood-city-bus.webp) |
+| `TOK-TAXI-01` 日式黑色計程車 | [最新六視角 PNG](taxi-turnaround.webp) | [日常商店街](../neighborhood-street-life.webp) |
 
 兩張圖皆為原始 ImageGen 1536 × 1024 PNG，含左側、右側、正面、背面、俯視及前左斜視。中性背景與均勻照明用於辨識車身形狀、接縫、材質和燈具。
 

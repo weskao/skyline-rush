@@ -4,7 +4,7 @@
 // 0 a two-floor shop-house with a pitched roof, eaves and a noren under its canopy; 1 an apartment block with balcony
 // slabs and a parapet cap; 2 a narrow office low-rise with ribbon windows, floor bands, an awning and a tall parapet.
 // Windows and walls share the street plane; everything proud of it stands at least .15 m off, so nothing depth-fights.
-// After street-details/shopping-street.png (2026-12-11): each upper floor's windows sit in a recessed bay closed by
+// After street-details/shopping-street.webp (2026-12-11): each upper floor's windows sit in a recessed bay closed by
 // reveals, a rooftop volume steps back from the street face (a stair house on the flat roofs, a taller rear block
 // behind the shop-house ridge) with a condenser unit, and the shops carry a lit name board and often a blade sign.
 export type FacadePoint = [along: number, lateral: number, height: number];

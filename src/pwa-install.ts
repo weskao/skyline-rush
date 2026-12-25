@@ -31,12 +31,13 @@ export function createInstallOffer(options: {
 }) {
   const now = options.now ?? Date.now;
   let deferred: InstallEvent | null = null;
+  let webInstall = options.webInstall;
   let installed = false, installing = false, dismissedUntil = 0;
   try { dismissedUntil = Number(options.storage?.getItem(DISMISS_KEY)) || 0; } catch { /* Private browsing. */ }
   const listeners = new Set<() => void>();
   const emit = () => { for (const listener of listeners) listener(); };
   const unavailable = () => options.disabled || installed || options.readInstalled();
-  const mode = (): InstallMode | null => unavailable() ? null : options.webInstall || deferred ? 'native' : options.guide;
+  const mode = (): InstallMode | null => unavailable() ? null : webInstall || deferred ? 'native' : options.guide;
   const dismiss = () => {
     dismissedUntil = now() + INSTALL_DISMISS_MS;
     try { options.storage?.setItem(DISMISS_KEY, String(dismissedUntil)); } catch { /* Session dismissal still works. */ }
@@ -46,7 +47,7 @@ export function createInstallOffer(options: {
     mode,
     guide: () => options.guide,
     // A native event is reliable. Automatic browser-menu guides are limited to platforms without that event.
-    canOffer: () => Boolean(mode() && (options.webInstall || deferred || options.guide && options.guide !== 'unsupported') && !installing && now() >= dismissedUntil),
+    canOffer: () => Boolean(mode() && (webInstall || deferred || options.guide && options.guide !== 'unsupported') && !installing && now() >= dismissedUntil),
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     capture(event: InstallEvent) {
       if (unavailable()) return;
@@ -58,15 +59,17 @@ export function createInstallOffer(options: {
     installed() { installed = true; deferred = null; dismiss(); },
     dismiss,
     async install(): Promise<'accepted' | 'dismissed' | 'unavailable'> {
-      if (unavailable() || (!options.webInstall && !deferred) || installing) return 'unavailable';
+      if (unavailable() || (!webInstall && !deferred) || installing) return 'unavailable';
       const event = deferred;
-      deferred = null;
+      const modern = webInstall;
+      if (!modern) deferred = null;
       installing = true;
       // Keep the trusted click's transient activation: no async work before the browser method.
       try {
-        if (options.webInstall) {
+        if (modern) {
           // Resolution means installed OR opened; never announce which occurred.
-          await options.webInstall();
+          await modern();
+          deferred = null;
           installed = true;
           dismiss(); // Suppress future automatic invitations, not permanent installation state.
           return 'accepted';
@@ -78,7 +81,12 @@ export function createInstallOffer(options: {
         return outcome;
       } catch (error) {
         // Abort/denial is an expected choice. Do not try a second browser prompt.
-        if (options.webInstall && !['AbortError', 'NotAllowedError', 'SecurityError'].includes((error as { name?: string })?.name ?? '')) return 'unavailable';
+        if (modern && !['AbortError', 'NotAllowedError', 'SecurityError'].includes((error as { name?: string })?.name ?? '')) {
+          // The failed API may consume activation. Keep a legacy event for a new deliberate click.
+          webInstall = undefined;
+          return 'unavailable';
+        }
+        deferred = null;
         dismiss();
         return 'dismissed';
       } finally { installing = false; emit(); }

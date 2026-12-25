@@ -8,6 +8,7 @@ const props = defineProps<{ locale: Locale }>();
 const copy = computed(() => INSTALL_COPY[props.locale]);
 const dialog = ref<HTMLDialogElement>();
 const cancelButton = ref<HTMLButtonElement>();
+const primaryButton = ref<HTMLButtonElement>();
 const mode = ref<InstallMode | null>(null);
 const guide = ref<InstallGuide | null>(null);
 const busy = ref(false);
@@ -65,7 +66,7 @@ async function choose() {
   busy.value = false;
   if (!active) return;
   if (result === 'unavailable') {
-    guide.value = offer.guide() ?? 'unsupported';
+    guide.value = offer.mode() === 'native' ? null : offer.guide() ?? 'unsupported';
     return;
   }
   hide();
@@ -81,6 +82,10 @@ onMounted(() => {
   unsubscribe = offer.subscribe(() => {
     mode.value = offer.mode();
     if (!mode.value) hide();
+    else if (mode.value === 'native' && guide.value) {
+      guide.value = null;
+      if (active) primaryButton.value?.focus({ preventScroll: true });
+    }
   });
   phaseObserver = new MutationObserver(() => {
     if (!home()) {
@@ -114,7 +119,7 @@ onUnmounted(() => {
     </div>
     <footer class="install-actions">
       <button v-if="!guide" ref="cancelButton" class="install-later" type="button" :disabled="busy" @click="dismiss">{{ copy.cancel }}</button>
-      <button class="install-primary" type="button" :aria-disabled="busy" @click="choose">{{ guide ? copy.done : copy.install }}</button>
+      <button ref="primaryButton" class="install-primary" type="button" :aria-disabled="busy" @click="choose">{{ guide ? copy.done : mode === 'native' ? copy.install : copy.help }}</button>
     </footer>
   </dialog>
 </template>

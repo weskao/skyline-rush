@@ -103,3 +103,30 @@ test('manual guidance covers Firefox Android, Windows and unsupported macOS/Linu
   assert.equal(installGuide({ ...desktop, platform:'Linux x86_64', ua:'X11; Linux x86_64; Firefox/150.0' }), 'unsupported');
   for (const ua of ['Android; SamsungBrowser/25.0', 'Android; OPR/80.0', 'Android; Vivaldi/7.0', 'Android; Brave/1.8']) assert.equal(installGuide({ ...android, ua }), 'android');
 });
+
+test('a non-denial Web Install failure preserves a captured native offer for a later deliberate tap', async () => {
+  let modern = 0, legacy = 0;
+  const offer = createInstallOffer({ guide: 'android', readInstalled: () => false,
+    webInstall: async () => { modern++; throw new DOMException('Unavailable', 'NotSupportedError'); } });
+  offer.capture({ preventDefault() {}, prompt: async () => { legacy++; }, userChoice: Promise.resolve({ outcome: 'accepted' }) });
+  assert.equal(await offer.install(), 'unavailable');
+  assert.equal(modern, 1);
+  assert.equal(legacy, 0);
+  assert.equal(offer.mode(), 'native');
+  assert.equal(await offer.install(), 'accepted');
+  assert.equal(legacy, 1);
+  assert.equal(modern, 1);
+});
+
+test('a failed modern method without a retained event becomes manual guidance until a late native offer', async () => {
+  let calls = 0;
+  const offer = createInstallOffer({ guide: 'desktop', readInstalled: () => false,
+    webInstall: async () => { calls++; throw new DOMException('Unavailable', 'NotSupportedError'); } });
+  assert.equal(await offer.install(), 'unavailable');
+  assert.equal(offer.mode(), 'desktop');
+  offer.capture({ preventDefault() {}, prompt: async () => { calls++; }, userChoice: Promise.resolve({ outcome: 'accepted' }) });
+  assert.equal(offer.mode(), 'native');
+  assert.equal(calls, 1);
+  assert.equal(await offer.install(), 'accepted');
+  assert.equal(calls, 2);
+});

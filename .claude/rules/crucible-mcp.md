@@ -70,3 +70,18 @@ model result: a study ends as data in the module that owns the shot.
 - KTX2 textures in a catalog GLB are transcoded with the installed `three`.
 - The version is pinned in `package.json`, and before 1.0 a minor release can change the API. An
   upgrade is its own change: read `https://crucible.codepawl.com/changelog.json` first.
+
+## 3D tools
+
+Project-scope MCP servers (`.mcp.json`, `.codex/config.toml`). Pick by the job, and say so when
+the one a task needs is not connected instead of working around it:
+
+| Tool | Use it for | Never for |
+| --- | --- | --- |
+| Blender MCP (`blender`) | Editable masters, GLB/PBR export, bakes | Deciding how the game frames a model |
+| Crucible MCP (`crucible`) | Looking before coding: angles, lens, shot timing and light direction for a car or prop, a GLB check, draft stills and MP4 | The game runtime (no `crucible` import under `src/`), asset masters, acceptance evidence |
+| The game (Three.js, Playwright) | Every acceptance capture | — |
+
+A Crucible study ends as numbers in the module that owns the shot, with its test, and is then
+confirmed on a real WebGL capture. The car premiere's angles in `src/acquisition-car-camera.ts`
+came from one.
