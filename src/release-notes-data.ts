@@ -21,12 +21,12 @@ const clip = (slug: string, variant: 'desktop' | 'mobile'): ReleaseClip => ({
 const video = (slug: string) => ({ desktop: clip(slug, 'desktop'), mobile: clip(slug, 'mobile') });
 
 export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
-  // Upcoming announcement baseline (2026-12-22; draft, not a release date):
+  // Upcoming announcement baseline (2026-12-26; draft, not a release date):
   // Previous release: v0.35.0 (d19afa170ec86016be3d9416d01445d79f4c6a8f).
-  // Source range: v0.35.0..889cd28; one player-facing change, Solar Vortex GT and Solar Sprint.
-  // Stills and clips are recorded from the real game with scripts/record-whats-new-{stills,vehicles}.mjs.
+  // Source range: v0.35.0..1c98f948 (develop). The prepared 0.35.1 hotfix was never tagged, so its sign-in note ships here.
+  // Left out: scenery on tracks still marked Coming Soon, the locally built desktop app, and fine visual or loading fixes.
   {
-    version: UPCOMING, date: '2026-12-22', image: null,
+    version: UPCOMING, date: '2026-12-26', image: null,
     highlights: [
       {
         id: 'solar-vortex-gt', kind: 'new', image: localizedMedia('solar-vortex-gt', 'webp'), video: video('solar-vortex-gt'),
@@ -34,17 +34,52 @@ export const RELEASE_NOTES: readonly ReleaseEntry[] = Object.freeze([
         title: { en: 'New car: Solar Vortex GT', 'zh-TW': '新車登場：日渦 GT' },
         description: { en: 'Buy it in the Garage for 1,400 points: a two-seater with scissor doors and a hardtop that opens and closes. Its Solar Sprint paint is free.', 'zh-TW': '到車庫用 1,400 點購買雙座的日渦 GT，配備剪刀門與可開合硬頂；塗裝「曜黑競速黃」免費使用。' }
       },
-    ],
-  },
-  // Keep the reviewed main-only hotfix separate from the develop draft.
-  // Source range: v0.35.0..222d8d9c.
-  {
-    version: '0.35.1', date: '2026-12-22', image: null,
-    highlights: [
+      {
+        id: 'home-screen-install', kind: 'new', image: localizedMedia('home-screen-install', 'webp'),
+        responsiveImages: { portrait: localizedMedia('home-screen-install', 'webp', 'portrait') },
+        title: { en: 'Install the game on your device', 'zh-TW': '把遊戲裝到你的裝置' },
+        description: { en: 'Add Skyline Rush to your home screen or desktop and open it like an app. Find it in Settings, under Display & HUD.', 'zh-TW': '把 Skyline Rush 加到主畫面或桌面，像 App 一樣開啟。安裝按鈕就在遊戲設定的「畫面與 HUD」。' }
+      },
+      {
+        id: 'roof-shortcut', kind: 'new', image: null,
+        title: { en: 'Open the roof with one key', 'zh-TW': '一鍵開合車頂' },
+        description: { en: 'Playing with a keyboard? Press O to open or close the roof on a car that has one, or pick another key in Settings.', 'zh-TW': '用鍵盤玩時，駕駛有活動車頂的車款，按 O 就能開合車頂，也能在設定換成其他按鍵。' }
+      },
+      {
+        id: 'race-instrument-deck', kind: 'improvement', image: localizedMedia('race-instrument-deck', 'webp'),
+        responsiveImages: { portrait: localizedMedia('race-instrument-deck', 'webp', 'portrait') },
+        title: { en: 'Race info, easier to read', 'zh-TW': '賽況資訊，一眼看清' },
+        description: { en: 'Your rank, time, standings and minimap now share one matching look, so they are easier to read. The speed dial gains a red zone and a brighter needle.', 'zh-TW': '名次、時間、車手排名與小地圖換上一致的儀表板風格，更好閱讀；時速表也新增紅線區，指針更明亮。' }
+      },
+      {
+        id: 'roadside-scenery', kind: 'improvement', image: localizedMedia('roadside-scenery', 'webp'),
+        title: { en: 'More to see along the road', 'zh-TW': '沿途風景更豐富' },
+        description: { en: 'Spot cracked roads and fallen rock on Canyon Skyway, street trees in Taipei Heritage, and wet roads and deeper woods on Aurora Pass.', 'zh-TW': '峽谷天橋多了龜裂路面與落石，台北古都街邊種上行道樹，極光山道則有濕亮路面與更茂密的森林。' }
+      },
+      {
+        id: 'account-avatar', kind: 'improvement', image: null,
+        title: { en: 'Your account, right on Home', 'zh-TW': '首頁就能看到你的帳號' },
+        description: { en: 'After you sign in with Google, your profile picture appears on the Home screen. Select it to manage your cloud save.', 'zh-TW': '使用 Google 登入後，首頁會顯示你的大頭貼，點一下即可管理雲端存檔。' }
+      },
       {
         id: 'google-sign-in', kind: 'fix', image: null,
         title: { en: 'More reliable Google sign-in', 'zh-TW': 'Google 登入更順利' },
         description: { en: 'On a computer with a slow connection, the Google sign-in window is less likely to be blocked. If it still is, the game asks you to allow pop-ups.', 'zh-TW': '電腦網路較慢時，Google 登入視窗較不容易被瀏覽器封鎖。若仍被封鎖，遊戲會提醒你允許彈出式視窗。' }
+      },
+      {
+        id: 'flight-obstacles', kind: 'fix', image: null,
+        title: { en: 'See what you can hit in flight', 'zh-TW': '飛行時不再撞上隱形障礙' },
+        description: { en: 'The posts you see beside flight lanes now match where you can hit them. On Tokyo Afterdark shortcuts, hidden bridges no longer stop you in midair.', 'zh-TW': '飛行路線旁的立柱，看到的位置就是會撞到的位置；在東京夜行的捷徑飛行時，也不會再被看不見的橋擋下。' }
+      },
+      {
+        id: 'rivals-under-roofs', kind: 'fix', image: null,
+        title: { en: 'Rivals no longer fly through tunnel roofs', 'zh-TW': '對手不再飛穿隧道頂' },
+        description: { en: 'Rivals flying inside a tunnel now stay below its roof, where you can see and chase them.', 'zh-TW': '對手在隧道裡飛行時，現在會留在隧道頂下方，讓你看得到、也追得上。' }
+      },
+      {
+        id: 'phone-rim-cards', kind: 'fix', image: null,
+        title: { en: 'Easier wheel rim shopping on phones', 'zh-TW': '手機挑輪框更方便' },
+        description: { en: 'Each wheel rim card now fits on a phone screen, with its Equip button in full view.', 'zh-TW': '輪框卡片現在能完整顯示在手機畫面上，「裝備」按鈕也不會再被切掉。' }
       },
     ],
   },
