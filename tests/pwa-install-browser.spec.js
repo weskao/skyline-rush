@@ -1,4 +1,5 @@
-import { test, expect, gotoHome } from './helpers/test.js';
+import { test, expect, gotoHome, waitForHome } from './helpers/test.js';
+import { ciTimeout } from './helpers/ci.js';
 
 async function nativeOffer(page) {
   await page.evaluate(() => {
@@ -62,6 +63,7 @@ test('dismissal does not reopen automatically and the manual entry remains reach
   await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
   expect(await page.evaluate(() => Number(localStorage.getItem('skyline-rush-install-dismissed-until')) > Date.now())).toBe(true);
   await page.locator('#settings-close').click();
+  await expect(page.locator('#settings-button [data-install-hint]')).toHaveCount(0);
   await page.evaluate(() => window.dispatchEvent(new Event('skyline-install-lobby-entered')));
   await page.waitForTimeout(3500); // cross the deliberate automatic invitation grace period
   await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
@@ -69,6 +71,52 @@ test('dismissal does not reopen automatically and the manual entry remains reach
   await page.keyboard.press('Escape');
   await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
   await expect(page.locator('#settings-panel')).toBeVisible();
+});
+
+test.describe('first visit without blocking play', () => {
+  test.use({ startupSeen: false, whatsNewSeen: null });
+  for (const [width, height] of [[1440, 900], [320, 568], [844, 390]]) {
+    test.describe(`${width}x${height}`, () => {
+      test.use({ viewport: { width, height }, hasTouch: width < 1000 });
+      test("installation discovery never intercepts Home or What's New", async ({ page }) => {
+        const activate = (locator, options) => width < 1000 ? locator.tap(options) : locator.click(options);
+        await page.addInitScript(() => localStorage.setItem('skyline-rush-music', 'off'));
+        await page.goto('/');
+        await activate(page.locator('#startup-enter'));
+        await waitForHome(page);
+        await nativeOffer(page);
+        const notes = page.locator('#whats-new-screen');
+        if (await notes.isVisible()) await activate(page.locator('#release-continue'));
+        const start = page.locator('#start-button');
+        await expect(start).toBeVisible();
+        await start.focus();
+        await page.waitForTimeout(4000); // cross the former 3-second auto-modal timer
+        await expect(start).toBeFocused();
+        await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
+        expect(await page.evaluate(() => window.__installCalls)).toBe(0);
+        // These are ordinary clicks, not forced or synthetic clicks.
+        await activate(page.locator('#whats-new-open'), { timeout: ciTimeout(5000) });
+        await expect(notes).toBeVisible();
+        const hint = page.locator('#settings-button [data-install-hint]');
+        await expect(hint).toBeHidden();
+        await activate(page.locator('#release-continue'));
+        await expect(notes).toBeHidden();
+        await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
+        await expect(hint).toBeVisible();
+        // The badge stays inside the original control and cannot intercept hit testing.
+        const settings = page.locator('#settings-button');
+        const [face, marker] = await Promise.all([settings.boundingBox(), hint.boundingBox()]);
+        expect(marker.x).toBeGreaterThanOrEqual(face.x);
+        expect(marker.y).toBeGreaterThanOrEqual(face.y);
+        expect(marker.x + marker.width).toBeLessThanOrEqual(face.x + face.width + 1);
+        expect(marker.y + marker.height).toBeLessThanOrEqual(face.y + face.height + 1);
+        await expect(hint).toHaveCSS('pointer-events', 'none');
+        await activate(page.locator('#lobby-tracks-toggle'));
+        await expect(page.locator('#track-chooser')).toBeVisible();
+        await expect(hint).toBeHidden();
+      });
+    });
+  }
 });
 
 test.describe('iPhone guidance', () => {

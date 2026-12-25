@@ -142,6 +142,9 @@ test('old downloaded map opens mandatory update dialog and cannot enter until up
     const key = new URL('.skyline-packs/coast/low/track', base);
     await (await caches.open('skyline-rush:track-pack-receipts:v1')).put(key.href, new Response(JSON.stringify({ version: '0.9.0', signature: 'old-release' })));
   });
+  // The available Chromium install guide must not seize input after the old
+  // first-visit grace period. The next click must open the mandatory update.
+  await page.waitForTimeout(4000);
   await page.locator('#start-button').click();
   const gate = page.locator('#track-required-update');
   await expect(gate).toBeVisible({ timeout: ciTimeout(10000) });

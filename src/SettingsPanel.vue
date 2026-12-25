@@ -15,13 +15,27 @@ import { panelsView } from './control-panels-view-state.ts';
 import { audioView } from './audio-view-state.ts';
 const languageFallback = '◎';
 const installMode = ref<InstallMode | null>(null);
+const installHint = ref(false);
+let lobbyEntered = false;
 let stopInstall: (() => void) | undefined;
-onMounted(() => {
+function refreshInstall() {
   const offer = installOffer();
   installMode.value = offer.mode();
-  stopInstall = offer.subscribe(() => { installMode.value = offer.mode(); });
+  installHint.value = lobbyEntered && offer.canOffer();
+}
+function onLobbyEntered() {
+  lobbyEntered = true;
+  refreshInstall();
+}
+onMounted(() => {
+  refreshInstall();
+  stopInstall = installOffer().subscribe(refreshInstall);
+  window.addEventListener('skyline-install-lobby-entered', onLobbyEntered);
 });
-onUnmounted(() => stopInstall?.());
+onUnmounted(() => {
+  stopInstall?.();
+  window.removeEventListener('skyline-install-lobby-entered', onLobbyEntered);
+});
 function requestInstall() {
   if (document.body.dataset.phase !== 'ready' || !installMode.value) return;
   window.dispatchEvent(new Event('skyline-install-request'));
@@ -35,8 +49,11 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
 <template>
   <div class="settings">
     <button class="icon-button" id="settings-button" type="button" :aria-label="tr('settings.game')"
-      :aria-expanded="panelsView.settingsOpen" aria-haspopup="dialog" aria-controls="settings-panel" :title="tr('settings.game')">
+      :aria-expanded="panelsView.settingsOpen" aria-haspopup="dialog" aria-controls="settings-panel"
+      :aria-description="installHint ? tr('settings.display') + ' · ' + INSTALL_COPY[locale].manual : undefined"
+      :title="installHint ? tr('settings.game') + ' · ' + tr('settings.display') + ' · ' + INSTALL_COPY[locale].manual : tr('settings.game')">
       <ToolbarArtwork name="settings" />
+      <span v-if="installHint" data-install-hint aria-hidden="true">↓</span>
     </button>
     <dialog id="settings-panel" aria-labelledby="settings-title" class="motorsport-interior">
       <header class="settings-heading">
@@ -47,9 +64,11 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
         <nav class="settings-sections dialog-section-nav" data-scroll-cue :aria-label="tr('settings.game')">
           <button v-for="[id, label, fallback] in sections" :key="id" type="button" :data-settings-section="id"
             :id="id === 'driving' ? 'controls-button' : undefined" :aria-pressed="panelsView.section === id"
-            :aria-controls="'settings-' + id">
+            :aria-controls="'settings-' + id"
+            :aria-description="id === 'display' && installHint ? INSTALL_COPY[locale].manual : undefined">
             <MotorsportArtIcon :name="id" :size="24" :fallback="fallback" />
             <span class="settings-tab-label">{{ tr(label) }}</span>
+            <span v-if="id === 'display' && installHint" data-install-hint aria-hidden="true">↓</span>
           </button>
         </nav>
         <div class="settings-content" data-scroll-cue>
@@ -103,6 +122,14 @@ const AUDIO_CHANNELS = [{ kind: 'music', label: 'Music' }, { kind: 'sfx', label:
 
 <style src="./settings-panel.css"></style>
 <style scoped>
+/* An eligible Home install hint occupies the existing control face, never a
+   separate hit target, dialog, flex/grid slot or automatic focus handoff. */
+[data-settings-section="display"] { position: relative; }
+[data-install-hint] { position: absolute; inset-block-start: 3px; inset-inline-end: 3px; z-index: 1; width: 13px; height: 13px; display: grid; place-items: center; border-radius: 50%; background: #ffc38a; color: #201610; font: 800 11px/1 sans-serif; pointer-events: none; }
+:global(body:not([data-phase="ready"]) [data-install-hint]),
+:global(body:has(dialog[open], #lobby-mode-options:not([hidden])) #settings-button [data-install-hint]) { display: none; }
+@media (forced-colors: active) { [data-install-hint] { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; } }
+
 #install-settings-button { min-height: 44px; display: flex; align-items: center; gap: 10px; text-align: start; white-space: normal; }
 :global(body:not([data-phase="ready"]) #install-settings-button) { display: none; }
 #opening-replay-status { display: block; color: var(--dialog-copy, #c3d1df); }

@@ -54,8 +54,9 @@ test('every mini-boost source records one miniBoostEvent: drift with the tier th
 
 test('the cue plays once per mini-boost: chained refreshes never restart a running play', () => {
   const cue = createMiniBoostCue(), car = { miniBoost: 0, miniBoostEvent: null, braking: false };
-  const fire = (seconds, tier = 0) => { car.miniBoost = Math.max(car.miniBoost, seconds); car.miniBoostEvent = { time: 0, tier }; };
-  const step = (dt = DT, armed = true) => { const started = stepMiniBoostCue(cue, car, dt, armed); car.miniBoost = Math.max(0, car.miniBoost - dt); return started; };
+  let elapsed = 0;
+  const fire = (seconds, tier = 0) => { car.miniBoost = Math.max(car.miniBoost, seconds); car.miniBoostEvent = { time: elapsed, tier }; };
+  const step = (dt = DT, armed = true) => { elapsed += dt; const started = stepMiniBoostCue(cue, car, elapsed, armed); car.miniBoost = Math.max(0, car.miniBoost - dt); return started; };
   assert.equal(MINI_BOOST_STREAK_LIFE, 0.8);
   assert.equal(step(), false, 'nothing without a source');
   fire(3);
@@ -84,8 +85,9 @@ function stage(options = {}) {
   const car = { miniBoost: 0, miniBoostEvent: null, braking: false };
   const frame = { active: true, enabled: true, quality: 'high', reducedMotion: false, ...options };
   const mesh = scene.getObjectByName('Mini boost streaks');
-  const fire = tier => { car.miniBoost = Math.max(car.miniBoost, 1.5); car.miniBoostEvent = { time: 0, tier }; };
-  const tick = (dt = .1) => streaks.update(car, pose, camera, dt, frame);
+  let raceElapsed = 0;
+  const fire = tier => { car.miniBoost = Math.max(car.miniBoost, 1.5); car.miniBoostEvent = { time: raceElapsed, tier }; };
+  const tick = (dt = .1) => { raceElapsed += dt; streaks.update(car, pose, camera, dt, { ...frame, raceElapsed }); };
   return { scene, streaks, car, mesh, fire, tick };
 }
 
