@@ -4,11 +4,13 @@ import type { FoldableRect } from './foldable-layout.ts';
 
 type Rect = { left: number; top: number; right: number; bottom: number };
 type Crop = { scale: number; x: number; y: number };
+type Anchor = { x: number; y: number; below?: number };
 const HOME_LENS_HANDOFF_MS = 220;
 const GARAGE_ROAD_MAX_CROP = 3.6;
 const PANEL_CLEARANCE = 9;
 const COMPACT_PANEL_CLEARANCE = 6;
 const COMPACT_LANDMARK_MARGIN = 8;
+const HEADER_CLEARANCE = 6;
 const identity: Crop = { scale: 1, x: 0, y: 0 };
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const intersects = (a: Rect, b: Rect) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -17,17 +19,17 @@ const inset = (rect: Rect, pad: number) => ({
 });
 
 /** Fill the usable camera bay, not the physical viewport; keep the current composition centre where possible.
- * `keep` is the framed landmark's anchor (screen px). */
+ * `keep` is the framed landmark's anchor (screen px); `below` is the header line it must stay under. */
 export function fitHomeCar(
   car: Rect, pane: Rect, panels: readonly Rect[], width: number, height: number, maxScale: number,
-  keep?: { x: number; y: number },
+  keep?: Anchor,
 ): Crop {
   return fitHomeComposition(car, pane, panels, width, height, maxScale, keep, PANEL_CLEARANCE);
 }
 
 function fitHomeComposition(
   car: Rect, pane: Rect, panels: readonly Rect[], width: number, height: number, maxScale: number,
-  keep: { x: number; y: number } | undefined, clearance: number, compactLandmark = false,
+  keep: Anchor | undefined, clearance: number, compactLandmark = false,
 ): Crop {
   const carW = car.right - car.left, carH = car.bottom - car.top;
   if (!(width > 0 && height > 0 && carW > 0 && carH > 0) || ![carW, carH].every(Number.isFinite)) return identity;
@@ -49,7 +51,7 @@ function fitHomeComposition(
       // The car centre's range in this bay, narrowed so the scaled landmark offset stays on screen.
       const halfW = carW * scale / 2, halfH = carH * scale / 2, dx = held ? scale * (held.x - cx) : 0, dy = held ? scale * (held.y - cy) : 0;
       const xLo = Math.max(left + halfW, held ? m - dx : -Infinity), xHi = Math.min(right - halfW, held ? width - m - dx : Infinity);
-      const yLo = Math.max(top + halfH, held ? m - dy : -Infinity), yHi = Math.min(bottom - halfH, held ? height - m - dy : Infinity);
+      const yLo = Math.max(top + halfH, held ? (held.below ?? m) - dy : -Infinity), yHi = Math.min(bottom - halfH, held ? height - m - dy : Infinity);
       if (xLo <= xHi + 1e-6 && yLo <= yHi + 1e-6) { place(scale, clamp(cx, xLo, xHi), clamp(cy, yLo, yHi)); return; }
       if (!held || scale === .62) return;
     }
@@ -79,7 +81,9 @@ function fitHomeComposition(
     // A taller static silhouette (Reduced Motion) can miss by a CSS pixel even here.
     // Keep the car's clearance and zoom floor; use only the landmark's spare viewport margin.
     if (!compactLandmark) return fitHomeComposition(car, pane, panels, width, height, maxScale, held, clearance, true);
-    return fitHomeComposition(car, pane, panels, width, height, maxScale, undefined, PANEL_CLEARANCE);
+    // No room under the header: hold the landmark inside the viewport at least.
+    const plain = held.below === undefined ? undefined : { x: held.x, y: held.y };
+    return fitHomeComposition(car, pane, panels, width, height, maxScale, plain, PANEL_CLEARANCE);
   }
   if (Math.abs(best.scale - 1) < .002 && Math.abs(best.x) < .002 && Math.abs(best.y) < .002) return identity;
   return best;
@@ -128,8 +132,14 @@ export function createHomeFraming(
     if (!hero?.visible || box.setFromObject(hero).isEmpty()) return undefined;
     probe.fov = fov; probe.aspect = camera.aspect; probe.filmOffset = camera.filmOffset; probe.view = camera.view;
     probe.position.copy(eye); probe.lookAt(look); probe.updateProjectionMatrix(); probe.updateMatrixWorld(true);
-    box.getCenter(top).setY(box.max.y).project(probe);
-    return top.z > -1 && top.z < 1 ? { x: (1 + top.x) * width / 2, y: (1 - top.y) * height / 2 } : undefined;
+    // The keeper house pulls the box centre off a tower's axis, so a landmark may name its own crown.
+    const crown = hero.userData.crown as Vector3 | undefined;
+    (crown ? top.copy(crown).applyMatrix4(hero.matrixWorld) : box.getCenter(top).setY(box.max.y)).project(probe);
+    if (!(top.z > -1 && top.z < 1)) return undefined;
+    // Only the wide layout paints the top bar opaque; narrow ones show the crown between its controls.
+    const header = crown && width >= 1200 ? document.querySelector('.topbar')?.getBoundingClientRect().bottom : undefined;
+    return { x: (1 + top.x) * width / 2, y: (1 - top.y) * height / 2,
+      below: header ? header + HEADER_CLEARANCE : undefined };
   }
   const observer = new ResizeObserver(() => {
     dirty = true;

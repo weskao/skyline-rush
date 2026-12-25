@@ -64,7 +64,7 @@ for(const [id,kind] of [['taipei','office'],['tokyo','tower'],['alpine','mountai
     assert.ok(landmark.at-landmark.plaza<=info.distance,'plaza must start at the showcase');
   });
 }
-for(const [id,kind] of [['taipei','office'],['tokyo','tower'],['alpine','mountain'],['coastal','lighthouse'],['cosmic','cosmic-gate']]) {
+for(const [id,kind] of [['taipei','office'],['tokyo','tower'],['alpine','mountain'],['cosmic','cosmic-gate']]) {
   test(id+' hero station stands past its landmark on open road, with the field behind the player',()=>{
     const info=HERO_PREVIEWS[id],landmark=WORLD_THEMES[id].landmarks.find(l=>l.kind===kind),d=previewDistance(id,true);
     assert.equal(d,info.heroDistance);

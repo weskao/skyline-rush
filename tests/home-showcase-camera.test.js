@@ -72,7 +72,7 @@ test('every Home stage in Drive fits the player clear of the panels; the Garage 
 test('every track and Coming Soon stage opens on the hero camera; only Coast paints the showroom plate', () => {
   const { update, canvas } = rig(true, query => query.includes('pointer: fine'));
   const drive = { enabled: true, airflow: false, view: 'drive', homeHero: true };
-  for (const id of ['coast', 'tokyo', 'alpine', 'taipei', 'spiral', 'coastal', 'cosmic', 'canyon', 'future-track']) {
+  for (const id of ['coast', 'tokyo', 'alpine', 'taipei', 'spiral', 'cosmic', 'canyon', 'future-track']) {
     const frame = update(id, drive, true, false, false, false);
     assert.equal(frame.heroPose, COAST_HERO_POSES.close, id);
     assert.equal(frame.homeFov, 42, id);
@@ -85,12 +85,14 @@ test('every track and Coming Soon stage opens on the hero camera; only Coast pai
   assert.equal(update('tokyo', { ...drive, airflow: true }, true, false, false, false).heroPose, null, 'AIRFLOW keeps the chase');
 });
 
-test('a track whose landmark the hero cannot frame keeps the fitted chase (Harbor beacon)', () => {
+test('a track whose landmark the hero cannot frame keeps the fitted chase (Harbor beacon, Coast lighthouse)', () => {
   const { update } = rig(true, query => query.includes('pointer: fine'));
-  const frame = update('harbor-circuit', { enabled: true, airflow: false, view: 'drive', homeHero: true }, true, false, false, false);
-  assert.equal(frame.heroPose, null);
-  assert.equal(frame.homeFit, true, 'the chase is still fitted clear of the panels, landmark kept');
-  assert.equal(frame.showroom, false);
+  for (const id of ['harbor-circuit', 'coastal']) {
+    const frame = update(id, { enabled: true, airflow: false, view: 'drive', homeHero: true }, true, false, false, false);
+    assert.equal(frame.heroPose, null, id);
+    assert.equal(frame.homeFit, true, 'the chase is still fitted clear of the panels, landmark kept');
+    assert.equal(frame.showroom, false, id);
+  }
 });
 
 test('shorter desktop Home keeps the roomier fallback when the close query is unavailable', () => {
