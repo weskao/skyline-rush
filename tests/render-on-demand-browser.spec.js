@@ -95,3 +95,23 @@ test('paused races, covers and translucent dialogs draw only when the picture ca
   });
   expect(errors).toEqual([]);
 });
+
+test('the parked Coast hero rests and wakes for camera input and a real race', async ({ gameplayPage: page }) => {
+  test.setTimeout(ciTimeout(75_000));
+  const canvas = page.locator('#world');
+  await expect(canvas).toHaveAttribute('data-home-showroom', 'desktop');
+  await page.evaluate(() => {
+    const { composer } = window.gameScene, render = composer.render.bind(composer);
+    window.renderCount = 0;
+    composer.render = (...args) => { window.renderCount++; return render(...args); };
+  });
+  await settlesToZero(page);
+  await page.mouse.move(300, 300);
+  expect(await drawsDuring(page, 500)).toBe(0);
+  await page.locator('#showcase-camera-next').click();
+  await expect(canvas).not.toHaveAttribute('data-home-showroom');
+  await keepsDrawing(page);
+  await page.locator('#start-button').click();
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing', { timeout: ciTimeout(22_000) });
+  await keepsDrawing(page);
+});

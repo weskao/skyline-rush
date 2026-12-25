@@ -1,6 +1,5 @@
-// Render on demand. Only a paused race is truly static: race time is frozen and the camera lerp
-// converges in about 1.5 s, so it draws SETTLE_FRAMES then waits for input. Home, Garage, countdown,
-// racing and results always animate and always draw. Simulation, audio and HUD never depend on this.
+// Only a paused race and the painted Coast showroom can settle. Live roads, Garage, films,
+// countdown, racing and results keep drawing. Simulation, audio and HUD never depend on this.
 export const SETTLE_FRAMES = 90;
 
 /** Notify observers only when a frame reached the real renderer. */
@@ -11,14 +10,37 @@ export function afterRendererSubmit(started: number, diagnostics: { submission(m
 
 export interface DemandState { phase: string; covered: boolean; contextLost: boolean; pending?: boolean }
 
-export function createRenderDemand() {
+export function createRenderDemand(canvas?: Pick<HTMLCanvasElement, 'dataset'>, equippedCar?: () => string) {
   let settle = SETTLE_FRAMES, lastPhase = '';
+  let stillSeconds = 0, car: string | undefined, model: string | undefined, rim: string | undefined;
+  function invalidate() {
+    settle = SETTLE_FRAMES;
+    stillSeconds = 0;
+  }
   return {
-    invalidate() { settle = SETTLE_FRAMES; },
-    wants({ phase, covered, contextLost, pending = false }: DemandState): boolean {
-      if (phase !== lastPhase) { lastPhase = phase; settle = SETTLE_FRAMES; }
-      // Nothing visible to update; redraw fully once uncovered or restored.
-      if (covered || contextLost) { settle = SETTLE_FRAMES; return false; }
+    invalidate,
+    wants({ phase, covered, contextLost, pending = false }: DemandState, dt = 0): boolean {
+      if (phase !== lastPhase) { lastPhase = phase; invalidate(); }
+      if (covered || contextLost) { invalidate(); return false; }
+      if (phase === 'ready' && canvas) {
+        // The race grid is always pending on Home. Only a presented plate hides the moving road.
+        const data = canvas.dataset;
+        if (!data.homeShowroom || data.garageModel !== 'model' || data.frameLoading !== undefined ||
+            data.openingVenue !== undefined || data.cinematicNavigation !== undefined) {
+          stillSeconds = 0;
+          return true;
+        }
+        const selected = equippedCar?.();
+        if (car !== selected || model !== data.garageModelInstances || rim !== data.wheelRimHome) {
+          car = selected;
+          model = data.garageModelInstances;
+          rim = data.wheelRimHome;
+          stillSeconds = 0;
+        }
+        // Allow the 2.35 s retractable roof, wheels and camera to finish even on a fast display.
+        stillSeconds += dt;
+        return stillSeconds < 3;
+      }
       if (phase !== 'paused' || pending) return true;
       if (settle <= 0) return false;
       settle--;
@@ -82,6 +104,7 @@ export function setupRenderLifecycle(canvas: EventTarget, demand: RenderDemand, 
   win.addEventListener('pagehide', pagehide);
   doc.addEventListener('visibilitychange', relayout);
   canvas.addEventListener('webglcontextrestored', relayout);
+  canvas.addEventListener('skyline:home-layout', redraw);
   function dispose() {
     if (disposed) return;
     disposed = true;
@@ -91,6 +114,7 @@ export function setupRenderLifecycle(canvas: EventTarget, demand: RenderDemand, 
     win.removeEventListener('pagehide', pagehide);
     doc.removeEventListener('visibilitychange', relayout);
     canvas.removeEventListener('webglcontextrestored', relayout);
+    canvas.removeEventListener('skyline:home-layout', redraw);
   }
   return {
     /** Recomputed lazily after a structural change, never per pointer event or per frame. */

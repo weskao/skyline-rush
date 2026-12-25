@@ -124,7 +124,7 @@ test('lifecycle: one registration per listener and observer, all removed on disp
 });
 
 test('lifecycle: bfcache restore, visibility, orientation and WebGL context restore all request a redraw', () => {
-  for (const [target, type] of [['window', 'pageshow'], ['document', 'visibilitychange'], ['window', 'orientationchange'], ['window', 'resize'], ['canvas', 'webglcontextrestored']]) {
+  for (const [target, type] of [['window', 'pageshow'], ['document', 'visibilitychange'], ['window', 'orientationchange'], ['window', 'resize'], ['canvas', 'webglcontextrestored'], ['canvas', 'skyline:home-layout']]) {
     const env = fakeWindow(), demand = createRenderDemand();
     setupRenderLifecycle(env.canvas, demand, env.win);
     frames(demand, { ...live, phase: 'paused' }, 1000);
@@ -144,4 +144,42 @@ test('final pagehide retains teardown after BFCache visits and disposes once on 
   env.fire('window', 'pagehide', { persisted: false });
   assert.equal(disposed, 1);
   assert.equal(env.count(), 0);
+});
+
+test('only the settled, presented showroom rests, with a fresh settling period after each change', () => {
+  const dataset = { homeShowroom: 'desktop', garageModel: 'model', garageModelInstances: 'car1' };
+  let car = 'roadster';
+  const demand = createRenderDemand({ dataset }, () => car);
+  // A ready race does not yet have a grid frame. This must not keep its static Home awake.
+  const ready = { ...live, phase: 'ready', pending: true };
+  const tick = () => demand.wants(ready, 1 / 60);
+  const settle = () => {
+    for (let i = 0; i < 200; i++) tick();
+    assert.equal(tick(), false);
+  };
+  settle();
+  demand.invalidate();
+  assert.equal(tick(), true);
+  settle();
+  for (const key of ['openingVenue', 'cinematicNavigation', 'frameLoading']) {
+    dataset[key] = '';
+    for (let i = 0; i < 200; i++) assert.ok(tick(), key);
+    delete dataset[key];
+    assert.ok(tick());
+    settle();
+  }
+  car = 'crimson-gt';
+  assert.ok(tick(), 'cloud restore wakes the renderer before the replacement GLB can load');
+  settle();
+  dataset.garageModelInstances = 'car2';
+  assert.ok(tick());
+  settle();
+  dataset.wheelRimHome = 'custom';
+  assert.ok(tick());
+  settle();
+  delete dataset.homeShowroom;
+  for (let i = 0; i < 300; i++) assert.ok(tick(), 'animated road or missing plate');
+  dataset.homeShowroom = 'active';
+  settle();
+  assert.equal(frames(demand, { ...live, phase: 'racing' }, 300), 300);
 });

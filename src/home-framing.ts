@@ -131,7 +131,10 @@ export function createHomeFraming(
     box.getCenter(top).setY(box.max.y).project(probe);
     return top.z > -1 && top.z < 1 ? { x: (1 + top.x) * width / 2, y: (1 - top.y) * height / 2 } : undefined;
   }
-  const observer = new ResizeObserver(() => { dirty = true; });
+  const observer = new ResizeObserver(() => {
+    dirty = true;
+    if (canvas.dataset.homeShowroom) canvas.dispatchEvent(new Event('skyline:home-layout'));
+  });
   observer.observe(canvas);
   for (const panel of panels) observer.observe(panel);
   /** Keep the new lens and automatic pose in sync on the first resized frame.
