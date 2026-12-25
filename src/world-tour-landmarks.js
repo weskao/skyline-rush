@@ -311,6 +311,7 @@ export function makeLandmark(kind, palette = {}) {
     column(0,64.22,0,5.25,.58,'gold');
     spire(0,66.95,0,6.1,5.1,'red');
     column(0,69.68,0,.22,1.6,'dark');
+    root.userData.crown=new THREE.Vector3(0,70.48,0); // finial tip: the Home crop keeps it in view
   }else if(kind==='bridge'){
     // Two pylons, catenary-inspired cable segments and side stays.
     for(const x of [-34,34])block(x,39,0,5,78,8,'stone');

@@ -182,6 +182,15 @@ test('the fit keeps the landmark it was framed with on screen', () => {
     assert.ok(moved.right <= panel.left || moved.left >= panel.right || moved.bottom <= panel.top || moved.top >= panel.bottom, 'clear of ' + JSON.stringify(panel));
   }
 });
+test('a landmark crown stays below the header when there is room, and stays held when there is not', () => {
+  const w = 1440, h = 900, car = rect(520, 500, 840, 640), keep = { x: 1100, y: 40 };
+  const ui = [rect(0, 0, 1440, 76), rect(40, 100, 375, 645), rect(40, 700, 1400, 800)];
+  const y = crop => (keep.y - h / 2) * crop.scale + (1 - crop.y) * h / 2;
+  const fit = anchor => fitHomeCar(car, rect(0, 0, w, h), ui, w, h, 1.7, anchor);
+  assert.ok(y(fit(keep)) < 76, 'the plain hold leaves it under the header');
+  assert.ok(y(fit({ ...keep, below: 82 })) >= 82 - 1e-6);
+  assert.deepEqual(fit({ ...keep, below: 880 }), fit(keep), 'an unreachable line falls back to the plain hold');
+});
 test('a landmark already off screen does not hold the fit back', () => {
   const w = 844, h = 390, car = rect(330, 230, 560, 340), ui = [rect(20, 80, 330, 325)];
   assert.deepEqual(fitHomeCar(car, rect(0, 0, w, h), ui, w, h, 1.95, { x: 560, y: -80 }), fitHomeCar(car, rect(0, 0, w, h), ui, w, h, 1.95));
