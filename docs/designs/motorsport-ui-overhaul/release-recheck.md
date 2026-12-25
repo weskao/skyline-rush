@@ -24,6 +24,8 @@ The release owner moved the unfinished Stage 18 redesign to the next release on 
 
 On 2026-12-23 the release owner extended the same deferral to the v0.35.1 hotfix, which only changes Google sign-in. No Stage 18 item was completed. The marked items return to the release check for the version after v0.35.1.
 
+On 2026-12-26 the release owner extended the same deferral to v0.36.0 only. No Stage 18 item was completed, and all 17 marked items stay open. They return to the release check for the version after v0.36.0.
+
 ## 2026-12-21 current-game checks
 
 The browser evidence records candidate `91e50adc` and `cdf02854`. Their runtime and public assets are identical. Chrome 159 on macOS exercised the six-viewport bilingual visual matrix and the separate responsive interaction profiles. Layout suites used the declared Low or per-test tier and the CI-style reduced DPR where specified. Fold and touch profiles were emulated.
