@@ -231,7 +231,7 @@ export function createEffects(scene, roadCenter, { camera, renderer, pickupEnvir
       } else driftEmission = 0;
       // A tier just paid: a burst off both rear tyres in its colour. Kept under reduced motion as the payout cue.
       const fired = driftCharge?.update(car.drift, dt, active, reducedMotion) ?? 0;
-      miniBoostStreaks?.update(car, vehicles?.[0], camera, dt, { active, enabled, quality: options.quality, reducedMotion });
+      miniBoostStreaks?.update(car, vehicles?.[0], camera, dt, { raceElapsed: race.elapsed, active, enabled, quality: options.quality, reducedMotion });
       const groundedDrift = (cinematicRoad ? filmFx && !reducedMotion : enabled && !preview && (race.phase === 'racing' || race.phase === 'paused')) && car.altitude < 0.2 ? car.drift : null;
       skids?.update(groundedDrift, origin ?? skidOrigin.set(center, 0, -distance),
         race.phase === 'paused' ? 0 : dt, reducedMotion, options.ultra ? 'ultra' : options.quality, cinematicRoad ? filmFx && !reducedMotion : enabled && !preview, Boolean(cinematicRoad));

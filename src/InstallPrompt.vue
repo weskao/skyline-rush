@@ -14,9 +14,7 @@ const guide = ref<InstallGuide | null>(null);
 const busy = ref(false);
 const icon = import.meta.env.BASE_URL + 'icons/icon-512.png';
 let unsubscribe: (() => void) | undefined;
-let timer: ReturnType<typeof setTimeout> | undefined;
 let phaseObserver: MutationObserver | undefined;
-let autoUntil = 0;
 let opener: HTMLElement | null = null;
 let active = false;
 
@@ -52,25 +50,9 @@ function show(from: HTMLElement | null, manualSettings = false) {
   cancelButton.value?.focus({ preventScroll: true });
   return true;
 }
-// Real startup settlement only, not a preload or racing state. Leave other dialogs first;
-// abandon this invitation after a minute rather than interrupting later gameplay.
-function attemptAutomatic() {
-  clearTimeout(timer);
-  if (!autoUntil || Date.now() >= autoUntil) { autoUntil = 0; return; }
-  if (installOffer().canOffer() && show(document.activeElement as HTMLElement | null)) {
-    autoUntil = 0;
-    return;
-  }
-  timer = setTimeout(attemptAutomatic, 1200);
-}
-function onLobbyEntered() {
-  autoUntil = Date.now() + 60_000;
-  clearTimeout(timer);
-  timer = setTimeout(attemptAutomatic, 3000);
-}
+// Only a deliberate Settings action can open an inerting native dialog.
+// The Home hint lives on the existing Settings control and never takes focus.
 function manual() {
-  autoUntil = 0;
-  clearTimeout(timer);
   show(document.getElementById('install-settings-button'), true);
 }
 async function choose() {
@@ -108,18 +90,14 @@ onMounted(() => {
   phaseObserver = new MutationObserver(() => {
     if (!home()) {
       hide();
-      if (document.body.dataset.phase !== 'ready') { autoUntil = 0; clearTimeout(timer); }
     }
   });
   phaseObserver.observe(document.body, { attributes: true, attributeFilter: ['data-phase', 'class'] });
-  window.addEventListener('skyline-install-lobby-entered', onLobbyEntered);
   window.addEventListener('skyline-install-request', manual);
 });
 onUnmounted(() => {
   unsubscribe?.();
   phaseObserver?.disconnect();
-  clearTimeout(timer);
-  window.removeEventListener('skyline-install-lobby-entered', onLobbyEntered);
   window.removeEventListener('skyline-install-request', manual);
 });
 </script>

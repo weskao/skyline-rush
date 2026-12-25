@@ -5,6 +5,7 @@ paths:
   - "src/pickup-collect-streaks.js"
   - "src/drive-rules.ts"
   - "tests/mini-boost-streaks.test.js"
+  - "tests/mini-boost-clock.test.js"
   - "tests/mini-boost-streaks-browser.spec.js"
 ---
 
@@ -19,6 +20,10 @@ rear wheels, stretching back up to ~8.6 m in the fitted car frame (`src/mini-boo
 - **One play per boost** (`stepMiniBoostCue`, `src/mini-boost-cue.ts`): a play starts when the boost was empty
   or the previous play has ended. Chained slipstream rings refresh the boost but never restart a running play.
   Player only; no play while braking.
+- **Race clock owns the cue.** Measure lifetime from the source event's race timestamp against `race.elapsed`, not
+  accumulated render delta. Render pacing caps elapsed paint time independently of the fixed 60 Hz simulation;
+  skipped paints must not lengthen a cue or cause a refresh that happened during it to restart after its expiry.
+  Paused simulation time freezes the cue; a new race resets it.
 - **Colour:** a drift release uses its tier colour (`driftColors`, `src/effects.js`); every other source uses
   one neutral whitish cyan. Never plain orange, which crash impacts use.
 - **No sustained layer here.** The exhaust/airflow shown while `miniBoost > 0` belongs to `src/aero-vfx.js`.
@@ -31,5 +36,6 @@ rear wheels, stretching back up to ~8.6 m in the fitted car frame (`src/mini-boo
   only the ribbon mesh (`createStreakRibbons`, `src/pickup-collect-streaks.js`) with the electric cell.
 
 Guards: `tests/mini-boost-streaks.test.js` (sources, once-per-boost, geometry, colour, quality tiers, wiring),
+`tests/mini-boost-clock.test.js` (capped/skipped paints, event-time refresh suppression, pause/restart),
 `tests/mini-boost-streaks-browser.spec.js` (real WebGL tunnel and chain landing on desktop, phone portrait and
 landscape; no shader compiled mid-race).

@@ -19,7 +19,11 @@
 - [x] 比賽中整個頁面被隱藏：`SettingsPanel.vue` 把選擇器寫在 `:global(...)` 外面，編譯後剩下 `body:not([data-phase=ready]){display:none}`。改成整段包在 `:global(...)` 內，只隱藏安裝按鈕。`tests/vue-scoped-global-selector.test.js` 先失敗後通過；`tests/settings-race-phase-browser.spec.js` 桌面、手機橫向、平板由 3 項失敗變成全過。
 - [x] `pwa-install.ts` 的事件型別改寫成屬性，`no-native-ui` 掃描不再誤認為原生 `prompt()`；行為不變。
 - [x] `pwa-install-browser.spec.js` 點擊後改用 `expect.poll` 讀取安裝次數。
-- [ ] `develop` 完整瀏覽器 CI。
+- [x] 首次進入首頁不再由計時器開啟安裝視窗；Settings 與 Display 頁籤原有按鈕內顯示提示，不攔截點擊或鍵盤焦點。從舊 `fb5d8809` 的實際 Vue 安裝元件 RED（桌面、手機直／橫向 3/3 自動 modal 擋住首頁）到 GREEN 3/3，另人工觸發安裝能力的三個瀏覽器 viewport 回歸通過。元件測試不是整個遊戲或實機安裝驗收。
+- [x] 保留 `aa18f6f0` 的 native API 失敗後保留事件、晚到 native event 只更新手動邀請、72 小時抑制與既有遊戲 icon；模組大小、PWA 單元、Vue scoped selector 與原生 UI 規則檢查 17/17 通過。
+- [x] CI #51771900943 的 Mini Boost 手機橫向偶發時長（重試通過）：以來源 event.time 與 race.elapsed 計算 0.8 遊戲秒，不使用有截斷的繪製 dt；既有 once-per-event、暫停、重啟及 Reduced Motion 維持。實際 production cue 的 race-clock RED 4/4 → GREEN 4/4、原 Mini Boost 單元 6/6、模組大小 3/3；真實軟體 WebGL 小型場景三種 viewport 3/3。
+- [ ] Mini Boost 原完整遊戲 3 viewport 瀏覽器驗證：本機軟體 renderer 在進入比賽前 crash，未能跑到斷言，須在確切統一提交的 hosted CI 重驗。
+- [ ] `develop` 完整瀏覽器 CI、World Tour 與實機主畫面安裝。
 
 # 敞篷車鍵盤快捷鍵
 
