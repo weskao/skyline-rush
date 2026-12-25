@@ -92,3 +92,26 @@ test.describe('iPhone guidance', () => {
     await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
   });
 });
+
+test('a late native offer replaces open manual instructions and requires another deliberate click', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'install', { configurable: true, value: undefined });
+    // Suppress genuine Chromium offers until the test dispatches its own retained event.
+    window.addEventListener('beforeinstallprompt', event => {
+      if (event.isTrusted) { event.preventDefault(); event.stopImmediatePropagation(); }
+    }, { capture: true });
+  });
+  await gotoHome(page);
+  await openSettingsInstall(page);
+  const dialog = page.locator('#pwa-install-dialog');
+  await expect(dialog.locator('.install-primary')).toHaveText('How to install');
+  await dialog.locator('.install-primary').click();
+  await expect(dialog.locator('.install-guide')).toBeVisible();
+  await nativeOffer(page);
+  await expect(dialog.locator('.install-guide')).toHaveCount(0);
+  await expect(dialog.locator('.install-primary')).toHaveText('Install');
+  expect(await page.evaluate(() => window.__installCalls)).toBe(0);
+  await dialog.locator('.install-primary').click();
+  await expect.poll(() => page.evaluate(() => window.__installCalls)).toBe(1);
+  await expect(dialog).not.toBeVisible();
+});
