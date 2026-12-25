@@ -20,7 +20,7 @@ export default defineConfig({
   timeout: 45000 * slow,
   expect: { timeout: 10000 * slow },
   // One CI retry absorbs runner stalls (e.g. browserType.launch timing out); the github reporter still annotates a
-  // test that passed only on retry, and .claude/rules/browser-test-stability.md treats that annotation as a bug.
+  // test that passed only on retry, and .claude/rules/browser-test-budgets.md treats that annotation as a bug.
   retries: process.env.CI ? 1 : 0,
   // The budget reporter warns about every test that used more than half its timeout, before one tips over.
   reporter: process.env.CI ? [['list'], ['github'], ['./tests/helpers/budget-reporter.js']] : 'list',

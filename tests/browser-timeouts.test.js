@@ -154,7 +154,7 @@ test('the first wait after a page load keeps the default expect budget', () => {
       return j > 0 && ms < config.expect.timeout / slow ? [`tests/${file}:${j + 1}: ${lines[j].trim()}`] : [];
     });
   });
-  assert.deepEqual(offenders, [], 'Drop the short timeout: Home renders after the dynamic main.js import (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Drop the short timeout: Home renders after the dynamic main.js import (.claude/rules/browser-test-budgets.md)');
 });
 
 test('a key press after a page load waits for the game to listen', () => {
@@ -169,7 +169,7 @@ test('a key press after a page load waits for the game to listen', () => {
       return /^\s*await page\.keyboard\./.test(lines[j] ?? '') ? [`tests/${file}:${j + 1}: ${lines[j].trim()}`] : [];
     });
   });
-  assert.deepEqual(offenders, [], 'Load with gotoHome(page): main.js attaches the key listener after page.goto resolves (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Load with gotoHome(page): main.js attaches the key listener after page.goto resolves (.claude/rules/browser-test-budgets.md)');
 });
 
 // Same race, other shapes (develop CI 44674764907): a dispatched contextmenu found no listener yet, and
@@ -186,7 +186,7 @@ test('a gesture or an absence branch after a page load waits for Home', () => {
       return /!\s*await [^;]*\.isVisible\(\)|dispatchEvent\(/.test(lines[j] ?? '') ? [`tests/${file}:${j + 1}: ${lines[j].trim()}`] : [];
     });
   });
-  assert.deepEqual(offenders, [], 'Load with gotoHome(page): isVisible() does not wait and main.js listens after page.goto resolves (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Load with gotoHome(page): isVisible() does not wait and main.js listens after page.goto resolves (.claude/rules/browser-test-budgets.md)');
 });
 
 // `start()` (src/main.js) awaits the stale-pack check before it saves the recent Custom setup, so a reload straight after the
@@ -201,7 +201,7 @@ test('a spec never reloads straight after the START click, before the state it s
       return /\bpage\.reload\(/.test(lines[j] ?? '') ? [`tests/${file}:${j + 1}: ${lines[j].trim()}`] : [];
     });
   });
-  assert.deepEqual(offenders, [], 'Poll the saved localStorage key between the START click and the reload (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Poll the saved localStorage key between the START click and the reload (.claude/rules/browser-test-budgets.md)');
 });
 
 // A tap after a raw page.goto lands before main.js attaches its input and diag listeners (diag-relay probe, develop CI 44946255115:
@@ -215,7 +215,7 @@ test('a touch tap after a raw page load waits for Home', () => {
       return from >= 0 && /\bpage\.goto\(/.test(lines[from]) ? [`tests/${file}:${i + 1}: ${line.trim()}`] : [];
     });
   });
-  assert.deepEqual(offenders, [], 'Call waitForHome(page) after page.goto and before tapping (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Call waitForHome(page) after page.goto and before tapping (.claude/rules/browser-test-budgets.md)');
 });
 
 // The wallet card (src/Wave3CurrencyStrip.vue) closes on any scroll. A click Playwright scrolls into view first lands its
@@ -225,7 +225,7 @@ test('a spec clicks a wallet currency only after scrolling it into view and a fr
     const lines = readFileSync(new URL(file, import.meta.url), 'utf8').split('\n');
     return lines.flatMap((line, i) => /data-currency=[^)]*\)\.click\(\)/.test(line) ? [`tests/${file}:${i + 1}: ${line.trim()}`] : []);
   });
-  assert.deepEqual(offenders, [], 'Hold the locator, scrollIntoViewIfNeeded(), wait two animation frames, then click (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Hold the locator, scrollIntoViewIfNeeded(), wait two animation frames, then click (.claude/rules/browser-test-budgets.md)');
 });
 
 // A spec that samples the 3-2-1 in the page already records it per frame; polling the live phase for 'countdown' as well
@@ -236,7 +236,7 @@ test('a spec that samples the countdown in the page does not also poll the live 
     if (!lines.some(line => line.includes('__countdownFrames'))) return [];
     return lines.flatMap((line, i) => /toHaveAttribute\('data-phase', 'countdown'/.test(line) ? [`tests/${file}:${i + 1}: ${line.trim()}`] : []);
   });
-  assert.deepEqual(offenders, [], 'Read window.__countdownFrames after the race starts instead (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Read window.__countdownFrames after the race starts instead (.claude/rules/browser-test-budgets.md)');
 });
 
 // The starting grid holds on its loading step until the car, scenery and pickups arrive, and their programs compile
@@ -252,7 +252,7 @@ test('a shader-count baseline taken after START waits for the race to run', () =
       return start >= 0 && !lines.slice(start, i).some(between => /racing|RACING|\bawait waitForRaceRunning\(page\b/.test(between)) ? [`tests/${file}:${i + 1}: ${line.trim()}`] : [];
     });
   });
-  assert.deepEqual(offenders, [], 'Use waitForRaceRunning or wait for data-phase racing before the baseline (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Use waitForRaceRunning or wait for data-phase racing before the baseline (.claude/rules/browser-test-budgets.md)');
 });
 
 // One test per map: a sweep of every track inside one test grows with each new course and hit the 180 s CI timeout
@@ -263,7 +263,7 @@ test('a showcase camera spec loops over the tracks outside its tests', () => {
       // A sweep that sets its own budget with test.setTimeout within the four lines above is deliberate.
       /^\s+for \(const id of (?:(?:CAMERA_)?TRACKS|Object\.keys\(RACE_TRACKS\))\)/.test(line) && !lines.slice(Math.max(0, i - 4), i).some(prev => prev.includes('test.setTimeout('))
         ? [`tests/${file}:${i + 1}: ${line.trim()}`] : []));
-  assert.deepEqual(offenders, [], 'Declare one test per track: for (const id of TRACKS) test(...) (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Declare one test per track: for (const id of TRACKS) test(...) (.claude/rules/browser-test-budgets.md)');
 });
 
 // `data-phase="ready"` precedes the first painted frame; until then #world is visibility:hidden and a press or hit-test lands on #app.
@@ -272,7 +272,7 @@ test('a spec that drags the Home preview waits for the painted world frame', () 
     const source = readFileSync(new URL(file, import.meta.url), 'utf8');
     return /#track-swipe/.test(source) && /\bmouse\.down\(\)|elementFromPoint/.test(source) && !/\bwaitForWorldFrame\(/.test(source);
   });
-  assert.deepEqual(offenders, [], 'Call waitForWorldFrame(page) before pressing the preview: #world is hidden until its first frame (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Call waitForWorldFrame(page) before pressing the preview: #world is hidden until its first frame (.claude/rules/browser-test-budgets.md)');
 });
 
 test('CI retries a failed browser test once and still reports it; local runs never retry', () => {
@@ -316,7 +316,7 @@ const COUNTED_SLEEP = /for \(let (\w+) = 0; \1 < \d+ && [^;]+; \1\+\+\) await (?
 test('browser specs never poll game state with a counted wall-clock sleep', () => {
   const offenders = FILES.flatMap(file => readFileSync(new URL(file, import.meta.url), 'utf8').split('\n')
     .flatMap((line, i) => COUNTED_SLEEP.test(line) ? [`tests/${file}:${i + 1}: ${line.trim()}`] : []));
-  assert.deepEqual(offenders, [], 'Poll per frame until the game decides, bounded by race.elapsed (see .claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Poll per frame until the game decides, bounded by race.elapsed (see .claude/rules/browser-test-budgets.md)');
 });
 
 // A shim that stalled every requestAnimationFrame callback charged the results credit roll's second rAF loop too:
@@ -325,7 +325,7 @@ test('a slow-frame shim stalls each frame once, not each animation-frame callbac
   const offenders = FILES.flatMap(file => [...readFileSync(new URL(file, import.meta.url), 'utf8')
     .matchAll(/window\.requestAnimationFrame\s*=[\s\S]{0,300}?while\s*\(performance\.now\(\)/g)]
     .filter(([shim]) => !shim.includes('stalledFrame')).map(([shim]) => `tests/${file}: ${shim.split('\n')[0].trim()}`));
-  assert.deepEqual(offenders, [], 'Stall only when the frame timestamp changes (stalledFrame); see .claude/rules/browser-test-stability.md');
+  assert.deepEqual(offenders, [], 'Stall only when the frame timestamp changes (stalledFrame); see .claude/rules/browser-test-budgets.md');
 });
 
 // Overlays enter with a transform; a rect read mid-entry is shifted and can be off by a float32 ULP: the Garage car picker
@@ -387,7 +387,7 @@ test('detailed Coast and Neon specs give the countdown an explicit CI budget', (
     return readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').split('\n').flatMap((line, i) =>
       line.includes("toHaveText('RACING')") ? [`${file}:${i + 1}: ${line.trim()}`] : []);
   });
-  assert.deepEqual(offenders, [], "Pass { timeout: ciTimeout(30000) } to the RACING wait (.claude/rules/browser-test-stability.md)");
+  assert.deepEqual(offenders, [], "Pass { timeout: ciTimeout(30000) } to the RACING wait (.claude/rules/browser-test-budgets.md)");
 });
 
 // A spec that spawns its own server on a fixed default port collides with PLAYWRIGHT_PORT: Vite --strictPort exited on
@@ -410,7 +410,7 @@ test('browser specs poll the condition they assert, not a weaker change that a o
   const offenders = FILES.flatMap(file => readFileSync(new URL(file, import.meta.url), 'utf8').split('\n')
     .flatMap((line, i, lines) => /await expect\.poll\(.*\)\.not\.toEqual\(/.test(line) && /=\s*await page\.evaluate\(/.test(lines[i + 1] ?? '')
       ? [`tests/${file}:${i + 2}: ${lines[i + 1].trim()}`] : []));
-  assert.deepEqual(offenders, [], 'Put the final assertion inside expect.poll (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Put the final assertion inside expect.poll (.claude/rules/browser-test-budgets.md)');
 });
 
 // In-race cues share confirmation pitches (a cell pickup starts at 880 Hz); a slow runner left the race driving long enough
@@ -452,7 +452,7 @@ test('a spec counting requests on the gameplay page leaves the fixture page firs
     const source = readFileSync(new URL(file, import.meta.url), 'utf8');
     return source.includes('gameplayPage') && /\.on\(\s*['"]request['"]/.test(source);
   });
-  assert.deepEqual(offenders, [], 'Count requests with watchRequests(page, pattern) from tests/helpers/gameplay-browser.js (see .claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Count requests with watchRequests(page, pattern) from tests/helpers/gameplay-browser.js (see .claude/rules/browser-test-budgets.md)');
 });
 
 // Two live renderers starve a CPU-only runner: crimson-gt's second raw page never booted while the fixture page kept
@@ -461,7 +461,7 @@ test('a test on the gameplay page never opens a second browser page beside it', 
   const offenders = FILES.filter(file => file.endsWith('browser.spec.js')).flatMap(file =>
     readFileSync(new URL(file, import.meta.url), 'utf8').split('\n').flatMap((line, i) =>
       /async \(\{[^}]*\bgameplayPage\b[^}]*\}/.test(line) && /async \(\{[^}]*\bbrowser\b[^}]*\}/.test(line) ? [`tests/${file}:${i + 1}`] : []));
-  assert.deepEqual(offenders, [], 'Split the second page into its own test, or open each page in turn and close it (see .claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Split the second page into its own test, or open each page in turn and close it (see .claude/rules/browser-test-budgets.md)');
 });
 
 // Previewing a drift trail opens GarageDriftPreview, a second live WebGL renderer: one test clicking the whole catalog
@@ -472,7 +472,7 @@ test('a sweep of the whole Garage skin catalog runs one category per test, with 
     if (/reducedMotion: 'reduce'/.test(source)) return [];
     return source.split('\n').flatMap((line, i) => /of GARAGE_SKINS\)/.test(line) && !/\/\/ motion: \S/.test(line) ? [`tests/${file}:${i + 1}`] : []);
   });
-  assert.deepEqual(offenders, [], "Split the sweep per SKIN_CATEGORIES and emulate reducedMotion: 'reduce', or end the loop line with // motion: <why it must animate> (see .claude/rules/browser-test-stability.md)");
+  assert.deepEqual(offenders, [], "Split the sweep per SKIN_CATEGORIES and emulate reducedMotion: 'reduce', or end the loop line with // motion: <why it must animate> (see .claude/rules/browser-test-budgets.md)");
 });
 
 // Specs start at Low (tests/helpers/test.js), which turns off the Garage GIF artwork (GarageArtworkImage.vue vfxAllowed),
@@ -486,7 +486,7 @@ test('a spec that observes an effect Low turns off chooses a heavier tier', () =
     // An isolated-fixture spec on plain @playwright/test never gets the Low default of tests/helpers/test.js.
     return LOW_GATED.test(source) && !TIER_CHOSEN.test(source) && /helpers\/test\.js/.test(source);
   });
-  assert.deepEqual(offenders, [], 'Set test.use({ lowGraphics: false }) around those tests (see .claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Set test.use({ lowGraphics: false }) around those tests (see .claude/rules/browser-test-budgets.md)');
 });
 
 // A landing is up to 2.6 s of game time; a CPU renderer plays 0.05 s of it per ~1 s frame, so a 45 s wall-clock
@@ -495,7 +495,7 @@ test('a spec that polls the car back to altitude 0 waits out the fall in game ti
   const offenders = FILES.flatMap(file => readFileSync(new URL(file, import.meta.url), 'utf8').split('\n')
     .flatMap((line, i, lines) => /altitude.*\)\.toBe\(0\)/.test(line) && !/^\s*await landed\(page\);/.test(lines[i - 1] ?? '')
       ? [`tests/${file}:${i + 1}: ${line.trim()}`] : []));
-  assert.deepEqual(offenders, [], 'Call `await landed(page)` (tests/helpers/gameplay-browser.js) on the line before (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Call `await landed(page)` (tests/helpers/gameplay-browser.js) on the line before (.claude/rules/browser-test-budgets.md)');
 });
 
 // The 3-2-1 lasts 3 s of wall clock; on CI two expects outlast it, so "absent during the countdown" was judged after
@@ -510,7 +510,7 @@ test('a spec never asserts absence between its countdown wait and its racing wai
       return lines.slice(i + 1, Math.max(end, i)).flatMap((next, k) => /toHaveCount\(0\)|toBeHidden\(|\)\.not\./.test(next) ? [`tests/${file}:${i + k + 2}: ${next.trim()}`] : []);
     });
   });
-  assert.deepEqual(offenders, [], 'Record the countdown frames in the page and assert after GO (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Record the countdown frames in the page and assert after GO (.claude/rules/browser-test-budgets.md)');
 });
 
 // Since 556d163c the starting grid holds (#countdown data-step="loading") until the equipped car's GLB settles, so a spec
@@ -525,7 +525,7 @@ test('a spec that holds an asset releases it before it waits for RACING', () => 
       return lines.slice(i + 1, end < 0 ? i + 1 : end).flatMap((next, k) => /toHaveText\('RACING'/.test(next) ? [`tests/${file}:${i + k + 2}`] : []);
     });
   });
-  assert.deepEqual(offenders, [], 'Wait for #countdown data-step="loading", then release the held asset (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Wait for #countdown data-step="loading", then release the held asset (.claude/rules/browser-test-budgets.md)');
 });
 
 // The same hold sits inside COUNTDOWN: #race-status reads COUNTDOWN while the grid loads, then the 3-2-1 runs. A RACING wait
@@ -557,7 +557,7 @@ test('a spec that races the daily challenge pins the date that chooses its cours
     const source = readFileSync(new URL(file, import.meta.url), 'utf8');
     return /#daily-(?:card-)?start'\)\.click\(/.test(source) && !/clock\.(?:setFixedTime|install)\(/.test(source);
   });
-  assert.deepEqual(offenders, [], 'Pin the date with page.clock before starting the daily (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Pin the date with page.clock before starting the daily (.claude/rules/browser-test-budgets.md)');
 });
 
 // Shaders for the race compile on its first composed frame and again for each asset that joins before GO (warmupPending,
@@ -612,7 +612,7 @@ test('a gameplay-server spec that holds a model GLB widens the loader deadline (
     const holds = /page\.route\([^\n]*\/models\/[^\n]*await held|page\.route\([^\n]*GLB[^\n]*await held/.test(source);
     return holds && /gameplayURL/.test(source) && !/widenModelDeadline\(/.test(source) ? [`tests/${file}`] : [];
   });
-  assert.deepEqual(offenders, [], 'Call widenModelDeadline(page) from tests/helpers/gameplay-browser.js before holding the GLB (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Call widenModelDeadline(page) from tests/helpers/gameplay-browser.js before holding the GLB (.claude/rules/browser-test-budgets.md)');
 });
 
 // A page-wide wait on document.getAnimations() also sees a toast that unmounts mid-wait: cancel rejects `finished` with
@@ -620,7 +620,7 @@ test('a gameplay-server spec that holds a model GLB widens the loader deadline (
 test('a page-wide animation wait tolerates a cancelled animation (finished.catch)', () => {
   const offenders = FILES.flatMap(file => readFileSync(new URL(file, import.meta.url), 'utf8').split('\n')
     .flatMap((line, i) => /document\.getAnimations\(/.test(line) && /\.finished(?!\.catch)/.test(line) ? [`tests/${file}:${i + 1}: ${line.trim()}`] : []));
-  assert.deepEqual(offenders, [], 'Use `animation.finished.catch(() => {})` or scope getAnimations() to one element (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'Use `animation.finished.catch(() => {})` or scope getAnimations() to one element (.claude/rules/browser-test-budgets.md)');
 });
 
 // The rival fleet pools one car per chassis and deals each race a shuffled lineup, so scene order is not race
@@ -646,7 +646,7 @@ test('a spec reads a self-expiring element (halfway card, setting toast) in one 
       return source.split('\n').flatMap((line, i) => reads.some(read => read.test(line)) ? [`tests/${file}:${i + 1}`] : []);
     });
   });
-  assert.deepEqual(offenders, [], 'find, read and measure it inside one page.waitForFunction (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'find, read and measure it inside one page.waitForFunction (.claude/rules/browser-test-budgets.md)');
 });
 
 // Trap (2026-11-21, main CI 44925164077): the swipe hint chip clears itself 6 s after it shows (track-swipe-ui.ts). The spec's
@@ -655,7 +655,7 @@ test('a spec reads a self-expiring element (halfway card, setting toast) in one 
 test('a spec records the self-clearing swipe hint with an observer, not its live data-state', () => {
   const offenders = FILES.flatMap(file => readFileSync(new URL(file, import.meta.url), 'utf8').split('\n').flatMap(
     (line, i) => /toHaveAttribute\(\s*'data-state',\s*'hint'\s*\)/.test(line) ? [`tests/${file}:${i + 1}`] : []));
-  assert.deepEqual(offenders, [], 'record the hint in a MutationObserver (watchHints, tests/track-swipe-browser.spec.js) (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'record the hint in a MutationObserver (watchHints, tests/track-swipe-browser.spec.js) (.claude/rules/browser-test-budgets.md)');
 });
 
 // Trap (2026-11-20, CI 44674764907): hazard-captures and track-themes end on page.reload(), so the test ended while
@@ -696,7 +696,7 @@ test('a spec reads the setting toast straight after the action that raises it', 
     return lines.flatMap((line, i) => /\bexpectToast\(page,/.test(line) && !/^\s*const expectToast/.test(line)
       && !/\.(click|tap|press)\(/.test(lines[i - 1]) ? [`tests/${file}:${i + 1}`] : []);
   });
-  assert.deepEqual(offenders, [], 'call expectToast on the line after the click/press, assert settled state after (.claude/rules/browser-test-stability.md)');
+  assert.deepEqual(offenders, [], 'call expectToast on the line after the click/press, assert settled state after (.claude/rules/browser-test-budgets.md)');
 });
 
 // Trap (2026-11-29, develop CI 46169737868): endless-highway seeded `steering: 1` beside the rail and only then held

@@ -146,7 +146,7 @@ const expose = (page, file, anchor, replacement) => page.route(url => url.pathna
 for (const viewport of VIEWPORTS) test(`Riftfin Matte Gray in the Garage drift preview ${size(viewport)}`, async ({ gameplayPage: page, gameplayURL }) => {
   test.setTimeout(ciTimeout(150000));
   await expose(page, 'garage-drift-preview.ts', 'rig = bindGarageRig(car, body);', 'rig = bindGarageRig(car, body); window.driftCar = car;');
-  await page.emulateMedia({ reducedMotion: 'reduce' }); // a second live renderer: keep it still (browser-test-stability.md)
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // a second live renderer: keep it still (browser-test-budgets.md)
   const errors = await prepare(page, gameplayURL, viewport, 'high');
   await page.locator('#garage-button').click();
   await openGarageSection(page, 'effects');
