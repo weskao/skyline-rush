@@ -216,3 +216,28 @@ test('appinstalled and modern success both set a 30-day expiry without recording
     assert.equal(Number(shared.getItem('skyline-rush-install-dismissed-until')), now + 30 * 86400000);
   }
 });
+
+test('duplicate calls for a closed invitation do not count again; a deliberate reopen resets the guard', () => {
+  const shared = storage();
+  const offer = createInstallOffer({ guide: 'desktop', readInstalled: () => false, storage: shared, now: () => 1000 });
+  offer.dismiss();
+  offer.dismiss();
+  assert.equal(shared.getItem('skyline-rush-install-dismiss-count'), '1');
+  offer.beginInvitation();
+  offer.dismiss();
+  assert.equal(shared.getItem('skyline-rush-install-dismiss-count'), '2');
+});
+
+test('game dismiss cannot count during a browser installation attempt', async () => {
+  const shared = storage();
+  let finish;
+  const offer = createInstallOffer({ guide: 'desktop', readInstalled: () => false, storage: shared, now: () => 1000,
+    webInstall: () => new Promise((_resolve, reject) => { finish = reject; }) });
+  const installation = offer.install();
+  offer.dismiss();
+  assert.equal(shared.getItem('skyline-rush-install-dismiss-count'), null);
+  finish(new DOMException('Cancelled', 'AbortError'));
+  await installation;
+  offer.dismiss();
+  assert.equal(shared.getItem('skyline-rush-install-dismiss-count'), '1');
+});

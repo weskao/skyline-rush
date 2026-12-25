@@ -38,6 +38,7 @@ export function createInstallOffer(options: {
   let webInstall = options.webInstall;
   let guide = options.guide ?? (webInstall ? 'unsupported' : null);
   let installed = false, installing = false, dismissedUntil = 0, dismissalCount = 0;
+  let dismissalRecorded = false;
   try {
     const expiry = Number(options.storage?.getItem(DISMISS_KEY));
     const count = Number(options.storage?.getItem(DISMISS_COUNT_KEY));
@@ -54,7 +55,8 @@ export function createInstallOffer(options: {
     emit();
   };
   const dismiss = () => {
-    if (unavailable()) return;
+    if (unavailable() || installing || dismissalRecorded) return;
+    dismissalRecorded = true;
     dismissalCount = Math.min(DISMISS_DELAYS.length, dismissalCount + 1);
     try { options.storage?.setItem(DISMISS_COUNT_KEY, String(dismissalCount)); } catch { /* Session count still works. */ }
     snooze(DISMISS_DELAYS[dismissalCount - 1]!);
@@ -80,6 +82,7 @@ export function createInstallOffer(options: {
     },
     checkInstalled() { if (unavailable()) deferred = null; emit(); },
     installed: finishInstall,
+    beginInvitation() { if (!installing) dismissalRecorded = false; },
     dismiss,
     async install(): Promise<'accepted' | 'dismissed' | 'unavailable'> {
       if (unavailable() || (!webInstall && !deferred) || installing) return 'unavailable';
