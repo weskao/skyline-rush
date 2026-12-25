@@ -193,3 +193,19 @@ test('native cancellation keeps the game dialog open until explicit Cancel and p
   await dialog.locator('.install-primary').click();
   await expect(dialog).not.toBeVisible();
 });
+
+test('manual install entry remains available as explicit dismissals progress through 3, 7 and 30 days', async ({ page }) => {
+  await gotoHome(page);
+  for (const days of [3, 7, 30, 30]) {
+    await openSettingsInstall(page);
+    const before = Date.now();
+    await page.locator('#pwa-install-dialog .install-later').click();
+    const expiry = await page.evaluate(() => Number(localStorage.getItem('skyline-rush-install-dismissed-until')));
+    expect(expiry).toBeGreaterThanOrEqual(before + days * 86400000);
+    expect(expiry).toBeLessThanOrEqual(Date.now() + days * 86400000);
+    await page.reload();
+    await waitForHome(page);
+    await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
+    await expect(page.locator('#settings-button [data-install-hint]')).toHaveCount(0);
+  }
+});

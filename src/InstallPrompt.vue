@@ -36,6 +36,7 @@ function hide() {
   opener = null;
 }
 function dismiss() {
+  if (!active || busy.value) return;
   installOffer().dismiss();
   hide();
 }
@@ -47,6 +48,7 @@ function show(from: HTMLElement | null, manualSettings = false) {
   guide.value = null;
   active = true;
   dialog.value.showModal();
+  installOffer().beginInvitation();
   cancelButton.value?.focus({ preventScroll: true });
   return true;
 }
