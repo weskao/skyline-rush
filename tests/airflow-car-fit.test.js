@@ -11,7 +11,7 @@ import { MODEL_MANIFEST } from '../src/model-manifest.ts';
 import { parseGlb } from '../scripts/assets/check-glb.mjs';
 import { solarRoofOpen } from '../src/solar-hardtop.ts';
 
-// Owner, 2026-12-18: every car's airflow follows its own shape (CLAUDE.md "Car airflow effects"). The streams were
+// Owner, 2026-12-18: every car's airflow follows its own shape (.claude/rules/car-airflow.md). The streams were
 // fitted to each section's bounding box, so lines beside a narrow cabin or over a low fender floated up to a metre
 // off the body. Each packaged car and LOD is dressed through the real Garage path, then every roof and flank stream
 // is raycast against the shown meshes: it never enters the body and its typical gap stays near CLEARANCE.

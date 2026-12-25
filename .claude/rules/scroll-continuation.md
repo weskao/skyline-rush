@@ -26,3 +26,22 @@
 - Verify behavior at both ends, when all content fits, after filter/resize and
   with keyboard focus; cover desktop, phone portrait and landscape, tablet
   and folded panes as appropriate. Test forced colors without relying on a fade.
+
+## Shared cue contract
+
+Use the shared `data-scroll-cue` on interactive scrollports, not a permanent
+mask or dark panel. The cue follows the actual remaining overflow in each
+direction and clears when all items fit or that edge reaches its end. Keep a
+narrow fade, leave the visible part of the next item recognizable, retain native
+wheel/touch/keyboard/scrollbar behavior, and never cover keyboard focus. Use
+`data-scroll-cue="overlay"` for Home's scrollers that contain fixed controls:
+the cosmetic sibling does not create a clipping context or take input. In
+forced colors keep the native scrollbar. Test horizontal and vertical lists,
+content/filter changes, both ends, phone rotation, tablet and folded panes.
+For non-wrapping galleries with previous/next arrows, fade the unavailable
+arrow out at its real content edge and back in when that direction is reachable.
+Reserve its slot so neither arrow nor the layout jumps. While unavailable, remove
+it from pointer and Tab navigation; if it holds focus, move focus to a reachable
+control without changing selection or scrolling the page. Reduced motion,
+Comfort, VFX Off and forced colors use an immediate change. Leave wrapping
+camera, input, and other non-scroll steppers alone.

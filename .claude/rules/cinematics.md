@@ -69,3 +69,5 @@ paths:
   splash, which then fades onto its first shot; the lobby never shows between them (the old
   fade-to-Home-then-import showed Home for 17 frames, then cut). Guard:
   `tests/cinematic-opening-handoff-browser.spec.js` (*Enter dissolves the splash*).
+
+- Keep the camera override presentation-only and restore all live state on skip and handoff.

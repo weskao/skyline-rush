@@ -120,3 +120,9 @@ incomplete set before changing any wheel.
 Verify raw High and Low assets, actual Studio and Race frames, and clear pending
 switches before GO. Never add a per-frame fetch, scene traversal, compile or geometry
 allocation for existing equipment. See [the rim handoff](../../docs/designs/3d-pipeline/wheel-rims/README.md).
+
+## Car-switch loading colours and local playtest access
+
+Each car has its own designed loading colours in `GARAGE_LOADING_COLORS` (`src/garage-car-shimmer.ts`): line = the car's signature colour, body = a near-black tint of it; the green is only a fallback. A new car adds its entry (`tests/garage-car-shimmer.test.js` fails without it).
+
+A new item must also be usable in the local unlocked builds: see `unlock-separation.md` (Shared Garage and Store playtest access).
