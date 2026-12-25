@@ -8,7 +8,7 @@ legal state at a time).
 **Views** · All three references are perspective concepts. They are used for silhouette and detail only,
 never for measurements:
 
-- `docs/designs/3d-pipeline/track-profiles/tokyo/street-details/street-furniture-kit.png`: signals,
+- `docs/designs/3d-pipeline/track-profiles/tokyo/street-details/street-furniture-kit.webp`: signals,
   guardrail, lamp, convex mirror, shelter, pole, rack and planter, three-quarter at eye height, about 35 mm.
 - `.../street-details/curb-utility-detail.png`: tactile paving, drains, manholes and the utility box, a
   high three-quarter close-up.

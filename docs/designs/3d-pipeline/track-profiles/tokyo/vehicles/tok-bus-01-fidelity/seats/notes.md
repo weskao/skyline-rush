@@ -1,9 +1,9 @@
 # TOK-BUS-01 seats (owner F)
 
 Builder: `assets-src/tokyo-bus/build/seat.py` (one parametric `seat()`, variants `standard`, `priority`, `foldup`,
-`rear`, `driver_seat`). Layout: `assets-src/tokyo-bus/build/seating.py`. Evidence: `before.png` / `after.png` (the
-`seats` review view), `compare_floor_plan.png`, `compare_cutaway.png`, `compare_cabin.png` (cabin_back and
-cabin_forward against the reference interior panels), `compare_seats.png`. In each compare image the render is on
+`rear`, `driver_seat`). Layout: `assets-src/tokyo-bus/build/seating.py`. Evidence: `before.webp` / `after.webp` (the
+`seats` review view), `compare_floor_plan.webp`, `compare_cutaway.webp`, `compare_cabin.webp` (cabin_back and
+cabin_forward against the reference interior panels), `compare_seats.webp`. In each compare image the render is on
 top or on the left, the reference crop below or on the right.
 
 ## Result

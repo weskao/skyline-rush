@@ -169,7 +169,7 @@ while the doors are shut, so a race draws none of them.
 
 ## Corner lamps (2026-12-19)
 
-The open and closed plates in `docs/designs/roadster2-reference/r2-headlamp-*-concept.png` define a
+The open and closed plates in `docs/designs/roadster2-reference/r2-headlamp-*-concept.webp` define a
 single shut line above the running blade. Depth and curvature are inferred from the fender. The
 Blender collection `CORNER_LAMPS` opens with the LED and optics exposed. To inspect the parked
 finish, hide `r2_led` and `r2_optics` and show `r2_cover` in the viewport and render. Leave the

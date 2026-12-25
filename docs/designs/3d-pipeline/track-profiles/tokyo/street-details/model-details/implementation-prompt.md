@@ -11,11 +11,11 @@ Your task is to **implement and visually refine the existing ramen yatai, oden y
 
 Open the actual images at full size, not just their filenames or descriptions. The original sheets establish appearance; the complementary sheets clarify construction and visible interior. Treat generated dimensions, text and cutaway geometry as conceptual, not engineering drawings.
 
-- `docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-street-life.png` — original street mood.
-- `docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-yatai-stalls.png` — original stall identities and composition.
-- `docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-yatai.png` — stall details.
-- `docs/designs/3d-pipeline/track-profiles/tokyo/street-details/storefront-kit.png` — shop frontage and shared components.
-- `docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-street-corner.png` — roadside scale and contextual placement.
+- `docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-street-life.webp` — original street mood.
+- `docs/designs/3d-pipeline/track-profiles/tokyo/neighborhood-yatai-stalls.webp` — original stall identities and composition.
+- `docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-yatai.webp` — stall details.
+- `docs/designs/3d-pipeline/track-profiles/tokyo/street-details/storefront-kit.webp` — shop frontage and shared components.
+- `docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-street-corner.webp` — roadside scale and contextual placement.
 - `docs/designs/3d-pipeline/track-profiles/tokyo/street-details/model-details/izakaya-cutaway.webp` — facade, roof assembly, side section, interior and joinery.
 - `docs/designs/3d-pipeline/track-profiles/tokyo/street-details/model-details/ramen-yatai-cutaway.webp` — original ramen cart front/rear and counter.
 - `docs/designs/3d-pipeline/track-profiles/tokyo/street-details/model-details/ramen-yatai-underbody-exploded.webp` — added exploded cabinet, storage, frame and wheel detail.

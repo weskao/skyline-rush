@@ -14,7 +14,7 @@
 | [road-safety-props.webp](road-safety-props.webp) | 道路鋲、反光導標、分隔柱、警示板、緩衝桶、施工設施及短柱的模組化建模參考。 |
 | [route-scenes.webp](route-scenes.webp) | 路口、住宅巷、車站／鐵道和高架匯流的駕駛視角；校對密度、照明和可見性。 |
 
-[生成提示詞與來源](prompts.md)。原創 ImageGen 概念圖，依母圖 `../street-details/shopping-street.png`、`../street-details/street-furniture-kit.png`
+[生成提示詞與來源](prompts.md)。原創 ImageGen 概念圖，依母圖 `../street-details/shopping-street.webp`、`../street-details/street-furniture-kit.webp`
 衍生，保存為文件 WebP；不直接用作遊戲材質。AI 可能誤寫日文或畫錯箭頭、標誌比例與朝向，**以下文字與官方規格優先於圖像**。
 不複製圖內的車道數、交叉口、橋梁、車道方向或不合規設施。
 場景圖右上倒三角牌面文字省略，實作時以交通牌圖及官方規格補上「止まれ STOP」；牌面方向與實際交通標示以官方規格為準。

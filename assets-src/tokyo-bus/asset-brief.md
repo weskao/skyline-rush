@@ -18,7 +18,7 @@ The images under `docs/designs/3d-pipeline/track-profiles/tokyo/` are concept re
 | Same, rear | 180° / 0° | 0 mm, orthographic | 87% / 94% |
 | Same, top | 0° / 90° | 0 mm, orthographic | 68% / obscured |
 | Same, front-left | 38° / 8° | 50 mm | 84% / 91% |
-| `neighborhood-city-bus.png`, wet bus stop | 37° / 4° | 35 mm | 45% / 72% |
+| `neighborhood-city-bus.webp`, wet bus stop | 37° / 4° | 35 mm | 45% / 72% |
 
 The turnaround crops are in `ref/`. The street image informs livery and lighting. The [interior cutaways](../../docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/bus-interior/README.md) guide the aisle, rear steps, and fare reader beside the front door.
 

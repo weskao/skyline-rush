@@ -30,10 +30,10 @@ docs/designs/3d-pipeline/track-profiles/tokyo/
 ├── road-infrastructure/README.md
 └── street-details/
     ├── README.md
-    ├── shopping-street.png
-    ├── storefront-kit.png
-    ├── station-underpass.png
-    ├── curb-utility-detail.png
+    ├── shopping-street.webp
+    ├── storefront-kit.webp
+    ├── station-underpass.webp
+    ├── curb-utility-detail.webp
     ├── model-details/
     │   ├── README.md
     │   ├── storefront-street-closeups.webp

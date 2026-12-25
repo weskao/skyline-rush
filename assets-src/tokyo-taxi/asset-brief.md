@@ -1,6 +1,6 @@
 # Tokyo taxi: asset brief
 
-Reference: `docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/taxi-turnaround.png` (TOK-TAXI-01), cropped into
+Reference: `docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/taxi-turnaround.webp` (TOK-TAXI-01), cropped into
 `ref/*.png` by `ref/crop_panels.py`; gate mattes from `ref/make_mattes.py`.
 
 ```text
