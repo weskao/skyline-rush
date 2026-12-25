@@ -1,3 +1,12 @@
+# Race HUD translucency and left-side layout（2026-12-26）
+
+- [x] Reproduced the opaque left rank/standings in a running Coast race (1440×900 Chromium); the existing stacked gradients reached maximum combined alpha 0.969. Compare the owner's v0.35.0 screenshots: keep traffic and scenery readable under the left readouts.
+- [x] Rank/clock/style use a 15–30% navy scrim, standings a 60–65% navy face; no whole-element opacity, backdrop blur, duplicate HUD, new per-frame UI updates or asset downloads. Keep the amber driver highlight and right instruments. Tighten the wide desktop rank-to-board gap to 14 CSS px; preserve phone and fold docks.
+- [x] RED: `tests/race-hud-deck-browser.spec.js` desktop competitive, rank alpha 0.969 > 0.42; 45 focused Node tests, all three typechecks and production build/lock assertion passed.
+- [x] Focused browser matrix (Chromium software WebGL, low graphics; not physical devices): 6/7 initially passed; the 390×844 competitive course progress overflowed its end padding. Use two real grid columns and share the translucent standings face on tall portrait; 390×844 competitive and saved-control cases both GREEN. Eight distinct device/controls cases passed in total (desktop, tablet, book fold, phone portrait, pocket portrait, phone landscape, shallow right-handed, saved controls). Inspected actual before/after screens and retained existing geometry/interaction checks. An earlier concurrent run crashed Chrome in this constrained environment; serial rerun used unchanged guards.
+- [ ] Full browser and World Tour matrix in exact-commit CI.
+- [ ] Physical mobile/tablet/foldable and hardware graphics verification.
+
 # 安裝視窗重新開啟與原生取消（2026-12-26）
 
 - [x] 提示期限改為明確取消第 1 次 3 天、第 2 次 7 天、第 3 次以上 30 天；成功安裝或開啟既有 app 後獨立延後 30 天，不增加取消次數。保留原有期限，缺少計數時從零開始。專項測試 2 RED → 17 GREEN；手動入口不受期限影響。

@@ -19,6 +19,14 @@ desktop. It replaces the frameless flight telemetry kept on 2026-12-11.
   progress, flight telemetry and the flight chip share the plate in `src/race-hud-deck.css`: navy face, 3 px
   corners, one 8 px chamfer at the top right. A new race readout joins that selector list; it does not get a
   plate, border or shadow of its own. Amber marks only the driver (rank spine, own row) and the redline.
+- **The left race readouts float over the scene.** Owner request, 2026-12-26: retain the v0.35.0 visibility of
+  traffic and scenery. Rank/clock/style use a light navy scrim (15–30% opaque), standings use one denser
+  translucent navy layer (60–65% opaque), shared with the tall portrait progress shelf; only a narrow amber accent marks the driver. Do not stack
+  the right-hand plate's two gradients under the left readouts: their maximum combined opacity was 96.9%.
+  Fade paint, not live text; use text contrast/shadow and no backdrop blur. Keep the clock stacked with
+  rank, the desktop standings top-aligned with a compact gap, and all existing safe-area/touch/fold docks.
+  A tall portrait progress shelf has two text columns, no phantom third grid gap that spills the meter at 390px.
+  Guard: `tests/race-hud-deck-browser.spec.js` checks computed paint, unchanged geometry and interaction.
 - **The chamfer is painted, never clipped.** `clip-path` on these blocks cuts off children that sit outside
   the box: the portrait course progress hangs below the rank plate. No `backdrop-filter`, filter or shadow over
   the moving canvas.

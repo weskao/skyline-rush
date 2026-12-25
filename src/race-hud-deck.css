@@ -13,13 +13,26 @@ body:is([data-phase="racing"], [data-phase="countdown"]):not(#deck#deck#deck#dec
       background: var(--deck-face), var(--deck-cut);
       box-shadow: none;
     }
-    /* Amber belongs to the driver: the rank plate's spine here, the driver's own row in the standings. */
-    .position-stat { background: linear-gradient(#ffb547, #ff7a2a) 0 0 / 3px 100% no-repeat border-box, var(--deck-face), var(--deck-cut); }
+    /* The left readouts float over the road. A single translucent layer is essential:
+       stacking two translucent gradients makes a nearly opaque plate. Keep the right instruments solid. */
+    .position-stat {
+      background: linear-gradient(#ffb547d9, #ff7a2a99) 0 0 / 2px 100% no-repeat border-box,
+        linear-gradient(225deg, transparent 8px, #142e484d 8.6px, #0a1a2b26 62%) border-box;
+    }
+    --deck-left-face: linear-gradient(225deg, transparent 8px, #142e48a6 8.6px, #0a1a2b99 62%) border-box;
+    #leaderboard {
+      background: var(--deck-left-face);
+      text-shadow: 0 1px 2px #020a15, 0 0 4px #020a158c;
+    }
+    /* Amber belongs to the driver: the rank spine and the driver's own row. */
     #leaderboard .racer.is-player {
       border-radius: 2px;
       color: #ffe4b8;
-      background: linear-gradient(90deg, #7c471ee8, #56301c8c);
+      background: linear-gradient(90deg, #7c471eaa, #56301c55);
       box-shadow: inset 2px 0 #ffb547;
+    }
+    @media (pointer: coarse) and (min-width: 360px) and (max-width: 480px) and (min-height: 800px) and (orientation: portrait) {
+      &:not([data-fold-axis]) #landscape-race-progress { background: var(--deck-left-face); }
     }
     .flight-telemetry { background: radial-gradient(ellipse at 88% 0, #2d6d9238, transparent 70%) padding-box, var(--deck-face), var(--deck-cut); }
     #race-clock {
@@ -29,6 +42,8 @@ body:is([data-phase="racing"], [data-phase="countdown"]):not(#deck#deck#deck#dec
       border-radius: 0;
       background: none;
       box-shadow: none;
+      backdrop-filter: none;
+      text-shadow: 0 1px 2px #020a15, 0 0 4px #020a15b3;
     }
 
     /* Radar face: range rings around the car in the nearby view, a faint survey grid under the whole course. */
@@ -167,7 +182,13 @@ body:is([data-phase="racing"], [data-phase="countdown"]):not(#deck#deck#deck#dec
     @media (max-width: 760px) and (min-height: 501px) {
       &:not([data-fold-axis]) {
         #race-info { top: 19px; }
-        .position-stat > #landscape-race-progress { inset-inline-start: -1px; inline-size: max(calc(100% + 2px), min(144px, 37vw)); }
+        .position-stat > #landscape-race-progress {
+          inset-inline-start: -1px;
+          inline-size: max(calc(100% + 2px), min(144px, 37vw));
+          /* Two text cells, not a third empty column that spends a gap and overflows at 390px. */
+          grid-template-columns: minmax(0, 1fr) max-content;
+          column-gap: 4px;
+        }
         /* The toolbar owns the rest of the top row: the standings join the left column, under the rank. */
         &[data-hud-mode="competitive"] {
           #race-info { flex-flow: column nowrap; align-items: flex-start; row-gap: 8px; }
@@ -177,6 +198,10 @@ body:is([data-phase="racing"], [data-phase="countdown"]):not(#deck#deck#deck#dec
           .race-progress { flex: none; inline-size: calc(100% - var(--live-map-w, 76px) - 12px); }
         }
       }
+    }
+    /* Roomy screens keep the rank and standings together, with the centre lane clear. */
+    @media (min-width: 1400px) and (min-height: 880px) and (pointer: fine) {
+      &[data-race-mode="classic"]:not([data-fold-axis]) #race-info { column-gap: 14px; }
     }
     /* Laptops and large tablets stack the rank and the clock like every other screen. */
     @media (min-width: 1200px) and (min-height: 701px) {

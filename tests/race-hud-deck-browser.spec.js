@@ -19,7 +19,7 @@ const DEVICES = [
   { name: 'desktop', width: 1440, height: 900 },
 ];
 // The competitive HUD adds the standings, and English the longest labels.
-DEVICES.push(...['phone portrait', 'pocket portrait', 'phone landscape', 'tablet landscape', 'tablet portrait', 'laptop']
+DEVICES.push(...['phone portrait', 'pocket portrait', 'phone landscape', 'tablet landscape', 'tablet portrait', 'laptop', 'desktop']
   .map(name => ({ ...DEVICES.find(device => device.name === name), name: `${name}, competitive`, hud: 'competitive', locale: 'en-US' })));
 // A saved touch button keeps the brand in its corner and docks the clock over the map, where it needs its own plate.
 DEVICES.push({ ...DEVICES[0], name: 'phone portrait, saved controls', phone: false, saved: { nitro: { x: .78, y: .45 } } });
@@ -79,17 +79,47 @@ for (const { name, width, height, touch = false, phone = false, insets, segments
       const lane = document.querySelector('.race-progress').getBoundingClientRect(), map = document.querySelector('#race-route-map').getBoundingClientRect();
       const meets = block => lane.top < block.bottom && lane.top >= block.top - 60 && lane.left < block.right + 2 && lane.right > block.left - 2;
       const crowded = [seen(board) && meets(b) && `standings end ${b.right}, row starts ${lane.left}`, meets(map) && `map starts ${map.left}, row ends ${lane.right}`].filter(Boolean);
+      // A transparent stop in a gradient is not enough: overlapping near-opaque faces still hide the road.
+      const surface = el => {
+        const style = getComputedStyle(el);
+        const layers = style.backgroundImage.split(/, (?=linear-gradient)/).filter(layer => layer.includes('225deg'));
+        const alpha = layers.reduce((total, layer) => {
+          const stops = [...layer.matchAll(/rgba?\([^)]*\)/g)].map(([color]) => color.startsWith('rgba') ? Number(color.slice(5, -1).split(',').at(-1)) : 1);
+          return 1 - (1 - total) * (1 - Math.max(0, ...stops));
+        }, 0);
+        return { alpha, backgroundColor: style.backgroundColor, opacity: style.opacity, filter: style.backdropFilter };
+      };
+      const shelf = document.querySelector('#landscape-race-progress');
+      const left = { rank: surface(rank), board: seen(board) ? surface(board) : null, clock: surface(clock), shelf: seen(shelf) ? surface(shelf) : null };
       const driver = document.querySelector('#leaderboard .racer.is-player');
-      return { plates, outside, beside, underToolbar, crowded, cut, spilled, driver: seen(driver) ? getComputedStyle(driver).boxShadow : null, rankTop: r.top, barBottom: bar.bottom, brand: seen(document.querySelector('.topbar .brand')) };
+      return { left, rankBoardGap: seen(board) ? b.left - r.right : null, rankBoardTopDelta: seen(board) ? Math.abs(b.top - r.top) : null, plates, outside, beside, underToolbar, crowded, cut, spilled, driver: seen(driver) ? getComputedStyle(driver).boxShadow : null, rankTop: r.top, barBottom: bar.bottom, brand: seen(document.querySelector('.topbar .brand')) };
     }, PLATES);
     expect(deck.plates.length).toBeGreaterThanOrEqual(3);
     expect(deck.plates.filter(plate => plate.cut < 6), 'every readout sits on the shared chamfered plate').toEqual([]);
+    expect(deck.left.rank.alpha, 'rank scrim leaves the scenery visible').toBeLessThanOrEqual(.42);
+    expect(deck.left.rank.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(deck.left.rank.opacity, 'never fade the live text').toBe('1');
+    if (deck.left.board) {
+      expect(deck.left.board.alpha, 'standings retain a readable but translucent face').toBeGreaterThanOrEqual(.50);
+      expect(deck.left.board.alpha, 'the standings must not obscure passing traffic').toBeLessThanOrEqual(.70);
+      expect(deck.left.board.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+      expect(deck.left.board.opacity).toBe('1');
+    }
+    if (!touch && width >= 1400 && height >= 880 && deck.rankBoardGap !== null) {
+      expect(deck.rankBoardGap, 'wide rank and standings are separated by a compact gap').toBeGreaterThanOrEqual(8);
+      expect(deck.rankBoardGap).toBeLessThanOrEqual(18);
+      expect(deck.rankBoardTopDelta, 'wide rank and standings align at the top').toBeLessThanOrEqual(2);
+    }
+    expect(deck.left.clock.filter, 'do not blur the live race canvas').toBe('none');
     expect(deck.outside, 'rank, clock and style stay inside their plate').toEqual([]);
     expect(deck.beside, 'the clock stacks under the place').toBe(false);
     expect(deck.underToolbar, 'the standings stay clear of the toolbar').toBe(false);
     expect(deck.crowded, 'the mode row runs between the standings and the map').toEqual([]);
     expect(deck.cut, 'no name in the standings is cut').toEqual([]);
     expect(deck.spilled, 'course progress and clock keep their end padding').toEqual([]);
+    if (touch && width >= 360 && width <= 480 && height >= 800 && deck.left.shelf) {
+      expect(deck.left.shelf.alpha, 'portrait progress shares the translucent left face').toBeLessThanOrEqual(.70);
+    }
     if (deck.driver) expect(deck.driver, 'the driver row carries the rank plate amber').toContain('rgb(255, 181, 71)');
     expectHudBlocksApart(await readHudBoxes(page), width, height);
 
