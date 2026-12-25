@@ -158,3 +158,61 @@ test('a native-only browser can still display guidance after the single-use offe
   assert.equal(offer.mode(), 'unsupported');
   assert.equal(offer.canOffer(), false);
 });
+
+
+test('explicit cancellation persists 3, 7, then 30 day snoozes across reloads', () => {
+  const shared = storage();
+  let now = 1000;
+  const make = () => createInstallOffer({ guide: 'desktop', readInstalled: () => false, storage: shared, now: () => now });
+  for (const days of [3, 7, 30, 30]) {
+    make().dismiss();
+    assert.equal(Number(shared.getItem('skyline-rush-install-dismissed-until')), now + days * 86400000);
+    now += days * 86400000 - 1;
+    assert.equal(make().canOffer(), false);
+    assert.equal(make().mode(), 'desktop'); // manual entry has no cooldown
+    now += 1;
+    assert.equal(make().canOffer(), true);
+  }
+});
+
+test('old expiry remains effective without a previous dismissal count', () => {
+  const shared = storage();
+  shared.setItem('skyline-rush-install-dismissed-until', '50000');
+  const offer = createInstallOffer({ guide: 'desktop', readInstalled: () => false, storage: shared, now: () => 1000 });
+  assert.equal(offer.canOffer(), false);
+  assert.equal(offer.mode(), 'desktop');
+  offer.dismiss();
+  assert.equal(Number(shared.getItem('skyline-rush-install-dismissed-until')), 1000 + 3 * 86400000);
+});
+
+test('browser refusal leaves count and current expiry unchanged; acceptance snoozes 30 days without a count increment', async () => {
+  const shared = storage();
+  let now = 1000;
+  const make = () => createInstallOffer({ guide: 'desktop', readInstalled: () => false, storage: shared, now: () => now });
+  make().dismiss();
+  const one = make();
+  one.capture({ preventDefault() {}, prompt: async () => {}, userChoice: Promise.resolve({ outcome: 'dismissed' }) });
+  await one.install();
+  assert.equal(Number(shared.getItem('skyline-rush-install-dismissed-until')), now + 3 * 86400000);
+  one.capture({ preventDefault() {}, prompt: async () => {}, userChoice: Promise.resolve({ outcome: 'accepted' }) });
+  await one.install();
+  assert.equal(one.mode(), null);
+  assert.equal(Number(shared.getItem('skyline-rush-install-dismissed-until')), now + 30 * 86400000);
+  now += 30 * 86400000;
+  assert.equal(make().mode(), 'desktop'); // reinstall/uninstall cannot be persisted as a permanent fact
+  make().dismiss();
+  assert.equal(Number(shared.getItem('skyline-rush-install-dismissed-until')), now + 7 * 86400000);
+});
+
+test('appinstalled and modern success both set a 30-day expiry without recording a dismissal', async () => {
+  for (const external of [false, true]) {
+    const shared = storage();
+    const now = 1000;
+    const offer = createInstallOffer({ guide: 'desktop', readInstalled: () => false, storage: shared, now: () => now, webInstall: async () => {} });
+    if (external) offer.installed();
+    else await offer.install();
+    assert.equal(offer.mode(), null);
+    assert.equal(shared.getItem('skyline-rush-install-dismiss-count'), null);
+    assert.equal(Number(shared.getItem('skyline-rush-install-dismissed-until')), now + 30 * 86400000);
+  }
+});

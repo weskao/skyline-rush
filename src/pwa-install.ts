@@ -1,7 +1,11 @@
 export type InstallGuide = 'ios' | 'android' | 'desktop' | 'mac' | 'firefox-android' | 'firefox-windows' | 'unsupported';
 export type InstallMode = InstallGuide | 'native';
-export const INSTALL_DISMISS_MS = 3 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const INSTALL_DISMISS_MS = 3 * DAY_MS;
+const DISMISS_DELAYS = [INSTALL_DISMISS_MS, 7 * DAY_MS, 30 * DAY_MS] as const;
+const INSTALL_SUCCESS_MS = 30 * DAY_MS;
 const DISMISS_KEY = 'skyline-rush-install-dismissed-until';
+const DISMISS_COUNT_KEY = 'skyline-rush-install-dismiss-count';
 
 interface BrowserInfo { ua: string; platform: string; touchPoints: number }
 interface InstallEvent {
@@ -33,16 +37,33 @@ export function createInstallOffer(options: {
   let deferred: InstallEvent | null = null;
   let webInstall = options.webInstall;
   let guide = options.guide ?? (webInstall ? 'unsupported' : null);
-  let installed = false, installing = false, dismissedUntil = 0;
-  try { dismissedUntil = Number(options.storage?.getItem(DISMISS_KEY)) || 0; } catch { /* Private browsing. */ }
+  let installed = false, installing = false, dismissedUntil = 0, dismissalCount = 0;
+  try {
+    const expiry = Number(options.storage?.getItem(DISMISS_KEY));
+    const count = Number(options.storage?.getItem(DISMISS_COUNT_KEY));
+    dismissedUntil = Number.isFinite(expiry) && expiry > 0 ? expiry : 0;
+    dismissalCount = Number.isInteger(count) && count > 0 ? Math.min(3, count) : 0;
+  } catch { /* Private browsing. */ }
   const listeners = new Set<() => void>();
   const emit = () => { for (const listener of listeners) listener(); };
   const unavailable = () => options.disabled || installed || options.readInstalled();
   const mode = (): InstallMode | null => unavailable() ? null : webInstall || deferred ? 'native' : guide;
-  const dismiss = () => {
-    dismissedUntil = now() + INSTALL_DISMISS_MS;
-    try { options.storage?.setItem(DISMISS_KEY, String(dismissedUntil)); } catch { /* Session dismissal still works. */ }
+  const snooze = (duration: number) => {
+    dismissedUntil = Math.max(dismissedUntil, now() + duration);
+    try { options.storage?.setItem(DISMISS_KEY, String(dismissedUntil)); } catch { /* Session snooze still works. */ }
     emit();
+  };
+  const dismiss = () => {
+    if (unavailable()) return;
+    dismissalCount = Math.min(DISMISS_DELAYS.length, dismissalCount + 1);
+    try { options.storage?.setItem(DISMISS_COUNT_KEY, String(dismissalCount)); } catch { /* Session count still works. */ }
+    snooze(DISMISS_DELAYS[dismissalCount - 1]!);
+  };
+  const finishInstall = () => {
+    if (installed) return;
+    installed = true;
+    deferred = null;
+    snooze(INSTALL_SUCCESS_MS);
   };
   return {
     mode,
@@ -58,7 +79,7 @@ export function createInstallOffer(options: {
       emit();
     },
     checkInstalled() { if (unavailable()) deferred = null; emit(); },
-    installed() { installed = true; deferred = null; dismiss(); },
+    installed: finishInstall,
     dismiss,
     async install(): Promise<'accepted' | 'dismissed' | 'unavailable'> {
       if (unavailable() || (!webInstall && !deferred) || installing) return 'unavailable';
@@ -71,14 +92,12 @@ export function createInstallOffer(options: {
         if (modern) {
           // Resolution means installed OR opened; never announce which occurred.
           await modern();
-          deferred = null;
-          installed = true;
-          dismiss(); // Suppress future automatic invitations, not permanent installation state.
+          finishInstall(); // Suppress future hints, not permanent installation state.
           return 'accepted';
         }
         await event!.prompt();
         const { outcome } = await event!.userChoice;
-        if (outcome === 'accepted') { installed = true; dismiss(); }
+        if (outcome === 'accepted') finishInstall();
         return outcome;
       } catch (error) {
         // Abort/denial is an expected choice. Do not try a second browser prompt.
