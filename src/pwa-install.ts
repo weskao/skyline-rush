@@ -32,12 +32,13 @@ export function createInstallOffer(options: {
   const now = options.now ?? Date.now;
   let deferred: InstallEvent | null = null;
   let webInstall = options.webInstall;
+  let guide = options.guide ?? (webInstall ? 'unsupported' : null);
   let installed = false, installing = false, dismissedUntil = 0;
   try { dismissedUntil = Number(options.storage?.getItem(DISMISS_KEY)) || 0; } catch { /* Private browsing. */ }
   const listeners = new Set<() => void>();
   const emit = () => { for (const listener of listeners) listener(); };
   const unavailable = () => options.disabled || installed || options.readInstalled();
-  const mode = (): InstallMode | null => unavailable() ? null : webInstall || deferred ? 'native' : options.guide;
+  const mode = (): InstallMode | null => unavailable() ? null : webInstall || deferred ? 'native' : guide;
   const dismiss = () => {
     dismissedUntil = now() + INSTALL_DISMISS_MS;
     try { options.storage?.setItem(DISMISS_KEY, String(dismissedUntil)); } catch { /* Session dismissal still works. */ }
@@ -45,14 +46,15 @@ export function createInstallOffer(options: {
   };
   return {
     mode,
-    guide: () => options.guide,
+    guide: () => guide,
     // A native event is reliable. Automatic browser-menu guides are limited to platforms without that event.
-    canOffer: () => Boolean(mode() && (webInstall || deferred || options.guide && options.guide !== 'unsupported') && !installing && now() >= dismissedUntil),
+    canOffer: () => Boolean(mode() && (webInstall || deferred || guide && guide !== 'unsupported') && !installing && now() >= dismissedUntil),
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     capture(event: InstallEvent) {
       if (unavailable()) return;
       event.preventDefault();
       deferred = event;
+      guide ??= 'unsupported';
       emit();
     },
     checkInstalled() { if (unavailable()) deferred = null; emit(); },
@@ -76,8 +78,7 @@ export function createInstallOffer(options: {
         }
         await event!.prompt();
         const { outcome } = await event!.userChoice;
-        if (outcome === 'accepted') installed = true;
-        dismiss();
+        if (outcome === 'accepted') { installed = true; dismiss(); }
         return outcome;
       } catch (error) {
         // Abort/denial is an expected choice. Do not try a second browser prompt.
@@ -86,8 +87,7 @@ export function createInstallOffer(options: {
           webInstall = undefined;
           return 'unavailable';
         }
-        deferred = null;
-        dismiss();
+        // A refusal leaves the game dialog open; retain any unused legacy event.
         return 'dismissed';
       } finally { installing = false; emit(); }
     },
