@@ -5,6 +5,7 @@ const FADE_OUT_SECONDS = 0.45; // .speed-streaks fades opacity over .4 s (style.
 type StyleNode = Pick<HTMLElement, 'style' | 'hasAttribute' | 'setAttribute' | 'removeAttribute'>;
 
 export function createFlightFxHud(streaks: StyleNode, director: StyleNode) {
+  streaks.setAttribute('data-idle', ''); // Startup waits for Enter before the HUD can finish a fade.
   let hiddenSince = -1;
   let previousBank: number | undefined, previousOpacity: string | undefined;
   return function update(now: number, bankDegrees: number, streakOpacity: string): void {
