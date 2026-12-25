@@ -206,6 +206,27 @@ v0.35.0 已發版（維持隱藏）；2026-12-22 於 `feature/release-solar-vort
 - [x] 本機驗證（2026-12-23，併入 develop `11aba2bb` 後）：模組大小、型別、正式建置與 production lock 通過；`pnpm test` 6,830 通過、0 失敗、4 略過；公告與日渦 GT 購買相關瀏覽器測試（試玩建置，`LOCAL-CHROME`）65 項通過。
 - [ ] 完整 `pnpm run test:browser` 與完整 GitHub `quality-gate`：本機多工作階段負載高，未跑整套；功能分支 CI 略過瀏覽器測試，需在合併後的提交確認。
 
+# 日渦 GT 恢復原車頭、移除車窗白點（2026-12-26，`feature/solar-gt-front-and-glass`）
+
+以 `feature/home-account-avatar` 的車頭為準，覆蓋 `develop` 重建的前保桿：頭燈、翼子板條紋、六燈組、黃色導流片與前下擾流。引擎蓋中央條紋與火焰漩渦徽章沿用 `develop`。
+
+- [x] 白點根因：`bonnet.py` 在側窗與前擋四周各放一排白色鉚釘，已移除。Blender 內玻璃上的白色雜點來自抖動透明，`solar_glass`、`solar_lens` 改用 `BLENDED`。
+- [x] RED → GREEN：`tests/solar-refinement.test.js`（*no loose stud stands on the windows*）在 `develop` 的 High、Low 各找到 20 個以上白點而失敗，新模型兩個 LOD 都通過。日渦 GT 單元測試 36/36；`solar-hull.json` 因車頭外形刻意改變而重新產生。
+- [x] 兩個 GLB 通過 `check-glb`：High 58,126 三角形、1,233,848 bytes；Low 32,662 三角形、947,916 bytes；各 64 draws。`make blender-check` 通過。
+- [x] 共用車款測試（門、氣流、尺寸、塗裝、夜間燈光、manifest、模組大小）177 項：0 失敗，4 項為既有 TODO。型別檢查與正式建置通過。
+- [x] Chrome 遊戲測試 9/9：夜間燈光 High／Low，以及購買、開篷、比賽、觸控。相同鏡頭的前後截圖涵蓋車庫、Inspect 與 Coast 比賽，包含桌面、手機直向與橫向。
+- [ ] What's New 的日渦 GT 圖片與影片仍是舊外觀，尚未重錄。
+- [ ] 完整瀏覽器與 World Tour 回歸、GitHub `quality-gate`、手機實機。
+
+# 日渦 GT 前燈恢復 0.34.0 開發版外觀（2026-12-24）
+
+- [x] 參考 `9f160e4f` 的日渦 GT 車身貼圖。正式 `v0.34.0` 標籤沒有這台車。把原有燈面投影到現行燈艙，獨立發光貼圖只點亮白色燈帶。現行前燈節點與材質仍由夜間燈光和開場點火辨識。
+- [x] RED → GREEN：`tests/solar-refinement.test.js` 在舊實作的兩個 LOD 都因燈面與發光共用同一貼圖而失敗。新模型驗證獨立貼圖、左右前燈可見、塗裝不染色。第一次重建讓 Low 車尾輪廓偏移 4 mm，保留燈艙內部幾何後，既有輪廓測試通過。
+- [x] 兩個 GLB 通過資源檢查，各 64 draws、59,555／33,361 三角形。Chrome WebGL 正面和斜前方以相同鏡頭比對，兩個 LOD 的前燈區外像素差均為 0。
+- [x] Chrome 實際遊戲驗證 8/8。Coast 日／夜確認兩個 LOD 的前燈、路面光束與日間復原，並重跑其他車款。日渦 GT 開場點火及 Garage、東京、Coast、首頁切換通過。截圖涵蓋桌面、手機直向和橫向視窗。
+- [x] 本機完整單元測試 7,035 通過、0 失敗、4 略過、4 項既有 TODO。模組大小、型別、正式建置與 production lock 通過。
+- [ ] 完整瀏覽器與 World Tour 回歸、GitHub `quality-gate`、手機實機。
+
 # 日渦 GT 模型精緻度（2026-12-24，`feature/solar-gt-model-refinement`）
 
 只改車款模型：網格、貼圖、材質、Low LOD 與選車卡。車庫版面、燈光、鏡頭與物理不變。前後對照使用相同鏡頭、光線與比例。

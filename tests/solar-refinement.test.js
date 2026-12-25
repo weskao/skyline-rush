@@ -1,32 +1,30 @@
-// The Solar Vortex GT's lamps and flank paint. The scan had its headlights painted into the body atlas, and 8 mm texels
-// that smeared the stripes.
+// The Solar Vortex GT keeps its original lamp artwork on identifiable optics and its flank stripes on a denser atlas.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
-import { LODS, SOLAR, loadSolar } from './helpers/solar-cockpit.js';
+import { LODS, SOLAR, cast, glbBytes, loadSolar, worldTriangles } from './helpers/solar-cockpit.js';
 import { PAINTS, paintCarModel } from '../src/appearance.ts';
+import { frontLampMesh } from '../src/car-running-lights.ts';
+import { glbJson } from '../scripts/assets/check-glb.mjs';
 
-for (const [lod, url] of LODS) test(`${lod}: each headlight has white blades and an amber corner behind a clear lens, outside the paint`, async () => {
-  const car = await loadSolar(url), lamp = car.getObjectByName('headlamp'), lens = car.getObjectByName('headlamp_lens');
+for (const [lod, url] of LODS) test(`${lod}: both legacy optics are visible, independently lit and recognised as front lamps`, async () => {
+  const bytes = await glbBytes(url);
+  const car = await loadSolar(url, bytes), lamp = car.getObjectByName('headlamp'), lens = car.getObjectByName('headlamp_lens');
   assert.ok(lamp?.isMesh && lens?.isMesh, 'one lit mesh and one lens');
-  assert.ok(lamp.material.map && lamp.material.emissiveMap, 'both colours light up from the lamp\'s own texture');
-  assert.notEqual(lamp.material, car.getObjectByName('body').material);
+  assert.ok(frontLampMesh(lamp), 'the automatic lights and ignition recognise the optic');
+  const body = car.getObjectByName('body');
+  const material = glbJson(bytes).materials.find(({ name }) => name === 'solar_lamp');
+  assert.ok(material.pbrMetallicRoughness.baseColorTexture && material.emissiveTexture);
+  assert.notEqual(material.pbrMetallicRoughness.baseColorTexture.index, material.emissiveTexture.index,
+    'only the guides emit, while the full reference optic provides the daytime colour');
+  assert.notEqual(lamp.material, body.material);
   assert.ok(lens.material.transparent && lens.material.opacity < .3, 'the lens is clear');
-  // Left half of the lamp texture is white, right half amber (GLOW in lamps.py).
-  const { position, uv } = lamp.geometry.attributes, count = {}, box = {}, p = new Vector3();
-  for (let i = 0; i < position.count; i++) {
-    p.fromBufferAttribute(position, i).applyMatrix4(lamp.matrixWorld);
-    const key = `${p.x < 0 ? 'left' : 'right'} ${uv.getX(i) < .5 ? 'white' : 'amber'}`;
-    count[key] = (count[key] ?? 0) + 1;
-    const [lo, hi] = box[key] ??= [Infinity, -Infinity];
-    box[key] = [Math.min(lo, Math.abs(p.x)), Math.max(hi, Math.abs(p.x))];
-  }
-  for (const side of ['left', 'right']) {
-    assert.ok(count[`${side} white`] > 20 && count[`${side} amber`] > 5, `${side}: ${JSON.stringify(count)}`);
-    const [inner, outer] = box[`${side} white`];
-    assert.ok(outer - inner > .3, `${side}: the blades run ${(outer - inner).toFixed(2)} m along the lens`);
-    assert.ok(box[`${side} amber`][0] > .85, `${side}: amber sits in the outer corner`);
+  for (const side of [-1, 1]) {
+    const samples = [[.57, .682], [.71, .736], [.88, .797]].map(([x, y]) =>
+      cast([body, lamp], [side * x, y, -4], [0, 0, 1]));
+    assert.ok(samples.every(hit => hit?.object === lamp), `the fender leaves the ${side} optic exposed`);
+    assert.ok(samples[2].uv.x - samples[0].uv.x > .45, `the ${side} optic uses the reference along its length`);
   }
   const before = [lamp.material.color.getHex(), lamp.material.emissive.getHex()];
   for (const paint of Object.values(PAINTS)) paintCarModel(car, paint);
@@ -48,6 +46,25 @@ for (const [lod, url] of LODS) test(`${lod}: the flank stripes get a texel under
   }
   const size = 1000 * Math.sqrt(metres / texels);
   assert.ok(metres > 1 && size < 5, `${metres.toFixed(2)} m2 at ${size.toFixed(2)} mm a texel`);
+});
+
+for (const [lod, url] of LODS) test(`${lod}: no loose stud stands on the windows`, async () => {
+  const parent = new Map(), corners = [];
+  const root = key => { while (parent.get(key) !== key) key = parent.get(key); return key; };
+  const triangles = worldTriangles((await loadSolar(url)).getObjectByName('body'));
+  for (let i = 0; i < triangles.length; i += 9) {
+    const keys = [0, 3, 6].map(k => {
+      const point = triangles.slice(i + k, i + k + 3), key = point.map(v => Math.round(v * 5000)).join();
+      if (!parent.has(key)) { parent.set(key, key); corners.push([key, point]); }
+      return key;
+    });
+    for (const key of keys.slice(1)) parent.set(root(key), root(keys[0]));
+  }
+  const islands = Map.groupBy(corners, ([key]) => root(key));
+  const studs = [...islands.values()].map(island => island.map(([, point]) => point)).filter(points =>
+    points.every(([, height]) => height > .9)
+    && [0, 1, 2].every(axis => Math.max(...points.map(p => p[axis])) - Math.min(...points.map(p => p[axis])) < .015));
+  assert.equal(studs.length, 0, `white spots at ${studs.map(([p]) => p.map(v => v.toFixed(2))).join(' | ')}`);
 });
 
 test('the editable master holds no path from the machine that built it', () => {

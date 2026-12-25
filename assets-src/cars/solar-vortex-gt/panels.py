@@ -93,41 +93,6 @@ class Panels:
         bpy.ops.object.join()
 
 
-def carve(body, tools, swatch, paint='gloss'):
-    """Cut closed tools out of the shell. The faces they leave behind take one swatch."""
-    mesh = bpy.data.meshes.new('cut')
-    verts, faces = [], []
-    for points, polygons in tools:
-        faces += [[len(verts) + i for i in f] for f in polygons]
-        verts += [tuple(p) for p in points]
-    mesh.from_pydata(verts, [], faces)
-    tidy = bmesh.new()
-    tidy.from_mesh(mesh)
-    bmesh.ops.recalc_face_normals(tidy, faces=tidy.faces)
-    tidy.to_mesh(mesh)
-    tidy.free()
-    marker = bpy.data.materials.new('cut')
-    mesh.materials.append(marker)
-    tool = bpy.data.objects.new('cut', mesh)
-    body.users_collection[0].objects.link(tool)
-    body.data.materials.append(marker)
-    slot = len(body.data.materials) - 1
-    cut = body.modifiers.new('Front', 'BOOLEAN')
-    cut.object, cut.solver, cut.material_mode = tool, 'EXACT', 'TRANSFER'
-    bpy.context.view_layer.objects.active = body
-    bpy.ops.object.modifier_apply(modifier=cut.name)
-    bpy.data.objects.remove(tool, do_unlink=True)
-    layer = body.data.uv_layers.active.data
-    flat = swatch(*atlas.CARD_ROWS[paint])
-    for polygon in body.data.polygons:
-        if polygon.material_index == slot:
-            polygon.material_index = 0
-            for loop in polygon.loop_indices:
-                layer[loop].uv = flat
-    body.data.materials.pop(index=slot)
-    bpy.data.materials.remove(marker)
-
-
 def punch(body, outline, reach=.075):
     """Open the shell inside a ring of (point, normal), on both sides. The scan is not watertight, so no boolean here."""
     side = [[Vector((x * p.x, p.y, p.z)) + Vector((x * n.x, n.y, n.z)) * h for h in (-reach, reach) for p, n in outline]
