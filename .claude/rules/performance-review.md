@@ -253,9 +253,11 @@ Frame loop, screens and dialogs (`frame-lifecycle.md`):
 - `src/main.js` keeps one rAF loop and gates only the draw: `drainSteps` (capped steps per callback),
   `sound.update`, the HUD tick and deep-perf run every callback. No second rAF, interval or
   per-component loop.
-- Render on demand (`createRenderDemand`, `src/render-lifecycle.ts`) settles only the `paused` phase;
-  every animating screen (Home, Garage, Coming Soon, countdown, flare, racing, results) draws every
-  paced frame. Guards: `tests/render-lifecycle.test.js`, `tests/render-on-demand-browser.spec.js`.
+- Render on demand (`createRenderDemand`, `src/render-lifecycle.ts`) can rest a paused race or
+  the settled Coast showroom with its plate and model presented. The race grid stays pending on
+  Home even when its picture is static. Wake on input, layout, model or rim changes. Keep animated
+  roads, films, Garage, Coming Soon, countdown, flare, racing and results drawing every paced frame.
+  Guards: `tests/render-lifecycle.test.js`, `tests/render-on-demand-browser.spec.js`.
 - A dialog or screen stops scene drawing only when `coversViewport` finds it opaque and full-viewport;
   gradients and images count as see-through. Input only invalidates the budget and never reads styles;
   cover is recomputed on structural events only.
