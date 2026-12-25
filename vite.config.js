@@ -56,7 +56,10 @@ export function createViteConfig(mode, garageRelease) {
     },
     // GLBs load lazily; pre-bundle the loader dependencies to avoid a dev-server reload mid-game.
     optimizeDeps: { include: ['three/examples/jsm/loaders/GLTFLoader.js', 'three/examples/jsm/utils/SkeletonUtils.js', 'three/examples/jsm/libs/meshopt_decoder.module.js'] },
-    server: { watch: { ignored: [fileURLToPath(new URL('./.claude/worktrees/**', import.meta.url))] } },
+    // Generated reports can contain index.html and trigger a reload of the running game.
+    server: { watch: { ignored: [
+      '.claude/worktrees', '.pnpm-store', '.codegraph', '.artifacts', 'artifacts', 'test-results', 'playwright-report',
+    ].map(dir => fileURLToPath(new URL(`./${dir}/**`, import.meta.url))) } },
     resolve: { alias: {
       '@progression-access': fileURLToPath(new URL('./src/access/production.ts', import.meta.url)),
       ...release.aliases,
