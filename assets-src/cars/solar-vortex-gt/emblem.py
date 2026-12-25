@@ -13,7 +13,7 @@ import badge
 import emblem_art as art
 from roadster_materials import make_materials
 
-DISCS = (badge.NOSE, 1, 24), (badge.TAIL, .75, 20)  # site, gain on the relief, segments round the rim
+DISCS = (badge.NOSE, 1, 24), (badge.TAIL, .75, 24)  # site, gain on the relief, segments round the rim
 REACH = .05  # metres above the panel from which it is measured
 
 

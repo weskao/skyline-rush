@@ -13,21 +13,20 @@ import engine_cover
 FLOOR, AERO = .2, .6  # linear texel density of the black floor and aero parts against the painted panels
 CUTS = (-1.6, -.62, .85)  # metres, forward: a chart that would run most of the car's length is split here
 WHEELS = ((.945, .423, 1.335), (.965, .435, -1.525))  # metres: the wells' hub half track, radius and station
-SWATCH_Z = -1.  # the swatch card lies below the car until the front end takes its paint from it
+SWATCH_Z = -1.  # the swatch card lies below the car until the new parts take their paint from it
 CARD = (.44, .16)  # metres, at the painted panels' density
 CELL = .018  # honeycomb pitch across the flats
-CARD_ROWS = {'black': (.05, .08), 'yellow': (.15, .08), 'gloss': (.25, .04), 'graphite': (.25, .12),
+CARD_ROWS = {'black': (.05, .08), 'gloss': (.25, .04), 'graphite': (.25, .12),
              'chrome': (.33, .125)}
 MESH = (.30, .02, 6 * CELL, 4 * CELL * math.sqrt(3) / 2)  # the honeycomb tile on the card: corner and size
 
 
 def opening(x, y, z):
-    """Panels that glazing.py and front.py cut away, held a little inside each opening."""
-    import front, lamps  # they take their paint from this module
+    """Panels that glazing.py and lamps.py cut away, held a little inside each opening."""
+    import lamps  # it takes its paint from this module
     w = abs(x)
     top, low = (np.interp(w, *zip(*edge)) for edge in (lamps.TOP, lamps.LOW))
-    return ((y > 1.8 and z < front.BROW(front.S(w)) - .012)
-            or (y > 1.55 and .5 < w < .97 and low + .01 < z < top - .01)
+    return ((y > 1.55 and .5 < w < .97 and low + .01 < z < top - .01)
             or (.8 < -y < 1.92 and w < .5 and z > .95 and engine_cover.margin(x, -y) > .04)
             or (.36 < y < 1.04 - .48 * x * x and w < .45 + .18 * y and z > .915)
             or (-.29 < y < .5 - 1.95 * (z - 1.015) and .66 < w < .855 and 1.07 < z < 1.19))

@@ -9,8 +9,9 @@ import vinyl
 SIZE = 2048  # painted at twice the game texture, so a stripe's edge resolves inside one shipped texel
 YELLOW = (1, .812, .0706)  # Solar Sprint's catalogue colour, sRGB
 GRAPHITE = (.165, .168, .175)
-PAINTS = {'black': (.075, .077, .082), 'yellow': YELLOW, 'graphite': GRAPHITE, 'gloss': (.03, .031, .035), 'chrome': (.62, .64, .67),
+PAINTS = {'black': (.075, .077, .082), 'graphite': GRAPHITE, 'gloss': (.03, .031, .035), 'chrome': (.62, .64, .67),
           'hole': (.012, .012, .014), 'rib': (.115, .117, .124)}
+GRILLE_TOP = [(0, .44), (.45, .457), (.56, .474), (.63, .508), (.9, .524), (1.1, .54)]  # |lateral|, height: the bumper's crease
 
 
 def measure(material, image, folder):
@@ -44,6 +45,19 @@ def crisp(field, level=.5):
     return np.clip((field - level) / np.maximum(slope, .02) + .5, 0, 1)
 
 
+def keep_front(out, colour, position):
+    """The bumper, fender tops and bonnet sides keep the scan's own shading and stripes, in the livery's yellow."""
+    x, y, z = np.abs(position[:, :, 0]), position[:, :, 1], position[:, :, 2]
+    side = tail.ramp(x, .37, .43)
+    fender = side * np.maximum(tail.ramp(y, 1.05, 1.2) * tail.ramp(z, .74, .84), tail.ramp(y, 1.6, 1.7))
+    bumper = tail.ramp(y, 1.6, 1.7) * tail.ramp(np.interp(x, *zip(*GRILLE_TOP)) - z, 0, .012)
+    weight = np.maximum(fender, bumper) * (z > -.5)
+    gold = np.minimum(colour[:, :, 0], colour[:, :, 1]) - colour[:, :, 2]
+    own = np.median(colour[(weight > .5) & (gold > .45)], axis=0)
+    tint = 1 + np.clip(gold / .45, 0, 1)[:, :, None] * (np.asarray(YELLOW, 'f') / own - 1)
+    out += weight[:, :, None] * (np.clip(colour * tint, 0, 1) - out)
+
+
 def compose(colour, position, normal):
     colour = tail.repaint(colour, position, normal)[:, :, :3]
     x, y, z = np.moveaxis(position, 2, 0)
@@ -66,6 +80,7 @@ def compose(colour, position, normal):
     out = panel + mask[:, :, None] * (np.asarray(YELLOW, 'f') - panel)
     out += lens[:, :, None] * (np.asarray(tail.RED, 'f') - out)
     out *= 1 - .8 * gap[:, :, None]
+    keep_front(out, colour, position)
     atlas.paint_card(out, position, PAINTS)
     return out
 

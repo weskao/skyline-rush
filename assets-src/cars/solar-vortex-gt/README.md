@@ -39,9 +39,13 @@ These modules replace parts that the scan melted. Each cuts its opening with
 
 | Module | Parts |
 | --- | --- |
-| `front.py` | Splitter, yellow blades, grille, lamp pods, canards |
-| `lamps.py` | Headlights (reference optic and clear lens) and the six round lamps in each pod |
-| `bonnet.py` | Bonnet vents, lock plates, window rivets |
+| `lamps.py` | Headlights (reference optic and clear lens) |
+| `bonnet.py` | Bonnet vents, lock plates |
+
+The bumper is the scan's own: splitter, yellow corner blades, lamp pods and grille.
+`keep_front` in `livery.py` also leaves the scan's shading and stripes on the bumper
+and fender tops, tinted to the livery's yellow. The windows carry no rivets, and both
+glass materials use blended transparency so that Blender's viewport shows no white grain.
 
 `headlamp-reference.png` reprojects the original lamp face from the `0.34.0`
 development model at `9f160e4f` onto the current fender socket. The separate

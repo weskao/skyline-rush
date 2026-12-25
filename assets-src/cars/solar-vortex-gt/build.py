@@ -145,7 +145,7 @@ def exhaust(collection, mats):
 
 
 def assemble():
-    import bonnet, emblem, front, glazing, hardware, hardtop, lamps, panels, surface
+    import bonnet, emblem, glazing, hardware, hardtop, lamps, panels, surface
     bpy.ops.wm.open_mainfile(filepath=str(WORK / 'shell.blend'))
     scene = bpy.context.scene
     body = scene.objects['body']
@@ -180,12 +180,11 @@ def assemble():
     bpy.context.view_layer.objects.active = body
     bpy.ops.object.modifier_apply(modifier=mirror.name)
     surface.fair_shell(body)
-    skin, socket = front.cut(body, swatch)
+    socket = lamps.cut(body)
     body = cut_wells(body, collection, mats['solar_trim'])
     glazing.build(body, collection)
-    front.build(body, swatch, skin)
     lamps.build(body, collection, swatch, socket, mats)
-    bonnet.build(body, scene.objects['glass_canopy'], swatch)
+    bonnet.build(body, swatch)
     hardware.build(collection, body, HUBS)
     hardtop.build(body, collection, mats)
     panels.prune(body, [scene.objects['well_liners']], lambda p: p.z < .6 and (p.y > 1.7 or p.y < -1.2))
@@ -198,6 +197,8 @@ def assemble():
     for side in ('l', 'r'):
         node('wing_tip_' + side, collection, parent=blade)
     node('wing_rams', collection, parent=wing)
+    for name in ('solar_glass', 'solar_lens'):
+        bpy.data.materials[name].surface_render_method = 'BLENDED'  # dithered glass sparkles white in the viewport
     # A packed image keeps the absolute path it was loaded from. Blank the whole buffer, or the old tail stays behind.
     for image in bpy.data.images:
         if image.filepath:

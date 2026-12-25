@@ -1,6 +1,4 @@
-"""Bonnet louvres, lock plates and window rivets. Master metres: x lateral, y forward, z up."""
-import math
-
+"""Bonnet louvres and lock plates. Master metres: x lateral, y forward, z up."""
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -16,8 +14,6 @@ OUTER = [(.405, 1.600), (.545, 1.520), (.605, 1.405), (.672, 1.262)]
 PROFILE = [(-.03, -.006, 'gloss'), (.02, -.050, 'mesh'), (.17, -.030, 'mesh'), (.32, -.008, 'graphite'), (.46, -.004, 'gloss'),
            (.47, -.052, 'mesh'), (.71, -.030, 'mesh'), (.96, -.008, 'graphite'), (1.03, -.006, None)]
 LOCK = .360, 2.165
-SIDE_RIVETS = [(-.22, 1.200), (-.06, 1.200), (.08, 1.197), (.16, 1.183), (.26, 1.135), (.355, 1.085), (.43, 1.047), (-.305, 1.160), (-.305, 1.085)]
-SCREEN_RIVETS = [(.545, .45), (.590, .70), (.630, .95)]
 
 
 def fit(tree, points):
@@ -79,27 +75,8 @@ def locks(body, panels):
     lathe(panels, skin(x, y), Vector((0, 0, 1)), ((.012, .009), (.009, .015), (0, .015)), ('chrome', 'chrome'), 6)
 
 
-def rivets(body, canopy, panels):
-    verts, faces = [], []
-    for obj in (body, canopy):
-        faces += [[len(verts) + i for i in p.vertices] for p in obj.data.polygons]
-        verts += [v.co.copy() for v in obj.data.vertices]
-    tree = BVHTree.FromPolygons(verts, faces)
-    casts = [((2, y, z), (-1, 0, 0)) for y, z in SIDE_RIVETS] + [((x, y, 2), (0, 0, -1)) for x, y in SCREEN_RIVETS]
-    for start, way in casts:
-        point, normal, *_ = tree.ray_cast(Vector(start), Vector(way))
-        normal *= -1 if normal.dot(Vector(way)) > 0 else 1
-        a = normal.orthogonal().normalized() * .0055
-        b = normal.cross(a)
-        first = len(panels.verts)
-        panels.verts += [point + normal * .002 + a * math.cos(k * math.pi / 3) + b * math.sin(k * math.pi / 3) for k in range(6)]
-        panels.faces.append(list(range(first, first + 6)))
-        panels.uvs += [panels.swatch(*atlas.CARD_ROWS['chrome'])] * 6
-
-
-def build(body, canopy, swatch):
+def build(body, swatch):
     panels = Panels(swatch)
     louvres(body, panels)
     locks(body, panels)
-    rivets(body, canopy, panels)
     panels.join(body)

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
-import { LODS, SOLAR, cast, glbBytes, loadSolar } from './helpers/solar-cockpit.js';
+import { LODS, SOLAR, cast, glbBytes, loadSolar, worldTriangles } from './helpers/solar-cockpit.js';
 import { PAINTS, paintCarModel } from '../src/appearance.ts';
 import { frontLampMesh } from '../src/car-running-lights.ts';
 import { glbJson } from '../scripts/assets/check-glb.mjs';
@@ -46,6 +46,25 @@ for (const [lod, url] of LODS) test(`${lod}: the flank stripes get a texel under
   }
   const size = 1000 * Math.sqrt(metres / texels);
   assert.ok(metres > 1 && size < 5, `${metres.toFixed(2)} m2 at ${size.toFixed(2)} mm a texel`);
+});
+
+for (const [lod, url] of LODS) test(`${lod}: no loose stud stands on the windows`, async () => {
+  const parent = new Map(), corners = [];
+  const root = key => { while (parent.get(key) !== key) key = parent.get(key); return key; };
+  const triangles = worldTriangles((await loadSolar(url)).getObjectByName('body'));
+  for (let i = 0; i < triangles.length; i += 9) {
+    const keys = [0, 3, 6].map(k => {
+      const point = triangles.slice(i + k, i + k + 3), key = point.map(v => Math.round(v * 5000)).join();
+      if (!parent.has(key)) { parent.set(key, key); corners.push([key, point]); }
+      return key;
+    });
+    for (const key of keys.slice(1)) parent.set(root(key), root(keys[0]));
+  }
+  const islands = Map.groupBy(corners, ([key]) => root(key));
+  const studs = [...islands.values()].map(island => island.map(([, point]) => point)).filter(points =>
+    points.every(([, height]) => height > .9)
+    && [0, 1, 2].every(axis => Math.max(...points.map(p => p[axis])) - Math.min(...points.map(p => p[axis])) < .015));
+  assert.equal(studs.length, 0, `white spots at ${studs.map(([p]) => p.map(v => v.toFixed(2))).join(' | ')}`);
 });
 
 test('the editable master holds no path from the machine that built it', () => {

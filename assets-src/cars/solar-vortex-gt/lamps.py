@@ -1,13 +1,13 @@
-"""Headlights in the front fenders and the six round lamps in the bumper. Master metres: x lateral, y forward, z up."""
+"""Headlights in the front fenders. Master metres: x lateral, y forward, z up."""
 import math
 from pathlib import Path
 
 import bpy
 import numpy as np
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
-import front
-from panels import Panels, smooth
+from panels import Panels, punch, smooth
 
 # Lens outline in front view (lateral, height), read from the seam the scan painted on the fender.
 TOP = [(.48, .623), (.514, .668), (.561, .714), (.629, .754), (.707, .793), (.80, .832), (.864, .861), (.904, .870), (.985, .861)]
@@ -79,6 +79,14 @@ def rim(socket):
     return [(uv, socket.tree.ray_cast(socket.at(*uv, .1), -normal)[0], normal) for uv in ring]
 
 
+def cut(body):
+    """Open both fenders for the headlights. Returns the socket, fitted to the skin before the cut."""
+    mesh = body.data
+    socket = Socket(BVHTree.FromPolygons([v.co for v in mesh.vertices], [f.vertices for f in mesh.polygons]))
+    punch(body, [(p, n) for _, p, n in rim(socket)])
+    return socket
+
+
 def housing(socket, panels):
     ring = rim(socket)
     ring.append(ring[0])
@@ -128,19 +136,6 @@ def backing(socket, panels):
     lathe(panels, centre, axis, ((.022, .020), (.018, .027), (.010, .031)), ('chrome', 'gloss'))
 
 
-def six(panels):
-    a, b = front.PODS
-    for run in (.17, .47, .77):
-        s = a + (b - a) * run
-        shelf = (front.WING(s) + front.TOP(s)) / 2 + .004
-        for z, room in ((shelf - .003, front.WING(s) + .012), (shelf + .005, front.TOP(s) - .016)):
-            middle, radius = (z + room) / 2, min(.041, abs(room - z) / 2 - .004)
-            foot = front.P(s, middle, -.084)
-            axis = (front.P(s, middle, 0) - foot).normalized()
-            lathe(panels, foot, axis, ((radius, 0), (radius, .040), (radius * .82, .042)), ('gloss', 'graphite'))
-            lathe(panels, foot, axis, ((radius * .82, .036), (radius * .5, .045), (0, .048)), ('chrome', 'gloss'))
-
-
 def optics(socket, collection, material):
     # The 0.34.0 development model's lamp face, reprojected into this socket's UVs.
     face = Panels(None)
@@ -160,7 +155,6 @@ def build(body, collection, swatch, socket, mats):
     panels, cover = Panels(swatch), Panels(swatch)
     housing(socket, panels)
     backing(socket, panels)
-    six(panels)
     cover.sheet(grid(socket, lambda u: -.0015), 'gloss', socket.normal)
     panels.join(body)
     optics(socket, collection, mats['solar_lamp'])
