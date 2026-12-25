@@ -10,9 +10,9 @@ never for measurements:
 
 - `docs/designs/3d-pipeline/track-profiles/tokyo/street-details/street-furniture-kit.webp`: signals,
   guardrail, lamp, convex mirror, shelter, pole, rack and planter, three-quarter at eye height, about 35 mm.
-- `.../street-details/curb-utility-detail.png`: tactile paving, drains, manholes and the utility box, a
+- `.../street-details/curb-utility-detail.webp`: tactile paving, drains, manholes and the utility box, a
   high three-quarter close-up.
-- `.../street-details/closeup-street-corner.png`: kerb return, guard fence and signal mounting, eye height.
+- `.../street-details/closeup-street-corner.webp`: kerb return, guard fence and signal mounting, eye height.
 
 The concept draws every signal lamp lit. The model ships each lens as its own node, and the game lights
 one legal state.

@@ -4,7 +4,7 @@
 ASSET      AR_TokyoHomes (GLB id `tokyo-homes`)
 CATEGORY   architecture, modular kit: four house species (each with a `_medium` node), three lane-edge walls,
            three garden plants, one alley lane strip
-VIEWS      street-details/residential-alley.png: eye-level perspective down a dusk lane, about 1.6 m eye height,
+VIEWS      street-details/residential-alley.webp: eye-level perspective down a dusk lane, about 1.6 m eye height,
              ~35 mm, houses fill ~70% of the frame height, ground line at ~85% down. Concept: silhouette and detail only.
            neighborhood-aerial.webp: high oblique (~45 deg elevation, long lens), rows of 2-storey tile roofs and
              alleys between them. Concept: roof rhythm, lot spacing, roof colour mix.
