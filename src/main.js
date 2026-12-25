@@ -500,7 +500,7 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
   let previousTime = performance.now(), accumulator = 0, hudElapsed = 0, hudFilm = false, wasCalm = calmMotion();
   const perfOverlay = createPerfOverlay(location.search, () => world.inspectRenderLoad(), !!import.meta.env.VITE_DIAG);
   const fps = setupFpsUI(scale => world.setRenderScale(scale), world.deepPerf);
-  const demand = createRenderDemand(), lifecycle = setupRenderLifecycle($('#world'), demand); // on-demand drawing: paused/covered only
+  const canvas = $('#world'), demand = createRenderDemand(canvas, equippedCar), lifecycle = setupRenderLifecycle(canvas, demand);
   let motionRace = null; const previousMotion = {}, renderMotion = { previous: previousMotion, alpha: 1 };
   function frame(now) {
     // Requested first: a frame that throws still reports its error, but never freezes the game for good.
@@ -538,7 +538,7 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
     const shouldRender = fps.shouldRender(now, dt, race.phase === 'racing', document.hidden);
     let drawn = false;
     if (shouldRender && demand.wants({ phase: race.phase, contextLost, pending: world.raceFramePending(race),
-      covered: trackLoading.coversPreviousRace(race.trackId) || (lifecycle.covered && !startup.waitingForFrame) })) {
+      covered: trackLoading.coversPreviousRace(race.trackId) || (lifecycle.covered && !startup.waitingForFrame) }, dt)) {
       const renderStarted = performance.now();
       renderMotion.alpha = Math.max(0, Math.min(1, accumulator / SIM_STEP));
       try {
