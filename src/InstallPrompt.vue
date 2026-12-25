@@ -69,12 +69,11 @@ async function choose() {
     guide.value = offer.mode() === 'native' ? null : offer.guide() ?? 'unsupported';
     return;
   }
-  hide();
+  if (result === 'accepted') hide();
 }
-function backdrop(event: MouseEvent) {
-  if (event.target !== dialog.value) return;
-  const box = dialog.value.getBoundingClientRect();
-  if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dismiss();
+function cancelKey() {
+  // Native Escape must not also dismiss the game's dialog. Focus the explicit action.
+  if (!busy.value) (cancelButton.value ?? primaryButton.value)?.focus({ preventScroll: true });
 }
 onMounted(() => {
   const offer = installOffer();
@@ -104,7 +103,7 @@ onUnmounted(() => {
 
 <template>
   <dialog ref="dialog" id="pwa-install-dialog" aria-labelledby="pwa-install-title" aria-describedby="pwa-install-copy"
-    @cancel.prevent="dismiss" @click="backdrop" @keydown.stop>
+    @cancel.prevent="cancelKey" @keydown.stop>
     <div class="install-trackline" aria-hidden="true"></div>
     <header class="install-header">
       <img :src="icon" width="72" height="72" alt="" decoding="async" class="install-icon" />

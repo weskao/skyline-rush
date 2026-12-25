@@ -1,16 +1,16 @@
 import { test, expect, gotoHome, waitForHome } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
 
-async function nativeOffer(page) {
-  await page.evaluate(() => {
+async function nativeOffer(page, outcome = 'accepted') {
+  await page.evaluate(outcome => {
     window.__installCalls = 0;
     const offer = new Event('beforeinstallprompt', { cancelable: true });
     Object.defineProperties(offer, {
       prompt: { value: async () => { window.__installCalls++; } },
-      userChoice: { value: Promise.resolve({ outcome: 'accepted' }) },
+      userChoice: { value: Promise.resolve({ outcome }) },
     });
     window.dispatchEvent(offer);
-  });
+  }, outcome);
 }
 async function openSettingsInstall(page) {
   await page.locator('#settings-button').click();
@@ -69,6 +69,9 @@ test('dismissal does not reopen automatically and the manual entry remains reach
   await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
   await openSettingsInstall(page);
   await page.keyboard.press('Escape');
+  await expect(page.locator('#pwa-install-dialog')).toBeVisible();
+  await expect(page.locator('#pwa-install-dialog .install-later')).toBeFocused();
+  await page.locator('#pwa-install-dialog .install-later').click();
   await expect(page.locator('#pwa-install-dialog')).not.toBeVisible();
   await expect(page.locator('#settings-panel')).toBeVisible();
 });
@@ -161,5 +164,32 @@ test('a late native offer replaces open manual instructions and requires another
   expect(await page.evaluate(() => window.__installCalls)).toBe(0);
   await dialog.locator('.install-primary').click();
   await expect.poll(() => page.evaluate(() => window.__installCalls)).toBe(1);
+  await expect(dialog).not.toBeVisible();
+});
+
+
+test('native cancellation keeps the game dialog open until explicit Cancel and permits reopening', async ({ page }) => {
+  await page.addInitScript(() => window.addEventListener('beforeinstallprompt', event => {
+    if (event.isTrusted) { event.preventDefault(); event.stopImmediatePropagation(); }
+  }, { capture: true }));
+  await gotoHome(page);
+  await nativeOffer(page, 'dismissed');
+  await openSettingsInstall(page);
+  const dialog = page.locator('#pwa-install-dialog');
+  await dialog.locator('.install-primary').click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.install-primary')).toHaveText('How to install');
+  expect(await page.evaluate(() => localStorage.getItem('skyline-rush-install-dismissed-until'))).toBeNull();
+  expect(await page.evaluate(() => window.__installCalls)).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+  await dialog.locator('.install-later').click();
+  await expect(dialog).not.toBeVisible();
+  await expect(page.locator('#install-settings-button')).toBeFocused();
+  await page.locator('#install-settings-button').click();
+  await expect(dialog).toBeVisible();
+  await nativeOffer(page);
+  await expect(dialog.locator('.install-primary')).toHaveText('Install');
+  await dialog.locator('.install-primary').click();
   await expect(dialog).not.toBeVisible();
 });

@@ -62,26 +62,27 @@ test('already installed or native shell always suppress and release captured eve
   assert.equal(native.mode(), null);
 });
 
-test('browser declining or throwing consumes the one-shot event and persists dismissal; storage denial is safe', async () => {
+test('browser declining or throwing consumes the one-shot event without setting a cooldown; storage denial is safe', async () => {
   const denied = { getItem() { throw Error('blocked') }, setItem() { throw Error('blocked') } };
   const offer = createInstallOffer({ guide: 'desktop', readInstalled: () => false, storage: denied });
   offer.capture({ preventDefault() {}, prompt: async () => { throw Error('blocked') }, userChoice: Promise.resolve({ outcome: 'dismissed' }) });
   assert.equal(await offer.install(), 'dismissed');
-  assert.equal(offer.canOffer(), false);
+  assert.equal(offer.canOffer(), true);
   assert.equal(offer.mode(), 'desktop');
 });
 
-test('modern install is preferred, uses zero arguments synchronously and never retries after cancellation', async () => {
+for (const refusal of ['AbortError', 'NotAllowedError']) test('modern install is preferred, uses zero arguments synchronously and never retries after ' + refusal, async () => {
   let nativeCalls = 0, legacyCalls = 0, argc = -1;
   const offer = createInstallOffer({ guide: 'desktop', readInstalled: () => false, storage: storage(),
-    webInstall: (...args) => { nativeCalls++; argc = args.length; return Promise.reject(new DOMException('Cancelled', 'AbortError')); } });
+    webInstall: (...args) => { nativeCalls++; argc = args.length; return Promise.reject(new DOMException('Cancelled', refusal)); } });
   offer.capture({ preventDefault() {}, prompt: async () => { legacyCalls++; }, userChoice: Promise.resolve({ outcome: 'accepted' }) });
   const pending = offer.install();
   assert.equal(nativeCalls, 1);
   assert.equal(argc, 0);
   assert.equal(await pending, 'dismissed');
   assert.equal(legacyCalls, 0);
-  assert.equal(offer.canOffer(), false);
+  assert.equal(offer.canOffer(), true);
+  assert.equal(offer.mode(), 'native');
 });
 
 test('modern accepted or opened resolves once; native and installed contexts cannot start it', async () => {
@@ -129,4 +130,31 @@ test('a failed modern method without a retained event becomes manual guidance un
   assert.equal(calls, 1);
   assert.equal(await offer.install(), 'accepted');
   assert.equal(calls, 2);
+});
+
+
+test('native cancellation does not write cooldown; a fresh event requires a deliberate click', async () => {
+  const saved = storage();
+  const offer = createInstallOffer({ guide: 'desktop', readInstalled: () => false, storage: saved });
+  let calls = 0;
+  const capture = outcome => offer.capture({ preventDefault() {}, prompt: async () => { calls++; }, userChoice: Promise.resolve({ outcome }) });
+  capture('dismissed');
+  assert.equal(await offer.install(), 'dismissed');
+  assert.equal(saved.getItem('skyline-rush-install-dismissed-until'), null);
+  assert.equal(offer.mode(), 'desktop');
+  assert.equal(await offer.install(), 'unavailable');
+  assert.equal(calls, 1);
+  capture('accepted');
+  assert.equal(calls, 1);
+  assert.equal(await offer.install(), 'accepted');
+  assert.equal(offer.mode(), null);
+  assert.equal(calls, 2);
+});
+
+test('a native-only browser can still display guidance after the single-use offer is declined', async () => {
+  const offer = createInstallOffer({ guide: null, readInstalled: () => false });
+  offer.capture({ preventDefault() {}, prompt: async () => {}, userChoice: Promise.resolve({ outcome: 'dismissed' }) });
+  assert.equal(await offer.install(), 'dismissed');
+  assert.equal(offer.mode(), 'unsupported');
+  assert.equal(offer.canOffer(), false);
 });
