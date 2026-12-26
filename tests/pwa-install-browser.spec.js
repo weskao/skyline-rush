@@ -83,10 +83,15 @@ test.describe('first visit without blocking play', () => {
       test.use({ viewport: { width, height }, hasTouch: width < 1000 });
       test("installation discovery never intercepts Home or What's New", async ({ page }) => {
         const activate = (locator, options) => width < 1000 ? locator.tap(options) : locator.click(options);
-        await page.addInitScript(() => localStorage.setItem('skyline-rush-music', 'off'));
+        await page.addInitScript(() => {
+          localStorage.setItem('skyline-rush-music', 'off');
+          window.addEventListener('skyline-install-lobby-entered', () => { window.__lobbyEntered = true; });
+        });
         await page.goto('/');
         await activate(page.locator('#startup-enter'));
         await waitForHome(page);
+        // Unread notes open by themselves only once package.json carries their version; the app decides just before this event.
+        await page.waitForFunction(() => window.__lobbyEntered);
         await nativeOffer(page);
         const notes = page.locator('#whats-new-screen');
         if (await notes.isVisible()) await activate(page.locator('#release-continue'));
