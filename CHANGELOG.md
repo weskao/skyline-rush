@@ -1,3 +1,254 @@
+## [0.36.0] - 2026-12-26
+
+### 🚀 Features
+
+- **home:** Show the signed-in account as a round avatar
+- **desktop:** Build the web game for a desktop app
+- **desktop:** Add the Electron shell and its Mac icon
+- **release:** Build a Mac DMG and ask for it on every release
+- **wheel-rims:** Lighten crescent arc deep blue
+- **desktop:** Launch the game from make
+- **cars:** Release solar vortex gt in every build
+- **release-notes:** Draft the Solar Vortex GT announcement
+- **release-media:** Let the recorders capture Solar Vortex GT
+- **cars:** Give Solar Vortex GT its own badge and black straps
+- **controls:** Add remappable roof shortcut
+- **stormline:** Continue the kerb grates from the flood outlet to 6.335 km
+- **taipei:** Put the black-and-yellow guard of the art in front of the city gate planters
+- **taipei:** Give the street houses windows and floor bands on their side walls
+- **taipei:** Line the streets with trees in the spare signal and shelter slots
+- **skyfall:** Fill the bare roadside stretches with wooded hanging islets
+- **monsoon:** Carve weathered relief into the 22 plain entry ruins
+- **volcanic:** Close the steam gallery with a rock roof
+- **stormline:** Stand stacked service decks, piers and rooms along the lower city
+- **dune:** Stand wind-cut pillars and broken ledges beside the road
+- **taipei:** Even market barrier panels, flower pots behind them and hedges along the riverside houses
+- **canyon:** Cut the sand floor below the descent so the road ahead shows, with dusty concrete piers under it
+- **canyon:** Worn paint, chips and blown sand on the kerb blocks
+- **canyon:** Fallen rock at the foot of the landing walls
+- **canyon:** Close the torn deck ends and hang broken reinforcement from them
+- **canyon:** Cracked asphalt and sand-stained kerbs
+- **aurora:** Add wet asphalt, a deeper tree line and the late snowfield
+- **dune:** Add wind ripples and shoulder gravel to the open sand
+- **skyfall:** Run layered rock beside the central roads
+- **monsoon:** Add fallen entry slabs, fig runners and the far bank rock face
+- **frostbite:** Join the separate ice ledges with one stepped ice wall
+- **stormline:** Add the flood outlet, right bank and more entry signals
+- **volcanic:** Add the lava hillside, ground skirt and extra steam vents
+- **hud:** Put race readouts on one instrument deck
+- **cars:** Give the Solar Vortex GT a raised sun vortex emblem
+- **whats-new:** Add Solar Vortex GT media
+- **solar-gt:** Refine model to match reference art
+- **whats-new:** Re-record solar vortex gt media
+- **pwa:** Add branded home-screen installation invitation
+- **solar-gt:** Redraw emblem as a fire vortex
+- **whats-new:** Re-record media with new emblem
+- **pwa:** Progressively snooze explicit install dismissals
+- **release:** Capture install, instrument deck and scenery stills
+
+### 🐛 Bug Fixes
+
+- **dune:** Lower the fall-a boulder under the shared hazard clearance
+- **tokyo:** Keep held traffic contacts separated into shortcut B
+- **canyon:** Lay the near cliffs in level beds instead of swirling grain
+- **aurora:** Close the open ends of the slate shelves
+- **taipei:** Lay land between the blocks and keep props out of the underpass walls
+- **taipei:** Run the land under the whole lap and drop the sealed underpass crown
+- **monsoon:** Resync the pavement, verge-fern and route masters
+- **dune:** Line the sand verges with broken sandstone
+- **skyfall:** Light the open spans and extend the floating crags
+- **volcanic:** Keep the painted centre line straight through route joins
+- **stormline:** Clear towers, kerbs and parapets out of the adjoining streets
+- **tokyo:** Run the shortcut asphalt grain straight through both joins
+- **harbor:** Make the shoreline foam readable from the chase camera
+- **harbor:** Dress both verges with coastal scrub and boulders
+- **tokyo:** Light the wet deck under every shortcut B parapet lamp
+- **home:** Keep the avatar styles above the tutorial layer
+- **canyon:** Join the lone stones after the bridge landing into one wall
+- **tracks:** Clear the section sign text and break up the Aurora ice edge
+- **monsoon:** Thicken the ridge ground cover around the canopy branch
+- **dune:** Stop branch decks fighting the pavement at forks and merges
+- **skyfall:** Give the solid obstacles a weathered rock look
+- **frostbite:** Carry the ice ledges on between the anchored hairpins
+- **volcanic:** Continue the basalt ridge from the gallery exit to the lava shelf
+- **volcanic:** Line the bare climb to the steam gallery with low broken basalt
+- **wheel-rims:** Brighten rim reflections
+- **garage:** Show whole wheel-rim cards on phones
+- **volcanic:** Carry the broken basalt along the bare right edge
+- **stormline:** Line the streets after the flood channel with concrete banks
+- **tokyo:** Keep the car in view under the lower rail bridge at every flight height
+- **monsoon:** Light the underside of the higher road leg's bank
+- **courses:** Draw the flight corridor posts where they are solid
+- **courses:** Close the kerb, paving and edge line joints on bends
+- **race:** Keep flying rivals under roofs and Tokyo's bridges on their own road
+- **camera:** Keep Tokyo's chase eye under every rail bridge the car flies under
+- **garage:** Give Solar Vortex GT its signature yellow on picker cards
+- **cinematics:** Light Solar Vortex GT in the opening ignition shot
+- **airflow:** Draw smooth streams instead of the measuring grid's steps
+- **home:** Keep the roof control on screen on narrow phones
+- **cloud:** Open Google sign-in before the browser blocks the popup
+- **garage:** Face every car thumbnail left
+- **tokyo:** Draw road decals in a fixed order and keep joints off the shortcut joins
+- **stormline:** Join the road and kerbs at the ten street corners
+- **dune:** Taper the asphalt where the road width changes and drop folded hairpin slivers
+- **skyfall:** Break up the regular stripes in the island grass
+- **stormline:** Cap the direct highlight on the tower faces
+- **tokyo:** Light shortcut B's parapet around its lamps
+- **stormline:** Join the kerb walls of two streets without a step
+- **stormline:** Keep the upper service deck off the roadside signs
+- **canyon:** Bend the double centre line every 3 m near the car
+- **canyon:** Stand the broken bridge piers on the ravine rock
+- **canyon:** Close the sky slits in the inland landing wall
+- **canyon:** Loose stone grain instead of fingerprint curves
+- **volcanic:** Drop the zero-area ledges of the gallery roof
+- **race:** Guard launch during track pack checks
+- **ui:** Keep held keys on their original action
+- **hud:** Reserve the minimap dock before GO
+- **hud:** Keep the speedometer anchored through race start
+- **dune:** Align fall-a boulder with its flight clearance
+- **tokyo:** Preserve held traffic separation at shortcut B
+- **canyon:** Draw road cracks as plate borders
+- **dune:** Remove the dark crust from the dunes
+- **crimson-gt:** Keep the door hinge goosenecks inside the fender through the swing
+- **scripts:** Record a vehicle clip per language
+- **hud:** Keep the start caption clear of the charge plate on 320 px phones
+- **pwa:** Repeat install invitations after 72 hours
+- **settings:** Stop the install button rule hiding the page during a race
+- **pwa:** Keep install discovery from blocking lobby actions [full-regression]
+- **pwa:** Switch late install offers to native confirmation and retain fallback
+- **ci:** Keep install discovery nonblocking and time mini-boost cues by race clock [full-regression]
+- **solar-gt:** Restore 0.34.0 headlights
+- **solar-gt:** Restore the original front end and remove window dots
+- **vite:** Ignore generated dirs in dev watcher
+- **home:** Show the whole Coastal lighthouse in the Home preview
+- **pwa:** Keep installation dialog open after browser cancellation
+- **pwa:** Count only one dismissal per visible invitation
+
+### 💼 Other
+
+- **crimson-gt:** Rescue unfinished door hinge edge fix (tests RED, do not merge)
+- **pwa:** Simplify install invitation and prefer Web Install API
+
+### 🚜 Refactor
+
+- **aurora:** Move the Aurora road shader into its own module
+- **assets:** Convert 249 tracked reference PNGs to WebP
+
+### 📚 Documentation
+
+- **todo:** Plan the Windows and macOS Steam release
+- List what remains before the Steam release
+- **frostbite:** Add the ice ledge before and after captures
+- **atlas:** Record the Dune fork, verge and Skyfall span evidence
+- **atlas:** Record the Canyon wall, sign and ice edge evidence and the two-record drives
+- **atlas:** State that drive wheel and occlusion figures are samples
+- **aurora:** Word sampled car cover as the highest sample, not a limit
+- **atlas:** Record the corridor posts, bend joints and Tokyo bridge camera
+- **atlas:** Record the Canyon, Aurora and Taipei stations, the Taipei drives and the pickup replay
+- **atlas:** Record the art comparisons and budgets, and mark the superseded Taipei evidence
+- **atlas:** Record the Dune, Monsoon and Skyfall drives and open gaps
+- **atlas:** Record the Stormline and Frostbite stations and drives
+- **atlas:** Record the Volcanic stations and drives
+- **atlas:** Record the final Taipei captures, drives and art comparison
+- **todo:** Record solar vortex gt release progress
+- **todo:** Record Solar Vortex GT's parity with the other player cars
+- **todo:** Record Solar Vortex GT's wheel rim and locked artwork checks
+- **todo:** Settle solar vortex gt CI items and record cockpit review
+- **todo:** Leave solar gt gpu re-measure open with observed load
+- **todo:** Record what the Solar Vortex GT announcement still needs
+- Record the Solar Vortex GT badge and strap checks
+- **release:** Review 0.35.1 notes
+- **tracks:** Record the repeated alpine, coastal and cosmic shortcut drives
+- **harbor:** Add before and after pictures of the surf where the shore is in view
+- **atlas:** Call sampled car-cover values sampled highs, not limits
+- **harbor:** Record the three-lap drives and the art comparison for the four districts
+- **tokyo:** Record the shortcut B seam proof and the first rail bridge captures
+- **skyfall:** Record the grass pattern fix and its captures
+- **harbor:** Name what each collision in the three-lap drives hit
+- **atlas:** Record the tower highlight, service deck and gallery roof captures
+- **tokyo:** Record which heights clear the rail bridges in the flight corridor
+- **atlas:** Record the Stormline wall join, sign and Low captures
+- **atlas:** Record the Frostbite ice wall captures
+- **tokyo:** Record the shortcut B parapet and district captures
+- **hud:** Record race deck checks and frame cost
+- **aurora:** Record the wet road tile pattern
+- **todo:** Record solar gt model refinement evidence
+- **todo:** Record solar gt announcement re-recording
+- Require floating install dialogs without game layout reflow
+- **todo:** Record the install invitation gate fixes
+- **todo:** Record solar gt fire vortex emblem
+- **todo:** Record solar gt emblem evidence
+- **todo:** Record solar gt emblem ci coverage
+- Split CLAUDE.md into path-scoped rules
+- **rules:** Split browser test stability rule
+- **assets:** Point tokyo asset briefs at webp refs
+- **perf:** Record mac startup and idle measurements
+- **perf:** Guard vite watching and hidden hud loops
+- **release:** Review 0.36.0 notes
+- **release:** Record the 0.36.0 preflight
+
+### ⚡ Performance
+
+- **release:** Add preflight and speed up track packs
+- **race:** Read cached course curvature without building a pose
+- **loading:** Overlap and share verified track pack transfers
+- **hud:** Idle speed streaks before first boost
+- **render:** Rest the parked coast showroom
+
+### 🧪 Testing
+
+- **tokyo:** Keep station frames on the requested shortcut side
+- **hud:** Cover the speedometer anchor beside a docked map
+- **browser:** Accept waitForRaceRunning calls with arguments in the start guard
+- **garage:** Seed the seen release version in the form the game reads
+- **tokyo:** Warm the Vite module graph before the atlas drive opens
+- **harbor:** Add a whole-race drive with station captures
+- **atlas:** Measure the raced car body and stop a dead drive within 60 s
+- **tokyo:** Keep the flight drive inside the corridor and explain missed stations
+- **canyon:** The landing stones keep the Low pose's rotation
+- **taipei:** Expect 40 road obstacles in the corridor check
+- **tokyo:** Fly the corridor under its rail bridge and stop a held drive
+- **cars:** Loop the shared car contracts over the whole catalogue
+- **garage:** Cover Solar Vortex GT in the shared Garage browser specs
+- **cinematics:** Film Solar Vortex GT in the opening venues
+- **acquisition:** Premiere every catalogue car in the reveal spec
+- **garage:** Read the drawn scene in the equipment audit's flare check
+- **garage:** Check Solar Vortex GT's card picture on phones
+- **home:** Wait for the cloud panel to close before measuring the avatar
+- **cinematics:** Pin the opening light sweep where frame rate cannot change it
+- **release-notes:** Open the vehicle launch by its release tab
+- **cloud:** Wait for the progress dialog to close before measuring the avatar
+- **tokyo:** Repeat pinned poses over fresh page loads with a chosen download order
+- **tokyo:** Let the course drive fly a shortcut at a chosen height
+- **cars:** Seed the speed the Solar Vortex GT exhaust check needs
+- **daily:** Pin the date that chooses the daily course
+- **garage:** Seed the What's New record as a bare version
+- **race:** Budget grid loading and the countdown separately
+- **home:** Wait for the Progress panel to close before the avatar hit test
+- **free-drive:** Wait for rendered race frames
+- **audio:** Pin the recorder clock [full-regression]
+- **browser:** Stabilize race transitions [full-regression]
+- **browser:** Record transient shortcut toasts [full-regression]
+- **browser:** Wait for Roadster race readiness [full-regression]
+- **browser:** Stabilize Tokyo impacts and trial expiry [full-regression]
+- **tokyo:** Qualify station frames by shortcut side
+- Wait across both Roadster race-start phases
+- **tokyo:** Import waitForRaceRunning once after the branch merges
+- **race:** Budget grid loading apart from the countdown in the finish coast spec
+- **pwa:** Poll the install call and keep the native-ui scan clean
+- **solar-gt:** Check the fire vortex artwork
+
+### ⚙️ Miscellaneous Tasks
+
+- **release:** Run the suites when the release command changes
+- **wheel-rims:** Raise triangle budget to 4000
+- **assets:** Clear the home folder path from 19 atlas masters
+- Run the suites when the Solar Vortex GT cabin atlas changes
+- **release:** Extend the Stage 18 deferral to 0.35.1
+- **assets:** Rebuild the Stormline masters with the joined street corners
+- **volcanic:** Rebuild the gallery master with the closed roof
+- Run the suites when the Solar Vortex GT emblem changes
+- **release:** Extend the Stage 18 deferral to 0.36.0
 ## [0.35.0] - 2026-12-22
 
 ### 🚀 Features
