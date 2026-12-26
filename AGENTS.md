@@ -1,5 +1,11 @@
 # Agent guidance
 
+## Skyline Rush release preflight
+
+For `$release`, read `.claude/commands/release.md` as the project release flow.
+Run its Phase Q using `.agents/skills/skyline-release-preflight/SKILL.md` before any
+release writes. Continue with the project release phases and the existing release script.
+
 ## Required 3× HUD asset handoff (2026-11-02)
 
 Read [the 18-image implementation and exact source-use map](docs/designs/mobile-3x-ui-assets.md) before changing HUD art, input geometry, or controls. Original WebP source pixels are kept at 3× with 1× CSS display; this feature branch is for UI art integration only. Never hide functional SVG/accessibility controls beneath art or treat decorative assets as completed game features.

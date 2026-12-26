@@ -1,5 +1,6 @@
 import { test, expect, gotoHome } from './helpers/test.js';
 import { ciTimeout } from './helpers/ci.js';
+import { CARS } from '../src/car-catalog.ts';
 
 test.use({ lowGraphics: false, viewport: { width: 1180, height: 780 } });
 test.beforeEach(async ({ page }) => {
@@ -137,7 +138,7 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [844
         await expect(preview).toHaveAttribute('data-camera-yaw', yaw);
         await expect(preview).toHaveAttribute('data-camera-zoom', zoom);
       }
-      for (const id of ['crimson-gt', 'riftfin-t2', 'cyan-widebody-gt', 'roadster']) {
+      for (const id of Object.keys(CARS).reverse()) {
         const car = garage.locator(`[data-car="${id}"]`);
         if (touch) await car.tap(); else await car.click();
         await expect(car).toHaveCSS('animation-name', 'none');

@@ -22,9 +22,17 @@ Every release ships its What's New notes. The workflow — `version: UPCOMING` e
 
 ## Release
 
-`/release` (project command `.claude/commands/release.md`) first checks the version's What's New notes
-and, when they are new or changed, runs `/review-release-notes` and commits the approved review — before
-any test run, intro or release write. It then runs `scripts/release.sh`: `scripts/release-gate.sh`
+`$release` and `/release` use the project command's Phase Q after the read-only survey.
+The [release preflight](../.agents/skills/skyline-release-preflight/SKILL.md) profiles the candidate,
+reproduces and fixes problems with regression tests, and reviews the result before notes approval.
+Interaction fixes live on a separate branch until authorized integration. Repeat the affected
+checks on the integrated candidate and match the full GitHub `quality-gate` to its commit.
+Codex discovers the skill in `.agents/skills`. Claude Code uses the same file through the
+project link in `.claude/skills`.
+
+After Phase Q, the project command checks the version's What's New notes and, when they are new
+or changed, runs `/review-release-notes` and commits the approved review before drafting the
+release intro. It then runs `scripts/release.sh`: `scripts/release-gate.sh`
 re-checks the notes, then refuses to tag unless `main` equals
 `origin/main`, that exact commit has a successful CI run on `main` (a running one is waited for) and
 `pnpm test` + `pnpm run build` pass; only then does the shared release script commit, tag and publish.
@@ -40,6 +48,20 @@ build, and checks the public URL. Netlify uses the existing local production tar
 - Add `RELEASE_REF=vX.Y.Z` to either command to retry a release tag.
 - `make deploy-netlify` publishes the local checkout to Netlify.
 
+### Desktop apps
+
+`/release` asks on every run whether to build the macOS app, and `-y` does not skip the question. The answer goes to
+`scripts/release.sh` as `RELEASE_DESKTOP=mac` or `none`; without one it stops before the release gate. The app is built
+last, after the web release is published, so a failed build never holds the web release back. Retry it with
+`make desktop-mac` on the release commit.
+
+`make desktop-mac` needs an Apple silicon Mac. It leaves the DMG in `dist-desktop/` and then plays the app from that DMG,
+which opens a window for about a minute. Nothing is uploaded. The app has only an ad-hoc signature, so other Macs refuse
+to open it until it is signed with a Developer ID and notarized.
+
+A new platform needs one entry in `scripts/desktop/targets.mjs`, a `desktop-<id>` make target and an option in
+`.claude/commands/release.md`. `tests/desktop-release-flow.test.js` fails while any of these is missing.
+
 For Vercel, configure the Actions secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`,
 and the Actions variable `VERCEL_PRODUCTION_URL` with the public production URL. CI uploads the
 verified static build using Vercel's Build Output API. Bring the workflow to `main` before invoking
@@ -47,4 +69,4 @@ the new publishing targets.
 
 ## Motorsport UI/UX release rechecks
 
-Development may proceed with owner-approved provisional checks. Before tagging, `scripts/release-gate.sh` runs `node scripts/check-motorsport-release.mjs <version>`. Both the dedicated TODO and the release recheck register must contain completed checklists, with no applicable open boxes or provisional tags. For v0.35.0 and the v0.35.1 hotfix, the owner deferred the explicitly marked unfinished Stage 18 TODO items to the next release. Current features and all release rechecks remain required. This check runs in addition to CI, notes review and release approval. Resolve an unavailable original reference explicitly with the owner and attach actual evidence to every recheck before marking it complete. Ordinary development CI can proceed while manual rechecks are pending.
+Development may proceed with owner-approved provisional checks. Before tagging, `scripts/release-gate.sh` runs `node scripts/check-motorsport-release.mjs <version>`. Both the dedicated TODO and the release recheck register must contain completed checklists, with no applicable open boxes or provisional tags. For v0.35.0, the v0.35.1 hotfix and v0.36.0, the owner deferred the explicitly marked unfinished Stage 18 TODO items to the next release. Current features and all release rechecks remain required. This check runs in addition to CI, notes review and release approval. Resolve an unavailable original reference explicitly with the owner and attach actual evidence to every recheck before marking it complete. Ordinary development CI can proceed while manual rechecks are pending.

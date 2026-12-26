@@ -9,6 +9,7 @@ import { applyPaintFinish, PAINTS } from '../src/appearance.ts';
 import { createGaragePaintSweep } from '../src/garage-paint-shader.ts';
 import { createGraceFade } from '../src/grace-fade.ts';
 import { fitToRoadsterSize } from '../src/car-display-size.ts';
+import { CARS } from '../src/car-catalog.ts';
 
 const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0)); };
 const drawn = object => object.layers.test(new THREE.Camera().layers);
@@ -485,7 +486,7 @@ test('airflow follows the displayed silhouette across fitting, LOD swaps and the
 
 // Owner, 2026-11-13: every player car is shown at the Roadster's size by scaling its instance, never its GLB.
 test('a player car shows its GLB instance at the measured Roadster size; the launch flare frame follows', async () => {
-  for (const id of ['crimson-gt', 'roadster2']) {
+  for (const { model: id } of Object.values(CARS)) {
     const car = makeCar(CAR_STYLES.roadster), scene = new THREE.Scene();
     scene.add(car);
     const aero = createAeroVFX(scene, car);

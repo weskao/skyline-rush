@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import { ciTimeout } from './helpers/ci.js';
 import { test } from './helpers/gameplay-browser.js';
 import { openLobbyModes, closeLobbyModes } from './helpers/home-lobby.js';
+import { waitForRaceRunning } from './helpers/test.js';
 
 for (const [name, viewport, hasTouch] of [
   ['desktop', { width: 1440, height: 900 }, false],
@@ -20,7 +21,7 @@ for (const [name, viewport, hasTouch] of [
     await page.locator('button[data-race-mode="circuit"]').click();
     await closeLobbyModes(page);
     await page.locator('#start-button').click();
-    await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
+    await waitForRaceRunning(page);
     await page.evaluate(() => {
       const { race } = window.gameplay, [rival] = race.rivals;
       const x = race.player.x;
@@ -67,7 +68,7 @@ for (const [name, viewport, hasTouch] of [
     page.on('pageerror', error => errors.push(error.message));
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.locator('#start-button').click();
-    await expect(page.locator('body')).toHaveAttribute('data-phase', 'racing');
+    await waitForRaceRunning(page);
     await page.evaluate(() => {
       const { race } = window.gameplay;
       const [traffic] = race.traffic;

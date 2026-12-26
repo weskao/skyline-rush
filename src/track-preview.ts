@@ -17,7 +17,7 @@ export interface HeroPreview extends CameraPose {
   distance: number;
   /** Station of the front three-quarter hero, past the landmark so it stands behind the car. */
   heroDistance?: number;
-  /** The hero's low lens cannot frame this landmark from any station (Harbor's 90 m beacon on a curved loop): keep the chase. */
+  /** The hero's low lens cannot frame this landmark from any station (Harbor's beacon, Coast's lighthouse): keep the chase. */
   chaseOnly?: true;
   landmark: string;
 }
@@ -39,7 +39,7 @@ export const HERO_PREVIEWS: Readonly<Record<string, HeroPreview>> = Object.freez
     lookSide: -1.4, lookAhead: 7, lookHeight: 7 },
   alpine: { distance: 5540, heroDistance: 6240, landmark: 'mountain', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
     lookSide: -1.4, lookAhead: 3.5, lookHeight: 9 },
-  coastal: { distance: 1410, heroDistance: 1690, landmark: 'lighthouse', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
+  coastal: { distance: 1460, chaseOnly: true, landmark: 'lighthouse', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
     lookSide: -1.4, lookAhead: 3.5, lookHeight: 6 },
   cosmic: { distance: 3900, heroDistance: 4175, landmark: 'cosmic-gate', cameraSide: 8.3, cameraBack: 11.8, cameraHeight: 3.5,
     lookSide: -1.4, lookAhead: 3.5, lookHeight: 5 },

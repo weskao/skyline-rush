@@ -12,7 +12,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHEET = os.path.join(HERE, "..", "..", "..", "docs", "designs", "3d-pipeline", "track-profiles", "tokyo", "vehicles",
-                     "taxi-turnaround.png")
+                     "taxi-turnaround.webp")
 NAMES = [["left", "front"], ["right", "rear"], ["top", "front_left_three_quarter"]]
 
 

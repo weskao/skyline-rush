@@ -6,9 +6,6 @@ import { seedAllCars } from './helpers/gt-progress.js';
 import { waitForHome, waitForWorldFrame } from './helpers/test.js';
 import { writeFile } from 'node:fs/promises';
 
-// Cover the withheld model's lights; production visibility has its own default-off regression.
-test.use({ gameplayViteConfig: { define: { __SOLAR_VORTEX_GT_ENABLED__: 'true' } } });
-
 // NIGHT_CAR_SHOTS=<dir>: a front three-quarter frame of the live car at night, drawn by the race composer.
 const SHOT_VIEWPORTS = [['desktop', 1280, 800], ['portrait', 390, 844], ['landscape', 844, 390]];
 const frontShot = async (page, path, detail = false) => writeFile(path, Buffer.from(await page.evaluate(detail => {
@@ -90,7 +87,10 @@ const measureBeams = page => page.evaluate(() => {
 
 for (const { car, model = car, frontName = 'front running lens', rear = ['rear running lens', 'solar_paint'], dayTail = false, dayFront = 0, quality, viewport } of [
   { car: 'riftfin-t2', quality: 'low', viewport: { width: 844, height: 390 } },
-  { car: 'solar-vortex-gt', quality: 'low', viewport: { width: 1058, height: 652 } },
+  ...['low', 'high'].map(quality => ({
+    // glTF stores the sub-unit daylight power in emissiveFactor, with intensity 1.
+    car: 'solar-vortex-gt', quality, frontName: 'solar_lamp', dayFront: 1, viewport: { width: 1058, height: 652 },
+  })),
   { car: 'crimson-gt', quality: 'high', frontName: 'gt_lamp', rear: ['gt_light'], dayTail: true, dayFront: 3.5, viewport: { width: 1280, height: 800 } },
   { car: 'cyan-widebody-gt', quality: 'low', frontName: 'cyan_gt_lamp', rear: ['cyan_gt_light'], dayTail: true, dayFront: 2, viewport: { width: 844, height: 390 } },
   // Stratosway R2: authored corner lamps above the full-width blade (reference photo 05).
@@ -149,9 +149,9 @@ for (const { car, model = car, frontName = 'front running lens', rear = ['rear r
       if (day) {
         expect(await page.evaluate(() => window.gameplay.race.session.presentation.visualPreset)).toBe('day');
         if (dayTail) await expect.poll(async () => { const { front, rear } = await levels(); return { front, dimmer: rear < nightRear }; }).toEqual({ front: dayFront, dimmer: true });
-        else await expect.poll(levels).toEqual({ front: 0, rear: 0 });
+        else await expect.poll(levels).toEqual({ front: dayFront, rear: 0 });
       } else {
-        await expect.poll(levels).toEqual(expect.objectContaining({ front: dayFront ? dayFront * 1.25 : 1.8, rear: expect.any(Number) }));
+        await expect.poll(levels).toEqual(expect.objectContaining({ front: Math.max(1.8, dayFront * 1.25), rear: expect.any(Number) }));
         nightRear = (await levels()).rear;
         expect(nightRear).toBeGreaterThan(.5);
       }
@@ -169,7 +169,7 @@ for (const { car, model = car, frontName = 'front running lens', rear = ['rear r
       }
       const shots = process.env.NIGHT_CAR_SHOTS;
       const prefix = quality === 'high' ? 'high-' : '';
-      if (shots && (!day || car === 'roadster')) {
+      if (shots && (!day || car === 'roadster' || car === 'solar-vortex-gt')) {
         const pose = day ? 'closed' : 'open';
         if (!day) await page.screenshot({ path: `${shots}/${prefix}${car}-chase.png` });
         await page.locator('#pause-button').click();

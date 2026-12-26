@@ -28,7 +28,7 @@ window.cloudFixture = {
 export function watchCloudUser(onUser) { observer = onUser; queueMicrotask(() => onUser(null)); }
 export const prepareCloudSignIn = async () => {};
 export async function signInToCloud() {
-  observer({uid:'status-test-user',email:'status-test@example.test',displayName:'Test Driver'});
+  observer({uid:'status-test-user',email:'status-test@example.test',displayName:'Test Driver',photoURL:window.cloudPhotoURL});
 }
 export async function signOutOfCloud() { observer(null); }
 export async function syncGoogleAccountDetails() { return true; }
@@ -132,3 +132,55 @@ for (const [width, height] of [[320, 568], [844, 390]]) test.describe(`compact c
     if (process.env.MOTORSPORT_VISUAL) await page.locator('#history-screen').screenshot({ path: info.outputPath('mobile-cloud-zh.png') });
   });
 });
+
+const box = locator => locator.evaluate(element => {
+  const { x, y, width, height } = element.getBoundingClientRect();
+  return { x, y, width, height };
+});
+// The pointer target through the middle of the button, including its invisible extension.
+const hitArea = locator => locator.evaluate(element => {
+  const { x, y, width, height } = element.getBoundingClientRect(), cx = x + width / 2, cy = y + height / 2;
+  const run = (dx, dy) => { let n = 0; while (n < 200 && element.contains(document.elementFromPoint(cx + dx * n, cy + dy * n))) n += .5; return n; };
+  return { width: run(-1, 0) + run(1, 0), height: run(0, -1) + run(0, 1) };
+});
+for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 }, { width: 844, height: 390 }]) {
+  test(`signed in, the Home cloud entry is the round account avatar at ${viewport.width}x${viewport.height}`, async ({ gameplayPage: page }, info) => {
+    test.setTimeout(ciTimeout(90_000));
+    await page.setViewportSize(viewport);
+    const photo = 'https://avatar.example.test/driver.svg';
+    await page.route(photo, route => route.fulfill({ contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#e0567a"/></svg>' }));
+    await page.evaluate(url => { window.cloudPhotoURL = url; }, photo);
+    await waitForHome(page);
+    const chip = entry(page), avatar = chip.locator('img.cloud-avatar');
+    await expect(avatar).toHaveCount(0);
+    const before = await box(chip), reachBefore = await hitArea(chip);
+    await chip.click();
+    await panel(page).locator('#cloud-login').click();
+    await page.locator('#history-close').click();
+    await expect(page.locator('#history-screen')).toBeHidden(); // It covers the button until it has slid out.
+
+    await expect(avatar).toBeVisible();
+    await expect.poll(() => avatar.evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+    await expect(chip).toHaveAccessibleName('Cloud save');
+    const after = await box(chip), face = await box(avatar);
+    expect(Math.abs(after.x - before.x), 'the avatar keeps the start of the original slot').toBeLessThanOrEqual(1);
+    expect(Math.abs(after.y + after.height / 2 - before.y - before.height / 2)).toBeLessThanOrEqual(1);
+    expect(Math.abs(face.width - face.height), 'round, not oval').toBeLessThanOrEqual(.5);
+    expect(await avatar.evaluate(image => getComputedStyle(image).borderRadius)).toBe('50%');
+    const reach = await hitArea(chip);
+    expect(reach.width, 'the smaller face keeps a 44px wide target').toBeGreaterThanOrEqual(44);
+    expect(reach.height, 'no shorter than the text chip it replaces').toBeGreaterThanOrEqual(Math.min(44, reachBefore.height));
+    await page.screenshot({ path: info.outputPath('home-avatar.png') });
+
+    await avatar.dispatchEvent('error');
+    await expect(avatar).toHaveCount(0);
+    await expect(chip.locator('.cloud-avatar-fallback')).toBeVisible();
+    await chip.click();
+    await panel(page).locator('#cloud-logout').click();
+    await page.locator('#history-close').click();
+    await expect(page.locator('#history-screen')).toBeHidden(); // It fades out first, still covering Home.
+    await expect(chip.locator('.cloud-avatar-fallback')).toHaveCount(0);
+    expect((await box(chip)).width).toBeCloseTo(before.width, 0);
+  });
+}

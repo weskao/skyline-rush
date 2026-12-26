@@ -6,7 +6,7 @@ import { openGarageSection, useGarageRoadView } from './helpers/garage-browser.j
 import { clickLobbyOption } from './helpers/home-lobby.js';
 import { ciTimeout } from './helpers/ci.js';
 import { waitForHome, waitForWorldFrame } from './helpers/test.js';
-import { AVAILABLE_PAINTS as PAINTS } from '../src/appearance.ts';
+import { PAINTS } from '../src/appearance.ts';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 import { UPCOMING_TRACKS } from '../src/upcoming-tracks.ts';
 
@@ -146,7 +146,7 @@ const expose = (page, file, anchor, replacement) => page.route(url => url.pathna
 for (const viewport of VIEWPORTS) test(`Riftfin Matte Gray in the Garage drift preview ${size(viewport)}`, async ({ gameplayPage: page, gameplayURL }) => {
   test.setTimeout(ciTimeout(150000));
   await expose(page, 'garage-drift-preview.ts', 'rig = bindGarageRig(car, body);', 'rig = bindGarageRig(car, body); window.driftCar = car;');
-  await page.emulateMedia({ reducedMotion: 'reduce' }); // a second live renderer: keep it still (browser-test-stability.md)
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // a second live renderer: keep it still (browser-test-budgets.md)
   const errors = await prepare(page, gameplayURL, viewport, 'high');
   await page.locator('#garage-button').click();
   await openGarageSection(page, 'effects');

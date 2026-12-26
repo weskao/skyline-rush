@@ -3,8 +3,10 @@
 // Static text carries data-i18n / data-i18n-title / data-i18n-aria-label keys; applyI18n() (src/i18n.js) fills them per locale.
 // Text that main.js always rewrites before it is seen (HUD readouts, statuses, route heading) stays untagged.
 import { ref, onMounted, onUnmounted } from 'vue';
+import InstallPrompt from './InstallPrompt.vue';
 import { getLocale, onLocaleChange, t } from './i18n.ts';
 import RaceRoofButton from './RaceRoofButton.vue';
+import { raceRoofAvailable } from './solar-hardtop.ts';
 import { wave3DemoExperience } from '#wave3-demo-race';
 import Wave3CurrencyStrip from './Wave3CurrencyStrip.vue';
 import TrackChooser from './TrackChooser.vue';
@@ -43,7 +45,7 @@ import ControlsPanel from './ControlsPanel.vue';
 import CircuitSettings from './CircuitSettings.vue';
 import HistoryPanel from './HistoryPanel.vue';
 import SignInButton from './SignInButton.vue';
-import { cloudView } from './cloud-view-state.ts';
+import HomeCloudButton from './HomeCloudButton.vue';
 import EventLabPanel from './EventLabPanel.vue';
 import { homeStatusView } from './home-status-view-state.ts';
 import CupRecovery from './CupRecovery.vue';
@@ -69,6 +71,7 @@ import './garage-studio-store.css';
 import './reference-speed-face.css';
 import './color-cockpit.css';
 import './race-energy-finish.css';
+import './race-hud-deck.css';
 import './tablet-home.css';
 import './desktop-victory-emblem.css';
 import './dialog-surface.css';
@@ -103,8 +106,6 @@ onUnmounted(() => { stopWalletLocale?.(); stopScrollCues?.(); });
 
 const BASE_URL = import.meta.env.BASE_URL;
 
-// Controls-panel radio groups: settings key → [legend, [value, label]...]; values must match controlSettings().
-// Catalog keys: `controls.<key>` for the legend, `controls.<key>.<value>` for each option.
 </script>
 
 <template>
@@ -169,7 +170,7 @@ const BASE_URL = import.meta.env.BASE_URL;
     </details>
     <section data-scroll-cue="overlay" class="intro lobby-compact" id="intro" aria-label="Race setup" data-i18n-aria-label="lobby.title">
       <div class="home-intro-topbar">
-        <div class="route-label"><span class="route-line"></span> <span id="track-length">5 KM SPRINT</span> <span>·</span> <span class="route-drivers"></span><button class="medal-chip cloud-chip" id="cloud-open" data-open-history="cloud" data-i18n="cloud.title">Cloud save</button><button class="medal-chip" id="medal-chip" data-open-history="medals" :aria-label="homeStatusView.medalLabel" :class="{ 'has-medals': homeStatusView.hasMedals }"><MotorsportArtIcon name="medal" :size="13" fallback="★" /><span id="medal-count">{{ homeStatusView.medalCount }}</span></button></div>
+        <div class="route-label"><span class="route-line"></span> <span id="track-length">5 KM SPRINT</span> <span>·</span> <span class="route-drivers"></span><HomeCloudButton /><button class="medal-chip" id="medal-chip" data-open-history="medals" :aria-label="homeStatusView.medalLabel" :class="{ 'has-medals': homeStatusView.hasMedals }"><MotorsportArtIcon name="medal" :size="13" fallback="★" /><span id="medal-count">{{ homeStatusView.medalCount }}</span></button></div>
         <Wave3CurrencyStrip v-if="wave3DemoExperience" compact
           class="home-resource-strip" :experience="wave3DemoExperience" :locale="homeWalletLocale" />
       </div>
@@ -272,7 +273,7 @@ const BASE_URL = import.meta.env.BASE_URL;
         <button class="daily-card-start" id="daily-card-start" :disabled="homeStatusView.dailyStartDisabled" aria-describedby="daily-card-route"><span data-i18n="daily.play">Play</span><svg v-bind="ICON_ATTRS" v-html="icons.arrow"></svg></button>
       </section>
       </Teleport>
-      <!-- data-keys: the actions whose bound keys showKeyMap() (main.js) draws, so remaps and the arrow / J K L alternates stay listed. -->
+      <!-- Keep key legends mounted so they update even before the convertible model loads. -->
       <div class="intro-controls">
         <div><span class="keys" data-keys="throttle left brake right"></span><span data-i18n="hint.drive">Drive</span></div>
         <div><span class="keys" data-keys="fly"></span><span data-i18n="hint.fly">Hold to fly</span></div>
@@ -280,6 +281,7 @@ const BASE_URL = import.meta.env.BASE_URL;
         <div><span class="keys" data-keys="nitro"></span><span data-i18n="hint.nitro">Nitro</span></div>
         <div data-i18n-title="hint.resetTip" title="Return to nearby safe road; race clock continues"><kbd>R</kbd><span data-i18n="hint.reset">Reset vehicle</span></div>
         <div><kbd>V</kbd><span data-i18n="hint.airflow">Airflow</span></div>
+        <div v-show="raceRoofAvailable"><span class="keys" data-keys="roof"></span><span data-i18n="roof.aria">Open/close roof</span></div>
       </div>
       <p class="flight-tip"><span class="tip-full" data-i18n="intro.tip">Build speed to lift off. Release to land. Recharge on the road. AUTO holds the accelerator; you steer and brake.</span><span class="tip-short" data-i18n="intro.tipShort">Build speed to fly, release to land. AUTO holds the throttle.</span></p>
       </div>
@@ -387,6 +389,7 @@ const BASE_URL = import.meta.env.BASE_URL;
     <button class="touch-brake" data-control="brake" aria-label="Brake" data-i18n-aria-label="touch.brake"><svg v-bind="ICON_ATTRS" v-html="icons.brake"></svg></button>
   </div>
   <div class="layout-toolbar" id="layout-toolbar" hidden><div><strong id="layout-orientation" role="status"></strong><br><span data-i18n="layout.hint">Drag buttons to fit your thumbs</span></div><button id="layout-done" data-i18n="layout.done">Done editing</button></div>
+  <InstallPrompt :locale="homeWalletLocale" />
   <ReleaseOpenButton :locale="homeWalletLocale" />
 </template>
 

@@ -205,6 +205,23 @@ test('nearby trail shares road samples, advances, and never fills the actual gap
   });
 });
 
+test('the nearby road sits on a dark casing that breaks at every gap with it', async () => {
+  const { createRouteMap } = await import('../src/route-map.ts');
+  await withFakeDom(() => {
+    document.body = { dataset: { minimapScope: 'nearby' } };
+    for (const [id, streaming] of [['coast', false], ['canyon', false], ['dune-tempest', false], ['coast', true]]) {
+      const map = createRouteMap(id, { live: true, streaming });
+      const world = map.element.find('route-nearby')[0].find('route-navigation-world')[0];
+      const casing = world.find('route-navigation-casing')[0], road = world.find('route-navigation-road')[0];
+      assert.equal(world.children.indexOf(casing), 0, `${id}: casing is painted first`);
+      for (const distance of [50, 1800]) {
+        map.updateDrivers([{ id: 'YOU', distance }]);
+        assert.equal(casing.getAttribute('d'), road.getAttribute('d'), `${id} at ${distance} m`);
+      }
+    }
+  });
+});
+
 test('Tokyo finite maps show both shortcut roads, both charge zones and the tower', async () => {
   const { createRouteMap } = await import('../src/route-map.ts');
   await withFakeDom(() => {

@@ -30,7 +30,7 @@ export async function sceneHooks(page, mainEdits = []) {
 /**
  * Records the pathnames matching `pattern` requested from the next navigation on. gameplayPage has already loaded the
  * game once (no saved car: the Roadster) and that page keeps fetching lazily, so leave it first or its late
- * roadster2.glb lands in the count (.claude/rules/browser-test-stability.md).
+ * roadster2.glb lands in the count (.claude/rules/browser-test-budgets.md).
  */
 export async function watchRequests(page, pattern) {
   await page.goto('about:blank');

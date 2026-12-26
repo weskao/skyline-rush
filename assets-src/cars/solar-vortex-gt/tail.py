@@ -1,37 +1,11 @@
-"""Spend the atlas on the tail and repaint its paint and lamps from measured body positions."""
-import math
-
-import bmesh
+"""Repaint the tail's paint and lamps from measured body positions."""
 import bpy
 import numpy as np
 
-TAIL_DENSITY = 2.2  # linear texel gain over the rest of the shell
-HIDDEN_DENSITY = .35  # floor pan and scanned wheels: flat black, or cut away with the wells
-WHEELS = ((.079, .267), (.0814, -.305))  # scan frame: radius (also the hub height) and station
+import badge
+
 BAR_HEIGHT, BAR_HALF = 1.0195, .285  # metres: the lip lamp's centreline and half length
 RED, SMOKE = (.9, .04, .03), (.03, .03, .035)
-
-
-def spend_atlas(mesh):
-    """Edit mode, after the projection. Scan frame: -5x is the game's lateral axis, -5y forward, 5z up."""
-    edit = bmesh.from_edit_mesh(mesh)
-    uv = edit.loops.layers.uv.active
-    for face in edit.faces:
-        if not face.select:
-            continue
-        x, y, z = face.calc_center_median()
-        wheel = abs(x) > .146 and any(math.hypot(y - station, z - r) < r + .004 for r, station in WHEELS)
-        if wheel or (z < .024 and face.normal.z < -.5):
-            scale = HIDDEN_DENSITY
-        elif y > .39 and z > .11:
-            scale = TAIL_DENSITY
-        else:
-            continue
-        for loop in face.loops:
-            loop[uv].uv *= scale  # Scaled faces leave their island; packing places every island afresh.
-    bmesh.update_edit_mesh(mesh)
-    bpy.ops.uv.select_all(action='SELECT')
-    bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=.002, shape_method='CONCAVE')
 
 
 def pixels(image):
@@ -98,8 +72,7 @@ def repaint(rgb, position, normal):
 
     # Ducktail lip: clean paint, then a smoked housing and a slim red blade that droops towards its ends.
     lip = tail & (y < -2.3) & (normal[:, :, 1] < -.5) & (z > .944) & (z < 1.05)
-    face = lip * (1 - ramp(x, .36, .42)) * np.maximum(ramp(z, .972, .98), ramp(gold, .15, .3))  # not the badge
-    lay(yellow, face)
+    lay(yellow, lip * (1 - ramp(x, .36, .42)))
     drop = z - (BAR_HEIGHT - .005 * (x / BAR_HALF) ** 2)
     for paint, half, thick in ((SMOKE, BAR_HALF + .03, .0165), (RED, BAR_HALF, .0065)):
         taper = np.maximum(1 - (x / half) ** 4, 1e-6)  # both layers thin to a point at each end
@@ -110,10 +83,6 @@ def repaint(rgb, position, normal):
     signature = lamp * ramp(redness, .05, .2)
     colour *= (1 - .5 * lamp * (1 - signature) * (1 - ramp(gold, .1, .25)))[:, :, None]
     lay(RED, signature)
+    badge.paint(colour, position, normal)
     return rgb
 
-
-def paint(material, image):
-    rgb = pixels(image)
-    position, normal = maps(material, image.size[0])
-    image.pixels.foreach_set(repaint(rgb, position, normal).ravel())

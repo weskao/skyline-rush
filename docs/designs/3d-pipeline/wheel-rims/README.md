@@ -27,6 +27,8 @@
 
 修改後明顯較亮，葉緣短壁有亮帶、凹處轉深。仍與參考圖不同之處：車庫環境反射強度只有 0.3，高光比參考圖平、最亮處仍暗一階，High 的中間調也還比參考圖深；Low 靠近輪心的色階略見塊狀。把金屬度降到 .60 的對照組在遊戲內與商品圖都幾乎沒有差別，葉面對比反而變平，所以沒有採用。要再接近參考圖的高光，需調車庫燈光或環境反射，會影響其他輪框與車身，留待美術決定。實體手機與平板尚未確認。
 
+第三次修訂（2026-12-22，GLB `4706c5c5`，前版 `e3c62c14`）只調顏色與光澤：盤面由 #1F5FD8 改為稍淺的 #2F6FE6，凹處三階改為 #2359C4、#18439E、#0F2C74，粗糙度由 .38 降為 .32，高光較集中；金屬度 .78、網格與其他零件色未動。商品圖由同一 GLB 重烘。上方對照圖與量測仍是前版 `e3c62c14`。
+
 ## 六組分叉輻的深金內框
 
 ![左起為參考圖、修改前、修改後及斜視。下排放大六點鐘位置的內框、凹槽和桶壁。](review/fork-6-inner-ring.jpg)
@@ -45,9 +47,9 @@
 
 下列 Chrome 畫面記錄初版 `2d461f6a` 的遊戲整合。依要求停止瀏覽器測試後，修正版只做離線審圖，未重拍遊戲畫面。
 
-![天航 R2 的五款車庫實拍](review/garage-marked.png)
+![天航 R2 的五款車庫實拍](review/garage-marked.webp)
 
-[五橋改版前後](review/before-after.png) · [商城實拍](review/store-marked.png) · [其他三車](review/cars.webp) · [開場切換與出賽](review/race.webp)
+[五橋改版前後](review/before-after.webp) · [商城實拍](review/store-marked.webp) · [其他三車](review/cars.webp) · [開場切換與出賽](review/race.webp)
 
 ## 商品目錄與早期原圖
 
@@ -64,11 +66,11 @@
 
 | 款式 | 原圖 | 造型特徵 | 試玩金幣 | GLB |
 | --- | --- | --- | ---: | --- |
-| `rim-arc-3` 裂月三孔 | [01](01-arc-3.png) | 鈷藍半封閉氣動盤，三道方向性的月牙孔 | 160 | [`arc-3.glb`](../../../../public/models/wheel-rims/arc-3.glb) |
-| `rim-fork-6` 六組分叉輻 | [02](02-fork-6.png) | 香檳金，六組 Y 字分叉，輻間保留大開口 | 260 | [`fork-6.glb`](../../../../public/models/wheel-rims/fork-6.glb) |
-| `rim-bridge-5` 五橋式肋 | [03](03-bridge-5.png) | 銀黑雙色，五根寬輻各有細長鑿孔 | 340 | [`bridge-5.glb`](../../../../public/models/wheel-rims/bridge-5.glb) |
-| `rim-lattice` 雙層網格 | [04](04-lattice.png) | 青綠主輻、暖銅交叉肋與切削銀輪唇 | 460 | [`lattice.glb`](../../../../public/models/wheel-rims/lattice.glb) |
-| `rim-slot-8` 八窗厚盤 | [05](05-slot-8.png) | 梅紫面盤與八個圓角矩形窗，中心有低調橘環 | 580 | [`slot-8.glb`](../../../../public/models/wheel-rims/slot-8.glb) |
+| `rim-arc-3` 裂月三孔 | [01](01-arc-3.webp) | 鈷藍半封閉氣動盤，三道方向性的月牙孔 | 160 | [`arc-3.glb`](../../../../public/models/wheel-rims/arc-3.glb) |
+| `rim-fork-6` 六組分叉輻 | [02](02-fork-6.webp) | 香檳金，六組 Y 字分叉，輻間保留大開口 | 260 | [`fork-6.glb`](../../../../public/models/wheel-rims/fork-6.glb) |
+| `rim-bridge-5` 五橋式肋 | [03](03-bridge-5.webp) | 銀黑雙色，五根寬輻各有細長鑿孔 | 340 | [`bridge-5.glb`](../../../../public/models/wheel-rims/bridge-5.glb) |
+| `rim-lattice` 雙層網格 | [04](04-lattice.webp) | 青綠主輻、暖銅交叉肋與切削銀輪唇 | 460 | [`lattice.glb`](../../../../public/models/wheel-rims/lattice.glb) |
+| `rim-slot-8` 八窗厚盤 | [05](05-slot-8.webp) | 梅紫面盤與八個圓角矩形窗，中心有低調橘環 | 580 | [`slot-8.glb`](../../../../public/models/wheel-rims/slot-8.glb) |
 
 ## Blender 建模概念圖（WebP）
 
@@ -112,7 +114,7 @@
 
 - **單一目錄**：價格、名稱、永久 ID 與路徑只定義在 `src/wheel-rim-catalog.ts`。新增車款時，在 `wheel-rim-fit.ts` 驗證四個 `wheel_{fl,fr,rl,rr}_spin` 的輪心、正負向及前後輪包絡。
 - **資產**：GLB 的輪面朝 +Z、半徑 1，執行期以各車輪組的原始尺度調整、左右鏡像。原廠胎、固定卡鉗、煞車盤、軸偏移不改。裂鰭 T2 新版輪組分開輪胎與輪框，只置換輪框；仍相容舊版合併網格，保留原頂點與胎壁、只裁去替換區的外側三角面。復原時回到完整原檔。
-- **預算**：每款 1 個 primitive、1 個 PBR 材質、最多 2,500 個三角面。使用頂點色，不增加輪框貼圖、光暈、發光、投影或後處理。四輪共用幾何和場景材質；每款每 renderer 最多 fetch／parse 一次，GLB 及材質由 renderer 清理。Ghost Phase 隨車體透明度，不另做特效。
+- **預算**：每款 1 個 primitive、1 個 PBR 材質、最多 4,000 個三角面。使用頂點色，不增加輪框貼圖、光暈、發光、投影或後處理。四輪共用幾何和場景材質；每款每 renderer 最多 fetch／parse 一次，GLB 及材質由 renderer 清理。Ghost Phase 隨車體透明度，不另做特效。
 - **失敗回退**：已套用的輪框與車身平行準備，不讓輪框阻塞開賽。下載、編譯或輪組契約失敗，保留原廠輪框；GO 後不新增輪框或編譯。高、低畫質用同一款模型，不複製五款三份。
 - **外觀**：五款各有粗糙度、金屬度與凹面深度。輪面與車銑倒角受光，內桶和開窗側壁較暗。封閉式輪面在中心鎖周圍留出座孔，輪輻旋轉時與固定卡鉗保持間隙。縮圖由同一份 GLB 沿輪面軸線正交烘製，五款共用置中構圖；原廠圖示不變。造型參考使用 [Apex SM-10RS 的凹面和輪輻側銑](https://apexwheels.com/wheels/forged/sprint-line/sm-10rs) 與 [Enkei RPF1RS 的深輪面、外唇和螺栓座](https://enkei.com/shop/wheels/racing/rpf1rs/)。
 - **重建**：依 [建模規格](blender-modeling-spec.md) 從共享 Blender 母檔匯出候選。遊戲只讀正式 GLB，商品卡由 Blender Cycles 讀取同一份 GLB 離線烘製。

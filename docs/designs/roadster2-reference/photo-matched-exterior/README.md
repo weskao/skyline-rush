@@ -4,8 +4,8 @@
 
 | 細節 | 底圖 | 可讀結論 |
 | --- | --- | --- |
-| [車尾、輪圈放大 PNG](01-rear-four-ports-and-wheel.png) · [SVG](01-rear-four-ports-and-wheel.svg) | [Tesla 發布的停車車尾照片](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-rear-fans-diffuser-lakebed.webp) · [前輪近拍](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-front-wheel-pirelli-trofeo-rs.webp) | 上排是四個金屬唇噴口；下排四個黑色短噴嘴各有可辨識的嘴唇；六支石墨主輻條覆在後退的銀灰面前。 |
-| [車頭、座艙與側線 PNG](02-nose-side-and-canopy.png) · [SVG](02-nose-side-and-canopy.svg) | [前側棚拍](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-front-three-quarter-studio.webp) · [展車側視](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-side-profile-door-up-studio.webp) | 低楔車鼻、窄燈帶、深色座艙、獨立黑側裙、前輪拱後的小黑攝影飾件。右圖是開門展示，不當成閉門正側視。 |
+| [車尾、輪圈放大 PNG](01-rear-four-ports-and-wheel.webp) · [SVG](01-rear-four-ports-and-wheel.svg) | [Tesla 發布的停車車尾照片](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-rear-fans-diffuser-lakebed.webp) · [前輪近拍](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-front-wheel-pirelli-trofeo-rs.webp) | 上排是四個金屬唇噴口；下排四個黑色短噴嘴各有可辨識的嘴唇；六支石墨主輻條覆在後退的銀灰面前。 |
+| [車頭、座艙與側線 PNG](02-nose-side-and-canopy.webp) · [SVG](02-nose-side-and-canopy.svg) | [前側棚拍](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-front-three-quarter-studio.webp) · [展車側視](https://cdn.evxl.co/wp-content/uploads/2026/10/tesla-roadster-side-profile-door-up-studio.webp) | 低楔車鼻、窄燈帶、深色座艙、獨立黑側裙、前輪拱後的小黑攝影飾件。右圖是開門展示，不當成閉門正側視。 |
 
 照片為 Tesla 原始發表影像的鏡像；未複製進專案。可再比對 [Tesla 官方 Roadster](https://www.tesla.com/roadster) 與 [Hagerty 訪問 Tesla 車輛工程主管的影片](https://www.youtube.com/watch?v=22rvpUecLts&t=1232s)。
 

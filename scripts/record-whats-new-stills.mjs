@@ -3,7 +3,8 @@
 //     |garage-inspect|setting-toasts|lobby|race-stopwatch]
 // Writes public/whats-new/{results-cloud,ring-lanes,minimap-arrow,race-screen,garage-lighting}/*.{en,zh-TW}.jpg and
 // public/whats-new/{garage-inspect,setting-toasts,lobby,race-stopwatch}/*.{en,zh-TW}.webp (cwebp -q 85).
-// Use `upcoming` for the bilingual showroom, Atlas and Results stills, or pass an individual theme from that set.
+// Use `upcoming` for the bilingual showroom, Atlas and Results stills, or pass an individual theme from that set,
+// such as riftfin-t2, cyan-widebody-gt, solar-vortex-gt, home-screen-install, race-instrument-deck or roadside-scenery.
 import { execFileSync } from 'node:child_process';
 import { mkdir, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -122,11 +123,31 @@ async function garageWorkshopClip(page) {
 const announcementStills = {
   'riftfin-t2': [['', 1440, 900], ['portrait', 390, 844]],
   'cyan-widebody-gt': [['', 1440, 900], ['portrait', 390, 844]],
+  'solar-vortex-gt': [['', 1440, 900], ['portrait', 390, 844]],
   'garage-inspection-workshop': [['', 1440, 900], ['portrait', 390, 844]],
   'track-poster-gallery': [['', 1440, 900], ['landscape', 844, 390], ['portrait', 390, 844]],
   'landscape-race-results': [['', 1440, 900], ['landscape', 844, 390]],
   'race-grid-loading': [['', 1440, 900], ['portrait', 390, 844]],
+  'home-screen-install': [['', 1440, 900], ['portrait', 390, 844]],
+  'race-instrument-deck': [['', 1440, 900], ['portrait', 390, 844]],
+  'roadside-scenery': [['', 1440, 900]],
 };
+
+// Holds the throttle with the real key until the car is past `after` metres and has gone 2.5 s with no contact, no slowdown,
+// no place change and no car alongside, so no contact notice or half-swapped standings row is in the picture.
+async function driveUntilClear(page, after) {
+  await startRace(page);
+  await page.keyboard.down('ArrowUp');
+  await page.waitForFunction(after => {
+    const { player: p, traffic, rivals } = window.gameplay.race;
+    const clear = [...traffic, ...rivals].every(c => Math.abs(c.distance - p.distance) > 9 || Math.abs(c.x - p.x) > 6);
+    const place = rivals.filter(c => c.distance > p.distance).length;
+    const last = window.calmRun, now = performance.now();
+    const calm = clear && p.cooldown === 0 && p.speed > 30 && last?.place === place && p.speed > last.speed - 1;
+    window.calmRun = { place, speed: p.speed, since: calm ? last.since : now };
+    return p.distance > after && now - window.calmRun.since > 2500;
+  }, after, { timeout: 120000, polling: 'raf' });
+}
 
 async function prepareAnnouncementStill(page, theme) {
   if (theme === 'track-poster-gallery') {
@@ -152,6 +173,24 @@ async function prepareAnnouncementStill(page, theme) {
     await page.locator('#track-loading .track-loading-poster').waitFor();
     return;
   }
+  if (theme === 'home-screen-install') {
+    // The browser's own install offer is what opens this dialog; a fresh automated profile never receives one.
+    await page.evaluate(() => {
+      const offer = new Event('beforeinstallprompt', { cancelable: true });
+      Object.defineProperties(offer, { prompt: { value: async () => {} }, userChoice: { value: new Promise(() => {}) } });
+      window.dispatchEvent(offer);
+    });
+    await page.locator('#settings-button').click();
+    await page.locator('[data-settings-section="display"]').click();
+    await page.locator('#install-settings-button').click();
+    await page.locator('#pwa-install-dialog[open]').waitFor();
+    return;
+  }
+  if (theme === 'race-instrument-deck') return driveUntilClear(page, 300);
+  if (theme === 'roadside-scenery') {
+    await clickLobbyOption(page, '[data-track="canyon"]');
+    return driveUntilClear(page, Number(process.env.WHATS_NEW_DISTANCE ?? 430));
+  }
   if (theme === 'landscape-race-results') {
     await clickLobbyOption(page, '[data-race-mode="circuit"]');
     await startRace(page);
@@ -168,9 +207,15 @@ async function prepareAnnouncementStill(page, theme) {
     return;
   }
   await page.locator('#garage-button').click();
+  // A points car cannot be equipped in this build: preview it, as a player does before buying.
+  const solar = theme === 'solar-vortex-gt';
+  if (solar) await page.locator('#garage-screen [data-car="solar-vortex-gt"]').click();
   await page.locator('#garage-studio-open').click();
   await openViewOptions(page);
+  // Snap the doors and hardtop open: a still must not catch them mid-travel on a slow host.
+  if (solar) await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('#garage-doors').click();
+  if (solar) await page.locator('#garage-roof').click();
   const view = page.locator('#garage-view-options-toggle[aria-expanded="true"]');
   if (await view.isVisible()) await view.click();
 }
@@ -187,11 +232,14 @@ try {
           unlocked: ['coast', 'neon', 'canyon', 'aurora', 'spiral', 'tokyo', 'harbor-circuit'] });
         try {
           await prepareAnnouncementStill(page, theme);
-          await page.waitForTimeout(theme === 'race-grid-loading' ? 220 : 1400);
+          // A driving still is shot the moment the run is calm: another 1.4 s of full throttle can end in a crash.
+          const driving = theme === 'race-instrument-deck' || theme === 'roadside-scenery';
+          if (!driving) await page.waitForTimeout(theme === 'race-grid-loading' ? 220 : 1400);
           if (theme === 'race-grid-loading') await page.locator('#track-loading[data-state="in"] .track-loading-poster').waitFor();
           if (await page.locator('[data-wave3-wallet], #acquisition-reveal[open]').count()) throw new Error('Unexpected wallet or reward overlay');
           const workshop = workshopCloseup;
-          const clip = workshop ? await garageWorkshopClip(page) : undefined;
+          // Solar is preview-only in this build: crop to the car, not the side panel that says so.
+          const clip = workshop || theme === 'solar-vortex-gt' ? await garageWorkshopClip(page) : undefined;
           await shootWebp(page, `${root}public/whats-new/${theme}/${theme}${variant ? `.${variant}` : ''}${workshop ? '' : `.${locale}`}.webp`, clip);
         } finally {
           await context.close();

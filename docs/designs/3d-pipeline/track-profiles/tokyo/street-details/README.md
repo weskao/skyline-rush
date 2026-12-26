@@ -4,14 +4,14 @@
 
 | 參考圖 | 建模與配置用途 |
 | --- | --- |
-| [shopping-street.png](shopping-street.png) | 商店街連續門面、暖簾、雨棚與路緣 |
-| [residential-alley.png](residential-alley.png) | 住宅巷口、屋頂、圍牆、電線及排水 |
-| [station-underpass.png](station-underpass.png) | 高架鋼梁、橋墩、站梯、單車架及店面 |
-| [storefront-kit.png](storefront-kit.png) | 四款可重用店面正面／斜視 |
-| [street-furniture-kit.png](street-furniture-kit.png) | 號誌、護欄、街燈、凸面鏡、候車亭、電線桿、單車架及花台 |
-| [curb-utility-detail.png](curb-utility-detail.png) | 導盲磚、排水、人孔蓋、電箱、販賣機、空調、屋台 |
-| [closeup-yatai.png](closeup-yatai.png) | 屋台木結構、暖簾、燈籠與櫃檯近照 |
-| [closeup-street-corner.png](closeup-street-corner.png) | 街角材質、排水、護欄與交通設施安裝細部 |
+| [shopping-street.webp](shopping-street.webp) | 商店街連續門面、暖簾、雨棚與路緣 |
+| [residential-alley.webp](residential-alley.webp) | 住宅巷口、屋頂、圍牆、電線及排水 |
+| [station-underpass.webp](station-underpass.webp) | 高架鋼梁、橋墩、站梯、單車架及店面 |
+| [storefront-kit.webp](storefront-kit.webp) | 四款可重用店面正面／斜視 |
+| [street-furniture-kit.webp](street-furniture-kit.webp) | 號誌、護欄、街燈、凸面鏡、候車亭、電線桿、單車架及花台 |
+| [curb-utility-detail.webp](curb-utility-detail.webp) | 導盲磚、排水、人孔蓋、電箱、販賣機、空調、屋台 |
+| [closeup-yatai.webp](closeup-yatai.webp) | 屋台木結構、暖簾、燈籠與櫃檯近照 |
+| [closeup-street-corner.webp](closeup-street-corner.webp) | 街角材質、排水、護欄與交通設施安裝細部 |
 
 原有 [街區圖像索引](../neighborhood-references.md) 與 [專屬車型](../vehicles/README.md) 保留並供交叉參考。實作待辦及驗收狀態以專案根目錄 [TODO.md](../../../../../../TODO.md) 為準。
 

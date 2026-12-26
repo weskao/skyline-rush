@@ -59,14 +59,17 @@ for (const { width, height, showroomRatio } of [
       await info.attach('showroom-geometry', { path: geometry, contentType: 'application/json' });
       await page.screenshot({ path: info.outputPath(`garage-motorsport-${width}x${height}.png`), scale: 'css' });
       if (!portrait) {
-        const lockedCar = collection.locator('[data-car="cyan-widebody-gt"]');
-        await expect(lockedCar).toHaveAttribute('data-car-access', 'locked');
-        await lockedCar.evaluate(el => el.scrollIntoView({ block: 'center' }));
-        await expect(lockedCar).toBeInViewport({ ratio: .99 });
-        expect((await lockedCar.boundingBox()).height).toBeGreaterThanOrEqual(44);
-        await lockedCar.tap();
-        await expect(lockedCar).toHaveAttribute('data-car-preview', 'true');
-        await expect(lockedCar).toHaveAttribute('data-car-equipped', 'false');
+        // One car locked by stars, one sold for points.
+        for (const id of ['cyan-widebody-gt', 'solar-vortex-gt']) {
+          const lockedCar = collection.locator(`[data-car="${id}"]`);
+          await expect(lockedCar).toHaveAttribute('data-car-access', 'locked');
+          await lockedCar.evaluate(el => el.scrollIntoView({ block: 'center' }));
+          await expect(lockedCar).toBeInViewport({ ratio: .99 });
+          expect((await lockedCar.boundingBox()).height).toBeGreaterThanOrEqual(44);
+          await lockedCar.tap();
+          await expect(lockedCar).toHaveAttribute('data-car-preview', 'true');
+          await expect(lockedCar).toHaveAttribute('data-car-equipped', 'false');
+        }
       }
       const angle = garage.locator('#garage-angle-name');
       await garage.locator('#garage-angle-next').tap();

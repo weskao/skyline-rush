@@ -187,9 +187,9 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
     const pack = packFor(id);
     if (!pack || worker.state === 'unavailable') return 'unavailable';
     if (!worker.controller()) throw Error('Track asset worker is not controlling this page');
-    let installed = false;
+    let installed = false; // install() verifies the pack after publishing its index.
     const result = await ensureStartupTrackPack({
-      status: () => store.status(pack),
+      status: () => installed ? Promise.resolve('ready') : store.status(pack),
       updateRequired: () => store.updateRequired(pack),
       install: async progress => { await install(pack, progress); installed = true; },
     }, report);
@@ -240,7 +240,7 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
         if (card) paintCard(card);
         if (selectedId === pack.trackId) paintSelection();
         if (!batch) paintSummary();
-      }, signal);
+      }, signal, batch ? 1 : 2);
       await publishCached(pack);
       const status = await store.status(pack);
       if (status !== 'ready') throw Error('Track pack incomplete: ' + pack.trackId);
@@ -306,12 +306,12 @@ export function setupTrackPackUI(getGraphics: () => Graphics) {
   });
   /** A native modal prevents START/restart when a previously installed track has a newer asset release. */
   let pendingGate: Promise<boolean> | null = null;
-  function requireUpdated(id: string): Promise<boolean> {
+  function requireUpdated(id: string, canPrompt = () => true): Promise<boolean> {
     if (pendingGate) return pendingGate;
     const pack = packFor(id);
     if (!pack) return Promise.resolve(true);
     return store.updateRequired(pack).then(required => {
-      if (!required) return true; // no previous installation: online START remains available
+      if (!required || !canPrompt()) return !required;
       if (pendingGate) return pendingGate;
       pendingGate = new Promise<boolean>(resolve => {
         let dialog = document.querySelector<HTMLDialogElement>('#track-required-update');

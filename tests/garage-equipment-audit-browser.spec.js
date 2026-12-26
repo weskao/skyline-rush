@@ -4,7 +4,7 @@ import { ciTimeout } from './helpers/ci.js';
 import { expect } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { AVAILABLE_PAINTS as PAINTS } from '../src/appearance.ts';
+import { PAINTS } from '../src/appearance.ts';
 import { GARAGE_SKINS } from '../src/garage-skin-catalog.ts';
 
 // Task 4c owner audit (not a gate): every Garage paint and skin, procedural fallback vs equipped GLB, in Garage Home
@@ -36,7 +36,7 @@ async function open(page, url, car, quality = 'high') {
   await expect(page.locator('#world')).toHaveAttribute('data-garage-model', car === 'glb' ? 'model' : 'fallback:missing', { timeout: ciTimeout(20000) });
   await expect.poll(() => page.evaluate(() => !!window.gameScene)).toBe(true);
 }
-const flareShown = page => page.evaluate(() => { let on = false; window.gameScene.scene.traverse(o => { if (o.name === 'Launch flare body glow' && o.visible) on = true; }); return on; });
+const flareShown = page => page.evaluate(() => { let on = false; window.gameScene.composer.passes[0].scene.traverse(o => { if (o.name === 'Launch flare body glow' && o.visible) on = true; }); return on; });
 const png = async locator => `data:image/png;base64,${(await locator.screenshot()).toString('base64')}`;
 
 async function setCombo(page, { light, pose }) {

@@ -1,5 +1,5 @@
 ---
-description: Release Skyline Rush — check and review the What's New notes first, then changelog, commit, tag, push and GitHub Release
+description: Release Skyline Rush with performance and interaction preflight, What's New review, then tagging and publication
 argument-hint: "[version] [-y|--yes]   e.g. /release 0.22.0"
 ---
 
@@ -10,12 +10,20 @@ pushed for the release until the version's in-game What's New notes pass every c
 
 ## Phase 0 — Survey
 
-Run Phase 0 of `$HOME/.claude/commands/release.md` (`release-prep.sh`, branch gate) with
-`$ARGUMENTS` unchanged. Resolve the version now, because the notes check needs it: the version
+Run the read-only `release-prep.sh` survey from Phase 0 of
+`$HOME/.claude/commands/release.md` with `$ARGUMENTS` unchanged. Identify the intended
+candidate and resolve the version before checking notes: the version
 token in `$ARGUMENTS`, else ask with `AskUserQuestion`, first option `<SUGGESTED> (Recommended)`
 from the survey. Later phases reuse this answer and do not ask again.
 
-## Phase N — What's New notes (before tests, intro or any release write)
+## Phase Q — Performance and interaction preflight
+
+For `$release` or `/release`, run the [Skyline Rush release preflight](../skills/skyline-release-preflight/SKILL.md)
+on the intended candidate after the read-only survey. Finish the shared branch gate with
+the user's authorized integration once the review and retest pass. Recheck changes on the
+integrated candidate and use its commit for CI and release verification before Phase N.
+
+## Phase N — What's New notes (before release intro and version writes)
 
 版本確定後，在對話中列出預計發佈版本、上一版、公告日期，以及該版本在
 `src/release-notes-data.ts` 的完整公告：每項標題與內容都包含 English + 繁體中文。
@@ -97,6 +105,20 @@ the GitHub Release. For Vercel and GitHub Pages, watch the dispatched CI run for
 until the production URL smoke check completes. Netlify verifies the published deployment ID
 through its existing Make target. Include the selected platform and observed result in the report.
 
+## Phase M — Desktop apps (ask on every release, before Phase B)
+
+Call `AskUserQuestion` on every run, whatever the last release chose. `-y` / `--yes` never skips this
+question and never picks an answer: `scripts/release.sh` stops before the gate when `RELEASE_DESKTOP` is unset.
+
+1. **建置 macOS 版 (Recommended)** — set `RELEASE_DESKTOP=mac`.
+2. **這次不建置桌面版** — set `RELEASE_DESKTOP=none`.
+
+Targets live in `scripts/desktop/targets.mjs`; a new platform adds its option here. Pass `RELEASE_DESKTOP` to
+`scripts/release.sh` in Phase B. After the web release is out, the script runs `make desktop-mac`, which builds
+the DMG on this computer and starts the game from it. The DMG stays in `dist-desktop/`: do not attach it to
+the GitHub Release, upload it or notarize it. Put its path, size, SHA-256 and the check's result in the
+final report and the Telegram notice, or say that the desktop app was not built this time.
+
 ## Phase W — Wave 3 preview data (1.0.0 only, before Phase B)
 
 From 0.33.0 the Vercel, Pages and Netlify deploys build with `GARAGE_VFX_RELEASE_MODE=trial` and
@@ -108,7 +130,7 @@ result in the final report and the Telegram notice.
 
 ## Phases T, A and B
 
-Follow Phases T and A, then Phases F, D and W above, then Phase B and the final report of
+Follow Phases T and A, then Phases F, D, M and W above, then Phase B and the final report of
 `$HOME/.claude/commands/release.md` unchanged.
 `RELEASE_SCRIPT` resolves to this project's `scripts/release.sh`, whose `scripts/release-gate.sh`
 re-runs the notes check first, then requires `main` = `origin/main`, a green CI run and

@@ -63,7 +63,7 @@ test('sizing reads vertex bounds without walking the triangle edges for airflow'
 });
 
 const SIZES = { 'a small, short GLB': [1.6, .8, 3.1], 'a wide, tall, long GLB': [3.4, 2.1, 7.4], 'a GT-proportioned GLB': [2.364, 1.084, 4.348] };
-for (const id of ['crimson-gt', 'roadster2']) {
+for (const { model: id } of Object.values(CARS)) {
   for (const [label, size] of Object.entries(SIZES)) {
     test(`${id} as ${label} shows at the Roadster's size on every screen`, async () => {
       for (const hostName of ['home', 'studio', 'showcase']) {

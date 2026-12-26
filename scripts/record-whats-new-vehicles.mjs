@@ -1,5 +1,5 @@
-// Capture locale-neutral title-free clips from the same real acquisition stage as the Vantaire GT premiere.
-// node scripts/record-whats-new-vehicles.mjs [--car riftfin-t2|cyan-widebody-gt] [--shape desktop|mobile] [--executable /path/to/chromium]
+// Capture one clip per language (the stage draws the car's name) from the same real acquisition stage as the Vantaire GT premiere.
+// node scripts/record-whats-new-vehicles.mjs [--car riftfin-t2|cyan-widebody-gt|solar-vortex-gt] [--shape desktop|mobile] [--executable /path/to/chromium]
 // The capture fixture is never bundled. It only opens the shared presentation, without granting a vehicle or writing progression.
 import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
@@ -17,6 +17,7 @@ const { values: options } = parseArgs({ options: {
 const cars = {
   'riftfin-t2': 'Riftfin T2',
   'cyan-widebody-gt': 'Cyan Widebody GT',
+  'solar-vortex-gt': 'Solar Vortex GT',
 };
 const shapes = { desktop: { width: 960, height: 600 }, mobile: { width: 390, height: 844 } };
 if (options.car && !Object.hasOwn(cars, options.car)) throw new Error('Unknown showcase vehicle: ' + options.car);
@@ -24,21 +25,23 @@ if (options.shape && !Object.hasOwn(shapes, options.shape)) throw new Error('Unk
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const FPS = 30, MAX_BYTES = 4 * 1024 * 1024;
+const locales = ['en', 'zh-TW'];
 const expectedShots = Object.keys(CAR_REVEAL_CUE_SECONDS).map(cue => cue.replace('acquisition-car-', ''));
 process.env.GARAGE_VFX_RELEASE_MODE = 'coming-soon';
 const server = await createServer({ root, optimizeDeps: { entries: ['tests/fixtures/acquisition-reveal.html'] },
   server: { host: '127.0.0.1', port: 0, watch: null, hmr: false }, logLevel: 'error' });
 
-async function record(browser, car, shape, viewport) {
+async function record(browser, car, shape, viewport, locale) {
   const parent = await mkdtemp(join(tmpdir(), 'skyline-announcement-vehicle-'));
   let context;
   try {
-    context = await browser.newContext({ viewport, locale: 'en-US', deviceScaleFactor: 2,
+    context = await browser.newContext({ viewport, locale: locale === 'en' ? 'en-US' : locale, deviceScaleFactor: 2,
       hasTouch: shape === 'mobile', isMobile: shape === 'mobile', reducedMotion: 'no-preference' });
     const page = await context.newPage();
     await page.clock.install({ time: 0 });
     const url = new URL('tests/fixtures/acquisition-reveal.html', server.resolvedUrls.local[0]);
     url.searchParams.set('car', car);
+    url.searchParams.set('lang', locale);
     await page.goto(url.href);
     await page.evaluate(() => { document.body.dataset.vfxQuality = 'high'; });
     // Only the real stage is recorded. Do not show the test fixture's reward badge or buttons.
@@ -51,7 +54,7 @@ async function record(browser, car, shape, viewport) {
     const response = await model;
     if (!response.ok()) throw new Error('Vehicle GLB returned HTTP ' + response.status() + ': ' + car);
     const heading = (await hero.locator('#acquisition-name').textContent())?.trim();
-    if (heading !== cars[car]) throw new Error('Wrong showcase vehicle: ' + heading);
+    if (locale === 'en' && heading !== cars[car]) throw new Error('Wrong showcase vehicle: ' + heading);
     // The first draw can run in the same task as the model's decode. Clock stays paused while that real work settles.
     for (let i = 0; await stage.getAttribute('data-cinematic') === 'loading'; i++) {
       if (i >= 300) throw new Error('Showcase WebGL did not initialize: ' + car);
@@ -73,7 +76,7 @@ async function record(browser, car, shape, viewport) {
     if ([...shots].join(',') !== expectedShots.join(',') || await stage.getAttribute('data-cinematic') !== 'still') {
       throw new Error('Incomplete showcase: ' + [...shots].join(','));
     }
-    const prefix = join(parent, car + '.' + shape + '.showcase');
+    const prefix = join(parent, car + '.' + shape + '.' + locale);
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(parent, '%05d.png'),
       '-an', '-vf', 'crop=trunc(iw/2)*2:trunc(ih/2)*2', '-c:v', 'libx264', '-preset', 'slow', '-crf', '20',
       '-pix_fmt', 'yuv420p', '-movflags', '+faststart', prefix + '.mp4']);
@@ -83,7 +86,7 @@ async function record(browser, car, shape, viewport) {
     const destination = join(root, 'public', 'whats-new', car);
     await mkdir(destination, { recursive: true });
     execFileSync('cp', [prefix + '.mp4', prefix + '.jpg', destination]);
-    console.log(car + ' ' + shape + ': ' + frames + ' frames, ' + bytes + ' bytes; ' + [...shots].join(' / '));
+    console.log(car + ' ' + shape + ' ' + locale + ': ' + frames + ' frames, ' + bytes + ' bytes; ' + [...shots].join(' / '));
   } finally {
     await context?.close();
     await rm(parent, { recursive: true, force: true });
@@ -97,7 +100,9 @@ try {
     args: ['--enable-unsafe-swiftshader', ...(process.platform === 'linux' ? ['--use-angle=swiftshader'] : [])],
   });
   for (const car of options.car ? [options.car] : Object.keys(cars)) {
-    for (const shape of options.shape ? [options.shape] : Object.keys(shapes)) await record(browser, car, shape, shapes[shape]);
+    for (const shape of options.shape ? [options.shape] : Object.keys(shapes)) {
+      for (const locale of locales) await record(browser, car, shape, shapes[shape], locale);
+    }
   }
 } finally {
   await browser?.close();

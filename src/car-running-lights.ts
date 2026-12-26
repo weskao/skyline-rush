@@ -102,11 +102,12 @@ type Strip = readonly [innerX: number, outerX: number, innerY: number, outerY: n
 // Placement in the unscaled car's metres, following its authored lens lines.
 const riftfinFront: Strip[] = [[.59, .96, .59, .66, .026], [.62, .93, .545, .604, .018]];
 const riftfinRear: Strip[] = [[.25, 1.02, .66, .78, .029]];
-const solarFront: Strip[] = [[.49, .92, .53, .74, .034]];
 const LENS_STRIPS: Record<string, { front?: Strip[], rear?: Strip[] }> = {
   'riftfin-t2': { front: riftfinFront, rear: riftfinRear },
-  'solar-vortex-gt': { front: solarFront },
 };
+
+/** True when the front lens is fitted below, so the car has no authored lamp that glows by day. */
+export const hasFittedFrontLens = (model: string): boolean => !!LENS_STRIPS[model]?.front;
 
 /** Imported shells lacking standalone lamps get a thin projected lens on their real surface.
  *  Project once at binding, not during rendering. Both LODs use the same car-space design. */

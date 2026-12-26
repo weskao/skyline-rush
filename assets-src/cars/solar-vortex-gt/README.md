@@ -27,9 +27,32 @@ with the source hydrated, the Blender release from `make -s blender-version`,
 pnpm dependencies and the project KTX tools.
 The Blender step replaces the game master. It uses the atlas for the flank that
 survives mirroring, baking at 2048 × 2048 before filtering to 1024 × 1024.
-`tail.py` gives the tail 2.2× the texel density (under 5 mm a texel) and repaints
-it from measured positions before the filter: a clean yellow deck with its centre
-pinstripe, the red lip lamp in a smoked housing, and saturated side lamps.
+`atlas.py` unwraps only what a camera can see and gives it one density (about
+4.3 mm a texel). It also keeps a card of flat colours for the parts below, so they
+add no material. `livery.py` replaces the scan's smeared colours with clean paint,
+and `vinyl.py` holds the stripes as curves measured on the references. Edit a
+stripe there, never in the atlas. `tail.py` paints the deck, its pinstripe, the
+red lip lamp in a smoked housing and the side lamps from measured positions.
+
+These modules replace parts that the scan melted. Each cuts its opening with
+`panels.py` and fits the new part to the shell around it:
+
+| Module | Parts |
+| --- | --- |
+| `lamps.py` | Headlights (reference optic and clear lens) |
+| `bonnet.py` | Bonnet vents, lock plates |
+
+The bumper is the scan's own: splitter, yellow corner blades, lamp pods and grille.
+`keep_front` in `livery.py` also leaves the scan's shading and stripes on the bumper
+and fender tops, tinted to the livery's yellow. The windows carry no rivets, and both
+glass materials use blended transparency so that Blender's viewport shows no white grain.
+
+`headlamp-reference.png` reprojects the original lamp face from the `0.34.0`
+development model at `9f160e4f` onto the current fender socket. The separate
+`headlamp-emission.png` lights the white guides while the projector, amber accent
+and housing keep their daytime colour. Both sides use the named `headlamp` mesh
+and `solar_lamp` material for automatic lights and the opening cinematic.
+`tests/solar-refinement.test.js` checks the lamps and the flank's texel size on both LODs.
 The paint, dark trim and red lenses share a 512 × 512 map with roughness in
 green and metalness in blue. The builder smooths shallow changes in surface
 normals while preserving sharp edges. It cuts the wheel wells and roof panels
@@ -37,6 +60,21 @@ and fits the cockpit, rolling gear and hardware. The five recessed Y spokes are
 part of the replaceable face. The rotating tyres keep their paired tread maps
 during rim swaps. Four circumferential channels and staggered shoulder slots use
 tangent-space normals and diffuse shading. They do not change handling.
+`badge.py` removes the emblems that came with the scan and leaves smooth panels at
+the nose and tail. `emblem.py` seats the car's own emblem there: three flames wound
+into a white-hot heart, cooling through yellow and orange to red, on a raised
+medallion with a gold rim. Both discs are one `solar_emblem` mesh with its own material,
+a 256 × 256 colour texture and a matching normal map that raises the flames. The
+vortex turns the same way at both ends of the mirrored body and keeps its colours
+under every paint. After changing the artwork in `emblem_art.py`, run
+`python3 assets-src/cars/solar-vortex-gt/emblem_art.py` before the Blender step.
+The mirrored body keeps its UV seam on the centreline
+(`mirror.offset_u` in `build.py`), otherwise the low LOD smears paint across the
+fold. `hardware.py` tucks the inner door skin in at the sill because the low LOD
+draws that edge up to 5 mm farther inboard. `tests/solar-badge.test.js` checks
+the panels, the emblem, the seam and the strap colours on both LODs. After an intended
+change to the outline, regenerate `tests/fixtures/solar-hull.json` with the
+command in `tests/helpers/solar-cockpit.js`.
 The intermediate bake lives in `.artifacts/solar/`. For assembly-only changes, append
 `-- --assemble` to the Blender command to reuse the body bake. This still needs
 the full Tripo file. `engine_cover.py` crops its mesh, welds the UV seams,
@@ -50,7 +88,8 @@ pedal box) and the shared mesh helpers in `cabin_geom.py`. They draw on one
 `solar_cabin` atlas whose rectangles are listed in `cabin-atlas.json`. After
 changing a rectangle or its paint, run
 `python3 assets-src/cars/solar-vortex-gt/cabin_atlas.py` before the Blender step
-to repaint `cabin-atlas.png` and `cabin-emission.png`. The displays show their
+to repaint `cabin-atlas.png` and `cabin-emission.png`. The harness and door pulls are
+black webbing with yellow stitching; only the buckle's release lever is red. The displays show their
 standby page and are not connected to live race data.
 `tests/solar-cockpit.test.js` checks the cockpit on both LODs.
 
@@ -60,7 +99,7 @@ uses the Coral close-up described in the [paint artwork notes](../../../public/f
 ```sh
 mkdir -p .artifacts/solar
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets-src/cars/riftfin-t2/card/render_cards.py -- picker "$PWD/.artifacts/solar/picker.png" "$PWD/assets-src/cars/solar-vortex-gt/solar-vortex-gt.blend"
-magick .artifacts/solar/picker.png -trim +repage -resize 418x184 -background none -gravity center -extent 432x198 .artifacts/solar/card.png
+magick .artifacts/solar/picker.png -flop -trim +repage -resize 418x184 -background none -gravity center -extent 432x198 .artifacts/solar/card.png
 cwebp -q 93 -alpha_q 100 -exact .artifacts/solar/card.png -o public/feature-assets/garage-public/car-picker/solar-vortex-gt@3x.webp
 ```
 

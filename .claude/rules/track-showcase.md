@@ -35,7 +35,8 @@ legibility, motion and camera scale.
   painted plate (`src/home-showroom.js`) stays Coast only. Phone landscape and foldables keep the
   three-quarter rear chase (50°, ≈ 8.3 m side, 11.8 m behind, eye 5.1 m above road), and so does a
   track whose landmark the low hero lens cannot frame from any station (`chaseOnly` in `HERO_PREVIEWS`:
-  Harbor's 90 m beacon on its curved loop). The fit never crops away the framed landmark: a landmark
+  Harbor's 90 m beacon on its curved loop, Coast's lighthouse, which is shown whole). A landmark with a
+  `userData.crown` is held by that point instead of its box centre, and below the opaque top bar at ≥1200 px. The fit never crops away the framed landmark: a landmark
   that starts on screen stays inside it (`fitHomeCar`'s `keep`). The hold's .01 scale steps always end on the
   .62 floor itself: Harbor portrait fits only there, and a 0.7 px change in the car's bounds once moved the last step
   above it, so the fit gave up and zoomed the beacon off screen. Guard:
@@ -163,3 +164,7 @@ Dedicated `?stage2-preview=…&shot=p01|p02` scene-review links keep the
 authored lens and framing, including Frostbite's upper aurora and the P02
 flight/bridge distinction. The ordinary Coming Soon Home card still uses
 the shared front three-quarter hero and panel clearance.
+
+## Home track previews
+
+Frame a signature playable section in the default view, such as the Tokyo Tower approach for Tokyo Afterdark. Verify that the landmark and road are recognizable through the actual Home UI on desktop and in both phone orientations.

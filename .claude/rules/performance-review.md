@@ -253,9 +253,14 @@ Frame loop, screens and dialogs (`frame-lifecycle.md`):
 - `src/main.js` keeps one rAF loop and gates only the draw: `drainSteps` (capped steps per callback),
   `sound.update`, the HUD tick and deep-perf run every callback. No second rAF, interval or
   per-component loop.
-- Render on demand (`createRenderDemand`, `src/render-lifecycle.ts`) settles only the `paused` phase;
-  every animating screen (Home, Garage, Coming Soon, countdown, flare, racing, results) draws every
-  paced frame. Guards: `tests/render-lifecycle.test.js`, `tests/render-on-demand-browser.spec.js`.
+- Render on demand (`createRenderDemand`, `src/render-lifecycle.ts`) can rest a paused race or
+  the settled Coast showroom with its plate and model presented. The race grid stays pending on
+  Home even when its picture is static. Wake on input, layout, model or rim changes. Keep animated
+  roads, films, Garage, Coming Soon, countdown, flare, racing and results drawing every paced frame.
+  Guards: `tests/render-lifecycle.test.js`, `tests/render-on-demand-browser.spec.js`.
+- Opacity zero leaves CSS animations running. Start the hidden speed streaks paused
+  before the first HUD tick, resume on boost and pause again only after the fade.
+  Guard the full cycle in `tests/flight-fx-hud.test.js`.
 - A dialog or screen stops scene drawing only when `coversViewport` finds it opaque and full-viewport;
   gradients and images count as see-through. Input only invalidates the budget and never reads styles;
   cover is recomputed on structural events only.
@@ -270,3 +275,5 @@ Frame loop, screens and dialogs (`frame-lifecycle.md`):
 adding a cache, instancing or any per-frame / per-row work.
 
 - Non-passive Home track-wheel input belongs only to the ready phase; remove it when racing, paused or finished and release swipe snapshots/timers on teardown. Rounded Home zoom must not rewrite unchanged root CSS. BFCache `pagehide` is not final departure; do not register unconditional `once: true` teardown that is consumed by a persisted event. Guards: `tests/track-swipe-ui.test.js`, `tests/landscape-home-scale.test.js`, `tests/render-lifecycle.test.js`. The Motorsport lifecycle soak also checks zero WebGL submissions in a settled pause and redraw after resume on both tracks; animated Home/Garage/results remain live.
+
+- Any render change passes `scripts/final-report/visual-fidelity.mjs` (max delta ≤ 1).

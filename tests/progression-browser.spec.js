@@ -1,7 +1,7 @@
 import { clickLobbyOption } from './helpers/home-lobby.js';
 import { toggleSettingsSection } from './helpers/settings-browser.js';
 import { openGarageSection } from './helpers/garage-browser.js';
-import { test, expect, waitForRaceRunning } from './helpers/test.js';
+import { test, expect, tapBrand, waitForRaceRunning } from './helpers/test.js';
 import { dailyChallenge } from '../src/game.js';
 import { recordTrackId, roadRecordLayout } from '../src/record-layout.ts';
 import { selectLocale } from './helpers/locale-browser.js';
@@ -153,7 +153,7 @@ for (const [modifier, label] of [['no-flight', 'No flight'], ['double-traffic', 
       await page.keyboard.press('Backspace');
       await expect(fly).toBeDisabled();
       await expect(page.locator('#flight-instruction')).toHaveText('Daily challenge rule: FLY is unavailable');
-      await page.locator('.brand').click();
+      await tapBrand(page);
       await page.locator('#leave-end').click();
       await expect(fly).toBeEnabled();
       await page.locator('#start-button').click();

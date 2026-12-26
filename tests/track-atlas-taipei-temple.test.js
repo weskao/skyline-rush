@@ -46,7 +46,7 @@ test('the temple is mounted toward the street, clear of road, and merges to the 
     assert.ok(frontage.normalize().dot(right)>.9);
     const bounds=new Box3().setFromObject(makeLandmark('temple'));
     assert.ok(entry.offset-bounds.max.z*entry.scale>ROAD_LIMIT+20);
-    assert.equal(roadObstacles('taipei').length,41);
+    assert.equal(roadObstacles('taipei').length,40);
   } finally { tour.dispose(); }
 });
 

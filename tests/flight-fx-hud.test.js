@@ -19,6 +19,7 @@ test('high-frequency flight variables are written to the elements that read them
 test('the invisible speed streaks stop animating after their fade-out and resume with the next boost', () => {
   const streaks = element(), director = element();
   const update = createFlightFxHud(streaks, director);
+  assert.ok(streaks.hasAttribute('data-idle'), 'the opaque startup screen can wait indefinitely before the first HUD tick');
   update(0, 0, '0.6');
   assert.equal(streaks.hasAttribute('data-idle'), false, 'visible streaks keep playing');
   update(1, 0, '0');

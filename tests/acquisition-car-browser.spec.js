@@ -1,6 +1,8 @@
 import { expect } from '@playwright/test';
 import { test } from './helpers/gameplay-browser.js';
 import { ciTimeout } from './helpers/ci.js';
+import { CARS } from '../src/car-catalog.ts';
+import { GARAGE_CARS_COPY } from '../src/locales/garage-cars.ts';
 
 test.use({ keepAcquisitionOpen: true });
 
@@ -106,10 +108,11 @@ test('a failed car model fetch restores the card art and leaves Continue availab
   await expect(dialog.getByRole('heading', { name: 'Collection token' })).toBeVisible();
 });
 
-for (const [car, locale, model, title] of [
-  ['riftfin-t2', 'zh-TW', 'riftfin-t2', '裂鰭 T2'],
-  ['cyan-widebody-gt', 'en', 'cyan-widebody-gt', 'Cyan Widebody GT'],
-]) test('the capture fixture films ' + car + ' with its own model and localized title', async ({ page, gameplayURL }) => {
+const filmed = ['roadster', 'crimson-gt']; // covered above
+for (const [car, locale, model, title] of Object.entries(CARS).filter(([id]) => !filmed.includes(id)).map(([id, { model }], i) => {
+  const locale = i % 2 ? 'en' : 'zh-TW';
+  return [id, locale, model, GARAGE_CARS_COPY[locale]['car.' + id]];
+})) test('the capture fixture films ' + car + ' with its own model and localized title', async ({ page, gameplayURL }) => {
   const loaded = page.waitForResponse(response =>
     new URL(response.url()).pathname.endsWith('/models/cars/' + model + '/' + model + '.glb'));
   await page.goto(fixture(gameplayURL) + '?' + new URLSearchParams({ car, lang: locale }));

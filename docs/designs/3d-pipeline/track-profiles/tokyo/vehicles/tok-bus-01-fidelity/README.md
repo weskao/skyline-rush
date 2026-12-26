@@ -1,6 +1,6 @@
 # TOK-BUS-01 rebuild evidence
 
-[The turnaround](../city-bus-turnaround.png) governs external proportions. [The interior reference set](../bus-interior/README.md) supplies the aisle, seats and driver station. The [source spec](../../../../../../../assets-src/tokyo-bus/SPEC.md) records which dimensions and details won when the views differed, including the 1.29 m windscreen lower edge and the 0.60 m driver platform. The old `bus_geom.destination()` geometry helper remains in the Blender source after the switch to baked LED dots.
+[The turnaround](../city-bus-turnaround.webp) governs external proportions. [The interior reference set](../bus-interior/README.md) supplies the aisle, seats and driver station. The [source spec](../../../../../../../assets-src/tokyo-bus/SPEC.md) records which dimensions and details won when the views differed, including the 1.29 m windscreen lower edge and the 0.60 m driver platform. The old `bus_geom.destination()` geometry helper remains in the Blender source after the switch to baked LED dots.
 
 ## Blender source comparisons
 

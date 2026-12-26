@@ -25,6 +25,12 @@ vertices are marked with `WaterMask` and carry `FlowUV`. Both ends join a concre
 the game shader; this Blender file is a stationary, editable runtime source. Nine cast-iron catch basins sit on the dry coping.
 Each has a named vertex group and shares the opaque bank draw. Low omits the
 grate faces; High adds 126 triangles with no change to draw, texture or geometry counts.
+The right bank under the bridge (2.212–3.223 km) and the flood outlet at the street's end, a
+headwall with piers, an iron rack and amber lamps, are two more vertex groups; Low omits both.
+
+`stormline-runtime-entry-streetside.blend` holds the signals, collectors and drain outlets of
+0–1.996 km as 199 placements of one linked box: six signal pods, eight single signals, five
+grate-only outlets and eleven outlets with a headwall. Low omits them.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-runtime-floodway.py
@@ -61,7 +67,7 @@ blender -b assets-src/track-atlas-stormline-megacity/stormline-megacity-route-la
 
 The grounded shelter columns, roofs, gutters and amber markers share the
 same existing opaque city instance draw. The native archive contains
-all 88 parts on one linked box mesh with exact linear tint and transforms.
+all 99 parts on one linked box mesh with exact linear tint and transforms.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-runtime-canopies.py
@@ -86,9 +92,12 @@ python3 assets-src/verify-track-atlas-layouts.py --runtime stormline-megacity
 
 ## Service-deck parapets
 
-`stormline-runtime-deck-parapets.blend` preserves both sides of the downcity
-and east hairpin in 11 editable chunks. The meshes replace the line draw on
-Medium/High; Low keeps its original rail. No road surface or collider changes.
+`stormline-runtime-deck-parapets.blend` preserves both sides of the downcity,
+east hairpin, west hairpin and north arterial in 23 editable chunks. The meshes
+replace the line draw on Medium/High; Low keeps its original rail. The last two
+streets also carry the battered concrete bank and amber kerb lamps that follow the
+flood channel (`src/courses/stormline-flood-slabs.ts`). No road surface or
+collider changes.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/build-runtime-deck-parapets.py
@@ -113,7 +122,7 @@ intact. The game restores the original upstream rear positions in Low.
 The editable preview does not model renderer-driven water motion.
 
 ```sh
-blender -b assets-src/track-atlas-stormline-megacity/stormline-runtime-floodway.blend \
+blender -b assets-src/track-atlas-stormline-megacity/stormline-megacity-route-layout.blend \
   -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/verify-runtime-floodway.py
 blender -b assets-src/track-atlas-stormline-megacity/stormline-runtime-skyline.blend \
   -t 2 --python-exit-code 1 -P assets-src/track-atlas-stormline-megacity/verify-runtime-city-skyline.py

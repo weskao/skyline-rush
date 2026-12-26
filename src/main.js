@@ -13,6 +13,7 @@ import { icon } from './icons.ts';
 import { startRace as startSimulation, stepRace, dailyChallenge, gapChargeWarning, requestRaceReset } from './game.js';
 import { createRace } from './race-factory.ts';
 import { createControls } from './input.ts';
+import { installUIKeydown } from './ui-keydown.ts';
 import { createSprintSeries, nextSprintGrid } from './sprint-series.ts';
 import { saveRecentCustom } from './recent-custom.ts';
 import { nextCupGrid, cupComplete, cupRivalVisualSeed } from './championship-cup.ts';
@@ -45,7 +46,7 @@ import { customSelect, refreshCustomSelects } from './custom-select.ts';
 import { setupTrackSwipeUI } from './track-swipe-ui.ts';
 import { refreshIfStale } from './update-check.ts';
 import { setupReleaseNotesUI } from './release-notes-ui.ts';
-import { watchCloudUser, prepareCloudSignIn, signInToCloud, signOutOfCloud, syncCloudProgress, deleteCloudProgress, syncGoogleAccountDetails } from './cloud-save.ts';
+import { watchCloudUser, prepareCloudSignIn, signInToCloud, signOutOfCloud, syncCloudProgress, deleteCloudProgress, syncGoogleAccountDetails } from '#cloud-services';
 import { loadSessionProgress, adoptProgress, progressSnapshot } from './session-progress.ts';
 import { settleRaceAndDemo, captureWave3RaceTelemetry } from './race-results.ts';
 import { deferWave3RaceStart, forgetWave3DemoAccount } from '#wave3-demo-race';
@@ -63,6 +64,7 @@ import { createGhostStore } from './ghost-store.ts';
 import { setupCupRecovery } from './cup-recovery-ui.ts';
 import { focusRace, playRaceLaunchCue, resetRaceLaunchAudio, setupRaceNavigation } from './race-navigation-ui.ts';
 import { startup } from './startup-screen.ts';
+import { toggleRaceRoof } from './solar-hardtop.ts';
 startup.step(1);
 // mount() renders synchronously, so the DOM queries below find the App.vue markup.
 const sound = startup.sound;
@@ -107,10 +109,9 @@ let presentationState = presentation.update(race, 0);
 let resultCounts = [], lastResult;
 try { ({ audio, volume } = readAudio(localStorage)); } catch { /* Audio defaults to on when storage is blocked. */ }
 const keymap = setupKeyMapUI({ clearControls: () => controls.clear(), say });
-// Its action callback only runs on input, so the handlers declared further down are ready by then.
 const controls = createControls(window, action => {
   if (!startup.entered || document.querySelector('dialog[open], #lobby-mode-options:not([hidden])')) { controls.clear(); return; }
-  ({ start, restart, pause, item: itemUI.activate, reset: resetVehicle, sound: toggleSound, camera: changeCamera, assist: autoAssist.toggle, airflow: vfx.toggleAirflow })[action]?.();
+  ({ start, restart, pause, item: itemUI.activate, reset: resetVehicle, sound: toggleSound, camera: changeCamera, assist: autoAssist.toggle, airflow: vfx.toggleAirflow, roof: () => race.phase !== 'paused' && toggleRaceRoof() })[action]?.();
 }, { getSettings: () => touchUI.inputPrefs(), getKeyMap: () => keymap.getKeyMap(), onTilt: () => touchUI.onTilt() });
 const touchUI = setupTouchControlsUI({
   controls,
@@ -285,12 +286,12 @@ const { resetVehicle } = setupRaceNavigation({ phase: () => race.phase, start, r
 const { showAudio, toggleSound } = setupAudioUI({ audio, volume, sound });
 
 async function start() {
-  if (raceSelect.isUpcomingSelected() || isUpcomingBlocked(race.trackId)) return; // preview selection cannot START, including Daily/unlocked
-  if (tutorial) return;
-  if (raceSelect.selectedMode() === 'cup' && unlockedTracks.size < cupCount()) return;
-  if (!world || race.phase !== 'ready' || (!daily && !raceSelect.canRace(race.trackId)) || document.querySelector('dialog[open], #lobby-mode-options:not([hidden])')) return;
+  const candidate = race, canContinue = () => race === candidate && candidate.phase === 'ready' &&
+    !document.querySelector('dialog[open], #lobby-mode-options:not([hidden])');
+  if (raceSelect.isUpcomingSelected() || isUpcomingBlocked(candidate.trackId) || tutorial) return;
+  if ((raceSelect.selectedMode() === 'cup' && unlockedTracks.size < cupCount()) || !world || !canContinue() || (!daily && !raceSelect.canRace(candidate.trackId))) return;
   if (contextLost) { location.reload(); return; } // a fresh page is the only way back to a live renderer
-  if (!await raceSelect.requireUpdated(race.trackId) || deferWave3RaceStart(start)) return; // refuse a stale installed track
+  if (!await raceSelect.requireUpdated(candidate.trackId, canContinue) || !canContinue() || contextLost || deferWave3RaceStart(() => canContinue() && start())) return;
   if (offerFirstStart()) return;
   if (touchUI.isEditing()) touchUI.editLayout(false);
   controls.clear();
@@ -366,13 +367,7 @@ function changeCamera() {
 
 const itemUI = setupItemUI({ getRace: () => race, cue: name => sound.cue(name), calm: calmMotion });
 autoAssist.show();
-// Capture phase so Escape only closes the panel and never reaches input.js as a pause/resume.
-document.addEventListener('keydown', event => {
-  if (touchUI.isEditing() && event.code === 'Escape') {
-    event.preventDefault(); event.stopImmediatePropagation(); touchUI.editLayout(false); return;
-  }
-  if (keymap.handleRebindKey(event)) return;
-}, { capture: true });
+installUIKeydown({ isEditingLayout: touchUI.isEditing, exitLayout: () => touchUI.editLayout(false), handleRebind: keymap.handleRebindKey });
 document.querySelectorAll('[data-control]').forEach(button => controls.bindButton(button, button.dataset.control));
 ui['again-button'].addEventListener('click', () => {
   if (sprintSeries) sprintSeries = createSprintSeries(sprintSeries.count);
@@ -505,7 +500,7 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
   let previousTime = performance.now(), accumulator = 0, hudElapsed = 0, hudFilm = false, wasCalm = calmMotion();
   const perfOverlay = createPerfOverlay(location.search, () => world.inspectRenderLoad(), !!import.meta.env.VITE_DIAG);
   const fps = setupFpsUI(scale => world.setRenderScale(scale), world.deepPerf);
-  const demand = createRenderDemand(), lifecycle = setupRenderLifecycle($('#world'), demand); // on-demand drawing: paused/covered only
+  const canvas = $('#world'), demand = createRenderDemand(canvas, equippedCar), lifecycle = setupRenderLifecycle(canvas, demand);
   let motionRace = null; const previousMotion = {}, renderMotion = { previous: previousMotion, alpha: 1 };
   function frame(now) {
     // Requested first: a frame that throws still reports its error, but never freezes the game for good.
@@ -543,7 +538,7 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
     const shouldRender = fps.shouldRender(now, dt, race.phase === 'racing', document.hidden);
     let drawn = false;
     if (shouldRender && demand.wants({ phase: race.phase, contextLost, pending: world.raceFramePending(race),
-      covered: trackLoading.coversPreviousRace(race.trackId) || (lifecycle.covered && !startup.waitingForFrame) })) {
+      covered: trackLoading.coversPreviousRace(race.trackId) || (lifecycle.covered && !startup.waitingForFrame) }, dt)) {
       const renderStarted = performance.now();
       renderMotion.alpha = Math.max(0, Math.min(1, accumulator / SIM_STEP));
       try {
@@ -555,7 +550,7 @@ if (await startup.prepareTrack(raceSelect.prepareStartupTrack)) try {
       }
       if (drawn && startup.waitingForFrame) {
         cancelAnimationFrame(animationId); // The opaque startup screen only needs the first lobby frame.
-        startup.ready(() => { controls.clear(); sound.cue('ui'); finishStartupReleaseNotes(); animationId = requestAnimationFrame(frame); }, maybeShowReleaseNotes);
+        startup.ready(() => { controls.clear(); sound.cue('ui'); finishStartupReleaseNotes(); animationId = requestAnimationFrame(frame); }, () => { maybeShowReleaseNotes(); window.dispatchEvent(new Event('skyline-install-lobby-entered')); });
       }
       if (drawn) afterRendererSubmit(renderStarted, world.deepPerf, presentation.afterDraw);
     }

@@ -4,8 +4,8 @@ platform, the partition and guard around the driver, the fare box (運賃箱), t
 sill, edge strip and grab rails. Everything is NEAR (LOD0 only) and built in POST, in true metres, so the wheel and
 the rails stay round.
 
-Layout from bus-interior/driver-and-front-entry.png (forms), overhead-floor-plan.png (where each part stands) and
-longitudinal-cutaway.png (heights, the door-jamb poles); see the evidence folder's notes.md for every call made.
+Layout from bus-interior/driver-and-front-entry.webp (forms), overhead-floor-plan.webp (where each part stands) and
+longitudinal-cutaway.webp (heights, the door-jamb poles); see the evidence folder's notes.md for every call made.
 The driver seat is the seat owner's, at (DRIVER_X, DRIVER_FLOOR, DRIVER_SEAT_Z): nothing here enters its box
 x EDGE..CABIN_HALF_W, z WHEEL_Z + 0.30..PART_Z.
 """

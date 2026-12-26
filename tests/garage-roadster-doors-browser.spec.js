@@ -4,6 +4,7 @@ import { ciTimeout } from './helpers/ci.js';
 import { chooseGarageAngle } from './helpers/garage-angle.js';
 import { openGarageSection, openViewOptions, useGarageRoadView } from './helpers/garage-browser.js';
 import { test as productionTest, gotoHome } from './helpers/test.js';
+import { seedAllCars } from './helpers/gt-progress.js';
 import { RACE_TRACKS } from '../src/race-tracks.ts';
 
 test('Roadster Studio shows two real openings, then restores a closed vehicle before flight', async ({page,gameplayURL})=>{
@@ -110,7 +111,7 @@ test('Both cars use shared door icons; GT swings its front-hinged doors out with
 });
 
 // Give each group enough Career stars for its unlock target; Vantaire is still preview-only at 12 stars.
-const CAPTURE_CARS = [{name: 'Studio', cars: [['roadster', 'roadster2'], ['crimson-gt', 'crimson-gt'], ['riftfin-t2', 'riftfin-t2']], stars: { coast: 3, neon: 3, canyon: 3, aurora: 3 }}, {name: 'Cyan Studio', cars: [['cyan-widebody-gt', 'cyan-widebody-gt']], stars: Object.fromEntries(Object.keys(RACE_TRACKS).map(id => [id, 3]))}];
+const CAPTURE_CARS = [{name: 'Studio', cars: [['roadster', 'roadster2'], ['crimson-gt', 'crimson-gt'], ['riftfin-t2', 'riftfin-t2']], stars: { coast: 3, neon: 3, canyon: 3, aurora: 3 }}, {name: 'Cyan Studio', cars: [['cyan-widebody-gt', 'cyan-widebody-gt']], stars: Object.fromEntries(Object.keys(RACE_TRACKS).map(id => [id, 3]))}, {name: 'Solar Studio', cars: [['solar-vortex-gt', 'solar-vortex-gt']]}];
 for (const {name, cars, stars} of CAPTURE_CARS) for (const viewport of [{width: 1440, height: 900}, {width: 390, height: 844}, {width: 844, height: 390}]) {
   productionTest(`${name} door controls and captures at ${viewport.width}×${viewport.height}`, async ({page}, info) => {
     productionTest.setTimeout(ciTimeout(90000));
@@ -119,7 +120,8 @@ for (const {name, cars, stars} of CAPTURE_CARS) for (const viewport of [{width: 
     const mobile = viewport.width !== 1440;
     const quality = mobile ? 'low' : 'high';
     await page.addInitScript(tier => localStorage.setItem('skyline-rush-vfx', JSON.stringify({quality: tier, enabled: true})), quality);
-    if (stars) await page.addInitScript(owned => localStorage.setItem('skyline-rush-stars', JSON.stringify(owned)), stars);
+    if (!stars) await seedAllCars(page); // a points car needs the inventory, not stars
+    else await page.addInitScript(owned => localStorage.setItem('skyline-rush-stars', JSON.stringify(owned)), stars);
     const loaded = new Set();
     page.on('response', response => {
       const match = new URL(response.url()).pathname.match(/\/models\/cars\/[^/]+\/([^/]+)\.glb$/);
@@ -166,7 +168,8 @@ for (const {name, cars, stars} of CAPTURE_CARS) for (const viewport of [{width: 
       await expect(doors).toHaveAttribute('aria-checked', 'false');
       if (compact) {
         await openViewOptions(page);
-        await expect(page.locator('#garage-wing')).toBeVisible();
+        // Solar's wing is fixed; its roof switch takes that slot.
+        await expect(page.locator(id === 'solar-vortex-gt' ? '#garage-roof' : '#garage-wing')).toBeVisible();
         await options.click();
       }
       if (id === 'riftfin-t2') {

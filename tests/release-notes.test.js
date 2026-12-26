@@ -112,6 +112,25 @@ test('the Tokyo Afterdark rebuild keeps its bundled gameplay collage in both lan
   }
 });
 
+test('Solar Vortex GT is announced with real game pictures and clips in both languages', () => {
+  const highlight = RELEASE_NOTES.flatMap(entry => entry.highlights).find(item => item.id === 'solar-vortex-gt');
+  assert.ok(highlight, 'Solar Vortex GT highlight');
+  const root = 'whats-new/solar-vortex-gt/solar-vortex-gt';
+  for (const locale of ['en', 'zh-TW']) {
+    for (const [value, path] of [
+      [highlight.image, `${root}.${locale}.webp`],
+      [highlight.responsiveImages?.portrait, `${root}.portrait.${locale}.webp`],
+      ...['desktop', 'mobile'].flatMap(shape => [
+        [highlight.video?.[shape].src, `${root}.${shape}.${locale}.mp4`],
+        [highlight.video?.[shape].poster, `${root}.${shape}.${locale}.jpg`],
+      ]),
+    ]) {
+      assert.equal(value && releaseText(value, locale), path);
+      assert.ok(fs.statSync(new URL('../public/' + path, import.meta.url)).size > 0, path);
+    }
+  }
+});
+
 test('the Garage Workshop bundles localized Inspect views for desktop and portrait', () => {
   const workshop = RELEASE_NOTES.flatMap(entry => entry.highlights).find(item => item.id === 'garage-inspection-workshop');
   assert.ok(workshop);
@@ -393,4 +412,15 @@ test('Freeze and EMP announcement bundles a real-game clip for every device shap
       assert.ok(fs.existsSync(new URL('../public/' + path, import.meta.url)), path);
     }
   }
+});
+
+// JSON-quoted, the watermark is unreadable: the notes stay unread and cover Home as soon as a release turns the
+// upcoming entry into a numbered one, so the spec passes until release day (v0.35.0).
+test('no browser spec seeds the seen version as a JSON string', () => {
+  assert.equal(shouldAnnounce({ version: '0.35.0' }, { getItem: () => '"999.0.0"', setItem() {} }), true);
+  assert.equal(shouldAnnounce({ version: '0.35.0' }, { getItem: () => '999.0.0', setItem() {} }), false);
+  const dir = new URL('./', import.meta.url);
+  const quoted = fs.readdirSync(dir).filter(name => name.endsWith('.spec.js'))
+    .filter(name => /whats-new-seen-v1'[^;]*JSON\.stringify/.test(fs.readFileSync(new URL(name, dir), 'utf8')));
+  assert.deepEqual(quoted, []);
 });

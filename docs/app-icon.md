@@ -24,6 +24,12 @@ add those icons again to get the full screen. Installation requires a supported 
 change supplies online web-app installation metadata, not offline gameplay or
 native app-store packages.
 
+## In-game installation invitation
+
+After entering the Home lobby, an eligible browser gets a dismissible Skyline Rush introduction; it waits for startup and other dialogs, and abandons the invitation if a race starts. The initial prompt contains the game icon, name, short benefit and just Cancel / Install. Install calls the secure, feature-detected `navigator.install()` without arguments from the actual click, or the retained one-shot `beforeinstallprompt`; the browser still controls consent. The existing manifest ID `./` remains unchanged at both root and Pages subpaths. Cancellation or denial never triggers another native prompt. If programmatic installation is unavailable, only then show the shortest browser guide: iPhone/iPad use Share → Add to Home Screen → Add, with Safari fallback; Mac Safari uses Add to Dock; Firefox Android uses menu → Install → Add; Firefox Windows 143+ (150+ Microsoft Store) uses its address-bar web app icon; Chromium browsers use their install menu where supported. Firefox macOS/Linux and older versions are directed to supported alternatives. The manual entry in Settings → Display stays available if the invitation was dismissed; a dismissal or browser-approved install/open action pauses automatic invitations for 72 hours (3 days), using a localStorage deadline independent of app version. A resolved Web Install API promise may mean an existing app opened; it does not prove a fresh installation. Installed mode and the native desktop package do not offer installation. The invitation does not add service-worker caching or promise offline gameplay.
+
+Design follows [web.dev installation promotion](https://web.dev/articles/promote-install) (a dismissible, non-racing invitation with an explicit benefit), [MDN install UI](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/How_to/Trigger_install_prompt), and [Apple's home-screen instructions](https://support.apple.com/guide/iphone/iphea86e5236/ios). The gaming-specific precedent is [GeForce NOW's iPhone/iPad setup](https://www.nvidia.com/en-us/geforce-now/faq/), which explains the three-step home-screen flow before play. Current platform references: [Chrome Web Install API](https://developer.chrome.com/docs/modern-web-guidance/guides/pwa/install-web-app), [Edge 158](https://learn.microsoft.com/en-us/microsoft-edge/web-platform/release-notes/158), [Firefox Android](https://support.mozilla.org/en-US/kb/use-web-apps-firefox-android), [Firefox Windows](https://support.mozilla.org/en-US/kb/web-apps-firefox-windows), [WebKit home screen apps](https://webkit.org/blog/13878/). Browser menus vary; the game cannot complete OS installation itself.
+
 ## Assets
 
 - `public/icons/app-icon.svg`: editable vector master and modern favicon.
@@ -31,9 +37,10 @@ native app-store packages.
 - `public/icons/apple-touch-icon.png`: 180 × 180 opaque Apple touch icon.
 - `public/icons/icon-192.png` and `icon-512.png`: rounded regular app icons.
 - `public/icons/icon-maskable-512.png`: opaque Android adaptive icon.
+- `desktop/icon.icns`: macOS app icon, the rounded icon inside Apple's margin.
 - `public/manifest.webmanifest`: app name, relative scope/start URL and icon declarations.
 
-With dependencies and Chrome installed, regenerate the PNGs using the project's
+With dependencies and Chrome installed, regenerate the PNGs and the macOS icon using the project's
 existing Playwright dependency; no additional image package is required:
 
 ```sh

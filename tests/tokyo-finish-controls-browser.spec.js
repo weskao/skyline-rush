@@ -23,15 +23,20 @@ async function collidedTokyoFinish(page) {
   for (let i = 0; i < 2; i++) {
     await page.keyboard.down('ArrowRight');
     try {
+      await expect.poll(() => page.evaluate(() => window.gameplay.race.player.steering)).toBeGreaterThanOrEqual(.9);
       const before = await page.evaluate(({ distance, limit }) => {
         const { player } = window.gameplay.race;
+        player.effects.shield = 0;
         Object.assign(player, {
-          distance, speed: 70, x: limit - 1, steering: 1,
-          railContactSide: 0, cooldown: 0, altitude: 0,
+          distance, speed: 70, x: limit + .1, steering: 1,
+          railContactSide: 0, cooldown: 0, altitude: 0, verticalSpeed: 0, flyBuffer: 0,
         });
         return player.collisions;
       }, { distance: 900 + i * 300, limit: ROAD_LIMIT });
-      await expect.poll(() => page.evaluate(() => window.gameplay.race.player.collisions)).toBeGreaterThan(before);
+      await expect.poll(() => page.evaluate(() => {
+        const { player } = window.gameplay.race;
+        return { collisions: player.collisions, kind: player.impact?.kind };
+      })).toEqual({ collisions: before + 1, kind: 'barrier' });
     } finally {
       await page.keyboard.up('ArrowRight');
     }

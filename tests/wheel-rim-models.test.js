@@ -4,10 +4,10 @@ import { Color, Raycaster, Vector3 } from 'three';
 import { finishProfiles, readWheelGlb } from './helpers/wheel-rim-glb.js';
 
 // The Crescent Arc face darkens in these steps down each turbine scoop.
-const arcShades = ['184bb2', '11378c', '0a2362'];
+const arcShades = ['2359c4', '18439e', '0f2c74'];
 const finishes = {
   'bridge-5': ['cbd4dc', 'b43239'],
-  'arc-3': ['1f5fd8', '10aab0', '008e94', 'ced6dc'],
+  'arc-3': ['2f6fe6', '10aab0', '008e94', 'ced6dc'],
   'fork-6': ['c59b68', 'ad6335', 'c08750', '202125'],
   lattice: ['167677', 'c46024', 'c9d4da', '722c0a'],
   'slot-8': ['55344e', 'ca7742', 'e75c1b', '43243c'],

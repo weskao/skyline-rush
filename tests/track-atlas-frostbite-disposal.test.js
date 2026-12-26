@@ -34,7 +34,7 @@ test('disjoint Frostbite tiles share one immutable grid while retaining their ow
     world.group.traverse(m=>{
       if(m.name==='canyon-terrain' && m.geometry.index.count===2400 && m.geometry.attributes.position.count===441)tiles.push(m.geometry);
     });
-    assert.equal(tiles.length,66,'all undecorated terrain tiles are unchanged');
+    assert.equal(tiles.length,60,'all undecorated terrain tiles are unchanged');
     assert.equal(new Set(tiles.map(g=>g.index)).size,1,'reuses the 2,400 untouched grid indices');
     assert.equal(new Set(tiles.map(g=>g.attributes.uv)).size,1,'reuses the UV grid');
     assert.equal(new Set(tiles.map(g=>g.attributes.position)).size,tiles.length,'independent heights and world positions');

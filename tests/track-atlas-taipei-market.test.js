@@ -13,7 +13,7 @@ test('the Taipei market adds low, linked lantern stalls to existing non-solid ro
     assert.ok(slots.some(x=>x.side<0) && slots.some(x=>x.side>0));
     assert.ok(slots.every(x=>x.distance>=5330&&x.distance<6580&&x.slot<=1&&!isSolidProp(x)));
     assert.equal(frames.flatMap(index=>detailPlan('taipei',index,'low')).filter(x=>x.kind==='market-stall'&&x.distance>=5330).length,slots.length);
-    assert.equal(roadObstacles('taipei').length,41);
+    assert.equal(roadObstacles('taipei').length,40);
     const a=kit.build('taipei','market-stall'), b=kit.build('taipei','market-stall');
     assert.ok(a.children.length===1&&b.children.length===1);
     assert.equal(a.children[0].geometry,b.children[0].geometry);
@@ -60,7 +60,7 @@ test('temple-approach stalls preserve both rows and turn only intended finite sl
  assert.deepEqual(finite.filter(i=>i.slot>1&&i.side===1).map(i=>Math.round(i.distance)),[5021,5118,5233]);
  assert.ok(finite.every(i=>i.distance>=4900&&!isSolidProp(i)));
  assert.deepEqual(collect('low',true),collect('low',false));
- assert.equal(roadObstacles('taipei').length,41);
+ assert.equal(roadObstacles('taipei').length,40);
 });
 
 test('two frontages in front of the Taipei temple keep their slots but stop screening the swept roof',()=>{
@@ -75,5 +75,5 @@ test('two frontages in front of the Taipei temple keep their slots but stop scre
   assert.equal(isSolidProp(finite),false);
   assert.equal(isSolidProp(endless),false);
  }
- assert.equal(roadObstacles('taipei').length,41);
+ assert.equal(roadObstacles('taipei').length,40);
 });

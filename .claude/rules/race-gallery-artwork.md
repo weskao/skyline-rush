@@ -98,3 +98,17 @@ paths:
   scroll range on the first frame. Keep keyboard focus on the category and
   do not replay the rim or reveal. If the poster is filtered out, keep its
   staging, briefing, and download action; never pick another as a side effect.
+
+## Race setup hierarchy
+
+Keep full-screen race setup pages in the same visual family: full-width header,
+44 px leading navigation target within safe insets, same text hierarchy and steel
+surface, with completion in the trailing position or the respective action dock.
+Give real descriptions and rules a padded, readable area; don't stretch a brief
+into a mostly empty rail. Position featured artwork titles and icons inside
+their painted card, and preserve each real action, selection and keyboard order.
+Use a single amber selection treatment. An explicit pick can replay a brief edge
+pulse, not a scanning shimmer; focus movement alone does not select a card. A
+resize reveal and programmatic centering share one interruptible scroll motion.
+Focus navigation reveals only what is offscreen; native wheel and touch take over. Use the race gallery artwork rules above
+and verify long text, touch, forced colors, reduced motion and hinged panes.

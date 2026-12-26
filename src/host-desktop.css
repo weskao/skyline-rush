@@ -1,0 +1,7 @@
+/* Hidden, not removed: the shared controllers attach listeners to these by id. */
+#result-cloud,
+#cloud-save-panel .cloud-summary[data-state="signed-out"],
+#cloud-save-panel .cloud-summary :is(.cloud-actions, .cloud-explanation),
+.track-pack-action,
+#track-choose-download-all,
+#track-choose-pack-summary { display: none !important; }

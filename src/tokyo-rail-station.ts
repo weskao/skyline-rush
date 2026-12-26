@@ -6,7 +6,7 @@ export interface StationDressing { species: 'vending_machine' | 'menu_board' | '
 const row = (species: StationDressing['species'], at: number, lateral: number): StationDressing =>
   ({ species, at, lateral, yaw: -Math.sign(lateral) * Math.PI / 2 }); // facing the road, as the station pieces do
 
-/** Free-standing dressing by the two stair canopies, kiosks and shopfronts (station-underpass.png). */
+/** Free-standing dressing by the two stair canopies, kiosks and shopfronts (station-underpass.webp). */
 export const TOKYO_STATION_DRESSING: readonly StationDressing[] = [
   row('vending_machine', 4835, -22.5), row('vending_machine', 4836.4, -22.5),
   row('vending_machine', 5351, 22.5), row('vending_machine', 5352.4, 22.5),

@@ -47,9 +47,8 @@ for (const { width, height, touch, locale } of [
           .map(el => el.id || el.dataset.control || el.className);
         const background = getComputedStyle(rail).backgroundImage;
         return {
-          // The shared rail now fades out at its edges instead of painting
-          // the former rectangular plate over the racing view.
-          faced: background.startsWith('radial-gradient(') && background.endsWith('rgba(0, 0, 0, 0))'),
+          // The rail sits on the race deck's chamfered plate, lit from its own corner.
+          faced: background.startsWith('radial-gradient(') && background.includes('linear-gradient(225deg, rgba(0, 0, 0, 0) 8px'),
           withinViewport: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
           background,
           rect: r.toJSON(),

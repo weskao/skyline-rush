@@ -484,6 +484,11 @@ body[data-phase="ready"] #app > .bottomline {
 }
 body:not([data-phase="ready"]) #home-airflow-toggle { display: none; }
 #airflow-toggle > svg, .toolbar .home-airflow-toggle > svg { width: 18px; height: 18px; flex: none; }
+/* Wordmark, Airflow, Settings and a car's roof control need 390 px. Below it Airflow is an icon like its neighbours; the
+   label stays its accessible name. */
+@media (max-width: 389px) and (orientation: portrait) {
+  body:not([data-fold-axis]) .toolbar:has(#race-roof) .home-airflow-toggle > [data-i18n] { position: absolute; width: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 
 body[data-fold-axis] #intro .lobby-race-heading { width: 100%; }
 body[data-fold-axis] #intro .race-mode-heading:has(#lobby-modes-toggle[aria-expanded="false"]) + .race-mode-tabs { display: none; }

@@ -19,7 +19,7 @@ function trackPackStaticBytes() {
 }
 
 export function createViteConfig(mode, garageRelease) {
-  const env = loadEnv(mode, process.cwd(), ['GARAGE_VFX_', 'VITE_WAVE3_FIRESTORE_PREVIEW', 'VITE_SOLAR_VORTEX_GT']);
+  const env = loadEnv(mode, process.cwd(), ['GARAGE_VFX_', 'VITE_WAVE3_FIRESTORE_PREVIEW']);
   const release = garageRelease ?? selectGarageReleaseBuild(mode, env.GARAGE_VFX_RELEASE_MODE, env.VITE_WAVE3_FIRESTORE_PREVIEW);
   let outputDir = '';
   return {
@@ -50,14 +50,16 @@ export function createViteConfig(mode, garageRelease) {
       ...(process.env.VITE_DIAG ? [diagRelayPlugin()] : []),
     ],
     define: {
-      __SOLAR_VORTEX_GT_ENABLED__: JSON.stringify(env.VITE_SOLAR_VORTEX_GT === 'true'),
       __TRACK_PACK_FILE_BYTES__: JSON.stringify(trackPackStaticBytes()),
       __GARAGE_SKIN_TRIAL__: JSON.stringify(release.mode === 'trial'),
       __WAVE3_FIRESTORE_PREVIEW__: JSON.stringify(release.wave3FirestoreEnabled),
     },
     // GLBs load lazily; pre-bundle the loader dependencies to avoid a dev-server reload mid-game.
     optimizeDeps: { include: ['three/examples/jsm/loaders/GLTFLoader.js', 'three/examples/jsm/utils/SkeletonUtils.js', 'three/examples/jsm/libs/meshopt_decoder.module.js'] },
-    server: { watch: { ignored: [fileURLToPath(new URL('./.claude/worktrees/**', import.meta.url))] } },
+    // Generated reports can contain index.html and trigger a reload of the running game.
+    server: { watch: { ignored: [
+      '.claude/worktrees', '.pnpm-store', '.codegraph', '.artifacts', 'artifacts', 'test-results', 'playwright-report',
+    ].map(dir => fileURLToPath(new URL(`./${dir}/**`, import.meta.url))) } },
     resolve: { alias: {
       '@progression-access': fileURLToPath(new URL('./src/access/production.ts', import.meta.url)),
       ...release.aliases,

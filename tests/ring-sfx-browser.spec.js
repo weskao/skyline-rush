@@ -72,7 +72,7 @@ for (const [name, viewport, hasTouch] of [
   test.use({ viewport, hasTouch });
   test('every ring type is audible at about the pickup level and a 6-ring train stays under the limiter', async ({ gameplayPage: page }) => {
     // 30 timed solo rounds of real audio: passing CI runs took 55-90 s of the 135 s default, and ~110 s with 300 ms
-    // frames, so the budget left no room for a slower runner (.claude/rules/browser-test-stability.md).
+    // frames, so the budget left no room for a slower runner (.claude/rules/browser-test-budgets.md).
     test.setTimeout(ciTimeout(75000));
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));

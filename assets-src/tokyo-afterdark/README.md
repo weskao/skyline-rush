@@ -14,7 +14,7 @@
 
 核心 [地標原檔](./tokyo-afterdark.blend) 與 [遊戲 GLB](../../public/models/tokyo-afterdark/tokyo-afterdark.glb) 是獨立來源，這次未更動。`render.py` 在本機讀取同目錄的地標原檔並附加網格，便於獨立重開及調整預覽材質；不是 Blender 的動態外部連結。編輯原檔後應重新組裝，不要假設預覽檔會自動刷新。這也不宣稱預覽場景包含所有額外套件的即時串流配置。
 
-其餘可編輯來源：[民宅](../tokyo-homes/tokyo-homes.blend)、[店舖](../tokyo-shops/tokyo-shops.blend)、[屋台](../tokyo-yatai/tokyo-yatai.blend)、[街道設施](../tokyo-street-infra/tokyo-street-infra.blend)、[路側](../tokyo-roadside/tokyo-roadside.blend)、[巴士](../tokyo-bus/tokyo-bus.blend)、[計程車](../tokyo-taxi/tokyo-taxi.blend)（[原始車型參考](../../docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/taxi-turnaround.png)）。這八組原檔和對應 GLB 的 Git blob 已核對；過去的獨立原檔檢查共找到 209 個可對應的遊戲網格名稱，不代表材質著色或動態已完全等同。
+其餘可編輯來源：[民宅](../tokyo-homes/tokyo-homes.blend)、[店舖](../tokyo-shops/tokyo-shops.blend)、[屋台](../tokyo-yatai/tokyo-yatai.blend)、[街道設施](../tokyo-street-infra/tokyo-street-infra.blend)、[路側](../tokyo-roadside/tokyo-roadside.blend)、[巴士](../tokyo-bus/tokyo-bus.blend)、[計程車](../tokyo-taxi/tokyo-taxi.blend)（[原始車型參考](../../docs/designs/3d-pipeline/track-profiles/tokyo/vehicles/taxi-turnaround.webp)）。這八組原檔和對應 GLB 的 Git blob 已核對；過去的獨立原檔檢查共找到 209 個可對應的遊戲網格名稱，不代表材質著色或動態已完全等同。
 
 1,367 個直接從原檔附加的配置，重用 26 種網格；這些網格的頂點、面順序及材質槽相符。檢視場景刻意加入預覽材質節點，不保證與遊戲 GLB 的 Meshopt 量化、貼圖、著色或燈光相同。民宅 GLB 的兩張 KTX2 貼圖已隨同原始 GLB 內嵌，這次沒有重新壓縮或替換；[住宅原型](../tokyo-homes/jp-house.blend)、[圍牆原型](../tokyo-homes/jp-perimeter.blend) 和[原始掃描（Git LFS）](../../docs/designs/3d-pipeline/track-profiles/tokyo/jp_house.blend) 是獨立的上游來源。這次確認原始掃描的 LFS 指標存在，未下載掃描本體或重烘焙住宅貼圖。
 

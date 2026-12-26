@@ -2,9 +2,9 @@
 
 ASSET      PR_ kit `tokyo-yatai`: two stalls (ramen, oden) with far nodes, twelve shared small species
 CATEGORY   prop, modular kit (static, no rig)
-VIEWS      `docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-yatai.png` (stall close-up, perspective),
-           `.../street-details/curb-utility-detail.png` (vending, AC units, plants, perspective),
-           `.../neighborhood-yatai-stalls.png` (stalls along the pavement, perspective). Concepts: silhouette and detail only.
+VIEWS      `docs/designs/3d-pipeline/track-profiles/tokyo/street-details/closeup-yatai.webp` (stall close-up, perspective),
+           `.../street-details/curb-utility-detail.webp` (vending, AC units, plants, perspective),
+           `.../neighborhood-yatai-stalls.webp` (stalls along the pavement, perspective). Concepts: silhouette and detail only.
 SCALE      street scale, 1 unit = 1 m: stall 3.9 x 2.5 m footprint and 2.3 to 2.65 m tall under its canopy, vending machine
            1.83 m, lantern 0.4 m, noren 1.9 m wide. Measured on the shipped GLB by `tests/tokyo-yatai-glb.test.js`.
 SILHOUETTE ramen: cream gabled canvas, four red ラーメン panels, two red lanterns, open steel worktop,

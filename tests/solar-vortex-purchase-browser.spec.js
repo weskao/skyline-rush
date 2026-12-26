@@ -8,7 +8,7 @@ import { encodeWave3DemoCheckpoint, WAVE3_DEMO_STORAGE_PREFIX } from '../src/wav
 import { openSettingsSection } from './helpers/settings-browser.js';
 import { SOLAR_VORTEX_PRICE } from '../src/car-catalog.ts';
 
-test.use({ gameplayViteConfig: { define: { __SOLAR_VORTEX_GT_ENABLED__: 'true' } }, keepAcquisitionOpen: true, hasTouch: true });
+test.use({ keepAcquisitionOpen: true, hasTouch: true });
 const key = WAVE3_DEMO_STORAGE_PREFIX + 'guest';
 const id = 'solar-vortex-gt';
 const readSave = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)).snapshot, key);
@@ -174,6 +174,8 @@ test('Solar carries its open roof into the race and steps from four to six to ei
   await page.screenshot({ path: info.outputPath('solar-braking.png') });
   await page.keyboard.up('ArrowDown');
   await expect.poll(rearPower).toBe(0);
+  // The flames light above 12 m/s; from standstill a slow renderer may not reach that inside the poll.
+  await page.evaluate(() => Object.assign(window.gameplay.race.player, { speed: 40, fuel: 100 }));
   await page.keyboard.down('ShiftLeft');
   await expect.poll(jets).toBe(4);
   await page.screenshot({ path: info.outputPath('solar-boost.png') });

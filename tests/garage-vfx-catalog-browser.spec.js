@@ -280,7 +280,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
     const colors = [];
     for (const tile of await tiles.all()) {
       await tile.scrollIntoViewIfNeeded();
-      // Lazy art loads once scrolled in; poll the size, never decode() a pending src (browser-test-stability.md).
+      // Lazy art loads once scrolled in; poll the size, never decode() a pending src (browser-test-budgets.md).
       // These are native static WebPs with transient CSS motion, not GIF swaps.
       await expect.poll(() => tile.locator('img').evaluate(img => [img.dataset.animationActive, img.naturalWidth, img.naturalHeight]), { message: 'badge 3x art decoded, no GIF' }).toEqual(['false', 216, 216]);
       const info = await tile.evaluate(figure => {

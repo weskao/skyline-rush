@@ -13,15 +13,11 @@ def finish(material):
     r, g, b = np.moveaxis(rgb, 2, 0)[:3]
     gold = np.clip((np.minimum(r, g) - b - .025) / .15, 0, 1)
     lens = np.clip((r - 3 * np.maximum(g, b) - .01) / .08, 0, 1)
-    # Restore the yellow lost to the scan's white highlights without tinting the lenses or trim.
-    r += r * (1 - r) * .15 * gold
-    g += g * (1 - g) * .18 * gold
-    b *= 1 - .65 * gold
-    atlas.pixels.foreach_set(rgb.ravel())
-    atlas.pack()
+    chrome = (r > .5) & (b > .5)  # lamp reflectors on the swatch card
     packed = np.ones_like(rgb)
     packed[:, :, 1] = 1 - .12 * gold - .38 * lens
     packed[:, :, 2] = (.68 + .32 * gold) * (1 - .9 * lens)
+    packed[chrome, 1], packed[chrome, 2] = .4, 1
     packed = packed.reshape(512, 2, 512, 2, 4).mean(axis=(1, 3))
     texture = tree.nodes.new('ShaderNodeTexImage')
     texture.image = bpy.data.images.new('Solar surface', 512, 512, alpha=False)

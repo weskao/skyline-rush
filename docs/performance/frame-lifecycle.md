@@ -30,14 +30,15 @@ off. It is **not** Safari, a phone, a GPU-power or a thermal measurement.
   30th frame under `?perf=deep`) to `pacer.observeGpu` via `onGpuFrame` (`src/fps-ui.ts:30`). In production there
   is no timer, so Auto uses frame delivery only.
 
-### Render on demand (`src/render-lifecycle.ts`, gate at `src/main.js:549`)
+### Render on demand (`src/render-lifecycle.ts`, gate in `src/main.js`)
 
 | Screen | Draws |
 | --- | --- |
-| Home showcase (`ready`), Garage (opens only in `ready`), Coming Soon 3D, countdown, start flare, racing, results (`finished`, camera and cars keep moving) | every paced frame, as before |
+| Coast Home with the painted backdrop and car model presented | Draw through at least 3 seconds of settling for the roof, wheels and camera, then wait for input, layout, model, rim or phase changes. Loading, opening shots and cinematic navigation keep drawing. |
+| Animated Home, Garage, Coming Soon 3D, countdown, start flare, racing, results | every paced frame |
 | Paused race (incl. Photo Mode) | 90 frames after pausing or after any input (pointer, wheel, key, input/change, click), then 0 until the next input or layout change |
 | Any phase under an opaque full-viewport dialog, or with the WebGL context lost | 0. Uncovering or restoring redraws the full settle budget |
-| A pending scene frame (`world.raceFramePending`) | always drawn |
+| A pending race frame (`world.raceFramePending`) | Keep drawing during a pause. On Home the grid is always pending, so the displayed scene determines demand. |
 
 - Simulation (`drainSteps`, at most 3 steps per callback), `sound.update` (`src/main.js:565`), the HUD tick
   (75 ms) and deep-perf run every rAF callback regardless of draw demand. Audio cues stay tied to simulation steps,
@@ -81,12 +82,12 @@ future opaque screen stops drawing with no further wiring.
 | 8 | CPU submission time is not GPU load | DONE | `completeRender` removed; `src/main.js:563` is diagnostic only. Test "CPU submission time is not GPU load" (`tests/frame-pacing.test.js:82`) replays the old 19 ms feed and keeps 60. |
 | 9 | GPU timer + frame delivery + missed deadlines + long trend, no oscillation | DONE | `src/frame-pacing.ts:49-60,96`, `src/deep-perf.ts:98`, `src/fps-ui.ts:30`. Tests "GPU timer near budget counts as load" (`:89`) and "marginal load backs off recovery" (`:98`, 1-10 switches in 10 min). |
 | 10 | Render on demand for truly static pause / results / Garage / Photo | DONE for pause + Photo Mode; REJECTED for results and Garage | Results (finish camera, cars) and Garage (turntable studio) animate, so stopping them would freeze visible motion (item 11). `src/render-lifecycle.ts:8-22`. |
-| 11 | Keep Home, Garage, Coming Soon, countdown, flare, results animations | DONE | Only `paused` settles (`src/render-lifecycle.ts:16`). Unit test "every animated screen keeps drawing" and browser Home step. No animation speed or duration changed. |
+| 11 | Keep Home, Garage, Coming Soon, countdown, flare, results animations | DONE | Animated scenes keep drawing. The parked Coast test in `tests/render-on-demand-browser.spec.js` checks rest, camera input and entry into a race. |
 | 12 | Opaque full-screen dialog stops drawing; translucent never freezes | DONE | `src/render-lifecycle.ts:34-48`, probe above, browser steps (History keeps drawing; synthetic opaque cover settles to 0 and resumes on close). |
 | 13 | Visibility, pagehide/pageshow, bfcache, orientation, WebGL loss/restore | DONE | `src/render-lifecycle.ts:51-81`; existing handlers `src/main.js:402-409,585-596,654-662`. Unit test "bfcache restore, visibility, orientation and WebGL context restore all request a redraw". Real-device bfcache/orientation: UNVERIFIED (SOP below). |
 | 14 | No duplicate rAF / timer / observer / listener; no burst catch-up | DONE | Unit test "one registration per listener and observer, all removed on dispose and on a real pagehide"; browser `maxPendingPerCallback === 1`; "a long background gap or hitch never replays a burst of physics steps" (at most 3 steps per callback). |
 | 15 | Wire Wave 1 interfaces | DONE | GPU timer feed `src/deep-perf.ts:98` -> `src/fps-ui.ts:30`. Audio: `sound.update` stays per callback (`src/main.js:565`). HUD: DOM, not canvas, so it needs no invalidation. Lens/warmup: untouched (`world.js` not edited). `hud-compositing.md` and `scene-streaming.md` list no wiring needs. |
-| 16 | Screenshot, photo export, Garage preview, shader warmup | DONE | Browser spec: photo orbit redraws and a synthetic-click export after settle downloads a `.png`. Garage only opens in `ready` (`src/main.js:257`), which always draws. Warmup runs inside `world.render` on drawn frames; a lost/restored context resets settle. `photo-studio`, `garage-covers-home`, `graphics-first-frame` specs pass (below). |
+| 16 | Screenshot, photo export, Garage preview, shader warmup | DONE | Photo orbit redraws and a synthetic-click export after settle downloads a `.png`. Garage keeps drawing in `ready`. Warmup runs inside `world.render` on drawn frames. A restored context resets settle. See the `photo-studio`, `garage-covers-home` and `graphics-first-frame` results below. |
 | - | Energy, thermals, GPU power on iPhone / Mac | UNVERIFIED | No physical-device numbers are claimed. SOP below. |
 
 ## RED evidence (observed before the implementation)

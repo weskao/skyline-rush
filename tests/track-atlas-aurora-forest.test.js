@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Matrix4, Raycaster, Scene, Vector3 } from 'three';
 import { createClassicTrackScenery } from '../src/classic-track-scenery.ts';
 import { classicRoadRoute } from '../src/classic-road-routes.ts';
-import { AURORA_FIR_COMPANIONS, auroraForestBand } from '../src/aurora-forest-bands.ts';
+import { AURORA_FIR_COMPANIONS, auroraFirCompanions, auroraForestBand } from '../src/aurora-forest-bands.ts';
 import { createAuroraEscarpment } from '../src/aurora-escarpment.ts';
 
 test('Aurora firs retain their authored world station and shape after ring recycling and quality changes',()=>{
@@ -127,9 +127,10 @@ test('the S-bend companions root on the snow shelf without adding any forest or 
   const record=(slot)=>layers.slice(0,3).map(mesh=>{mesh.getMatrixAt(slot,m);return [...m.elements]});
   try{
     kit.update('aurora',route,2100,'high',true);
-    assert.deepEqual(counts(),[51,51,51,24],'the closer fir extends only the existing forest batches');
+    assert.deepEqual(counts(),[103,103,103,24],'the closer firs and the row behind them extend only the existing forest batches');
+    const slots=auroraFirCompanions(1980,3360,'high').map(({station})=>station);
     const matrices=anchors.map(([station,lane],i)=>{
-      const [canopy,trunk,snow]=record(24+i);
+      const [canopy,trunk,snow]=record(24+slots.indexOf(station));
       assert.deepEqual(canopy,snow,'snow sits on the corresponding needles');
       const [x,z]=route.point(station,lane), [ox,oz]=route.point(station);
       const radius=Math.hypot(canopy[0],canopy[2]);
@@ -149,8 +150,8 @@ test('the S-bend companions root on the snow shelf without adding any forest or 
       return [canopy,trunk,snow];
     });
     kit.update('aurora',route,2100,'medium',true);
-    assert.deepEqual(counts(),[23,23,23,16]);
-    assert.deepEqual(Array.from({length:7},(_,i)=>record(16+i)),matrices.filter((_,i)=>i%2===0&&anchors[i][0]<=2880));
+    assert.deepEqual(counts(),[46,46,46,16]);
+    assert.deepEqual(Array.from({length:30},(_,i)=>record(16+i)),matrices.filter((_,i)=>i%2===0&&anchors[i][0]<=2880));
     kit.update('aurora',route,2100,'low',true);
     assert.deepEqual(counts(),[8,8,8,8]);
     kit.update('aurora',route,2100,'high',false);

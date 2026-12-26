@@ -34,8 +34,8 @@ export function createMiniBoostStreaks(scene, driftColors) {
 
   return {
     /** `car`: the player's race state; `pose`: its rendered car. `active`: racing, effects on, time running. */
-    update(car, pose, camera, dt, { active, enabled = true, quality = 'high', reducedMotion = false }) {
-      if (stepMiniBoostCue(cue, car, dt, active)) {
+    update(car, pose, camera, _renderDt, { raceElapsed, active, enabled = true, quality = 'high', reducedMotion = false }) {
+      if (stepMiniBoostCue(cue, car, raceElapsed, active)) {
         const rgb = driftColors[cue.tier - 1];
         if (rgb) { tint.value.setRGB(...rgb).multiplyScalar(.75); core.value.copy(tint.value).lerp(WHITE, .65); }
         else { tint.value.copy(NEUTRAL_TINT); core.value.copy(NEUTRAL_CORE); }

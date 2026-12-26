@@ -10,7 +10,7 @@ import { availableTracks as devTracks, availablePaints as devPaints, isUpcomingE
 import { UPCOMING_TRACKS } from '../src/upcoming-tracks.ts';
 import { availableTracks as prodTracks, availablePaints as prodPaints } from '../src/access/production.ts';
 import { RACE_TRACKS } from '../src/game.js';
-import { AVAILABLE_PAINTS as PAINTS } from '../src/appearance.ts';
+import { PAINTS } from '../src/appearance.ts';
 import { createWave3LocalDemo } from '../src/wave3-local-demo.ts';
 import { WHEEL_RIMS } from '../src/wheel-rim-catalog.ts';
 
@@ -23,7 +23,7 @@ test('local-only build exposes every track and paint without writing storage', (
     assert.equal(allLocal.length, 16, 'all six approved previews are available only in local-unlocked');
     assert.deepEqual(devPaints(), Object.keys(PAINTS));
     assert.deepEqual(prodTracks(), ['coast']);
-    assert.deepEqual(prodPaints(0), ['pearl', 'crimson', 'matte-gray']);
+    assert.deepEqual(prodPaints(0), ['pearl', 'crimson', 'matte-gray', 'eclipse-yellow']);
     assert.deepEqual(prodPaints(24), Object.keys(PAINTS));
   } finally {
     if (original) Object.defineProperty(globalThis, 'localStorage', original);
@@ -65,7 +65,7 @@ for (const unlocked of [false, true]) {
     } });
     try {
       const cars = await server.ssrLoadModule('/src/car-catalog.ts');
-      for (const [id, car] of Object.entries(cars.AVAILABLE_CARS)) {
+      for (const [id, car] of Object.entries(cars.CARS)) {
         const canEquip = unlocked || car.stars === 0;
         assert.equal(cars.equipCar(id, storage, 0), canEquip, `equip ${id} at zero stars`);
         if (canEquip) assert.equal(cars.validateEquippedCar(0, storage), id, `race selection for ${id}`);

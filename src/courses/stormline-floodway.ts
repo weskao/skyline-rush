@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { STORMLINE_MEGACITY } from './stormline-megacity.ts';
 import { sampleStormlineRoad, stormlineRoadLength } from './stormline-course-graph.ts';
 import { appendStormlineRetainingRibs } from './stormline-flood-retaining-ribs.ts';
+import { appendStormlineFloodOutlet } from './stormline-flood-outlet.ts';
 
 const EDGE='flood-street';
 const PROFILE=[
@@ -15,16 +16,18 @@ export const stormlineFloodFarBank=(roadWidth:number)=>Math.max(17,roadWidth/2+3
 export function createStormlineFloodway() {
   const width=STORMLINE_MEGACITY.edges.find(e=>e.id===EDGE)!.width;
   const length=stormlineRoadLength(EDGE), rows=Math.ceil(length/11);
+  // The street turns off s-boulevard: its first row of bank would stand in that street's left lane.
+  const start=length/rows;
   const nearest=Math.max(17,width/2+3.4);
   const xyz:number[]=[],rgb:number[]=[],flow:number[]=[],indices:number[]=[];
   const tint=new THREE.Color();
   for(let section=0;section<PROFILE.length-1;section++){
     const first=xyz.length/3, pair=PROFILE.slice(section,section+2);
-    for(let row=0;row<=rows;row++){
-      const s=row*length/rows,{point,right}=sampleStormlineRoad(EDGE,s);
+    for(let row=1;row<=rows;row++){
+      const s=row*start,{point,right}=sampleStormlineRoad(EDGE,s);
       // Narrow the terminal returns without letting the channel rise or
       // drift towards the drivable surface.
-      const ease=.26+.74*THREE.MathUtils.smoothstep(Math.min(s,length-s),0,65);
+      const ease=.26+.74*THREE.MathUtils.smoothstep(Math.min(s-start,length-s),0,65);
       for(const [i,[span,height,color]] of pair.entries()){
         const side=nearest+span*ease;
         const y=section===WATER_STRIP?-.17:height<0?height:height*(.55+.45*ease);
@@ -34,17 +37,17 @@ export function createStormlineFloodway() {
         rgb.push(tint.r,tint.g,tint.b);
         flow.push(section===WATER_STRIP?1:section===CONCRETE_SLOPE?-1:0,s,i);
       }
-      if(row){
-        const i=first+2*(row-1);
+      if(row>1){
+        const i=first+2*(row-2);
         indices.push(i,i+2,i+1,i+1,i+2,i+3);
       }
     }
   }
   const mouths: { from:number;to:number;depth:number }[]=[];
   let upstreamRear:{offset:number;stock:Float32Array;recessed:Float32Array}|undefined;
-  for(const s of [0,length]){
+  for(const s of [start,length]){
     const {point,right}=sampleStormlineRoad(EDGE,s);
-    const adjacent=sampleStormlineRoad(EDGE,s===0?1:length-1).point;
+    const adjacent=sampleStormlineRoad(EDGE,s===start?s+1:length-1).point;
     const x=point[0]-adjacent[0],z=point[2]-adjacent[2],norm=Math.hypot(x,z);
     const left=nearest+2.25*.26, end=nearest+29*.26, throatDepth=1.9;
     const output=(lateral:number,y:number,depth:number,color:number,water=0)=>{
@@ -73,7 +76,7 @@ export function createStormlineFloodway() {
     for(const h of [-.18,2.07])for(const l of [left,end])output(l,h,throatDepth,0x172e45);
     indices.push(back,back+2,back+1,back+1,back+2,back+3);
     mouths.push({from,to:xyz.length/3,depth:throatDepth});
-    if(s===0){
+    if(s===start){
       const offset=back*3, stock=new Float32Array(xyz.slice(offset)),recessed=stock.slice();
       // The approach is outside the flood street. Move only its rear quad
       // inward, behind the existing jambs, lintel and wet throat.
@@ -110,6 +113,7 @@ export function createStormlineFloodway() {
     catchBasins.push({s,from,to:xyz.length/3});
   }
   const retainingRibs=appendStormlineRetainingRibs(nearest,length,xyz,rgb,flow,indices);
+  const rightBank=appendStormlineFloodOutlet(nearest,length,width,xyz,rgb,flow,indices);
   const fullBankCount=indices.length;
   const geometry=new THREE.BufferGeometry();
   const position=new THREE.Float32BufferAttribute(xyz,3);
@@ -118,13 +122,14 @@ export function createStormlineFloodway() {
   geometry.setAttribute('stormlineFloodFlow',new THREE.Float32BufferAttribute(flow,3));
   // First strip is the existing dry face nearest the road. Leave all flow/UV data
   // intact for the editable Blender archive; one normalized byte per vertex is enough.
-  const coping = new Uint8Array(xyz.length/3).fill(255,0,2*(rows+1));
+  const coping = new Uint8Array(xyz.length/3).fill(255,0,2*rows);
   geometry.setAttribute('stormlineFloodNearCoping',new THREE.Uint8BufferAttribute(coping,1,true));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   geometry.userData.floodMouths=mouths;
   geometry.userData.catchBasins=catchBasins;
   geometry.userData.retainingRibs=retainingRibs;
+  geometry.userData.rightBank=rightBank;
 
   const material=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.83,metalness:.12});
   const clock={value:0}, motion={value:1};

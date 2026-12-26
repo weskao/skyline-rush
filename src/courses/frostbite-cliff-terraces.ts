@@ -15,6 +15,8 @@ const SITES=[
   [5520,-1,6],
   // Low outer glacial shelves stay below the lookout skyline before the aerial deck.
   [6110,1,-1],
+  // Glacial hairpin reference: ledges carry on between the anchored hairpins, so a chase view never opens on bare snow.
+  [4650,1,3],[4900,-1,2],[7230,1,2],[7430,-1,4],[7790,1,1],[7960,1,3],[8240,-1,5],[8480,1,2],[8680,-1,1],[9130,1,4],[9420,-1,3],[9470,1,2],[9790,1,2],
 ] as const;
 const ICE=['#68aeca','#74b6d4','#4f93af','#86c2d5','#2b6690'].map(c=>new Color(c));
 const SNOW=new Color('#e4f4fb');

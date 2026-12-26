@@ -1,4 +1,5 @@
 import { extendGridStrip } from '../grid-road-approach.ts';
+import { COURSE_HAZARD_CLEARANCE_M } from '../course-race.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DUNE_TEMPEST_COURSE, DUNE_TEMPEST_GRAPH } from './dune-tempest.ts';
@@ -6,7 +7,10 @@ import { DUNE_TAKEOFF_PAD_METRES } from './dune-tempest-runtime-adapter.ts';
 import { addDuneSandstoneFins } from './dune-sandstone-fins.ts';
 import { duneCutBarriers,isDuneCutBarrier } from './dune-cut-barriers.ts';
 import { duneBasinMarkers } from './dune-basin-markers.ts';
-import { dunePavementUV,isDuneWeatheredPavement } from './dune-weathered-road.ts';
+import { duneShoulderSand, duneVergeRubble } from './dune-verge-rubble.ts';
+import { duneRoadsideStacks } from './dune-roadside-stacks.ts';
+import { applyDuneShoulderGravel, duneGravelLook, setDuneGravelMask } from './dune-shoulder-gravel.ts';
+import { dunePavementFlare,dunePavementUV,isDuneWeatheredPavement } from './dune-weathered-road.ts';
 import { setAtlasRoadSurface } from '../track-atlas-surface.ts';
 import { buildDuneRoadChunk, positionDuneHazards,
   duneSurfaceIntervals, duneWeatherBudget } from './dune-tempest-geometry.ts';
@@ -91,14 +95,18 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
     ? duneSurfaceIntervals(startS, endS, length, DUNE_TAKEOFF_PAD_METRES, authoredEdge.landing!.clearLengthMeters)
     : [[startS, endS]];
   const paved=isDuneWeatheredPavement(edgeId), pavement: THREE.MeshStandardMaterial[] = [];
+  const gravel = { value: 0 };
   const basinShoulders: { geometry: THREE.BufferGeometry; bare: number; themed: number }[] = [];
   for (const [from, to] of parts) {
-    const ribbon = buildDuneRoadChunk(sample, edgeId, from, to, edge.width, 1.5);
+    const ribbon = buildDuneRoadChunk(sample, edgeId, from, to, edge.width, 1.5, s => dunePavementFlare(edgeId, s));
     const road=addMesh('Dune road', ribbon.positions, ribbon.roadIndices, paved ? 0x5b5146 : 0xab7546);
     if (paved) {
       road.geometry.setAttribute('uv',dunePavementUV(edgeId,from,to,ribbon.positions.length/12));
       road.material.roughness=.92;
       pavement.push(road.material);
+    } else {
+      // A branch leaves and rejoins in the main road's own plane: let the pavement win there.
+      Object.assign(road.material,{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
     }
     const grid=edgeId==='sunset-start'&&from===0 ? sample(edgeId,0) : undefined;
     if(grid)extendGridStrip(road.geometry,4,6,36,grid.forward,1/32);
@@ -108,10 +116,20 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
       shoulder.geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
       shoulder.geometry.userData.barrierVertexBase=barrierVertexBase;
       shoulder.material.vertexColors=true;
+      setDuneGravelMask(shoulder.geometry,barrierVertexBase);
+      applyDuneShoulderGravel(shoulder.material,gravel);
     } else {
       const bare = ribbon.shoulderIndices.length, vertexBase = ribbon.positions.length/3;
-      const colors = duneBasinMarkers(edgeId,from,to,edge.width,sample,ribbon.positions,ribbon.shoulderIndices);
+      let colors = duneBasinMarkers(edgeId,from,to,edge.width,sample,ribbon.positions,ribbon.shoulderIndices)
+        ?? duneVergeRubble(edgeId,from,to,length,edge.width,sample,ribbon.positions,ribbon.shoulderIndices);
+      const rubbleEnd = ribbon.shoulderIndices.length;
+      const formations = duneRoadsideStacks(edgeId,from,to,length,edge.width,sample,ribbon.positions,ribbon.shoulderIndices);
+      if (formations) colors = (colors ?? duneShoulderSand(vertexBase)).concat(formations.colors);
       const shoulder = addMesh('Dune shoulder',ribbon.positions,ribbon.shoulderIndices,colors ? 0xffffff : 0xb77b49);
+      Object.assign(shoulder.geometry.userData,{rubbleEnd,stacks:formations?.stacks,
+        ribbonVertices:vertexBase,formationEnd:ribbon.positions.length/3});
+      setDuneGravelMask(shoulder.geometry,vertexBase);
+      applyDuneShoulderGravel(shoulder.material,gravel);
       if(grid)extendGridStrip(shoulder.geometry,4,12,36,grid.forward);
       if (colors) {
         shoulder.geometry.userData.barrierVertexBase = vertexBase;
@@ -131,6 +149,11 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
     const geometry = sandPit
       ? new THREE.CircleGeometry(hazard.visualRadiusMeters, initialQuality === 'low' ? 12 : 24)
       : new THREE.DodecahedronGeometry(hazard.visualRadiusMeters, 0);
+    if (hazard.id === 'fall-a') {
+      // Keep the authored left-lane footprint, but leave room under a car clearing the shared altitude.
+      geometry.computeBoundingBox();
+      geometry.scale(1, COURSE_HAZARD_CLEARANCE_M / geometry.boundingBox!.max.y, 1);
+    }
     const material = new THREE.MeshStandardMaterial({
       color: hazard.kind === 'sand-pit' ? 0x795136 : hazard.kind === 'scree' ? 0xa77a55 : 0x82523a,
       roughness: 1, side: THREE.DoubleSide, flatShading: true,
@@ -213,6 +236,7 @@ export function createDuneTempestVisualChunk(parent: THREE.Object3D, edgeId: str
     if (previousRoadQuality!==quality) {
       for (const mat of pavement) setAtlasRoadSurface(mat,'dune-weathered-pavement',quality);
       setFinQuality?.(quality);
+      gravel.value=duneGravelLook(quality);
       for(const {geometry,bare,themed} of basinShoulders) geometry.setDrawRange(0,quality==='low' ? bare : themed);
       previousRoadQuality=quality;
     }

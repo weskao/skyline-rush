@@ -4,7 +4,7 @@
 - CATEGORY — Architecture, parametric street-block kit (one builder, `roadside_block`, in `roadside.py`).
 - SOURCE — The procedural facades (`src/tokyo-roadside-facade.ts`, `src/tokyo-roadside.ts`) fix the plots, the three
   silhouettes and the floor counts. The owner's reference images in `docs/designs/3d-pipeline/track-profiles/tokyo/`
-  (`neighborhood-street-life.png`, `neighborhood-aerial.png`) guide the relief.
+  (`neighborhood-street-life.webp`, `neighborhood-aerial.webp`) guide the relief.
 - SCALE — metres, ground-centred, Blender Z up, street face −Y (GLB +Z). Nominal block 18 × 12 m, sunk 0.2 m into the
   pavement. Each instance is scaled to its plot (`length/18`, `depth/12`), so every block stays inside the clearance
   box the game measures (`roadsideBox`); `build.py` asserts the bounds per node.
