@@ -88,10 +88,12 @@ test('the next release is written without a version: shown first as upcoming, th
   const notes = [{ version: UPCOMING, highlights: [{}] }, { version: '0.2.0', highlights: [{}] }, { version: '0.1.0', highlights: [{}] }];
   const before = resolveUpcoming(notes, '0.2.0');
   assert.deepEqual(recentReleases('0.2.0', before).map(r => r.version), [UPCOMING, '0.2.0', '0.1.0'], 'visible before the release');
-  assert.deepEqual(recentReleases('0.3.0', resolveUpcoming(notes, '0.3.0')).map(r => r.version), ['0.3.0', '0.2.0', '0.1.0'], 'the release commit names it');
+  const bumped = resolveUpcoming(notes, '0.3.0');
+  assert.deepEqual(recentReleases('0.3.0', bumped).map(r => r.version), ['0.3.0', '0.2.0', '0.1.0'], 'the version bump names it');
   const store = storage();
   store.setItem(NOTES_SEEN_KEY, '0.2.0');
   assert.equal(shouldAnnounce(before[0], store), false, 'unreleased notes never pop up by themselves');
+  assert.equal(shouldAnnounce(bumped[0], store), true, 'the bumped build opens them, so CI must run at that version');
   markAnnouncementSeen(before[0], store);
   assert.equal(store.getItem(NOTES_SEEN_KEY), '0.2.0', 'opening unreleased notes does not overwrite the last seen version');
 });

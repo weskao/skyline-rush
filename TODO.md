@@ -1,3 +1,10 @@
+# 發版前以新版本號跑完整瀏覽器測試（2026-12-26）
+
+- [x] 根因：0.36.0 的版本號只在 `docs: release` commit 才更新，而該 commit 的 CI 略過瀏覽器測試，所以 What's New 在新版本自動開啟造成的失敗，發版後才在 `develop` 變紅（run `51915796820`）。
+- [x] `/release` 新增 Phase V：版本確定後先提交 `package.json`，再合併到 `main`；Phase B 前列出該 commit 的瀏覽器測試結果。`release-gate.sh` 與 CI 的 `release-verified` 都拒絕只在發版 commit 更新的版本號。
+- [x] `tests/release-version-gate.test.js` 在舊流程 3 RED，修正後 GREEN。完整單元測試、型別檢查與正式建置通過；`package.json` 暫設 0.37.0 時，更新說明與安裝相關單元測試 54 項通過。
+- [ ] 下一次正式發版時，確認 `main` 上的完整瀏覽器測試以新版本號通過。
+
 # v0.36.0 發版前檢查（2026-12-26）
 
 - [x] Stage 18 延後核准只延伸到 0.36.0，17 項人工複查維持未完成；0.36.1 仍會被發版檢查擋下。

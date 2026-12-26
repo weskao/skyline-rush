@@ -5,8 +5,9 @@ argument-hint: "[version] [-y|--yes]   e.g. /release 0.22.0"
 
 # Release (Skyline Rush)
 
-This project's `/release` wraps the shared release command: nothing is committed, tagged or
-pushed for the release until the version's in-game What's New notes pass every check.
+This project's `/release` wraps the shared release command: apart from the version bump (Phase V),
+nothing is committed, tagged or pushed for the release until the version's in-game What's New notes
+pass every check.
 
 ## Phase 0 — Survey
 
@@ -15,6 +16,21 @@ Run the read-only `release-prep.sh` survey from Phase 0 of
 candidate and resolve the version before checking notes: the version
 token in `$ARGUMENTS`, else ask with `AskUserQuestion`, first option `<SUGGESTED> (Recommended)`
 from the survey. Later phases reuse this answer and do not ask again.
+
+## Phase V — Version bump (as soon as the version is settled)
+
+Full CI must run at the version being released: What's New opens by itself, and the archive shifts, only
+once `package.json` carries it. Commit `package.json` before the candidate is merged into `main`, on the
+branch that will be merged (`develop`, or `hotfix/<name>` for a hotfix):
+
+```bash
+"$HOME/.claude/scripts/release-version.sh" <version>   # changes only the version line of package.json
+```
+
+Commit it alone as `chore(release): bump version to <version>` and push. Never start the message with
+`docs: release `: CI skips the browser suite for that prefix on `main`. Skip the commit when
+`package.json` already has the version. If the release is cancelled or its version changes, commit the
+right version again. Candidate already on `main` without the bump → commit it on `develop` and merge again.
 
 ## Phase Q — Performance and interaction preflight
 
@@ -130,11 +146,22 @@ result in the final report and the Telegram notice.
 
 ## Phases T, A and B
 
+**Before Phase B, show the browser result at the new version.** On the exact `main` commit being released,
+run the lines below. Continue only when the first prints `<version>` and every listed job is `success`; put
+both in the final report. `skipped` jobs mean a docs-only push on top of a commit with the same
+`package.json`: list the jobs of that commit's run instead.
+
+```bash
+git show origin/main:package.json | grep '"version"'
+RUN=$(gh run list --workflow ci.yml --branch main --commit "$(git rev-parse origin/main)" --limit 1 --json databaseId --jq '.[0].databaseId')
+gh run view "$RUN" --json jobs --jq '.jobs[] | select(.name | test("^(browser-tests|cloud-save|world-tour)")) | "\(.name) \(.conclusion)"'
+```
+
 Follow Phases T and A, then Phases F, D, M and W above, then Phase B and the final report of
 `$HOME/.claude/commands/release.md` unchanged.
 `RELEASE_SCRIPT` resolves to this project's `scripts/release.sh`, whose `scripts/release-gate.sh`
-re-runs the notes check first, then requires `main` = `origin/main`, a green CI run and
-`pnpm test` + `pnpm run build`, before the shared script writes the changelog, commits, tags,
+re-runs the notes check first, then requires `main` = `origin/main`, `package.json` already at the version,
+a green CI run and `pnpm test` + `pnpm run build`, before the shared script writes the changelog, commits, tags,
 pushes and creates the GitHub Release. Last, `scripts/release-back-merge.sh` pushes a merge of
 `main` into `develop`; if it prints `⚠️  main → develop back-merge not done`, report it in the
 final report and run the manual merge it prints after the user approves.

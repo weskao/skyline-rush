@@ -47,9 +47,8 @@ test('release, dev worktrees, and Playwright sharding use pnpm binaries', () => 
     'historical npm-only performance baselines must remain runnable');
 });
 
-test('release gate patches the version without the removed pnpm pkg subcommand', () => {
+test('release gate runs the unit tests without the removed pnpm pkg subcommand', () => {
   const gate = read('scripts/release-gate.sh');
   assert.doesNotMatch(gate, /pnpm pkg set/);
-  assert.match(gate, /node\s+--input-type=module\s+-e/);
   assert.match(gate, /pnpm test/);
 });
