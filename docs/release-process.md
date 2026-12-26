@@ -30,11 +30,17 @@ checks on the integrated candidate and match the full GitHub `quality-gate` to i
 Codex discovers the skill in `.agents/skills`. Claude Code uses the same file through the
 project link in `.claude/skills`.
 
+As soon as the version is settled, `/release` commits it to `package.json` on the branch that goes to
+`main` (Phase V), so the full CI on `develop` and `main`, browser suite included, runs at the version
+being released. In 0.36.0 the bump came with the release commit, whose CI skips the browser suite, and a
+test that What's New breaks only at a new version turned red after publishing.
+
 After Phase Q, the project command checks the version's What's New notes and, when they are new
 or changed, runs `/review-release-notes` and commits the approved review before drafting the
 release intro. It then runs `scripts/release.sh`: `scripts/release-gate.sh`
 re-checks the notes, then refuses to tag unless `main` equals
-`origin/main`, that exact commit has a successful CI run on `main` (a running one is waited for) and
+`origin/main`, `package.json` there already has the version, that exact commit has a successful CI run
+on `main` (a running one is waited for) and
 `pnpm test` + `pnpm run build` pass; only then does the shared release script commit, tag and publish.
 A red or missing run means fix the root cause, commit, push, wait for green and run `/release` again —
 never tag around the gate. The release command asks for Vercel (recommended), GitHub Pages or

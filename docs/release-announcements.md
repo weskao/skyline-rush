@@ -76,7 +76,7 @@ written with `version: UPCOMING` (never a version number) until it ships; see se
 - **History is kept**: every published entry and its images stay in the repo. The dialog shows the
   newest five whose version is ≤ the running `package.json` version; older ones remain archived
   (and still validated) but are not displayed. The `UPCOMING` entry is listed first, labelled
-  "Upcoming", before the release; the release commit's `package.json` bump gives it that version.
+  "Upcoming", until `/release` bumps `package.json` (Phase V), which gives it that version.
 - **Images**: optional, only when a picture makes the change easier to understand. Store them in
   `public/whats-new/<theme-slug>/` (e.g. `public/whats-new/night-racing/new-track.en.webp`; older
   releases used version folders), reference them
@@ -187,7 +187,8 @@ written with `version: UPCOMING` (never a version number) until it ships; see se
    entry, was never reviewed or changed after review, a highlight lacks either language or fails the
    copy check, or an image is not a file in `public/`.
 5. `tests/release-notes.test.js` checks every stored entry (shown or archived) on every `npm test`.
-6. The gate then runs `npm test` with `package.json` set to the new version, as the tag's CI will.
+6. The gate refuses a commit whose `package.json` is not at the new version, so CI has already run every
+   suite at that version, then runs `pnpm test`.
    `CURRENT_RELEASE` follows that version, so a test about a specific entry's content pins it with
    `releaseForVersion('<version>')` — v0.22.0's tag run failed on an unpinned `CURRENT_RELEASE.image`.
 

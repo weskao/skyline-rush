@@ -23,7 +23,7 @@ paths:
 - Every `AskUserQuestion` in the review or release flow has a first option ending in
   "(Recommended)", with the reason in its description.
 - The coming release's entry is written as `version: UPCOMING`, never a version number, with media
-  under `public/whats-new/<theme-slug>/`. It shows first as "Upcoming" until the release commit bumps
+  under `public/whats-new/<theme-slug>/`. It shows first as "Upcoming" until `/release` Phase V bumps
   `package.json`, which names it; the review and the gate find it under the version being released.
   Before writing the next notes, stamp the shipped entry with its version and tag date
   (`git log -1 --format=%cs v<version>`); `pnpm test` refuses two UPCOMING entries.

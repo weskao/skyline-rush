@@ -31,7 +31,7 @@ import { RELEASE_NOTES as WRITTEN_NOTES, UPCOMING } from './release-notes-data.t
 const { version } = packageMeta;
 
 export { UPCOMING };
-// The next release's notes are written with this in place of a version. Until the release commit bumps package.json
+// The next release's notes are written with this in place of a version. Until /release bumps package.json
 // (while the running version still has its own entry) they show first as upcoming; from then on they carry that version.
 export const resolveUpcoming = (notes: readonly ReleaseEntry[], current: string): readonly ReleaseEntry[] =>
   notes.some(release => release.version === current) ? notes

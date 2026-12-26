@@ -25,6 +25,8 @@ paths:
 - Keep Playwright titles and describe names free of `›`, line breaks and surrounding whitespace.
   Playwright splits or trims those characters in `--test-list` before matching tests. A camera
   stepper title containing `‹ ›` stopped browser shards before they ran (run `43765608754`).
+- `docs: release X` pushes to `main` and release tags skip the browser suites, so nothing that changes the
+  app, `package.json` included, may first appear in that commit (`release-verified` refuses it).
 - A commit on `main` is not a deploy; publication rules are in `.github/workflows/ci.yml`.
 - CI runs and optional screenshot artifacts are evidence for review, not substitutes for real
   vehicle/road contact or manual interaction testing on devices.
